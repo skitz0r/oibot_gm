@@ -456,12 +456,18 @@ class RaidMixin(BoardPostMixin):
     async def finish_channel_moves(self, reg) -> int:
         """Heal a move a restart cut off (design 2026-11-27-event-channels): every live event whose own channel was written
         but whose posts never finished moving (rc.pending_moves) moves now — idempotent, a place already there is left
-        alone. The first ready (sheets_restore) and the scheduler's minute call it. → events touched."""
+        alone. The first ready (sheets_restore) and the scheduler's minute call it. → events touched. An event whose first
+        raid has ended while a later raid plays is healed from that later raid; one whose lock is still posting its
+        cards waits for the next minute."""
         rs = self.raids.store(reg)
         n = 0
+        seen: set[str] = set()
         for ev in list(rs.live()):
             first = rc.first_part(rs, ev)
-            if first is not ev or not rc.pending_moves(reg, first) or self.move_finishing(reg, first) is not None:
+            if first.key in seen or not rc.pending_moves(reg, first) or self.move_finishing(reg, first) is not None:
+                continue
+            seen.add(first.key)
+            if any((reg.key, p.key) in self._lock_posting() for p in rc.event_parts(rs, first)):
                 continue
             await self.start_move(reg, rs, first)
             n += 1
@@ -490,6 +496,7 @@ class RaidMixin(BoardPostMixin):
                 await stack.enter_async_context(self.board_lock(reg, key))
             first = rs.events.get(first.key) or first
             before = rc.pending_before(reg, first)
+            old_sheet = first.channel_id  # where the sheet was: only a board post there follows it
             if all(p.state in ("done", "cancelled") for p in rc.event_parts(rs, first)):
                 await asyncio.to_thread(rc.finish_moves, reg, rs, first, list(before), {})
                 return {}
@@ -506,6 +513,7 @@ class RaidMixin(BoardPostMixin):
             await asyncio.to_thread(rc.finish_moves, reg, rs, first, [f for f, why in out.items() if not why], back)
             follows = None
             if ("sheet_channel" in out and not out["sheet_channel"] and "board_channel" not in before and first.board_channel_id
+                    and old_sheet and int(first.board_channel_id) == int(old_sheet)
                     and not rc.event_channel(reg, first, "board_channel") and not reg.config.board_channel_id):
                 follows = await self.move_board(reg, rs, first)  # a board post on the sheet's channel moves with the sheet
         if follows:
@@ -2473,9 +2481,14 @@ class RaidMixin(BoardPostMixin):
         when = reg.local12(first.start)
         moved = first.start != old
         moving = rc.pending_before(reg, first)  # what this write (and an unfinished one before it) left to move
+        wanted = rc.own_channels(reg, first)
         said = await self._move_words(reg, rs, first, name) if moving else []
         if moving and not moved and not mv.timing and not mv.splits:  # the channels alone: nothing else to redraw or tell
-            where = self.channel_words(reg, first, {f: [None, rc.own_channels(reg, first)[f]] for f in moving})
+            now_ = rc.own_channels(reg, first)
+            landed = [f for f in moving if now_[f] == wanted[f]]  # a failed move put its place back: it was never set
+            if not landed:
+                return said
+            where = self.channel_words(reg, first, {f: [None, now_[f]] for f in landed})
             await self.post_run_update(reg, first, f"📌 {name}: its channels set by {by} · {where}", whole=True)
             await ops_mod.audited(self.ops, reg, by, f"set the channels of {name} {when}: {where}", via=via, by_id=by_id)
             return said

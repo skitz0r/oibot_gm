@@ -672,3 +672,32 @@ def test_a_redraw_racing_a_move_leaves_exactly_one_post(reg, rs):
     scenario(bot, race)
     assert live_msgs(bot, BOARD) + live_msgs(bot, ALT_BOARD) == 1 and live_msgs(bot, ALT_BOARD) == 1
     assert rs.events[rs.events[ev.key].key].board_channel_id == ALT_BOARD
+
+
+def test_a_gone_channel_whose_fallback_refuses_the_send_says_nothing_untrue(reg, rs):
+    """Backlog 9: the post's channel is gone and the channel Board posts resolve to refuses the send too — no ops line
+    says it was posted again, and the post keeps pointing where it was (the next change tries again)."""
+    bot = BoardBot(reg, rs)
+    ev, ms = one_raid(reg, rs, bot)
+    scenario(bot, lambda: bot.post_board(reg, rs, ev, channel=ALT_BOARD, by="Kara"))
+    del bot.rooms[ALT_BOARD]
+    _failing(bot.rooms[BOARD])
+    scenario(bot, lambda: _move(bot, reg, rs, ev, ms, 0))
+    assert not [x for x in bot.ops.lines if "posted again" in x[-1]], bot.ops.lines
+    assert rs.events[ev.key].board_channel_id == ALT_BOARD
+
+
+def test_a_post_left_in_another_channel_does_not_follow_the_sheet(reg, rs):
+    """Backlog 9: the sheet-follow move moves only a post that is in the old sheet's channel: one left in a since-cleared
+    guild Board posts channel stays where it is when the sheet moves."""
+    bot = BoardBot(reg, rs)
+    for cid, name in ((SIGNUP, "signups"), (ALT_SHEET, "alt-signups")):
+        bot.rooms[cid] = BRoom(bot, cid, name)
+        bot.rooms[cid].history = True
+    bot.signup = bot.rooms[SIGNUP]
+    ev, ms = one_raid(reg, rs, bot)
+    scenario(bot, lambda: bot.post_board(reg, rs, ev, by="Kara"))
+    assert rs.events[ev.key].board_channel_id == BOARD
+    reg.config.board_channel_id = None  # the guild's Board posts channel is cleared: the post stays in #board
+    scenario(bot, lambda: bot.reschedule_event(reg, rs, rs.events[ev.key], timing={"sheet_channel": str(ALT_SHEET)}, by="Kara"))
+    assert rs.events[ev.key].board_channel_id == BOARD and live_msgs(bot, BOARD) == 1

@@ -1342,8 +1342,9 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    picked it moves the post (posted in the new channel first, the old messages deleted after, the old kept when the bot
    can't post there). If another officer pressed first, the box comes back with what is true now and waits again; changing *Board posts*
    in Edit event moves it the same way, and a post that sits on the signup sheet's channel (no *Board posts* channel on
-   the event, its schedule or the guild) moves with the sheet. A post whose channel was deleted is posted again where
-   *Board posts* goes now, with one line on the ops feed saying where; never once the event is over. When the event ends or is cancelled the post is edited once more (*Finished*
+   the event, its schedule or the guild) and is in the sheet's old channel moves with the sheet. A post whose channel was deleted is posted again where
+   *Board posts* goes now, with one line on the ops feed saying where; never once the event is over. If that channel refuses the
+   post too, nothing is said and the next change to the event tries again. When the event ends or is cancelled the post is edited once more (*Finished*
    over the roster, or *Cancelled*) and stays, no longer updated. **More › Remove board post** (while a post is up on
    an open or locked event; once it has ended the post stays as it ended) deletes the messages and stops the updates. Nobody gets a DM or a notice; the first post, a move and a removal write one line in the
    event's log and the ops feed, the updates none. Not on an ended or cancelled event (*This event is over, so its

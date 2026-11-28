@@ -409,6 +409,10 @@ class BoardPostMixin:
                 out["reposted" if mid else "edited"] += 1
             trim += ids[p.key][len(drawn[p.key]):]
             new_ids[p.key] = got
+        if moved_to is not None and not fresh:  # the fallback refused every send too: nothing was posted again, so
+            # nothing is saved or said — the post keeps pointing where it was and the next change tries again
+            log.warning("board post of %s/%s: its channel is gone and #%s refused it", reg.key, first.key, getattr(moved_to, "name", moved_to.id))
+            return out
         takeback = False
         async with self._boards_held(reg, rs, first):
             first = rs.events.get(first.key) or first

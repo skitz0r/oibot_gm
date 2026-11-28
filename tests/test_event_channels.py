@@ -662,3 +662,51 @@ def test_a_gone_channel_is_not_reported_before_the_client_is_ready(reg, rs):
         await asyncio.sleep(0)
     run(twice())
     assert len([t for _l, t in bot.ops.lines if "gone or closed" in t]) == 1
+
+
+def test_a_move_that_did_not_happen_writes_no_set_line(reg, rs, monkeypatch):
+    """Backlog 9: a failed move puts the setting back, so neither the updates thread nor the audit trail says the
+    channels were set."""
+    bot = ChanBot(reg, rs)
+    ev, _ms = live(reg, rs, bot)
+    posted = []
+    real = bot.post_run_update
+
+    async def spy(reg_, ev_, text, **kw):
+        posted.append(text)
+        return await real(reg_, ev_, text, **kw)
+    monkeypatch.setattr(bot, "post_run_update", spy)
+    _failing(bot.rooms[ALT_SHEET])
+    said = run(bot.reschedule_event(reg, rs, ev, timing={"sheet_channel": str(ALT_SHEET)}, by="Kara"))
+    assert "did not move" in said[0]
+    assert not any("channels set by" in t for t in posted), posted
+    assert not any("set the channels of" in t for _l, t in bot.ops.lines), bot.ops.lines
+
+
+def test_the_heal_waits_for_a_lock_still_posting(reg, rs):
+    """Backlog 9: a move left pending is not healed while the event's lock is still posting its cards."""
+    bot = ChanBot(reg, rs)
+    ev, _ms = live(reg, rs, bot)
+    rc.reschedule(reg, rs, ev, timing={"sheet_channel": str(ALT_SHEET)}, by="Kara")
+    bot._lock_posting().add((reg.key, ev.key))
+    assert run(bot.finish_channel_moves(reg)) == 0
+    assert rs.events[ev.key].channel_id == SIGNUP and rc.pending_moves(reg, ev) == ["sheet_channel"]
+    bot._lock_posting().discard((reg.key, ev.key))
+    assert run(bot.finish_channel_moves(reg)) == 1 and not rc.pending_moves(reg, rs.events[ev.key])
+
+
+def test_the_heal_finishes_a_move_whose_first_raid_has_ended(reg, rs):
+    """Backlog 9: a pending move on an event whose first raid ended while a later raid plays is healed from the later
+    raid (the only one still live)."""
+    bot = ChanBot(reg, rs)
+    unlock_hyjal(reg)
+    reg.set_schedule("pair", {"kind": "weekly", "slots": "Tue 18:30", "follow": {"raid": FOLLOW, "rosters": 1}}, "t", raid=LEAD)
+    lead = rc.open_run(reg, rs, LEAD, first_slot(reg, LEAD), by="t", schedule="pair")
+    later = rc.later_parts(rs, lead)[0]
+    lead.state, later.state = "done", "locked"
+    rs.save(later, "locked (test)")
+    rs.save(lead, "ended (test)")
+    rc.reschedule(reg, rs, later, timing={"loot_log_channel": str(ALT_LOOT)}, by="Kara")
+    assert rc.pending_moves(reg, rs.events[lead.key]) == ["loot_log_channel"]
+    assert run(bot.finish_channel_moves(reg)) == 1
+    assert not rc.pending_moves(reg, rs.events[lead.key])
