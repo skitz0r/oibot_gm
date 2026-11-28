@@ -1892,3 +1892,17 @@ def test_the_channel_keys_come_from_the_server_never_a_hand_kept_list():
     for record in ("schedule_fields: Record<", "schedule_field_help: Record<"):
         body = api.split(record, 1)[1].split(">;", 1)[0]
         assert all(f'"{k}"' in body for k in SCHEDULE_CHANNELS), record
+
+
+def test_an_events_load_that_failed_says_so_instead_of_loading_forever():
+    """Backlog 9: the members' and the officers' Events pages print the server's sentence when the list or the event
+    failed to load, never "Loading…" until the next refresh; the members' list says a locked event's state beside the
+    answer, the event header names its raids, a locked raid with nobody rostered says so, Step down never shrinks."""
+    members = (SRC / "pages" / "MemberEvents.tsx").read_text()
+    officers = (SRC / "pages" / "Events.tsx").read_text()
+    for page in (members, officers):
+        assert "page_words.events_failed" in page and "page_words.event_failed" in page
+    assert 'r.state === "open" ? r.answer : `${r.chip} · ${r.answer}`' in members
+    assert "sub={ev.subtitle}" in members
+    assert "page_words.roster_none" in (SRC / "components" / "events" / "MemberRoster.tsx").read_text()
+    assert 'style={{ flexShrink: 0 }} onClick={() => stepDown(r)}>Step down' in (SRC / "pages" / "Me.tsx").read_text()

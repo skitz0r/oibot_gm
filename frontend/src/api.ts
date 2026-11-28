@@ -183,7 +183,7 @@ export interface PageWords {
   /** Edit event (the owner's tweaks, B): the seating choice beside first_to_join, and the editor's one-line states */
   by_priority: string; edit_locked: string; edit_over: string; edit_started: string;
   /** the members' Events page (member_event_view.py): a key it doesn't list, an empty list, the ⚑ tooltip, no character yet */
-  event_over_member: string; member_events_empty: string; called_out: string; answer_needs_character: string;
+  event_over_member: string; member_events_empty: string; events_failed: string; event_failed: string; roster_none: string; called_out: string; answer_needs_character: string;
   /** the Signups tabs (SignupTabs): each tab's label and the sentence its empty list says */
   signup_tabs: Record<SignupTab, { label: string; empty: string }>;
 }

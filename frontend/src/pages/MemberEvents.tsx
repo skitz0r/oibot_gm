@@ -32,10 +32,12 @@ export function MemberEventsPage({ meta }: { meta: Meta }) {
   const [list, setList] = useState<MemberEventList | null>(null);
   const [ev, setEv] = useState<MemberEventView | null>(null);
   const [gone, setGone] = useState<{ key: string; error: string } | null>(null);
+  const [failed, setFailed] = useState({ list: false, event: false });  // a load that failed says so (never "Loading…" forever)
   const [tick, setTick] = useState(0);
   const [ask, confirmDialog] = useConfirm();
   const seq = useRef(0);
-  const loadList = () => api.get<MemberEventList>("/api/me/events").then(setList).catch(fail);
+  const loadList = () => api.get<MemberEventList>("/api/me/events").then((l) => { setList(l); setFailed((f) => ({ ...f, list: false })); })
+    .catch((e) => { setFailed((f) => ({ ...f, list: true })); fail(e); });
   const load = () => { loadList(); setTick((t) => t + 1); };
   useEffect(() => { loadList(); }, []);
   useLive(load, ["run:", "member"]);
@@ -48,20 +50,21 @@ export function MemberEventsPage({ meta }: { meta: Meta }) {
     const n = ++seq.current;
     api.get<MemberEventView>(`/api/me/event/${encodeURIComponent(pick)}`).then((v) => {
       if (n !== seq.current) return;  // a newer GET was sent meanwhile: its answer is the one drawn
-      setEv(v); setGone(null);
+      setEv(v); setGone(null); setFailed((f) => ({ ...f, event: false }));
       if (key && v.key !== key) navigate({ pathname: `/events/${encodeURIComponent(v.key)}`, search }, { replace: true });
     }).catch((e) => {
       if (n !== seq.current) return;
       setEv(null);
       if (e instanceof ApiError && e.status === 404) setGone({ key: pick, error: (e.body as { error?: string } | undefined)?.error || e.message });
-      else fail(e);
+      else { setFailed((f) => ({ ...f, event: true })); fail(e); }
     });
   }, [pick, tick]);  // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!list) return <Text c="dimmed">Loading…</Text>;
+  if (!list) return <Text c="dimmed">{failed.list ? meta.page_words.events_failed : "Loading…"}</Text>;
   const over = gone && gone.key === pick ? gone.error : null;
   const groups: ListGroup[] = [
-    { label: "Open", items: list.open.map((r) => ({ id: r.key, title: r.title, subtitle: r.subtitle, chip: r.answer, to: `/events/${encodeURIComponent(r.key)}` })) },
+    // a locked event says so beside the answer: "not answered" on it never reads as if they could still answer
+    { label: "Open", items: list.open.map((r) => ({ id: r.key, title: r.title, subtitle: r.subtitle, chip: r.state === "open" ? r.answer : `${r.chip} · ${r.answer}`, to: `/events/${encodeURIComponent(r.key)}` })) },
     { label: "Coming up", items: list.coming.map((c, i) => ({ id: `coming:${i}`, title: c.title, subtitle: c.subtitle })) },
   ];
   const shown = over ? null : ev && (ev.key === pick || ev.part_keys.includes(pick || "")) ? ev : null;
@@ -71,7 +74,8 @@ export function MemberEventsPage({ meta }: { meta: Meta }) {
         /* nothing open yet, nights coming: the list would show only Coming up and say nothing about the sheet */
         : list.open.length === 0 && list.coming.length > 0 ? <Text size="sm" c="dimmed">{list.empty}</Text> : undefined}
       empty={<Text size="sm" c="dimmed">{list.empty}</Text>}>
-      {pick && !over && (shown ? <MemberEvent ev={shown} meta={meta} ask={ask} onDone={load} /> : <Text c="dimmed">Loading…</Text>)}
+      {pick && !over && (shown ? <MemberEvent ev={shown} meta={meta} ask={ask} onDone={load} />
+        : <Text c="dimmed">{failed.event ? meta.page_words.event_failed : "Loading…"}</Text>)}
       {confirmDialog}
     </ListPage>
   );
@@ -83,7 +87,7 @@ function MemberEvent({ ev, meta, ask, onDone }: {
 }) {
   return (
     <section className={css.view} aria-label={ev.title}>
-      <EventHead title={ev.title} chip={ev.chip} open={ev.state === "open"} tag={ev.test_chip} />
+      <EventHead title={ev.title} sub={ev.subtitle} chip={ev.chip} open={ev.state === "open"} tag={ev.test_chip} />
       <ViewSection title="Your answer">
         <Stack gap="sm">
           {ev.asks.map((a) => <AskCard key={`${a.kind}:${a.id}`} a={a} meta={meta} onDone={onDone} />)}

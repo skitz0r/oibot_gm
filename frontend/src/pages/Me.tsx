@@ -123,7 +123,7 @@ export function MePage({ meta }: { meta: Meta }) {
                       <GameIcon meta={meta} kind="spec" id={`${r.cls}:${r.spec}`} size={20} title={`${r.spec} · ${r.role}`} />
                       <Box style={{ minWidth: 0 }}><Text size="sm" fw={600} truncate>{r.label}</Text><Text size="xs" c={classColour(meta, r.cls)}>{r.character}</Text></Box>
                     </Group>
-                    <Button size="xs" variant="subtle" color="red" onClick={() => stepDown(r)}>Step down</Button>
+                    <Button size="xs" variant="subtle" color="red" style={{ flexShrink: 0 }} onClick={() => stepDown(r)}>Step down</Button>
                   </Group>
                 ))}
                 <Text size="xs" c="dimmed">Nothing is answered for you: press Join or No thanks on each sheet (an absence marks you away). Want to become a regular somewhere? Ask an officer.</Text>

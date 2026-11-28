@@ -13,7 +13,9 @@ export function MemberRoster({ parts, meta }: { parts: MemberPart[]; meta: Meta 
       {parts.map((part) => (
         <Stack key={part.key} gap="sm">
           <Text fw={700}>{part.label}</Text>
-          {part.rosters.map((r) => {
+          {/* a raid that locked with nobody on it says so in the server's sentence, not a bare label */}
+          {part.rosters.every((r) => r.groups.flat().length === 0) && <Text size="sm" c="dimmed">{meta.page_words.roster_none}</Text>}
+          {part.rosters.filter((r) => r.groups.flat().length > 0).map((r) => {
             const counts: Record<string, number> = {};
             r.groups.flat().forEach((s) => { counts[s.role] = (counts[s.role] || 0) + 1; });
             return (

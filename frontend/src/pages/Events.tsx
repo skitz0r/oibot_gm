@@ -41,9 +41,16 @@ export function EventsPage({ meta }: { meta: Meta }) {
   const [list, setList] = useState<EventList | null>(null);
   const [pages, setPages] = useState(1);
   const [tick, setTick] = useState(0);
+  const [failed, setFailed] = useState(false);  // the first load failed: say so (never "Loading…" until the next refresh)
   const loadList = async (n: number) => {
-    const all = await Promise.all(Array.from({ length: n }, (_, i) => api.get<EventList>(`/api/event-list?history_offset=${i * PAGE}`)));
-    setList({ ...all[0], history: all.flatMap((x) => x.history), history_more: all[all.length - 1].history_more });
+    try {
+      const all = await Promise.all(Array.from({ length: n }, (_, i) => api.get<EventList>(`/api/event-list?history_offset=${i * PAGE}`)));
+      setList({ ...all[0], history: all.flatMap((x) => x.history), history_more: all[all.length - 1].history_more });
+      setFailed(false);
+    } catch (e) {
+      setFailed(true);
+      throw e;
+    }
   };
   const pagesRef = useRef(pages);
   pagesRef.current = pages;
@@ -51,7 +58,7 @@ export function EventsPage({ meta }: { meta: Meta }) {
   useEffect(() => { loadList(1).catch(fail); }, []);
   useLive(load, ["run:", "member", "config"]);
   usePoll(load);
-  if (!list) return <Text c="dimmed">Loading…</Text>;
+  if (!list) return <Text c="dimmed">{failed ? meta.page_words.events_failed : "Loading…"}</Text>;
 
   const groups: ListGroup[] = [
     { label: "Open", items: list.open.map((r) => ({ id: r.key, title: r.title, subtitle: r.subtitle, to: `/events/${encodeURIComponent(r.key)}` })) },
@@ -84,6 +91,7 @@ function EventPane({ evKey, meta, tick, onChanged }: { evKey: string; meta: Meta
   const navigate = useNavigate();
   const [ev, setEv] = useState<EventView | null>(null);
   const [gone, setGone] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);  // the GET failed and nothing is drawn yet: say so
   const [sentAt, setSentAt] = useState(0);  // when the GET behind `ev` was sent: the board's own move answer outranks older reads
   const seq = useRef(0);
   const lastLive = useRef<EventView | null>(null);
@@ -94,19 +102,19 @@ function EventPane({ evKey, meta, tick, onChanged }: { evKey: string; meta: Meta
     const at = performance.now();
     api.get<EventView>(`/api/event/${encodeURIComponent(evKey)}`).then((v) => afterDrag(() => {  // never redrawn under a drag
       if (n !== seq.current) return;  // a newer GET was sent meanwhile: its answer is the one drawn
-      setEv(v); setSentAt(at); setGone(null);
+      setEv(v); setSentAt(at); setGone(null); setFailed(false);
       if (v.key !== evKey) navigate(`/events/${encodeURIComponent(v.key)}${window.location.hash}`, { replace: true });  // the tab's hash stays
     })).catch((e) => {
       if (n !== seq.current) return;
       if (e instanceof ApiError && e.status === 404) setGone((e.body as { error?: string } | undefined)?.error || e.message);
-      else fail(e);
+      else { setFailed(true); fail(e); }
     });
   }, [evKey, tick]);  // eslint-disable-line react-hooks/exhaustive-deps
   const closed = !!ev && (ev.state === "done" || ev.state === "cancelled");
   if (ev && !closed) lastLive.current = ev;
   if (held && lastLive.current && (gone || closed)) return <LiveEvent ev={lastLive.current} meta={meta} onChanged={onChanged} sentAt={sentAt} />;
   if (gone) return <Text c="dimmed">{gone}</Text>;
-  if (!ev) return <Text c="dimmed">Loading…</Text>;
+  if (!ev) return <Text c="dimmed">{failed ? meta.page_words.event_failed : "Loading…"}</Text>;
   if (closed) return <HistoryView ev={ev} meta={meta} onChanged={onChanged} />;
   return <LiveEvent ev={ev} meta={meta} onChanged={onChanged} sentAt={sentAt} />;
 }

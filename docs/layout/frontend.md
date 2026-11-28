@@ -62,7 +62,7 @@ frontend/              React + Mantine app (Vite). components/board/* (SheetCard
                        (a 409 draws the fresh box and board); New event / New schedule count edits that differ from their seed (the leave guard); RescheduleBox.tsx (useRescheduleBox: the picker inside box 3, Locks only while open); LockBox.tsx (useLockBox(meta, onDone) = THE lock box of
                        the Events page's Lock now AND the SheetCard's Lock / Preview lock — SheetCard's own LockModal is gone: the server's box
                        (POST /lock preview `fill`) with box.choice as a checkbox, unticked, re-asked through replace on change; Preview lock =
-                       /lock/preview for the current choice drawn under it (BoardPreview); Lock sends `seen` + `fill`; ConfirmBox AskBox `size`); shared.tsx EventHead;
+                       /lock/preview for the current choice drawn under it (BoardPreview); Lock sends `seen` + `fill`; ConfirmBox AskBox `size`); shared.tsx EventHead (`sub`: the raids under the date, the members' page passes it); both Events pages print PAGE_WORDS events_failed / event_failed when a load failed, never "Loading…" for good;
                        ComingUpView; HistoryView), components/schedules/* (ScheduleDetails, RegularsSection + RemovedRegulars, NameFields),
                        components/raids/* (RulesView, PriorityView, ReadinessView), components/ReviewModal.tsx (THE edit-mode review: ReviewModal +
                        useOpsSave = the tiered Save over /api/ops/change — opts always / verb / title / staleOnPage, the box's diff and sentences

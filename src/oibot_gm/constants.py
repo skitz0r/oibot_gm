@@ -254,6 +254,10 @@ PAGE_WORDS = {
     # the No thanks mark's tooltip (the sheet's ⚑), and the answer box for someone with no character yet
     "event_over_member": "That event has finished or was cancelled, so it is not on the Events list.",
     "member_events_empty": "No event is open for signup. An event shows here once its sheet opens in Discord.",
+    # backlog 9: a load that failed says so instead of leaving "Loading…" up; a locked raid nobody is rostered on
+    "events_failed": "The events didn't load. The page tries again by itself, or press Refresh.",
+    "event_failed": "This event didn't load. The page tries again by itself, or press Refresh.",
+    "roster_none": "This raid locked with nobody on its roster.",
     "called_out": "Called out after answering",
     "answer_needs_character": "Register a character on the Me page to answer.",
     # the Signups tabs (components/events/SignupTabs.tsx: the officers' Events page and the members' event page), each
