@@ -595,6 +595,19 @@ def test_no_answer_yet_joins_and_is_switched_and_a_pure_switch_changes_no_answer
     assert len(notes) == 1 and "set you to Join as Tavi and switched you to Holy" in notes[0]
 
 
+def test_join_with_a_one_raid_switch_on_an_away_day_says_the_absence_stands(reg, rs):
+    """Issue 9: Join plus a switch for one raid recorded the Join without set_answer's away sentence."""
+    lead, fev, ms = evening(reg, rs)
+    nyx = ms[0]
+    rc.set_signup(reg, rs, rs.events[lead.key], nyx, None, "sub", source="test")
+    reg.add_absence(nyx.discord_id, rc.run_day(reg, lead), None, None, "t")
+    bot = NightBot(reg, rs)
+    line = run(bot.set_raid_switch(reg, rs, rs.events[fev.key], nyx, "Nyx", "Holy", "Jon", by_id=1, status="in"))
+    assert line.startswith("✅ Nyx joins as Nyx and plays Holy for Barrow Deeps\nNyx is marked away") and "still stands" in line
+    back = run(bot.set_raid_switch(reg, rs, rs.events[fev.key], nyx, "Nyx", "Shadow", "Jon", by_id=1))  # a pure switch: no Join, no note
+    assert "marked away" not in back
+
+
 def test_discord_join_from_bench_with_one_raid_says_both(reg, rs, monkeypatch):
     import asyncio
 

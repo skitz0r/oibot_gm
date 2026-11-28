@@ -796,7 +796,8 @@ class RaidMixin(BoardPostMixin):
         if not joined:
             return f"✅ {who} {tail}"
         ans = ("join" if mine else "joins") if status == "in" else ("go to Bench" if mine else "goes to Bench")
-        return f"✅ {who} {ans} as {joined}" + (f" and {tail}" if done else "")
+        note = rc.join_while_away(reg, first, m, mine=mine) if status == "in" else None  # as set_answer's Join: the absence stands
+        return f"✅ {who} {ans} as {joined}" + (f" and {tail}" if done else "") + (f"\n{note}" if note else "")
 
     async def refresh_sheet(self, reg, ev) -> None:
         team = rc.run_team(reg, ev)
