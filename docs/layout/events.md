@@ -392,7 +392,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        while a post is up | null} on a live event, null once over (board_post's words).
                        Channels (2026-11-27): channel_section(reg, values, names, back=) = THE Channels section (labels, (?), the empty choice naming the fallback — the guild's, or the schedule's — and the server's text channels from web/api_setup.channel_names); channel_facts = Details rows only for a channel that differs from the guild's (the schedule's / this event's own); edit_options carries `channels` and `note` and, once started, empty `fields` (Edit event = the channels alone until the event ends); new_event_options carries a one-off's channels.
                        a fact of its own; words from PAGE_WORDS; a run key only as an id): event_list(reg, rs, now, offset) → {open (open AND locked,
-                       soonest first), coming (coming_nights: each active schedule's next COMING_PER_SCHEDULE 3 nights with no event, through
+                       soonest first), coming (coming_nights: each active schedule's next COMING_PER_SCHEDULE 3 nights with no event — subtitle 'Barrow Deeps · Raid nights', its raids then its name, as the members' list —, through
                        rc.next_runs_of), history (HISTORY_PAGE 20, newest first), history_more, tz_words}, a row {key, title, subtitle, state, chip}; test
                        runs (rc.rehearsal_run) and dropped parts never listed; one rc.occurrence_index per request. event_json(reg, rs, ev, viewer,
                        sheet=, autofill=) — any part's key answers as its event: details (Lineup, Schedule — N/A for a one-off —, Priority, Lock Confirmation, Sheet opened, Locks,

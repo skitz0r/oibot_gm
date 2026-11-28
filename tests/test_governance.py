@@ -169,7 +169,11 @@ def test_a_profile_approval_names_every_served_server_and_each_busy_one(duo):
     lines = news.consequence(p, duo.a, "approved", guilds=duo.guilds, busy=busy, next_run="Tue 7:45 PM")
     assert lines[0] == "At the apply job's next run, Tue 7:45 PM, Claude edits the game data for forever."
     assert lines[1] == "After the tests, the bot restarts for about two minutes for Demo Guild and Duo Guild."
-    assert lines[2] == "⚠ Duo Guild is raiding right now, so the job waits until the raid is over."
+    # backlog 9: busy starts hours before a locked event, so "raiding right now" was untrue; several guilds read plural
+    assert lines[2] == "⚠ Duo Guild has an event on now or soon, so the job waits until it is over."
+    both = {GUILD: {"raiding": True}, GUILD2: {"raiding": True}}
+    lines = news.consequence(p, duo.a, "approved", guilds=duo.guilds, busy=both, next_run="Tue 7:45 PM")
+    assert lines[2] == "⚠ Demo Guild and Duo Guild have events on now or soon, so the job waits until they are over."
 
 
 # ---------------------------------------------------------------- D33: busy per guild

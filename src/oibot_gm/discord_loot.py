@@ -139,7 +139,9 @@ class LootMixin:
         except Exception:  # noqa: BLE001 — a test double without a raid store
             ev = None
         m = re.search(r"-r(\d+)$", sid or "")
-        return (rc.run_words(reg, ev) if ev is not None else "an earlier event") + (f" roster {m.group(1)}" if m else "")
+        if ev is None:  # gone from the record: "roster 2 of an earlier event", never "an earlier event roster 2"
+            return f"roster {m.group(1)} of an earlier event" if m else "an earlier event"
+        return rc.run_words(reg, ev) + (f" roster {m.group(1)}" if m else "")
 
     def loot_live(self, session: LootSession) -> bool:
         """A session is live iff its run is locked (no separate session state)."""

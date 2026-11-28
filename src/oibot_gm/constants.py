@@ -276,15 +276,13 @@ def field_help(setting: str, label: str) -> dict | None:
 def switch_words(setting: str, on) -> str:
     """A switch's value as a person reads it, the same on a Details row and on a Save box's 'label: old → new' line:
     Lock Confirmation Yes / No, Automated Fill Requests On / Off (the owner's words, issue #13), Auto Lock and Auto-fill
-    on Auto Lock On / Off (issue 14), any other switch on / off.
+    on Auto Lock On / Off (issue 14), any other switch (Signup Reminder, Sheet Opening DM) On / Off too (backlog 9).
     event_view, schedule_view, rc.confirmation_words, consequences.event_value_words, configops and flows_schedule read it."""
     if setting == "confirm":
         return PAGE_WORDS["asked_at_lock" if on else "not_asked_at_lock"]
     if setting == "autofill":
         return PAGE_WORDS["bot_asks" if on else "officer_asks"]
-    if setting in ("auto_lock", "auto_lock_fill"):  # Auto Lock On / Off (the owner's ruling, issue 14)
-        return PAGE_WORDS["switch_on" if on else "switch_off"]
-    return PAGE_WORDS["on" if on else "off"]
+    return PAGE_WORDS["switch_on" if on else "switch_off"]  # Auto Lock On / Off (the owner's ruling, issue 14), and every other
 
 
 def schedule_line_label(setting: str) -> str | None:

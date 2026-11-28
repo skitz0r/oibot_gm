@@ -465,7 +465,7 @@ class ScheduleWizard(LineupBlock, OwnerWizard):
         fields = [f for f in group if f in self.shown()]
         # Auto-fill on Auto Lock changes nothing while Auto Lock is off: its line stays, its choice is not offered
         pick = [f for f in fields if not (f == "auto_lock_fill" and self.draft.get("auto_lock") is False)]
-        opts = [Opt(f"{f}={v}", f"{F[f]}: {switch_words(f, v == 'on') if f in LOCK_SWITCHES else PAGE_WORDS[v]}")
+        opts = [Opt(f"{f}={v}", f"{F[f]}: {switch_words(f, v == 'on')}")
                 for f in pick for v in ("on", "off")]  # the lines say what each is now
 
         async def picked(it: discord.Interaction, values: list[str]) -> None:

@@ -288,7 +288,7 @@ def test_aura_benefit_edits_are_a_draft_and_one_save_writes_them(reg, store, own
         await h.press("Save this buff")
         assert "✅" in h.text and commits(store) == n0 + 1  # ONE write for the family's three keys
         await h.press("Done")
-        assert h.text.count("✅") == 1 and h.text.count("value:") == 3  # one write, its three keys
+        assert h.text.count("✅") == 1 and h.text.count("Who benefits, ") == 3  # one write, its three keys (backlog 9: named, never "value:")
     asyncio.run(go())
     after = reg.profile.families["windfury_totem"].value
     expect = {k: v for k, v in before.items() if k != "tank"} | {"mana": 2.0, "spec:Elemental": 3.0}

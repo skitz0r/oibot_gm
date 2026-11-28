@@ -252,6 +252,8 @@ def test_open_no_slots_says_why_and_offers_a_schedule(reg, rs, officer, channel)
         assert h.buttons() == ["Add a schedule", "One-off event", "Cancel"]
         await h.press("Add a schedule")  # the schedule wizard on this raid takes the screen over
         assert "No schedule plays Barrow Deeps yet. Add one with New schedule." in h.text and "New schedule" in h.buttons()
+        await h.press("Back")  # backlog 9: back to /raid open on the same raid
+        assert "no schedule yet" in h.text and h.buttons() == ["Add a schedule", "One-off event", "Cancel"]
     asyncio.run(go())
     assert not bot.calls
 

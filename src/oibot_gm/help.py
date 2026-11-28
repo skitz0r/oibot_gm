@@ -863,11 +863,15 @@ def runs_block(ask: Ask, budget: int) -> list[str]:
 
 # ---------------------------------------------------------------- people the question names
 
-def mentioned_members(reg: Registry, question: str) -> list:
-    """Members the question names — by display name or one of their characters (whole words, 3+ letters)."""
+def mentioned_members(reg: Registry, question: str, *, keep=None) -> list:
+    """Members the question names — by display name or one of their characters (whole words, 3+ letters). `keep(m)`:
+    who may count at all (no test puppets, nobody who left), applied BEFORE the MAX_NAMED cap so the ones dropped never
+    push a real member out."""
     q = (question or "").lower()
     hits = []
     for m in reg.members.values():
+        if keep is not None and not keep(m):
+            continue
         names = [m.display_name] + [c.name for c in m.characters if c.name] + [c.label for c in m.characters if c.name]
         if _words(q, *names):
             hits.append(m)
@@ -1032,7 +1036,7 @@ def _who(ask: Ask) -> list[str]:
     no privilege tag, no unconfirmed mark, no planned characters, no officer list. Members the question names come first,
     so a clipped list never cuts the person asked about."""
     reg = ask.reg
-    named = [m for m in mentioned_members(reg, ask.question) if not m.test]
+    named = mentioned_members(reg, ask.question, keep=lambda m: not m.test)
     first = {m.discord_id for m in named}
     rest = sorted((m for m in reg.members.values() if not m.test and m.discord_id not in first), key=lambda m: m.display_name.lower())
     out = ["### Who plays what (every member may read this): name: characters as Label Spec Class role (* main) · rank"]

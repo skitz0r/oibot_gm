@@ -368,7 +368,7 @@ def _member_named(reg, name: str):
     """The member a name means, through help.mentioned_members (the snapshot's own finder); test puppets never. An
     exact display or character name wins over a part; several left → them all."""
     here = {m.discord_id for m, _chars in people(reg)}  # the resolver's population: no puppet, nobody who left
-    hits = [m for m in help_mod.mentioned_members(reg, name) if m.discord_id in here]
+    hits = help_mod.mentioned_members(reg, name, keep=lambda m: m.discord_id in here)
     n = name.strip().lower()
     exact = [m for m in hits if n in {m.display_name.lower(), *(c.name.lower() for c in m.characters if c.name),
                                        *(c.label.lower() for c in m.characters if c.name)}]

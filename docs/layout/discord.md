@@ -125,7 +125,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        in a server channel (guild_routing.in_server_channel, open_test_run's too): with no signup channel every path says the sheet posts
                        here (consequences.no_channel_sentence) and opened() — THE outcome of every open — posts it there (POSTED_HERE); from
                        a DM it waits, as the site's box says; no horizon words; a raid with no night to open offers ADD_SCHEDULE "Add a
-                       schedule" = flow `schedule` on that raid, taking the screen over) ·
+                       schedule" = flow `schedule` on that raid, taking the screen over; its Back returns to that raid's /raid open choices) ·
                        flows_lineup (no @flow; imports no flows_* module, so any wizard mixes it in at class definition — flows_event
                        re-exports LineupBlock / REVIEW / STEP / START_CHOICES / EVERY_RAID_IN): LineupBlock, below ·
                        flows_event (phase 5, Task 3: pick_event = THE event picker — live FIRST raids, soonest first, ≤ 25, one goes straight in,

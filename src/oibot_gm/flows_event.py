@@ -352,10 +352,8 @@ class EditEventWizard(EventWizard):
                        for c in trim_hours(opts["hours"][f], cur)]
         elif f == "first_come":
             choices = [Opt("first", PAGE_WORDS["first_to_join"], default=bool(cur)), Opt("priority", PAGE_WORDS["by_priority"], default=not cur)]
-        elif f in ("auto_lock", "auto_lock_fill"):  # On / Off, as the Details row and the site's editor say it
+        else:  # a switch: its On / Off (Yes / No for Lock Confirmation), as the Details row and the site's editor say it
             choices = [Opt("on", switch_words(f, True), default=bool(cur)), Opt("off", switch_words(f, False), default=not cur)]
-        else:
-            choices = [Opt("on", PAGE_WORDS["on"], default=bool(cur)), Opt("off", PAGE_WORDS["off"], default=not cur)]
 
         async def picked(i: discord.Interaction, vals: list[str]) -> None:
             ev2 = self.ev()

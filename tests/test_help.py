@@ -690,3 +690,17 @@ def test_who_line_pinned_through_the_shared_character_words(reg):
     assert [c.label for c in help_mod.who_chars(m)] == ["Pinmain", "Pinalt"]
     assert help_mod.who_char_words(reg, alt) == "Pinalt Retribution/Holy Paladin melee alt"
     assert help_mod.role_of(reg, alt) == "melee" and help_mod.role_of(reg, alt, alt.offspec) == "healer"
+
+
+def test_the_named_members_drop_test_puppets_before_the_cap(reg):
+    """Backlog 9: five puppets named first no longer push a real member out of `mentioned_members`' five."""
+    from oibot_gm import help as help_mod
+
+    reg.seed_test_members(6, "t")
+    puppets = reg.test_members()[:6]
+    reg.add_character(473_000_000_000_000_777, "Quillon", "Quillon", "Mage", "Fire", None, True)
+    real = reg.members[473_000_000_000_000_777]
+    q = " ".join(p.display_name for p in puppets) + " and " + real.display_name
+    assert real not in help_mod.mentioned_members(reg, q), "the cap is reached by the puppets (unchanged when asked so)"
+    named = help_mod.mentioned_members(reg, q, keep=lambda m: not m.test)
+    assert real in named and not any(m.test for m in named)

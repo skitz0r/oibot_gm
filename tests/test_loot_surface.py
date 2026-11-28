@@ -1646,3 +1646,17 @@ def test_the_after_end_dm_names_the_run_in_words_never_its_key(reg, rs):
 
     assert run(LootSurfaceMixin._loot_after_end_dm(Fake(), reg)) == 1
     assert ev.key not in sent[0].split("http")[0] and f"{rc.run_words(reg, ev)} roster 2" in sent[0]
+
+
+def test_a_council_of_an_event_no_longer_on_record_reads_as_its_roster_of_an_earlier_event(reg, rs):
+    """Backlog 9: a split council whose event is gone reads "roster 2 of an earlier event", never "an earlier event
+    roster 2"; one that is on record reads as before."""
+    ev = open_test_run(reg, rs)
+
+    class Fake:
+        loot_where = LootMixin.loot_where
+        raids = types.SimpleNamespace(store=lambda r: rs)
+
+    assert Fake().loot_where(reg, "gone-key-r2") == "roster 2 of an earlier event"
+    assert Fake().loot_where(reg, "gone-key") == "an earlier event"
+    assert Fake().loot_where(reg, f"{ev.key}-r2") == f"{rc.run_words(reg, ev)} roster 2"

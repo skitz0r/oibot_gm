@@ -44,7 +44,7 @@ APP_DIR = HERE / "static" / "app"
 STARTED = time.time()  # fallback when the bot has no start stamp
 from ..constants import CONFIRM_WORDS, LEVEL_WORDS, MARK, MARK_WORDS, PAGE_WORDS, ROLES  # noqa: E402 — the order role counts are shown in; the run vocabulary (meta)
 from ..raid_buttons import RUN_WORDS  # noqa: E402 — the run verbs' labels, the Discord buttons' own
-from ..registry import COMP_NOTE_MAX, DEFAULT_RAID_SIZE, RESERVED_SCHEDULE_IDS, SCHEDULE_TIMING, row_lineup  # noqa: E402
+from ..registry import COMP_NOTE_MAX, DEFAULT_RAID_SIZE, RESERVED_SCHEDULE_IDS, SCHEDULE_TIMING, row_lineup, schedule_name  # noqa: E402
 
 ASK_MAX = 1500  # help.answer reads this much of a question
 RAID_NEEDS_SPEC = "A switch for one raid needs the spec they play there, with Join or Bench."  # /api/run/{key}/set with `raid`
@@ -2470,11 +2470,11 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
     def live_runs_of(reg, rs, rid: str) -> list[dict]:
         """The raid's runs open or locked right now, soonest first, in words for the Raids card's "When it runs" block
         (a test run never: its card is on the Members page's Test bench): {key, when, state, state_word, schedule} — `schedule` = the schedule's name,
-        "ad hoc" for a one-off or a pickup."""
+        "one-off" for an event from no schedule (an event opened from a schedule an officer opens names that schedule)."""
         out = []
         for ev in sorted((e for e in rs.live() if e.instance == rid and not e.test), key=lambda e: e.starts_at):
             sched = next((s for s in reg.schedules(rid) if s["id"] == rc.run_schedule_id(reg, ev)), None)
-            name = "one-off" if rc.run_kind(reg, ev) == "adhoc" else (sched.get("name") or sched["id"]) if sched else "its schedule"
+            name = schedule_name(sched) if sched else "one-off" if rc.run_kind(reg, ev) == "adhoc" else "its schedule"
             out.append({"key": ev.key, "when": t12(reg, ev.starts_at), "state": ev.state, "state_word": rc.RUN_STATE_WORDS.get(ev.state, ev.state), "schedule": name})
         return out
 

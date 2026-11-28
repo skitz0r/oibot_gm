@@ -1981,8 +1981,9 @@ def test_a_save_boxs_diff_lines_are_the_pages_words(reg):
         assert line.startswith(f"{label}: ") and line.count(label) == 1, (field, line)
         assert not code.search(line), (field, line)
     assert _box_line(reg, sid, "lock_hours_before", 12) == "Locks: 24 hours before → 12 hours before"
-    assert _box_line(reg, sid, "open_dm", True) == "Sheet Opening DM: off → on"
-    assert _box_line(reg, sid, "nudge", False) == "Signup Reminder: on → off"
+    # backlog 9: Signup Reminder and Sheet Opening DM read On / Off too, as every other switch does (was "off → on")
+    assert _box_line(reg, sid, "open_dm", True) == "Sheet Opening DM: Off → On"
+    assert _box_line(reg, sid, "nudge", False) == "Signup Reminder: On → Off"
     # the two switches the Details rows show as Yes / No and On / Off print the same values here (issue #13 follow-up)
     assert _box_line(reg, sid, "confirm", False) == "Lock Confirmation: Yes → No"
     assert _box_line(reg, sid, "autofill", False) == "Automated Fill Requests: On → Off"

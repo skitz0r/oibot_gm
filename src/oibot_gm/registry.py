@@ -6112,7 +6112,23 @@ class Registry:
             over["note"] = str(value or "").strip()
         else:
             raise RegistryError(f"unknown buff field {field} (one of {', '.join(self.BUFF_FIELDS)})")
-        return f"{bid}: {field} = {value}"
+        return self._buff_line(bid, field, over[field])
+
+    def _buff_line(self, bid: str, field: str, value) -> str:
+        """One saved buff field as a person reads it (backlog 9): 'Blood Pact: Strength → ×1.5' — the buff's name and the
+        editors' label, a family by its name ('stands alone' for its own), never an id."""
+        from .configops import BUFF_FIELD_WORDS
+
+        b = next((x for x in self.profile.buffs if x.id == bid), None)
+        name = b.short if b else bid
+        if field == "family":
+            shown = "stands alone" if value == bid else (self.profile.families[value].name if value in self.profile.families
+                                                         else next((x.short for x in self.profile.buffs if x.id == value), value))
+        elif field == "strength":
+            shown = f"×{float(value):g}"
+        else:
+            shown = str(value) if value not in (None, "") else "cleared"
+        return f"{name}: {BUFF_FIELD_WORDS.get(field, field)} → {shown}"
 
     @_config_verb("buffs")
     def set_buff_override(self, bid: str, field: str, value, by: str) -> str:
@@ -6204,7 +6220,25 @@ class Registry:
             over["value"] = cur
         else:
             raise RegistryError(f"unknown family field {field} (one of {', '.join(self.FAMILY_FIELDS)}, value:<key>)")
-        return f"family {fid}: {field} = {value}"
+        return self._family_line(fid, over, field, value)
+
+    def _family_line(self, fid: str, over: dict, field: str, value) -> str:
+        """One saved family field as a person reads it (backlog 9): 'Stamina Buffs: Who benefits, Mana users → 2' — the
+        family's name and the editors' label, never its id."""
+        from .configops import FAMILY_FIELD_WORDS, aura_key_words
+
+        own = next((x for x in self.profile.buffs if x.id == fid), None)
+        name = over.get("name") or (self.profile.families[fid].name if fid in self.profile.families
+                                    else f"{own.short} (its own family)" if own else fid)
+        if field.startswith("value:"):
+            key = self._value_key(field[6:])
+            n = (over.get("value") or {}).get(key)
+            return f"{name}: {FAMILY_FIELD_WORDS['value']}, {aura_key_words(key)} → {f'{n:g}' if n is not None else 'removed'}"
+        if field == "value":
+            shown = ", ".join(f"{aura_key_words(k)} {v:g}" for k, v in (over.get("value") or {}).items()) or "nobody"
+        else:
+            shown = str(over.get(field) or "") or "cleared"
+        return f"{name}: {FAMILY_FIELD_WORDS.get(field, field)} → {shown}"
 
     @_config_verb("buffs")
     def set_family_override(self, fid: str, field: str, value, by: str) -> str:

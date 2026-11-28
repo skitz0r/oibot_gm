@@ -284,12 +284,20 @@ class OpenWizard(Wizard, LineupBlock):
         return "has no coming night on its schedules."
 
     async def to_schedules(self, interaction: discord.Interaction) -> None:
-        """No night to open: the schedule wizard (flow `schedule`) on this raid takes over the screen."""
+        """No night to open: the schedule wizard (flow `schedule`) on this raid takes over the screen; its Back comes back
+        here, to this raid's choices (a schedule added meanwhile shows its nights)."""
         from .wizard import FLOWS
 
+        reg, rs, draft = self.reg, self.rs, dict(self.draft)
+
+        async def back(it: discord.Interaction, message_id: int | None) -> None:
+            w = OpenWizard(reg, rs, it.user.id)
+            w.draft.update(draft)
+            w.message_id = message_id
+            await w.shortlist(it)
         self._closed = True
         self.stop()
-        await FLOWS["schedule"](interaction, self.reg, raid=self.rid, message_id=self.message_id)
+        await FLOWS["schedule"](interaction, self.reg, raid=self.rid, message_id=self.message_id, back=back)
 
     async def next_picked(self, interaction: discord.Interaction) -> None:
         ups = self.upcoming()

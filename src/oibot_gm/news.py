@@ -574,7 +574,8 @@ def consequence(p: Proposal, reg, state: str, guilds=None, *, busy: dict[str, di
             ordered = getattr(guilds, "ordered", None)
             busy_names = [r.config.name for r in (list(ordered()) if ordered else [reg]) if ((busy or {}).get(r.key) or {}).get("raiding")]
             if busy_names:
-                lines.append(f"⚠ {join_words(busy_names)} {'is' if len(busy_names) == 1 else 'are'} raiding right now, so the job waits until the raid is over.")
+                lines.append(f"⚠ {busy_names[0]} has an event on now or soon, so the job waits until it is over." if len(busy_names) == 1
+                             else f"⚠ {join_words(busy_names)} have events on now or soon, so the job waits until they are over.")
             return lines
         return ["This one needs a developer, so the apply job can't do it."]
     if state == "interrupted":

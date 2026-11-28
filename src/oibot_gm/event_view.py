@@ -12,7 +12,7 @@ from typing import Callable
 from . import consequences as cq
 from . import raidcycle as rc
 from .constants import MARK_WORDS, PAGE_WORDS, field_help, switch_words
-from .registry import LINEUP_MAX, LINEUP_MAX_WORDS, Registry, RegistryError
+from .registry import LINEUP_MAX, LINEUP_MAX_WORDS, Registry, RegistryError, schedule_name
 
 CLOSED = ("done", "cancelled")
 HISTORY_PAGE = 20  # history rows per page, newest first
@@ -203,7 +203,7 @@ def event_list(reg: Registry, rs: "rc.RaidStore", now: datetime, offset: int = 0
     closed = sorted((e for e in firsts if rc.event_id(e) not in live_ids), key=lambda e: e.start, reverse=True)
     offset = max(0, int(offset or 0))
     page = closed[offset:offset + HISTORY_PAGE]
-    coming = [{"schedule": s["id"], "occurrence": occ, "title": reg.local12(t), "subtitle": s.get("name") or reg.series_label(s["id"])}
+    coming = [{"schedule": s["id"], "occurrence": occ, "title": reg.local12(t), "subtitle": f"{_raids_words(reg, s['lineup'])} · {schedule_name(s)}"}
               for s, t, occ in coming_nights(reg, rs, now, rc.occurrence_index(reg, rs))]
     return {"open": [_row(reg, rs, e, history=False) for e in live], "coming": coming,
             "history": [_row(reg, rs, e, history=True) for e in page], "history_more": offset + HISTORY_PAGE < len(closed),

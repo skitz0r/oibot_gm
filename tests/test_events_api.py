@@ -97,7 +97,7 @@ def test_the_list_has_three_groups_and_no_test_runs(officer_client, reg, rs):
     assert len(coming) == 3 and {x["schedule"] for x in coming} == {sid}
     starts = [t for s, t in rc.occurrences(reg, reg.now_local(), 24 * 7 * 8) if s["id"] == sid][:3]
     assert [x["occurrence"] for x in coming] == [rc.occurrence_stamp(reg, t) for t in starts]
-    assert [x["title"] for x in coming] == [reg.local12(t) for t in starts] and {x["subtitle"] for x in coming} == {"Tuesday raid night"}
+    assert [x["title"] for x in coming] == [reg.local12(t) for t in starts] and {x["subtitle"] for x in coming} == {"Hyjal Summit, then Barrow Deeps · Tuesday raid night"}, "backlog 9: the raids, then the schedule (as the members' list)"
     assert [x["key"] for x in j["history"]] == [done.key] and j["history"][0]["subtitle"] == "Barrow Deeps · finished"
     assert j["history_more"] is False
     everything = [x["key"] for g in ("open", "history") for x in j[g]]
@@ -948,3 +948,14 @@ def test_a_locked_board_lists_its_bench_and_takes_an_unrostered_bench_answer(off
 
 def test_meta_carries_the_bench_bank_word(officer_client):
     assert officer_client.get("/api/meta").json()["run_words"]["bank"]["bench"] == "Bench"
+
+
+def test_the_raids_card_names_the_schedule_an_officer_opened_an_event_from(officer_client, reg, rs):
+    """Backlog 9: an event opened from a schedule opened by an officer (ad hoc by kind) names that schedule on the Raids
+    card's live list; only an event from no schedule reads "one-off"."""
+    reg.set_schedule("pug", {"kind": "pickup", "name": "Thursday pickups"}, "t", raid=HYJAL)
+    ev = rc.open_run(reg, rs, HYJAL, start_in(reg, 2), by="t", schedule="pug")
+    one = rc.open_run(reg, rs, HYJAL, start_in(reg, 3), by="t")
+    raid = next(r for r in officer_client.get("/api/raids").json()["raids"] if r["id"] == HYJAL)
+    by_key = {x["key"]: x["schedule"] for x in raid["live_runs"]}
+    assert by_key[ev.key] == "Thursday pickups" and by_key[one.key] == "one-off", by_key

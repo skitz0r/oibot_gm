@@ -553,7 +553,7 @@ def test_mcp_tools_end_to_end_against_the_bot(owner_client, reg, monkeypatch):
     ms.use(ms.Api(url="http://bot", token=TOKEN, transport=httpx.MockTransport(handler)))
     try:
         out = ms.aura_set("blood_pact", fields={"scope": "raid", "note": "via MCP"})
-        assert "scope = raid" in out and reg.buff("blood_pact").note == "via MCP"
+        assert "Blood Pact: Scope → raid" in out and reg.buff("blood_pact").note == "via MCP"  # backlog 9: names, never ids
         with pytest.raises(ToolError, match="strength must be a number"):
             ms.aura_set("blood_pact", "strength", "lots")
         pv = ms.aura_reset(preview=True)
@@ -670,3 +670,15 @@ def test_removing_every_officer_role_in_one_batch_says_no_officer_roles(reg):
     assert not any(c.startswith("No officer roles now") for c in keep_one.consequences)
     swap = configops.describe_ops(reg, configops.ops_from_fields(reg, "settings", None, {"officer_roles": ["333"]}))
     assert not any(c.startswith("No officer roles now") for c in swap.consequences)  # one comes in as the others go
+
+
+def test_the_saved_lines_name_the_buff_and_the_family_never_their_ids(reg, store):
+    """Backlog 9: the lines a buff or family save hands back (the AuraWizard's ✅ lines, the site's result, MCP) read the
+    buff's and the family's names and the editors' labels, never 'blood_pact: strength = 1.5'."""
+    b = reg.buff("blood_pact")
+    lines = reg.set_buff_overrides("blood_pact", {"scope": "raid", "strength": "1.5", "family": "own"}, "Jon")
+    assert all(ln.startswith(f"{b.short}: ") and "blood_pact" not in ln and " = " not in ln for ln in lines), lines
+    assert f"{b.short}: Strength → ×1.5" in lines and f"{b.short}: Stacking family → stands alone" in lines
+    fid = reg.family_slug("Stamina Buffs")
+    lines = reg.set_family_overrides(fid, {"name": "Stamina Buffs", "value:mana": "2"}, "Jon")
+    assert lines == ["Stamina Buffs: Name → Stamina Buffs", "Stamina Buffs: Who benefits, Mana users → 2"], lines
