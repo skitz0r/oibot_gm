@@ -1669,7 +1669,10 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    end when you are done. The first raid's start becomes the current minute (the seconds dropped) and every later raid of
    the event moves by the same amount. It works for any locked event, test or not, until its start; it is refused, one
    sentence each, for an event still open (*"This event is still open for signup, so lock it before starting it now."*),
-   once it has started (*"This event has already started, so there is nothing to start."*), ended or cancelled.
+   once it has started (*"This event has already started, so there is nothing to start."*), ended or cancelled, when its
+   first raid has already ended (*"This event's first raid has already ended, so the event has started."*), and when the
+   same raid has another event starting this very minute (*"Barrow Deeps already has another event this minute, so this
+   event can't start now."*).
    - **Where.** **Start now** in the event's **More** menu on the Events page (once, right under the greyed **End the
      event** whose note says it hasn't started) and beside that greyed **End the event** on the sheet card; on Loot ›
      Tonight beside *"This event hasn't started yet."* for a locked event with no council open; on the Discord lock card's second row (greyed
