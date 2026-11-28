@@ -625,3 +625,19 @@ def test_a_press_on_a_dm_card_records_dm_and_one_on_the_sheet_records_sheet(reg,
     run(bot.apply_signup(press(None), reg, rs, ev, ms[0], None, "out"))  # the sheet's buttons on a DM card: no server
     run(bot.apply_signup(press(1), reg, rs, ev, ms[1], None, "out"))  # the signup channel's sheet
     assert [(c.display_name, c.source) for c in ev.callouts] == [(ms[0].display_name, "dm"), (ms[1].display_name, "sheet")]
+
+
+def test_withdraw_on_the_second_ask_of_a_batch_finds_it(web_bot, reg, rs):
+    """Backlog 9: two asks to one person sent together carry the same `asked_at`; once the first is closed, Withdraw on
+    the second still finds the one that is out."""
+    ev, ms = scheduled(reg, rs, 2)
+    one, two = ask(ms[0], phase="prelock", hours=2), ask(ms[0], kind="offspec", phase="prelock", hours=5)
+    two.asked_at = one.asked_at
+    one.answer = "no"
+    ev.fill_asks += [one, two]
+    rs.save(ev, "t")
+    rows = web_bot.c.get(f"/api/event/{ev.key}/activity", headers=H()).json()["pending"]
+    row = next(r for r in rows if r["kind"] == "swap")
+    r = web_bot.c.post(row["withdraw"]["path"], json={"uid": row["withdraw"]["uid"], "asked_at": row["withdraw"]["asked_at"]}, headers=H())
+    assert r.status_code == 200, r.text
+    assert two.answer == "withdrawn"

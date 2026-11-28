@@ -2265,6 +2265,8 @@ START_NOW_OPEN = "This event is still open for signup, so lock it before startin
 START_NOW_DONE = "This event has ended, so it can't start again."
 START_NOW_CANCELLED = "A cancelled event can't start."
 START_NOW_STARTED = "This event has already started, so there is nothing to start."
+START_NOW_PART_ENDED = "This event's first raid has already ended, so the event has started."
+START_NOW_CLASH = "{raid} already has another event this minute, so this event can't start now."
 STARTED_NOTICE = "{raid} has started, at {when} instead of {was}."  # the `moved` notice of a Start now (Me page, /me view)
 
 
@@ -2275,15 +2277,21 @@ def start_now_refusal(reg: Registry, rs: "RaidStore | None", ev: "RaidEvent", at
     first = first_part(rs, ev) if rs is not None else ev
     if first.state == "open":
         return START_NOW_OPEN
-    if first.state == "done":
-        return START_NOW_DONE
+    if first.state == "done":  # a later raid still to play: the event has started (its first raid has ended)
+        live = rs is not None and any(p.state not in ("done", "cancelled") for p in event_parts(rs, first))
+        return START_NOW_PART_ENDED if live else START_NOW_DONE
     if first.state == "cancelled":
         return START_NOW_CANCELLED
     start = first.start
     if rs is None and is_follow(ev):
         start = ev.start - timedelta(minutes=int(ev.starts or 0))
-    if (at or datetime.now(start.tzinfo)) >= start:
+    t = at or datetime.now(start.tzinfo)
+    if t >= start:
         return START_NOW_STARTED
+    if rs is not None:  # the minute it would move to holds another event of the raid (reschedule's MOVE_CLASH)
+        other = live_at(rs, first.instance, t.astimezone(start.tzinfo).replace(second=0, microsecond=0), test=bool(first.test))
+        if other is not None and not same_event(other, first):
+            return START_NOW_CLASH.format(raid=reg.raid_def(first.instance).get("name", first.instance))
     return None
 
 
@@ -4253,10 +4261,10 @@ def event_switches(reg: Registry, rs: "RaidStore", first: RaidEvent, *, viewer: 
 
     first = first_part(rs, first)
     out: dict = {"short": [], "rows": [], "revs": {}}
-    if first.state not in ("open", "locked"):
+    parts = [p for p in event_parts(rs, first) if p.state in ("open", "locked")]
+    if not parts:  # a first raid that has ended leaves the later raids still to play: their switches stay
         return out
     prelock = first.state == "open"
-    parts = [p for p in event_parts(rs, first) if p.state in ("open", "locked")]
     rows: dict[tuple, dict] = {}
     for pi, p in enumerate(parts):
         name = _raid_name(reg, p.instance)
@@ -4580,8 +4588,12 @@ def _apply_yes(reg: Registry, rs: RaidStore, ev: RaidEvent, ask: FillAsk, m: Mem
     ev.log.append(f"fill: {ask.display_name} in as {c.label} ({ask.kind})")
     if ev.state != "open" and ev.all_rosters and not _reseat(ev, s, reg.key) and seat_player(reg, ev, s, held_ok=ask.approved_by is not None) is None:
         # every seat was taken meanwhile: a Join, not rostered (the board can move them in); never reported as seated
-        ev.log.append(f"fill: no free seat for {ask.display_name}")
+        kept = ask.approved_by is None and bool(held_seats(reg, ev))  # the open seat is one the officers are keeping
+        ev.log.append(f"fill: no free seat for {ask.display_name}" + (" (the officers are keeping the open seat)" if kept else ""))
         rs.save(ev, f"fill {ask.display_name} in, no seat")
+        if kept:
+            return (f"{ask.display_name} said yes as {c.label} ({ask.role}), but the officers are keeping the open seat, so they are "
+                    "not rostered. An officer can move them in on the board.")
         return f"{ask.display_name} said yes as {c.label} ({ask.role}), but there is no free seat — not rostered (move them in on the board)"
     rs.save(ev, f"fill {ask.display_name} in")
     return f"{ask.display_name} {'swaps to' if ask.kind == 'alt' else 'is in as'} {c.label} ({ask.role})"

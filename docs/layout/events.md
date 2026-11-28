@@ -102,7 +102,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        confirm_plan, unasked_seats and RaidMixin.confirm_one; prune_board keeps a played_as seat whose member signs up for
                        that very spec (same character) and drops the mark; recover_lock runs inside _lock_posting (an unlock is refused
                        during a recovery too); confirm_open_layout draws the played_as spec.
-                       Start now (issue 14, Task 6): start_now_refusal(reg, rs, ev, at=None) (START_NOW_OPEN/DONE/CANCELLED/STARTED; the first
+                       Start now (issue 14, Task 6): start_now_refusal(reg, rs, ev, at=None) (START_NOW_OPEN/DONE/CANCELLED/STARTED, START_NOW_PART_ENDED for a first raid ended while a later raid plays, START_NOW_CLASH for another live event of the raid at that minute; the first
                        raid decides; rs None = the card renderer, `ev` answers for itself) and start_now(reg, rs, ev, by, save=True) → Moved:
                        the start becomes this minute through reschedule(…, keep_confirm=True) — every confirm-by stays (the owner's ruling:
                        no unanswered confirmation expires, no seat is freed); END_NOT_STARTED = end_refusal's "hasn't started" sentence,
@@ -246,7 +246,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        Task 6 fix removed bench_prediction / bench_seats: the box no longer predicts); _solve_run's later-raid branch no longer reuses the groups per
                        roster as the part number (a hand place past a later raid's first groups reaches the solve); SOLVER_WORDS + conflict_sentence →
                        solver_error_text (a timeout checked before infeasible; never an exception's words; a stored sentence reads as itself).
-                       Role switches: event_switches(reg, rs, first, viewer=) → {short [{raid, roles, why}], rows, revs} composed from each live raid's
+                       Role switches: event_switches(reg, rs, first, viewer=) → {short [{raid, roles, why}], rows, revs} composed from each live raid's (a first raid that has ended leaves the later raids' rows)
                        role_plan (before the lock a row merges across raids — switch_raids —, after it is its raid's own, the officer's own row left
                        out); switch_box_for → (box, button Switch | Answer for them | Ask — after the lock Switch for a ROSTERED row: the seat
                        switches at once, nobody told; Ask only for someone not rostered, an offer of an open seat); _short_why; spec_role;
@@ -302,7 +302,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        Phase 2 (§5.39): send_member_card + edit_ask_card (an outcome edits the ask's DM card — never an FYI DM; seat_released),
                        dm_on_open, the nudge and remind call rc.record_dms for the Bot activity tab; _send_asks / confirm_one mark a failed DM on
                        the ask; call_out(source=) and set_answer(said_from=) carry Callout.source; record_placement / Registry.claim_placement(
-                       officer=) mark an officer's answer for them; withdraw_sent_ask(asked_at=) withdraws that ask,
+                       officer=) mark an officer's answer for them; withdraw_sent_ask(asked_at=) withdraws that ask (the pending one of a batch sharing the stamp),
                        record_placement (check-and-set on the loop), lock_run resumable (lock_seats + confirmations_sent_at; recover_lock in the scheduler),
                        lock_preview, cancel_run(notify) under board_lock (no DMs), reopen_run, remind (the older card goes dead), set_autofill_paused, withdraw_sent_ask;
                        sheets_restore = on_ready's first boot redraws every live sheet in place (refresh_sheet), so a look change reaches posted sheets;

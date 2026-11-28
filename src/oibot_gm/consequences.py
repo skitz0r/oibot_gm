@@ -1574,7 +1574,8 @@ def board_move_box(reg: Registry, ev: rc.RaidEvent, name: str, to: tuple[int, in
 def undo_box(n: int, rev: str = "", bench: int = 0) -> dict:
     """Box 9: Undo my moves (`rev`: the board's fingerprint, rc.board_rev; `bench`: how many of the names are Bench
     answers — they go back to the bank's Bench list, the others to Not placed)."""
-    head = "Your one move on this board is dropped." if n == 1 else f"Your {n} moves on this board are dropped."
+    # counted in people, not drags: a swap moves two people (backlog 9: it read "2 moves")
+    head = "You moved one person on this board, and that move is dropped." if n == 1 else f"You moved {n} people on this board, and those moves are dropped."
     to_j, to_b = rc.BANK_WORDS["open"], rc.BANK_WORDS["bench"]
     where = to_b if bench >= n else to_j if not bench else f"{to_j} or {to_b}, by their answer"
     back = f"That person goes back to {where}." if n == 1 else f"Those people go back to {where}."

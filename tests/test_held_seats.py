@@ -355,3 +355,15 @@ def test_all_held_leaves_no_stale_asking_state(reg, rs):
     run(bot.run_fill(reg, rs, ev, team))
     assert ev.fill_state == "idle" and "waiting for answers" not in rc.fill_state_text(reg, ev)
     assert rc.held_words(1) in rc.fill_state_text(reg, ev)
+
+
+def test_an_automatic_yes_that_finds_only_a_held_seat_says_the_officers_are_keeping_it(reg, rs):
+    """Backlog 9: an automatic fill yes whose only open seat became one the officers are keeping is not rostered, and
+    the line says the officers are keeping the seat — never "there is no free seat"."""
+    bot, ev, seated, team = night(reg, rs)  # one roster, full: the officer's take-off is the only open seat
+    take_off(bot, reg, rs, ev, seated[-1])
+    m = next(x for x in reg.test_members() if x not in seated)
+    ask = rc.FillAsk(discord_id=m.discord_id, display_name=m.display_name, kind="other", role="melee", character=m.main.label, spec=m.main.spec, reason="t")
+    line = rc._apply_yes(reg, rs, ev, ask, m)
+    assert "no free seat" not in line and "keeping" in line, line
+    assert ev.seat_of(m) is None

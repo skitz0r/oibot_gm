@@ -1111,7 +1111,8 @@ class RaidMixin(BoardPostMixin):
         ask that closed meanwhile is refused in one sentence."""
         async with self.plan_lock(reg, ev.key):
             if asked_at:
-                row = next((a for a in ev.fill_asks if a.discord_id == int(uid) and a.asked_at == asked_at), None)
+                same = [a for a in ev.fill_asks if a.discord_id == int(uid) and a.asked_at == asked_at]  # a batch shares its stamp
+                row = next((a for a in same if a.pending), same[0] if same else None)
                 if row is None or not row.pending:
                     who = row.display_name if row is not None else (reg.members[int(uid)].display_name if int(uid) in reg.members else "them")
                     raise RegistryError(f"The ask to {who} is no longer out, so nothing was withdrawn.")

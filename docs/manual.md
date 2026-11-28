@@ -1453,7 +1453,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    the lock comes; dropping on someone swaps the two, and dropping on *Not placed* only takes them out of their group —
    a lock that fills can still seat them. A Bench answer is listed apart under *Bench* and can be dragged into a group too. A
    lock that fills takes the open seats from *Not placed*, then from *Bench*. **Undo my moves** takes back only your
-   own moves; another officer's and Auto-fill's stay. Its confirm counts them (*Your 2 moves on this board are dropped.
+   own moves; another officer's and Auto-fill's stay. Its confirm counts the people you moved — a swap moves two — (*You moved 2 people on this board, and those moves are dropped.
    Those people go back to Not placed.* — *to Bench* for a Bench answer, *to Not placed or Bench, by their answer* for
    both), and if the board changed while it was open you see the new count first. A
    locked roster's seat a minimum still wants shows its role icon and *open seat*. Once the sheet locks the board is

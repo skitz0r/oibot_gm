@@ -490,3 +490,20 @@ def test_the_switch_route_keeps_a_rostered_bench_answer_on_bench(web_bot, reg, r
     body = {k: row[k] for k in ("uid", "character", "spec", "part", "seat", "option")} | {"rev": sw["revs"][ev.key], "seen": row["box"]["fp"]}
     assert post(web_bot, ev.key, body).status_code == 200
     assert ev.signups[str(ms[0].discord_id)].status == "sub" and ev.seat_of(ms[0])[1].spec == "Restoration"
+
+
+def test_a_later_raids_role_switches_stay_once_the_first_raid_has_ended(reg, rs):
+    """Backlog 9: an event whose first raid has ended while a later raid plays keeps the later raid's Role switches."""
+    from test_per_raid_switch import evening
+
+    lead, fev, ms = evening(reg, rs)
+    names = [m.display_name for m in ms]
+    lock_with_board(reg, rs, lead, names)
+    tanks, dps = [m.display_name for m in ms[1:3]], [m.display_name for m in ms[9:17]]
+    lock_with_board(reg, rs, fev, tanks + dps)  # no healer on the later raid: short of its healer minimum
+    before = rc.event_switches(reg, rs, lead)
+    assert any(s["raid"] == "Barrow Deeps" for s in before["short"]), before["short"]
+    lead.state, lead.closed_at = "done", rc.now()
+    rs.save(lead, "ended (test)")
+    after = rc.event_switches(reg, rs, rs.events[fev.key])
+    assert [s["raid"] for s in after["short"]] == ["Barrow Deeps"], after

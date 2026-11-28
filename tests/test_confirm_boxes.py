@@ -71,9 +71,9 @@ def test_the_box_shape_and_its_fingerprint():
 
 
 def test_undo_and_leave_words():
-    assert cq.undo_box(4)["sentences"] == ["Your 4 moves on this board are dropped.", "Those people go back to Not placed."]
-    assert cq.undo_box(1)["sentences"] == ["Your one move on this board is dropped.", "That person goes back to Not placed."]
-    assert cq.undo_box(1)["sentences"][0] == "Your one move on this board is dropped."
+    assert cq.undo_box(4)["sentences"] == ["You moved 4 people on this board, and those moves are dropped.", "Those people go back to Not placed."]
+    assert cq.undo_box(1)["sentences"] == ["You moved one person on this board, and that move is dropped.", "That person goes back to Not placed."]
+    assert cq.undo_box(1)["sentences"][0] == "You moved one person on this board, and that move is dropped."
     assert (cq.undo_box(4)["title"], cq.undo_box(4)["verb"]) == ("Undo your moves?", "Undo moves")
     assert cq.leave_unsaved_sentence(2, "Hyjal Summit") == "Your 2 edits to Hyjal Summit are not saved yet."
     assert cq.leave_unsaved_sentence(1, "Hyjal Summit") == "Your one edit to Hyjal Summit is not saved yet."
@@ -487,7 +487,7 @@ def test_seen_on_reschedule_lineup_and_undo(reg, rs, web_bot):
     for i, m in enumerate(ms[:2]):
         asyncio.run(web_bot.bot.board_move(reg, rs, ev, m.display_name, (0, i), "Jon", by_id=OWNER))
     a = c.post(f"/api/run/{ev.key}/layout", json={"undo": True, "preview": True, "moves": 7}, headers=h).json()["box"]
-    assert a["sentences"][0] == "Your 2 moves on this board are dropped.", "the count is the server's, never the body's"
+    assert a["sentences"][0] == "You moved 2 people on this board, and those moves are dropped.", "the count is the server's, never the body's"
     moved = [ms[0].display_name, ms[1].display_name, ms[2].display_name]
     ev.layout = [list(moved)]
     rs.save(ev, "a move meanwhile")

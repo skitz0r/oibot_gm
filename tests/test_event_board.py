@@ -258,12 +258,12 @@ def test_undo_drops_only_my_moves(reg, rs, web_bot):
     run(bot.board_move(reg, rs, ev, n[2], (1, 0), "Bea", by_id=B_ID))
     part = web_bot.c.get(f"/api/event/{ev.key}", headers=H()).json()["parts"][0]
     assert part["mine"] == sorted([n[0], n[1]])
-    assert part["undo_box"]["sentences"] == ["Your 2 moves on this board are dropped.", "Those people go back to Not placed."]
+    assert part["undo_box"]["sentences"] == ["You moved 2 people on this board, and those moves are dropped.", "Those people go back to Not placed."]
     box = web_bot.c.post(f"/api/run/{ev.key}/layout", json={"undo": True, "preview": True}, headers=H()).json()["box"]
     assert box == part["undo_box"], "the route's box is the page's"
     run(bot.board_move(reg, rs, ev, n[0], (2, 0), "Bea", by_id=B_ID))  # B moves one of mine meanwhile
     r = web_bot.c.post(f"/api/run/{ev.key}/layout", json={"undo": True, "seen": box["fp"]}, headers=H())
-    assert r.status_code == 409 and r.json()["box"]["sentences"][0] == "Your one move on this board is dropped."
+    assert r.status_code == 409 and r.json()["box"]["sentences"][0] == "You moved one person on this board, and that move is dropped."
     r = web_bot.c.post(f"/api/run/{ev.key}/layout", json={"undo": True, "seen": r.json()["box"]["fp"]}, headers=H())
     assert r.status_code == 200, r.text
     assert ev.placed_by == {n[0]: B_ID, n[2]: B_ID} and placed(ev) == {n[0], n[2]}

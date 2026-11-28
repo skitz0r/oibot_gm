@@ -468,3 +468,31 @@ def test_a_later_raid_ends_once_the_first_raid_has_started(reg, rs):
     assert not night_actions_row(reg, fev).children[-1].item.disabled, "the later raid's lock card End is live"
     assert rc.start_now_refusal(reg, rs, fev) == rc.START_NOW_STARTED
     assert rc.start_now_refusal(reg, None, fev) == rc.START_NOW_STARTED, "the card renderer agrees"
+
+
+def test_start_now_is_refused_when_the_raid_has_another_event_this_minute(reg, rs):
+    """Backlog 9: Start now checks for another live event of the same raid at the minute it would move to, as Reschedule
+    does (MOVE_CLASH)."""
+    bot, ev, ms = locked_event(reg, rs)
+    when = this_minute(reg)
+    other = rc.open_run(reg, rs, ev.instance, when, by="t")
+    assert other.key != ev.key
+    why = rc.start_now_refusal(reg, rs, ev, at=when)
+    name = reg.raid_def(ev.instance)["name"]
+    assert why == rc.START_NOW_CLASH.format(raid=name), why
+    assert len(why.split()) <= 20 and why.endswith(".")
+
+
+def test_start_now_on_an_event_whose_first_raid_ended_says_it_has_started(reg, rs):
+    """Backlog 9: an event whose first raid has ended while a later raid plays has started; its refusal says so, not the
+    generic 'has ended'."""
+    bot = NightBot(reg, rs)
+    lead, fev, ms = _pair_with_lead_board(reg, rs)
+    fev.layout = [[m.display_name for m in ms[5:8]]]
+    rs.save(fev, "board (test)")
+    run(bot.lock_run(reg, rs, rs.events[lead.key], by="Jon", fill=False))
+    lead = rs.events[lead.key]
+    lead.state = "done"
+    rs.save(lead, "ended (test)")
+    assert rc.start_now_refusal(reg, rs, rs.events[fev.key]) == rc.START_NOW_PART_ENDED
+    assert rc.start_now_refusal(reg, rs, lead) == rc.START_NOW_PART_ENDED
