@@ -710,3 +710,27 @@ def test_the_heal_finishes_a_move_whose_first_raid_has_ended(reg, rs):
     assert rc.pending_moves(reg, rs.events[lead.key]) == ["loot_log_channel"]
     assert run(bot.finish_channel_moves(reg)) == 1
     assert not rc.pending_moves(reg, rs.events[lead.key])
+
+
+def test_a_malformed_schedule_write_is_a_refusal_not_a_raise_with_a_bot(reg, rs):
+    """Backlog 9: with a bot present, a schedule_set whose value can't be read is listed as refused by apply_ops (the
+    other writes still apply) instead of raising out of it."""
+    from oibot_gm import configops
+    from oibot_gm.configops import ConfigOp
+
+    sched(reg)
+    bot = ChanBot(reg, rs)
+    ops = [ConfigOp(op="schedule_set", target="tue", field="lockout", value="bad")]
+    res = run(configops.apply_ops(reg, ops, by="Jon", by_id=None, bot=bot))
+    assert res["refused"] and not res["applied"], res
+
+
+def test_a_mixed_edits_sentences_say_what_moves_even_when_it_does_not_fold(reg, rs):
+    """Backlog 9: an edit of the lock time and a channel together says the move in its sentences (MCP reads them aloud;
+    the site and Discord show the diff line too) — as its own sentence when it doesn't fit inside the first."""
+    from oibot_gm import consequences as cq
+
+    bot = ChanBot(reg, rs)
+    ev, _ms = live(reg, rs, bot)
+    said = cq.reschedule_consequence(reg, rs, ev, None, {"lock_hours_before": 30, "loot_log_channel": str(ALT_LOOT)})
+    assert len(said) <= 3 and any("Loot log lines post in" in s or "move to their new channels" in s or "loot log" in s for s in said), said

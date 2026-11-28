@@ -848,9 +848,15 @@ def reschedule_consequence(reg: Registry, rs, ev: rc.RaidEvent, start, timing: d
         folded = f"{out[0][:-1]}, and {move[0].lower()}{move[1:]}"
         if _words(folded) <= 20:
             out[0] = folded
-        # else Edit event's box lists the move on its own diff line (event_edit_lines); the three sentences stand
+        elif len(out) == 3 and out[2] in _MOVE_MAY_REPLACE:  # its own sentence after what changes, in place of a filler
+            out = [out[0], move, out[1]]
+        # else a warning holds the third place: Edit event's box lists the move on its own diff line (event_edit_lines)
     return out
 
+
+# reschedule_consequence's third sentences that say nothing a reader must hear: a channel move takes their place
+_MOVE_MAY_REPLACE = {"You can change it again until the event starts.", "You can change it again until the roster locks.",
+                     "The sheet in Discord shows the new time."}
 
 CHANNEL_PLACES = {"sheet_channel": "signup sheet", "officers_channel": "officers' cards", "loot_log_channel": "loot log", "board_channel": "board post"}
 

@@ -5739,9 +5739,13 @@ async def apply_ops(reg: Registry, ops: list[ConfigOp], *, by: str, by_id: int |
             return False  # moves live runs: the loop's own run store (rule L3), then every sheet is redrawn (_apply_async)
         if op.op == "recruit" and not isinstance(op, MergedOp) and (op.field or "").strip().lower() == "invite_create":
             return False
-        if op.op == "schedule_set" and bot is not None and getattr(bot, "channel_setting_refusal", None) is not None \
-                and any(f in _schedule_write_fields(op)[1] for f in SCHEDULE_CHANNELS):
-            return False  # a schedule's own channel: the bot checks it can post there first (_apply_async), as the guild's setting
+        if op.op == "schedule_set" and bot is not None and getattr(bot, "channel_setting_refusal", None) is not None:
+            try:
+                fields = _schedule_write_fields(op)[1]
+            except (RegistryError, ValueError):
+                return True  # a value that can't be read: the pure write refuses it in its own words (run_chunk lists it)
+            if any(f in fields for f in SCHEDULE_CHANNELS):
+                return False  # a schedule's own channel: the bot checks it can post there first (_apply_async), as the guild's setting
         return True
 
     def run_chunk(chunk: list) -> list | None:
