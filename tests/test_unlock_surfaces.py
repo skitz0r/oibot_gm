@@ -435,3 +435,43 @@ def test_the_clocks_failing_lock_warns_the_ops_feed_once_per_failure(reg, rs):
     rs.save(ev, "another failure before (test)")
     run(bot.lock_run(reg, rs, rs.events[ev.key], fill=False))
     assert len(warns()) == 2, warns()
+
+
+@pytest.mark.parametrize("verb", ["unlock", "start"])
+def test_a_demoted_officer_cannot_unlock_or_start_now(reg, rs, monkeypatch, verb):
+    """Backlog 9: the live officer re-check, pressed for real on a signed-in session — the login-time lookup says
+    officer, the live one (PRIV_LIVE) says member now: Unlock and Start now answer 403 and the event stays locked."""
+    import time
+    import types
+
+    from fastapi.testclient import TestClient
+    from itsdangerous import URLSafeSerializer
+    from conftest import OFFICER_ROLE, MemberDirectory
+    from test_raid_night import NightBot
+
+    from oibot_gm import guild_routing
+    from oibot_gm.web import app as web
+
+    secret = "s" * 40
+    monkeypatch.setenv("OIBOT_WEB_SECRET", secret)
+    monkeypatch.delenv("OIBOT_WEB_DEV", raising=False)
+    monkeypatch.delenv("OIBOT_WEB_SESSION_EPOCH", raising=False)
+    _bot, ev, ms = locked_event(reg, rs)
+    officer = ms[0].discord_id
+    calls = []
+
+    async def resolve_role(bot_, reg_, who, max_age=None):
+        calls.append(max_age)
+        live = max_age == guild_routing.PRIV_LIVE
+        return types.SimpleNamespace(officer=not live, role="member" if live else "officer", stale=False)
+    monkeypatch.setattr(guild_routing, "resolve_role", resolve_role)
+    bot = NightBot(reg, rs)
+    sid = reg.config.discord_guild_id
+    role = types.SimpleNamespace(id=OFFICER_ROLE)
+    MemberDirectory({(sid, officer): types.SimpleNamespace(id=officer, display_name="Offi", roles=[role])}).install(bot, servers=(sid,))
+    monkeypatch.setattr(bot, "officiates", lambda member, guild: role in getattr(member, "roles", []), raising=False)
+    c = TestClient(web.create_app(bot))
+    c.cookies.set(web.COOKIE, URLSafeSerializer(secret, salt="session").dumps({"uid": str(officer), "name": "x", "iat": time.time()}))
+    r = c.post(f"/api/run/{ev.key}/{verb}", json={"preview": True}, headers={"X-Requested-With": "oibot"})
+    assert r.status_code == 403, r.text
+    assert guild_routing.PRIV_LIVE in calls and rs.events[ev.key].state == "locked"

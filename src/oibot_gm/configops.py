@@ -132,7 +132,7 @@ Schedules (officer): WHEN a raid runs and its sheet timing. Each schedule has an
   raid's settings and its schedules" below). schedule_set: target=<schedule id alone, never with the raid>, field=<setting>, value.
   A new schedule id (one no schedule has yet) is created by its ops: field=raid, value=<raid id> names its first raid (first), then
   what it is: slots (weekly: comma list of 'Sat 20:00' run times), lockout (value "<days> at <HH:MM>",
-  e.g. "1, 3 at 20:00" = days 1 and 3 of every lockout; day 1 = the reset day) or kind=pickup (a template officers open on demand).
+  e.g. "1, 3 at 20:00" = days 1 and 3 of every lockout; day 1 = the reset day) or kind=pickup (a schedule an officer opens on demand).
   Other settings: name (e.g. "Alt run") | active (true|false: false = paused, opens nothing) | rosters (1-4: rosters the run expects;
   the sheet advertises size × this) | follow ("<raid id> x<N>": a second raid the same night from the same signup, starting when the
   first ends — "barrow_deeps x2" = two 10-man Barrow Deeps groups; "none" clears it) | slots | lockout
@@ -159,7 +159,7 @@ Auras (owner): aura_set: what the guild learns about a buff. target=<buff id, e.
 Runs (officer; target = the event key like bd-k7m2qx from the live-events list, or the raid id when only one of its events is live):
   run_open: target=<raid id>, value=<optional "YYYY-MM-DD HH:MM" in guild time — one of the raid's upcoming runs listed below, or any
     other time for a one-off; a bare "HH:MM" = the next listed run at that time; blank = the raid's next run>, field=<optional schedule id:
-    its next run, or with a time its settings (a pickup template needs the time)>, text=<optional later raids "<raid id> x<N>, <raid id>"
+    its next run, or with a time its settings (a schedule an officer opens needs the time)>, text=<optional later raids "<raid id> x<N>, <raid id>"
     — up to three more raids the same night from the same signup, each starting when the one before it ends ("10 man barrow deeps
     splits afterwards" = "barrow_deeps x2")>
     , path=<optional, a one-off only: its own channels "sheet_channel <#id>, officers_channel <#id>, loot_log_channel <#id>,
@@ -249,7 +249,7 @@ Members (officers for anyone; a member for their OWN characters, member empty): 
     schedule's REGULARS: expected on every sheet of it (officers see who hasn't answered, the reminder goes to them, being one
     counts at lock — Who gets a seat; nothing is answered for them). One character per member per schedule. "make Ana a Tuesday
     BD regular with Anabelle" → regular add. Someone stepping down themselves ("take me off the Tuesday regulars") = remove with
-    member empty. Pickup templates and one-off runs are ad hoc: no regulars (first come).
+    member empty. Schedules an officer opens (kind=pickup) and one-off runs are ad hoc: no regulars (first come).
 Test bench (officer): test: value="seed <N>" | "seed all" (puppet members; all = the whole built-in roster)
   | "add <N> <Class> <Spec>[/<Offspec>], …" (puppets of exactly that mix) | "remove <N> <Class> <Spec>, …"
   | "comp <raid id>" (every puppet joined to a sandbox run two weeks out, not posted, to build a comp on its board)

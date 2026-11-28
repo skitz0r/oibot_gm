@@ -49,6 +49,15 @@ ALLOW: list[tuple[str, str, str]] = [
     # them and scripts/listen_probe.py would need a retune for any change) — members still say "run" in chat
     ("oibot_gm/discord_bot.py", "a raid or run happens",
      "the listening gate's question and criteria are tuned model inputs pinned by test_listen, kept on members' own word"),
+    # the retired-words-only pass over RETIRED_ONLY_FILES (backlog 9): code a person types and the operator surfaces
+    ("oibot_gm/web/api.py", "action must be seed, run, answer",
+     "the Test bench route's action values are the code its own page sends, listed for a caller that sent another"),
+    ("oibot_gm/web/api.py", "npm run build",
+     "the install command the host's operator types to build the site, code a person types and never an event"),
+    ("oibot_gm/web/api_agents.py", "marks an apply run as interrupted",
+     "one pass of the apply job on the owner's Agents page, an operator surface where a run is a job pass"),
+    ("oibot_gm/web/api_agents.py", "no run",
+     "a job transcript id on the Agents page that this guild may not read, an operator surface's job pass"),
 ]
 # Every entry must still suppress at least one extracted string (test_allow_list_entries_have_reasons_and_still_match):
 # a whole-file "" entry is not allowed — it would hide an empty state or a future offender along with the operator words.
@@ -221,7 +230,8 @@ PY_FILES = ["raid_views.py", "wizard.py", "inbox.py", "consequences.py", "discor
             # run buttons' labels, the Schedules / Raids pages' read models, the scheduler's and loot's lines, the routes'
             # sentences. Not here: web/api.py and web/api_agents.py (old-lint hits in MCP-facing errors and the Agents
             # page's setting ops), mcp_server.py / agents.py (operator tools), comp.py and loot/recommend.py (old-lint
-            # hits not yet reworded), nl.py (the parser's schemas).
+            # hits not yet reworded), nl.py (the parser's schemas). The first six get the retired-words pass
+            # (RETIRED_ONLY_FILES).
             "constants.py", "raid_buttons.py", "schedule_view.py", "raid_page.py", "event_board.py", "raid_scheduler.py",
             "raid_commands.py", "testfeed.py", "discord_loot.py", "loot_ops.py", "discord_bot.py", "discord_feed.py",
             "discord_news.py", "discord_armory.py", "armory_seed.py", "armory.py", "auctions.py", "professions.py",
@@ -234,6 +244,10 @@ PY_FILES = ["raid_views.py", "wizard.py", "inbox.py", "consequences.py", "discor
             # answering questions with lookup tools: the resolver's lines the model reads (design §5), the lookups'
             # descriptions and their result lines (design §7)
             "answer_names.py", "answer_tools.py", "answer_loop.py", "answer_start.py", "answer_switch.py"]
+# backlog 9: the modules PY_FILES leaves out (MCP-facing errors, the Agents page's operator words, comp and recommend's
+# lines, memory's) get a RETIRED-WORDS-ONLY pass: their other copy-rule words are not held to the site's rule yet, but
+# "run", "ad hoc", "pickup" never come back in what they say. Scoped ALLOW entries carry their operator or code words.
+RETIRED_ONLY_FILES = ["web/api.py", "web/api_agents.py", "mcp_server.py", "comp.py", "loot/recommend.py", "memory.py"]
 LOG_CALLS = {"debug", "info", "warning", "warn", "error", "exception", "critical"}
 # calls whose string arguments are machine-facing (patterns, keys, ids), not words a person reads
 MACHINE_CALLS = {"compile", "match", "search", "fullmatch", "sub", "findall", "finditer", "split", "startswith", "endswith",
@@ -430,10 +444,10 @@ def retired_words(text: str) -> list[str]:
 _HELP_TAIL = " (in the data the help answer is written from — the answer repeats it)"
 
 
-def _strings(commits: bool = True):
+def _strings(commits: bool = True, retired: bool = False):
     """(path, line, text) for every user-visible string, each once, the ALLOW entries left out (`commits=False`: the
-    data repo's commit messages too)."""
-    for f, extract in _sources(commits):
+    data repo's commit messages too; `retired`: RETIRED_ONLY_FILES as well, for the retired-words pass)."""
+    for f, extract in _sources(commits, retired):
         rel = str(f.relative_to(ROOT))
         seen: set[tuple[int, str]] = set()
         for line, text in extract(f):
@@ -462,7 +476,7 @@ def findings() -> list[tuple[str, int, str, str]]:
 def retired_findings() -> list[tuple[str, int, str, str]]:
     """(path, line, text, why) for every user-visible string that still says a retired word (phase 6)."""
     rows: list[tuple[str, int, str, str]] = []
-    for rel, line, text in _strings():
+    for rel, line, text in _strings(retired=True):
         words = retired_words(text)
         if words:
             why = "retired word: " + ", ".join(words)
@@ -715,15 +729,16 @@ def test_the_manual_uses_the_new_words():
                       + "\n".join(f"docs/manual.md:{n}: {_one_line(t)}  [{', '.join(w)}]" for n, t, w in rows))
 
 
-def _sources(commits: bool = True) -> list[tuple[Path, object]]:
+def _sources(commits: bool = True, retired: bool = False) -> list[tuple[Path, object]]:
     return ([(f, tsx_strings) for f in sorted(SRC.rglob("*.tsx"))]
-            + [(f, py_strings if commits else py_shown) for f in _flowfiles()])
+            + [(f, py_strings if commits else py_shown) for f in _flowfiles()]
+            + ([(PY / f, py_strings) for f in RETIRED_ONLY_FILES] if retired else []))
 
 
 def test_allow_list_entries_have_reasons_and_still_match():
     """Each entry has a reason, is scoped to a substring (never a whole file) and still suppresses at least one
     extracted string that would otherwise be a hit — a stale entry is deleted, not kept "just in case"."""
-    sources = _sources()
+    sources = _sources(retired=True)
     for frag, sub, why in ALLOW:
         assert len(why.split()) >= 8, f"{frag}: say why in a sentence a reviewer could disagree with"
         assert sub.strip(), f"{frag}: an entry names the substring it exempts, never the whole file"

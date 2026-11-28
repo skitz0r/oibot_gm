@@ -669,7 +669,8 @@ def test_the_askers_record_names_each_characters_armory_link(reg, monkeypatch, t
 
 def test_the_help_prompt_says_the_older_words_once():
     """Phase 6 (event words): a question in the old words is understood and answered in the new ones."""
-    line = "run, ad hoc and follow-on are older words for event, one-off and a later raid; answer in the new words."
+    line = ("run, ad hoc, follow-on, pickup template and Who gets a seat are older words for event, one-off, a later raid, "
+            "a schedule an officer opens and Priority; answer in the new words.")  # backlog 9: the two words it lacked
     tree = types.SimpleNamespace(get_commands=lambda: [])
     text = help_mod.system_prompt(tree)
     assert text.count(line) == 1 and "Name an event by its raid and its time" in text

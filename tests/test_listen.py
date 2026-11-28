@@ -489,7 +489,8 @@ def test_an_overheard_change_is_only_an_eyes_until_its_writer_clicks(gate, monke
 
 def test_the_listening_state_carries_the_older_words_line(gate):
     """Phase 6 (event words): people still say run, ad hoc and follow-on; the gate's state says what they mean now."""
-    line = "run, ad hoc and follow-on are older words for event, one-off and a later raid; answer in the new words."
+    line = ("run, ad hoc, follow-on, pickup template and Who gets a seat are older words for event, one-off, a later raid, "
+            "a schedule an officer opens and Priority; answer in the new words.")  # backlog 9: the two words it lacked
     dec = gate.run(0.93, message(gate.g.me.discord_id, text="when is tonight's run?"))
     assert dec.states[0]["guild"]["older_words"] == line
     # the gate's own question and glossary are NOT reworded here: "event" is a common chat word (in-game events), and a

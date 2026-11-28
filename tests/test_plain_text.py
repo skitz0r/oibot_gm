@@ -470,6 +470,7 @@ def test_run_strategy_is_refused_after_the_lock_as_every_other_surface_refuses_i
 def test_the_parser_prompt_says_the_older_words_once():
     """Phase 6 (event words): the parser still reads "cancel tonight's run" / "open an ad hoc Barrow Deeps" and answers
     in the new words — the schema text carries the one line that says so, filled in (no placeholder left)."""
-    line = "run, ad hoc and follow-on are older words for event, one-off and a later raid; answer in the new words."
+    line = ("run, ad hoc, follow-on, pickup template and Who gets a seat are older words for event, one-off, a later raid, "
+            "a schedule an officer opens and Priority; answer in the new words.")  # backlog 9: the two words it lacked
     assert configops.SCHEMA_TEXT.count(line) == 1 and "{old_words}" not in configops.SCHEMA_TEXT
     assert line in configops.SYSTEM.format(schema=configops.SCHEMA_TEXT)
