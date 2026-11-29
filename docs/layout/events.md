@@ -63,7 +63,13 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        THE run vocabulary (design §5.56 phase 2): RUN_STATE_WORDS, NO_CONFIRMATIONS, FIRST_COME (the open sheet has no legend footer: its buttons say it;
                        the owner, 2026-11-27), bench_promise(reg, signup) (the Bench receipt's tail: "you may be rostered"
                        — others on the bench may be ahead — if a seat would otherwise stay empty — or a tank / healer short, for one who plays it — and among the first asked when one
-                       opens later; never "only if": an officer may place them), BANK_WORDS (Not placed / Not rostered / Bench — the Events board's second bank section before the lock),
+                       opens later; never "only if": an officer may place them), BANK_WORDS (Not placed / Not rostered / Bench / Tentative — the Events board's second and third bank sections),
+                       STATUSES / LABELS = the answers in the sheet's order: in Join · maybe Tentative (2026-11-28) · sub Bench · out No thanks
+                       (the legacy stored "tentative" reads as "in": RaidEvent._legacy, and the old sheet id raid…:tentative is Join;
+                       Tentative's id is raid…:maybe). A Tentative answer is never rostered, asked, reminded or counted by the bot:
+                       tentative_kept(ev, s) = placed by an officer's hand (on the open board, pinned in, or rostered) — only then is it a
+                       players_for Player (as Bench; `tentative=True` = every one, for an officer's edit of a locked roster);
+                       TENTATIVE_OPEN / TENTATIVE_LOCKED = its receipt (answer_receipt),
                        LEFTOVERS, PIN_WORDS, NOT_ANSWERED_WORDS, ASK_HOW (how an ask reaches someone), ASK_ANSWER_WORDS, fill_state_text (sentences),
                        answer_word (the Me badge), balance_words (a split compared in words) — /api/meta carries them; the site keeps no copy
                        ONE planner (rc.role_plan; fill engine extended to before lock): ranked moves with alternates and a still-short line; nothing is
@@ -148,7 +154,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        later_dicts / dict_start / parts_short (the health card's later-raid lines) / follow_words_of; after_minutes = every later
                        start in REAL time (UTC, a clocks-change night); complete_parts = an open cut off between parts finished once (open_run and
                        the scheduler's minute; never a sheet, never a dict); sync_parts (sync_follow its alias) = every later part's answers are part
-                       0's; bench_again(ev, old, new) = a placed joiner who answers Bench stays on the board but goes into auto_placed
+                       0's; bench_again(ev, old, new) = a Join or Bench answer turning Tentative leaves the board at once (tentative_off: layout,
+                       placed_by, auto_placed, placed_as, played_as and an "in" pin, one "off the board: X (Tentative)" log line per raid); a placed joiner
+                       (or a placed Tentative answer) who answers Bench stays on the board but goes into auto_placed
                        (decided again at the lock; set_signup and sync_parts call it; Bench → Join takes an officer's own drag (placed_by) back out of auto_placed,
                        any other place stays as it is); board_write_auto(ev, groups) = a whole-board write's Bench names to record as
                        auto_placed (discord_raid.save_board and configops' run_board without the bot share it); leave_follow / stay_for_follow; `_solve_run` adds LEAD_SEAT_BONUS once per earlier raid a player was rostered on;
@@ -203,7 +211,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        rosters included — the board shows what the lock would roster; PURE); RaidEvent.placed_by {name: officer}, drag_pins {uid:
                        {by, was, now}} and auto_placed [names Auto-fill placed] (all cleared at the lock) via record_moves (a move from another surface
                        clears whose it was; only the DRAGGED name leaves auto_placed, never one a swap displaced), own_moves / own_pins / undo_rev; open_seat_roles (a locked roster's).
-                       board_names(ev) = THE names a board may hold (task 5 of 2026-11-25): Join or Bench answers, plus every rostered name once
+                       board_names(ev) = THE names a board may hold (task 5 of 2026-11-25): Join, Tentative (2026-11-28: by hand only) or Bench answers, plus every rostered name once
                        locked (2026-11-27: an officer may put a Bench answer on a locked roster too) — prune_board, apply_move, autofill,
                        RaidMixin._write_board and configops' run_move / run_board (configops._board_check, the one check) read it;
                        NOT_ON_SHEET / NOT_ON_SHEET_MANY = the refusal of any other name (whole sentences); configops.board_text lists the parser the

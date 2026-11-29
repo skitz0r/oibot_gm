@@ -71,10 +71,12 @@ def _person(s, callout: bool = False) -> dict:
 
 
 def _signups(reg: Registry, first: "rc.RaidEvent") -> dict:
-    """The sheet's answer rows: Joined, Bench, No thanks and Away (split_away: a registered absence that day, its reason
-    never), each in ev.by_status order; `callout` = the sheet's ⚑ on a No thanks (OUT_MARK: called out after answering)."""
+    """The sheet's answer rows: Joined, Tentative, Bench, No thanks and Away (split_away: a registered absence that day,
+    its reason never), each in ev.by_status order; `callout` = the sheet's ⚑ on a No thanks (OUT_MARK: called out after
+    answering)."""
     away, declined = split_away(reg, first, first.by_status("out"))
-    rows = {"in": [_person(s) for s in first.by_status("in")], "sub": [_person(s) for s in first.by_status("sub")],
+    rows = {"in": [_person(s) for s in first.by_status("in")], "maybe": [_person(s) for s in first.by_status("maybe")],
+            "sub": [_person(s) for s in first.by_status("sub")],
             "out": [_person(s, s.source in OUT_MARK) for s in declined], "away": [_person(s) for s in away]}
     return {"counts": {k: len(v) for k, v in rows.items()}, "rows": rows}
 

@@ -117,7 +117,7 @@ def test_member_answers_their_own_sheet_and_gets_the_receipt(w):
     assert r.status_code == 200, r.text
     assert "joined" in r.json()["message"] and ev.signups[str(m.discord_id)].status == "in"
     assert not w.reg.notices(m.discord_id), "my own answer is no notice"
-    assert w.c.post(f"/api/me/run/{ev.key}/answer", json={"status": "maybe"}, headers=h).status_code == 400
+    assert w.c.post(f"/api/me/run/{ev.key}/answer", json={"status": "perhaps"}, headers=h).status_code == 400
 
 
 def test_two_devices_last_press_wins_and_each_reply_is_the_state_then(w):
@@ -203,7 +203,7 @@ def test_officer_actions_list_and_record_with_rev(w):
     m = w.reg.test_members()[0]
     h = as_user(w.c, OFFICER)
     d = w.c.get(f"/api/admin/actions?run={ev.key}&member={m.discord_id}", headers=h).json()
-    assert [a["key"] for a in d["actions"]] == ["callout", "join", "bench", "no_thanks"] and d["now"] == "no answer yet"
+    assert [a["key"] for a in d["actions"]] == ["callout", "join", "tentative", "bench", "no_thanks"] and d["now"] == "no answer yet"
     assert all(a["consequence"] for a in d["actions"])
     join(w.reg, w.rs, ev, [m], "sub")  # the member answers while the officer's menu is open
     r = w.c.post("/api/admin/action", json={"run": ev.key, "member": str(m.discord_id), "action": "join", "rev": d["rev"]}, headers=h)

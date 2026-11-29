@@ -341,7 +341,7 @@ def _discord_links(sheet: dict | None) -> list[dict]:
 def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: int, *, sheet: Callable | None = None,
                autofill: Callable | None = None, names: dict | None = None) -> dict:
     """EventView: {key (part 0's), title, state, chip, kind (one_off | scheduled), schedule {id, name} | null, details
-    [Fact], signups {joined, bench, no_thanks, no_answer, rows {in, sub, out, none}}, parts [PartView], activity [{when,
+    [Fact], signups {joined, tentative, bench, no_thanks, no_answer, rows {in, maybe, sub, out, none}}, parts [PartView], activity [{when,
     line}] (every part's log, newest first), boxes {lock, cancel, reschedule (the pick box)}, actions, lineup, start_iso, timing {setting: value}
     (rc.EVENT_TIMING's settings, what POST /api/run/{key}/reschedule takes back), people (members with no answer:
     Answer for someone), switches (rc.event_switches: the Role switches section; empty `short` = not drawn), sheet_url,
@@ -393,7 +393,7 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
         details = [_fact("Lineup", rc.lineup_words(reg, lineup)), came, _fact("Rostered", str(len(rostered)))]
         if first.closed_at:
             details.append(_fact("Ended", reg.local12(first.closed_at)))
-    rows = {st: [_who(s) for s in sorted(first.by_status(st), key=lambda s: s.updated_at)] for st in ("in", "sub", "out")}
+    rows = {st: [_who(s) for s in sorted(first.by_status(st), key=lambda s: s.updated_at)] for st in ("in", "maybe", "sub", "out")}
     # the answers live on the first raid: once it has ended (a later raid still to play) nobody answers any more
     answering = live and first.state not in CLOSED
     waiting = rc.pool_unanswered(reg, first) if answering else []
@@ -414,7 +414,7 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
             "strategies": cq.strategy_choices(),  # More › Split strategy…'s choices, in the Discord wizards' words
             "kind": "scheduled" if sid else "one_off", "schedule": {"id": sid, "name": sname} if sid else None,
             "details": details,
-            "signups": {"joined": len(rows["in"]), "bench": len(rows["sub"]), "no_thanks": len(rows["out"]), "no_answer": len(rows["none"]), "rows": rows},
+            "signups": {"joined": len(rows["in"]), "tentative": len(rows["maybe"]), "bench": len(rows["sub"]), "no_thanks": len(rows["out"]), "no_answer": len(rows["none"]), "rows": rows},
             "parts": part_views,
             "activity": [{"when": r["when"], "line": r["text"]} for r in activity],
             "boxes": {"lock": cq.lock_box(reg, first, rs) if state == "open" else None, "cancel": cq.cancel_box(reg, first, rs) if live else None,

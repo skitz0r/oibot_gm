@@ -180,7 +180,8 @@ Runs (officer; target = the event key like bd-k7m2qx from the live-events list, 
   run_lineup: target, value=<the raids after the first one, in order: "<raid id> x<N>, <raid id>" ("barrow_deeps x2, onyxias_lair");
     "none" = the first raid alone> — before lock only: adds, removes or reorders the raids that follow the first one the same
     night (each starts when the one before it ends); the first raid never changes. Its schedule keeps its own lineup.
-  run_answer: target, member, value=join|bench|no thanks, character=<optional: which of their characters>, field=<optional, with
+  run_answer: target, member, value=join|tentative|bench|no thanks (tentative = interested, not sure yet: the bot never
+    rosters or asks them; "maybe", "not sure" read as tentative), character=<optional: which of their characters>, field=<optional, with
     join or bench: the spec they play, e.g. Holy — any spec of their character's class>, text=<optional, with a spec: the
     ONE raid of the event it is for, by its name or id ("Nyx plays Holy for Barrow Deeps only", "in the 10-mans" = the
     event's raid of that size); empty = the whole event ("for the whole event", or no raid named)>, reason=<optional, with
@@ -289,7 +290,7 @@ class ConfigOp(BaseModel):
     path: Optional[str] = Field(default=None, description="run_open: the one-off's own channels 'sheet_channel <#id>, officers_channel <#id>, loot_log_channel <#id>, board_channel <#id>'; op=set: timezone|signup_channel|ops_channel|applications_channel|roster_channel|registration_channel|analytics_channel|absences_channel|news_channel|loot_channel|board_channel|loot_log|public|news_keywords|ask_audience|about|error_dms")
     target: Optional[str] = Field(default=None, description="what the op acts on: raid id (raid_set, raid_reset, run_open, regular, comp_target*, comp_groups), schedule id alone (schedule_set, schedule_remove), event key (run_*, pin, comp_groups, loot), buff id (aura_set, aura_reset), family id (family_set, aura_reset), proposal id (proposal), question number or text (recruit question_edit/question_move), capability group | channel mention | dm | default | listen <#channel> | remember <#channel> (plain), item name or id (tier)")
     field: Optional[str] = Field(default=None, description="set timezone: keep|move (the events already open); raid_set/aura_set/family_set/schedule_set: the setting name from the schema (schedule_set: raid = a new schedule's first raid); run_open / regular: a schedule id; run_reschedule: start or a timing setting; run_answer: the spec they play (optional); comp_target*: the slot (role, Class or Class:Spec); character: REQUIRED on every character op, one of add|spec|offspec|name|rank|main|retire|delete|flex (naming the character alone is not a change); recruit: open|note|question_add|question_edit|question_move|question_remove|member_role_add|member_role_remove|invite|invite_create; policy: replace|remove|compile; run_propose: another|use; loot: open|tick|distribute|award|confirm|discard|reason|correct|end|retire; wishlist: add|remove; tier: the spec key Class:Spec | Class:* | role:<role>; loot_weights: the weight's path (tier_weight.S, attendance.weight, wishlist.rank_bonus.1 …)")
-    value: Optional[str] = Field(default=None, description="new value as text (channel mentions like <#id>, role mentions like <@&id> for role_add/role_remove, numbers as digits, booleans as true/false; comp_target: the minimum as a whole number; pin: in|out|clear; run_answer: join|bench|no thanks; confirm_for: yes|no; run_fill: preview|send; run_board: 'A, B | C, D'; run_reschedule start: 'YYYY-MM-DD HH:MM'; run_lineup: 'barrow_deeps x2, onyxias_lair'|'none'; run_move: g<N>|<roster>.<group>|bench|a member to swap with; run_board_post: a channel mention or empty; run_propose: a strategy or empty; dm: on|off; test: `seed N`|`run <raid> [quick|standard|slow] [dm]`|`answer join N bench N out N`|`clear`; character add: 'Class Spec [Offspec]', flex: 'tank, healer'|'none'; application: accept|decline; proposal: approve|dismiss; job: review|apply; plain: who list or act|self|answer|ignore|clear, listen: watch|reply|off, remember: shared|channel|off; set <channel>: a mention or none; loot_weights: a number or default)")
+    value: Optional[str] = Field(default=None, description="new value as text (channel mentions like <#id>, role mentions like <@&id> for role_add/role_remove, numbers as digits, booleans as true/false; comp_target: the minimum as a whole number; pin: in|out|clear; run_answer: join|tentative|bench|no thanks; confirm_for: yes|no; run_fill: preview|send; run_board: 'A, B | C, D'; run_reschedule start: 'YYYY-MM-DD HH:MM'; run_lineup: 'barrow_deeps x2, onyxias_lair'|'none'; run_move: g<N>|<roster>.<group>|bench|a member to swap with; run_board_post: a channel mention or empty; run_propose: a strategy or empty; dm: on|off; test: `seed N`|`run <raid> [quick|standard|slow] [dm]`|`answer join N bench N out N`|`clear`; character add: 'Class Spec [Offspec]', flex: 'tank, healer'|'none'; application: accept|decline; proposal: approve|dismiss; job: review|apply; plain: who list or act|self|answer|ignore|clear, listen: watch|reply|off, remember: shared|channel|off; set <channel>: a mention or none; loot_weights: a number or default)")
     rank: Optional[str] = Field(default=None, description="for op=rank: trial|raider|core|alt|social; wishlist: the position 1-10")
     start: Optional[str] = Field(default=None, description="YYYY-MM-DD: absence start (absence, absence_clear)")
     end: Optional[str] = None
@@ -358,7 +359,7 @@ def live_runs_text(reg: Registry, raids=None) -> str:
         rd = reg.raid_def(ev.instance) if ev.instance else {}
         test = " (test event)" if (reg.config.roster(ev.team) or {}).get("test") else ""
         out.append(f"- {ev.key}: {rd.get('name', ev.instance)} ({ev.instance}) {reg.local(ev.start, '%a %Y-%m-%d %H:%M')} = {reg.local12(ev.start)}, {ev.state}{test}, "
-                   f"{len(ev.by_status('in'))} joined / {len(ev.by_status('sub'))} bench / {len(ev.by_status('out'))} no thanks"
+                   f"{len(ev.by_status('in'))} joined / {len(ev.by_status('maybe'))} tentative / {len(ev.by_status('sub'))} bench / {len(ev.by_status('out'))} no thanks"
                    + (f", {len(ev.seated())} rostered in {len(ev.all_rosters)} roster(s)" if ev.all_rosters else "") + f", split {ev.split_strategy or rd.get('split_policy', 'balanced')}")
         board = board_text(reg, ev)
         if board:
@@ -391,11 +392,12 @@ def board_text(reg: Registry, ev) -> str:
     placed = {x for g in layout for x in g}
     waiting = [s.display_name for s in ev.signups.values() if s.status == "in" and s.display_name not in placed]
     bench = [s.display_name for s in ev.signups.values() if s.status == "sub" and s.display_name not in placed]
-    if not groups and not waiting and not bench:
+    maybe = [s.display_name for s in ev.signups.values() if s.status == "maybe" and s.display_name not in placed]
+    if not groups and not waiting and not bench and not maybe:
         return ""
     bank = rc.BANK_WORDS["open" if ev.state == "open" else "locked"].lower()
     return ((" | ".join(groups) or "(nobody placed)") + (f" · {bank}: {', '.join(waiting)}" if waiting else "")
-            + (f" · Bench: {', '.join(bench)}" if bench else ""))
+            + (f" · Bench: {', '.join(bench)}" if bench else "") + (f" · {rc.LABELS['maybe']}: {', '.join(maybe)}" if maybe else ""))
 
 
 def data_row(text) -> str:
@@ -550,7 +552,7 @@ EVENT_OPS = {"run_reschedule", "run_lineup"}
 # the ops that write a run's board: Apply passes the board fingerprint seen at preview (a changed board is refused)
 BOARD_OPS = {"run_board", "run_move", "run_autofill", "run_propose"}
 NEEDS_BOT = "needs the bot (Discord side effects): apply it from /gm change or an @mention, not offline"
-ANSWER_VALUES = {"in": "in", "join": "in", "joined": "in", "yes": "in", "sub": "sub", "bench": "sub", "benched": "sub", "out": "out", "no thanks": "out", "nothanks": "out", "no": "out", "decline": "out", "declined": "out"}
+ANSWER_VALUES = {"in": "in", "join": "in", "joined": "in", "yes": "in", "sub": "sub", "bench": "sub", "benched": "sub", "maybe": "maybe", "tentative": "maybe", "tentatively": "maybe", "unsure": "maybe", "not sure": "maybe", "out": "out", "no thanks": "out", "nothanks": "out", "no": "out", "decline": "out", "declined": "out"}
 
 
 # ---- who may do what, where (design §5.25): every op is in exactly one capability group (registry.PLAIN_GROUPS);
@@ -713,7 +715,7 @@ def bind_self(reg: Registry, op: ConfigOp, author_id: int) -> tuple[str | None, 
 
 
 def _locked_self_join(reg: Registry, op: ConfigOp, raids=None) -> str | None:
-    """A member's own Join / Bench on a run past its lock: refused as the sheet refuses it (rc.LOCKED_JOIN) — after
+    """A member's own Join / Tentative / Bench on a run past its lock: refused as the sheet refuses it (rc.LOCKED_JOIN) — after
     lock a seat comes from the fill engine, the officers or the board, never straight from set_answer. No thanks stays."""
     from . import raidcycle as rc
 
@@ -722,7 +724,7 @@ def _locked_self_join(reg: Registry, op: ConfigOp, raids=None) -> str | None:
         _, ev = _live_event(reg, op.target, raids)
     except RegistryError:
         return None  # apply says what is wrong with it
-    return rc.LOCKED_JOIN if want in ("in", "sub") and ev.state != "open" else None
+    return rc.LOCKED_JOIN if want in ("in", "maybe", "sub") and ev.state != "open" else None
 
 
 def authorize(reg: Registry, ops: list[ConfigOp], author_id: int, *, officer: bool, role_ids=(), channel=None, raids=None) -> tuple[list[ConfigOp], list[str]]:
@@ -870,7 +872,7 @@ def _need_member(reg: Registry, ref: str | None):
 def _answer_value(value: str | None) -> str:
     v = (value or "").strip().lower().replace("-", " ")
     if v not in ANSWER_VALUES:
-        raise RegistryError("answer is join | bench | no thanks")
+        raise RegistryError("answer is join | tentative | bench | no thanks")
     return ANSWER_VALUES[v]
 
 
@@ -3220,6 +3222,9 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         char = (f" as {op.character}" if op.character else "") + (f", playing {spec}" if spec else "")
         locked, seat = ev.state == "locked", ev.seat_of(m) if ev.state == "locked" else None  # the quiet path after the lock
         effect = {"in": (" — keeps the seat, nobody gets a DM" if seat else " — waits in Not rostered, nobody gets a DM") if locked else "",
+                  "maybe": " — seat open, nobody gets a DM" if seat else " — nobody gets a DM" if locked else
+                           " — off the board, the bot won't roster or ask them" if cur is not None and cur.status != "maybe" and rc.tentative_kept(ev, cur) else
+                           " — the bot won't roster or ask them",
                   "sub": " — keeps the seat until set No thanks, nobody gets a DM" if seat else " — nobody gets a DM" if locked else "",
                   "out": " — seat open, nobody gets a DM" if seat else ""}[want]
         note = (op.reason or "").strip()
@@ -4041,7 +4046,7 @@ async def _apply_with_bot(reg: Registry, op: ConfigOp, by: str, bot, by_id: int 
         own = m.discord_id in {by_id, self_id} - {None}  # the presser's own, or the asker's own when someone else applies their diff
         # recording for someone else is an officer's op already; one's own after the lock: an officer's is an officer edit (I4)
         officer = not own or (ev.state != "open" and await _actor_is_officer(bot, reg, by_id))
-        if own and m.discord_id == by_id and want in ("in", "sub") and ev.state != "open" and not officer:
+        if own and m.discord_id == by_id and want in ("in", "maybe", "sub") and ev.state != "open" and not officer:
             # the stale-diff gap (design B1): the diff was previewed while the sheet was open and Applied after it locked —
             # a member's own Join / Bench after lock is refused here exactly as authorize and the sheet refuse it
             raise RegistryError(rc.LOCKED_JOIN)

@@ -572,7 +572,7 @@ def test_meta_carries_the_signup_tab_words(officer_client):
     and the members' event page read the same words, none typed in a page."""
     m = officer_client.get("/api/meta").json()
     assert m["page_words"]["signup_tabs"] == PAGE_WORDS["signup_tabs"]
-    assert list(PAGE_WORDS["signup_tabs"]) == ["in", "sub", "out", "none", "away"]
+    assert list(PAGE_WORDS["signup_tabs"]) == ["in", "maybe", "sub", "out", "none", "away"]
     assert all(set(t) == {"label", "empty"} for t in PAGE_WORDS["signup_tabs"].values())
 
 

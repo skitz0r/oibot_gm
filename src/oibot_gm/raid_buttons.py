@@ -523,10 +523,11 @@ async def reopen_press(interaction: discord.Interaction, bot, reg, rs, ev) -> No
 
 # ---------------------------------------------------------------- persistent buttons
 
-class SignupButton(discord.ui.DynamicItem[discord.ui.Button], template=r"raid(?:\.(?P<g>[a-z0-9_-]{1,16}))?:(?P<key>[A-Za-z0-9_\-]+):(?P<status>in|tentative|out|sub|cant)"):
-    """The sheet's member buttons: Join / Bench / No thanks while open; a single Can't make it once locked, which
-    releases a rostered member's seat (anyone else: nothing to do)."""
-    STYLES = {"in": discord.ButtonStyle.success, "sub": discord.ButtonStyle.primary, "out": discord.ButtonStyle.secondary, "cant": discord.ButtonStyle.secondary}  # grey like the same choice in a DM; red is for destructive officer actions
+class SignupButton(discord.ui.DynamicItem[discord.ui.Button], template=r"raid(?:\.(?P<g>[a-z0-9_-]{1,16}))?:(?P<key>[A-Za-z0-9_\-]+):(?P<status>in|tentative|maybe|out|sub|cant)"):
+    """The sheet's member buttons: Join / Tentative / Bench / No thanks while open; a single Can't make it once locked,
+    which releases a rostered member's seat (anyone else: nothing to do). The old id `…:tentative` (an answer from
+    before 2026-09) still means Join; Tentative's own id is `…:maybe`."""
+    STYLES = {"in": discord.ButtonStyle.success, "maybe": discord.ButtonStyle.secondary, "sub": discord.ButtonStyle.primary, "out": discord.ButtonStyle.secondary, "cant": discord.ButtonStyle.secondary}  # grey like the same choice in a DM; red is for destructive officer actions
 
     def __init__(self, gk: str | None, key: str, status: str):
         status = "in" if status == "tentative" else status
@@ -570,7 +571,7 @@ class SignupButton(discord.ui.DynamicItem[discord.ui.Button], template=r"raid(?:
         if sheet_state(ev) != "open":
             await interaction.response.send_message(rc.LOCKED_JOIN, ephemeral=True)
             return
-        if len(m.active()) > 1:  # Join, Bench and No thanks all take the character (a Bench on an alt is a different fill candidate)
+        if len(m.active()) > 1:  # Join, Tentative, Bench and No thanks all take the character (a Bench on an alt is a different fill candidate)
             await interaction.response.send_message(f"**{rc.LABELS[self.status]}** as which character?", view=fade(character_picker(bot, reg, rs, ev, m, self.status), interaction), ephemeral=True)
             return
         await bot.apply_signup(interaction, reg, rs, ev, m, None, self.status)
@@ -643,11 +644,11 @@ def spec_select(bot, reg, rs, ev, m, status: str, chars: list) -> discord.ui.Sel
 
 
 def spec_button(bot, reg, rs, ev, m, status: str) -> discord.ui.Button | None:
-    """The receipt's Play another spec button after a Join or Bench on an open sheet: opens spec_select for the
-    character they answered with. None when the sheet is not open, the answer is No thanks or the class has one spec."""
+    """The receipt's Play another spec button after a Join, Tentative or Bench on an open sheet: opens spec_select for
+    the character they answered with. None when the sheet is not open, the answer is No thanks or the class has one spec."""
     s = ev.signups.get(str(m.discord_id))
     c = next((c for c in m.active() if s is not None and c.label == s.character), None)
-    if status not in ("in", "sub") or sheet_state(ev) != "open" or c is None or not rc.other_specs(reg, c):
+    if status not in ("in", "maybe", "sub") or sheet_state(ev) != "open" or c is None or not rc.other_specs(reg, c):
         return None
     btn = discord.ui.Button(label="Play another spec", style=discord.ButtonStyle.secondary)
 

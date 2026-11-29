@@ -704,7 +704,7 @@ class RaidMixin(BoardPostMixin):
         who = "" if mine else f"{m.display_name}: "
         edit = not mine or as_officer  # an officer surface recording an answer (their own included, fix round 1 I4)
         quiet = edit and sheet_state(ev) == "locked"  # an officer's answer after the lock tells nobody (2026-11-27)
-        if not edit and sheet_state(ev) == "locked" and status in ("in", "sub"):
+        if not edit and sheet_state(ev) == "locked" and status in ("in", "maybe", "sub"):
             raise ValueError(rc.LOCKED_JOIN)  # the lock closes the sheet to members: only Can't make it is left to them
         released = status == "out" and await self.release_asks_of(reg, rs, ev, m, "answered No thanks")  # their ask covers nothing now
         if sheet_state(ev) == "open":
@@ -737,6 +737,16 @@ class RaidMixin(BoardPostMixin):
             else:
                 line = f"✅ {who}{s.character} Join for {label} — waits in Not rostered until an officer puts them on the roster"
             await self.post_run_update(reg, ev, f"✏️ {by} set {m.display_name} to Join as {s.character}" + (f", playing {s.spec}" if spec else ""))
+            await self.refresh_sheet(reg, ev)
+            await self.refresh_cards(reg, ev)
+        elif status == "maybe":  # an officer's Tentative after the lock: a rostered seat goes quietly, as No thanks's does
+            if ev.seat_of(m):
+                await self.quiet_drop(reg, rs, ev, m, by, status="maybe")
+                s = rc.set_signup(reg, rs, ev, m, character, "maybe", source=source)
+                line = f"✅ {who}{s.character} Tentative for {label}, and their seat is open"
+            else:
+                s = rc.set_signup(reg, rs, ev, m, character, "maybe", source=source, spec=spec)
+                line = f"✅ {who}{s.character} Tentative for {label}"
             await self.refresh_sheet(reg, ev)
             await self.refresh_cards(reg, ev)
         else:  # sub after lock: the answer only; a rostered member keeps the seat until set out
@@ -884,7 +894,7 @@ class RaidMixin(BoardPostMixin):
                 continue
             s = ev.signups.get(str(m.discord_id))
             status = f"You're marked **{rc.LABELS.get(s.status, s.status)}** ({'away that day' if s.source == 'absence' else s.source})" if s else "You haven't answered yet"
-            if await self.send_member_dm(reg, m, f"{reg.config.name} · {run_label(reg, ev)} (<t:{unix}:R>). {status}. Join / Bench / No thanks:" + (f" (sheet: <#{ev.channel_id}>)" if ev.channel_id else "") + dm_locks_line(reg, ev, hard), sheet_view(reg, ev.key), ev=ev):
+            if await self.send_member_dm(reg, m, f"{reg.config.name} · {run_label(reg, ev)} (<t:{unix}:R>). {status}. Join / Tentative / Bench / No thanks:" + (f" (sheet: <#{ev.channel_id}>)" if ev.channel_id else "") + dm_locks_line(reg, ev, hard), sheet_view(reg, ev.key), ev=ev):
                 sent.append(m.discord_id)
             else:
                 failed.append(m.discord_id)
@@ -922,7 +932,7 @@ class RaidMixin(BoardPostMixin):
             _soft, hard, _confirm = run_times(reg, ev, team)
             failed = []
             for m in targets:  # same buttons as the sheet (and the open DM), so they can answer right here
-                if await self.send_member_dm(reg, m, f"{reg.config.name}: the {run_label(reg, ev)} sheet is still waiting for you — Join, Bench or No thanks here or in <#{ev.channel_id}>." + dm_locks_line(reg, ev, hard), sheet_view(reg, ev.key), ev=ev):
+                if await self.send_member_dm(reg, m, f"{reg.config.name}: the {run_label(reg, ev)} sheet is still waiting for you — Join, Tentative, Bench or No thanks here or in <#{ev.channel_id}>." + dm_locks_line(reg, ev, hard), sheet_view(reg, ev.key), ev=ev):
                     ev.nudged.append(m.discord_id)
                 else:
                     failed.append(m.discord_id)
@@ -2123,8 +2133,9 @@ class RaidMixin(BoardPostMixin):
         reason = RELEASE_WHY.get(why, why)
         return await self.edit_ask_card(reg, ask["dm"][0], ask["dm"][1], f"Your seat on {run_label(reg, ev)} was released ({reason}). If that's wrong, tell an officer.")
 
-    async def quiet_drop(self, reg, rs, ev, m, by: str) -> None:
-        """An officer's No thanks for someone rostered after the lock (the quiet path, 2026-11-27): their seat goes on
+    async def quiet_drop(self, reg, rs, ev, m, by: str, status: str = "out") -> None:
+        """An officer's No thanks (or Tentative: `status` "maybe", whose answer the caller then records) for someone
+        rostered after the lock (the quiet path, 2026-11-27): their seat goes on
         every raid of the event they hold one on (rc.free_seat: the answer is No thanks now), their open Confirm ask
         closes and its DM card is edited to its final state — no notice, no DM, and no fill ask: each seat opened is
         held from the automatic asks (rc.hold_seat / rc.held_seats). One thread line per raid; sheet and cards redrawn."""
@@ -2137,7 +2148,7 @@ class RaidMixin(BoardPostMixin):
             p = rs.events.get(p.key, p)
             rc.hold_seat(p, seat.role, roster, m.discord_id)
             rs.save(p, f"{m.display_name}'s seat held open ({by})")
-            await self.post_run_update(reg, p, f"↩️ {by} set {m.display_name} to No thanks — seat open")
+            await self.post_run_update(reg, p, f"↩️ {by} set {m.display_name} to {rc.LABELS[status]} — seat open")
             await self.refresh_cards(reg, p)
         await self.refresh_sheet(reg, ev)
 

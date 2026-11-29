@@ -4912,6 +4912,8 @@ class Registry:
             outcome = "benched"
         elif sg is not None and sg.status == "out":
             outcome = "no_thanks"
+        elif sg is not None and sg.status == "maybe":  # Tentative, never rostered: an answer, not a commitment
+            outcome = "tentative"
         else:
             outcome = "no_answer"
         if adhoc and outcome == "away":
@@ -4956,7 +4958,7 @@ class Registry:
 
     def attendance_runs(self, member, window_days: int | None = None, at: datetime | None = None) -> list[dict]:
         """`member`'s (a Member or a Discord id) rows over the window, newest first: {key, start, when, raid, kind,
-        outcome rostered|unconfirmed|benched|away|called_out|no_thanks|no_answer, counted, attended (loot factor),
+        outcome rostered|unconfirmed|benched|away|called_out|no_thanks|tentative|no_answer, counted, attended (loot factor),
         attended_view (bench counts), character, cls, spec}. Every character of theirs counts (the rollup is by Discord
         id, never by character name); a character moved to them brings its past runs, one moved away takes them (§5.4)."""
         m = self._attendance_member(member)
@@ -4991,11 +4993,11 @@ class Registry:
     @staticmethod
     def _row_rank(r: dict) -> int:
         """How much an attendance row says the member played, as the loot attendance factor reads it: attended 4 · away
-        3 (never counted, so it beats every counted miss) · rostered unconfirmed or benched 2 · called out or No thanks
-        1 · no answer 0 (the last three are counted misses)."""
+        3 (never counted, so it beats every counted miss) · rostered unconfirmed or benched 2 · called out, No thanks or
+        Tentative 1 · no answer 0 (the last four are counted misses)."""
         if r.get("attended"):
             return 4
-        return {"away": 3, "unconfirmed": 2, "benched": 2, "rostered": 2, "called_out": 1, "no_thanks": 1}.get(r.get("outcome"), 0)
+        return {"away": 3, "unconfirmed": 2, "benched": 2, "rostered": 2, "called_out": 1, "no_thanks": 1, "tentative": 1}.get(r.get("outcome"), 0)
 
     def attendance(self, member, window_days: int | None = None, *, bench: bool = False, at: datetime | None = None) -> tuple[int, int]:
         """(attended, total) for `member` (a Member or a Discord id) over the done runs of the window (default the loot

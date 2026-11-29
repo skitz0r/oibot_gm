@@ -314,9 +314,9 @@ def test_member_actions_offer_only_what_applies(reg, rs):
     ev = open_test_run(reg, rs)
     m = reg.test_members()[0]
     keys = lambda: [a["key"] for a in rc.member_actions(reg, ev, m)]  # noqa: E731
-    assert keys() == ["callout", "join", "bench", "no_thanks"], "no answer yet: no pins (a callout they told an officer about is fine)"
+    assert keys() == ["callout", "join", "tentative", "bench", "no_thanks"], "no answer yet: no pins (a callout they told an officer about is fine)"
     join(reg, rs, ev, [m])
-    assert keys() == ["callout", "join", "bench", "no_thanks", "pin_in", "pin_out"]
+    assert keys() == ["callout", "join", "tentative", "bench", "no_thanks", "pin_in", "pin_out"]
     (again,) = [a for a in rc.member_actions(reg, ev, m) if a["key"] == "join"]
     assert again.get("respec") and again["label"].startswith("Play another spec") and again["characters"][0] == m.main.label, \
         "joined: Join again is only the role switch, any spec of the class (2026-11-28), never a second Join"

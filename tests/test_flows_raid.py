@@ -361,7 +361,7 @@ def test_set_picks_run_then_only_what_applies_then_the_character_then_any_spec_o
         await FLOWS["raid_set"](h.command(), reg, member=_user(m))
         assert h.selects() == ["Pick the event"]
         await h.pick("Pick the event", b.key)
-        assert h.buttons() == ["Record a callout", "Join", "Bench", "No thanks", "Cancel"], "no answer yet: no Confirm, no pins"
+        assert h.buttons() == ["Record a callout", "Join", "Tentative", "Bench", "No thanks", "Cancel"], "no answer yet: no Confirm, no pins"
         assert "no answer yet" in h.text
         await h.press("Join")
         assert h.selects() == ["Pick the character"]

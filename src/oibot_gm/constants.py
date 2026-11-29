@@ -259,10 +259,13 @@ PAGE_WORDS = {
     "event_failed": "This event didn't load. The page tries again by itself, or press Refresh.",
     "roster_none": "This raid locked with nobody on its roster.",
     "called_out": "Called out after answering",
+    # a Tentative answer's mark on the board's member line (the officers' Events board): the tooltip, why it is there
+    "tentative_mark": "Tentative: interested, not sure yet. The bot never rosters or asks them.",
     "answer_needs_character": "Register a character on the Me page to answer.",
     # the Signups tabs (components/events/SignupTabs.tsx: the officers' Events page and the members' event page), each
     # tab's label and the sentence an empty tab says; "none" is the officers' alone, "away" the members' alone
     "signup_tabs": {"in": {"label": "Joined", "empty": "Nobody has joined yet."},
+                    "maybe": {"label": "Tentative", "empty": "Nobody said Tentative."},
                     "sub": {"label": "Bench", "empty": "Nobody is on the bench."},
                     "out": {"label": "No thanks", "empty": "Nobody said No thanks."},
                     "none": {"label": "No answer yet", "empty": "Everyone has answered."},

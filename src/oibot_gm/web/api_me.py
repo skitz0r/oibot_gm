@@ -105,7 +105,7 @@ def install_me_api(app: FastAPI, bot, *, who, body, find_live, resolve_member) -
 
     @app.post("/api/me/run/{key}/answer")
     async def me_answer(request: Request, key: str):
-        """My own Join / Bench / No thanks on a sheet {status in|sub|out, character?}: RaidMixin.set_answer as myself (the
+        """My own Join / Tentative / Bench / No thanks on a sheet {status in|maybe|sub|out, character?}: RaidMixin.set_answer as myself (the
         sheet button's verb). After lock every answer of my own is refused like the sheet refuses it (rc.LOCKED_JOIN,
         2026-11-27: No thanks too) — my way out is Can't make it (POST /api/me/run/{key}/out). Two devices: the last
         press wins and each reply is the receipt of the state at that moment."""

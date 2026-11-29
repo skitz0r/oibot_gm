@@ -677,7 +677,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
 
     # ------------------------------------------------------------ attendance (design §3.5 L35/M43, D49)
     OUTCOME_WORDS = {"rostered": "rostered", "unconfirmed": "rostered, never confirmed", "benched": "benched", "away": "away",
-                     "called_out": "can't make it", "no_thanks": "no thanks", "no_answer": "no answer"}
+                     "called_out": "can't make it", "no_thanks": "no thanks", "tentative": "tentative", "no_answer": "no answer"}
 
     def attendance_json(reg, m, officer: bool) -> dict:
         """One member's attendance: the sentence, the view's count (bench counts), one row per run of the window; the

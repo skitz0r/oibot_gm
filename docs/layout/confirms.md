@@ -66,8 +66,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        ahead of them.") · AUTO_AGAIN (a Bench place decided again: Auto-fill, a whole-board write, or a placed joiner who answered Bench) · "… from those who joined, then from the bench." — raids that differ get the rule true of
                        all (losses first); the DM sentence counts only when the board is full (the board's number), else "Everyone rostered
                        gets …" / "… ask, as a DM or on the site." with DMs off; the fp covers _lock_rev (event_rev + each open raid's
-                       board_rev, auto_placed and answers); back_sentence / _bank_word / undo_box(bench=) = where names taken off the
-                       groups go (Not placed, or Bench for a Bench answer); lock_refusal = everyone kept off), reschedule_box (3; `edit=True` = Edit event's box, the owner's tweaks B:
+                       board_rev, auto_placed and answers); back_sentence / _bank_word / undo_box(bench=, tentative=) = where names taken off the
+                       groups go (Not placed, or Bench / Tentative for a Bench / Tentative answer); lock_refusal = everyone kept off), reschedule_box (3; `edit=True` = Edit event's box, the owner's tweaks B:
                        "Change <event>?" + Save + event_edit_lines = 'label: old → new' in PAGE_WORDS schedule_fields / priority / split words,
                        event_value_words; TIMING_NAMES carries confirmation, seating, priority, split) + reschedule_pick_box, lineup_box (4) + lineup_diff_lines,
                        cancel_box (5, red; built for rc.cancel_target, so a part-ended event's box names the raids still to play), switch_box (6–7: locked=, swap=, own=,
@@ -111,6 +111,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        a refusal → 400 {error, box}. lineup_consequence counts a lowered roster count's dropped board places (rc.roster_trim), losses first
   inbox.py             the member inbox (design §5.40): asks_of (every open ask, wherever it waits: dm | web), notices_of / inbox_lines
                        (Registry.notify = the outcome half of the DM rule), DM_ON/OFF_SENTENCE; officers on behalf: action_consequence(spec=, by_id=) / action_lines
-                       (the same sentences as a list: consequences.member_action_box) / no_longer_applies + do_member_action(spec=) over rc.member_actions (the SetWizard, the row ⋮ menu, POST /api/admin/action); pin_write / pin_member =
+                       (the same sentences as a list: consequences.member_action_box; the answers' keys join · tentative · bench · no_thanks =
+                       consequences.ANSWER_KEYS; "tentative" says a placed or rostered person leaves the board / roster) / no_longer_applies + do_member_action(spec=) over rc.member_actions (the SetWizard, the row ⋮ menu, POST /api/admin/action); pin_write / pin_member =
                        THE pin write (every surface; re-renders the sheet's pin footer). Never a DM from here
 ```

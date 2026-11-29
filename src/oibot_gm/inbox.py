@@ -157,7 +157,7 @@ def action_lines(reg: Registry, ev, m: Member, key: str, character: str | None =
     char = character or (s.character if s else (m.main.label if m.main else "their main"))
     own = by_id is not None and int(by_id) == m.discord_id
     # an officer's answer for someone after the lock is the quiet path (2026-11-27): no notice, no DM, no ask
-    quiet = locked and key in ("join", "bench", "no_thanks")
+    quiet = locked and key in ("join", "tentative", "bench", "no_thanks")
     told = [] if own else [QUIET_TOLD] if quiet else [_told(reg, ev, m, _has_card(reg, ev, m, key))]
 
     def say(*lines: str) -> list[str]:
@@ -195,6 +195,15 @@ def action_lines(reg: Registry, ev, m: Member, key: str, character: str | None =
         # not rostered: their answer is recorded and they wait in Not rostered — an officer places them on the board
         return [f"{name} joins {run} as {char} and waits in {rc.BANK_WORDS['locked']}.", *told,
                 "You can change your answer again until the event starts." if own else "You can change their answer again until the event starts."]
+    if key == "tentative":  # interested, not sure yet: the bot never rosters or asks them (2026-11-28)
+        placed = not locked and s is not None and (ev.pins.get(str(m.discord_id)) == "in" or any(s.display_name in g for g in ev.layout or []))
+        if seated:
+            return say(f"{name} is marked Tentative and leaves the roster.",
+                       "You can change your answer again until the event starts." if own else "You can change their answer again until the event starts.")
+        head = f"{name} is marked Tentative and leaves the board." if placed else f"{name} is marked Tentative for {run}."
+        if locked:
+            return say(head)
+        return [head, *told, "You can change the answer until the lock." if own else "They can change the answer themselves."]
     if key == "bench":
         if seated:
             return say(f"{name} goes to Bench for {run}.", "They stay rostered until set to No thanks.")
@@ -230,7 +239,7 @@ def no_longer_applies(reg: Registry, ev, m: Member) -> str:
     return f"That no longer applies to {m.display_name} on {rc.run_words(reg, ev)}."
 
 
-ON_BEHALF_WORDS = {"join": "set you to Join", "bench": "set you to Bench", "no_thanks": "set you to No thanks", "callout": "recorded that you can't make it",
+ON_BEHALF_WORDS = {"join": "set you to Join", "tentative": "set you to Tentative", "bench": "set you to Bench", "no_thanks": "set you to No thanks", "callout": "recorded that you can't make it",
                    "confirm_yes": "confirmed your seat", "confirm_no": "answered Can't make it for you", "fill_yes": "said yes to your fill ask for you",
                    "fill_no": "said no to your fill ask for you"}
 
@@ -238,7 +247,7 @@ ON_BEHALF_WORDS = {"join": "set you to Join", "bench": "set you to Bench", "no_t
 async def do_member_action(bot, reg: Registry, rs, ev, m: Member, key: str, *, character: str | None = None, note: str | None = None,
                            spec: str | None = None, by: str, by_id: int | None, via: str = "discord") -> str:
     """Record one on-behalf action — the SetWizard's Confirm and POST /api/admin/action — through the SAME verbs every
-    surface uses: set_answer (Join / Bench / No thanks: an answer change), call_out (Record a callout: the record + an
+    surface uses: set_answer (Join / Tentative / Bench / No thanks: an answer change), call_out (Record a callout: the record + an
     optional note, before and after lock), answer_placement_for, answer_fill_for, pin_member. Refuses an action that no
     longer applies (rc.member_actions re-read). The verbs write the notice, edit cards and write the audit line. `spec`
     (Join / Bench): the spec the character plays (set_answer's role switch; Answer for someone's pick)."""
@@ -247,8 +256,8 @@ async def do_member_action(bot, reg: Registry, rs, ev, m: Member, key: str, *, c
     allowed = {a["key"] for a in rc.member_actions(reg, ev, m)}
     if key not in allowed:
         raise RegistryError(no_longer_applies(reg, ev, m))
-    if key in ("join", "bench", "no_thanks"):
-        status = {"join": "in", "bench": "sub", "no_thanks": "out"}[key]
+    if key in ("join", "tentative", "bench", "no_thanks"):
+        status = {"join": "in", "tentative": "maybe", "bench": "sub", "no_thanks": "out"}[key]
         line = await bot.set_answer(reg, rs, ev, m, status, character or None, by, by_id=by_id, as_officer=True,
                                     **({"spec": spec, "via": via} if spec and status != "out" else {}))
     elif key == "callout":

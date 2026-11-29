@@ -154,7 +154,7 @@ def test_describe_run_ops(reg, rs):
     assert rc.LOCK_EMPTY_WARN_ONE in d(op="run_lock", target=ev.key)
     assert d(op="run_answer", target=ev.team, member=ms[0].display_name, value="bench").endswith(f"{ms[0].display_name} → Bench (now Join as {ms[0].main.label})")
     assert "hasn't answered" in d(op="run_answer", target=ev.key, member=ms[9].display_name, value="join")
-    assert "join | bench | no thanks" in d(op="run_answer", target=ev.key, member=ms[0].display_name, value="maybe")
+    assert "join | tentative | bench | no thanks" in d(op="run_answer", target=ev.key, member=ms[0].display_name, value="perhaps")
     assert d(op="run_cancel", target=ev.key, reason="server down").startswith("cancel ") and "server down" in d(op="run_cancel", target=ev.key, reason="server down")
     assert "balanced → rotation" in d(op="run_strategy", target=ev.key, value="rotation")
     assert "strategy is one of" in d(op="run_strategy", target=ev.key, value="random")
@@ -163,7 +163,7 @@ def test_describe_run_ops(reg, rs):
     assert "suggestions before lock (nothing sent)" in fill or "nothing to suggest" in fill
     board = d(op="run_board", target=ev.key, value=f"{ms[0].display_name}, {ms[1].display_name} | {ms[2].display_name}")
     assert "board →" in board and "layout the lock will use" in board
-    assert "haven't answered Join or Bench on this event: Nobody" in d(op="run_board", target=ev.key, value="Nobody")
+    assert "haven't answered Join, Tentative or Bench on this event: Nobody" in d(op="run_board", target=ev.key, value="Nobody")
     assert "There is no live event by that name." in d(op="run_lock", target="bd-0101-0000"), "the target is never echoed: it may be a key"
     o = d(op="run_open", target="barrow_deeps", value="2030-01-08 19:30")
     assert o.startswith("open Barrow Deeps Tue 8 Jan 7:30 PM now:") and "no signup channel" in o
@@ -259,7 +259,7 @@ def test_run_strategy_and_board_open(reg, rs):
     layout = f"{ms[0].display_name}, {ms[1].display_name} | {ms[2].display_name}"
     assert configops.apply(reg, ConfigOp(op="run_board", target=ev.key, value=layout), "officer", is_owner=False, raids=rs) == f"Barrow Deeps {reg.local12(ev.start)}: board = {layout}"
     assert rs.events[ev.key].layout == [[ms[0].display_name, ms[1].display_name], [ms[2].display_name]]
-    with pytest.raises(RegistryError, match="haven't answered Join or Bench on this event: Nobody"):
+    with pytest.raises(RegistryError, match="haven't answered Join, Tentative or Bench on this event: Nobody"):
         configops.apply(reg, ConfigOp(op="run_board", target=ev.key, value="Nobody"), "officer", is_owner=False, raids=rs)
     bot = FakeBot(rs)  # before lock the board is store-only (RaidMixin.save_board): no Discord side effect
     assert run(configops.apply_async(reg, ConfigOp(op="run_board", target=ev.key, value=""), "Officer", False, bot=bot)).endswith("board cleared (the lock uses it)")

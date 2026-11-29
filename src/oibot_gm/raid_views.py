@@ -138,12 +138,12 @@ def sheet_message(reg: Registry, ev: rc.RaidEvent, team: dict, ico) -> tuple[dis
     components run as one long text block): up to three columns per row, a class per column while the sheet is open,
     a group per column once it is locked, one member per line, spec icon + character. Header: raid emblem thumbnail,
     live timestamps, headcount and role counts (icon + number). One explicit layout per state:
-    open — class columns, Bench / No thanks rows, Join / Bench / No thanks buttons;
-    locked — group columns per roster with confirmation marks, Not rostered / Bench / No thanks, Can't make it;
+    open — class columns, Tentative / Bench / No thanks rows, Join / Tentative / Bench / No thanks buttons;
+    locked — group columns per roster with confirmation marks, Not rostered / Tentative / Bench / No thanks, Can't make it;
     done — "Finished" over the roster; cancelled — "Cancelled", nothing else. Edited in place on every answer."""
     state = sheet_state(ev)
     unix = int(ev.start.timestamp())
-    ins, subs, outs = (ev.by_status(s) for s in ("in", "sub", "out"))
+    ins, maybes, subs, outs = (ev.by_status(s) for s in ("in", "maybe", "sub", "out"))
     rd = reg.raid_def(ev.instance)
     name = rd.get("name", ev.instance or "raid")
     then = rc.follow_words_of(reg, ev)  # a first raid: "Hyjal Summit, then Barrow Deeps ×2, then Onyxia's Lair" (design §5.62)
@@ -163,6 +163,8 @@ def sheet_message(reg: Registry, ev: rc.RaidEvent, team: dict, ico) -> tuple[dis
 
     def rows_field() -> None:
         away, declined = split_away(reg, ev, outs)
+        if maybes:  # interested, not sure yet: drawn as the Bench is, never rostered by the bot (2026-11-28)
+            e.add_field(name=f"{rc.LABELS['maybe']} ({len(maybes)})", value=" · ".join(sg.display_name for sg in maybes)[:EMBED_FIELD_MAX], inline=False)
         if subs:
             e.add_field(name=f"Bench ({len(subs)})", value=" · ".join(sg.display_name for sg in subs)[:EMBED_FIELD_MAX], inline=False)
         if away:  # a registered absence that day: not a choice, so not counted as No thanks
@@ -663,6 +665,13 @@ def health_layout(reg: Registry, rs, ev: rc.RaidEvent, team: dict, ico, officer:
         if len(waiting) > NO_ANSWER_LINES:
             lines.append(f"-# +{len(waiting) - NO_ANSWER_LINES} more on the board")
         body.append("\n".join(lines))
+    maybes = ev.by_status("maybe") if officer else []  # interested, not sure yet: officers may place them by hand
+    if maybes:
+        lines = [f"**{rc.LABELS['maybe']}** {len(maybes)}"]
+        lines += [f"{ico('spec', f'{sg.cls}:{sg.spec}')} {sg.character}" for sg in maybes[:NO_ANSWER_LINES]]  # one member per line
+        if len(maybes) > NO_ANSWER_LINES:
+            lines.append(f"-# +{len(maybes) - NO_ANSWER_LINES} more on the board")
+        body.append("\n".join(lines))
     busy = rc.conflicts(rs, ev) if rs is not None else {}
     double = [reg.members[u].display_name for u in busy if u in reg.members and str(u) in ev.signups and ev.signups[str(u)].status == "in"] if officer else []
     if double:
@@ -773,6 +782,10 @@ def lock_layout(reg: Registry, ev: rc.RaidEvent, team: dict, ico, i: int, rs=Non
     bench = [p for p in r.benched if p.signup_name not in lefts] if i == 0 else []
     if bench:
         tail.append("**Bench** " + " · ".join(p.signup_name for p in bench))
+    held = {p.signup_name for p in ev.seated()}
+    maybes = [sg.display_name for sg in ev.by_status("maybe") if sg.display_name not in held] if i == 0 else []
+    if maybes:  # not rostered by the bot; an officer may put them on by hand
+        tail.append(f"**{rc.LABELS['maybe']}** " + " · ".join(maybes))
     pending = [n + (" (site)" if n in via_site else "") for n, a in conf.items() if a is None]
     if pending:
         tail.append("**Waiting on** " + ", ".join(pending[:15]))

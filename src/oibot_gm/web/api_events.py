@@ -303,7 +303,7 @@ def install_events_api(app: FastAPI, bot, *, who, body, ev_json) -> None:
                     line = await bot.set_raid_switch(reg, rs, part, m, character, spec, v.name, by_id=v.uid, via=v.via)
                 else:
                     sg = first.signups.get(str(m.discord_id))
-                    line = await bot.set_answer(reg, rs, first, m, sg.status if sg is not None and sg.status in ("in", "sub") else "in",
+                    line = await bot.set_answer(reg, rs, first, m, sg.status if sg is not None and sg.status in ("in", "maybe", "sub") else "in",
                                                 character, v.name, by_id=v.uid, spec=spec, via=v.via, as_officer=True)
             except (RegistryError, ValueError) as e:
                 return _refused(e)

@@ -181,6 +181,16 @@ def member_action_boxes(reg, rs, ev, lk, ms, add):
     add("member_action_box", "confirm_no", first(lk, "confirm_no"))
     add("member_action_box", "no_thanks, before the lock", first(ev, "no_thanks"))
     add("member_action_box", "no_thanks, rostered after the lock", first(lk, "no_thanks"))
+    # Tentative (2026-11-28): a joiner placed on the open board leaves it; someone rostered after the lock leaves the roster
+    m = next(m for m in ms if (sg := ev.signups.get(str(m.discord_id))) is not None and sg.status == "in")
+    lay = ev.layout
+    ev.layout = [[ev.signups[str(m.discord_id)].display_name]]
+    placed = cq.member_action_box(reg, ev, m, "tentative", by_id=OFFICER_ID)
+    assert "leaves the board" in placed["sentences"][0]
+    add("member_action_box", "tentative, placed before the lock", placed)
+    ev.layout = lay
+    m = next(m for m in ms if lk.seat_of(m))
+    add("member_action_box", "tentative, rostered after the lock", cq.member_action_box(reg, lk, m, "tentative", by_id=OFFICER_ID))
     # Play another character of another role: the seat follows it, said first (task 7 fix round 1)
     m = next(m for m in ms if lk.seat_of(m))
     role = lk.seat_of(m)[1].role

@@ -947,12 +947,17 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         # joiners who are not rostered NOW and the Bench section the Bench answers who are not — read from the answers,
         # so someone taken off the roster waits in the list their answer names
         held = {m for r in rosters for g in r.groups for m in g}
-        off = [p for p in rc.players_for(reg, ev) if p.signup_name not in held] if ev.state in ("open", "locked") else []
+        maybe = {s.display_name for s in ev.by_status("maybe")}
+        off = [p for p in rc.players_for(reg, ev, tentative=True) if p.signup_name not in held] if ev.state in ("open", "locked") else []
+        # the Tentative answers no group holds (2026-11-28): the bank's third section, placed only by an officer's hand
+        tentative = [p for p in off if p.signup_name in maybe]
+        off = [p for p in off if p.signup_name not in maybe]
         benched = [p for p in off if p.status == "bench"]
         if ev.state == "locked":
             bench = [p for p in off if p.status == "signed"]
         return {"n_groups": rc.groups_per_roster(reg, size), "group_size": int(reg.profile.comp_rules["group_size"]), "size": size,
-                "bank": [seat_json(p, conf, uids, signed) for p in bench], "bench": [seat_json(p, conf, uids, signed) for p in benched], "rosters": boards,
+                "bank": [seat_json(p, conf, uids, signed) for p in bench], "bench": [seat_json(p, conf, uids, signed) for p in benched],
+                "tentative": [seat_json(p, conf, uids, signed) for p in tentative], "rosters": boards,
                 "balance": rc.balance_words([r.synergy_value for r in rosters]),  # a split's rosters compared in words (never the numbers)
                 "leftovers": [p.signup_name for p in left], "another": another}
 

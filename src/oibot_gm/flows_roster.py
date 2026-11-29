@@ -913,19 +913,19 @@ async def open_roster_absences(interaction: discord.Interaction, reg: Registry, 
 
 # ---------------------------------------------------------------- /raid set: anything a member can do, recorded for them (B5)
 
-SET_WHAT = {"join": "Join", "bench": "Bench", "no_thanks": "No thanks", "callout": "Can't make it (a callout)", "confirm_yes": "Confirm for them",
+SET_WHAT = {"join": "Join", "tentative": "Tentative", "bench": "Bench", "no_thanks": "No thanks", "callout": "Can't make it (a callout)", "confirm_yes": "Confirm for them",
             "confirm_no": MEMBER_ACTION_WORDS["confirm_no"][1], "fill_yes": "Confirm their fill", "fill_no": MEMBER_ACTION_WORDS["fill_no"][1],
             "pin_in": "Pin to roster", "pin_out": "Keep off the roster", "unpin": "Unpin"}
 SET_GONE_EVENT = "This event is over, so nothing was changed."
 SET_GONE_MEMBER = "That member isn't registered any more, so nothing was changed."
-STATUS_WHAT = {"in": "join", "sub": "bench", "out": "no_thanks"}  # the old `status` seed (Join / Bench / No thanks)
+STATUS_WHAT = {"in": "join", "maybe": "tentative", "sub": "bench", "out": "no_thanks"}  # the old `status` seed (Join / Tentative / Bench / No thanks)
 WHOLE_EVENT = "event"  # "For which raid?"'s whole-event value (a raid's value is its key)
 
 
 class SetWizard(OfficerWizard):
     """`/raid set member:<User> [what]` (design B5): the run first — only runs where something applies to that member
     (one → straight on) — then ONLY the verbs that apply to them on that run (rc.member_actions: their open Confirm ask,
-    their fill ask, Record a callout, Join (as <alt>) · Bench · No thanks, the pins), in their own words; a character pick
+    their fill ask, Record a callout, Join (as <alt>) · Tentative · Bench · No thanks, the pins), in their own words; a character pick
     when the verb needs one; for Join / Bench the spec it plays ("Plays which spec?" — the role switch); then the server's
     box (Wizard.decide_box over consequences.member_action_box, the site's row ⋮ box: who is told, and how — a notice,
     their open card edited, never a DM); a callout's note on its "with a note" button. The box's fp covers the member's

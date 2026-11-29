@@ -56,7 +56,7 @@ def test_sheet_is_an_embed_with_class_then_group_columns(reg, rs):
     assert len(cols) == len(classes) and all(f.name.startswith("<class:") and f.name.endswith(")") for f in cols)
     assert sum(len(f.value.split("\n")) for f in cols) == 12 and all(ln.startswith("<spec:") for f in cols for ln in f.value.split("\n"))
     assert [f.name for f in e.fields if not f.inline] == ["Bench (2)"]
-    assert [b.item.label for b in view.children] == ["Join", "Bench", "No thanks"] and "<role:tank> " in e.description
+    assert [b.item.label for b in view.children] == ["Join", "Tentative", "Bench", "No thanks"] and "<role:tank> " in e.description
     lock_with_board(reg, rs, ev, [m.display_name for m in members[:10]])
     e, view = views.sheet_message(reg, ev, team, tag)
     groups = [f for f in e.fields if f.inline]

@@ -236,7 +236,7 @@ def test_tools_read_through_the_api(mocked):
 def test_tool_write_returns_the_message_line(mocked):
     assert ms.set_answer(RUN["key"], "Kessa", "in") == "Kessa Join on bd-1209-1930-2026-12-09"
     with pytest.raises(ToolError, match="status must be one of"):
-        ms.set_answer(RUN["key"], "Kessa", "maybe")
+        ms.set_answer(RUN["key"], "Kessa", "perhaps")
     assert mocked[-1][1].endswith("/set")
 
 

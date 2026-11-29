@@ -46,7 +46,7 @@ JOB_HEADER = "X-Oibot-Job"  # design §2.6: the job's steps (applying / applied 
 # every tool's last parameter, documented once
 Guild = Annotated[str | None, Field(description="guild: key or name; omit for OIBOT_MCP_GUILD or the only guild (list_guilds lists them)")]
 HEADERS = {"X-Requested-With": "oibot", "Accept": "application/json"}
-STATUSES = ("in", "sub", "out")
+STATUSES = ("in", "maybe", "sub", "out")
 POLICY_TEXT_MAX = 1500  # guild_overview's excerpt of each policy document (policy_get has the whole text)
 
 
@@ -534,8 +534,10 @@ def edit_lineup(run: str, lineup: list[dict], preview: bool = False, rev: str | 
 @mcp.tool()
 def set_answer(run: str, member: str, status: str, character: str | None = None, note: str | None = None, callout: bool = True,
                spec: str | None = None, raid: str | None = None, guild: Guild = None) -> str:
-    """Answer a sheet for someone: status in (Join) / sub (Bench) / out (No thanks); `character` swaps which character
-    they play. After lock, `in` seats them and asks them to confirm, `out` frees the seat and starts filling it.
+    """Answer a sheet for someone: status in (Join) / maybe (Tentative: interested, not sure yet — the bot never rosters,
+    asks or reminds them; an officer may place them by hand) / sub (Bench) / out (No thanks); `character` swaps which
+    character they play. After lock, `in` seats them and asks them to confirm, `out` frees the seat and starts filling it;
+    `maybe` for someone rostered frees their seat quietly.
     `out` with `callout` true (the default) is "Can't make it": a callout like /raid out (hours before, late after the
     lock cutoff, the updates-thread line); `callout=False` is a plain No thanks — an answer change, no callout record
     (the same split as the site's menu and /raid set). `note` (a callout only) is its reason: officers see it (get_run
@@ -547,13 +549,13 @@ def set_answer(run: str, member: str, status: str, character: str | None = None,
     id, name or key (get_run's lineup) — and their answer stays for the other raids; the spec of their answer there
     switches them back. Omitted = the whole event."""
     if status not in STATUSES:
-        raise ToolError(f"status must be one of {', '.join(STATUSES)} (in = Join, sub = Bench, out = No thanks)")
+        raise ToolError(f"status must be one of {', '.join(STATUSES)} (in = Join, maybe = Tentative, sub = Bench, out = No thanks)")
     if note and (status != "out" or not callout):
         raise ToolError("a note goes with a callout only (status out, callout true): it is the reason they can't make it")
     body: dict[str, Any] = {"member": member, "status": status, "character": character}
     if spec:
         if status == "out":
-            raise ToolError("a spec goes with Join or Bench (status in or sub): the spec they play")
+            raise ToolError("a spec goes with Join, Tentative or Bench (status in, maybe or sub): the spec they play")
         body["spec"] = spec
     if raid:
         if not spec:

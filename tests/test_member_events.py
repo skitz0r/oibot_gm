@@ -379,7 +379,7 @@ def test_the_locked_roster_matches_the_sheet(lf, reg, rs):
     assert [p["display_name"] for p in s["rows"]["in"]] == [x.display_name for x in ev.by_status("in")]
     assert [p["display_name"] for p in s["rows"]["sub"]] == [lf.benchy.display_name]
     assert [p["display_name"] for p in s["rows"]["out"]] == [x.display_name for x in declined]
-    assert s["counts"] == {"in": len(ev.by_status("in")), "sub": 1, "out": len(declined), "away": len(away)}
+    assert s["counts"] == {"in": len(ev.by_status("in")), "maybe": 0, "sub": 1, "out": len(declined), "away": len(away)}
 
 
 def test_marks_are_left_out_without_confirmations(lf, reg, rs):

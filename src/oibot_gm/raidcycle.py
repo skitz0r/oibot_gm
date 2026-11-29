@@ -25,8 +25,11 @@ from .store import GitStore
 log = logging.getLogger(__name__)
 
 WEEKDAYS = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6}
-STATUSES = ("in", "sub", "out")  # Join / Bench / No thanks (legacy "tentative" is read as "in")
-LABELS = {"in": "Join", "sub": "Bench", "out": "No thanks"}
+# Join / Tentative / Bench / No thanks, in the sheet's order. "maybe" = Tentative (2026-11-28): interested, not sure yet —
+# never rostered, asked, reminded or counted by the bot; an officer may place them by hand. The legacy stored value
+# "tentative" (an older answer) still reads as "in" (RaidEvent._legacy), so the new answer has its own value
+STATUSES = ("in", "maybe", "sub", "out")
+LABELS = {"in": "Join", "maybe": "Tentative", "sub": "Bench", "out": "No thanks"}
 # ---- the run's vocabulary, defined ONCE (design §5.56 phase 2): the Discord cards and DMs read these, the site gets
 # them through /api/meta (web/api.py meta_json) and never keeps a copy of its own
 # a run's state in words — the card's badge, History, the fill state, the Me page, the closed Discord cards
@@ -36,7 +39,8 @@ NO_CONFIRMATIONS = "nobody is asked to confirm"
 # how an ad hoc run seats people (D4)
 FIRST_COME = "first come, first rostered"
 # the board's list of joiners who hold no seat: before the lock nobody is placed yet, after it they aren't rostered
-BANK_WORDS = {"open": "Not placed", "locked": "Not rostered", "bench": "Bench"}  # bench: the event board's second bank section before the lock
+# bench / tentative: the event board's second and third bank sections (the Bench and Tentative answers no group holds)
+BANK_WORDS = {"open": "Not placed", "locked": "Not rostered", "bench": "Bench", "tentative": "Tentative"}
 # who the bot waits on before the lock (rc.expected_from) — the officers' box on the site and the health card
 NOT_ANSWERED_WORDS = {"regulars": "Regulars who haven't answered", "everyone": "Haven't answered — no regulars set, everyone counts",
                       "test": "Test bench, not answered"}
@@ -83,7 +87,7 @@ class Signup(BaseModel):
     spec: str
     offspec: Optional[str] = None
     role: str
-    status: str  # in | sub | out (STATUSES; "tentative" in old files reads as "in")
+    status: str  # in | maybe | sub | out (STATUSES; "tentative" in old files reads as "in"; "maybe" is Tentative)
     source: str = "member"  # member | prefill | officer | callout | absence
     note: Optional[str] = None
     updated_at: str = Field(default_factory=now)
@@ -3202,7 +3206,10 @@ def set_signup(reg: Registry, rs: RaidStore, ev: RaidEvent, m: Member, character
 
 
 def bench_again(ev: RaidEvent, old: Signup | None, new: Signup) -> None:
-    """A placed joiner who answers Bench (design §3 of 2026-11-25, fix round 2): their own answer now says "only if you
+    """A Join or Bench answer that becomes Tentative (2026-11-28, the owner: "Join → Tentative removes them from the
+    roster") leaves the board at once — tentative_off; a later hand placement by an officer stays. A placed Tentative
+    answer that becomes Bench is decided again by the lock, as a placed joiner's Bench is (below).
+    A placed joiner who answers Bench (design §3 of 2026-11-25, fix round 2): their own answer now says "only if you
     need me", so the place stays on the board but goes into auto_placed — the lock decides it again, as it does a Bench
     place Auto-fill made. Bench → Join gives an officer's own drag (placed_by) back to them: the name leaves
     auto_placed, so the next Auto-fill keeps it (the final review: Join → Bench → Join lost the drag); any other place
@@ -3214,11 +3221,45 @@ def bench_again(ev: RaidEvent, old: Signup | None, new: Signup) -> None:
         if any(n in ev.placed_by for n in names):
             ev.auto_placed = [n for n in ev.auto_placed if n not in names]
         return
-    if old.status != "in" or new.status != "sub":
+    if new.status == "maybe" and old.status in ("in", "sub"):
+        tentative_off(ev, names)
+        return
+    if old.status not in ("in", "maybe") or new.status != "sub":
         return
     if any(n in (old.display_name, new.display_name) for g in ev.layout or [] for n in g):
         ev.auto_placed = list(dict.fromkeys([*ev.auto_placed, *(n for g in ev.layout or [] for n in g
                                                                  if n in (old.display_name, new.display_name))]))
+
+
+def tentative_off(ev: RaidEvent, names) -> bool:
+    """Take a person who just answered Tentative off an open raid's board (bench_again): the layout, auto_placed,
+    placed_by, placed_as, played_as and an "in" pin — one log line. A kept-off pin stays. → whether anything changed."""
+    names = set(names)
+    uid = next((u for u, sg in ev.signups.items() if sg.display_name in names), None)
+    placed = any(n in names for g in ev.layout or [] for n in g)
+    pinned = uid is not None and ev.pins.get(uid) == "in"
+    if not (placed or pinned):
+        return False
+    if placed:
+        lay = [[n for n in g if n not in names] for g in ev.layout or []]
+        ev.layout = lay if any(lay) else None
+    ev.placed_by = {n: u for n, u in ev.placed_by.items() if n not in names}
+    ev.auto_placed = [n for n in ev.auto_placed if n not in names]
+    ev.placed_as = {n: v for n, v in ev.placed_as.items() if n not in names}
+    ev.played_as = {n: v for n, v in ev.played_as.items() if n not in names}
+    if pinned:
+        ev.pins.pop(uid, None)
+    ev.log.append(f"off the board: {ev.signups[uid].display_name if uid is not None else sorted(names)[0]} ({LABELS['maybe']})")
+    return True
+
+
+def tentative_kept(ev: RaidEvent, s: Signup) -> bool:
+    """Whether a Tentative answer is on this raid by an officer's hand (2026-11-28: the bot never rosters them on its
+    own): placed on the open board or pinned to the roster, or holding a seat once locked. Only then does the lock, the
+    board or Auto-fill see them (players_for)."""
+    if ev.state == "open":
+        return ev.pins.get(str(s.discord_id)) == "in" or any(s.display_name in g for g in ev.layout or [])
+    return ev.seat_of(s.discord_id) is not None
 
 
 # ---------------------------------------------------------------- a role switch for one raid (issue 15)
@@ -4727,7 +4768,7 @@ def plays_in(reg: Registry, ev: RaidEvent, s: Signup) -> Signup:
     plays that spec with their own as the offspec. After the lock the roster is the truth (its seats), so `s` is
     returned. Every board, need, planner, lock and card reader of a raid's answers goes through here (playing,
     players_for); the public sheet keeps the answer itself."""
-    if ev.state != "open" or s.status not in ("in", "sub"):
+    if ev.state != "open" or s.status not in ("in", "sub", "maybe"):
         return s
     return _plays(reg, ev, s)
 
@@ -4784,11 +4825,13 @@ def playing(reg: Registry, ev: RaidEvent, status: str = "in") -> list[Signup]:
 
 # ---------------------------------------------------------------- lock → propose
 
-def players_for(reg: Registry, ev: RaidEvent) -> list[Player]:
+def players_for(reg: Registry, ev: RaidEvent, *, tentative: bool = False) -> list[Player]:
     """The run's signups as solver Players (first come = when the Join began), each carrying its member's attendance
     from run history (Registry.attendance over the loot policy's window, every character rolled up by Discord id;
     design §3.1 decision 10, D49) — left 0/0 = unknown (the solver weighs it neutral) while the window holds fewer than
-    ATTENDANCE_MIN_RUNS real runs, or for a member with none counted."""
+    ATTENDANCE_MIN_RUNS real runs, or for a member with none counted. A Tentative answer is a Player only where an
+    officer put them (tentative_kept: placed, pinned or rostered — as a Bench Player, so the solve never reaches for
+    them), or for every Tentative answer with `tentative` (an officer's edit of a locked roster may place any of them)."""
     players = []
     tracked = getattr(reg, "attendance_tracked", None)
     known = bool(tracked and tracked()["known"])
@@ -4801,7 +4844,7 @@ def players_for(reg: Registry, ev: RaidEvent) -> list[Player]:
             seen[uid] = reg.attendance(uid)
         return seen[uid]
     for i, s in enumerate(sorted(ev.signups.values(), key=lambda s: s.order_at)):  # first come = when the Join began
-        if s.status == "out":
+        if s.status == "out" or (s.status == "maybe" and not tentative and not tentative_kept(ev, s)):
             continue
         s = plays_in(reg, ev, s)  # what they play in THIS raid (a per-raid switch, an unlocked offspec seat)
         c = reg.find(s.character)
@@ -5577,17 +5620,18 @@ def record_moves(ev: RaidEvent, name: str, at_before: dict, groups: list[list[st
     ev.auto_placed = [n for n in ev.auto_placed if n != name]
 
 
-NOT_ON_SHEET = "{name} hasn't answered Join or Bench on this event."  # apply_move's and plain text's run_move refusal
-NOT_ON_SHEET_MANY = "These names haven't answered Join or Bench on this event: {names}."  # plain text's run_board refusal
+NOT_ON_SHEET = "{name} hasn't answered Join, Tentative or Bench on this event."  # apply_move's and plain text's run_move refusal
+NOT_ON_SHEET_MANY = "These names haven't answered Join, Tentative or Bench on this event: {names}."  # plain text's run_board refusal
 
 
 def board_names(ev: RaidEvent) -> set[str]:
     """THE names a run's board may hold (design §3 of 2026-11-25-member-events-and-bench): everyone who answered Join or
     Bench (a Bench name an officer or Auto-fill places is a hand / auto placement the lock keeps; after the lock an
     officer may put a Bench answer on the roster too — 2026-11-27, the lock closes the sheet to members, not to
-    officers), plus, once locked, every rostered name (a seat whose answer changed since stays draggable).
+    officers), plus, once locked, every rostered name (a seat whose answer changed since stays draggable). A Tentative
+    answer may be placed by an officer's hand too (2026-11-28; the solve never places one: players_for).
     prune_board, apply_move, autofill and RaidMixin._write_board read it."""
-    out = {s.display_name for s in ev.signups.values() if s.status in ("in", "sub")}
+    out = {s.display_name for s in ev.signups.values() if s.status in ("in", "sub", "maybe")}
     if ev.state == "open":
         return out
     for p in ev.seated():
@@ -5621,7 +5665,7 @@ def prune_board(ev: RaidEvent) -> list[str]:
             # an unlocked offspec seat (played_as) whose member now signs up for that very spec, same character: they agree
             # with the seat, so the place stands (their own spec then plays it; the played-as mark is no longer needed)
             agrees = sg is not None and ev.played_as.get(n) == sg.spec and was.split("|", 1)[0] == sg.character
-            if sg is None or sg.status not in ("in", "sub") or str(sg.discord_id) in out or (was != what and not agrees):
+            if sg is None or sg.status not in ("in", "sub", "maybe") or str(sg.discord_id) in out or (was != what and not agrees):
                 gone.append(n)
                 continue
             keep[n] = what
@@ -6122,7 +6166,7 @@ def _apply_layout_locked(reg: Registry, rs: RaidStore, ev: RaidEvent, layout: li
     k = len(ev.rosters)  # the roster count stands: a layout reaching past the last roster is cut there
     board_before = board_layout(reg, ev)
     before = {player_uid(ev, p): p for p in ev.seated()}
-    players = {player_uid(ev, p): p for p in players_for(reg, ev)}
+    players = {player_uid(ev, p): p for p in players_for(reg, ev, tentative=True)}  # an officer may seat a Tentative answer
     prune_held(reg, ev)  # what the seats held before this edit still hold
     open_before = roster_open(reg, ev)
     roster_before = {player_uid(ev, p): i for i, r in enumerate(ev.rosters) for p in r.selected}
@@ -7771,6 +7815,8 @@ def _answer_state(reg: Registry, ev: RaidEvent, m: Member) -> str:
                     + (f" Join counts for 1 of {n} rosters — which one is decided at lock." if n > 1 else " The roster is decided at lock."))
         if s.status == "sub":
             return f"You're on the **Bench** as {as_} for {run} — {bench_promise(reg, s)}"
+        if s.status == "maybe":
+            return TENTATIVE_OPEN.format(as_=as_, run=run)
         away = " (you're marked away that day)" if s.source == "absence" else ""
         return f"You're **No thanks** for {run}{away}."
     seat = ev.seat_of(m)
@@ -7792,13 +7838,21 @@ def _answer_state(reg: Registry, ev: RaidEvent, m: Member) -> str:
         return f"You joined {run} but weren't rostered — you're in line for a freed seat; {dm}."
     if s.status == "sub":
         return f"You're on the **Bench** for {run} — not rostered; the officers ask you if a seat opens."
+    if s.status == "maybe":
+        return TENTATIVE_LOCKED.format(run=run)
     return f"You're **No thanks** for {run}."
+
+
+# the Tentative receipt (design 2026-11-28 §7): open — what the bot does (nothing) and the way to decide; locked — not in
+# line for a freed seat, in one sentence
+TENTATIVE_OPEN = "You're **Tentative** as {as_} for {run} — the bot won't roster or ask you; an officer may. Press Join when you know."
+TENTATIVE_LOCKED = "You're **Tentative** for {run} — not rostered and not in line for a freed seat."
 
 
 # the on-behalf union (B5): every verb an officer may record for a member on one run, in the members' own words, raid-night
 # first. `key` is what the wizard / the web send back; `needs` = "character" (a pick) | "note" (optional prose) | None.
 ACTION_LABELS = {"callout": "Record a callout…", "confirm_yes": "Confirm for them", "confirm_no": "Can't make it for them",
-                 "fill_yes": "Confirm their fill", "fill_no": "No to their fill", "join": "Join", "bench": "Bench", "no_thanks": "No thanks",
+                 "fill_yes": "Confirm their fill", "fill_no": "No to their fill", "join": "Join", "tentative": "Tentative", "bench": "Bench", "no_thanks": "No thanks",
                  "pin_in": "Pin to roster", "pin_out": "Keep off the roster", "unpin": "Unpin"}
 
 
@@ -7806,7 +7860,7 @@ def member_actions(reg: Registry, ev: RaidEvent, m: Member) -> list[dict]:
     """What an officer can record for `m` on `ev` right now — ONLY the verbs that apply (the SetWizard's buttons and the
     site's row ⋮ menu read this one list): Confirm / Can't make it for their open Confirm ask · Confirm / No to their
     open fill ask · Record a callout (with an optional note; before lock it is No thanks + the callout) · Join (as
-    <alt>) · Bench · No thanks (an answer change: no callout record) · Pin to roster / Keep off the roster / Unpin (open
+    <alt>) · Tentative · Bench · No thanks (an answer change: no callout record) · Pin to roster / Keep off the roster / Unpin (open
     sheet, on it). Each: {key, label, needs, characters?: [labels], respec?: True — a joined (or, after the lock,
     rostered) member's Join that picks another spec: a surface with no spec field (a board's ⋮, which offers rc.raid_switch_options) leaves it out}."""
     if ev.state not in ("open", "locked"):
@@ -7843,13 +7897,15 @@ def member_actions(reg: Registry, ev: RaidEvent, m: Member) -> list[dict]:
             characters=[s.character] + [c for c in chars if c != s.character], respec=True)
     elif len(chars) > 1:  # rostered: a character swap keeps the seat (set_answer reseats)
         add("join", "character", label="Play another character", characters=[c for c in chars if c != (s.character if s else None)])
+    if s is None or s.status != "maybe":
+        add("tentative", "character" if len(chars) > 1 and s is None else None, characters=chars)
     if s is None or s.status != "sub":
         add("bench", "character" if len(chars) > 1 and s is None else None, characters=chars)
     if s is None or s.status != "out":
         add("no_thanks")
     if ev.state == "open" and s is not None:
         pin = ev.pins.get(str(m.discord_id))
-        if pin != "in" and s.status == "in":
+        if pin != "in" and s.status in ("in", "maybe"):  # a Tentative answer is placed by an officer's hand (2026-11-28)
             add("pin_in")
         if pin != "out":
             add("pin_out")

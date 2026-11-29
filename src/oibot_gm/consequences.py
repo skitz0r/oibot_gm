@@ -1190,11 +1190,24 @@ def leave_follow_consequence(reg: Registry, ev: rc.RaidEvent, seated: bool, lead
     return [first, f"You are out of the later raid, {mine}."]
 
 
+def _or_words(words: list[str]) -> str:
+    """'Not placed, Bench or Tentative'."""
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " or " + words[-1]
+
+
 def back_sentence(ev: rc.RaidEvent, names, where: str) -> str:
     """Where names taken out of the groups go before the lock, in one sentence: a Join answer to Not placed, a Bench
     answer to the bank's Bench list (rc.BANK_WORDS). `where` = 'on the board' / 'you placed'; the names are counted,
     never listed."""
     bench = {s.display_name for s in ev.by_status("sub")}
+    maybe = {s.display_name for s in ev.by_status("maybe")}
+    t = sum(1 for x in names if x in maybe)
+    if t:  # a Tentative answer goes back to the Tentative list: every list the names go to, by their answer
+        b = sum(1 for x in names if x in bench)
+        to = [w for w, n in ((rc.BANK_WORDS["open"], len(names) - b - t), (rc.BANK_WORDS["bench"], b), (rc.BANK_WORDS["tentative"], t)) if n]
+        if len(names) == 1:
+            return f"The one person {where} goes back to {to[0]}."
+        return f"The {len(names)} people {where} go back to {_or_words(to)}" + (", by their answer." if len(to) > 1 else ".")
     b = sum(1 for x in names if x in bench)
     j = len(names) - b
     to_j, to_b = rc.BANK_WORDS["open"], rc.BANK_WORDS["bench"]
@@ -1238,6 +1251,8 @@ def _off_word(ev: rc.RaidEvent, name: str) -> str:
     """The list someone taken off a locked roster waits in: Bench for a Bench answer, else Not rostered. A name token
     (consequences_json's OTHER_TOKEN) is no Bench answer: the board fills it for a joiner."""
     sg = rc.signup_by_name(ev, name)
+    if sg is not None and sg.status == "maybe":
+        return rc.BANK_WORDS["tentative"]
     return rc.BANK_WORDS["bench"] if sg is not None and sg.status == "sub" else rc.BANK_WORDS["locked"]
 
 
@@ -1245,6 +1260,8 @@ def _bank_word(ev: rc.RaidEvent, name: str) -> str:
     """The list a name taken out of the groups goes back to before the lock: Bench for a Bench answer, else Not placed.
     A name token (consequences_json's OTHER_TOKEN) is no Bench answer: the board fills it for a joiner."""
     sg = rc.signup_by_name(ev, name)
+    if sg is not None and sg.status == "maybe":
+        return rc.BANK_WORDS["tentative"]
     return rc.BANK_WORDS["bench"] if sg is not None and sg.status == "sub" else rc.BANK_WORDS["open"]
 
 
@@ -1571,13 +1588,14 @@ def board_move_box(reg: Registry, ev: rc.RaidEvent, name: str, to: tuple[int, in
     return box(BOARD_MOVE_TITLES[kind].format(name=name, other=other), said, BOARD_MOVE_VERBS[kind], rev=rc.board_rev(reg, ev))
 
 
-def undo_box(n: int, rev: str = "", bench: int = 0) -> dict:
-    """Box 9: Undo my moves (`rev`: the board's fingerprint, rc.board_rev; `bench`: how many of the names are Bench
-    answers — they go back to the bank's Bench list, the others to Not placed)."""
+def undo_box(n: int, rev: str = "", bench: int = 0, tentative: int = 0) -> dict:
+    """Box 9: Undo my moves (`rev`: the board's fingerprint, rc.board_rev; `bench` / `tentative`: how many of the names
+    are Bench / Tentative answers — they go back to the bank's Bench / Tentative list, the others to Not placed)."""
     # counted in people, not drags: a swap moves two people (backlog 9: it read "2 moves")
     head = "You moved one person on this board, and that move is dropped." if n == 1 else f"You moved {n} people on this board, and those moves are dropped."
-    to_j, to_b = rc.BANK_WORDS["open"], rc.BANK_WORDS["bench"]
-    where = to_b if bench >= n else to_j if not bench else f"{to_j} or {to_b}, by their answer"
+    to = [w for w, k in ((rc.BANK_WORDS["open"], n - bench - tentative), (rc.BANK_WORDS["bench"], bench), (rc.BANK_WORDS["tentative"], tentative)) if k > 0]
+    to = to or [rc.BANK_WORDS["open"]]
+    where = to[0] if len(to) == 1 else f"{_or_words(to)}, by their answer"
     back = f"That person goes back to {where}." if n == 1 else f"Those people go back to {where}."
     return box("Undo your moves?", [head, back], "Undo moves", rev=rev)
 
@@ -1595,8 +1613,10 @@ def undo_box_for(reg: Registry, ev: rc.RaidEvent, viewer: int | None) -> dict | 
         return box("Undo your last change?", list(UNDO_LOCKED), "Undo", rev=rc.undo_rev(reg, ev, viewer))
     mine = rc.own_moves(ev, viewer)
     bench = {s.display_name for s in ev.by_status("sub")}
+    maybe = {s.display_name for s in ev.by_status("maybe")}
     n = len(mine)
-    return undo_box(n, rev=rc.undo_rev(reg, ev, viewer), bench=sum(1 for x in mine if x in bench)) if n else None
+    return undo_box(n, rev=rc.undo_rev(reg, ev, viewer), bench=sum(1 for x in mine if x in bench),
+                    tentative=sum(1 for x in mine if x in maybe)) if n else None
 
 
 CLEAR_LOCKED = "The roster is locked, so Unlock the event first to clear the board."
@@ -1768,7 +1788,7 @@ MEMBER_ACTION_WORDS = {"callout": ("Record a callout for {name}?", "Record the c
                        "pin_in": ("Pin {name} to the roster?", "Pin"),
                        "pin_out": ("Keep {name} off the roster?", "Keep off"),
                        "unpin": ("Unpin {name}?", "Unpin")}
-ANSWER_KEYS = ("join", "bench", "no_thanks")
+ANSWER_KEYS = ("join", "tentative", "bench", "no_thanks")
 
 
 def member_action_box(reg: Registry, ev: rc.RaidEvent, m, key: str, character: str | None = None, spec: str | None = None, *,
@@ -1783,7 +1803,7 @@ def member_action_box(reg: Registry, ev: rc.RaidEvent, m, key: str, character: s
 
     if key not in {a["key"] for a in rc.member_actions(reg, ev, m)}:
         raise RegistryError(no_longer_applies(reg, ev, m))
-    if spec and key in ("join", "bench"):  # the spec the write would refuse is refused here, in the box
+    if spec and key in ("join", "tentative", "bench"):  # the spec the write would refuse is refused here, in the box
         s = ev.signups.get(str(m.discord_id))
         label = character or (s.character if s else (m.main.label if m.main else ""))
         c = next((c for c in m.active() if c.label == label), None)
