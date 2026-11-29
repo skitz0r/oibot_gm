@@ -94,6 +94,7 @@ function Suggestions({ plan, meta, picks, setPick, short }: { plan: Plan; meta: 
         </Stack>
       )}
       <StillShort plan={plan} meta={meta} />
+      {(plan.tentative_lines || []).map((t) => <Text key={t} size="xs" c="dimmed">{t}</Text>)}
     </Stack>
   );
 }

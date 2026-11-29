@@ -384,7 +384,7 @@ export interface SwitchRow {
   scope?: string | null;
 }
 /** `short` = each raid short of a minimum (role → how many), `why` the sentence when it has no row; `revs` = each raid's plan rev. */
-export interface Switches { short: { raid: string; roles: Record<string, number>; why: string | null }[]; rows: SwitchRow[]; revs: Record<string, string> }
+export interface Switches { short: { raid: string; roles: Record<string, number>; why: string | null; tentative?: string[] }[]; rows: SwitchRow[]; revs: Record<string, string> }
 /** GET /api/event/coming/{sid}/{occurrence}: `open` is what Open the sheet now carries back; `box` null while it can't. */
 export interface ComingView {
   title: string; chip: string; schedule: { id: string; name: string }; details: Fact[]; can_open: boolean; why: string | null;
@@ -729,7 +729,7 @@ export interface FillAskRow { uid?: string; display_name: string; kind: string; 
 export interface PlanSeat { role: string; options: FillAskRow[][] }
 /** raidcycle.role_plan as data: before lock (`prelock`) the suggestions for the tank/healer minimums, after lock (`fill`) the seats to fill; `rev` must ride with every send. */
 export interface Plan { phase: "prelock" | "fill"; short: { headcount: number; roles: Record<string, number> }; have: Record<string, number>; need: Record<string, number>; full: boolean; expected: number; waiting?: string[];
-  seats: PlanSeat[]; short_after: { headcount: number; roles: Record<string, number> }; still_short: string; rev: string; lines: string[];
+  seats: PlanSeat[]; short_after: { headcount: number; roles: Record<string, number> }; still_short: string; rev: string; lines: string[]; tentative_lines?: string[];
   /** after lock: how many more asks may go out now (at most 3 out at once); null before lock */ room?: number | null; batch_lines?: string[] }
 /** What Fill seats would send: the shortfall, who is still being waited on, the plan, and `batch` = exactly what a send with the plan's rev (no picks) DMs now. */
 export interface FillPreview { short: { headcount: number; roles: Record<string, number>; size?: number }; waiting: string[]; batch: FillAskRow[]; plan?: Plan }

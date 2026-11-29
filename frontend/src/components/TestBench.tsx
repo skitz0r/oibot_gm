@@ -222,11 +222,11 @@ function AnswerAsPuppets({ meta, state, puppets, busy, onPost }: { meta: Meta; s
   const [run, setRun] = useState<string | null>(state.runs[0]?.key ?? null);
   const r = state.runs.find((x) => x.key === run) || state.runs[0];
   const locked = !!r && r.state !== "open";
-  const [mix, setMix] = useState<Record<string, string>>({ join: "0", bench: "0", out: "0", yes: "0", no: "0" });
+  const [mix, setMix] = useState<Record<string, string>>({ join: "0", tentative: "0", bench: "0", out: "0", yes: "0", no: "0" });
   const [who, setWho] = useState<string | null>(null);
   const [status, setStatus] = useState<string>("in");
-  const fields = locked ? [["yes", "Confirm"], ["no", "Can't make it"]] : [["join", "Join"], ["bench", "Bench"], ["out", "No thanks"]];
-  const statuses = [{ value: "in", label: "Join" }, { value: "sub", label: "Bench" }, { value: "out", label: locked ? "No thanks (a callout when rostered)" : "No thanks" },
+  const fields = locked ? [["yes", "Confirm"], ["no", "Can't make it"]] : [["join", "Join"], ["tentative", "Tentative"], ["bench", "Bench"], ["out", "No thanks"]];
+  const statuses = [{ value: "in", label: "Join" }, { value: "maybe", label: "Tentative" }, { value: "sub", label: "Bench" }, { value: "out", label: locked ? "No thanks (a callout when rostered)" : "No thanks" },
     ...(locked ? [{ value: "yes", label: "Confirm their ask" }, { value: "no", label: "Can't make it (their ask)" }] : [])];
   if (!r) return null;
   const body = Object.fromEntries(fields.map(([k]) => [k, Number(mix[k] || 0)]));

@@ -109,6 +109,7 @@ export function RoleSwitches({ meta, view, onReload }: { meta: Meta; view: Event
             <dd>
               <ShortRoles meta={meta} roles={s.roles} />
               {s.why && <Text size="sm" c="dimmed" fw={400} mt={4}>{s.why}</Text>}
+              {(s.tentative || []).map((t) => <Text key={t} size="sm" c="dimmed" fw={400} mt={4}>{t}</Text>)}
             </dd>
           </div>
         ))}
