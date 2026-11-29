@@ -983,7 +983,9 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         return {"phase": plan.phase, "short": plan.short, "have": plan.have, "need": plan.need, "full": plan.full, "expected": plan.expected, "waiting": plan.waiting,
                 "seats": [{"role": st.role, "options": [[ask_json(reg, a) for a in opt] for opt in st.options]} for st in plan.seats],
                 "short_after": plan.short_after, "still_short": rc.still_short_words(plan), "rev": plan.rev, "lines": rc.plan_lines(reg, plan),
-                "room": plan.room if plan.phase == "fill" else None, "batch_lines": rc.batch_preview(plan)}
+                "room": plan.room if plan.phase == "fill" else None, "batch_lines": rc.batch_preview(plan),
+                # read-only (never a seat or an ask): the Tentative answers who could cover a short role
+                "tentative_lines": rc.tentative_cover_lines(plan)}
 
     def ev_json(reg, rs, ev, full: bool = True, rosters=None, open_seats: bool = True) -> dict:
         t = reg.config.team(ev.team) or {"key": ev.team, "size": reg.raid_def(ev.instance).get("size", 20)}
@@ -2334,6 +2336,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         try:
             done = await bot.test_answer(reg, rs, ev, member=m, status=str(d.get("status") or "in") if m else None,
                                          join=as_int(d.get("join", 0), "join"), bench=as_int(d.get("bench", 0), "bench"), out=as_int(d.get("out", 0), "out"),
+                                         tentative=as_int(d.get("tentative", 0), "tentative"),
                                          yes=as_int(d.get("yes", 0), "yes"), no=as_int(d.get("no", 0), "no"), by=v.name, by_id=v.uid, via=v.via)
         except RegistryError as e:
             return JSONResponse({"error": str(e)}, status_code=400)

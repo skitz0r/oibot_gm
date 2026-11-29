@@ -149,7 +149,15 @@ understands; it answers in the words below.
   press it (their way out is Can't make it); an officer's Tentative for someone rostered opens their seat quietly.
   Tentative → Join on a first-to-join event joins at the back of the line. Officers see who is tentative where they place
   people by hand: the board's *Tentative* list, the *Tentative* lines on the Roster health and lock cards and the
-  Signups' *Tentative* tab. **Suggest… / Fill seats…** never lists them, so nothing is ever sent to them on its own.
+  Signups' *Tentative* tab. When a raid is short of a role a tentative person plays (their spec, offspec or a declared
+  flex role), **Suggest… / Fill seats…** (Discord and the site), the Suggested block on the Roster health card and the
+  Events page's **Role switches** add one plain line with no button — *"Tentative and could cover healer: Nyx (Holy)."*
+  — and nothing is ever sent to them: Ask and Send never reach that line, and the bot's own fill asks skip a tentative
+  person even when an officer rostered them by hand (an officer's own press on their row still may). Answering Tentative
+  closes any ask the person still had open (the Bot activity tab says *closed because they answered Tentative*). A
+  switch for one raid needs Join or Bench: for a tentative person it is refused with *"Nyx answered Tentative, so record
+  their Join or Bench before a switch for Barrow Deeps."*, and answering Tentative drops such a switch in the same one
+  log line. On a locked roster an officer's role switch for a rostered tentative keeps their seat.
 - **The board** — an event's groups on the Events page, the one name for them (never "builder" or "bank"): before the lock
   it is the layout the lock will use (officers drag names into groups; a lock that fills places everyone else), after the lock it
   *is* the roster. The lock closes the sheet to members, not to officers: after it officers keep editing the roster —
@@ -2905,8 +2913,8 @@ cancelled, thread lines) and every answer, newest first, as they happen. With se
 The feed is kept in the bot's memory only: nothing of it is stored, and a restart empties it.
 
 **Answering as puppets.** `/gm test answer` (or the digest's button, or **Answer as puppets** on the site) offers a
-**Random mix** — on an open sheet how many Join, Bench and No thanks; once locked how many Confirm and Can't make it
-among the puppets holding an open ask — or **One member** (pick a puppet, then Join, Bench or No thanks, or Confirm /
+**Random mix** — on an open sheet how many Join, Tentative, Bench and No thanks; once locked how many Confirm and Can't make it
+among the puppets holding an open ask — or **One member** (pick a puppet, then Join, Tentative, Bench or No thanks, or Confirm /
 Can't make it when they hold an ask). It stays open so you can answer again; after lock a rostered puppet's *No thanks*
 is a callout. Puppets answer test events only — naming a real event is refused on every path.
 

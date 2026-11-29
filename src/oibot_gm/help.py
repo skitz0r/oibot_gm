@@ -688,12 +688,12 @@ def run_lines(reg: Registry, rs, ev, is_officer: bool = False, detail: bool = Fa
     unanswered = [m.display_name for m, _c in rc.not_answered(reg, ev)]
     whose = {"regulars": "regulars", "everyone": "everyone — no regulars set", "test": "test bench", "none": "one-off: nobody expected"}[rc.expected_from(reg, ev)]
     ins = rc.playing(reg, ev)  # as they play in this raid (the role counts agree with needs and the health card)
-    out.append(f"  answers: {len(ins)} joined / {len(ev.by_status('sub'))} bench / {len(ev.by_status('out'))} no thanks / {len(unanswered)} not answered ({whose}) · {rc.pin_summary(ev)}")
+    out.append(f"  answers: {len(ins)} joined / {len(ev.by_status('maybe'))} tentative (never rostered or asked by the bot) / {len(ev.by_status('sub'))} bench / {len(ev.by_status('out'))} no thanks / {len(unanswered)} not answered ({whose}) · {rc.pin_summary(ev)}")
     out.append("  joined by role: " + " · ".join(f"{r} {sum(1 for s in ins if s.role == r)}" for r in ROLES))
     out.append(f"  joined: {_names((f'{s.display_name} ({spec_of[s.display_name]})' for s in ins), max(MAX_LIST, size * n_rosters))}")
     outs = [s.display_name + (f" ({s.source})" if s.source != "member" else "") for s in ev.by_status("out")]
     # D1: WHO hasn't answered is officer-facing — a member's /ask or @mention gets the count only
-    out.append(f"  bench: {_names(s.display_name for s in ev.by_status('sub'))} · no thanks: {_names(outs, 15)}"
+    out.append(f"  tentative: {_names(s.display_name for s in ev.by_status('maybe'))} · bench: {_names(s.display_name for s in ev.by_status('sub'))} · no thanks: {_names(outs, 15)}"
                + (f" · not answered ({whose}): {_names(unanswered, 15)}" if is_officer else ""))
     if is_officer and live and rc.expected_from(reg, ev) == "regulars":  # officer-facing: each regular and what they answered
         regs = rc.regular_answers(reg, ev)

@@ -977,8 +977,8 @@ class SetupMixin:
         raise RegistryError(f"{m.display_name} has no open ask on {views.run_title(reg, ev)}")
 
     async def test_answer(self, reg: Registry, rs, ev, *, member=None, status: str | None = None, join: int = 0, bench: int = 0, out: int = 0,
-                          yes: int = 0, no: int = 0, by: str, by_id: int | None = None, via: str = "discord", rng=None) -> list[str]:
-        """Puppets answer a TEST run: one `member` with `status` (in | sub | out on the sheet — out on a locked run where
+                          yes: int = 0, no: int = 0, tentative: int = 0, by: str, by_id: int | None = None, via: str = "discord", rng=None) -> list[str]:
+        """Puppets answer a TEST run: one `member` with `status` (in | maybe | sub | out on the sheet — out on a locked run where
         they hold a seat is a callout —; yes | no answers their open ask), or a random mix — `join`/`bench`/`out` of
         the puppets who haven't answered the sheet, `yes`/`no` of the puppets holding an open ask. Returns one line per
         answer; the sheet is refreshed and one ops line written. A real run is refused (puppets never answer one)."""
@@ -1007,10 +1007,10 @@ class SetupMixin:
                 sg = rc.set_signup(reg, rs, ev, m, None, st, source="test")
                 done.append(f"{m.display_name} {rc.LABELS[sg.status]}")
         else:
-            if any(int(n or 0) < 0 for n in (join, bench, out, yes, no)):
+            if any(int(n or 0) < 0 for n in (join, bench, out, yes, no, tentative)):
                 raise RegistryError("answer counts can't be negative")
-            if join or bench or out:
-                done += rc.test_answer_mix(reg, rs, ev, join, bench, out, rng)  # on the loop, as every sheet write (L3)
+            if join or bench or out or tentative:
+                done += rc.test_answer_mix(reg, rs, ev, join, bench, out, rng, tentative=tentative)  # on the loop, as every sheet write (L3)
             if yes or no:
                 asks = self.puppet_asks(reg, ev)
                 (rng or random).shuffle(asks)

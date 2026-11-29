@@ -53,6 +53,7 @@ RELEASED = {"lock": "closed by the lock",
             "partner_out": "closed because the other half of the swap can't come",
             "partner": "closed because the other half of the swap fell through",
             "callout": "closed because they called out", "no_thanks": "closed because they answered No thanks",
+            "tentative": "closed because they answered Tentative",
             "away": "closed because they are away that day", "out": "closed because they can't come any more",
             "taken": "closed because someone else took the seat first",
             "changed": "closed because the event changed while it was being sent"}

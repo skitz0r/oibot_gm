@@ -1524,13 +1524,14 @@ def open_comp_sandbox(reg: Registry, rs: "RaidStore", instance: str, by: str, te
     return ev
 
 
-def test_answer_mix(reg: Registry, rs: "RaidStore", ev: "RaidEvent", join: int = 0, bench: int = 0, out: int = 0, rng=None) -> list[str]:
+def test_answer_mix(reg: Registry, rs: "RaidStore", ev: "RaidEvent", join: int = 0, bench: int = 0, out: int = 0, rng=None, *,
+                    tentative: int = 0) -> list[str]:
     """The test bench's random answers (/gm test answer, the web's test bench, MCP test_bench, plain text): puppets
-    who haven't answered this sheet yet, shuffled; `join` of them Join, `bench` Bench, `out` No thanks — fewer when
+    who haven't answered this sheet yet, shuffled; `join` of them Join, `tentative` Tentative, `bench` Bench, `out` No thanks — fewer when
     the bench runs out. Returns '<name> <label>' lines; the caller refreshes the sheet."""
     import random
 
-    counts = (("in", int(join or 0)), ("sub", int(bench or 0)), ("out", int(out or 0)))
+    counts = (("in", int(join or 0)), ("maybe", int(tentative or 0)), ("sub", int(bench or 0)), ("out", int(out or 0)))
     if any(n < 0 for _, n in counts):
         raise RegistryError("answer counts can't be negative")
     pool = [m for m in reg.test_members() if str(m.discord_id) not in ev.signups]
@@ -3233,13 +3234,17 @@ def bench_again(ev: RaidEvent, old: Signup | None, new: Signup) -> None:
 
 def tentative_off(ev: RaidEvent, names) -> bool:
     """Take a person who just answered Tentative off an open raid's board (bench_again): the layout, auto_placed,
-    placed_by, placed_as, played_as and an "in" pin — one log line. A kept-off pin stays. → whether anything changed."""
+    placed_by, placed_as, played_as, an "in" pin and a per-raid switch — one log line. A kept-off pin stays. → whether
+    anything changed."""
     names = set(names)
     uid = next((u for u, sg in ev.signups.items() if sg.display_name in names), None)
     placed = any(n in names for g in ev.layout or [] for n in g)
     pinned = uid is not None and ev.pins.get(uid) == "in"
-    if not (placed or pinned):
+    switched = [n for n in ev.switched if n in names]  # a per-raid switch needs Join or Bench: it goes in this same line
+    if not (placed or pinned or switched):
         return False
+    for n in switched:
+        ev.switched.pop(n, None)
     if placed:
         lay = [[n for n in g if n not in names] for g in ev.layout or []]
         ev.layout = lay if any(lay) else None
@@ -3249,7 +3254,8 @@ def tentative_off(ev: RaidEvent, names) -> bool:
     ev.played_as = {n: v for n, v in ev.played_as.items() if n not in names}
     if pinned:
         ev.pins.pop(uid, None)
-    ev.log.append(f"off the board: {ev.signups[uid].display_name if uid is not None else sorted(names)[0]} ({LABELS['maybe']})")
+    who = ev.signups[uid].display_name if uid is not None else sorted(names)[0]
+    ev.log.append(f"off the board: {who} ({LABELS['maybe']})" if placed or pinned else f"switch dropped: {who} ({LABELS['maybe']})")
     return True
 
 
@@ -3257,8 +3263,9 @@ def tentative_kept(ev: RaidEvent, s: Signup) -> bool:
     """Whether a Tentative answer is on this raid by an officer's hand (2026-11-28: the bot never rosters them on its
     own): placed on the open board or pinned to the roster, or holding a seat once locked. Only then does the lock, the
     board or Auto-fill see them (players_for)."""
-    if ev.state == "open":
-        return ev.pins.get(str(s.discord_id)) == "in" or any(s.display_name in g for g in ev.layout or [])
+    if ev.state == "open":  # a place Auto-fill made (it placed them only while pinned in) is not an officer's hand
+        return ev.pins.get(str(s.discord_id)) == "in" or (s.display_name not in ev.auto_placed
+                                                         and any(s.display_name in g for g in ev.layout or []))
     return ev.seat_of(s.discord_id) is not None
 
 
@@ -3270,6 +3277,7 @@ RAID_SWITCH_ONE = "{raid} is the event's only raid, so a switch there is for the
 RAID_SWITCH_CLOSED = "{raid} has ended or was cancelled, so nobody can switch roles on it."
 RAID_SWITCH_LEAVING = "{name} leaves before {raid}, so they don't play it."
 RAID_SWITCH_NO_ANSWER = "{name} hasn't joined {raid}, so record their answer first."
+RAID_SWITCH_TENTATIVE = "{name} answered Tentative, so record their Join or Bench before a switch for {raid}."  # per-raid switches stay Join / Bench
 RAID_SWITCH_SAME = "{name} already plays {plays} for {raid}."
 # the board ⋮ menu's words for one raid (raid_switch_options): a spec the character plays, and the way back to their answer
 PLAY_AS = "Play as {spec} in this raid"
@@ -3317,6 +3325,8 @@ def raid_switch_refusal(reg: Registry, rs: "RaidStore", part: RaidEvent, m: Memb
     if m.discord_id in part.leaving:
         return RAID_SWITCH_LEAVING.format(name=m.display_name, raid=raid)
     sg = part.signups.get(str(m.discord_id))
+    if status not in ("in", "sub") and sg is not None and sg.status == "maybe":
+        return RAID_SWITCH_TENTATIVE.format(name=m.display_name, raid=raid)
     if status not in ("in", "sub") and (sg is None or sg.status not in ("in", "sub")):
         return RAID_SWITCH_NO_ANSWER.format(name=m.display_name, raid=raid)
     if character is not None:
@@ -3739,6 +3749,10 @@ class Plan(BaseModel):
     rev: str = ""  # plan_rev: a send carrying an older one is refused
     out: int = 0  # after lock: asks out now (pending) — an officer's send fills the room up to FILL_MAX_OPEN (send_batch)
     held_back: int = 0  # set by an officer's send after lock: asks not sent now (at most FILL_MAX_OPEN out at once)
+    # READ-ONLY (2026-11-28, "shown as potential swaps"): the Tentative answers not rostered (before the lock: not placed)
+    # who could cover a short role — {uid, name, character, spec, role}. Never part of seats, asks or the rev: nothing
+    # the planner sends can reach them; an officer places them by hand (tentative_cover)
+    tentative: list[dict] = Field(default_factory=list)
 
     @property
     def room(self) -> int:
@@ -3914,6 +3928,7 @@ def role_plan(reg: Registry, rs: "RaidStore | None", ev: RaidEvent, team: dict |
                 waiting=[a.display_name for a in waiting], out=sum(1 for a in ev.fill_asks if a.pending and not parallel_shadowed(ev, a)) if locked else 0)
     if not short_roles and not headcount:
         plan.rev = plan_rev(plan)
+        plan.tentative = tentative_cover(reg, ev, plan.short["roles"])
         return plan
 
     # ---- bodies: the bench, the regulars (every main while the series has none) who haven't answered, everyone else
@@ -4103,7 +4118,50 @@ def role_plan(reg: Registry, rs: "RaidStore | None", ev: RaidEvent, team: dict |
     plan.short_after = {"headcount": sum(1 for st in seats if not st.role and not st.options),
                         "roles": {r: k for r in short_roles if (k := sum(1 for st in seats if st.role == r and not st.options))}}
     plan.rev = plan_rev(plan)
+    plan.tentative = tentative_cover(reg, ev, plan.short["roles"])
     return plan
+
+
+def tentative_cover(reg: Registry, ev: RaidEvent, short: dict) -> list[dict]:
+    """Plan.tentative: each Tentative answer not on the roster (before the lock: not placed by hand) whose answer's spec,
+    offspec or declared flex role plays a role in `short` ({role: n}), with the spec that plays it. Read-only: shown to
+    officers, never asked."""
+    roles = [r for r, k in (short or {}).items() if k > 0]
+    if not roles:
+        return []
+    out = []
+    for sg in ev.by_status("maybe"):
+        if tentative_kept(ev, sg):
+            continue
+        m = reg.members.get(sg.discord_id)
+        c = next((c for c in (m.active() if m else []) if c.label == sg.character), None)
+        for role in roles:
+            spec = None
+            for sp in (sg.spec, sg.offspec):
+                try:
+                    if sp and reg.profile.spec(sg.cls, sp).role == role:
+                        spec = sp
+                        break
+                except KeyError:
+                    continue
+            if spec is None and c is not None and role in (c.flex or []):
+                spec = spec_for_role(reg, sg.cls, sg.offspec, role)
+            if spec:
+                out.append({"uid": str(sg.discord_id), "name": sg.display_name, "character": sg.character, "spec": spec, "role": role})
+                break
+    return out
+
+
+TENTATIVE_COVER_ONE = "Tentative and could cover {role}: {who}."  # the read-only line (Suggest… / Fill seats…, Role switches)
+
+
+def tentative_cover_lines(plan: "Plan") -> list[str]:
+    """Plan.tentative as the officers read it: one line per short role, 'Tentative and could cover healer: Nyx (Holy).'
+    — several names joined in one line. [] when none."""
+    by: dict[str, list[str]] = {}
+    for t in plan.tentative:
+        by.setdefault(t["role"], []).append(f"{t['character']} ({t['spec']})")
+    return [TENTATIVE_COVER_ONE.format(role=r, who=join_words(ws)) for r, ws in by.items()]
 
 
 def early_warning(reg: Registry, rs: "RaidStore | None", ev: RaidEvent, plan: "Plan | None" = None) -> bool:
@@ -4153,7 +4211,10 @@ def fill_batch(reg: Registry, rs: RaidStore, ev: RaidEvent, team: dict | None = 
         return []
     room = max(0, min(want + FILL_OVERASK, FILL_MAX_OPEN) - len(open_asks))
     plan = role_plan(reg, rs, ev, team, swaps=swaps, count_waiting=False, held=held)
-    batch = plan.asks[:room]  # the engine's over-ask: its own asks out aren't counted
+    # the engine never asks a Tentative answer on its own (2026-11-28) — not even a swap for one an officer rostered by
+    # hand; an officer's own press on the row may (send_plan), so the plan the officers read keeps it
+    tent = {s.discord_id for s in ev.signups.values() if s.status == "maybe"}
+    batch = [a for a in plan.asks if a.discord_id not in tent and (a.pair is None or a.pair not in tent)][:room]  # the engine's over-ask: its own asks out aren't counted
     ids = {a.discord_id for a in batch}
     batch = [a for a in batch if a.pair is None or a.pair in ids]
     return add_parallel_twins(reg, ev, plan, batch)
@@ -4360,7 +4421,8 @@ def event_switches(reg: Registry, rs: "RaidStore", first: RaidEvent, *, viewer: 
                            "part": p.key, "seat": si, "option": oi, "character": a.character, "spec": a.spec, "box": box, "scope": None,
                            "_rank": (ROLES.index(a.role) if a.role in ROLES else len(ROLES), oi, pi, si)}
         if short:
-            out["short"].append({"raid": name, "roles": short, "why": None if has_row else _short_why(plan, short, prelock)})
+            out["short"].append({"raid": name, "roles": short, "why": None if has_row else _short_why(plan, short, prelock),
+                                 "tentative": tentative_cover_lines(plan)})  # read-only: no button, nothing sent
     if prelock:  # the scope choice (issue 15): each raid the row helps, then the whole event
         by_key = {p.key: p for p in parts}
         for r in rows.values():
@@ -4501,7 +4563,8 @@ def partner_of(ev: RaidEvent, ask: FillAsk) -> Optional[FillAsk]:
 
 
 # why a released ask closed (FillAsk.closed_why), from the call site that closes it: release_member_asks' `why`
-CLOSE_WHY_OF = {"called out": "callout", "answered Can't make it": "callout", "answered No thanks": "no_thanks", "away that day": "away"}
+CLOSE_WHY_OF = {"called out": "callout", "answered Can't make it": "callout", "answered No thanks": "no_thanks", "answered Tentative": "tentative",
+                "away that day": "away"}
 PARTNER_WHY = {"no": "partner_no", "expired": "partner_expired", "withdrawn": "partner_withdrawn", "released": "partner_out"}
 
 
@@ -4529,12 +4592,14 @@ def run_day(reg: Registry, ev: RaidEvent) -> str:
 
 
 def ask_live(reg: Registry, ev: RaidEvent, a: FillAsk) -> bool:
-    """Can the person asked still come? Not when they're away that day or answered No thanks since: their ask then
-    covers no seat (role_plan) and a late yes on it is refused (apply_fill_answer)."""
+    """Can the person asked still come? Not when they're away that day or answered No thanks — or Tentative — since:
+    their ask then covers no seat (role_plan) and a late yes on it is refused (apply_fill_answer)."""
     m = reg.members.get(a.discord_id)
     if m is not None and m.absent_on(run_day(reg, ev)):
         return False
     sg = ev.signups.get(str(a.discord_id))
+    if sg is not None and sg.status == "maybe":  # a rostered tentative (an officer's hand) may still take a swap ask an officer sent
+        return ev.seat_of(a.discord_id) is not None
     return not (sg is not None and sg.status == "out")
 
 
@@ -5665,7 +5730,9 @@ def prune_board(ev: RaidEvent) -> list[str]:
             # an unlocked offspec seat (played_as) whose member now signs up for that very spec, same character: they agree
             # with the seat, so the place stands (their own spec then plays it; the played-as mark is no longer needed)
             agrees = sg is not None and ev.played_as.get(n) == sg.spec and was.split("|", 1)[0] == sg.character
-            if sg is None or sg.status not in ("in", "sub", "maybe") or str(sg.discord_id) in out or (was != what and not agrees):
+            # a Tentative answer whose only place is Auto-fill's (made while pinned in) leaves once the pin is gone
+            auto_only = sg is not None and sg.status == "maybe" and n in ev.auto_placed and ev.pins.get(str(sg.discord_id)) != "in"
+            if sg is None or sg.status not in ("in", "sub", "maybe") or str(sg.discord_id) in out or (was != what and not agrees) or auto_only:
                 gone.append(n)
                 continue
             keep[n] = what

@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 
 ANSWER_COUNTS = (0, 1, 2, 3, 5, 8, 10, 15, 20)
 SEED_COUNTS = (5, 10, 20)
-STATUS_BUTTONS = (("in", "Join", discord.ButtonStyle.success), ("sub", "Bench", discord.ButtonStyle.primary), ("out", "No thanks", discord.ButtonStyle.secondary))
+STATUS_BUTTONS = (("in", "Join", discord.ButtonStyle.success), ("maybe", "Tentative", discord.ButtonStyle.secondary), ("sub", "Bench", discord.ButtonStyle.primary), ("out", "No thanks", discord.ButtonStyle.secondary))
 
 
 def _officer_guard(reg: Registry, what: str = "the test bench"):
@@ -122,7 +122,7 @@ class TestAnswerWizard(Wizard):
     def __init__(self, reg: Registry, rs, owner_id: int, *, team: str | None = None, guard=None):
         super().__init__(reg, owner_id, title="Test answers", guard=guard or _officer_guard(reg))
         self.rs = rs
-        self.draft = {"team": team, "counts": {"in": "0", "sub": "0", "out": "0", "yes": "0", "no": "0"}, "member": None, "page": 0}
+        self.draft = {"team": team, "counts": {"in": "0", "maybe": "0", "sub": "0", "out": "0", "yes": "0", "no": "0"}, "member": None, "page": 0}
 
     def run(self):
         """The run, re-read from the store at every step (it may have locked, been cancelled or ended)."""
@@ -194,6 +194,7 @@ class TestAnswerWizard(Wizard):
             ], self.mix_submitted)
         return Form("Random mix", [
             Field("in", "How many Join", opts(c["in"]), description="picked at random from test members who haven't answered"),
+            Field("maybe", "How many Tentative", opts(c["maybe"])),
             Field("sub", "How many Bench", opts(c["sub"])),
             Field("out", "How many No thanks", opts(c["out"])),
         ], self.mix_submitted)
@@ -203,15 +204,15 @@ class TestAnswerWizard(Wizard):
         await self.open_form(interaction, self.mix(locked=ev is not None and ev.state != "open"))
 
     async def mix_submitted(self, interaction: discord.Interaction, v: dict[str, str]) -> None:
-        self.draft["counts"].update({k: v.get(k) or "0" for k in ("in", "sub", "out", "yes", "no") if k in v})
+        self.draft["counts"].update({k: v.get(k) or "0" for k in ("in", "maybe", "sub", "out", "yes", "no") if k in v})
         ev = self.run()
         if ev is None:
             await self.finish(interaction, "That event is no longer live, so nothing was answered.")
             return
         await self.working(interaction, "Answering…")
-        c = {k: int(v.get(k) or 0) for k in ("in", "sub", "out", "yes", "no")}  # only this form's fields: the other phase's stay 0
+        c = {k: int(v.get(k) or 0) for k in ("in", "maybe", "sub", "out", "yes", "no")}  # only this form's fields: the other phase's stay 0
         try:  # SetupMixin.test_answer: the verb the site and MCP share (refreshes the sheet, writes the ops line)
-            done = await interaction.client.test_answer(self.reg, self.rs, ev, join=c["in"], bench=c["sub"], out=c["out"], yes=c["yes"], no=c["no"],
+            done = await interaction.client.test_answer(self.reg, self.rs, ev, join=c["in"], tentative=c["maybe"], bench=c["sub"], out=c["out"], yes=c["yes"], no=c["no"],
                                                         by=interaction.user.display_name, by_id=interaction.user.id)
         except RegistryError as e:
             await self.refuse(interaction, str(e), self.menu, "Back")

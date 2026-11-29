@@ -3222,9 +3222,10 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         char = (f" as {op.character}" if op.character else "") + (f", playing {spec}" if spec else "")
         locked, seat = ev.state == "locked", ev.seat_of(m) if ev.state == "locked" else None  # the quiet path after the lock
         effect = {"in": (" — keeps the seat, nobody gets a DM" if seat else " — waits in Not rostered, nobody gets a DM") if locked else "",
-                  "maybe": " — seat open, nobody gets a DM" if seat else " — nobody gets a DM" if locked else
-                           " — off the board, the bot won't roster or ask them" if cur is not None and cur.status != "maybe" and rc.tentative_kept(ev, cur) else
-                           " — the bot won't roster or ask them",
+                  # Tentative in full sentences (the Confirm rule): what changes, then who is told
+                  "maybe": ". Their seat opens. Nobody gets a DM." if seat else ". Nobody gets a DM." if locked else
+                           ". They come off the board. The bot never rosters or asks them." if cur is not None and cur.status != "maybe" and rc.tentative_kept(ev, cur) else
+                           ". The bot never rosters or asks them.",
                   "sub": " — keeps the seat until set No thanks, nobody gets a DM" if seat else " — nobody gets a DM" if locked else "",
                   "out": " — seat open, nobody gets a DM" if seat else ""}[want]
         note = (op.reason or "").strip()

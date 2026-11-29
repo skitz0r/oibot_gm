@@ -357,3 +357,225 @@ def test_the_members_and_officers_event_pages_list_tentative(reg, rs):
     ev, joiners, maybe = eight_and_a_tentative(reg, rs)
     rows = member_event_view._signups(reg, ev)
     assert [p["display_name"] for p in rows["rows"]["maybe"]] == [maybe.display_name] and rows["counts"]["maybe"] == 1
+
+
+# ---------------------------------------------------------------- fix round 1
+
+def hand_rostered(reg, rs, off: str | None = None, cls_spec=DPS, fill: bool = True):
+    """Eight joined and a tentative (of `cls_spec`, offspec `off`) placed by hand, locked through the bot."""
+    bot = NightBot(reg, rs)
+    ev = schedule_event(reg, rs)
+    joiners = base_eight(reg)
+    join(reg, rs, ev, joiners)
+    maybe = people(reg, 1, cls_spec, off=off)[0]
+    join(reg, rs, ev, [maybe], "maybe")
+    ev = rs.events[ev.key]
+    ev.layout = rc.apply_move(reg, ev, maybe.display_name, (1, 0))
+    if not fill:  # a lock as the board stands: everyone placed, the tentative by hand
+        ns = [j.display_name for j in joiners]
+        ev.layout = [ns[:5], ns[5:] + [maybe.display_name]]
+    ev.placed_by[maybe.display_name] = 1
+    rs.save(ev, "hand place (test)")
+    run(bot.lock_run(reg, rs, rs.events[ev.key], by="Jon", fill=fill))
+    bot.dms.clear()
+    return bot, rs.events[ev.key], joiners, maybe
+
+
+def test_a_role_switch_for_a_rostered_tentative_keeps_the_seat(reg, rs):
+    bot, ev, joiners, maybe = hand_rostered(reg, rs)
+    other = next(sp for sp in reg.profile.classes[maybe.main.cls] if sp != maybe.main.spec)
+    run(bot.set_answer(reg, rs, ev, maybe, "maybe", maybe.main.label, by="Jon", spec=other, as_officer=True))
+    ev = rs.events[ev.key]
+    assert ev.seat_of(maybe) is not None and ev.seat_of(maybe)[1].spec == other
+    assert ev.signups[str(maybe.discord_id)].status == "maybe"
+
+
+def _ask(ev, m, phase="prelock", role="healer"):
+    return rc.FillAsk(discord_id=m.discord_id, display_name=m.display_name, kind="sub", role=role, character=m.main.label,
+                      spec=m.main.spec, reason="short 1", phase=phase, expires_at=ev.start.isoformat())
+
+
+def test_answering_tentative_closes_an_open_pre_lock_ask(reg, rs):
+    reg.set_minimums("barrow_deeps", {"healer": {"min": 2}}, "t")
+    bot = NightBot(reg, rs)
+    ev = schedule_event(reg, rs)
+    join(reg, rs, ev, people(reg, 2, TANK) + people(reg, 6, DPS))
+    healer = people(reg, 1, HEAL)[0]
+    ev = rs.events[ev.key]
+    ev.fill_asks.append(_ask(ev, healer))
+    rs.save(ev, "ask (test)")
+    assert healer.display_name in rc.role_plan(reg, rs, rs.events[ev.key]).waiting
+    run(bot.set_answer(reg, rs, rs.events[ev.key], healer, "maybe", None, by=healer.display_name, by_id=healer.discord_id))
+    ev = rs.events[ev.key]
+    a = next(a for a in ev.fill_asks if a.discord_id == healer.discord_id)
+    assert not a.pending and a.closed_why == "tentative"
+    assert healer.display_name not in rc.role_plan(reg, rs, ev).waiting, "it covers the healer seat no more"
+
+
+def test_an_officers_tentative_after_the_lock_closes_a_fill_ask(reg, rs):
+    bot, ev, joiners, maybe = locked_with(reg, rs)
+    extra = people(reg, 1, DPS)[0]
+    join(reg, rs, ev, [extra])
+    ev = rs.events[ev.key]
+    ev.fill_asks.append(_ask(ev, extra, phase="fill", role="ranged"))
+    rs.save(ev, "ask (test)")
+    run(bot.set_answer(reg, rs, rs.events[ev.key], extra, "maybe", None, by="Jon", as_officer=True))
+    a = next(a for a in rs.events[ev.key].fill_asks if a.discord_id == extra.discord_id)
+    assert not a.pending and a.closed_why == "tentative"
+    assert not rc.ask_live(reg, rs.events[ev.key], a)
+
+
+def test_pin_auto_fill_unpin_leaves_a_tentative_off_the_lock(reg, rs):
+    ev, joiners, maybe = eight_and_a_tentative(reg, rs)
+    rc.set_pin(ev, maybe.discord_id, "in")
+    rs.save(ev, "pin (test)")
+    layout, auto = rc.autofill(reg, rs, rs.events[ev.key])
+    assert maybe.display_name in auto
+    ev = rs.events[ev.key]
+    ev.layout, ev.auto_placed = layout, sorted(auto)
+    rs.save(ev, "auto-fill (test)")
+    rc.set_pin(ev, maybe.discord_id, None)
+    rs.save(ev, "unpin (test)")
+    ev = rs.events[ev.key]
+    assert maybe.display_name not in on_board(ev)
+    rc.propose(reg, rs, ev, save=False)
+    assert maybe.display_name not in seated_names(ev)
+
+
+def test_the_automatic_fill_never_asks_a_hand_rostered_tentative_to_switch(reg, rs):
+    reg.set_minimums("barrow_deeps", {"healer": {"min": 3}}, "t")
+    # locked as the board stands, so the solve never put them on their offspec itself
+    bot, ev, joiners, maybe = hand_rostered(reg, rs, off="Holy", cls_spec=("Priest", "Shadow"), fill=False)
+    assert ev.seat_of(maybe)[1].spec == "Shadow"
+    plan = rc.role_plan(reg, rs, ev, swaps=True)
+    assert maybe.discord_id in {a.discord_id for a in plan.asks}, "the officers' list may show the row"
+    assert maybe.discord_id not in {a.discord_id for a in rc.fill_batch(reg, rs, ev, swaps=True)}
+
+
+def test_a_per_raid_switch_is_refused_for_a_tentative_in_a_true_sentence(reg, rs):
+    lead, fev = open_pair(reg, rs)
+    who = people(reg, 1, HEAL)[0]
+    join(reg, rs, lead, [who], "maybe")
+    why = rc.raid_switch_refusal(reg, rs, rs.events[fev.key], who, who.main.label, who.main.spec)
+    assert why == rc.RAID_SWITCH_TENTATIVE.format(name=who.display_name, raid=rc._raid_name(reg, fev.instance))
+    assert len(why.split()) <= 20 and "hasn't joined" not in why
+
+
+def test_join_to_tentative_with_a_per_raid_switch_writes_one_line(reg, rs):
+    lead, fev = open_pair(reg, rs)
+    who = people(reg, 1, ("Priest", "Shadow"), off="Holy")[0]
+    join(reg, rs, lead, [who])
+    rc.set_raid_switch(reg, rs, rs.events[fev.key], who, who.main.label, "Holy", "Jon")
+    p = rs.events[fev.key]
+    p.layout = rc.apply_move(reg, p, who.display_name, (0, 0))
+    rs.save(p, "hand place (test)")
+    assert who.display_name in rs.events[fev.key].switched and who.display_name in on_board(rs.events[fev.key])
+    before = len(rs.events[fev.key].log)
+    rc.set_signup(reg, rs, rs.events[lead.key], who, None, "maybe", source="member")
+    p = rs.events[fev.key]
+    mine = [x for x in p.log[before:] if who.display_name in x and ("switch dropped" in x or "off the board" in x)]
+    assert len(mine) == 1 and who.display_name not in p.switched
+
+
+def test_the_box_for_someone_only_pinned_says_their_pin_comes_off(reg, rs):
+    from oibot_gm import inbox
+
+    ev, joiners, maybe = eight_and_a_tentative(reg, rs)
+    m = joiners[-1]
+    rc.set_pin(ev, m.discord_id, "in")
+    lines = inbox.action_lines(reg, ev, m, "tentative", by_id=1)
+    assert "pin" in lines[0] and "board" not in lines[0]
+
+
+def test_a_locked_sheet_lists_a_rostered_tentative_once(reg, rs):
+    from oibot_gm.raid_views import sheet_message
+
+    bot, ev, joiners, maybe = hand_rostered(reg, rs)
+    e, _view = sheet_message(reg, ev, rc.run_team(reg, ev), lambda *a, **k: "")
+    assert not any(f.name.startswith("Tentative") for f in e.fields)
+
+
+def test_the_test_bench_can_rehearse_tentative():
+    from oibot_gm.flows_misc import STATUS_BUTTONS
+
+    assert [s for s, _l, _st in STATUS_BUTTONS] == ["in", "maybe", "sub", "out"]
+
+
+def test_the_plan_names_a_tentative_who_could_cover_but_never_asks_them(reg, rs):
+    reg.set_minimums("barrow_deeps", {"healer": {"min": 2}}, "t")
+    bot = NightBot(reg, rs)
+    ev = schedule_event(reg, rs)
+    join(reg, rs, ev, people(reg, 2, TANK) + people(reg, 6, DPS))
+    healer = people(reg, 1, HEAL)[0]
+    join(reg, rs, ev, [healer], "maybe")
+    ev = rs.events[ev.key]
+    plan = rc.role_plan(reg, rs, ev)
+    assert [t["uid"] for t in plan.tentative] == [str(healer.discord_id)]
+    assert rc.tentative_cover_lines(plan) == [f"Tentative and could cover healer: {healer.main.label} ({healer.main.spec})."]
+    assert healer.discord_id not in {a.discord_id for st in plan.seats for opt in st.options for a in opt}
+    run(bot.lock_run(reg, rs, ev, by="Jon"))
+    ev = rs.events[ev.key]
+    run(bot.run_fill(reg, rs, ev, rc.run_team(reg, ev), by="test"))
+    assert healer.discord_id not in bot.dms and not any(a.discord_id == healer.discord_id for a in rs.events[ev.key].fill_asks)
+    assert rc.tentative_cover_lines(rc.role_plan(reg, rs, rs.events[ev.key])), "still named after the lock"
+
+
+def test_the_bench_still_fills_an_empty_seat_beside_a_placed_tentative(reg, rs):
+    ev, joiners, maybe = placed_tentative(reg, rs)
+    bench, other = people(reg, 2, DPS)
+    join(reg, rs, ev, [bench], "sub")
+    join(reg, rs, ev, [other], "maybe")
+    ev = rs.events[ev.key]
+    rc.propose(reg, rs, ev, save=False)
+    assert seated_names(ev) == names(joiners) | {maybe.display_name, bench.display_name}
+
+
+def test_unlock_puts_a_rostered_tentative_back_as_a_hand_place(reg, rs):
+    bot, ev, joiners, maybe = hand_rostered(reg, rs)
+    rc.unlock(reg, rs, ev, "Jon")
+    ev = rs.events[ev.key]
+    assert ev.state == "open" and maybe.display_name in on_board(ev) and maybe.display_name not in ev.auto_placed
+    assert ev.signups[str(maybe.discord_id)].status == "maybe" and rc.tentative_kept(ev, ev.signups[str(maybe.discord_id)])
+
+
+def test_an_officers_tentative_after_the_lock_frees_the_follow_on_seat_too(reg, rs, monkeypatch):
+    from test_follow_on import seat_by_name
+
+    from test_follow_on import FOLLOW, LEAD
+
+    reg.seed_test_members(24, "t")
+    bot = NightBot(reg, rs)
+    lead, fev = open_pair(reg, rs)
+    ms = reg.test_members()
+    join(reg, rs, lead, ms)
+    ns = [m.display_name for m in ms]
+    monkeypatch.setattr(rc, "propose", seat_by_name({LEAD: ns[:20], FOLLOW: ns[:20]}))
+    run(bot.lock_run(reg, rs, lead, by="Jon"))
+    bot.dms.clear()
+    m = ms[0]
+    assert rs.events[fev.key].seat_of(m) is not None
+    run(bot.set_answer(reg, rs, rs.events[lead.key], m, "maybe", None, by="Jon", as_officer=True))
+    assert rs.events[lead.key].seat_of(m) is None and rs.events[fev.key].seat_of(m) is None
+    assert m.discord_id not in bot.dms
+
+
+@pytest.mark.parametrize("surface", ["row_menu", "raid_set", "plain_text", "mcp"])
+def test_every_officer_surface_records_tentative(w, surface):  # noqa: F811
+    from oibot_gm import configops, inbox
+    from oibot_gm.configops import ConfigOp
+
+    ev = schedule_event(w.reg, w.rs)
+    m = people(w.reg, 1, DPS)[0]
+    h = as_user(w.c, OFFICER)
+    if surface == "row_menu":  # the site's ⋮ / Answer for someone: the server's box, then its fp
+        body = {"run": ev.key, "member": str(m.discord_id), "action": "tentative"}
+        box = w.c.post("/api/admin/action", json={**body, "preview": True}, headers=h).json()["box"]
+        assert box["sentences"][0] == f"{m.display_name} is marked Tentative for {rc.run_on(w.reg, ev)}."
+        assert w.c.post("/api/admin/action", json={**body, "seen": box["fp"]}, headers=h).status_code == 200
+    elif surface == "raid_set":  # /raid set's SetWizard records through the same verb
+        run(inbox.do_member_action(w.bot, w.reg, w.rs, ev, m, "tentative", by="Jon", by_id=OFFICER))
+    elif surface == "plain_text":
+        run(configops.apply_async(w.reg, ConfigOp(op="run_answer", target=ev.key, member=m.display_name, value="tentative"), "Jon", True, bot=w.bot))
+    else:  # MCP set_answer posts /api/run/{key}/set
+        assert w.c.post(f"/api/run/{ev.key}/set", json={"member": str(m.discord_id), "status": "maybe"}, headers=h).status_code == 200
+    assert w.rs.events[ev.key].signups[str(m.discord_id)].status == "maybe"

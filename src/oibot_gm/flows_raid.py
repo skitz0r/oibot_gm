@@ -894,6 +894,7 @@ async def show_suggestions(i: discord.Interaction, wiz: Wizard, rs, key: str, no
         opt = st.options[k] if k < len(st.options) else st.options[0]
         seats.append((f"{n + 1}. {what}: " + " + ".join(rc._ask_words(a) for a in opt) + (" (alternate)" if k else ""), opt[0].why or ""))
     batch = ["", "**A Send would DM:**" if show_only else "**Send DMs exactly these:**"] + (rc.batch_preview(plan, picks) if chosen else [f"Still short if everyone says yes: {rc.still_short_words(plan)}"])
+    batch += rc.tentative_cover_lines(plan)  # read-only: Send never reaches them (an officer places them by hand)
     text, whole = fit_suggestions(lines, seats, batch)
     limit = None  # Send's seat limit: None = the whole batch shown
     if not whole and chosen:

@@ -1419,6 +1419,8 @@ def box_cases(reg, rs, runs, ms, dump):
     member_action_boxes(reg, rs, ev, lk, ms, add)
     for n in (1, 4):
         add("undo_box", f"{n} moves", cq.undo_box(n))
+    add("undo_box", "one Tentative answer moved", cq.undo_box(1, tentative=1))
+    add("undo_box", "joiners, a Bench and a Tentative answer moved", cq.undo_box(4, bench=1, tentative=1))
     lk.board_undo[str(OFFICER_ID)] = {"before": rc.board_layout(reg, lk), "after": rc.board_rev(reg, lk)}  # 2026-11-27
     add("undo_box", "the officer's last change on a locked roster", cq.undo_box_for(reg, lk, OFFICER_ID))
     lk.board_undo = {}

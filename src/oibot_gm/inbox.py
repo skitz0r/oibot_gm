@@ -196,11 +196,14 @@ def action_lines(reg: Registry, ev, m: Member, key: str, character: str | None =
         return [f"{name} joins {run} as {char} and waits in {rc.BANK_WORDS['locked']}.", *told,
                 "You can change your answer again until the event starts." if own else "You can change their answer again until the event starts."]
     if key == "tentative":  # interested, not sure yet: the bot never rosters or asks them (2026-11-28)
-        placed = not locked and s is not None and (ev.pins.get(str(m.discord_id)) == "in" or any(s.display_name in g for g in ev.layout or []))
+        placed = not locked and s is not None and any(s.display_name in g for g in ev.layout or [])
+        pinned = not locked and ev.pins.get(str(m.discord_id)) == "in"
         if seated:
             return say(f"{name} is marked Tentative and leaves the roster.",
                        "You can change your answer again until the event starts." if own else "You can change their answer again until the event starts.")
-        head = f"{name} is marked Tentative and leaves the board." if placed else f"{name} is marked Tentative for {run}."
+        head = (f"{name} is marked Tentative and leaves the board." if placed
+                else f"{name} is marked Tentative and their pin to the roster comes off." if pinned
+                else f"{name} is marked Tentative for {run}.")
         if locked:
             return say(head)
         return [head, *told, "You can change the answer until the lock." if own else "They can change the answer themselves."]

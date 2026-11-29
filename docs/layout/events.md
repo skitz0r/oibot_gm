@@ -69,7 +69,12 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        Tentative's id is raid…:maybe). A Tentative answer is never rostered, asked, reminded or counted by the bot:
                        tentative_kept(ev, s) = placed by an officer's hand (on the open board, pinned in, or rostered) — only then is it a
                        players_for Player (as Bench; `tentative=True` = every one, for an officer's edit of a locked roster);
-                       TENTATIVE_OPEN / TENTATIVE_LOCKED = its receipt (answer_receipt),
+                       TENTATIVE_OPEN / TENTATIVE_LOCKED = its receipt (answer_receipt); "potential swaps" are READ-ONLY:
+                       Plan.tentative = tentative_cover(reg, ev, short) (not part of seats, asks or the rev, so pick_asks / send_plan /
+                       fill_batch never reach it), tentative_cover_lines(plan) = the one line Suggest… / Fill seats…, the Suggested
+                       block and event_switches' short entries (`tentative`) print; fill_batch drops asks to (or tied to) a `maybe`;
+                       answering Tentative releases open asks (CLOSE_WHY_OF "answered Tentative" → "tentative") and ask_live is
+                       False for an unrostered `maybe`; RAID_SWITCH_TENTATIVE = the per-raid switch refusal;
                        LEFTOVERS, PIN_WORDS, NOT_ANSWERED_WORDS, ASK_HOW (how an ask reaches someone), ASK_ANSWER_WORDS, fill_state_text (sentences),
                        answer_word (the Me badge), balance_words (a split compared in words) — /api/meta carries them; the site keeps no copy
                        ONE planner (rc.role_plan; fill engine extended to before lock): ranked moves with alternates and a still-short line; nothing is

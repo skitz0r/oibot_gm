@@ -144,6 +144,7 @@ def sheet_message(reg: Registry, ev: rc.RaidEvent, team: dict, ico) -> tuple[dis
     state = sheet_state(ev)
     unix = int(ev.start.timestamp())
     ins, maybes, subs, outs = (ev.by_status(s) for s in ("in", "maybe", "sub", "out"))
+    maybes = [sg for sg in maybes if not (state in ("locked", "done") and ev.seat_of(sg.discord_id))]  # a rostered tentative is in their group
     rd = reg.raid_def(ev.instance)
     name = rd.get("name", ev.instance or "raid")
     then = rc.follow_words_of(reg, ev)  # a first raid: "Hyjal Summit, then Barrow Deeps ×2, then Onyxia's Lair" (design §5.62)
@@ -423,6 +424,7 @@ def suggested_block(reg: Registry, ico, plan) -> str:
         lines.append(f"-# +{len(seats) - SUGGEST_LINES} more — Ask sends only the {SUGGEST_LINES} above; Suggest… lists them all")
     short = still_short_md(ico, plan)
     lines.append(f"Still short if everyone says yes: {short or rc.still_short_words(plan)}")  # the empty word is raidcycle's, as on every other surface
+    lines += ["-# " + t for t in rc.tentative_cover_lines(plan)]  # read-only: an officer places them by hand, Ask never reaches them
     return "\n".join(lines)
 
 

@@ -706,7 +706,11 @@ class RaidMixin(BoardPostMixin):
         quiet = edit and sheet_state(ev) == "locked"  # an officer's answer after the lock tells nobody (2026-11-27)
         if not edit and sheet_state(ev) == "locked" and status in ("in", "maybe", "sub"):
             raise ValueError(rc.LOCKED_JOIN)  # the lock closes the sheet to members: only Can't make it is left to them
-        released = status == "out" and await self.release_asks_of(reg, rs, ev, m, "answered No thanks")  # their ask covers nothing now
+        was = ev.signups.get(str(m.discord_id))
+        # their ask covers nothing now: No thanks, or a fresh Tentative (the bot never asks a tentative person, 2026-11-28)
+        released = ((status == "out" and await self.release_asks_of(reg, rs, ev, m, "answered No thanks"))
+                    or (status == "maybe" and (was is None or was.status != "maybe")
+                        and await self.release_asks_of(reg, rs, ev, m, "answered Tentative")))
         if sheet_state(ev) == "open":
             s = rc.set_signup(reg, rs, ev, m, character, status, source=source, spec=spec if status != "out" else None, by=by if spec else None)
             await self.refresh_sheet(reg, ev)
@@ -740,7 +744,11 @@ class RaidMixin(BoardPostMixin):
             await self.refresh_sheet(reg, ev)
             await self.refresh_cards(reg, ev)
         elif status == "maybe":  # an officer's Tentative after the lock: a rostered seat goes quietly, as No thanks's does
-            if ev.seat_of(m):
+            if spec and ev.seat_of(m):  # a role switch for someone rostered (the Role switches row): the seat stays and follows it
+                s = rc.set_signup(reg, rs, ev, m, character, "maybe", source=source, spec=spec, by=by)
+                rc.reseat_parts(reg, rs, rc.first_part(rs, ev), m)
+                line = f"✅ {who}{s.character} stays rostered for {label}, playing {s.spec}"
+            elif ev.seat_of(m):
                 await self.quiet_drop(reg, rs, ev, m, by, status="maybe")
                 s = rc.set_signup(reg, rs, ev, m, character, "maybe", source=source)
                 line = f"✅ {who}{s.character} Tentative for {label}, and their seat is open"
