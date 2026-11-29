@@ -426,7 +426,7 @@ def test_guild_state_reads(reg, rs):
     reg.add_absence(ms[9].discord_id, ev.start.date().isoformat(), None, "wedding", "t")
     s = help_mod.guild_state(reg, rs, ms[0].discord_id, False)
     assert f"live event {configops.run_words(reg, ev)}" in s and ev.key not in s and "TEST EVENT" in s and "state open" in s and "nudge " in s and "lock " in s
-    assert "answers: 6 joined / 2 bench / 0 no thanks / 8 not answered" in s and f"pinned in: {ms[0].display_name}" in s
+    assert "answers: 6 joined / 0 tentative (never rostered or asked by the bot) / 2 bench / 0 no thanks / 8 not answered" in s and f"pinned in: {ms[0].display_name}" in s
     assert f"{ms[0].display_name} ({ms[0].main.label} {ms[0].main.spec} {ms[0].main.cls})" in s
     assert f"absent that day: {ms[9].display_name}" in s and "wedding" not in s, "reasons are officer-only"
     assert "## Asker (member)" in s and f"on {configops.run_words(reg, ev)}: in as {ms[0].main.label}" in s and "pinned in" in s

@@ -108,7 +108,7 @@ def test_the_event_view_carries_the_switches_and_none_when_nothing_is_short(reg,
     ev = rc.open_run(reg, rs, RID, start_in(reg), by="t")
     add(reg, 0, "Tavi", "Priest", "Holy")
     j = event_view.event_json(reg, rs, ev, 1)
-    assert j["switches"]["short"] == [{"raid": "Barrow Deeps", "roles": {"tank": 2, "healer": 2}, "why": None}]
+    assert j["switches"]["short"] == [{"raid": "Barrow Deeps", "roles": {"tank": 2, "healer": 2}, "why": None, "tentative": []}]
     assert j["switches"]["rows"]
     t1, t2, h1, h2 = (add(reg, 1, "Tanka", "Warrior", "Protection"), add(reg, 2, "Tankb", "Warrior", "Protection"),
                       add(reg, 3, "Heala", "Priest", "Holy"), add(reg, 4, "Healb", "Priest", "Holy"))
@@ -190,7 +190,7 @@ def test_switch_after_the_lock_switches_a_rostered_seat_and_tells_nobody(web_bot
     once; no ask, no DM, no notice."""
     ev, ms = locked_short_two_healers(reg, rs)
     sw = rc.event_switches(reg, rs, ev)
-    assert sw["short"] == [{"raid": "Barrow Deeps", "roles": {"healer": 2}, "why": None}]
+    assert sw["short"] == [{"raid": "Barrow Deeps", "roles": {"healer": 2}, "why": None, "tentative": []}]
     row = next(r for r in sw["rows"] if r["seat"] == 1 and r["option"] == 0)
     assert row["button"] == PAGE_WORDS["switch_button"]
     assert row["box"]["verb"] == "Switch" and row["box"]["title"] == f"Switch {row['display_name']} to Restoration?"

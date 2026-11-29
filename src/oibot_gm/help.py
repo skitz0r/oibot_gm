@@ -693,7 +693,7 @@ def run_lines(reg: Registry, rs, ev, is_officer: bool = False, detail: bool = Fa
     out.append(f"  joined: {_names((f'{s.display_name} ({spec_of[s.display_name]})' for s in ins), max(MAX_LIST, size * n_rosters))}")
     outs = [s.display_name + (f" ({s.source})" if s.source != "member" else "") for s in ev.by_status("out")]
     # D1: WHO hasn't answered is officer-facing — a member's /ask or @mention gets the count only
-    out.append(f"  tentative: {_names(s.display_name for s in ev.by_status('maybe'))} · bench: {_names(s.display_name for s in ev.by_status('sub'))} · no thanks: {_names(outs, 15)}"
+    out.append(f"  bench: {_names(s.display_name for s in ev.by_status('sub'))} · tentative: {_names(s.display_name for s in ev.by_status('maybe'))} · no thanks: {_names(outs, 15)}"
                + (f" · not answered ({whose}): {_names(unanswered, 15)}" if is_officer else ""))
     if is_officer and live and rc.expected_from(reg, ev) == "regulars":  # officer-facing: each regular and what they answered
         regs = rc.regular_answers(reg, ev)

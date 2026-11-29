@@ -152,13 +152,13 @@ def test_answer_random_mix(reg, rs, officer):
         await FLOWS["test_answer"](h.command(), reg)
         assert h.buttons() == ["Random mix", "One member", "Done"]  # one live run: no run picker
         await h.press("Random mix")
-        assert set(h.modal._items) == {"in", "sub", "out"}
-        await h.submit(h.modal, **{"in": "5", "sub": "2", "out": "1"})
+        assert set(h.modal._items) == {"in", "maybe", "sub", "out"}
+        await h.submit(h.modal, **{"in": "5", "maybe": "1", "sub": "2", "out": "1"})
         assert "🧪" in h.text and "Random mix" in h.buttons()  # back on the menu, ready to go again
     asyncio.run(go())
     ev = rs.for_team(ev.team)
-    assert (len(ev.by_status("in")), len(ev.by_status("sub")), len(ev.by_status("out"))) == (5, 2, 1)
-    assert calls["refreshed"] and any("8 answer(s)" in l for _, l in client.ops.lines)
+    assert (len(ev.by_status("in")), len(ev.by_status("maybe")), len(ev.by_status("sub")), len(ev.by_status("out"))) == (5, 1, 2, 1)
+    assert calls["refreshed"] and any("9 answer(s)" in l for _, l in client.ops.lines)
 
 
 def test_answer_picks_the_run_when_several_are_live(reg, rs, officer):
@@ -174,7 +174,7 @@ def test_answer_picks_the_run_when_several_are_live(reg, rs, officer):
         await h.pick("Pick the event", b.team)
         await h.press("One member")
         await h.pick("Pick a test member", str(m.discord_id))
-        assert h.buttons()[:3] == ["Join", "Bench", "No thanks"]
+        assert h.buttons()[:4] == ["Join", "Tentative", "Bench", "No thanks"]
         await h.press("Bench")
     asyncio.run(go())
     assert rs.for_team(b.team).signups[str(m.discord_id)].status == "sub"
