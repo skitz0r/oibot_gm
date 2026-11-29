@@ -220,7 +220,7 @@ def tz_words(reg: Registry) -> str:
 # ---------------------------------------------------------------- one event
 
 def plays_of(reg: Registry, c) -> list[str]:
-    """The specs character `c` may answer as (its spec first, then its offspec and its flex roles' specs — rc.spec_role's
+    """The specs character `c` may answer as (its spec first, then its offspec, then the rest of its class — rc.spec_role's
     rule, so a pick from this list is never refused for the spec)."""
     return rc.specs_of(reg, c)
 

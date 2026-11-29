@@ -181,7 +181,7 @@ Runs (officer; target = the event key like bd-k7m2qx from the live-events list, 
     "none" = the first raid alone> — before lock only: adds, removes or reorders the raids that follow the first one the same
     night (each starts when the one before it ends); the first raid never changes. Its schedule keeps its own lineup.
   run_answer: target, member, value=join|bench|no thanks, character=<optional: which of their characters>, field=<optional, with
-    join or bench: the spec they play, e.g. Holy — their spec, offspec or an extra role's>, text=<optional, with a spec: the
+    join or bench: the spec they play, e.g. Holy — any spec of their character's class>, text=<optional, with a spec: the
     ONE raid of the event it is for, by its name or id ("Nyx plays Holy for Barrow Deeps only", "in the 10-mans" = the
     event's raid of that size); empty = the whole event ("for the whole event", or no raid named)>, reason=<optional, with
     no thanks: why, a note only the officers see> — an officer sets someone's answer, or someone answers for themselves

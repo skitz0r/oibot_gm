@@ -200,18 +200,26 @@ def test_bench_without_a_spec_keeps_a_seated_switch(reg, rs):
     assert (s.status, s.spec, ev.seat_of(m)[1].spec) == ("sub", DPS, DPS)
 
 
-def test_the_spec_select_offers_only_what_the_character_plays(reg, rs, officer):  # noqa: F811
+def test_the_spec_select_offers_every_spec_of_the_class(reg, rs, officer):  # noqa: F811
+    """Any spec of the class (2026-11-28): its own spec first and picked, then its offspec, then the rest of the class —
+    a character with no offspec gets the select too, and a spec it never registered is recorded."""
     ev = open_real_run(reg, rs)
     m = healer(reg)
     h, _bot = harness(reg, rs)
     run(FLOWS["raid_set"](h.command(), reg, member=_user(m), what="join"))
     sel = next(s for s in h._items() if getattr(s, "placeholder", None) == "Plays which spec?")
-    assert sorted(o.value for o in sel.options) == sorted([HEAL, DPS]), "never Discipline: they don't play it"
+    assert sorted(o.value for o in sel.options) == sorted(reg.profile.classes["Priest"]), "the whole class, Discipline included"
+    assert next(o for o in sel.options if o.default).value == HEAL
     reg.add_character(UID + 9, "Solo", "Solo", "Priest", HEAL, None, True)
     solo = reg.members[UID + 9]
     h, _bot = harness(reg, rs)
     run(FLOWS["raid_set"](h.command(), reg, member=_user(solo), what="join"))
-    assert h.selects() == [] and h.buttons() == ["Record answer", "Back"], "one spec: no select"
+    assert h.selects() == ["Plays which spec?"], "no offspec: still the whole class"
+    run(h.pick("Plays which spec?", "Discipline"))
+    assert h.buttons() == ["Record answer", "Back"], h.text
+    run(h.press("Record answer"))
+    s = ev.signups[str(solo.discord_id)]
+    assert (s.status, s.spec, s.role) == ("in", "Discipline", "healer")
 
 
 def test_the_confirm_no_box_names_the_ask(reg, rs):

@@ -930,7 +930,7 @@ class SetWizard(OfficerWizard):
     box (Wizard.decide_box over consequences.member_action_box, the site's row ⋮ box: who is told, and how — a notice,
     their open card edited, never a DM); a callout's note on its "with a note" button. The box's fp covers the member's
     state, so an answer changed since the screen was drawn is a fresh box under CONFIRM_WORDS["changed"]; what the write
-    would refuse (a spec the character doesn't play, no longer applies) is the refusal box, Back alone. Every write is
+    would refuse (a spec of another class, no longer applies) is the refusal box, Back alone. Every write is
     inbox.do_member_action → the verbs every surface shares."""
 
     def __init__(self, reg: Registry, rs, owner_id: int, member_id: int, what: str | None = None):
@@ -1042,8 +1042,8 @@ class SetWizard(OfficerWizard):
         return s.spec if s and s.character == c.label else c.spec
 
     async def spec_step(self, interaction: discord.Interaction) -> None:
-        """Join / Bench: which spec the character plays (the role switch) — only the specs it plays (rc.spec_role: its
-        spec, offspec and flex roles' specs; one → no select), the one it plays now picked."""
+        """Join / Bench: which spec the character plays (the role switch) — any spec of its class (rc.spec_role, 2026-11-28;
+        a class of one spec → no select), the one it plays now picked."""
         from . import raidcycle as rc
         from . import wizard_opts as wo
 

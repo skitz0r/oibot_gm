@@ -305,7 +305,9 @@ def test_site_board_menu_lists_the_raid_switches_and_play_as_writes(web_bot, reg
     nyx = ms[0]
     c = web_bot.c
     got = c.get(f"/api/admin/actions?run={fev.key}&member={nyx.discord_id}", headers=H()).json()
-    assert got["raid_switches"] == [{"character": "Nyx", "spec": "Holy", "cls": "Priest", "label": "Play as Holy in this raid"}]
+    assert got["raid_switches"] == [{"character": "Nyx", "spec": "Holy", "cls": "Priest", "label": "Play as Holy in this raid"},
+                                    {"character": "Nyx", "spec": "Discipline", "cls": "Priest", "label": "Play as Discipline in this raid"}], \
+        "any spec of the class (2026-11-28): the offspec first, then the rest of the class"
     body = {"uid": str(nyx.discord_id), "character": "Nyx", "spec": "Holy"}
     pv = c.post(f"/api/run/{fev.key}/play-as", json=body | {"preview": True}, headers=H())
     assert pv.status_code == 200 and pv.json()["box"]["title"] == "Switch Nyx to Holy for Barrow Deeps?"
@@ -315,7 +317,7 @@ def test_site_board_menu_lists_the_raid_switches_and_play_as_writes(web_bot, reg
     assert r.status_code == 200, r.text
     assert rs.events[fev.key].switched["Nyx"].spec == "Holy" and rs.events[lead.key].signups[str(nyx.discord_id)].spec == "Shadow"
     again = c.get(f"/api/admin/actions?run={fev.key}&member={nyx.discord_id}", headers=H()).json()["raid_switches"]
-    assert [o["label"] for o in again] == ["Play as Shadow again in this raid"]
+    assert [o["label"] for o in again] == ["Play as Shadow again in this raid", "Play as Discipline in this raid"]
     bad = c.post(f"/api/run/{fev.key}/play-as", json={"uid": str(nyx.discord_id), "character": "Nyx", "spec": "Fire", "preview": True}, headers=H())
     assert bad.status_code == 400 and bad.json()["box"]["sentences"] == ["Nyx doesn't play Fire."]
 
@@ -661,18 +663,18 @@ def test_the_box_lists_each_raid_the_row_helps(reg, rs):
     assert b2["scope"]["value"] == ony.key and b2["sentences"][0].startswith("Nyx plays Holy for Onyxia's Lair")
 
 
-def test_a_switch_to_a_retired_or_respecced_character_is_dropped_with_a_log_line(reg, rs):
-    """Fix 5."""
+def test_a_switch_to_a_retired_character_is_dropped_with_a_log_line_and_a_respec_keeps_it(reg, rs):
+    """Fix 5; since 2026-11-28 a character plays any spec of its class, so a respec no longer drops its switch."""
     lead, fev, ms = evening(reg, rs)
     nyx = ms[0]
     rc.set_raid_switch(reg, rs, fev, nyx, "Nyxpal", "Holy", by="Jon")
     pal = next(c for c in nyx.characters if c.label == "Nyxpal")
-    pal.spec = "Retribution"  # its spec edited: it no longer plays Holy
-    assert [e.key for e in rc.drop_stale_switches(reg, rs, nyx)] == [fev.key]
+    pal.spec = "Retribution"  # its own spec edited: Holy is still a Paladin spec, so the switch stands
+    assert rc.drop_stale_switches(reg, rs, nyx) == []
     fev = rs.events[fev.key]
-    assert not fev.switched and "switch dropped: Nyx (Nyxpal no longer plays Holy)" in fev.log
-    pal.spec = "Holy"
-    rc.set_raid_switch(reg, rs, fev, nyx, "Nyxpal", "Holy", by="Jon")
+    assert (fev.switched["Nyx"].character, fev.switched["Nyx"].spec) == ("Nyxpal", "Holy") and "switch dropped" not in fev.log
+    res = rc.after_character_change(reg, rs, nyx, [{"kind": "spec", "label": "Nyxpal"}])
+    assert rs.events[fev.key].switched["Nyx"].spec == "Holy", "the respec ripple keeps it too"
     pal.status = "retired"
     res = rc.after_character_change(reg, rs, nyx, [])
     assert fev.key in [e.key for e in res["touched"]] and not rs.events[fev.key].switched

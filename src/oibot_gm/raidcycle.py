@@ -3413,7 +3413,7 @@ def prune_switches(ev: RaidEvent) -> list[str]:
 
 def drop_stale_switches(reg: Registry, rs: "RaidStore", m: Member) -> list[RaidEvent]:
     """After a character change (retired, deleted, moved to another member, respecced): a per-raid switch of `m`'s to a
-    character they no longer have, or to a spec it no longer plays, is dropped with one log line per raid, each raid
+    character they no longer have, or to a spec outside its class (any spec of the class plays, so a respec keeps it), is dropped with one log line per raid, each raid
     saved — never kept silently. → the raids changed (the caller redraws them)."""
     out = []
     for ev in rs.live():

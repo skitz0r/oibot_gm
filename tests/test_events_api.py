@@ -512,26 +512,35 @@ def test_reschedule_starts_from_the_guilds_current_clock(officer_client, reg, rs
     assert j["start_iso"][11:16] != j["start_time"], "the stored offset's clock is not the guild's now"
 
 
-def test_the_row_menus_answer_box_offers_only_specs_the_server_takes(web_bot, reg, rs):
-    """Fix round 1 (1, 2c): each answered member's characters carry `plays` (rc.spec_role's specs), so the row ⋮'s box
-    never offers a spec the write refuses; a spec the character doesn't play is a refusal box (400), never a 500; the
-    action that no longer applies says so once."""
+def test_the_row_menus_answer_box_offers_the_class_specs_the_server_takes(web_bot, reg, rs):
+    """Fix round 1 (1, 2c): each answered member's characters carry `plays` (rc.spec_role's specs: any spec of the class
+    since 2026-11-28, its own first), so the row ⋮'s box never offers a spec the write refuses; a spec outside the class is
+    a refusal box (400), never a 500; the action that no longer applies says so once."""
     c, h = web_bot.c, H()
     ev = rc.open_run(reg, rs, HYJAL, start_in(reg, 3), by="t", lineup=EVENING)
     ms = people(reg, 3)
     join(reg, rs, ev, ms[:1])
     j = c.get(f"/api/event/{ev.key}", headers=h).json()
     rows = j["characters"][str(ms[0].discord_id)]
-    assert rows[0]["label"] == ms[0].main.label and rows[0]["plays"][0] == ms[0].main.spec
+    main = ms[0].main
+    assert rows[0]["label"] == main.label and rows[0]["plays"][0] == main.spec
+    assert sorted(rows[0]["plays"]) == sorted(reg.profile.classes[main.cls]), "the whole class"
     for sp in rows[0]["plays"]:
-        rc.spec_role(reg, ms[0].main, sp)
+        rc.spec_role(reg, main, sp)
     body = {"run": ev.key, "member": str(ms[1].discord_id), "action": "join", "character": ms[1].main.label, "spec": "Nonsense", "preview": True}
     r = c.post("/api/admin/action", json=body, headers=h)
     assert r.status_code == 400 and r.json()["box"]["verb"] is None and "doesn't play Nonsense" in r.json()["box"]["sentences"][0]
-    r = c.post("/api/admin/action", json={**body, "spec": ms[1].main.spec, "action": "join", "member": str(ms[0].discord_id),
-                                         "character": ms[0].main.label}, headers=h)
-    assert r.status_code == 400 and r.json()["error"] == f"That no longer applies to {ms[0].display_name} on {rc.run_words(reg, ev)}.", \
-        "Join isn't offered to someone already joined: said once, no 'any more'"
+    foreign = next(sp for cls, specs in reg.profile.classes.items() if cls != main.cls for sp in specs if sp not in reg.profile.classes[main.cls])
+    joined = {**body, "member": str(ms[0].discord_id), "character": main.label}
+    r = c.post("/api/admin/action", json={**joined, "spec": foreign}, headers=h)
+    assert r.status_code == 400 and r.json()["box"]["verb"] is None and f"doesn't play {foreign}" in r.json()["box"]["sentences"][0], \
+        "a joined member's Play another spec: a spec of another class is refused"
+    other = next(sp for sp in reg.profile.classes[main.cls] if sp != main.spec)
+    r = c.post("/api/admin/action", json={**joined, "spec": other}, headers=h)
+    assert r.status_code == 200 and r.json()["box"]["verb"], r.text
+    r = c.post("/api/admin/action", json={**body, "action": "pin_in", "member": str(ms[2].discord_id), "spec": None}, headers=h)
+    assert r.status_code == 400 and r.json()["error"] == f"That no longer applies to {ms[2].display_name} on {rc.run_words(reg, ev)}.", \
+        "a pin for someone with no answer isn't offered: said once, no 'any more'"
 
 
 def test_a_lock_box_left_open_on_an_ended_event_gets_its_refusal(web_bot, reg, rs):

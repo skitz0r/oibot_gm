@@ -348,7 +348,7 @@ def reals(reg, n, start=0):
         out.append(reg.members[uid])
     return out
 
-def test_set_picks_run_then_only_what_applies_then_the_character(reg, rs, officer, channel):
+def test_set_picks_run_then_only_what_applies_then_the_character_then_any_spec_of_its_class(reg, rs, officer, channel):
     a = open_real_run(reg, rs, days=3)
     b = open_real_run(reg, rs, "hyjal_summit_forever", days=5)
     m = reals(reg, 1)[0]
@@ -366,7 +366,12 @@ def test_set_picks_run_then_only_what_applies_then_the_character(reg, rs, office
         await h.press("Join")
         assert h.selects() == ["Pick the character"]
         await h.pick("Pick the character", "Altonar")
-        assert h.selects() == [], "Altonar plays one spec: no spec select (task 7 fix round 1)"
+        assert h.selects() == ["Plays which spec?"], "any spec of the class (2026-11-28): every class has several"
+        sel = h._items()[0]
+        assert [o.value for o in sel.options][0] == spec and sorted(o.value for o in sel.options) == sorted(reg.profile.classes[cls])
+        assert [o.value for o in sel.options if o.default] == [spec], "the spec it plays now is the one picked"
+        assert not bot.calls
+        await h.pick("Plays which spec?", spec)
         assert "Altonar" in h.text and "They get a notice." in h.text and "no new DM" not in h.text
         assert h.buttons() == ["Record answer", "Back"]
         assert not bot.calls
@@ -397,6 +402,7 @@ def test_set_refuses_when_the_run_closed(reg, rs, officer, channel):
 
     async def go():
         await FLOWS["raid_set"](h.command(), reg, member=_user(m), what="join")
+        await h.pick("Plays which spec?", "Holy")
         ev.state = "cancelled"
         rs.save(ev, "cancelled")
         await h.press("Record answer")
@@ -419,6 +425,7 @@ def test_set_rereads_the_member_at_confirm(reg, rs, officer, channel):
 
     async def go():
         await FLOWS["raid_set"](h.command(), reg, member=_user(m), what="join")
+        await h.pick("Plays which spec?", "Holy")
         join(reg, rs, ev, [m], "sub")  # the member presses Bench while the officer's wizard is open
         await h.press("Record answer")
         assert CONFIRM_WORDS["changed"] in h.text  # the box again, its fp over the member's state

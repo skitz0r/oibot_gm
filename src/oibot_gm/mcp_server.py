@@ -540,7 +540,7 @@ def set_answer(run: str, member: str, status: str, character: str | None = None,
     lock cutoff, the updates-thread line); `callout=False` is a plain No thanks — an answer change, no callout record
     (the same split as the site's menu and /raid set). `note` (a callout only) is its reason: officers see it (get_run
     callouts, the run's updates thread), the public sheet never does. `spec` (status in / sub) is a role switch: the
-    spec the character plays — its spec, offspec or an extra role's ("Nyx doesn't play Holy." otherwise); before the
+    spec the character plays — any spec of its class ("Nyx doesn't play Fire." otherwise); before the
     lock it is the answer for the whole evening (the Events page's Switch; get_run's spec_switches / the event's
     switches list who could). The member gets a notice on their Me page (never a DM); their open DM card is edited.
     `raid` (with `spec`, before the lock, an event of several raids): the switch is for that ONE raid of the event — its

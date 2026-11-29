@@ -1890,9 +1890,9 @@ applies to that person, never a test event (answer for puppets with `/gm test an
 first: *Confirm for them* / *Can't make it for them* (their open Confirm ask; the box's title names it) · *Confirm their fill* / *No to their fill*
 (their open seat or swap question) · *Record a callout…* (with an optional note; before lock it is No thanks + the
 callout) · *Join* (as which character, "as <alt>") · *Bench* · *No thanks* · *Pin to roster* / *Keep off the roster* /
-*Unpin* (open sheet). *Join* and *Bench* then ask **Plays which spec?** — only the specs that character plays (its spec,
-its offspec, an extra role's; a character with one spec skips the question), the one it plays now picked already, and
-another spec it plays is a role switch (below). For someone rostered on a locked event a spec of the same role is fine
+*Unpin* (open sheet). *Join* and *Bench* then ask **Plays which spec?** — any spec of that character's class (its own
+spec first, then its offspec, then the rest of the class), the one it plays now picked already, and another spec is a
+role switch (below). For someone rostered on a locked event a spec of the same role is fine
 (their seat stays a healer seat); *Play another character* on a character of another role moves their seat to that
 role, and the box says so first (*"Kestrel plays Thornpaw and moves from healer to melee on the roster."*). The confirm screen is the bot's box, the same one the site's ⋮ menu
 shows: what happens and who is told — *"Kestrel goes to No thanks for Barrow Deeps on Tue 9 Dec. No callout is
@@ -1901,7 +1901,7 @@ Kestrel off the roster?*; an answer is *Answer for someone*), and its button say
 *Record the callout*, *Keep off*). If the member pressed something meanwhile, the press shows the box again under
 *"This changed while the box was open. Read it again before you press."* and writes nothing; press again to go
 ahead. What the bot would refuse — a
-spec the character doesn't play, an action that no longer applies — is that one sentence with
+spec of another class, an action that no longer applies — is that one sentence with
 **Back** alone. On your own record it is your own answer, so the screen promises no notice. On
 the site every row of a sheet (joined, Bench, No thanks, and the *not answered* list) has a **⋮ menu** with the same
 list, and **Answer for someone** beside the event's headcount does it for anyone who hasn't answered yet (its Member list leaves out everyone with an answer on the sheet): the bot's box with *Member*, *Answer* (Join, Bench or No thanks) and *Character* (a character and the spec it plays), each pick shown in the bot's sentences before **Record answer**; a callout stays on the row's ⋮, in the same box with a *Note for the officers* field. Plain text ("Kestrel can't make it tonight,

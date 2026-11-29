@@ -270,14 +270,14 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        board ⋮ items (PLAY_AS / PLAY_AS_AGAIN); prune_switches (every open save: answer gone, another character than `base`,
                        or the answer IS the switch → dropped, one log line); drop_raid_switches (set_signup with an officer's spec: the
                        whole-event switch replaces them) / raid_switches_of (its box says so); multi_raid; event_raid(reg, rs, ev, ref) =
-                       a raid of the event by key, id or name (RAID_NOT_IN_EVENT); specs_of(reg, c) = THE specs a character plays
-                       (event_view.plays_of reads it); switch_scopes + switch_box_for(scope=) + SCOPE_LABEL / SCOPE_EVENT = the Role switches
+                       a raid of the event by key, id or name (RAID_NOT_IN_EVENT); specs_of(reg, c) = THE specs a character may play for an
+                       event: its spec, offspec, then the rest of its class (event_view.plays_of reads it); switch_scopes + switch_box_for(scope=) + SCOPE_LABEL / SCOPE_EVENT = the Role switches
                        box's choice (a row's `scope`: "raid" when it helps fewer raids than they play). member_actions offers a joined
                        member's join as "Play another spec (or character)" before the lock when their character plays another spec (respec True). Unlock
                        reconciles: a switch the locked seat agrees with stays (no played_as beside it); a seat changed after the lock wins
                        and the switch is dropped. Fix round: RaidSwitch.uid (a nick change re-keys it in prune_switches; each drop is one
-                       log line with its reason); drop_stale_switches(reg, rs, m) = a switch to a character retired, deleted, moved
-                       (Registry.move_character) or respecced away is dropped with a log line (after_character_change calls it);
+                       log line with its reason); drop_stale_switches(reg, rs, m) = a switch to a character retired, deleted or moved
+                       (Registry.move_character), or to a spec outside its class, is dropped (a respec keeps it) with a log line (after_character_change calls it);
                        raid_switch_refusal(status=) lets a press that records a Join / Bench first pass NO_ANSWER, RAID_SWITCH_CLOSED /
                        RAID_SWITCH_LEAVING; join_character = the character that Join answers with; event_raid resolves a size phrase
                        ("the 10-mans") when one raid has that size, its refusal names the event's raids; the Role switches choice

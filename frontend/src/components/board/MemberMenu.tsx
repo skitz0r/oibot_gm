@@ -204,7 +204,7 @@ const answersOf = (list: MemberActions | null) => (list?.actions || []).filter((
 const actionsOf = (run: string, uid: string) => api.get<MemberActions>(`/api/admin/actions?run=${encodeURIComponent(run)}&member=${encodeURIComponent(uid)}`);
 
 /** The character choices for one answer: each character the server allows with each spec it may answer as — the
- *  server's `plays` (its spec, offspec and flex roles; else its spec alone) — "Tavi, Holy". */
+ *  server's `plays` (any spec of its class, its own first; else its spec alone) — "Tavi, Holy". */
 function playsOf(person: Person | undefined, a: MemberAction | undefined) {
   if (!person || !a || a.key === "no_thanks") return [];
   const allowed = new Set(a.characters && a.characters.length ? a.characters : person.characters.map((c) => c.label));

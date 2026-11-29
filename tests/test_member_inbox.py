@@ -316,14 +316,18 @@ def test_member_actions_offer_only_what_applies(reg, rs):
     keys = lambda: [a["key"] for a in rc.member_actions(reg, ev, m)]  # noqa: E731
     assert keys() == ["callout", "join", "bench", "no_thanks"], "no answer yet: no pins (a callout they told an officer about is fine)"
     join(reg, rs, ev, [m])
-    assert keys() == ["callout", "bench", "no_thanks", "pin_in", "pin_out"]
+    assert keys() == ["callout", "join", "bench", "no_thanks", "pin_in", "pin_out"]
+    (again,) = [a for a in rc.member_actions(reg, ev, m) if a["key"] == "join"]
+    assert again.get("respec") and again["label"].startswith("Play another spec") and again["characters"][0] == m.main.label, \
+        "joined: Join again is only the role switch, any spec of the class (2026-11-28), never a second Join"
     rc.set_pin(ev, ev.signups[str(m.discord_id)].display_name, "in")
     assert "pin_in" not in keys() and "unpin" in keys()
     ev.pins.clear()
     lock_with_board(reg, rs, ev, [m.display_name])
     reg.add_placement_ask(m.discord_id, ev.team, m.main.label, "lock")
     got = keys()
-    assert got[:2] == ["confirm_yes", "confirm_no"] and "pin_in" not in got and "join" not in got
+    assert got[:2] == ["confirm_yes", "confirm_no"] and "pin_in" not in got
+    assert all(a.get("respec") for a in rc.member_actions(reg, ev, m) if a["key"] == "join"), "rostered: no plain Join, only the seat's spec switch"
 
 
 def test_action_consequences_say_who_is_told_and_never_promise_a_dm(reg, rs):
@@ -335,8 +339,12 @@ def test_action_consequences_say_who_is_told_and_never_promise_a_dm(reg, rs):
         assert "DM" not in text.replace("DM card", ""), text
         if a["key"].startswith("pin"):
             assert "Only officers see pins." in text
+        elif a["key"] == "join":  # the role switch: Join's own sentence, a notice
+            assert "They get a notice." in text
         else:
             assert "They see it on their Me page." in text
+    other = next(sp for sp in reg.profile.classes[m.main.cls] if sp != m.main.spec)
+    assert f"playing {other}." in inbox.action_consequence(reg, ev, m, "join", spec=other), "any spec of the class is said"
     assert "The bot records a callout" in inbox.action_consequence(reg, ev, m, "callout")
     assert "No callout is recorded." in inbox.action_consequence(reg, ev, m, "no_thanks")
 
