@@ -7732,8 +7732,8 @@ def bench_promise(reg: Registry, s: Signup) -> str:
 def answer_receipt(reg: Registry, ev: RaidEvent, m: Member) -> str:
     """THE receipt for an answer (design §2.7: it renders STATE, not the action) — the sheet button's ephemeral reply, the
     Me page's toast: what they are now on this run, as which character, and what happens next. On an ad hoc run the
-    queue position ('14th of 25 seats — in if nothing changes'); a recurring run with several rosters says which roster
-    is decided at lock; after lock rostered / confirmed / in line. Markdown bold; the web strips it. A Join on a day
+    queue position only past the last seat ('21st for 20 seats…'; a Join is otherwise the answer alone, the owner
+    2026-11-29); after lock rostered / confirmed / in line. Markdown bold; the web strips it. A Join on a day
     they are recorded away carries join_while_away's sentence (the absence stands for the other sheets; I'm back)."""
     text = _answer_state(reg, ev, m)
     s = ev.signups.get(str(m.discord_id))
@@ -7765,10 +7765,9 @@ def _answer_state(reg: Registry, ev: RaidEvent, m: Member) -> str:
             if first_come_shown(reg, ev):  # the event's own seating (Edit event), not its kind
                 pos = next((i for i, x in enumerate(ins, 1) if x.discord_id == s.discord_id), len(ins))
                 if pos <= seats:
-                    return f"You're **joined** as {as_} for {run} — {_ordinal(pos)} of {seats} seats, in if nothing changes ({FIRST_COME})."
+                    return f"You're **joined** as {as_} for {run}."  # the owner, 2026-11-29: the answer alone, no queue place
                 return f"You're **joined** as {as_} for {run} — {_ordinal(pos)} for {seats} seats: a seat opens only if someone drops; {dm}."
-            return (f"You're **joined** as {as_} for {run} · {len(ins)}/{seats} so far."
-                    + (f" Join counts for 1 of {n} rosters — which one is decided at lock." if n > 1 else " The roster is decided at lock."))
+            return f"You're **joined** as {as_} for {run}."
         if s.status == "sub":
             return f"You're on the **Bench** as {as_} for {run} — {bench_promise(reg, s)}"
         away = " (you're marked away that day)" if s.source == "absence" else ""
