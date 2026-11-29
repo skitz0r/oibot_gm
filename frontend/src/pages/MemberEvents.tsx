@@ -98,7 +98,7 @@ function MemberEvent({ ev, meta, ask, onDone }: {
       </ViewSection>
       <EventDetails details={ev.details} />
       <ViewSection title="Signups">
-        <SignupTabs tabs={["in", "sub", "out", "away"]} counts={ev.signups.counts} rows={ev.signups.rows} meta={meta} />
+        <SignupTabs tabs={["in", "maybe", "sub", "out", "away"]} counts={ev.signups.counts} rows={ev.signups.rows} meta={meta} />
       </ViewSection>
       {ev.rosters.length > 0 && (
         <ViewSection title="Roster">

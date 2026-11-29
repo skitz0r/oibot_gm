@@ -8,7 +8,7 @@ import { Eyebrow, fail, ok } from "../Page";
 import { useConfirm } from "../ConfirmModal";
 import { useConfirmBox } from "../ConfirmBox";
 import { GameIcon } from "../Icons";
-import { Aura, PinMark, RosterHeader, SeatLine, SplitReasonLine, chunk, fillNames, markOf, sortBank, splitBank, live, type BankSort, type OnBoard } from "./shared";
+import { Aura, PinMark, RosterHeader, SeatLine, SplitReasonLine, TentativeMark, chunk, fillNames, markOf, sortBank, splitBank, live, type BankSort, type OnBoard } from "./shared";
 import { SplitModal } from "./SplitModal";
 import { MemberMenu, type MoveTarget } from "./MemberMenu";
 import css from "./board.module.css";
@@ -63,11 +63,13 @@ export function BoardView({ e, meta, onBoard, onHide, onReload, variant, bankAct
   const { left, rest } = splitBank(board, bank);  // leftovers: joiners the full roster(s) left out
   // the Events board: the Bench answers no group holds, a second section under Not placed / Not rostered (none = not drawn)
   const bench = event ? sortBank(board.bench || [], bankSort, meta.roles) : [];
+  // the Tentative answers no group holds: a third section, placed only by an officer's hand (none = not drawn)
+  const tentative = event ? sortBank(board.tentative || [], bankSort, meta.roles) : [];
   const reason = e.split?.reason || null;
   const caps = meta.group_caps || {};
   const placed = board.rosters.reduce((n, r) => n + r.groups.reduce((m, g) => m + g.length, 0), 0);
   const pins = Object.fromEntries((e.signups || []).map((s) => [s.display_name, s.pin]));  // officers' pins: an icon on the chip
-  const answers = Object.fromEntries((e.signups || []).map((s) => [s.display_name, s.status]));  // "sub" = a Bench answer
+  const answers = Object.fromEntries((e.signups || []).map((s) => [s.display_name, s.status]));  // "sub" = a Bench answer, "maybe" = Tentative
   const words = meta.run_words;
 
   const layout = () => board.rosters.map((r) => r.groups.map((g) => g.map((s) => s.display_name)));
@@ -197,7 +199,7 @@ export function BoardView({ e, meta, onBoard, onHide, onReload, variant, bankAct
       });
     }));
     // a Bench answer taken off a group lands in the Bench section, so its entry says Bench
-    const back = event && answers[name] === "sub" ? words.bank.bench : bankWord;
+    const back = event && answers[name] === "sub" ? words.bank.bench : event && answers[name] === "maybe" ? words.bank.tentative : bankWord;
     if (from) out.push({ key: "bank", label: back, onPick: () => place(name, from, null, "menu") });
     return out;
   };
@@ -229,7 +231,7 @@ export function BoardView({ e, meta, onBoard, onHide, onReload, variant, bankAct
   });
   const chip = (s: Seat, from: Drag["from"], mark?: string | null) => (
     <Box key={s.display_name} draggable={drags && !readOnly} onDragStart={drags && !readOnly ? onDragStart(s.display_name, from) : undefined} style={{ cursor: drags && !readOnly ? "grab" : undefined, opacity: moving === s.display_name ? 0.5 : undefined, padding: "2px 6px", borderRadius: 6, background: from ? "transparent" : "var(--mantine-color-slate-6)", border: from ? "1px solid transparent" : "1px solid var(--mantine-color-slate-5)" }}>
-      <SeatLine meta={meta} s={s} mark={locked && !readOnly && (!event || e.confirms !== false) ? (mark ?? null) : undefined} right={<>{event && !locked && !from && pins[s.display_name] === "out" && <Text span size="xs" c="red.4" style={{ whiteSpace: "nowrap" }}>{meta.page_words.kept_off}</Text>}<PinMark meta={meta} pin={pins[s.display_name]} />{!readOnly && <Box ml="auto" onClick={(ev) => ev.stopPropagation()}><MemberMenu run={e.key} uid={s.uid} name={s.display_name} onDone={onReload || (() => undefined)} moves={movesFor(s.display_name, from)} meta={event ? meta : undefined} /></Box>}</>} />
+      <SeatLine meta={meta} s={s} mark={locked && !readOnly && (!event || e.confirms !== false) ? (mark ?? null) : undefined} right={<>{event && !locked && !from && pins[s.display_name] === "out" && <Text span size="xs" c="red.4" style={{ whiteSpace: "nowrap" }}>{meta.page_words.kept_off}</Text>}<PinMark meta={meta} pin={pins[s.display_name]} /><TentativeMark meta={meta} on={!!from && answers[s.display_name] === "maybe"} />{!readOnly && <Box ml="auto" onClick={(ev) => ev.stopPropagation()}><MemberMenu run={e.key} uid={s.uid} name={s.display_name} onDone={onReload || (() => undefined)} moves={movesFor(s.display_name, from)} meta={event ? meta : undefined} /></Box>}</>} />
     </Box>
   );
   const groupSummary = (sm: GroupSummary, gi: number) => sm.groups[gi];
@@ -274,6 +276,12 @@ export function BoardView({ e, meta, onBoard, onHide, onReload, variant, bankAct
             <Box mt="sm"><Eyebrow plain>{words.bank.bench} · {bench.length}</Eyebrow></Box>
             <Stack gap={4} mt={6} p={8} style={{ border: `1px dashed ${over === "bench" ? "var(--mantine-color-teal-4)" : "var(--mantine-color-slate-5)"}`, borderRadius: 8, background: "var(--mantine-color-slate-7)" }} {...zone("bench", () => drop("bank"))}>
               {bench.map((s) => chip(s, null))}
+            </Stack>
+          </>}
+          {tentative.length > 0 && <>
+            <Box mt="sm"><Eyebrow plain>{words.bank.tentative} · {tentative.length}</Eyebrow></Box>
+            <Stack gap={4} mt={6} p={8} style={{ border: `1px dashed ${over === "tentative" ? "var(--mantine-color-teal-4)" : "var(--mantine-color-slate-5)"}`, borderRadius: 8, background: "var(--mantine-color-slate-7)" }} {...zone("tentative", () => drop("bank"))}>
+              {tentative.map((s) => chip(s, null))}
             </Stack>
           </>}
         </Box>}

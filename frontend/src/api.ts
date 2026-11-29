@@ -184,11 +184,13 @@ export interface PageWords {
   by_priority: string; edit_locked: string; edit_over: string; edit_started: string;
   /** the members' Events page (member_event_view.py): a key it doesn't list, an empty list, the ⚑ tooltip, no character yet */
   event_over_member: string; member_events_empty: string; events_failed: string; event_failed: string; roster_none: string; called_out: string; answer_needs_character: string;
+  /** a Tentative answer's mark on the board's member line: its tooltip */
+  tentative_mark: string;
   /** the Signups tabs (SignupTabs): each tab's label and the sentence its empty list says */
   signup_tabs: Record<SignupTab, { label: string; empty: string }>;
 }
-/** A Signups tab: Joined, Bench, No thanks, No answer yet (officers), Away (members). */
-export type SignupTab = "in" | "sub" | "out" | "none" | "away";
+/** A Signups tab: Joined, Tentative, Bench, No thanks, No answer yet (officers), Away (members). */
+export type SignupTab = "in" | "maybe" | "sub" | "out" | "none" | "away";
 /** One member on the members' event page's signup tabs (member_event_view): who plays what, and the ⚑ on No thanks. */
 export interface MemberPerson { display_name: string; character: string; cls: string; spec: string; callout?: boolean }
 /** One seat on a locked roster as members see it; `answer` = the confirmation (only when the part shows marks). */
@@ -203,7 +205,7 @@ export interface MemberEventList { open: MemberEventRow[]; coming: { title: stri
  *  rosters, and the viewer's own answer rows (`answers`, one per live raid), open asks and characters. */
 export interface MemberEventView {
   key: string; title: string; subtitle: string; state: string; chip: string; test_chip: string | null; details: Fact[];
-  signups: { counts: Record<"in" | "sub" | "out" | "away", number>; rows: Record<"in" | "sub" | "out" | "away", MemberPerson[]> };
+  signups: { counts: Record<"in" | "maybe" | "sub" | "out" | "away", number>; rows: Record<"in" | "maybe" | "sub" | "out" | "away", MemberPerson[]> };
   rosters: MemberPart[]; part_keys: string[]; answers: MySheet[]; asks: MyAsk[]; characters: { label: string; is_main: boolean }[];
 }
 /** The confirmation box (design §7b, consequences.box): printed as it comes, Back then the verb; `verb` null = a refusal
@@ -325,7 +327,7 @@ export interface BotActivity {
 export interface EventView {
   key: string; title: string; state: EventRow["state"]; chip: string; kind: "one_off" | "scheduled"; schedule: { id: string; name: string } | null;
   details: Fact[];
-  signups: { joined: number; bench: number; no_thanks: number; no_answer: number; rows: { in: EventPerson[]; sub: EventPerson[]; out: EventPerson[]; none: EventPerson[] } };
+  signups: { joined: number; tentative: number; bench: number; no_thanks: number; no_answer: number; rows: { in: EventPerson[]; maybe: EventPerson[]; sub: EventPerson[]; out: EventPerson[]; none: EventPerson[] } };
   parts: PartView[]; activity: { when: string; line: string }[];
   /** `reschedule` = the box Reschedule opens on before anything is picked (consequences.reschedule_pick_box) */
   boxes: { lock: Box | null; cancel: Box | null; reschedule: Box | null };
@@ -603,8 +605,9 @@ export interface Seat { display_name: string; character: string; cls: string; sp
 /** `open` = the roster's empty seats a minimum still wants, as roles (tank first): the page draws the role icon + "open seat"; null on the Events page's board before the lock. */
 export interface BoardRoster { n: number; rostered: number; synergy: number | null; advisories: string[]; groups: Seat[][]; summary: GroupSummary; open?: string[] | null }
 /** `leftovers` = joiners the full roster(s) left out (names, also in `bank`); `another` = one line when leftovers + bench + pool could make another run.
- *  `bench` = before the lock, the Bench answers no group holds, in answer order (the Events board's second bank section); [] once locked. */
-export interface Board { n_groups: number; group_size: number; size: number; bank: Seat[]; bench?: Seat[]; rosters: BoardRoster[]; leftovers?: string[]; another?: string | null; balance?: string | null }
+ *  `bench` = before the lock, the Bench answers no group holds, in answer order (the Events board's second bank section); [] once locked.
+ *  `tentative` = the Tentative answers no group holds (the third section; an officer places them by hand). */
+export interface Board { n_groups: number; group_size: number; size: number; bank: Seat[]; bench?: Seat[]; tentative?: Seat[]; rosters: BoardRoster[]; leftovers?: string[]; another?: string | null; balance?: string | null }
 /** Why the joiners make fewer runs than the headcount allows: run `run` is short these tank/healer counts (roles_allow 0 = not even one). */
 export interface SplitReason { bodies_allow: number; roles_allow: number; run: number; short: Record<string, number> }
 export interface Confirmation { uid: string | null; display_name: string; character: string; cls: string; spec: string; role: string; roster: number; answer: string | null; asked_at: string | null }

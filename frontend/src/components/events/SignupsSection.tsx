@@ -37,8 +37,8 @@ export function SignupsSection({ ev, meta, onDone }: { ev: EventView; meta: Meta
   });
   return (
     <ViewSection title="Signups" action={live ? <SomeoneElse run={ev.key} people={ev.people} onDone={onDone} /> : undefined}>
-      <SignupTabs tabs={["in", "sub", "out", "none"]} meta={meta} rows={ev.signups.rows}
-        counts={{ in: ev.signups.joined, sub: ev.signups.bench, out: ev.signups.no_thanks, none: ev.signups.no_answer }}
+      <SignupTabs tabs={["in", "maybe", "sub", "out", "none"]} meta={meta} rows={ev.signups.rows}
+        counts={{ in: ev.signups.joined, maybe: ev.signups.tentative, sub: ev.signups.bench, out: ev.signups.no_thanks, none: ev.signups.no_answer }}
         right={live ? (x) => { const p = x as EventPerson; return <MemberMenu run={ev.key} uid={p.uid} name={p.display_name} onDone={onDone} onAnswer={answerFor(p)} switches={switchesFor(p)} />; } : undefined} />
       {answerDialog}
       {switchDialog}

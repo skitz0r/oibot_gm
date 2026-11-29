@@ -69,7 +69,7 @@ export function MyAnswer({ s, characters, meta, ask, onDone, flash, link }: {
               data={chars.map((c) => ({ value: c.label, label: `${c.label}${c.is_main ? " (main)" : ""}` }))} onChange={(v) => setPick(v)} />
           )}
           {meta.statuses.map((st) => (
-            <Button key={st} size="compact-sm" variant={s.status === st && (!pick || pick === s.character) ? "filled" : "default"} color={st === "out" ? "red" : st === "sub" ? "yellow" : "teal"}
+            <Button key={st} size="compact-sm" variant={s.status === st && (!pick || pick === s.character) ? "filled" : "default"} color={st === "out" ? "red" : st === "sub" ? "yellow" : st === "maybe" ? "gray" : "teal"}
               loading={busy === st} disabled={busy !== null || (s.status === st && (!pick || pick === s.character))} onClick={() => answer(st)}>{meta.labels[st] || st}</Button>
           ))}
         </Group>

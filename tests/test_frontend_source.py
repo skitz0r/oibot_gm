@@ -1299,7 +1299,7 @@ def test_the_events_page_asks_with_the_servers_box_and_lives():
     assert "spec" in some and 'label="Character"' in some and 'label="Answer"' in some and 'label="Member"' in some
     sign = _code_only((SRC / "components" / "events" / "SignupsSection.tsx").read_text())
     tabs = _code_only((SRC / "components" / "events" / "SignupTabs.tsx").read_text())  # the tabs body, shared with the members' page
-    assert "<MemberMenu" in sign and "<SomeoneElse" in sign and 'tabs={["in", "sub", "out", "none"]}' in sign
+    assert "<MemberMenu" in sign and "<SomeoneElse" in sign and 'tabs={["in", "maybe", "sub", "out", "none"]}' in sign
     assert "useState<SignupTab>(tabs[0])" in tabs and "<Tabs.Tab" in tabs and 'kind="spec"' in tabs and 'kind="class"' in tabs, "tabs, Joined first, grouped by class"
     act = _code_only((SRC / "components" / "events" / "ActivitySection.tsx").read_text())
     assert "Activity · " in act and "aria-expanded" in act

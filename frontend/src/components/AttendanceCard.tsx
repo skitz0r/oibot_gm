@@ -11,7 +11,7 @@ interface Attendance {
   runs: { key: string; when: string; raid: string; kind: "recurring" | "adhoc"; outcome: string; outcome_label: string; counted: boolean; character: string; cls: string; spec: string }[];
 }
 
-const COLOUR: Record<string, string> = { rostered: "teal", benched: "blue", unconfirmed: "yellow", away: "gray", called_out: "red", no_thanks: "red", no_answer: "red" };
+const COLOUR: Record<string, string> = { rostered: "teal", benched: "blue", unconfirmed: "yellow", away: "gray", called_out: "red", no_thanks: "red", tentative: "gray", no_answer: "red" };
 
 /** Me › Attendance: "5 of 6 in the last 30 days" and one line per run of the window — day · raid · the spec icon
  *  (alone: role + spec) · what happened. Every character of mine counts; the bench counts here; an away day is shown

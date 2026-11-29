@@ -30,7 +30,9 @@ frontend/              React + Mantine app (Vite). components/board/* (SheetCard
                        sentence, Undo my moves greyed with the server's reason, the footer = the part's server `footer`; open AND locked
                        (2026-11-27: the lock closes the sheet to members, not to officers) the bank has a second section under Not
                        placed / Not rostered, run_words.bank.bench + count over board.bench (the Bench answers no group holds; not drawn when empty, no
-                       sentence), lines drag like Not placed's and a drop on either section un-places; a move's board is drawn from POST /move's own answer at once
+                       sentence) and a third, run_words.bank.tentative over board.tentative (the Tentative answers, 2026-11-28; a Tentative
+                       name in a group carries board/shared TentativeMark: an icon, page_words.tentative_mark in its tooltip), lines drag like
+                       Not placed's and a drop on any section un-places; a move's board is drawn from POST /move's own answer at once
                        (onBoard → `answered`, kept until a view whose GET was SENT later arrives: EventPane's `sentAt`), the rest of the page
                        follows the live `run:` reload — no page fetch of its own after a move, the moved name dimmed in place while it is
                        written, no "saving" line and no note under Not placed (issue #12); RoleSwitches (useSwitchPress(view, onReload) = THE press of one

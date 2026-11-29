@@ -62,6 +62,8 @@ export function SheetCard({ e: sheet, meta, busy, onAct, onBoard, onReload, badg
   const hints = e.health?.hints || [];  // who could cover the short roles: the server's lines ("Could tank or heal: … (no answer yet)" said once for every role it covers; the line names the role, so no icon beside it)
   const placed = (e.board?.rosters || []).reduce((k, r) => k + r.groups.reduce((m, g) => m + g.length, 0), 0);
   const missing = e.health?.no_provider_buffs || [];
+  const onRoster = new Set((e.board?.rosters || []).flatMap((r) => r.groups.flat().map((x) => x.display_name)));
+  const maybes = signups.filter((s) => s.status === "maybe" && !(locked && onRoster.has(s.display_name)));  // Tentative: never rostered by the bot
   const bench = signups.filter((s) => s.status === "sub"), outs = signups.filter((s) => s.status === "out"), away = e.absences || [];
 
   // the row ⋮ menu (design B5): the member's filtered on-behalf list from the server — the same one /raid set offers
@@ -228,7 +230,7 @@ export function SheetCard({ e: sheet, meta, busy, onAct, onBoard, onReload, badg
         </Group>
       )}
       {/* the other answers in one line, a part only when someone is in it (after the lock the Bench answers sit in the board's Not rostered list) */}
-      <OthersLine label={meta.labels.sub} items={locked ? [] : bench} menu={menu} outs={outs} outLabel={meta.labels.out} away={away} />
+      <OthersLine label={meta.labels.sub} items={locked ? [] : bench} menu={menu} outs={outs} outLabel={meta.labels.out} away={away} maybes={maybes} maybeLabel={meta.labels.maybe} />
 
       {e.board && locked && <BoardView e={e as unknown as Sheet} meta={meta} onBoard={onBoard} onReload={onReload} />}
       {e.board && !locked && joined.length > 0 && !boardOpen && (
@@ -439,8 +441,8 @@ function NotAnswered({ e, meta, onDone }: { e: NightSheet; meta: Meta; onDone: (
 /** The answers that aren't Join, in one line: Bench (before the lock), No thanks and Away that day — a part only when
  *  someone is in it, nothing at all when all three are empty. A callout's note (officers only — never the public sheet)
  *  rides on the name's tooltip; each name keeps its ⋮ menu. */
-function OthersLine({ label, items, outLabel, outs, away, menu }: { label: string; items: Signup[]; outLabel: string; outs: Signup[]; away: { display_name: string; reason?: string | null }[]; menu: (s: Signup) => React.ReactNode }) {
-  if (!items.length && !outs.length && !away.length) return null;
+function OthersLine({ label, items, outLabel, outs, away, menu, maybes = [], maybeLabel = "" }: { label: string; items: Signup[]; outLabel: string; outs: Signup[]; away: { display_name: string; reason?: string | null }[]; menu: (s: Signup) => React.ReactNode; maybes?: Signup[]; maybeLabel?: string }) {
+  if (!items.length && !outs.length && !away.length && !maybes.length) return null;
   const chip = (s: Signup) => (
     <Group key={s.uid} gap={2} wrap="nowrap">
       <Tooltip label={s.note || ""} disabled={!s.note} multiline maw={280}><Text size="sm" fw={600} td={s.note ? "underline dotted" : undefined}>{s.display_name}</Text></Tooltip>{menu(s)}
@@ -448,9 +450,10 @@ function OthersLine({ label, items, outLabel, outs, away, menu }: { label: strin
   );
   return (
     <Group gap="xs" mt="sm" align="center" wrap="wrap">
-      {items.length > 0 && <><Text size="sm" c="dimmed">{label} ·</Text>{items.map(chip)}</>}
-      {outs.length > 0 && <><Text size="sm" c="dimmed">{items.length ? "· " : ""}{outLabel} ·</Text>{outs.map(chip)}</>}
-      {away.length > 0 && <><Text size="sm" c="dimmed">{items.length || outs.length ? "· " : ""}Away that day ·</Text>{away.map((a) => <Text key={a.display_name} size="sm" fw={600}>{a.display_name}{a.reason ? <Text span c="dimmed" fw={400}> ({a.reason})</Text> : null}</Text>)}</>}
+      {maybes.length > 0 && <><Text size="sm" c="dimmed">{maybeLabel} ·</Text>{maybes.map(chip)}</>}
+      {items.length > 0 && <><Text size="sm" c="dimmed">{maybes.length ? "· " : ""}{label} ·</Text>{items.map(chip)}</>}
+      {outs.length > 0 && <><Text size="sm" c="dimmed">{items.length || maybes.length ? "· " : ""}{outLabel} ·</Text>{outs.map(chip)}</>}
+      {away.length > 0 && <><Text size="sm" c="dimmed">{items.length || outs.length || maybes.length ? "· " : ""}Away that day ·</Text>{away.map((a) => <Text key={a.display_name} size="sm" fw={600}>{a.display_name}{a.reason ? <Text span c="dimmed" fw={400}> ({a.reason})</Text> : null}</Text>)}</>}
     </Group>
   );
 }

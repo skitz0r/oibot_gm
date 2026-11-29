@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { Box, Group, Text, Tooltip } from "@mantine/core";
-import { IconPin, IconPinnedOff } from "@tabler/icons-react";
+import { IconHelpCircle, IconPin, IconPinnedOff } from "@tabler/icons-react";
 import type { Board, BoardRoster, Meta, Seat, Sheet, Signup, SplitReason } from "../../api";
 import { GameIcon } from "../Icons";
 import { classColour } from "../../theme";
@@ -66,6 +66,14 @@ export function PinMark({ meta, pin }: { meta: Meta; pin: "in" | "out" | null | 
   if (!pin) return null;
   const words = meta.run_words.pins[pin];
   return <Tooltip label={words}><Box component="span" aria-label={words} style={{ display: "inline-flex", color: pin === "in" ? "var(--mantine-color-teal-4)" : "var(--mantine-color-red-5)" }}>{pin === "in" ? <IconPin size={14} /> : <IconPinnedOff size={14} />}</Box></Tooltip>;
+}
+
+/** A Tentative answer's mark on a member line (2026-11-28): an icon alone, the server's words in its tooltip — an officer
+ *  placed them by hand; the bot never rosters or asks them. */
+export function TentativeMark({ meta, on }: { meta: Meta; on: boolean }) {
+  if (!on) return null;
+  const words = meta.page_words.tentative_mark;
+  return <Tooltip label={words}><Box component="span" aria-label={words} style={{ display: "inline-flex", color: "var(--mantine-color-yellow-4)" }}><IconHelpCircle size={14} /></Box></Tooltip>;
 }
 
 /** Role counts for a roster: role icon + number, nothing else. */

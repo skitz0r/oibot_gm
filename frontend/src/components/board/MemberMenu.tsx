@@ -114,7 +114,7 @@ function focusInto(ev: React.MouseEvent<HTMLButtonElement>) {
  *  icon, the server's words for it and the section's own press (useSwitchPress). */
 export type SwitchItem = { key: string; icon: React.ReactNode; label: string; onPick: () => void };
 /** The menu's items a switch goes before: the member's answers after Join and the pins. */
-const AFTER_SWITCH = new Set(["bench", "no_thanks", "pin_in", "pin_out", "unpin"]);
+const AFTER_SWITCH = new Set(["tentative", "bench", "no_thanks", "pin_in", "pin_out", "unpin"]);
 
 /** The row ⋮ menu on a sheet (joined, Bench, No thanks chips and the not-answered rows) and on a board chip: fetched when
  *  opened, so it is always the member's state now. `moves` (the board's chips): "Move to…" first — a submenu of the
@@ -199,7 +199,7 @@ export function MemberMenu({ run, uid, name, onDone, moves, onAnswer, switches, 
  *  character and the spec it plays) —; each pick asks the server again and the box takes its answer; Record answer
  *  sends the fp of the box on screen as `seen`, so a member who answered meanwhile brings the fresh box back. */
 type AnswerPick = { uid: string; action: string; character: string | null; spec: string | null };
-const ANSWERS = new Set(["join", "bench", "no_thanks"]);
+const ANSWERS = new Set(["join", "tentative", "bench", "no_thanks"]);
 const answersOf = (list: MemberActions | null) => (list?.actions || []).filter((a) => ANSWERS.has(a.key));
 const actionsOf = (run: string, uid: string) => api.get<MemberActions>(`/api/admin/actions?run=${encodeURIComponent(run)}&member=${encodeURIComponent(uid)}`);
 
