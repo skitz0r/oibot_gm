@@ -590,6 +590,9 @@ def character_picker(bot, reg, rs, ev, m, status: str) -> discord.ui.View:
     async def apply(i: discord.Interaction, character: str) -> None:
         await bot.apply_signup(i, reg, rs, ev, m, character, status)
 
+    if status != "out" and (other := spec_select(bot, reg, rs, ev, m, status, chars)) is not None:
+        other.row = 1  # under the characters: one press stays one press, another spec is the second choice
+        view.add_item(other)
     if len(chars) <= PICKER_BUTTONS:
         for c in chars:
             btn = discord.ui.Button(label=f"{c.label} · {c.cls} {c.spec}"[:80], style=discord.ButtonStyle.success if c.is_main else discord.ButtonStyle.secondary, emoji=bot.ico("class", c.cls) or None)
@@ -618,6 +621,47 @@ def character_picker(bot, reg, rs, ev, m, status: str) -> discord.ui.View:
     btn.callback = as_main
     view.add_item(btn)
     return view
+
+
+def spec_select(bot, reg, rs, ev, m, status: str, chars: list) -> discord.ui.Select | None:
+    """"Play another spec" (the owner, 2026-11-28): a member may answer as ANY spec of their character's class for this
+    event, registered or not. One option per character and spec that is not the character's own (rc.other_specs),
+    `chars` in the order given, up to Discord's 25; picking one answers at once. None when there is nothing to offer."""
+    pairs = [(c, sp) for c in chars for sp in rc.other_specs(reg, c)][:25]
+    if not pairs:
+        return None
+    sel = discord.ui.Select(placeholder=f"{rc.LABELS[status]} as another spec", min_values=1, max_values=1,
+                            options=[discord.SelectOption(label=f"{c.label} · {c.cls} {sp}"[:100], value=str(i), emoji=bot.ico("class", c.cls) or None)
+                                     for i, (c, sp) in enumerate(pairs)])
+
+    async def picked(i: discord.Interaction) -> None:
+        c, sp = pairs[int(sel.values[0])]
+        await bot.apply_signup(i, reg, rs, ev, m, c.label, status, spec=sp)
+
+    sel.callback = picked
+    return sel
+
+
+def spec_button(bot, reg, rs, ev, m, status: str) -> discord.ui.Button | None:
+    """The receipt's Play another spec button after a Join or Bench on an open sheet: opens spec_select for the
+    character they answered with. None when the sheet is not open, the answer is No thanks or the class has one spec."""
+    s = ev.signups.get(str(m.discord_id))
+    c = next((c for c in m.active() if s is not None and c.label == s.character), None)
+    if status not in ("in", "sub") or sheet_state(ev) != "open" or c is None or not rc.other_specs(reg, c):
+        return None
+    btn = discord.ui.Button(label="Play another spec", style=discord.ButtonStyle.secondary)
+
+    async def press(i: discord.Interaction) -> None:
+        now = rs.events.get(ev.key)
+        if now is None or sheet_state(now) != "open":
+            await i.response.send_message(rc.LOCKED_JOIN, ephemeral=True)
+            return
+        view = discord.ui.View(timeout=120)
+        view.add_item(spec_select(bot, reg, rs, now, m, status, [c]))
+        await i.response.send_message(f"**{rc.LABELS[status]}** as which spec?", view=fade(view, i), ephemeral=True)
+
+    btn.callback = press
+    return btn
 
 
 async def show_answer(card: discord.Interaction, press: discord.Interaction, line: str) -> None:

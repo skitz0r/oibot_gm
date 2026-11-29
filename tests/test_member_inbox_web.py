@@ -332,6 +332,36 @@ def test_join_while_away_keeps_its_sentence_on_the_sheet_button_and_the_me_page(
     assert "marked away" not in rc.answer_receipt(w.reg, ev, w.reg.test_members()[2]), "no note for someone not away"
 
 
+def test_the_sheet_join_offers_another_spec_and_records_any_spec_of_the_class(w):
+    """The owner, 2026-11-28: a Join's receipt carries Play another spec, and the pick may be a spec the character
+    never registered. The receipt names it, and no second button follows a pick."""
+    ev = open_test_run(w.reg, w.rs)
+    m = w.reg.test_members()[0]
+    c = m.main
+    spec = next(sp for sp in w.reg.profile.classes[c.cls] if sp not in (c.spec, c.offspec))
+
+    class Resp:
+        def is_done(self):
+            return True
+
+    class Followup:
+        def __init__(self):
+            self.sent = []
+
+        async def send(self, content=None, **kw):
+            self.sent.append((content, kw))
+
+    async def go(spec=None):
+        itx = types.SimpleNamespace(response=Resp(), followup=Followup(), guild_id=1)
+        await w.bot.apply_signup(itx, w.reg, w.rs, ev, m, None, "in", spec=spec)
+        return itx.followup.sent[0]
+    content, kw = asyncio.run(go())
+    assert [b.label for b in kw["view"].children] == ["Play another spec"] and f"({c.spec})" in content
+    content, kw = asyncio.run(go(spec))
+    assert f"({spec})" in content and kw.get("view") is None, content
+    assert w.rs.events[ev.key].signups[str(m.discord_id)].role == w.reg.profile.spec(c.cls, spec).role
+
+
 def _strings(x):
     if isinstance(x, str):
         yield x

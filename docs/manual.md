@@ -277,7 +277,12 @@ understands; it answers in the words below.
   the sheet's look reaches sheets already posted. With more than one character, Join, Bench and No thanks each ask which
   one (a Bench on your alt makes your alt the fill candidate): up to four characters are one button each, your main
   first; five or more are one list with your main already picked, plus a *Join as <main>* button — nothing is left
-  out. The reply is your state, not the press: *"You're joined as Kestrel (Holy) for Barrow Deeps Tue 9 Dec 7:30 PM ·
+  out. **Play another spec:** while the sheet is open you can Join or Bench as any spec of your character's class for
+  this one event, whether or not the character has it registered (a Restoration druid can join as Feral; an officer's
+  switch follows the same rule). The
+  character picker has a *Join as another spec* list under the characters, and the reply to a Join or Bench carries a
+  **Play another spec** button; the sheet shows the spec you picked, your character keeps its own, and the officers'
+  feed gets one line. Pressing Join again without picking a spec is your own spec again. The reply is your state, not the press: *"You're joined as Kestrel (Holy) for Barrow Deeps Tue 9 Dec 7:30 PM ·
   14/20 so far. The roster is decided at lock."* — on an event with two rosters it says *"Join counts for 1 of 2 rosters —
   which one is decided at lock"*, on a one-off event your place in the queue (*"14th of 20 seats — in if nothing
   changes"*). Answering is code only, no model. The sheet's footer counts officers' pins (*Pinned: 2 · Kept off:
@@ -1934,8 +1939,8 @@ the lock and **Fill seats…** after it. When a raid is short but no line can he
 sentence: the regulars who haven't answered are counted as coming, the asks already out cover it, the only switches
 need a cover (**Suggest…** / **Fill seats…** shows them), or nobody free can play the role. If the list changed since
 you opened it, the press is refused and the fresh list shows. The same line is in that member's **⋮** under Signups
-(*Switch: Holy*), so you can switch them from their own name without opening the list. The spec must be one the character plays (its spec, its
-offspec or an extra role's); anything else is refused (*"Nyx doesn't play Fire."*). In Discord, `/raid set` → *Join*
+(*Switch: Holy*), so you can switch them from their own name without opening the list. The spec may be any spec of the character's class, whether or not
+the character has it registered, so every switch has its way back; a spec of another class is refused (*"Nyx doesn't play Fire."*). In Discord, `/raid set` → *Join*
 (or *Bench*, or *Play another spec* for someone who joined) → **Plays which spec?** does it. Plain text ("set Nyx to Join as Holy"), **Answer for someone** and MCP
 `set_answer` with `spec` do the same, before and after the lock: once the event is locked, someone who holds a seat
 has that seat switched at once, quietly (no notice, no DM). Every switch is in the event's log and the ops feed with

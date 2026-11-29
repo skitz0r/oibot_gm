@@ -646,3 +646,62 @@ def test_an_expired_site_ask_writes_a_notice_and_a_dm_asks_card_is_closed(reg, r
         from test_raid_night import card_texts
         assert dm.answer == "expired" and any("without an answer" in t for t in card_texts(bot.cards[dm.dm_message_id]))
         assert not any("without your answer" in t for t in texts(reg, reg.members[dm.discord_id])), "a DM ask's card says it — no notice too"
+
+
+# ---------------------------------------------------------------- "Play another spec": any spec of the class (2026-11-28)
+
+def test_the_picker_offers_every_other_spec_of_each_characters_class(reg, rs):
+    view, m, _calls, discord = _picker(reg, rs, 2, "in")
+    (sel,) = [c for c in view.children if isinstance(c, discord.ui.Select)]
+    want = [f"{c.label} · {c.cls} {sp}" for c in sorted(m.active(), key=lambda c: (not c.is_main, c.label.lower()))
+            for sp in reg.profile.classes[c.cls] if sp != c.spec]
+    assert [o.label for o in sel.options] == want and sel.placeholder == "Join as another spec"
+    assert len([c for c in view.children if isinstance(c, discord.ui.Button)]) == 3, "a character is still one press"
+
+
+def test_a_member_joins_as_a_spec_their_character_never_registered(reg, rs):
+    from oibot_gm.registry import RegistryError
+
+    ev = open_test_run(reg, rs)
+    m = reg.test_members()[0]
+    c = m.main
+    spec = next(sp for sp in reg.profile.classes[c.cls] if sp not in (c.spec, c.offspec))
+    s = rc.set_signup(reg, rs, ev, m, None, "in", spec=spec)
+    assert (s.spec, s.role, s.offspec) == (spec, reg.profile.spec(c.cls, spec).role, c.spec)
+    assert reg.members[m.discord_id].main.spec == c.spec, "the character itself is unchanged"
+    with pytest.raises(RegistryError, match="doesn't play Nonsense"):
+        rc.set_signup(reg, rs, ev, m, None, "in", spec="Nonsense")
+    assert rc.set_signup(reg, rs, ev, m, None, "in").spec == c.spec, "a plain Join is their own spec again"
+
+
+def test_an_officers_switch_has_its_way_back_and_offers_every_spec_of_the_class(reg, rs):
+    """The owner, 2026-11-28: a druid switched Balance → Restoration could not be switched back."""
+    from oibot_gm import event_view
+
+    ev = open_test_run(reg, rs)
+    m = reg.test_members()[0]
+    reg.add_character(m.discord_id, m.display_name, "Innate", "Druid", "Balance", None, False)
+    m = reg.members[m.discord_id]
+    c = next(x for x in m.active() if x.cls == "Druid")
+    assert event_view.plays_of(reg, c) == ["Balance", *[sp for sp in reg.profile.classes["Druid"] if sp != "Balance"]]
+    rc.set_signup(reg, rs, ev, m, c.label, "in", source="officer", spec="Restoration", by="Jon")
+    join = next(a for a in rc.member_actions(reg, ev, m) if a["key"] == "join")
+    assert join.get("respec") and join["characters"][0] == c.label, "Play another spec is offered for the switched character"
+    back = rc.set_signup(reg, rs, ev, m, c.label, "in", source="officer", spec="Balance", by="Jon")
+    assert (back.spec, back.role) == ("Balance", reg.profile.spec("Druid", "Balance").role)
+
+
+def test_the_receipt_button_is_offered_only_for_an_open_join_or_bench(reg, rs):
+    from oibot_gm.raid_buttons import spec_button
+
+    ev = open_test_run(reg, rs)
+    m = reg.test_members()[0]
+    rc.set_signup(reg, rs, ev, m, None, "in")
+
+    class B:
+        ico = staticmethod(lambda *a: None)
+
+    async def build(status):
+        return spec_button(B(), reg, rs, ev, m, status)
+    assert asyncio.run(build("in")).label == "Play another spec" and asyncio.run(build("sub")) is not None
+    assert asyncio.run(build("out")) is None

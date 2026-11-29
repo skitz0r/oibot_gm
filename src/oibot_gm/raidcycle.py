@@ -3135,9 +3135,10 @@ def carry_joined(old: Signup | None, s: Signup) -> Signup:
 
 
 def specs_of(reg: Registry, c: RegisteredCharacter) -> list[str]:
-    """The specs character `c` may play (spec_role's rule): its spec first, then its offspec and its flex roles' specs."""
+    """The specs character `c` may play for an event (spec_role's rule: every spec of its class): its spec first, then
+    its offspec, then the rest."""
     out = []
-    for spec in [c.spec, *reg.profile.classes.get(c.cls, {})]:
+    for spec in [c.spec, c.offspec, *reg.profile.classes.get(c.cls, {})]:
         if spec and spec not in out:
             try:
                 spec_role(reg, c, spec)
@@ -3148,18 +3149,23 @@ def specs_of(reg: Registry, c: RegisteredCharacter) -> list[str]:
 
 
 def spec_role(reg: Registry, c: RegisteredCharacter, spec: str) -> str:
-    """The role `c` plays as `spec` — its spec, its offspec, or the spec one of its declared flex roles means
-    (spec_for_role) — else RegistryError("Nyx doesn't play Holy.")."""
-    plays = {c.spec, c.offspec} | {spec_for_role(reg, c.cls, c.offspec, r) for r in (c.flex or [])}
-    if spec not in plays - {None}:
+    """The role `c` plays as `spec` for an event — ANY spec of its class (the owner, 2026-11-28: a member's own answer
+    and an officer's switch alike may name a spec the character never registered, so every switch has its way back) —
+    else RegistryError("Nyx doesn't play Fire."). The character itself is never changed by an answer."""
+    if spec not in reg.profile.classes.get(c.cls, {}):
         raise RegistryError(f"{c.label} doesn't play {spec}.")
     return reg.profile.spec(c.cls, spec).role
 
 
+def other_specs(reg: Registry, c: RegisteredCharacter) -> list[str]:
+    """Every spec of `c`'s class but its own: what the sheet's "Play another spec" offers."""
+    return [sp for sp in specs_of(reg, c) if sp != c.spec]
+
+
 def set_signup(reg: Registry, rs: RaidStore, ev: RaidEvent, m: Member, character: str | None, status: str, source: str = "member", note: str | None = None,
                *, spec: str | None = None, by: str | None = None, respec: bool = False) -> Signup:
-    """THE answer write on a first part. `spec` (an officer's role switch): the spec the character plays tonight — its
-    own, its offspec or a flex role's (spec_role, refused otherwise); the signup's spec and role follow, its own spec
+    """THE answer write on a first part. `spec` (an officer's role switch, or the member's own Play another spec): the
+    spec the character plays tonight — any spec of its class (spec_role, refused otherwise); the signup's spec and role follow, its own spec
     becomes the offspec (as a yes to a switch ask leaves it). After the lock an officer's switch of someone rostered is
     applied to their seat by the caller (RaidMixin.set_answer → reseat_parts, 2026-11-27). No `spec` for the character
     already on a seat of a locked run keeps the signup's spec (a switch stays on Bench as on the seat). `by`: who

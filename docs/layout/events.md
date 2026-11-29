@@ -509,7 +509,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        loot_closed_layout / loot_stub_layout, loot_status_text + presence_line (the companion chip), why_not_text;
                        boss_lines = the lock card's "☠ Bosses 3 / 6" + "All bosses down — End the event?" (night_actions_row's End reads "End the event")
   raid_buttons.py      RUN_WORDS = THE label of every run verb (RunButton.LABELS is built from it; /api/meta.run_labels — design §5.56 phase 2);
-                       persistent DynamicItem buttons: SignupButton (Join/Bench/No thanks/Can't make it + character picker), FillButton, PlaceButton,
+                       persistent DynamicItem buttons: SignupButton (Join/Bench/No thanks/Can't make it + character picker; spec_select / spec_button = the member's "Play another spec", ANY spec of the class for this event — rc.set_signup(any_spec=), rc.class_spec_role, rc.other_specs), FillButton, PlaceButton,
                        RunButton (officer Lock/Fill/Loot/Cancel on the cards; the lock card's second row Remind/Pause/Start now/Unlock/End — Start
                        now greyed unless rc.start_now_refusal(reg, None, ev) is None, Start now and Unlock greyed exactly when rc.start_now_refusal / rc.unlock_refusal refuse the event (night_actions_row(reg, ev, rs): a later raid's card reads its first raid), Unlock also while boss_progress finds a loot council on that raid; the closed card's Reopen; lock_decide / cancel_decide / remind_decide /
                        unlock_decide (cq.unlock_box: Unlock · Back, or the refusal; then unlock_run) / start_decide (cq.start_now_box: Start now · Back,

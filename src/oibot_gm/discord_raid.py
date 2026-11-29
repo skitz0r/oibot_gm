@@ -640,25 +640,38 @@ class RaidMixin(BoardPostMixin):
         await self.updates_thread(reg, first)  # the new thread, under the first raid's card in the new channel
         return None
 
-    async def apply_signup(self, interaction: discord.Interaction, reg, rs, ev, m, character, status):
-        """A member's own press (or an officer pressing for a test puppet): set_answer, the line back ephemerally."""
+    async def apply_signup(self, interaction: discord.Interaction, reg, rs, ev, m, character, status, spec: str | None = None):
+        """A member's own press (or an officer pressing for a test puppet): set_answer, the line back ephemerally.
+        `spec` (the sheet's "Play another spec", the owner 2026-11-28): any spec of the character's class, for this
+        event. A Join or Bench with no spec picked carries a Play another spec button under its receipt."""
         if not interaction.response.is_done():
             await interaction.response.defer(ephemeral=True, thinking=True)
         try:
             open_before = sheet_state(ev) == "open"
-            line = await self.set_answer(reg, rs, ev, m, status, character, by=m.display_name, by_id=m.discord_id,
+            line = await self.set_answer(reg, rs, ev, m, status, character, by=m.display_name, by_id=m.discord_id, spec=spec,
                                          said_from="dm" if getattr(interaction, "guild_id", 0) is None else "sheet")  # a DM card's buttons, or the sheet's
             if open_before and sheet_state(ev) == "open":  # the receipt renders state (design §2.7): what they are now, as which character
                 line = "✅ " + rc.answer_receipt(reg, ev, m)
         except ValueError as e:
             line = f"❌ {e}"
         away = status == "in" and not line.startswith("❌") and m.absent_on(rc.run_day(reg, ev)) is not None
+        from .raid_buttons import spec_button
+        from .wizard import fade
+
+        again = None if spec or line.startswith("❌") else spec_button(self, reg, rs, ev, m, status)  # None: nothing to offer
         if away:  # Join while away (design §3.2 B1): the receipt carries I'm back — the normal clear flow, whole span
             from .discord_pool import AbsenceButton
 
             view = discord.ui.View(timeout=None)
             view.add_item(AbsenceButton("clear", reg.key, m.discord_id, m.absent_on(rc.run_day(reg, ev)).start, label="I'm back"))
+            if again is not None:
+                view.add_item(again)
             await interaction.followup.send(line, view=view, ephemeral=True)
+            return
+        if again is not None:
+            view = discord.ui.View(timeout=300)
+            view.add_item(again)
+            await interaction.followup.send(line, view=fade(view, interaction), ephemeral=True)
             return
         await interaction.followup.send(line, ephemeral=True)
 
@@ -675,7 +688,7 @@ class RaidMixin(BoardPostMixin):
         rostered seat follows a new character or spec at once, rc.reseat_parts; someone not rostered waits in Not
         rostered for an officer to place), Bench is the answer only, No thanks frees the seat (quiet_drop) — nobody is
         asked, DMed or sent a notice and no fill ask goes out. `spec` (Join / Bench: an officer's role switch, the Events
-        page's Switch) = the spec the character plays — its spec, offspec or a flex role's (rc.spec_role: "Nyx doesn't
+        page's Switch) = the spec the character plays — any spec of its class (rc.spec_role: "Nyx doesn't
         play Holy." otherwise); the signup's spec and role follow. Answers live on the first raid: sync_parts carries
         them to the later raids. A switch is written to the run's log with who made it and to the ops feed through
         ops.audited (`via`: web | mcp | chat | discord). Returns a line."""

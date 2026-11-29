@@ -122,7 +122,7 @@ def test_a_spec_the_character_cannot_play_is_refused(web_bot, reg, rs):
     bot = web_bot.bot
     ev = rc.open_run(reg, rs, RID, start_in(reg), by="t")
     warrior = add(reg, 0, "Brick", "Warrior", "Arms", "Fury", flex=["tank"])
-    with pytest.raises(RegistryError, match="doesn't play Holy"):
+    with pytest.raises(RegistryError, match="doesn't play Holy"):  # not a Warrior spec: any spec of the class goes (2026-11-28)
         asyncio.run(bot.set_answer(reg, rs, ev, warrior, "in", None, "o", by_id=1, spec="Holy"))
     assert str(warrior.discord_id) not in ev.signups
     asyncio.run(bot.set_answer(reg, rs, ev, warrior, "in", None, "o", by_id=1, spec="Protection"))  # a flex role's spec
