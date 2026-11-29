@@ -3075,7 +3075,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
             left = len([m for m in reg.test_members() if str(m.discord_id) not in ev.signups])
             parts = []
             if counts["join"] or counts["tentative"] or counts["bench"] or counts["out"]:
-                parts.append(f"{counts['join']} Join, {counts['tentative']} Tentative, {counts['bench']} Bench, {counts['out']} No thanks from the {left} puppet(s) "
+                parts.append(f"{counts['join']} Join, " + (f"{counts['tentative']} Tentative, " if counts["tentative"] else "") + f"{counts['bench']} Bench, {counts['out']} No thanks from the {left} puppet(s) "
                              "who haven't answered (picked at random; fewer if they run out)")
             if counts["yes"] or counts["no"]:
                 from .discord_pool import SetupMixin
