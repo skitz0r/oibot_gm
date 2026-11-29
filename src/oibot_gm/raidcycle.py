@@ -4213,8 +4213,16 @@ def fill_batch(reg: Registry, rs: RaidStore, ev: RaidEvent, team: dict | None = 
     plan = role_plan(reg, rs, ev, team, swaps=swaps, count_waiting=False, held=held)
     # the engine never asks a Tentative answer on its own (2026-11-28) — not even a swap for one an officer rostered by
     # hand; an officer's own press on the row may (send_plan), so the plan the officers read keeps it
+    # each seat's first option that involves nobody tentative (a swap and its tied backfill go or stay together), so a
+    # seat whose cheapest move is a tentative's swap is still asked for — of its next option; the plan and its rev stay
     tent = {s.discord_id for s in ev.signups.values() if s.status == "maybe"}
-    batch = [a for a in plan.asks if a.discord_id not in tent and (a.pair is None or a.pair not in tent)][:room]  # the engine's over-ask: its own asks out aren't counted
+    asks, seen = [], set()
+    for st in plan.seats:
+        opt = next((o for o in st.options if not any(a.discord_id in tent or a.pair in tent or a.discord_id in seen for a in o)), None)
+        if opt:
+            asks += opt
+            seen |= {a.discord_id for a in opt}
+    batch = asks[:room]  # the engine's over-ask: its own asks out aren't counted
     ids = {a.discord_id for a in batch}
     batch = [a for a in batch if a.pair is None or a.pair in ids]
     return add_parallel_twins(reg, ev, plan, batch)

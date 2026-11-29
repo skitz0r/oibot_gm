@@ -384,7 +384,7 @@ def hand_rostered(reg, rs, off: str | None = None, cls_spec=DPS, fill: bool = Tr
 def test_a_role_switch_for_a_rostered_tentative_keeps_the_seat(reg, rs):
     bot, ev, joiners, maybe = hand_rostered(reg, rs)
     other = next(sp for sp in reg.profile.classes[maybe.main.cls] if sp != maybe.main.spec)
-    run(bot.set_answer(reg, rs, ev, maybe, "maybe", maybe.main.label, by="Jon", spec=other, as_officer=True))
+    run(bot.set_answer(reg, rs, ev, maybe, "maybe", maybe.main.label, by="Jon", spec=other, as_officer=True, switch=True))
     ev = rs.events[ev.key]
     assert ev.seat_of(maybe) is not None and ev.seat_of(maybe)[1].spec == other
     assert ev.signups[str(maybe.discord_id)].status == "maybe"
@@ -579,3 +579,55 @@ def test_every_officer_surface_records_tentative(w, surface):  # noqa: F811
     else:  # MCP set_answer posts /api/run/{key}/set
         assert w.c.post(f"/api/run/{ev.key}/set", json={"member": str(m.discord_id), "status": "maybe"}, headers=h).status_code == 200
     assert w.rs.events[ev.key].signups[str(m.discord_id)].status == "maybe"
+
+
+
+# ---------------------------------------------------------------- fix round 2
+
+def test_the_sites_answer_box_tentative_for_someone_rostered_frees_the_seat_as_it_says(w):  # noqa: F811
+    """The answer box always sends the row's own character and spec: that is an answer, not a Role switches press."""
+    ev = schedule_event(w.reg, w.rs)
+    joiners = base_eight(w.reg)
+    join(w.reg, w.rs, ev, joiners)
+    run(w.bot.lock_run(w.reg, w.rs, w.rs.events[ev.key], by="Jon"))
+    w.bot.dms.clear()
+    ev = w.rs.events[ev.key]
+    m = next(j for j in joiners if ev.seat_of(j))
+    notices = len(w.reg.members[m.discord_id].notices)
+    h = as_user(w.c, OFFICER)
+    body = {"run": ev.key, "member": str(m.discord_id), "action": "tentative", "character": m.main.label, "spec": m.main.spec}
+    box = w.c.post("/api/admin/action", json={**body, "preview": True}, headers=h).json()["box"]
+    assert box["sentences"][0] == f"{m.display_name} is marked Tentative and leaves the roster."
+    r = w.c.post("/api/admin/action", json={**body, "seen": box["fp"]}, headers=h)
+    assert r.status_code == 200, r.text
+    ev = w.rs.events[ev.key]
+    assert ev.seat_of(m) is None and ev.signups[str(m.discord_id)].status == "maybe", "what the box said happened"
+    assert m.discord_id not in w.bot.dms and len(w.reg.members[m.discord_id].notices) == notices
+
+
+def test_the_engine_asks_the_next_option_when_the_cheapest_swap_is_a_tentatives(reg, rs):
+    reg.set_minimums("barrow_deeps", {"healer": {"min": 3}}, "t")
+    bot = NightBot(reg, rs)
+    ev = schedule_event(reg, rs)
+    joiners = base_eight(reg)
+    alt_owner = people(reg, 1, DPS)[0]
+    reg.add_character(alt_owner.discord_id, alt_owner.display_name, "Altheal", "Priest", "Holy", None, False)
+    joiners.append(reg.members[alt_owner.discord_id])
+    join(reg, rs, ev, joiners)
+    maybe = people(reg, 1, ("Priest", "Shadow"), off="Holy")[0]
+    join(reg, rs, ev, [maybe], "maybe")
+    ev = rs.events[ev.key]
+    ns = [j.display_name for j in joiners]
+    ev.layout = [ns[:5], ns[5:] + [maybe.display_name]]
+    ev.placed_by[maybe.display_name] = 1
+    rs.save(ev, "the whole board by hand (test)")
+    run(bot.lock_run(reg, rs, rs.events[ev.key], by="Jon", fill=False))
+    ev = rs.events[ev.key]
+    assert len(ev.seated()) == 10 and ev.seat_of(maybe)[1].spec == "Shadow"
+    plan = rc.role_plan(reg, rs, ev, swaps=True)
+    healer = next(st for st in plan.seats if st.role == "healer")
+    assert healer.options[0][0].discord_id == maybe.discord_id, "the tentative's offspec is the cheapest move"
+    assert any(a.discord_id == alt_owner.discord_id for opt in healer.options for a in opt)
+    batch = rc.fill_batch(reg, rs, ev, swaps=True)
+    assert maybe.discord_id not in {a.discord_id for a in batch}
+    assert alt_owner.discord_id in {a.discord_id for a in batch}, "the seat is still asked for, of its next option"

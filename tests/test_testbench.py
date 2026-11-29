@@ -725,7 +725,8 @@ def test_plain_text_test_answer_yes_no_answers_the_puppets_open_asks(reg, rs):
     answers = [a["answer"] for m in ms for a in reg.members[m.discord_id].placement_asks if a["roster"] == ev.team]
     assert answers.count("yes") == 3 and answers.count("no") == 1
     assert [k for _m, k in SetupMixin.puppet_asks(reg, ev)].count("confirm") == 6  # (the Can't may start a fill ask for the freed seat)
-    assert configops._test_answer_args("join 2 out 1 yes 1 no 2") == (None, {"join": 2, "bench": 0, "out": 1, "yes": 1, "no": 2})
+    assert configops._test_answer_args("join 2 out 1 yes 1 no 2") == (None, {"join": 2, "tentative": 0, "bench": 0, "out": 1, "yes": 1, "no": 2})
+    assert configops._test_answer_args("tentative 3")[1]["tentative"] == 3  # every surface rehearses Tentative
 
 
 def test_route_audit_lines_carry_the_surface_and_clear_writes_its_own_once(reg, rs, site, spied):

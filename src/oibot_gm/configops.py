@@ -290,7 +290,7 @@ class ConfigOp(BaseModel):
     path: Optional[str] = Field(default=None, description="run_open: the one-off's own channels 'sheet_channel <#id>, officers_channel <#id>, loot_log_channel <#id>, board_channel <#id>'; op=set: timezone|signup_channel|ops_channel|applications_channel|roster_channel|registration_channel|analytics_channel|absences_channel|news_channel|loot_channel|board_channel|loot_log|public|news_keywords|ask_audience|about|error_dms")
     target: Optional[str] = Field(default=None, description="what the op acts on: raid id (raid_set, raid_reset, run_open, regular, comp_target*, comp_groups), schedule id alone (schedule_set, schedule_remove), event key (run_*, pin, comp_groups, loot), buff id (aura_set, aura_reset), family id (family_set, aura_reset), proposal id (proposal), question number or text (recruit question_edit/question_move), capability group | channel mention | dm | default | listen <#channel> | remember <#channel> (plain), item name or id (tier)")
     field: Optional[str] = Field(default=None, description="set timezone: keep|move (the events already open); raid_set/aura_set/family_set/schedule_set: the setting name from the schema (schedule_set: raid = a new schedule's first raid); run_open / regular: a schedule id; run_reschedule: start or a timing setting; run_answer: the spec they play (optional); comp_target*: the slot (role, Class or Class:Spec); character: REQUIRED on every character op, one of add|spec|offspec|name|rank|main|retire|delete|flex (naming the character alone is not a change); recruit: open|note|question_add|question_edit|question_move|question_remove|member_role_add|member_role_remove|invite|invite_create; policy: replace|remove|compile; run_propose: another|use; loot: open|tick|distribute|award|confirm|discard|reason|correct|end|retire; wishlist: add|remove; tier: the spec key Class:Spec | Class:* | role:<role>; loot_weights: the weight's path (tier_weight.S, attendance.weight, wishlist.rank_bonus.1 …)")
-    value: Optional[str] = Field(default=None, description="new value as text (channel mentions like <#id>, role mentions like <@&id> for role_add/role_remove, numbers as digits, booleans as true/false; comp_target: the minimum as a whole number; pin: in|out|clear; run_answer: join|tentative|bench|no thanks; confirm_for: yes|no; run_fill: preview|send; run_board: 'A, B | C, D'; run_reschedule start: 'YYYY-MM-DD HH:MM'; run_lineup: 'barrow_deeps x2, onyxias_lair'|'none'; run_move: g<N>|<roster>.<group>|bench|a member to swap with; run_board_post: a channel mention or empty; run_propose: a strategy or empty; dm: on|off; test: `seed N`|`run <raid> [quick|standard|slow] [dm]`|`answer join N bench N out N`|`clear`; character add: 'Class Spec [Offspec]', flex: 'tank, healer'|'none'; application: accept|decline; proposal: approve|dismiss; job: review|apply; plain: who list or act|self|answer|ignore|clear, listen: watch|reply|off, remember: shared|channel|off; set <channel>: a mention or none; loot_weights: a number or default)")
+    value: Optional[str] = Field(default=None, description="new value as text (channel mentions like <#id>, role mentions like <@&id> for role_add/role_remove, numbers as digits, booleans as true/false; comp_target: the minimum as a whole number; pin: in|out|clear; run_answer: join|tentative|bench|no thanks; confirm_for: yes|no; run_fill: preview|send; run_board: 'A, B | C, D'; run_reschedule start: 'YYYY-MM-DD HH:MM'; run_lineup: 'barrow_deeps x2, onyxias_lair'|'none'; run_move: g<N>|<roster>.<group>|bench|a member to swap with; run_board_post: a channel mention or empty; run_propose: a strategy or empty; dm: on|off; test: `seed N`|`run <raid> [quick|standard|slow] [dm]`|`answer join N tentative N bench N out N`|`clear`; character add: 'Class Spec [Offspec]', flex: 'tank, healer'|'none'; application: accept|decline; proposal: approve|dismiss; job: review|apply; plain: who list or act|self|answer|ignore|clear, listen: watch|reply|off, remember: shared|channel|off; set <channel>: a mention or none; loot_weights: a number or default)")
     rank: Optional[str] = Field(default=None, description="for op=rank: trial|raider|core|alt|social; wishlist: the position 1-10")
     start: Optional[str] = Field(default=None, description="YYYY-MM-DD: absence start (absence, absence_clear)")
     end: Optional[str] = None
@@ -1412,16 +1412,16 @@ def _test_run_args(reg: Registry, arg: str) -> tuple[str, str, bool]:
     return raid, tempo, any(w in ("dm", "dms") for w in words)
 
 
-ANSWER_WORDS = {"join": "join", "joins": "join", "in": "join", "bench": "bench", "sub": "bench", "out": "out", "nothanks": "out",
+ANSWER_WORDS = {"join": "join", "joins": "join", "in": "join", "tentative": "tentative", "maybe": "tentative", "bench": "bench", "sub": "bench", "out": "out", "nothanks": "out",
                 "yes": "yes", "confirm": "yes", "no": "no", "cant": "no", "can't": "no"}
 
 
 def _test_answer_args(arg: str) -> tuple[str | None, dict[str, int]]:
-    """'bd-1209-1930 join 8 bench 2 out 3' → (run or None, {join, bench, out, yes, no}); 'join 8' alone = the only live
+    """'bd-1209-1930 join 8 tentative 1 bench 2 out 3' → (run or None, {join, tentative, bench, out, yes, no}); 'join 8' alone = the only live
     test run. 'yes 3 no 1' answers puppets' open asks (a Confirm / Can't make it after lock, a fill ask): yes = Confirm,
     no = Can't make it — what /gm test answer and the site's Answer as puppets do (SetupMixin.test_answer)."""
     words = arg.replace(",", " ").replace("no thanks", "nothanks").replace("can't make it", "cant").split()
-    counts, run, i = {"join": 0, "bench": 0, "out": 0, "yes": 0, "no": 0}, None, 0
+    counts, run, i = {"join": 0, "tentative": 0, "bench": 0, "out": 0, "yes": 0, "no": 0}, None, 0
     while i < len(words):
         w = words[i].lower()
         if w in ANSWER_WORDS and i + 1 < len(words) and words[i + 1].isdigit():
@@ -1436,7 +1436,7 @@ def _test_answer_args(arg: str) -> tuple[str | None, dict[str, int]]:
             run = words[i]
             i += 1
             continue
-        raise RegistryError("test answer is `answer [<event>] join N bench N out N yes N no N`")
+        raise RegistryError("test answer is `answer [<event>] join N tentative N bench N out N yes N no N`")
     if not any(counts.values()):
         raise RegistryError("say how many: 'answer join 8 bench 2 out 3' (or 'answer yes 3 no 1' for the puppets' open asks)")
     return run, counts
@@ -3074,8 +3074,8 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
             ev = _test_answer_run(reg, rc.RaidStore(reg.store, reg.key), run)
             left = len([m for m in reg.test_members() if str(m.discord_id) not in ev.signups])
             parts = []
-            if counts["join"] or counts["bench"] or counts["out"]:
-                parts.append(f"{counts['join']} Join, {counts['bench']} Bench, {counts['out']} No thanks from the {left} puppet(s) "
+            if counts["join"] or counts["tentative"] or counts["bench"] or counts["out"]:
+                parts.append(f"{counts['join']} Join, {counts['tentative']} Tentative, {counts['bench']} Bench, {counts['out']} No thanks from the {left} puppet(s) "
                              "who haven't answered (picked at random; fewer if they run out)")
             if counts["yes"] or counts["no"]:
                 from .discord_pool import SetupMixin
@@ -3240,6 +3240,9 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
             plays = f"{op.character}, {spec}" if op.character and cur is not None and op.character != cur.character else spec
             answer = f" → {rc.LABELS[want]} for the whole event, and" if cur is None or cur.status != want else ""
             return f"{label}: {m.display_name}{answer} plays {plays} for {rc._raid_name(reg, part.instance)} alone — their answer stays for the other raids ({now})"
+        if want == "maybe":  # Tentative in one voice: full sentences, head and effect alike (the Confirm rule)
+            before = f"They answered {rc.LABELS[cur.status]} as {cur.character} before." if cur else "They had not answered before."
+            return f"{label}: {m.display_name} is marked Tentative{char}. {before}{effect[1:]}"
         return f"{label}: {m.display_name} → {rc.LABELS[want]}{char} ({now}){effect}"
     if op.op == "confirm_for":
         m = _need_member(reg, op.member)
@@ -3985,7 +3988,7 @@ async def _apply_with_bot(reg: Registry, op: ConfigOp, by: str, bot, by_id: int 
         if kind == "answer":  # a sheet mix (join / bench / out) and the puppets' open asks (yes / no): SetupMixin.test_answer
             run, counts = _test_answer_args(arg)
             ev = _test_answer_run(reg, rs, run)
-            done = await bot.test_answer(reg, rs, ev, join=counts["join"], bench=counts["bench"], out=counts["out"], yes=counts["yes"], no=counts["no"],
+            done = await bot.test_answer(reg, rs, ev, join=counts["join"], tentative=counts["tentative"], bench=counts["bench"], out=counts["out"], yes=counts["yes"], no=counts["no"],
                                          by=by, by_id=by_id, via=via)
             return f"test bench on {run_words(reg, ev)}: " + ("; ".join(done) if done else "nobody left to answer (seed more, or they've all answered)")
         if kind in ("add", "remove"):

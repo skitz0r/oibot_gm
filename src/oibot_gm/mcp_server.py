@@ -1032,13 +1032,14 @@ def set_config(field: str | None = None, value: Any = None, fields: dict[str, An
 def test_bench(action: str, count: int = 20, raid: str | None = None, tempo: str | None = None, start_in: int | None = None, lock_in: int | None = None,
                confirm_in: int | None = None, nudge_in: int | None = None, dm_open: bool = False, run: str | None = None, join: int = 0, bench: int = 0,
                out: int = 0, yes: int = 0, no: int = 0, member: str | None = None, status: str | None = None, add: list[dict] | None = None,
+               tentative: int = 0,
                remove: list[str] | None = None, guild: Guild = None) -> str | dict:
     """The test bench (/gm test; the site's Test bench): action = seed (`count` puppet members from the built-in test
     roster — existing ones are kept, a count above the roster's size is capped to it, count=0 = the whole roster), run
     (`raid` + `tempo` = quick | standard | slow, or minutes to the start, or the four marks start_in > nudge_in > lock_in
     > confirm_in; refused without a signup channel — the sheet needs somewhere to go), answer (`run` + a random mix
-    join/bench/out on the sheet, yes/no on the puppets' open Confirm / fill asks, or one `member` with `status` in | sub |
-    out | yes | no), clear (cancel test runs, delete every puppet), compose (`add` = [{cls, spec, offspec?, count}]
+    join/tentative/bench/out on the sheet, yes/no on the puppets' open Confirm / fill asks, or one `member` with `status`
+    in | maybe | sub | out | yes | no), clear (cancel test runs, delete every puppet), compose (`add` = [{cls, spec, offspec?, count}]
     puppets of exactly that mix, `remove` = puppet ids from get_member/list_members), comp (`raid`: every puppet joined
     to a sandbox run two weeks out, not posted — then propose_split on its key builds the best comp), feed (the test
     feed: every card, puppet DM, step and answer of the test runs; `run` narrows it), state (puppets, live test runs,
@@ -1061,7 +1062,7 @@ def test_bench(action: str, count: int = 20, raid: str | None = None, tempo: str
             body["tempo"] = tempo
         body.update({k: v for k, v in (("start_in", start_in), ("lock_in", lock_in), ("confirm_in", confirm_in), ("nudge_in", nudge_in)) if v is not None})
     elif action == "answer":
-        body.update(run=run, join=join, bench=bench, out=out, yes=yes, no=no, member=member, status=status)
+        body.update(run=run, join=join, tentative=tentative, bench=bench, out=out, yes=yes, no=no, member=member, status=status)
     elif action == "compose":
         body.update(add=add or [], remove=remove or [])
     elif action == "comp":

@@ -676,7 +676,8 @@ class RaidMixin(BoardPostMixin):
         await interaction.followup.send(line, ephemeral=True)
 
     async def set_answer(self, reg, rs, ev, m, status: str, character: str | None, by: str, by_id: int | None = None, *,
-                         spec: str | None = None, via: str = "discord", as_officer: bool = False, said_from: str | None = None) -> str:
+                         spec: str | None = None, via: str = "discord", as_officer: bool = False, said_from: str | None = None,
+                         switch: bool = False) -> str:
         """The one path for setting someone's answer on a sheet — the member themself or an officer. `by` is a display
         name people read; `by_id` is the Discord id of whoever acts and DECIDES whose answer it is: the member's own when
         `by_id == m.discord_id` (never a name compare — nicks change, design §2.2). No `by_id` = an officer acting.
@@ -744,13 +745,16 @@ class RaidMixin(BoardPostMixin):
             await self.refresh_sheet(reg, ev)
             await self.refresh_cards(reg, ev)
         elif status == "maybe":  # an officer's Tentative after the lock: a rostered seat goes quietly, as No thanks's does
-            if spec and ev.seat_of(m):  # a role switch for someone rostered (the Role switches row): the seat stays and follows it
+            # `switch` = the Role switches row's press (web/api_events) for someone rostered: the seat stays and follows the
+            # spec. Every other Tentative for someone rostered frees the seat quietly, a spec or not (the site's answer box
+            # always sends the row's own character and spec: it is an answer, not a switch)
+            if switch and spec and ev.seat_of(m):
                 s = rc.set_signup(reg, rs, ev, m, character, "maybe", source=source, spec=spec, by=by)
                 rc.reseat_parts(reg, rs, rc.first_part(rs, ev), m)
                 line = f"✅ {who}{s.character} stays rostered for {label}, playing {s.spec}"
             elif ev.seat_of(m):
                 await self.quiet_drop(reg, rs, ev, m, by, status="maybe")
-                s = rc.set_signup(reg, rs, ev, m, character, "maybe", source=source)
+                s = rc.set_signup(reg, rs, ev, m, character, "maybe", source=source, spec=spec, by=by if spec else None)
                 line = f"✅ {who}{s.character} Tentative for {label}, and their seat is open"
             else:
                 s = rc.set_signup(reg, rs, ev, m, character, "maybe", source=source, spec=spec)

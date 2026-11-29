@@ -72,7 +72,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        TENTATIVE_OPEN / TENTATIVE_LOCKED = its receipt (answer_receipt); "potential swaps" are READ-ONLY:
                        Plan.tentative = tentative_cover(reg, ev, short) (not part of seats, asks or the rev, so pick_asks / send_plan /
                        fill_batch never reach it), tentative_cover_lines(plan) = the one line Suggest… / Fill seats…, the Suggested
-                       block and event_switches' short entries (`tentative`) print; fill_batch drops asks to (or tied to) a `maybe`;
+                       block and event_switches' short entries (`tentative`) print; fill_batch takes each seat's first option involving
+                       no `maybe` (a swap and its backfill together), so a seat whose cheapest move is a tentative's is asked of its next;
+                       RaidMixin.set_answer(switch=True) = the Role switches press only (web/api_events): a rostered tentative's seat
+                       stays and follows the spec — every other officer Tentative for someone rostered frees the seat, a spec or not;
                        answering Tentative releases open asks (CLOSE_WHY_OF "answered Tentative" → "tentative") and ask_live is
                        False for an unrostered `maybe`; RAID_SWITCH_TENTATIVE = the per-raid switch refusal;
                        LEFTOVERS, PIN_WORDS, NOT_ANSWERED_WORDS, ASK_HOW (how an ask reaches someone), ASK_ANSWER_WORDS, fill_state_text (sentences),
