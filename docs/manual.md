@@ -293,10 +293,10 @@ understands; it answers in the words below.
   switch follows the same rule). The
   character picker has a *Join as another spec* list under the characters, and the reply to a Join or Bench carries a
   **Play another spec** button; the sheet shows the spec you picked, your character keeps its own, and the officers'
-  feed gets one line. Pressing Join again without picking a spec is your own spec again. The reply is your state, not the press: *"You're joined as Kestrel (Holy) for Barrow Deeps Tue 9 Dec 7:30 PM ·
-  14/20 so far. The roster is decided at lock."* — on an event with two rosters it says *"Join counts for 1 of 2 rosters —
-  which one is decided at lock"*, on a one-off event your place in the queue (*"14th of 20 seats — in if nothing
-  changes"*). Answering is code only, no model. The sheet's footer counts officers' pins (*Pinned: 2 · Kept off:
+  feed gets one line. Pressing Join again without picking a spec is your own spec again. The reply is your state, not the press: *"You're joined as Kestrel (Holy) for Barrow Deeps Tue 9 Dec 7:30 PM."*
+  — the answer alone; only on a first-come event that is already full does it add your place in the queue (*"21st for
+  20 seats: a seat opens only if someone drops"*). A Tentative reply says the bot won't roster or ask you, an officer
+  may, and to press Join when you know. Answering is code only, no model. The sheet's footer counts officers' pins (*Pinned: 2 · Kept off:
   1* — numbers only), current whichever way the pin was set (`/raid set`, the site, plain text or MCP). A **locked** sheet shows the roster(s) group by group,
   a **Not rostered** row (joiners the lock left off), the Tentative, Bench and No thanks rows, and a single **Can't make
   it** button. A **cancelled** or **finished** sheet says so and has no buttons.
