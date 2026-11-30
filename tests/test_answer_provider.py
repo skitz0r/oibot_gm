@@ -237,7 +237,8 @@ def test_bench_is_well_formed(reg, rs):
             assert _fields(s) <= set(values), f"{case.id}: {s!r} has a placeholder its setup doesn't fill"
             assert "{" not in s.format(**values)
         recipes = {r.name for r in reg.profile.recipes.values()}
-        names = {c.name for m in reg.members.values() for c in m.characters} | {m.display_name for m in reg.members.values()}
+        names = ({c.name for m in reg.members.values() for c in m.characters} | {c.label for m in reg.members.values() for c in m.characters}
+                 | {m.display_name for m in reg.members.values()})  # a surnamed character is named by its label ("Mara Ashvale")
         items = set(prices.names(reg).values())
         for cand in case.candidates:
             cand = cand.format(**values)
