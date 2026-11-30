@@ -161,20 +161,16 @@ LISTEN_QUESTION = ("Would a reader expect this guild's Discord bot to answer or 
                    "`bot` says what the bot does; `channel` says where it was written (the bot's job there, the channel's own "
                    "topic and its category); `recent` is the chat just before, for context only (the bot's own replies are "
                    "there as author 'bot'). "
-                   "`exchange`, when present, is the bot's last reply in this channel (`bot_said`), how long ago, how many "
-                   "messages from other people came since and whether it asked a question; `to_writer` says whether that reply "
-                   "went to THIS message's writer. Only when `to_writer` is true, a short message that reads as a reply to what "
-                   "the bot just told them — a yes or no, a pick, a correction ('no, the mail one'), a follow-up question "
-                   "('what about greater agility?') — is for the bot: Yes; thanks, praise, a reaction or a remark to other "
-                   "people about the reply is not: No. When `to_writer` is false the bot was talking to someone else: this "
-                   "writer's yes, no or pick answers another person, never the bot (No), and anything else they wrote is "
-                   "judged as any other message. Without `exchange` the bot's earlier replies are over: a bare yes, no or "
-                   "pick is not for the bot.")
+                   "`exchange`, when present, is the bot's last reply in this channel to this message's writer (`bot_said`), "
+                   "how long ago, how many messages from other people came since and whether it asked a question. A short "
+                   "message that reads as a reply to what the bot just told them — a yes or no, a pick, a correction ('no, the "
+                   "mail one'), a follow-up question ('what about greater agility?') — is for the bot: Yes. Thanks, praise, a "
+                   "reaction or a remark to other people about the reply is not: No. Without `exchange`, a bare yes, no or pick "
+                   "is not for the bot.")
 LISTEN_CRITERIA = {"true": "The message speaks to the bot by calling it 'bot', or asks who can make something, whether someone "
                            "has or knows a recipe, when or what day a raid or run happens, or what else the bot knows, or tells it an absence, a signup answer or a character change.",
                    "false": "The message is people talking to each other about the game itself, a joke, a link or a reply to "
-                            "someone else, or someone saying what they have, learned, got or can now make, thanks or praise for the bot, "
-                            "or a bare yes, no or pick from a writer the bot is not in a live `exchange` with."}
+                            "someone else, or someone saying what they have, learned, got or can now make."}
 # the glossary's words (docs/manual.md §1a) the guild's people use about the bot's things; listen_state adds the game
 # version's profession names from the profile (game version is data)
 LISTEN_GLOSSARY = ["sheet", "signup", "join", "bench", "no thanks", "roster", "rostered", "regular", "lock", "confirm",
@@ -200,14 +196,16 @@ LISTEN_LOG = OUT / "listen.jsonl"  # one row per verdict, NO text: {at, guild, c
 
 
 def exchange_field(ex: dict | None, writer, age_s: float) -> dict | None:
-    """The gate's `exchange` for a message from `writer` (design 2026-11-30 §5), or None when there is no live one:
+    """The gate's `exchange` for a message from `writer` (design 2026-11-30 §5), or None when there is no live one WITH
+    THIS WRITER (anyone else's message is judged exactly as before the exchange existed — fix round 2):
     `ex` = the channel's last posted reply as ListenMixin.listen_replied keeps it ({at, to, bot_said, asked, turns,
     untagged, others}). Live = at most LISTEN_FOLLOWUP_S old, at most LISTEN_EXCHANGE_OTHERS messages from other people
     since, fewer than LISTEN_EXCHANGE_TURNS untagged follow-ups in a row. Nothing in it is the writer's text."""
-    if not ex or age_s > LISTEN_FOLLOWUP_S or ex["others"] > LISTEN_EXCHANGE_OTHERS or ex["untagged"] >= LISTEN_EXCHANGE_TURNS:
+    if (not ex or ex["to"] != writer or age_s > LISTEN_FOLLOWUP_S or ex["others"] > LISTEN_EXCHANGE_OTHERS
+            or ex["untagged"] >= LISTEN_EXCHANGE_TURNS):
         return None
-    return {"bot_said": ex["bot_said"], "to_writer": ex["to"] == writer, "seconds_ago": max(0, int(age_s)),
-            "others_since": ex["others"], "asked": bool(ex["asked"]), "turns": ex["turns"]}
+    return {"bot_said": ex["bot_said"], "seconds_ago": max(0, int(age_s)), "others_since": ex["others"],
+            "asked": bool(ex["asked"]), "turns": ex["turns"]}
 
 
 def listen_sure() -> float:

@@ -8,7 +8,7 @@ The EXCHANGE set (design 2026-11-30 §5) is a message written just after the bot
 "yes", correction or follow-up question must score at least 0.8 (a reply), and chatter, a bystander's "yes", the
 asker's "yes" six minutes later and the asker talking to someone else at most 0.15 (quiet). Each state is built as the
 gate builds it: the `exchange` field (discord_bot.exchange_field) and the bot's reply in `recent` as author "bot",
-only where the gate has them (before that change the state is today's: no field, no bot line).
+only for the writer the bot answered and only where the gate has them (a bystander's state is today's) (before that change the state is today's: no field, no bot line).
 
     uv run python scripts/listen_probe.py            # the sets below
     uv run python scripts/listen_probe.py "a sentence"  # one sentence

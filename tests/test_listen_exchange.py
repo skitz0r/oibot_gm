@@ -81,9 +81,9 @@ def exchange(bot, cid=LISTEN_CH):
 
 def test_the_field_while_live_and_its_keys():
     ex = {"at": 0.0, "to": 5, "bot_said": ANSWER, "asked": False, "turns": 2, "untagged": 1, "others": 3}
-    assert db.exchange_field(ex, 5, 12.7) == {"bot_said": ANSWER, "to_writer": True, "seconds_ago": 12, "others_since": 3,
+    assert db.exchange_field(ex, 5, 12.7) == {"bot_said": ANSWER, "seconds_ago": 12, "others_since": 3,
                                               "asked": False, "turns": 2}
-    assert db.exchange_field(ex, 6, 12.7)["to_writer"] is False
+    assert db.exchange_field(ex, 6, 12.7) is None, "anyone else is judged as before: no field"
 
 
 @pytest.mark.parametrize("age, others, untagged", [(db.LISTEN_FOLLOWUP_S + 1, 0, 0), (10, db.LISTEN_EXCHANGE_OTHERS + 1, 0),
@@ -109,7 +109,7 @@ def test_the_bots_posted_reply_becomes_the_exchange_and_joins_recent(chan):
     dec = chan.gate(0.1)
     say(chan, OWNER, "lol")
     state = dec.states[0]
-    assert state["exchange"] == {"bot_said": ANSWER, "to_writer": True, "seconds_ago": state["exchange"]["seconds_ago"],
+    assert state["exchange"] == {"bot_said": ANSWER, "seconds_ago": state["exchange"]["seconds_ago"],
                                  "others_since": 0, "asked": False, "turns": 1}
     assert {"author": "bot", "text": ANSWER} in state["recent"]
 
@@ -128,17 +128,18 @@ def test_the_askers_follow_up_reaches_the_answer_with_the_exchange(chan):
     assert ex["turns"] == 2 and ex["untagged"] == 1
 
 
-def test_a_bystander_sees_the_exchange_as_context_and_counts_toward_its_end(chan):
+def test_a_bystander_is_judged_as_before_and_counts_toward_the_end(chan):
+    """Fix round 2: someone the bot did not answer gets no `exchange` and no bot lines in `recent`."""
     asked_crusader(chan)
     dec = chan.gate(0.1)
     said, _ = say(chan, BYSTANDER, "yes")
-    assert said == [] and dec.states[0]["exchange"]["to_writer"] is False
-    assert dec.states[0]["exchange"]["others_since"] == 1, "their own message counts as it arrives"
+    assert said == [] and "exchange" not in dec.states[0]
+    assert all(r["author"] != "bot" for r in dec.states[0]["recent"])
     assert chan.holds == [True], "nothing handed on"
     assert exchange(chan)["others"] == 1
     dec = chan.gate(0.1)
     say(chan, OWNER, "thanks")
-    assert dec.states[0]["exchange"]["others_since"] == 1 and dec.states[0]["exchange"]["to_writer"] is True
+    assert dec.states[0]["exchange"]["others_since"] == 1
 
 
 def test_the_exchange_ends_after_three_others_or_five_minutes(chan):

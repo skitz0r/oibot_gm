@@ -45,9 +45,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        EVERY guild message in a listened channel (tagged, wordless, unscored), counts other people's messages; a 👀 click
                        (on_raw_reaction_add marks the message in "clicked") is never an untagged follow-up; `asked` = the reply ends as a
                        question (Asked or a "mixed" answer); exchange_field(ex, writer, age) = listen_state's
-                       `exchange` (bot_said, to_writer, seconds_ago, others_since, asked, turns) while live: ≤ LISTEN_FOLLOWUP_S, ≤
+                       `exchange` (bot_said, seconds_ago, others_since, asked, turns) only for the exchange's own writer (anyone else: no
+                       field and no "bot" lines in `recent`, judged as before) while live: ≤ LISTEN_FOLLOWUP_S, ≤
                        LISTEN_EXCHANGE_OTHERS 3 others, < LISTEN_EXCHANGE_TURNS 3 untagged follow-ups in a row (a tag starts the count
-                       again); LISTEN_QUESTION / LISTEN_CRITERIA weigh it (no code score; scripts/listen_probe.py --exchange is its retune check); a passed follow-up goes to plain_text WITH `hold` like any
+                       again); LISTEN_QUESTION weighs it (LISTEN_CRITERIA unchanged; no code score; scripts/listen_probe.py --exchange is its retune check); a passed follow-up goes to plain_text WITH `hold` like any
                        overheard message, the conversation ring giving the answer the exchange; KNOWN LIMIT: a help answer from an act
                        channel (handle_change's path) makes no exchange; listen_followup still runs first; LISTEN_PER_HOUR cap; listen_recent(reg) = the ring of
                        50 verdicts (memory, text ≤120) and out/listen.jsonl rows WITHOUT text; no key → one ops warn per guild per hour. Never a DM;

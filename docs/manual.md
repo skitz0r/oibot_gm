@@ -2771,8 +2771,8 @@ when is the next raid") counts as speaking to it; talking *about* the bot to oth
   After the bot answers you there, the next messages in the channel are judged knowing what it just told you. That lasts
   five minutes, and ends sooner once more than three messages from other people have followed its reply. A short reply
   of yours to it — "yes", "no, the mail one", "what about greater agility?" — reaches the bot without a tag, and it
-  answers with what you asked before. Thanks, "lol" or a remark to someone else is left alone, and so is anyone else's
-  "yes": the bot answered you, not them. After three such replies in a row the bot waits for you to tag it; a 👀 you
+  answers with what you asked before. Thanks, "lol" or a remark to someone else is left alone. Anyone else's messages
+  are judged as if the bot hadn't answered you, so their "yes" stays theirs. After three such replies in a row the bot waits for you to tag it; a 👀 you
   click is a question you chose to ask and doesn't count among the three. A change you mention there, such as missing a
   night, still waits behind its 👀 as above. Only a reply posted in the channel for everyone counts, never one only
   officers can read, and an answer in a channel where the bot acts on changes doesn't count either.
