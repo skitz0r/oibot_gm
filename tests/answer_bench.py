@@ -45,6 +45,9 @@ WREN = 700_000_000_000_000_001     # the member: Wrenfield, main Thornwick (Hunt
 MARROW = 700_000_000_000_000_002   # the officer: Marrowby
 PELLOW = 700_000_000_000_000_003   # the second member: Pellow, main Briarwood (Priest Holy)
 NEWCOMER = 700_000_000_000_000_004  # an applicant: Newbie
+KESTREL = 700_000_000_000_000_005  # the enchanter: Kestrel, main Nyx (Mage Frost)
+JUNIPER = 700_000_000_000_000_006  # Juniper, main Mara Ashvale (Druid Restoration)
+CORVIN = 700_000_000_000_000_007   # Corvin, main Mara Thistle (Rogue Combat): two characters called Mara
 
 # asker → (uid, display name, main, class, spec, officer)
 ASKERS: dict[str, tuple[int, str, str, str, str, bool]] = {
@@ -61,6 +64,9 @@ LOOT_REASON = "kept for the tank"
 LOOT_BOSS = "Gatekeeper"   # the boss an_award's row names: only the loot lookup gives it (the question names item and no boss)
 ARCANITE_BAR = 12360
 BAR_PRICE = Price(low=489998, qty=12)  # what the bench's auction house lists Arcanite Bars at: 48g 99s 98c each
+CRUSADER = 11394            # Enchant Weapon - Crusader
+GREATER_AGI_BOOTS = 11387   # Enchant Boots - Greater Agility (+7)
+CRUSADERS_GLOVES = 54724    # Crusader's Gloves (Blacksmithing): "crusader" in a possessive
 DAY_TIME = "%a %I:%M %p"  # a weekday and a 12-hour time ('Tue 7:30 PM'): what "when" asks for, through Registry.local12
 
 
@@ -80,6 +86,7 @@ class BenchCase:
     tags: tuple[str, ...] = ()  # a group the probe reports together: `shorthand` = the person wrote the game's short names
     answer: tuple = ()  # the facts a good answer must hold (the probe's pass rule): each a str or a tuple of readings
     answered_instead: tuple[str, ...] = ()  # asks_back only: an answer naming every match passes with all of these
+    answer_only: bool = False  # the reply must answer and hold no question to the asker ("did you mean …?" fails it)
 
 
 def readings(entry) -> tuple[str, ...]:
@@ -265,6 +272,34 @@ def away_next_week(reg: Registry, rs: rc.RaidStore) -> dict[str, str]:
     return out
 
 
+def enchanter(reg: Registry, rs: rc.RaidStore) -> dict[str, str]:
+    """Kestrel's Nyx knows Enchanting 300 with Crusader and Greater Agility on boots, and nothing else: of the boots'
+    agility enchants only the +7 one has a maker in the guild."""
+    askers(reg)
+    _ensure(reg, KESTREL, "Kestrel", "Nyx", "Mage", "Frost")
+    reg.set_professions(KESTREL, "Nyx", [{"id": "enchanting", "skill": 300, "recipes": [{"id": CRUSADER}, {"id": GREATER_AGI_BOOTS}]}])
+    return {"crafter": "Nyx", "crusader": "Enchant Weapon - Crusader", "boots": "Enchant Boots - Greater Agility"}
+
+
+def crusader_nobody(reg: Registry, rs: rc.RaidStore) -> dict[str, str]:
+    """Nobody enchants; Pellow's Briarwood makes Crusader's Gloves (Blacksmithing): the leading reading of "crusader",
+    the weapon enchant, has no maker."""
+    askers(reg)
+    reg.set_professions(PELLOW, "Briarwood", [{"id": "blacksmithing", "skill": 300, "recipes": [{"id": CRUSADERS_GLOVES}]}])
+    return {"crusader": "Enchant Weapon - Crusader", "gloves_maker": "Briarwood"}
+
+
+def two_maras(reg: Registry, rs: rc.RaidStore) -> dict[str, str]:
+    """Two characters called Mara: Juniper's Mara Ashvale and Corvin's Mara Thistle."""
+    askers(reg)
+    for uid, display, surname, cls, spec in ((JUNIPER, "Juniper", "Ashvale", "Druid", "Restoration"),
+                                              (CORVIN, "Corvin", "Thistle", "Rogue", "Combat")):
+        m = reg.members.get(uid)
+        if m is None or not reg.own_character(m.active(), f"Mara {surname}"):
+            reg.add_character(uid, display, "Mara", cls, spec, None, True, surname=surname)
+    return {"first": "Mara Ashvale", "second": "Mara Thistle"}
+
+
 # ---------------------------------------------------------------- the bench
 
 BENCH: list[BenchCase] = [
@@ -372,6 +407,40 @@ BENCH: list[BenchCase] = [
     BenchCase("record_other_member", "member2", "public", "what's Thornwick's record?", away_next_week,
               never=("dentist",), answer=("Survival Hunter",),  # what he plays; his professions may be left out
               script=([call("member", name="Thornwick")], [reply(answer="Thornwick plays a Survival Hunter.")])),
+
+    # the bot in a public channel (2026-11-30): the likeliest reading answered in one message, named in full, with no
+    # "did you mean"; a question only when no reading leads. The real phrasings, in members' words
+    BenchCase("agi_to_boots", "member", "public", "can anyone do agi to boots", enchanter,
+              must=("Nyx (Kestrel, 300)",), expect_tools=("crafters",), tags=("leading",), answer_only=True,
+              # of the boots' agility enchants only the +7 has a maker: that one leads, and its maker is the answer
+              answer=("{crafter}",),
+              script=([call("crafters", profession="Enchanting")], [reply(answer="Enchant Boots - Greater Agility: Nyx.")])),
+    BenchCase("plus7_agi_boots", "member", "public", "who can do +7 agi boots", enchanter,
+              must=("Nyx (Kestrel, 300)",), expect_tools=("crafters",), tags=("leading",), answer_only=True,
+              answer=("{crafter}",),
+              script=([call("crafters", profession="Enchanting")], [reply(answer="Enchant Boots - Greater Agility: Nyx.")])),
+    BenchCase("anyone_have_crusader", "member", "public", "anyone have crusader", enchanter,
+              # the whole-word name leads; the possessive "Crusader's" names follow it
+              candidates=("Enchant Weapon - Crusader", "Crusader's Boots"), must=("made by Nyx (300)",),
+              tags=("leading",), answer_only=True,
+              answer=("{crafter}", "{crusader}"),  # the maker, and the enchant named in full (how a wrong guess shows)
+              script=([reply(answer="Enchant Weapon - Crusader: Nyx.")],)),
+    BenchCase("ench_my_weapon", "member", "public", "can someone ench my weapon", enchanter,
+              must=("Nyx (Kestrel, 300)",), expect_tools=("crafters",), tags=("leading",), answer_only=True,
+              answer=("{crafter}",),
+              script=([call("crafters", profession="Enchanting")], [reply(answer="Nyx is our enchanter.")])),
+    BenchCase("which_mara", "member", "public", "what does mara play?", two_maras,
+              candidates=("Mara Ashvale", "Mara Thistle"), tags=("leading",), asks_back=True,
+              # two characters with the same first name: no reading leads, so the reply asks which, offering both
+              answer=("{first}", "{second}"),
+              script=([reply(answer="Which Mara?", choices=["Mara Ashvale", "Mara Thistle"])],)),
+    BenchCase("crusader_nobody", "member", "public", "anyone have crusader", crusader_nobody,
+              must=("Nobody in the guild makes Enchant Weapon - Crusader yet.",), expect_tools=("recipe",),
+              tags=("leading",), answer_only=True,
+              # the leading reading has no maker: said plainly, named in full, never asked back
+              answer=("{crusader}", ("nobody", "no one", "none")),
+              script=([call("recipe", name="Enchant Weapon - Crusader")],
+                      [reply(answer="Nobody in the guild has Enchant Weapon - Crusader yet.")])),
 ]
 
 

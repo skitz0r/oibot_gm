@@ -33,7 +33,8 @@ WHAT "PASS" MEANS, for one run of one case — all three must hold:
      that is a question (holds "?") — or, where the case names `answered_instead`, when it answered with every one of
      those facts instead (each match with its maker: as good as asking; then those facts are the ANSWER facts, and
      `answered_instead` is true in the JSON); any other case must end "answered" (asked, acts, acts_off, cap, budget
-     and error fail).
+     and error fail). A case marked `answer_only` also fails when its answer holds a question ("?"): the reply is an
+     answer or a question, never both (design 2026-11-30 §4).
 A case with no `answer` facts is NOT JUDGED: shown as "n/j", left out of the pass rate, never counted as a pass.
 LOOKUPS are reported, not judged: the "lookups" column says "ok" when every `expect_tools` lookup was called, else
 "-<names>" for the ones skipped, and each tag counts its runs that skipped one — a right answer reached another way
@@ -175,6 +176,8 @@ def score(case: BenchCase, fmt: dict, run: "Run", path: str) -> None:
         reasons.append(f"should ask back, ended {run.ending_words()}")
     elif not case.asks_back and run.ending != "answered":
         reasons.append(f"ended {run.ending_words()}")
+    elif case.answer_only and "?" in run.answer:  # an answer with a question to the asker in it ("did you mean …?")
+        reasons.append("asked as well as answered")
     if not run.judged:
         reasons.append("not judged: the case names no answer facts")
     run.reasons = reasons
