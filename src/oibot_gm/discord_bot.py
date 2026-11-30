@@ -1539,8 +1539,9 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
                     await self.plain_text(message, reg, text, None, **({"to_parser": True} if answers_parser(reg, message, None) else {}))
             return
         reg = self.registries.for_guild(message.guild.id)
-        if reg is not None and reg.listen_mode(message.channel.id):  # every message here, tagged or wordless, counts
-            self._exchange_saw(message.channel.id, message.author.id)  # toward the end of someone else's exchange
+        saw = getattr(self, "_exchange_saw", None)  # every message here, tagged or wordless, counts toward the end of
+        if saw is not None and reg is not None and reg.listen_mode(message.channel.id):  # someone else's exchange
+            saw(message.channel.id, message.author.id)
         # an @mention: routed by intent and by the channel's plain-text mode (the ops and analytics channels act by default;
         # a loot thread keeps its own chat below)
         if reg and self._addressed(message) and (message.channel.id in (reg.config.ops_channel_id, reg.config.analytics_channel_id) or not self.event_for(message.channel.id)):
