@@ -66,22 +66,29 @@ when asked something it knows, easy to correct.
   | `bot_said` | the bot's last reply in this channel, trimmed (160 characters, as `replying_to`) |
   | `to_writer` | that reply was to this message's writer |
   | `seconds_ago` | its age |
-  | `others_since` | messages from other people in the channel since |
-  | `asked` | the reply ended as a question |
+  | `others_since` | messages from other people in the channel since (every one: tagged, wordless or unscored, the current one included) |
+  | `asked` | the reply ended as a question (choices, a bare question, or a "mixed" answer ending in "?") |
   | `turns` | replies the bot has made to this writer in this exchange |
 
 - **Live** = the bot's last reply in the channel is at most 5 minutes old **[call: LISTEN_FOLLOWUP_S, as the formal
-  ask]** and at most 3 messages from other people followed it **[call]**. Otherwise the field is absent and the
-  channel is judged exactly as today.
+  ask]** and at most 3 messages from other people followed it **[call]** (the 4th ends it). Otherwise the field is
+  absent and the channel is judged exactly as today; the bot's own lines leave `recent` with it (built: a stale bot
+  question in `recent` made a late "yes" score about 90 %).
 - **The question's added sentence**: a short message that reads as a reply to what the bot just told this writer — a
   yes or no, a pick, a correction ("no, the mail one"), a follow-up question ("what about greater agility?") — is for
   the bot. Thanks, praise, a reaction or a remark to other people about the reply is not. A message from someone the
-  bot did not reply to is judged as any other, with `exchange` as context only.
+  bot did not reply to is judged as any other, with `exchange` as context only. (Built: LISTEN_CRITERIA's "false" also
+  names thanks or praise for the bot and a bare yes, no or pick from a writer the bot is not in a live exchange with —
+  the question's wording alone left a bystander's "yes" at 42–72 %.)
 - **The classifier weighs it; code adds no score.** The 0.8 / 0.5 thresholds and the 👀 stay.
-- **What the answer then sees.** A follow-up that passes goes to the answer path as an @mention does, with the recent
-  exchange (`conversation.recall`), so "yes" and "the other one" have something to point at.
-- **Depth [call].** At most 3 untagged follow-ups in a row per exchange; after that the person tags the bot. The
-  formal ask's own limit (`FOLLOW_DEPTH = 1`) is unchanged.
+- **What the answer then sees.** A follow-up that passes goes to the answer path with the recent exchange
+  (`conversation.recall`), so "yes" and "the other one" have something to point at. It keeps the 👀 hold of every
+  overheard message (coordinator's ruling R2, the owner's 2026-11-21 rule): a change mentioned in it is never answered
+  with a card.
+- **Depth [call].** At most 3 untagged follow-ups in a row per exchange; after that the person tags the bot. A tag
+  starts the count again; a 👀 click is a deliberate ask and never counts (R5). The formal ask's own limit
+  (`FOLLOW_DEPTH = 1`) is unchanged.
+- **Known limit.** A help answer from an act channel (handle_change's path) makes no exchange.
 - **The bot's replies also join `recent`** as author "bot" **[call]**, so later decisions in the channel read the chat
   as a person would.
 - **[owner: approved 2026-11-30 — "character/guild/etc info isn't sensitive"] What leaves the machine.** The bot's reply text (trimmed) goes to the decision service with each

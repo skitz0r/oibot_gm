@@ -114,14 +114,14 @@ def test_the_bots_posted_reply_becomes_the_exchange_and_joins_recent(chan):
     assert {"author": "bot", "text": ANSWER} in state["recent"]
 
 
-def test_the_askers_follow_up_reaches_the_answer_as_an_at_mention_does(chan):
-    """No 👀 hold, the recent exchange in the answer's conversation, and the reply makes turn two."""
+def test_the_askers_follow_up_reaches_the_answer_with_the_exchange(chan):
+    """The follow-up is answered, with the recent exchange in the answer's conversation, and makes turn two; like every
+    overheard message it still carries the 👀 hold for a change (the owner, 2026-11-21)."""
     asked_crusader(chan)
-    assert chan.holds == [True], "the first, overheard question is held for a change as today"
     chan.gate(0.95)
     said, _ = say(chan, OWNER, "no, the grand one")
     assert said[-1][0].startswith("Enchant Weapon - Grand Crusader")
-    assert chan.holds == [True, False], "the follow-up goes on without a hold"
+    assert chan.holds == [True, True], "a follow-up never skips the hold"
     convo = conversation.context_block(conversation.recall(chan.greg, LISTEN_CH, OWNER))
     assert "anyone have crusader" in convo and ANSWER in convo
     ex = exchange(chan)
@@ -133,6 +133,7 @@ def test_a_bystander_sees_the_exchange_as_context_and_counts_toward_its_end(chan
     dec = chan.gate(0.1)
     said, _ = say(chan, BYSTANDER, "yes")
     assert said == [] and dec.states[0]["exchange"]["to_writer"] is False
+    assert dec.states[0]["exchange"]["others_since"] == 1, "their own message counts as it arrives"
     assert chan.holds == [True], "nothing handed on"
     assert exchange(chan)["others"] == 1
     dec = chan.gate(0.1)
@@ -214,3 +215,49 @@ def test_the_listen_log_holds_no_text(chan):
     assert all(set(r) == {"at", "guild", "channel", "author_id", "p", "mode", "did", "remembered"} for r in rows)
     for words in ("crusader", "Crusader", "Nyx", "grand"):
         assert words not in raw
+
+
+def test_after_an_answer_an_overheard_change_still_waits_behind_its_eyes(chan):
+    """The bot answered a member; the member then tells the channel they will miss a night: held with 👀 as before,
+    no change card (the owner, 2026-11-21: an overheard change is never answered with a card)."""
+    from oibot_gm.configops import ConfigOp, ConfigRequest
+
+    asked_crusader(chan)
+    chan.acts = lambda text: "can't make" in text
+    chan.verdicts.append(ConfigRequest(kind="change", reply="", ops=[ConfigOp(op="absence", member="Owner", start="2026-12-03")]))
+    chan.gate(0.95)
+    said, _ = say(chan, OWNER, "i can't make thursday")
+    assert said == [("react", "👀")], "the 👀 only: nothing posted"
+    assert chan.holds[-1] is True
+    assert [r["did"] for r in [json.loads(x) for x in chan.log.read_text().splitlines()]][-1] == "asked"
+
+
+def test_every_message_in_the_channel_counts_toward_the_end(chan):
+    """Tagged ones and those the gate never scored (a wordless message) count too."""
+    asked_crusader(chan)
+    say(chan, BYSTANDER, "", mentions=[])  # wordless
+    assert exchange(chan)["others"] == 1
+    say(chan, BYSTANDER, "@bot hi", mentions=[chan.user])  # tagged: answered, and now the exchange is theirs
+    assert exchange(chan)["to"] == BYSTANDER and exchange(chan)["others"] == 0
+
+
+def test_a_mixed_answer_marks_the_exchange_as_asked(chan):
+    chan.answers["what does mara play?"] = "I found two characters called Mara. Which one do you mean?"
+    chan.gate(0.99)
+    say(chan, OWNER, "what does mara play?")
+    assert exchange(chan)["asked"] is True
+
+
+def test_a_click_on_the_eyes_is_a_deliberate_ask_not_an_untagged_follow_up(chan):
+    import asyncio
+    import types
+
+    asked_crusader(chan)
+    chan.gate(0.6)  # unsure: 👀
+    said, _ = say(chan, OWNER, "and the boots?")
+    assert said == [("react", "👀")]
+    mid = next(iter(chan._listen()["asks"]))
+    payload = types.SimpleNamespace(emoji="👀", message_id=mid, user_id=OWNER, channel_id=LISTEN_CH, guild_id=1)
+    asyncio.run(chan.on_raw_reaction_add(payload))
+    assert exchange(chan)["turns"] == 2 and exchange(chan)["untagged"] == 0
+    assert chan._listen()["clicked"] == set()

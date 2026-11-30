@@ -41,11 +41,15 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        the exchange (design 2026-11-30 §5): plain_text's help answer POSTED where members read it (reply_private off) in a
                        listened channel → listen_replied(cid, uid, reply, asked, untagged = not _addressed) = the channel's ONE exchange
                        ({at, to, bot_said ≤ LISTEN_EXCHANGE_SAID 160, asked, turns, untagged, others}, memory only) + the reply in `recent`
-                       as author "bot" (listen_state shows a "bot" line only while the exchange is live); _exchange_saw counts other people's messages; exchange_field(ex, writer, age) = listen_state's
+                       as author "bot" (listen_state shows a "bot" line only while the exchange is live); _exchange_saw, called in on_message for
+                       EVERY guild message in a listened channel (tagged, wordless, unscored), counts other people's messages; a 👀 click
+                       (on_raw_reaction_add marks the message in "clicked") is never an untagged follow-up; `asked` = the reply ends as a
+                       question (Asked or a "mixed" answer); exchange_field(ex, writer, age) = listen_state's
                        `exchange` (bot_said, to_writer, seconds_ago, others_since, asked, turns) while live: ≤ LISTEN_FOLLOWUP_S, ≤
                        LISTEN_EXCHANGE_OTHERS 3 others, < LISTEN_EXCHANGE_TURNS 3 untagged follow-ups in a row (a tag starts the count
-                       again); LISTEN_QUESTION / LISTEN_CRITERIA weigh it (no code score; scripts/listen_probe.py --exchange is its retune check); a passed message to_writer goes to plain_text without `hold`, the
-                       conversation ring giving the answer the exchange; listen_followup still runs first; LISTEN_PER_HOUR cap; listen_recent(reg) = the ring of
+                       again); LISTEN_QUESTION / LISTEN_CRITERIA weigh it (no code score; scripts/listen_probe.py --exchange is its retune check); a passed follow-up goes to plain_text WITH `hold` like any
+                       overheard message, the conversation ring giving the answer the exchange; KNOWN LIMIT: a help answer from an act
+                       channel (handle_change's path) makes no exchange; listen_followup still runs first; LISTEN_PER_HOUR cap; listen_recent(reg) = the ring of
                        50 verdicts (memory, text ≤120) and out/listen.jsonl rows WITHOUT text; no key → one ops warn per guild per hour. Never a DM;
                        LISTEN_LISTENERS fn(guild key) on every verdict → the web's officers-only `listen` topic (the Ops page's Recent decisions)
   policy.py            policy docs (<guild>/policy/*.md) + Claude compile → *.compiled.json (compiled_at, text_sha, confirmed_by), confirmed by an officer;

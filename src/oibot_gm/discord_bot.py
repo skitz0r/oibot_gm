@@ -349,7 +349,7 @@ class ListenMixin:
     def _listen(self) -> dict:
         st = self.__dict__.get("_listen_state")
         if st is None:
-            st = self.__dict__["_listen_state"] = {"log": {}, "recent": {}, "asks": {}, "hour": {}, "warned": {}, "exchange": {}}
+            st = self.__dict__["_listen_state"] = {"log": {}, "recent": {}, "asks": {}, "hour": {}, "warned": {}, "exchange": {}, "clicked": set()}
         return st
 
     def listen_replied(self, cid: int, uid: int, reply: str, asked: bool, untagged: bool, now: float | None = None) -> None:
@@ -490,9 +490,6 @@ class ListenMixin:
         state = self.listen_state(reg, message, text, cands)
         recent = self._listen()["recent"].setdefault(cid, collections.deque(maxlen=LISTEN_RECENT))
         recent.append({"author": state["message"]["author"], "text": text[:200]})
-        self._exchange_saw(cid, message.author.id)
-        # the writer's follow-up to what the bot just told them goes on as an @mention would: no 👀 hold
-        follow_up = bool(state.get("exchange", {}).get("to_writer"))
         if not self._listen_hour_ok(reg):
             self._listen_record(reg, message, text, None, mode, "skipped")
             return "skipped"
@@ -529,8 +526,7 @@ class ListenMixin:
 
         try:
             if did == "replied":
-                await self.plain_text(message, reg, text, cid, memory=judged, **({} if follow_up else {"hold": hold}),
-                                      **answer_loop.entry_kw(reg.key, "listen"))
+                await self.plain_text(message, reg, text, cid, memory=judged, hold=hold, **answer_loop.entry_kw(reg.key, "listen"))
                 if held:
                     did = "asked" if held[0] else "quiet"
         finally:
@@ -573,7 +569,6 @@ class ListenMixin:
         if mode:  # the next decision in this channel still sees the answer as the chat before it
             recent = self._listen()["recent"].setdefault(cid, collections.deque(maxlen=LISTEN_RECENT))
             recent.append({"author": getattr(message.author, "display_name", "") or "", "text": text[:200]})
-            self._exchange_saw(cid, message.author.id)
         try:  # a listened channel's answers log names it as listening, as the gate's own replies do
             await self.plain_text(message, reg, text, cid, **({"to_parser": True} if ex.asked_by == conversation.PARSER else {}),
                                   **(answer_loop.entry_kw(reg.key, "listen") if mode else {}))
@@ -752,7 +747,12 @@ class ListenMixin:
             await handle_change(ask["message"], reg, self.policies.store(reg), self.ctx.provider, self.ops, ask["text"], bot=self,
                                 channel=ask["channel"], req=ask["req"], **answer_loop.entry_kw(reg.key, "listen"))
             return
-        await self.plain_text(ask["message"], reg, ask["text"], ask["channel"], memory=ask.get("memory"), **answer_loop.entry_kw(reg.key, "listen"))
+        clicked = self._listen()["clicked"]  # a 👀 click is a deliberate ask: never an untagged follow-up (listen_replied)
+        clicked.add(payload.message_id)
+        try:
+            await self.plain_text(ask["message"], reg, ask["text"], ask["channel"], memory=ask.get("memory"), **answer_loop.entry_kw(reg.key, "listen"))
+        finally:
+            clicked.discard(payload.message_id)
 
 
 class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin, RaidMixin, RaidSchedulerMixin, PoolMixin, AbsencesMixin, SetupMixin, HelpMixin, NewsMixin, discord.Client):
@@ -1514,9 +1514,11 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
                                   reply_message_id=getattr(sent, "id", None), asked_by=conversation.LOOP)
             replied = getattr(self, "listen_replied", None)  # the exchange the next message in the channel is judged with
             if replied is not None and message.guild is not None and public and reg.listen_mode(channel):
-                addressed = getattr(self, "_addressed", None)
-                replied(channel, uid, str(answer), bool(getattr(answer, "questions", None)),
-                        not addressed(message) if addressed is not None else False)
+                addressed = getattr(self, "_addressed", None)  # untagged: neither tagged nor asked by its writer's 👀 click
+                untagged = (addressed is not None and not addressed(message)
+                            and getattr(message, "id", None) not in self._listen()["clicked"])
+                # `asked`: the reply ends as a question — choices (Asked) or a question of its own (a mixed answer)
+                replied(channel, uid, str(answer), bool(getattr(answer, "questions", None)) or str(answer).rstrip().endswith("?"), untagged)
 
     async def on_message(self, message: discord.Message):
         if await self.news_message(message):  # the news webhook (a bot) is read before the bot filter below
@@ -1537,6 +1539,8 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
                     await self.plain_text(message, reg, text, None, **({"to_parser": True} if answers_parser(reg, message, None) else {}))
             return
         reg = self.registries.for_guild(message.guild.id)
+        if reg is not None and reg.listen_mode(message.channel.id):  # every message here, tagged or wordless, counts
+            self._exchange_saw(message.channel.id, message.author.id)  # toward the end of someone else's exchange
         # an @mention: routed by intent and by the channel's plain-text mode (the ops and analytics channels act by default;
         # a loot thread keeps its own chat below)
         if reg and self._addressed(message) and (message.channel.id in (reg.config.ops_channel_id, reg.config.analytics_channel_id) or not self.event_for(message.channel.id)):
