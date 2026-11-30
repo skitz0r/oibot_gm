@@ -435,7 +435,8 @@ BENCH: list[BenchCase] = [
               answer=("{first}", "{second}"),
               script=([reply(answer="Which Mara?", choices=["Mara Ashvale", "Mara Thistle"])],)),
     BenchCase("crusader_nobody", "member", "public", "anyone have crusader", crusader_nobody,
-              must=("Nobody in the guild makes Enchant Weapon - Crusader yet.",), expect_tools=("recipe",),
+              candidates=("Enchant Weapon - Crusader",), must=("Nobody in the guild makes Enchant Weapon - Crusader yet.",),
+              expect_tools=("recipe",),
               tags=("leading",), answer_only=True,
               # the leading reading has no maker: said plainly, named in full, never asked back
               answer=("{crusader}", ("nobody", "no one", "none")),

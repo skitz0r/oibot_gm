@@ -67,11 +67,13 @@ src/oibot_gm/
                        stop_reason refusal — or CutShort — max_tokens — is raised; the monthly cap checked first); force= is sent only where
                        forced_tool_ok(model) (NO_FORCED_TOOL, read through model_id — THE id normaliser price_of reads too); PRICES has claude-sonnet-5-5
   answer_names.py      what a message names (design §5.68): resolve(reg, text, kinds=, limit=RESOLVE_LIMIT 10, tree=) → ([NameMatch(kind, id, name,
-                       why, detail)], total) over the existing finders only (professions.search / phrase_hits / match_tiers, prices.names,
+                       why, detail, leading)], total) over the existing finders only (professions.search / phrase_hits / match_tiers, prices.names,
                        help.mentioned_members + help.whole_words, help.manual_match) — KINDS recipe · item · member · character · raid · schedule ·
                        profession · class · command · manual; word_table(reg) = WordTable, the word counts (the profile's part cached, the guild's
-                       names counted on every call) that RANK a rare word over a common one and never match alone; match_lines = the first
-                       request's lines (NOTHING when none); people = the population every people finder reads (no puppet, nobody who left);
+                       names counted on every call) that RANK a rare word over a common one and never match alone; within a tier a whole-word
+                       hit ranks above a possessive or word-start one (_partial: "Crusader" above "Crusader's", design 2026-11-30 §3); the
+                       first match alone in its rank (_rank: tier, data first, whole word, rarity, somebody makes it) is `leading`; match_lines
+                       = the first request's lines, the leading one marked LEADING (NOTHING when none); people = the population every people finder reads (no puppet, nobody who left);
                        names and details come back escaped for a data block. Backs the `find` lookup. Nothing written, no model
   answer_tools.py      the lookups (design §5.68): Viewer (reg, rs, user_id, officer — already downgraded where members read —, public,
                        audience_public, owner, question, extras, data, name, may_act; Viewer.of = help.guild_state's rule; never a tool
@@ -85,7 +87,8 @@ src/oibot_gm/
                        loot_ops.log_rows' members' fields; the council's view for an officer in private) · attendance (own only where nobody
                        else reads; anyone's for an officer) · manual · section (help.SECTIONS' builders); OFFICERS_ONLY = a refused lookup's one line
   answer_start.py      the first request (design §5.68): system_text(tree, profile) = SYSTEM_TEXT with the profile's lookups (lookup_words,
-                       LOOKUP_ORDER), OLD_WORDS_PROMPT, CANNOT_ACT, help.CONVERSATION_LINE, its own MEMORY_LINE (no "snapshot"), manual_index
+                       LOOKUP_ORDER), OLD_WORDS_PROMPT, CANNOT_ACT, help.CONVERSATION_LINE, its own MEMORY_LINE (no "snapshot"), the
+                       commit-to-the-leading-reading rule (answer_names.LEADING; ask only when no reading leads; an answer or a question), manual_index
                        and the command list — one string per (profile, tree) for every asker and question, CACHED PER PROCESS (_SYSTEM_CACHE: a
                        manual edit shows after a restart); user_text(viewer, question, matches, total, conversation=, memory=) = guild, time,
                        where the reply is read, ACTING_OFF when viewer.may_act is off, the asker (help.who_line), START_EVENTS 8 live events,

@@ -3484,9 +3484,14 @@ schedules, professions, classes and specs, commands and the parts of this manual
 make ironfeather?" finds every recipe with *Ironfeather* in its name, and the game's short names ("bs", "pally", "lw")
 are read as the full ones. Then it looks up what the answer needs, the way the site shows it: a recipe and who makes it
 (with its cost to make when prices show), a profession's crafters, prices, a member's characters, an event, the
-schedules, loot, attendance and this manual's own text — at most three steps of lookups for one answer. When several
-things match and the question doesn't say which, it asks back with a short list of names; answer with one and it
-carries on from there. When it can't find the answer it says *"I couldn't find the answer in the guild's records, so I
+schedules, loot, attendance and this manual's own text — at most three steps of lookups for one answer. When one
+reading clearly leads — what players usually mean, or the only one somebody in the guild can make, plays or owns — it
+answers for that one in one message and names it in full ("anyone have crusader" → *"Enchant Weapon - Crusader:
+Nyx."*), with no "did you mean" after it: if it guessed wrong, the full name shows it and you say which you meant. A
+name that holds your word whole comes before one that holds it only as "Crusader's". Only when no reading leads — two
+characters with the same first name, two raids or two recipes made in the guild that your words fit equally — it asks
+back with a short list of names; answer with one and it carries on from there. A reply is an answer or a question,
+never both. When it can't find the answer it says *"I couldn't find the answer in the guild's records, so I
 haven't guessed."* rather than guess. Any member may ask who received an item: the answer shows the Loot log's rows —
 item, character, date, boss — never scores, the bot's pick or the council's reasons, in a channel others read too. Your
 own attendance is answered only where nobody else reads the reply. Who sees what is the rule of *Where you ask* below:

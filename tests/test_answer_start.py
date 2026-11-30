@@ -307,7 +307,7 @@ def test_the_system_text_says_to_read_the_games_shorthand_without_listing_any(re
     rules = _rules(st.system_text(None, reg.profile))
     flat = " ".join(rules.split())
     assert "People write in the game's shorthand: short names for professions, classes, specs, raids and items." in flat
-    assert "ask which one only when two readings are both plausible after looking" in flat
+    assert "ask which one only when two readings are both plausible after looking" not in flat  # 2026-11-30: commit instead
     assert flat.count("shorthand") == 1
     for short in ("bs", "lw", "pally", "alch", "dk", "ench", "mc", "bwl"):
         assert not re.search(rf"\b{short}\b", rules, re.I), short
@@ -339,3 +339,17 @@ def test_the_system_text_says_to_use_the_matched_names_first_and_that_a_how_to_n
         assert case_word not in rules.lower(), case_word
     st._SYSTEM_CACHE.clear()
     assert st.system_text(None, duo.b.profile) == st.system_text(None, reg.profile)
+
+
+def test_the_system_text_commits_to_the_leading_reading(reg):
+    """Design 2026-11-30 §3: the two lines that pushed toward asking are gone; the rule names the leading mark the
+    matched-names lines carry, when to ask instead, and that a reply is an answer or a question."""
+    from oibot_gm.answer_names import LEADING
+
+    flat = " ".join(_rules(st.system_text(None, reg.profile)).split())
+    assert "When several things match and the question doesn't say which" not in flat
+    assert "Commit to the likeliest reading." in flat
+    assert f'A matched name marked "{LEADING}" leads by the names alone' in flat
+    assert "Ask instead only when no reading leads after looking" in flat
+    assert "A reply is an answer or a question, never both" in flat
+    assert 'no "did you mean"' in flat

@@ -20,7 +20,7 @@ from __future__ import annotations
 import re
 from bisect import bisect_left
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from typing import Iterable
 
@@ -61,6 +61,7 @@ FENCE_TAGS = ("data", "member-text")
 
 _DATA_KINDS = frozenset(KINDS) - {"command", "manual"}
 NOTHING = "Nothing in the guild's names matched."
+LEADING = "the leading match"  # match_lines' mark on the first match when it is alone in its rank (answer_start.SYSTEM_TEXT reads it)
 
 
 @dataclass(frozen=True)
@@ -70,6 +71,7 @@ class NameMatch:
     name: str
     why: str
     detail: str = ""
+    leading: bool = False  # the first match, alone in its rank: the likeliest reading by the names alone (LEADING)
 
 
 @dataclass(frozen=True)
@@ -229,10 +231,23 @@ class _Hit:
     rarity: int  # a tier-2 / tier-3 hit: how many names hold its word (rarer first); else 0
     owned: bool  # a recipe somebody makes, a member or a character
     match: NameMatch
+    partial: bool = False  # the word is in the name only as a possessive ("Crusader's") or a word start
+
+
+def _rank(h: _Hit) -> tuple:
+    """A hit's rank without its name: two hits of one rank are as likely as each other by the names alone."""
+    return (h.tier, h.match.kind not in _DATA_KINDS, h.partial, h.rarity, not h.owned)
 
 
 def _key(h: _Hit) -> tuple:
-    return (h.tier, h.match.kind not in _DATA_KINDS, h.rarity, not h.owned, h.match.name.lower(), h.match.kind, h.match.id)
+    return (*_rank(h), h.match.name.lower(), h.match.kind, h.match.id)
+
+
+def _partial(word: str, name_words: Iterable[str]) -> bool:
+    """Is `word` in the name only as a possessive or a word start? norm_recipe reads "Crusader's" as "crusader s", so a
+    word followed by a lone "s" is a possessive; "Enchant Weapon - Crusader" holds "crusader" whole."""
+    ws = tuple(name_words)
+    return not any(w == word and (i + 1 == len(ws) or ws[i + 1] != "s") for i, w in enumerate(ws))
 
 
 def _whole_tier(q: str, words: frozenset, name_words: frozenset, table: WordTable) -> tuple[int, int, str] | None:
@@ -262,14 +277,15 @@ def _word_tier(word: str, name_words: Iterable[str], starts: frozenset) -> int |
 
 def _named(q: str, words: frozenset, rare: list[str], starts: frozenset, rows, table: WordTable) -> dict:
     """Things (rows of (thing, words tuple, words set)) through match_tiers: the whole text's tiers 0–1, then each rare
-    word → {thing: (tier, rarity, why)}, the best tier kept."""
+    word → {thing: (tier, rarity, why, partial)}, the best (tier, partial, rarity) kept."""
     out: dict = {}
 
-    def keep(x, tier, rarity, why):
-        if x not in out or (tier, rarity) < out[x][:2]:
-            out[x] = (tier, rarity, why)
+    def keep(x, tier, rarity, why, partial=False):
+        if x not in out or (tier, partial, rarity) < (out[x][0], out[x][3], out[x][1]):
+            out[x] = (tier, rarity, why, partial)
 
     by_thing = {x: ks for x, _, ks in rows}
+    by_words = {x: w for x, w, _ in rows}
     for x in professions.match_tiers(q, rows, longest=True):
         t = _whole_tier(q, words, by_thing[x], table)
         if t is not None:
@@ -278,7 +294,7 @@ def _named(q: str, words: frozenset, rare: list[str], starts: frozenset, rows, t
         for x in professions.match_tiers(w, rows):
             t = _word_tier(w, by_thing[x], starts)
             if t is not None:
-                keep(x, t, table.counts.get(w, 0), _why_word(t, w))
+                keep(x, t, table.counts.get(w, 0), _why_word(t, w), _partial(w, by_words[x]))
     return out
 
 
@@ -288,10 +304,10 @@ def _recipes(reg: Registry, text: str, q: str, words: frozenset, rare: list[str]
              table: WordTable) -> list[_Hit]:
     found: dict[str, tuple] = {}
 
-    def keep(e, tier, rarity, why):
+    def keep(e, tier, rarity, why, partial=False):
         k = str(e.id) if e.id is not None else e.key
-        if k not in found or (tier, rarity) < found[k][1:3]:
-            found[k] = (e, tier, rarity, why)
+        if k not in found or (tier, partial, rarity) < (found[k][1], found[k][4], found[k][2]):
+            found[k] = (e, tier, rarity, why, partial)
 
     for e in professions.search(reg, text, None):
         t = _whole_tier(q, words, frozenset(e.key.split()), table)
@@ -303,9 +319,9 @@ def _recipes(reg: Registry, text: str, q: str, words: frozenset, rare: list[str]
         for e in professions.search(reg, w, None):
             t = _word_tier(w, e.key.split(), starts)
             if t is not None:
-                keep(e, t, table.counts.get(w, 0), _why_word(t, w))
+                keep(e, t, table.counts.get(w, 0), _why_word(t, w), _partial(w, e.key.split()))
     out = []
-    for k, (e, tier, rarity, why) in found.items():
+    for k, (e, tier, rarity, why, partial) in found.items():
         where = professions.where_words(reg, e)
         if e.crafters:
             c = e.crafters[0]
@@ -314,7 +330,7 @@ def _recipes(reg: Registry, text: str, q: str, words: frozenset, rare: list[str]
             who = "nobody in the guild makes it yet"
         made = _made(reg, e)
         detail = _join(*where.split(" · "), f"makes {made}" if made and norm_recipe(made) != e.key else "", who)
-        out.append(_Hit(tier, rarity, bool(e.crafters), NameMatch("recipe", k, _safe(e.name), _safe(why), _cut(detail))))
+        out.append(_Hit(tier, rarity, bool(e.crafters), NameMatch("recipe", k, _safe(e.name), _safe(why), _cut(detail)), partial))
     return out
 
 
@@ -341,8 +357,8 @@ def _items(reg: Registry, q, words, rare, starts, table, covered: set[int]) -> l
         if iid not in covered:
             rows.append((iid, w, ks))
             name_of[iid] = n  # the part's own name: an id the current names lack never raises
-    return [_Hit(t, r, False, NameMatch("item", str(iid), _safe(name_of[iid]), _safe(why)))
-            for iid, (t, r, why) in _named(q, words, rare, starts, rows, table).items()]
+    return [_Hit(t, r, False, NameMatch("item", str(iid), _safe(name_of[iid]), _safe(why)), partial)
+            for iid, (t, r, why, partial) in _named(q, words, rare, starts, rows, table).items()]
 
 
 def _person_tier(q: str, full: str, first: str | None, table: WordTable) -> tuple[int, int, str] | None:
@@ -402,10 +418,10 @@ def _raids(reg: Registry, q, words, rare, starts, table) -> list[_Hit]:
         if w := _words_of(r.get("name") or rid):
             rows.append((rid, w, frozenset(w)))
     out = []
-    for rid, (t, rr, why) in _named(q, words, rare, starts, rows, table).items():
+    for rid, (t, rr, why, partial) in _named(q, words, rare, starts, rows, table).items():
         r = reg.raid_def(rid)
         size = r.get("size")
-        out.append(_Hit(t, rr, False, NameMatch("raid", rid, _safe(r.get("name") or rid), _safe(why), f"{size} players" if size else "")))
+        out.append(_Hit(t, rr, False, NameMatch("raid", rid, _safe(r.get("name") or rid), _safe(why), f"{size} players" if size else ""), partial))
     return out
 
 
@@ -416,10 +432,10 @@ def _schedules(reg: Registry, q, words, rare, starts, table) -> list[_Hit]:
         if w := _words_of(schedule_name(s)):
             rows.append((s["id"], w, frozenset(w)))
     out = []
-    for sid, (t, rr, why) in _named(q, words, rare, starts, rows, table).items():
+    for sid, (t, rr, why, partial) in _named(q, words, rare, starts, rows, table).items():
         s = by_id[sid]
         raid = reg.raid_def(s["raid"]).get("name") or s["raid"]
-        out.append(_Hit(t, rr, False, NameMatch("schedule", sid, _safe(schedule_name(s)), _safe(why), _cut(_safe(f"a schedule of {raid}")))))
+        out.append(_Hit(t, rr, False, NameMatch("schedule", sid, _safe(schedule_name(s)), _safe(why), _cut(_safe(f"a schedule of {raid}"))), partial))
     return out
 
 
@@ -427,10 +443,10 @@ def _professions(reg: Registry, q, words, rare, starts, table) -> list[_Hit]:
     defs = reg.profile.professions
     rows = [(pid, w, frozenset(w)) for pid, d in defs.items() if (w := _words_of(d.name))]
     out = []
-    for pid, (t, rr, why) in _named(q, words, rare, starts, rows, table).items():
+    for pid, (t, rr, why, partial) in _named(q, words, rare, starts, rows, table).items():
         n = len(professions.crafters_of(reg, pid))
         detail = f"{n} in the guild have it" if n else "nobody in the guild has it yet"
-        out.append(_Hit(t, rr, False, NameMatch("profession", pid, _safe(defs[pid].name), _safe(why), detail)))
+        out.append(_Hit(t, rr, False, NameMatch("profession", pid, _safe(defs[pid].name), _safe(why), detail), partial))
     return out
 
 
@@ -446,11 +462,11 @@ def _classes(reg: Registry, q, words, rare, starts, table) -> list[_Hit]:
             mains[main.cls] += 1
             mains[f"{main.cls}:{main.spec}"] += 1
     out = []
-    for cid, (t, rr, why) in _named(q, words, rare, starts, rows, table).items():
+    for cid, (t, rr, why, partial) in _named(q, words, rare, starts, rows, table).items():
         n = mains[cid]
         detail = ("no member plays it as a main yet" if not n else
                   "1 member plays it as a main" if n == 1 else f"{n} members play it as a main")
-        out.append(_Hit(t, rr, False, NameMatch("class", cid, _safe(name_of[cid]), _safe(why), detail)))
+        out.append(_Hit(t, rr, False, NameMatch("class", cid, _safe(name_of[cid]), _safe(why), detail), partial))
     return out
 
 
@@ -460,8 +476,8 @@ def _commands(tree, q, words, rare, starts, table) -> list[_Hit]:
         desc[row["path"]] = row["description"]
         if w := _words_of(row["path"]):
             rows.append((row["path"], w, frozenset(w)))
-    return [_Hit(t, rr, False, NameMatch("command", path, _safe(path), _safe(why), _cut(_safe(desc[path]))))
-            for path, (t, rr, why) in _named(q, words, rare, starts, rows, table).items()]
+    return [_Hit(t, rr, False, NameMatch("command", path, _safe(path), _safe(why), _cut(_safe(desc[path]))), partial)
+            for path, (t, rr, why, partial) in _named(q, words, rare, starts, rows, table).items()]
 
 
 def _manual(telling: list[str]) -> list[_Hit]:
@@ -518,12 +534,16 @@ def resolve(reg: Registry, text: str, *, kinds: Iterable[str] | None = None, lim
         named = {w for h in hits for w in norm_recipe(h.match.name).split()}
         hits += _manual([w for w in telling if w not in named])
     hits.sort(key=_key)
-    return [h.match for h in hits[:limit]], len(hits)
+    out = [h.match for h in hits[:limit]]
+    if out and (len(hits) == 1 or _rank(hits[0]) < _rank(hits[1])):  # alone in its rank: the likeliest reading
+        out[0] = replace(out[0], leading=True)
+    return out, len(hits)
 
 
 def match_lines(matches: list[NameMatch], total: int) -> list[str]:
-    """The candidates as the model reads them: '<kind> · <name> · <detail> (<why>)' each, then '<n> of <total>'; or
-    the one NOTHING line."""
+    """The candidates as the model reads them: '<kind> · <name> · <detail> (<why>)' each — the leading one's
+    parenthesis ending '; LEADING' —, then '<n> of <total>'; or the one NOTHING line."""
     if not matches:
         return [NOTHING]
-    return [" · ".join(x for x in (m.kind, m.name, m.detail) if x) + f" ({m.why})" for m in matches] + [f"{len(matches)} of {total}"]
+    return ([" · ".join(x for x in (m.kind, m.name, m.detail) if x) + f" ({m.why}{'; ' + LEADING if m.leading else ''})"
+             for m in matches] + [f"{len(matches)} of {total}"])

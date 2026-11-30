@@ -287,3 +287,57 @@ def test_classes_are_a_kind(reg):
     got, _ = an.resolve(reg, "any holy priests around", kinds=["class"])
     assert "Priest:Holy" in {m.id for m in got}
     assert an.word_table(reg).counts.get("druid", 0) >= 1
+
+
+# ---------------------------------------------------------------- the leading reading (design 2026-11-30 §3)
+
+def test_a_whole_word_hit_ranks_above_a_possessive_one(reg, rs):
+    """"crusader" is a whole word of Enchant Weapon - Crusader and only a possessive of Crusader's Boots: the enchant
+    comes first even when nobody makes either, where before the possessive names took every place."""
+    from answer_bench import crusader_nobody
+
+    crusader_nobody(reg, rs)
+    got, total = an.resolve(reg, "anyone have crusader")
+    assert total == 12
+    assert names_of(got)[:2] == ["Enchant Weapon - Crusader", "Enchant Weapon - Grand Crusader"]
+    assert all(n.startswith("Crusader's") for n in names_of(got)[2:]), names_of(got)
+
+
+def test_a_possessive_is_partial_and_a_trailing_word_is_whole():
+    assert an._partial("crusader", ("crusader", "s", "boots"))
+    assert not an._partial("crusader", ("enchant", "weapon", "crusader"))
+    assert not an._partial("crusader", ("crusader", "s", "crusader"))  # one whole occurrence is enough
+    assert an._partial("ironf", ("ironfeather", "leggings"))  # a word start is never whole
+
+
+def test_the_first_match_alone_in_its_rank_is_marked_leading(reg, rs):
+    """Somebody makes the Crusader enchant and nobody the Grand one: the first match leads, and only it."""
+    from answer_bench import enchanter
+
+    enchanter(reg, rs)
+    got, _ = an.resolve(reg, "anyone have crusader")
+    assert got[0].name == "Enchant Weapon - Crusader" and got[0].leading
+    assert not any(m.leading for m in got[1:])
+    lines = an.match_lines(got, 12)
+    assert lines[0].endswith(f'(the rare word "crusader"; {an.LEADING})'), lines[0]
+    assert an.LEADING not in "\n".join(lines[1:])
+
+
+def test_two_matches_of_one_rank_make_no_leading_mark(reg, rs):
+    """Nobody makes either Crusader enchant, so neither leads; two characters called Mara neither."""
+    from answer_bench import crusader_nobody, two_maras
+
+    crusader_nobody(reg, rs)
+    got, _ = an.resolve(reg, "anyone have crusader")
+    assert not any(m.leading for m in got)
+    two_maras(reg, rs)
+    got, _ = an.resolve(reg, "what does mara play?")
+    assert names_of(got) == ["Mara Ashvale", "Mara Thistle"] and not any(m.leading for m in got)
+    assert an.LEADING not in "\n".join(an.match_lines(got, 2))
+
+
+def test_a_lone_match_leads(reg, rs):
+    crafters(reg, rs)
+    got, total = an.resolve(reg, "who can make ironfeather breastplate")
+    assert got[0].leading and got[0].name == "Ironfeather Breastplate"
+    assert [m.leading for m in got].count(True) == 1
