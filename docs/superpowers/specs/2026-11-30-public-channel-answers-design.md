@@ -1,6 +1,6 @@
 # The bot in a public channel: confident answers and follow-ups that get through — design
 
-Status: DRAFT for the owner to mark up, 2026-11-30. Marks: **[owner]** = the owner's words or answer.
+Status: approved to build by the owner, 2026-11-30 (item 1 answered; the calls stand unless corrected). Marks: **[owner]** = the owner's words or answer.
 **[call]** = the designer's call, open to correction. **[decide]** = needs the owner before the build.
 
 ## 1. Why
@@ -74,7 +74,7 @@ when asked something it knows, easy to correct.
   formal ask's own limit (`FOLLOW_DEPTH = 1`) is unchanged.
 - **The bot's replies also join `recent`** as author "bot" **[call]**, so later decisions in the channel read the chat
   as a person would.
-- **[decide] What leaves the machine.** The bot's reply text (trimmed) goes to the decision service with each
+- **[owner: approved 2026-11-30 — "character/guild/etc info isn't sensitive"] What leaves the machine.** The bot's reply text (trimmed) goes to the decision service with each
   decision while an exchange is live. It is public in the channel already, as the chat lines sent today are; it can
   hold members' and characters' names. An ephemeral or officer-only reply never enters it (only replies posted in the
   listened channel).
@@ -102,7 +102,7 @@ the listening log still holds no text; no real guild data in tests or benches.
 - The keyword-gated path is retired in a later change, once no guild uses it.
 
 ## 9. Open for the owner
-1. **[decide]** The bot's reply text going to the decision service (§5).
+1. **[owner: approved]** The bot's reply text going to the decision service (§5).
 2. **[call]** 5 minutes and 3 other messages as the exchange's life; 3 follow-ups in a row.
 3. **[call]** Dropping a trailing question in code (§4), rather than only instructing against it.
 4. **[call]** "The only reading somebody in the guild can make" counts as leading (§3).
