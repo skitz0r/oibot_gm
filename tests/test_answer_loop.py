@@ -385,7 +385,18 @@ def test_lookups_beside_reply_are_listed_as_not_run(reg, rs):
     ("Nyx makes it. Let me know if you need more?", "Nyx makes it.", "dropped"),
     # questions only: a question, whole
     ("Which Mara?", "Which Mara?", "question"),
-    ("Want me to check?", "Want me to check?", "question"),
+    ("Want me to check?", "Want me to check?", "mixed"),  # one sentence that doesn't start as a question
+    # one sentence (fix round 3): an offer after its last comma, spaced hyphen or dash goes; a real question stays
+    ("Nyx (Kestrel, 300) can make it, want me to check the mats?", "Nyx (Kestrel, 300) can make it.", "dropped"),
+    ("Nyx makes Enchant Weapon - Crusader, did you mean that one?", "Nyx makes Enchant Weapon - Crusader.", "dropped"),
+    ("Enchant Weapon - Crusader: Nyx (Kestrel, 300) - anything else?", "Enchant Weapon - Crusader: Nyx (Kestrel, 300).", "dropped"),
+    ("Nyx - want the mats?", "Nyx.", "dropped"),
+    ("Nyx makes it — which one?", "Nyx makes it — which one?", "mixed"),
+    ("Which Mara do you mean?", "Which Mara do you mean?", "question"),
+    ("Which Mara, want me to list them?", "Which Mara, want me to list them?", "question"),  # a question before the comma stays one
+    # trailing emphasis or closing marks: still a reply ending in "?", the answer's own emphasis kept
+    ("**Nyx** makes it. *Want the mats?*", "**Nyx** makes it.", "dropped"),
+    ('Nyx makes it, "want the mats?"', "Nyx makes it.", "dropped"),
     ("Do you mean the boots? Or the gloves?", "Do you mean the boots? Or the gloves?", "question"),
     # a real clarification after content: kept whole, counted as mixed
     ("I found two characters called Mara. Which one do you mean?", "I found two characters called Mara. Which one do you mean?", "mixed"),
@@ -460,3 +471,10 @@ def test_the_written_text_of_a_last_turn_that_still_looks_up_goes_through_the_sa
     pv.converse = converse
     res = al.run(pv, "sys", "first", member(reg, rs))
     assert (res.ending, res.answer.answer, res.repairs) == ("answered", "Nyx makes it.", 1)
+
+
+def test_the_question_start_pattern_is_small():
+    for q in ("Which one?", "what weapon?", "Do you mean X?", "**Is** it Nyx?", "Can you check?", "Has Nyx got it?"):
+        assert al._ASKS.search(q), q
+    for q in ("Nyx makes it?", "Want me to check?", "Mara?", "Crusader, right?"):
+        assert not al._ASKS.search(q), q

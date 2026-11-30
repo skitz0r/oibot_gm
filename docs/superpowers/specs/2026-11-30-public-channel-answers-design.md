@@ -42,19 +42,25 @@ when asked something it knows, easy to correct.
 ## 4. Part B — answer or ask, never both
 - A reply with no choices is an answer and holds no question to the asker. A reply with choices is a question: its
   text is the short question, the choices are rendered as today, and the asker's next message is taken as today.
-- **Enforced in code [coordinator's ruling R1, fix round 1]** (`answer_loop._answer_or_ask`, run in `_checked` on a
+- **Enforced in code [coordinator's rulings R1, fix rounds 1 and 3]** (`answer_loop._answer_or_ask`, run in `_checked` on a
   reply with no choices kept and no act, and on the written text of a last turn that still looked something up):
-  a. no "?" ending the reply → untouched;
-  b. every sentence or line a question → ending "asked" with no choices, text whole; `discord_help.Asked(text,
-     [question])` keeps the follow-up open as for a formal ask; counted in `repairs`;
+  a. no "?" ending the reply (trailing emphasis and closing quotes or brackets ignored) → untouched;
+  b. questions only — several sentences or lines each ending "?", or ONE sentence that starts as a question (`_ASKS`:
+     which / what / who / whose / whom / when / where / why / how / do / does / did / is / are / was / were / can /
+     could / should / shall / would / will / have / has) → ending "asked" with no choices, text whole, counted in
+     `repairs`. It never opens the classifier-free follow-up: `discord_help.Asked` is made only for a question WITH
+     choices (fix round 3). In a listened channel the exchange's `asked` lets the classifier carry the follow-up;
+     elsewhere the person tags the bot;
   c. content before a trailing OFFER-shaped question (`_OFFER`, one small compiled pattern: want / need / should I /
      shall I / would you like / do you want / do you need / anything else / did you mean / or did you mean / is that
      what you meant / let me know if) → that question dropped, ending "answered", counted in `repairs`; content counts
      whatever ends it (a period, a line break, a list item), and a dash clause ("Nyx makes it — want the mats?") drops
-     from the dash (an em or en dash or "--", never the " - " inside the game's names);
+     from the dash (an em or en dash or "--", never the " - " inside the game's names). In a ONE-sentence reply an offer
+     after its last comma, spaced hyphen or dash is dropped from there ("Nyx (Kestrel, 300) can make it, want me to
+     check the mats?" → "Nyx (Kestrel, 300) can make it."), unless the words before it start as a question;
   d. content before a trailing question that is not offer-shaped (a real clarification: "I found two characters
      called Mara. Which one do you mean?") → kept WHOLE, ending "answered", counted in the answers log as `mixed` (an
-     int, no text). It is not an Asked: in a listened channel the exchange's `asked` lets the classifier carry the
+     int, no text); so is one sentence that only ends in "?" ("Nyx makes it — which one?"). It is not an Asked: in a listened channel the exchange's `asked` lets the classifier carry the
      follow-up.
 - The bench gets a case that fails on the mix.
 

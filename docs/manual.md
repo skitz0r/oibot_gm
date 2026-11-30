@@ -3499,8 +3499,9 @@ Nyx."*), with no "did you mean" after it: if it guessed wrong, the full name sho
 name that holds your word whole comes before one that holds it only as "Crusader's". Only when no reading leads — two
 characters with the same first name, two raids or two recipes made in the guild that your words fit equally — it asks
 back with a short list of names; answer with one and it carries on from there. A reply is an answer or a question,
-never both: an offer tacked on after an answer ("want me to check prices?", "did you mean …?") is left off, and a
-reply that is only a question waits for your next message there, as a list of names does. When it can't find the answer it says *"I couldn't find the answer in the guild's records, so I
+never both: an offer tacked on after an answer ("want me to check prices?", "did you mean …?") is left off. Only a
+question with a list of names takes your next message as its answer; after a question without one, tag the bot to
+answer it (in a channel it listens in, a short reply reaches it anyway, see §8c *Listening*). When it can't find the answer it says *"I couldn't find the answer in the guild's records, so I
 haven't guessed."* rather than guess. Any member may ask who received an item: the answer shows the Loot log's rows —
 item, character, date, boss — never scores, the bot's pick or the council's reasons, in a channel others read too. Your
 own attendance is answered only where nobody else reads the reply. Who sees what is the rule of *Where you ask* below:

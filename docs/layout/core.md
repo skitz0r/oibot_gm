@@ -99,10 +99,11 @@ src/oibot_gm/
                        (RESULTS_FULL), MAX_REQUESTS 4, ANSWER_CHARS 1,200, MAX_CHOICES 5; the last request offers `reply` forced (where taken)
                        with FINAL_NUDGE; reply_spec() = HelpAnswer's fields + choices, strict, `acts` = ACTS_DOC (a how-to is answered, never
                        acts); the page checked against help.PAGES, each choice against the names the lookups showed; _answer_or_ask (design
-                       2026-11-30 §4) = THE answer-or-ask rule for a reply with no choices: questions only → "asked" with no choices
-                       (discord_help.Asked keeps it open); a trailing _OFFER question (want / did you mean / anything else …, or after a
-                       dash clause) after content → dropped (both counted in AnswerResult.repairs); a trailing real question after
-                       content → kept whole, "answered", counted in AnswerResult.mixed; ANSWER_NOT_FOUND /
+                       2026-11-30 §4) = THE answer-or-ask rule for a reply with no choices (_ends_asking ignores trailing emphasis): a
+                       trailing _OFFER question after content (a whole sentence, or after the last comma / spaced hyphen / dash of one) →
+                       dropped; questions only (several "?" sentences, or one starting as a question: _ASKS) → "asked" with no choices,
+                       never an Asked (both counted in AnswerResult.repairs); anything else → kept whole, "answered", counted in
+                       AnswerResult.mixed; ANSWER_NOT_FOUND /
                        ANSWER_FAILED = the honest endings; KIND_PAGE = the page under a not-found ending. Re-exports answer_switch's names
   answer_switch.py     enabled(guild_key) = OIBOT_ANSWER_TOOLS read at call time (off | on | guild keys; malformed → off, logged once without
                        the value — _warned); entry_kw(key, entry) = help_answer's `entry` only while on (off = every caller's call unchanged);

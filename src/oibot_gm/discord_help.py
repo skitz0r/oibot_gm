@@ -304,9 +304,9 @@ def ask_private(bot, reg, interaction) -> bool:
 
 
 class Asked(str):
-    """help_answer's text when the answer loop ended on a clarifying question: `.questions` = its choices (or, for a
-    bare question with none, the question itself), which the caller keeps in the conversation ring (an open question:
-    the person's next message there is the answer)."""
+    """help_answer's text when the answer loop ended on a clarifying question WITH choices: `.questions` = its choices,
+    which the caller keeps in the conversation ring (an open question: the person's next message there is the answer).
+    A bare question without choices is never one (fix round 3)."""
 
     questions: list[str]
 
@@ -545,6 +545,6 @@ class HelpMixin:
             note = self.private_note(reg)
             text = text[:1950 - len(note) - 1] + "\n" + note
         text = text[:1950]
-        if loop_on and result.ending == "asked":  # choices, or a bare question (answer_loop._answer_or_ask): kept open
-            return Asked(text, result.choices or [ans.answer.strip()])
+        if loop_on and result.ending == "asked" and result.choices:  # only a question WITH choices is kept open (fix round 3)
+            return Asked(text, result.choices)
         return text

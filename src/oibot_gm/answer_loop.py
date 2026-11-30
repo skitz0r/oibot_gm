@@ -178,22 +178,42 @@ _SENTENCE_END = re.compile(r"[.!?…][\"'”’)\]*_]*[ \t]+|\n+")
 _DASH = re.compile(r"\s+(?:—|–|--)\s+")
 # an OFFER or a hedge: a trailing question the answer does not depend on (design 2026-11-30 §4, the coordinator's ruling
 # R1). Kept small on purpose: a real clarification ("Which one do you mean?") is never one of these
-_OFFER = re.compile(r"^[*_\s]*(?:or\s+)?(?:want|need|should i|shall i|would you like|do you want|do you need|anything else|"
+_OFFER = re.compile(r"^[*_\s\"'“‘]*(?:or\s+)?(?:want|need|should i|shall i|would you like|do you want|do you need|anything else|"
                     r"did you mean|is that what you meant|let me know if)\b", re.I)
 
 Repair = Literal["", "dropped", "question", "mixed"]
 
 
+# a clause separator inside one sentence: a comma, a spaced hyphen or a dash ("Nyx makes it, want the mats?"); used only
+# to find an _OFFER after it, so the " - " inside the game's names ("Enchant Weapon - Crusader") does no harm
+_CLAUSE = re.compile(r",\s+|\s+-\s+|\s+(?:—|–|--)\s+")
+# a sentence that starts as a question (fix round 3): one small list of question words
+_ASKS = re.compile(r"^[*_\s\"'“‘(]*(?:which|what|who|whose|whom|when|where|why|how|do|does|did|is|are|was|were|can|could|"
+                   r"should|shall|would|will|have|has)\b", re.I)
+_CLOSERS = " *_\"'”’)"  # trailing emphasis and closing marks, stripped before asking whether a reply ends in "?"
+
+
+def _ends_asking(text: str) -> bool:
+    return text.rstrip().rstrip(_CLOSERS).endswith("?")
+
+
+def _drop_from(head: str) -> str:
+    """What remains when a trailing offer clause goes: the clause's separator off, a full stop if none ends it."""
+    kept = head.rstrip(" ,;:-—–")
+    return kept + ("" if kept.rstrip(_CLOSERS).endswith((".", "!", "…")) else ".")
+
+
 def _answer_or_ask(text: str) -> tuple[str, Repair]:
     """A reply with no choices is an answer or a question, never both (design 2026-11-30 §4):
-    - no "?" ending it → unchanged ("");
-    - every sentence or line a question → a question, kept whole ("question": the loop ends "asked");
-    - content before a trailing OFFER-shaped question (_OFFER: "want me to…", "did you mean…", "anything else?") → that
-      question dropped, from its sentence's start or from a dash clause ("dropped");
-    - content before a trailing real question ("I found two characters called Mara. Which one do you mean?") → kept
-      whole and counted ("mixed": still answered; the prompt is tuned from the count)."""
+    - no "?" ending it (trailing emphasis and closing marks ignored) → unchanged ("");
+    - a trailing OFFER (_OFFER: "want me to…", "did you mean…", "anything else?") after content → dropped, as a whole
+      sentence or from the comma, spaced hyphen or dash before it ("dropped");
+    - questions only — several sentences each ending "?", or one sentence that starts as a question (_ASKS) → kept
+      whole ("question": the loop ends "asked");
+    - anything else (content and a real question, or one sentence that only ends in "?") → kept whole and counted
+      ("mixed": still answered; the prompt is tuned from the count)."""
     t = text.strip()
-    if not t.endswith("?"):
+    if not _ends_asking(t):
         return text, ""
     units, prev = [], 0
     for m in _SENTENCE_END.finditer(t):  # each sentence or line with its own end mark
@@ -201,14 +221,17 @@ def _answer_or_ask(text: str) -> tuple[str, Repair]:
         prev = m.end()
     last = t[prev:].strip()
     units = [u for u in units if u]
-    dash = list(_DASH.finditer(last))
-    if dash and _OFFER.search(last[dash[-1].end():]) and not last[: dash[-1].start()].rstrip().endswith("?"):
-        kept = (t[:prev] + last[: dash[-1].start()]).rstrip(" ,;:")  # "Nyx makes it — want the mats?" → "Nyx makes it."
-        return kept + ("" if kept.endswith((".", "!", "…")) else "."), "dropped"
-    if all(u.endswith("?") for u in units):  # questions only (the last one ends "?" too)
-        return t, "question"
-    if _OFFER.search(last):
+    if units and _OFFER.search(last):  # a whole trailing sentence that offers
         return t[:prev].rstrip(), "dropped"
+    seps = list(_CLAUSE.finditer(last))
+    if seps:  # an offer after the last comma, spaced hyphen or dash of the last sentence, with words before it
+        before, after = last[: seps[-1].start()], last[seps[-1].end():]
+        if _OFFER.search(after) and before.strip() and not _ends_asking(before) and not (not units and _ASKS.search(before)):
+            return _drop_from(t[:prev] + before), "dropped"
+    if units and all(_ends_asking(u) for u in units):  # several sentences, every one a question
+        return t, "question"
+    if not units and _ASKS.search(last):  # one sentence, and it starts as a question
+        return t, "question"
     return t, "mixed"
 
 

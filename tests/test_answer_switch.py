@@ -298,10 +298,29 @@ def test_the_answer_or_ask_repair_is_counted_without_text(reg, rs, monkeypatch):
     third = ask(bot, reg, MEMBER, False, "who makes it", entry="mention")
     ask(bot, reg, MEMBER, False, "who makes it", entry="mention")
     assert first == "Quuxanswer makes it."
-    assert second == "Which Zorblaxone?" and second.questions == ["Which Zorblaxone?"], "kept open as a formal ask"
+    assert second == "Which Zorblaxone?" and not hasattr(second, "questions"), "no choices: never kept open (fix round 3)"
     assert third == "Quuxanswer makes two. Which Zorblaxkind do you mean?" and not hasattr(third, "questions"), "answered, not Asked"
     got = rows()
     assert [(r["ending"], r["repairs"], r["mixed"]) for r in got] == [("answered", 1, 0), ("asked", 1, 0), ("answered", 0, 1), ("answered", 0, 0)]
     raw = answer_switch.answers_log().read_text()
     for word in ("Zorblax", "Quuxanswer", "Did you mean"):
         assert word not in raw
+
+
+def test_no_reply_without_choices_leaves_an_open_question_in_the_ring(reg, rs, monkeypatch):
+    """Fix round 3: only a question WITH choices opens the classifier-free follow-up. A dropped offer, a bare question
+    and a mixed answer are remembered as plain_text remembers them, and the person's next message finds nothing open."""
+    from oibot_gm import conversation
+
+    monkeypatch.setenv("OIBOT_ANSWER_TOOLS", "on")
+    real_member(reg, MEMBER, "Wrenfield")
+    conversation.forget()
+    texts = ["Nyx makes it, want the mats?", "Which Mara do you mean?", "Nyx makes it — which one?",
+             "I found two characters called Mara. Which one do you mean?"]
+    bot = make_bot(reg, rs, ScriptedProvider([[reply(answer=t)] for t in texts]))
+    for t in texts:
+        ans = ask(bot, reg, MEMBER, False, "who makes it", entry="mention")
+        conversation.remember(reg, 5, MEMBER, "who makes it", ans, getattr(ans, "questions", None), message_id=1,
+                              reply_message_id=2, asked_by=conversation.LOOP)
+        assert conversation.take_open_question(reg, 5, MEMBER, window_s=300, posted=True) is None, t
+    conversation.forget()
