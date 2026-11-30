@@ -23,7 +23,7 @@ from oibot_gm.llm.provider import BudgetExceeded
 SRC = Path(__file__).resolve().parents[1] / "src" / "oibot_gm"
 MEMBER = 700_000_000_000_000_011
 NEWCOMER = 700_000_000_000_000_012
-ROW_KEYS = {"at", "guild", "entry", "rounds", "requests", "tools", "ending", "input", "output", "cache_read", "cache_write", "cost"}
+ROW_KEYS = {"at", "guild", "entry", "rounds", "requests", "tools", "ending", "repairs", "input", "output", "cache_read", "cache_write", "cost"}
 
 
 def make_bot(reg, rs, provider, cached=None):
@@ -281,3 +281,23 @@ def test_every_caller_names_an_entry_point_from_the_list():
     names = set(re.findall(r'"(\w+)"', " ".join(sum(found.values(), []))))
     assert names <= set(answer_loop.ENTRIES)
     assert names | {"ask"} == set(answer_loop.ENTRIES), names
+
+
+def test_the_answer_or_ask_repair_is_counted_without_text(reg, rs, monkeypatch):
+    """Design 2026-11-30 §4: a trailing question dropped and a bare question taken as asked are each one repair in
+    the row; the row holds neither sentence."""
+    monkeypatch.setenv("OIBOT_ANSWER_TOOLS", "on")
+    real_member(reg, MEMBER, "Wrenfield")
+    provider = ScriptedProvider([[reply(answer="Quuxanswer makes it. Did you mean Zorblaxother?")],
+                                 [reply(answer="Which Zorblaxone?")], [reply(answer="Quuxanswer makes it.")]])
+    bot = make_bot(reg, rs, provider)
+    first = ask(bot, reg, MEMBER, False, "who makes it", entry="mention")
+    second = ask(bot, reg, MEMBER, False, "who makes it", entry="mention")
+    ask(bot, reg, MEMBER, False, "who makes it", entry="mention")
+    assert first == "Quuxanswer makes it."
+    assert second == "Which Zorblaxone?" and second.questions == ["Which Zorblaxone?"], "kept open as a formal ask"
+    got = rows()
+    assert [(r["ending"], r["repairs"]) for r in got] == [("answered", 1), ("asked", 1), ("answered", 0)]
+    raw = answer_switch.answers_log().read_text()
+    for word in ("Zorblax", "Quuxanswer", "Did you mean"):
+        assert word not in raw

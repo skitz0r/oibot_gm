@@ -62,14 +62,14 @@ def answers_log() -> Path:
 
 def log_answer(guild_key: str, entry: str, result: "AnswerResult") -> None:
     """One row for one loop answer: when, the guild, the entry point, rounds, requests, the lookups by name, how it
-    ended and the usage. Never the question, the answer or a name. A failure to write is logged, never raised."""
+    ended, its answer-or-ask repairs (a count, never the words) and the usage. Never the question, the answer or a name. A failure to write is logged, never raised."""
     from .answer_tools import TOOLS, UNKNOWN_SOURCE
 
     u = result.usage or {}
     known = set(TOOLS) | {"reply"}  # a name the model made up is its words: logged as "unknown", never as written
     row = {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "guild": guild_key, "entry": entry,
            "rounds": result.rounds, "requests": result.requests, "tools": [t if t in known else UNKNOWN_SOURCE for t in map(str, result.tools)],
-           "ending": result.ending, "input": u.get("input") or 0, "output": u.get("output") or 0,
+           "ending": result.ending, "repairs": int(getattr(result, "repairs", 0) or 0), "input": u.get("input") or 0, "output": u.get("output") or 0,
            "cache_read": u.get("cache_read") or 0, "cache_write": u.get("cache_write") or 0,
            "cost": round(float(u.get("cost") or 0.0), 6)}
     path = answers_log()

@@ -367,3 +367,51 @@ def test_lookups_beside_reply_are_listed_as_not_run(reg, rs):
     pv = ScriptedProvider([[call("find", text="x"), reply(answer="Done."), call("recipe", name="y")]])
     res = al.run(pv, SYSTEM, "q", member(reg, rs))
     assert res.tools == ["find", "recipe"] and res.not_run == ["find", "recipe"] and res.rounds == 0
+
+
+# ---------------------------------------------------------------- answer or ask, never both (design 2026-11-30 §4)
+
+@pytest.mark.parametrize("text, want, repair", [
+    ("Nyx makes Enchant Weapon - Crusader. Did you mean the Grand one?", "Nyx makes Enchant Weapon - Crusader.", "dropped"),
+    ("Nyx can.\nWant me to check the other one?", "Nyx can.", "dropped"),
+    ("Nyx makes it! Anything else?", "Nyx makes it!", "dropped"),
+    ('Nyx makes "Crusader." Want the Grand one?', 'Nyx makes "Crusader."', "dropped"),
+    ("Which Mara?", "Which Mara?", "question"),
+    ("Do you mean the boots? Or the gloves?", "Do you mean the boots? Or the gloves?", "question"),
+    ("Two of them:\n- Mara Ashvale\n- Mara Thistle\nWhich one?", "Two of them:\n- Mara Ashvale\n- Mara Thistle\nWhich one?", "question"),
+    ("Nyx makes it (skill 300).", "Nyx makes it (skill 300).", ""),
+    ("Is it Nyx? Yes, Nyx makes it.", "Is it Nyx? Yes, Nyx makes it.", ""),  # a question inside an answer is not its last sentence
+])
+def test_answer_or_ask(text, want, repair):
+    assert al._answer_or_ask(text) == (want, repair)
+
+
+def _end(reg, rs, **fields):
+    return al.run(ScriptedProvider([[reply(**fields)]]), "sys", "first", member(reg, rs), names=["Mara Ashvale", "Mara Thistle"])
+
+
+def test_a_trailing_question_after_an_answer_is_dropped_and_counted(reg, rs):
+    res = _end(reg, rs, answer="Nyx makes Enchant Weapon - Crusader. Did you mean the Grand one?")
+    assert (res.ending, res.answer.answer, res.choices, res.repairs) == ("answered", "Nyx makes Enchant Weapon - Crusader.", [], 1)
+
+
+def test_a_bare_question_ends_asked_with_no_choices(reg, rs):
+    res = _end(reg, rs, answer="Which Mara do you mean?")
+    assert (res.ending, res.answer.answer, res.choices, res.repairs) == ("asked", "Which Mara do you mean?", [], 1)
+
+
+def test_a_question_with_choices_is_untouched(reg, rs):
+    res = _end(reg, rs, answer="Nyx is one. Which Mara?", choices=["Mara Ashvale", "Mara Thistle"])
+    assert res.ending == "asked" and res.repairs == 0 and res.answer.answer.startswith("Nyx is one. Which Mara?")
+
+
+def test_choices_dropped_as_unknown_leave_a_bare_question_asked(reg, rs):
+    res = _end(reg, rs, answer="Which one?", choices=["Nobody Shown"])
+    assert (res.ending, res.choices, res.repairs) == ("asked", [], 1)
+
+
+def test_a_plain_answer_and_an_act_are_never_repaired(reg, rs):
+    res = _end(reg, rs, answer="Nyx makes it.")
+    assert (res.ending, res.repairs) == ("answered", 0)
+    res = _end(reg, rs, answer="Shall I mark you away?", acts=True)
+    assert (res.ending, res.answer.answer, res.repairs) == ("acts", "Shall I mark you away?", 0)

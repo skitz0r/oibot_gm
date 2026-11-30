@@ -15,7 +15,10 @@ round goes back in ONE user message, a tool_result per call in the order called,
 (answer_tools.tools_for(profile) + reply_spec()) and the system text never change within one answer, so the prompt
 cache holds. `reply`'s fields are checked here: the page against help.PAGES (an officers' page dropped for a viewer who
 is not one), each choice against NAMES — the resolver's candidates exactly, or a whole-word phrase of the lookup
-results (never the question, the wrapper lines or the system text) —, the answer cut to ANSWER_CHARS. Nothing here writes anything."""
+results (never the question, the wrapper lines or the system text) —, the answer cut to ANSWER_CHARS. A reply with no
+choices is an answer or a question, never both (_answer_or_ask, design 2026-11-30 §4): a trailing question after an
+answer is dropped, a bare question ends "asked" with no choices; each repair is counted (AnswerResult.repairs, the
+answers log's `repairs`). Nothing here writes anything."""
 from __future__ import annotations
 
 import logging
@@ -113,6 +116,7 @@ class AnswerResult:
     error: str | None = None
     choices: list[str] = field(default_factory=list)
     not_run: list[str] = field(default_factory=list)
+    repairs: int = 0  # answer-or-ask repairs (_answer_or_ask): a trailing question dropped, or a bare question taken as asked
 
 
 def _text(v) -> str:
@@ -166,9 +170,34 @@ def _is_name(choice: str, names: set[str], results: str) -> bool:
     return re.search(r"(?<!\w)" + re.escape(c) + r"(?!\w)", results) is not None
 
 
-def _checked(fields: dict, viewer: Viewer, names: set[str], results: str) -> tuple[HelpAnswer, list[str]]:
-    """The reply's fields as code allows them (design §7): (the HelpAnswer, the choices kept). `names` = the resolver's
-    names (case-folded), `results` = the lookup results' bodies (case-folded)."""
+# a sentence's end: . ! ? or … (closing quotes, brackets or emphasis marks may follow), then space; or a line break
+_SENTENCE_END = re.compile(r"[.!?…][\"'”’)\]*_]*[ \t]+|\n+")
+
+_ANSWER_END = re.compile(r"[.!…][\"'”’)\]*_]*$")  # what remains ends a sentence that is not a question
+Repair = Literal["", "dropped", "question"]
+
+
+def _answer_or_ask(text: str) -> tuple[str, Repair]:
+    """A reply with no choices is an answer or a question, never both (design 2026-11-30 §4): an answer whose LAST
+    sentence is a question loses it when what comes before it ends a sentence that is not a question ("dropped"); a
+    reply that is only questions, or whose question follows no finished sentence (a bare list of options), is a
+    question, kept whole ("question"); otherwise unchanged."""
+    t = text.strip()
+    if not t.endswith("?"):
+        return text, ""
+    ends = list(_SENTENCE_END.finditer(t))
+    if not ends:
+        return t, "question"
+    rest = t[: ends[-1].end()].rstrip()
+    if not _ANSWER_END.search(rest):  # only questions, or a list with no sentence ("Two of them:\n- A\n- B\nWhich?")
+        return t, "question"
+    return rest, "dropped"
+
+
+def _checked(fields: dict, viewer: Viewer, names: set[str], results: str) -> tuple[HelpAnswer, list[str], Repair]:
+    """The reply's fields as code allows them (design §7): (the HelpAnswer, the choices kept, the answer-or-ask repair).
+    `names` = the resolver's names (case-folded), `results` = the lookup results' bodies (case-folded). With no choice
+    kept and no act, the text goes through _answer_or_ask."""
     choices: list[str] = []
     for c in _strings(fields.get("choices")):
         if CHOICE_MIN <= len(c) <= CHOICE_MAX and _is_name(c, names, results) and c.casefold() not in (x.casefold() for x in choices):
@@ -176,10 +205,14 @@ def _checked(fields: dict, viewer: Viewer, names: set[str], results: str) -> tup
         if len(choices) == MAX_CHOICES:
             break
     lines = "".join(f"\n• {c}" for c in choices)
-    answer = _cut_answer(_text(fields.get("answer")), ANSWER_CHARS - len(lines))
+    text, repair = _text(fields.get("answer")), ""
+    acts = fields.get("acts") is True
+    if not choices and not acts and text:
+        text, repair = _answer_or_ask(text)
+    answer = _cut_answer(text, ANSWER_CHARS - len(lines))
     return HelpAnswer(answer=(answer + lines).strip(), commands=_strings(fields.get("commands"))[:MAX_COMMANDS],
                       page=_page(fields.get("page"), viewer), officer_view=fields.get("officer_view") is True,
-                      for_officer=fields.get("for_officer") is True, acts=fields.get("acts") is True), choices
+                      for_officer=fields.get("for_officer") is True, acts=acts), choices, repair
 
 
 def run(provider, system: str, first_user: str, viewer: Viewer, *, known_kind: str | None = None,
@@ -206,19 +239,19 @@ def run(provider, system: str, first_user: str, viewer: Viewer, *, known_kind: s
             usage[k] += (row or {}).get(k) or 0
 
     def done(ending: Ending, answer: HelpAnswer | None = None, error: str | None = None,
-             choices: list[str] | None = None, sentence: str = ANSWER_NOT_FOUND) -> AnswerResult:
+             choices: list[str] | None = None, sentence: str = ANSWER_NOT_FOUND, repairs: int = 0) -> AnswerResult:
         if answer is None:  # an ending without an answer: its honest sentence, linking the page of the kind when known
             answer = HelpAnswer(answer=sentence, page=_page(KIND_PAGE.get(known_kind or "", ""), viewer))
-        return AnswerResult(answer, ending, rounds, requests, called, usage, error, choices or [], not_run)
+        return AnswerResult(answer, ending, rounds, requests, called, usage, error, choices or [], not_run, repairs)
 
     def ended_by(fields: dict) -> AnswerResult:
-        ans, choices = _checked(fields, viewer, shown, results_seen)
+        ans, choices, repair = _checked(fields, viewer, shown, results_seen)
         if ans.acts:
             return done("acts", ans, choices=choices)
-        if choices:
-            return done("asked", ans, choices=choices)
+        if choices or repair == "question":  # a bare question is asked as a formal one: the next message answers it
+            return done("asked", ans, choices=choices, repairs=int(repair == "question"))
         if ans.answer:
-            return done("answered", ans)
+            return done("answered", ans, repairs=int(repair == "dropped"))
         return done("cap")  # an empty reply: nothing to post
 
     try:
