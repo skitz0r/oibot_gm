@@ -372,27 +372,55 @@ def test_lookups_beside_reply_are_listed_as_not_run(reg, rs):
 # ---------------------------------------------------------------- answer or ask, never both (design 2026-11-30 §4)
 
 @pytest.mark.parametrize("text, want, repair", [
+    # an offer or a hedge after an answer: dropped
     ("Nyx makes Enchant Weapon - Crusader. Did you mean the Grand one?", "Nyx makes Enchant Weapon - Crusader.", "dropped"),
     ("Nyx can.\nWant me to check the other one?", "Nyx can.", "dropped"),
     ("Nyx makes it! Anything else?", "Nyx makes it!", "dropped"),
-    ('Nyx makes "Crusader." Want the Grand one?', 'Nyx makes "Crusader."', "dropped"),
+    ("Enchanters:\n- Nyx\n- Kestrel\nWant me to check prices?", "Enchanters:\n- Nyx\n- Kestrel", "dropped"),
+    ("Nyx makes it — want the mats?", "Nyx makes it.", "dropped"),
+    ("Enchant Weapon - Crusader: Nyx. Is that what you meant?", "Enchant Weapon - Crusader: Nyx.", "dropped"),
+    ("Nyx makes it. Or did you mean the Grand one?", "Nyx makes it.", "dropped"),
+    ("Nyx makes it. Should I check the boots too?", "Nyx makes it.", "dropped"),
+    ("Nyx makes it. Would you like the reagents?", "Nyx makes it.", "dropped"),
+    ("Nyx makes it. Let me know if you need more?", "Nyx makes it.", "dropped"),
+    # questions only: a question, whole
     ("Which Mara?", "Which Mara?", "question"),
+    ("Want me to check?", "Want me to check?", "question"),
     ("Do you mean the boots? Or the gloves?", "Do you mean the boots? Or the gloves?", "question"),
-    ("Two of them:\n- Mara Ashvale\n- Mara Thistle\nWhich one?", "Two of them:\n- Mara Ashvale\n- Mara Thistle\nWhich one?", "question"),
+    # a real clarification after content: kept whole, counted as mixed
+    ("I found two characters called Mara. Which one do you mean?", "I found two characters called Mara. Which one do you mean?", "mixed"),
+    ("Two of them:\n- Mara Ashvale\n- Mara Thistle\nWhich one?", "Two of them:\n- Mara Ashvale\n- Mara Thistle\nWhich one?", "mixed"),
+    ("Enchant Weapon - Crusader: Nyx. Which weapon is it for?", "Enchant Weapon - Crusader: Nyx. Which weapon is it for?", "mixed"),
+    # no "?" ending the reply: untouched
     ("Nyx makes it (skill 300).", "Nyx makes it (skill 300).", ""),
-    ("Is it Nyx? Yes, Nyx makes it.", "Is it Nyx? Yes, Nyx makes it.", ""),  # a question inside an answer is not its last sentence
+    ("Is it Nyx? Yes, Nyx makes it.", "Is it Nyx? Yes, Nyx makes it.", ""),
+    ("The prices are on https://example.test/p?item=1", "The prices are on https://example.test/p?item=1", ""),
+    ("Enchant Weapon - Crusader: Nyx.", "Enchant Weapon - Crusader: Nyx.", ""),  # a single hyphen is a name, never a dash clause
 ])
 def test_answer_or_ask(text, want, repair):
     assert al._answer_or_ask(text) == (want, repair)
+
+
+def test_the_offer_pattern_is_small_and_never_a_clarification():
+    for q in ("Which one do you mean?", "Which Mara?", "What weapon?", "Who is asking?"):
+        assert not al._OFFER.search(q), q
+    for q in ("Want me to check?", "**Need** the mats?", "or did you mean Grand Crusader?", "Shall I look?", "Do you want both?"):
+        assert al._OFFER.search(q), q
 
 
 def _end(reg, rs, **fields):
     return al.run(ScriptedProvider([[reply(**fields)]]), "sys", "first", member(reg, rs), names=["Mara Ashvale", "Mara Thistle"])
 
 
-def test_a_trailing_question_after_an_answer_is_dropped_and_counted(reg, rs):
+def test_a_trailing_offer_after_an_answer_is_dropped_and_counted(reg, rs):
     res = _end(reg, rs, answer="Nyx makes Enchant Weapon - Crusader. Did you mean the Grand one?")
-    assert (res.ending, res.answer.answer, res.choices, res.repairs) == ("answered", "Nyx makes Enchant Weapon - Crusader.", [], 1)
+    assert (res.ending, res.answer.answer, res.choices, res.repairs, res.mixed) == ("answered", "Nyx makes Enchant Weapon - Crusader.", [], 1, 0)
+
+
+def test_a_real_question_after_content_is_kept_whole_and_counted_mixed(reg, rs):
+    text = "I found two characters called Mara. Which one do you mean?"
+    res = _end(reg, rs, answer=text)
+    assert (res.ending, res.answer.answer, res.choices, res.repairs, res.mixed) == ("answered", text, [], 0, 1)
 
 
 def test_a_bare_question_ends_asked_with_no_choices(reg, rs):
@@ -402,7 +430,7 @@ def test_a_bare_question_ends_asked_with_no_choices(reg, rs):
 
 def test_a_question_with_choices_is_untouched(reg, rs):
     res = _end(reg, rs, answer="Nyx is one. Which Mara?", choices=["Mara Ashvale", "Mara Thistle"])
-    assert res.ending == "asked" and res.repairs == 0 and res.answer.answer.startswith("Nyx is one. Which Mara?")
+    assert res.ending == "asked" and res.repairs == 0 and res.mixed == 0 and res.answer.answer.startswith("Nyx is one. Which Mara?")
 
 
 def test_choices_dropped_as_unknown_leave_a_bare_question_asked(reg, rs):
@@ -412,6 +440,23 @@ def test_choices_dropped_as_unknown_leave_a_bare_question_asked(reg, rs):
 
 def test_a_plain_answer_and_an_act_are_never_repaired(reg, rs):
     res = _end(reg, rs, answer="Nyx makes it.")
-    assert (res.ending, res.repairs) == ("answered", 0)
+    assert (res.ending, res.repairs, res.mixed) == ("answered", 0, 0)
     res = _end(reg, rs, answer="Shall I mark you away?", acts=True)
     assert (res.ending, res.answer.answer, res.repairs) == ("acts", "Shall I mark you away?", 0)
+
+
+def test_the_written_text_of_a_last_turn_that_still_looks_up_goes_through_the_same_repair(reg, rs):
+    """The cap path that posts the model's own words (told to reply, it looked something up and wrote text beside it)."""
+    turns = [[call("find", text="x")], [call("find", text="y")], [call("find", text="z")]]
+    pv = ScriptedProvider(turns + [[call("find", text="w")]])
+    real = pv.converse
+
+    def converse(*a, **k):
+        t = real(*a, **k)
+        if pv.n == 4:  # the last request: a lookup again, with words beside it
+            return Turn(content=t.content, calls=t.calls, text="Nyx makes it. Want me to check prices?", stop_reason="tool_use", usage=t.usage)
+        return t
+
+    pv.converse = converse
+    res = al.run(pv, "sys", "first", member(reg, rs))
+    assert (res.ending, res.answer.answer, res.repairs) == ("answered", "Nyx makes it.", 1)

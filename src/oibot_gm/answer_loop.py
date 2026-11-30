@@ -16,9 +16,9 @@ round goes back in ONE user message, a tool_result per call in the order called,
 cache holds. `reply`'s fields are checked here: the page against help.PAGES (an officers' page dropped for a viewer who
 is not one), each choice against NAMES — the resolver's candidates exactly, or a whole-word phrase of the lookup
 results (never the question, the wrapper lines or the system text) —, the answer cut to ANSWER_CHARS. A reply with no
-choices is an answer or a question, never both (_answer_or_ask, design 2026-11-30 §4): a trailing question after an
-answer is dropped, a bare question ends "asked" with no choices; each repair is counted (AnswerResult.repairs, the
-answers log's `repairs`). Nothing here writes anything."""
+choices is an answer or a question, never both (_answer_or_ask, design 2026-11-30 §4): a trailing offer or hedge after
+an answer is dropped, a reply of questions only ends "asked" with no choices (each counted: AnswerResult.repairs, the
+answers log's `repairs`), and an answer with a real question after it is kept whole and counted as `mixed`. Nothing here writes anything."""
 from __future__ import annotations
 
 import logging
@@ -116,7 +116,8 @@ class AnswerResult:
     error: str | None = None
     choices: list[str] = field(default_factory=list)
     not_run: list[str] = field(default_factory=list)
-    repairs: int = 0  # answer-or-ask repairs (_answer_or_ask): a trailing question dropped, or a bare question taken as asked
+    repairs: int = 0  # answer-or-ask repairs (_answer_or_ask): a trailing offer dropped, or a bare question taken as asked
+    mixed: int = 0  # an answer kept whole with a real question after it (_answer_or_ask "mixed"): counted, never changed
 
 
 def _text(v) -> str:
@@ -172,26 +173,43 @@ def _is_name(choice: str, names: set[str], results: str) -> bool:
 
 # a sentence's end: . ! ? or … (closing quotes, brackets or emphasis marks may follow), then space; or a line break
 _SENTENCE_END = re.compile(r"[.!?…][\"'”’)\]*_]*[ \t]+|\n+")
+# a dash clause inside the last sentence ("Nyx makes it — want the mats?"): an em or en dash, or a double hyphen; never a
+# single " - ", which the game's own names hold ("Enchant Weapon - Crusader")
+_DASH = re.compile(r"\s+(?:—|–|--)\s+")
+# an OFFER or a hedge: a trailing question the answer does not depend on (design 2026-11-30 §4, the coordinator's ruling
+# R1). Kept small on purpose: a real clarification ("Which one do you mean?") is never one of these
+_OFFER = re.compile(r"^[*_\s]*(?:or\s+)?(?:want|need|should i|shall i|would you like|do you want|do you need|anything else|"
+                    r"did you mean|is that what you meant|let me know if)\b", re.I)
 
-_ANSWER_END = re.compile(r"[.!…][\"'”’)\]*_]*$")  # what remains ends a sentence that is not a question
-Repair = Literal["", "dropped", "question"]
+Repair = Literal["", "dropped", "question", "mixed"]
 
 
 def _answer_or_ask(text: str) -> tuple[str, Repair]:
-    """A reply with no choices is an answer or a question, never both (design 2026-11-30 §4): an answer whose LAST
-    sentence is a question loses it when what comes before it ends a sentence that is not a question ("dropped"); a
-    reply that is only questions, or whose question follows no finished sentence (a bare list of options), is a
-    question, kept whole ("question"); otherwise unchanged."""
+    """A reply with no choices is an answer or a question, never both (design 2026-11-30 §4):
+    - no "?" ending it → unchanged ("");
+    - every sentence or line a question → a question, kept whole ("question": the loop ends "asked");
+    - content before a trailing OFFER-shaped question (_OFFER: "want me to…", "did you mean…", "anything else?") → that
+      question dropped, from its sentence's start or from a dash clause ("dropped");
+    - content before a trailing real question ("I found two characters called Mara. Which one do you mean?") → kept
+      whole and counted ("mixed": still answered; the prompt is tuned from the count)."""
     t = text.strip()
     if not t.endswith("?"):
         return text, ""
-    ends = list(_SENTENCE_END.finditer(t))
-    if not ends:
+    units, prev = [], 0
+    for m in _SENTENCE_END.finditer(t):  # each sentence or line with its own end mark
+        units.append(t[prev: m.start() + len(m.group().rstrip(" \t\n"))].strip())
+        prev = m.end()
+    last = t[prev:].strip()
+    units = [u for u in units if u]
+    dash = list(_DASH.finditer(last))
+    if dash and _OFFER.search(last[dash[-1].end():]) and not last[: dash[-1].start()].rstrip().endswith("?"):
+        kept = (t[:prev] + last[: dash[-1].start()]).rstrip(" ,;:")  # "Nyx makes it — want the mats?" → "Nyx makes it."
+        return kept + ("" if kept.endswith((".", "!", "…")) else "."), "dropped"
+    if all(u.endswith("?") for u in units):  # questions only (the last one ends "?" too)
         return t, "question"
-    rest = t[: ends[-1].end()].rstrip()
-    if not _ANSWER_END.search(rest):  # only questions, or a list with no sentence ("Two of them:\n- A\n- B\nWhich?")
-        return t, "question"
-    return rest, "dropped"
+    if _OFFER.search(last):
+        return t[:prev].rstrip(), "dropped"
+    return t, "mixed"
 
 
 def _checked(fields: dict, viewer: Viewer, names: set[str], results: str) -> tuple[HelpAnswer, list[str], Repair]:
@@ -239,10 +257,10 @@ def run(provider, system: str, first_user: str, viewer: Viewer, *, known_kind: s
             usage[k] += (row or {}).get(k) or 0
 
     def done(ending: Ending, answer: HelpAnswer | None = None, error: str | None = None,
-             choices: list[str] | None = None, sentence: str = ANSWER_NOT_FOUND, repairs: int = 0) -> AnswerResult:
+             choices: list[str] | None = None, sentence: str = ANSWER_NOT_FOUND, repairs: int = 0, mixed: int = 0) -> AnswerResult:
         if answer is None:  # an ending without an answer: its honest sentence, linking the page of the kind when known
             answer = HelpAnswer(answer=sentence, page=_page(KIND_PAGE.get(known_kind or "", ""), viewer))
-        return AnswerResult(answer, ending, rounds, requests, called, usage, error, choices or [], not_run, repairs)
+        return AnswerResult(answer, ending, rounds, requests, called, usage, error, choices or [], not_run, repairs, mixed)
 
     def ended_by(fields: dict) -> AnswerResult:
         ans, choices, repair = _checked(fields, viewer, shown, results_seen)
@@ -251,7 +269,7 @@ def run(provider, system: str, first_user: str, viewer: Viewer, *, known_kind: s
         if choices or repair == "question":  # a bare question is asked as a formal one: the next message answers it
             return done("asked", ans, choices=choices, repairs=int(repair == "question"))
         if ans.answer:
-            return done("answered", ans, repairs=int(repair == "dropped"))
+            return done("answered", ans, repairs=int(repair == "dropped"), mixed=int(repair == "mixed"))
         return done("cap")  # an empty reply: nothing to post
 
     try:

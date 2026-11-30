@@ -3497,8 +3497,8 @@ Nyx."*), with no "did you mean" after it: if it guessed wrong, the full name sho
 name that holds your word whole comes before one that holds it only as "Crusader's". Only when no reading leads — two
 characters with the same first name, two raids or two recipes made in the guild that your words fit equally — it asks
 back with a short list of names; answer with one and it carries on from there. A reply is an answer or a question,
-never both: a question tacked on after an answer is left off, and a reply that is only a question waits for your next
-message there, as a list of names does. When it can't find the answer it says *"I couldn't find the answer in the guild's records, so I
+never both: an offer tacked on after an answer ("want me to check prices?", "did you mean …?") is left off, and a
+reply that is only a question waits for your next message there, as a list of names does. When it can't find the answer it says *"I couldn't find the answer in the guild's records, so I
 haven't guessed."* rather than guess. Any member may ask who received an item: the answer shows the Loot log's rows —
 item, character, date, boss — never scores, the bot's pick or the council's reasons, in a channel others read too. Your
 own attendance is answered only where nobody else reads the reply. Who sees what is the rule of *Where you ask* below:
@@ -3518,7 +3518,8 @@ to `out/answers.jsonl` on the bot's machine: when, the server's key, where the q
 channel the bot listens in, `/ask`, the site's box, an act channel, `/gm change`, a loot thread), how many lookup steps
 and requests it took, which lookups by name, how it ended (answered, asked back, handed on as a change, a change it
 could not make from that message, out of room, out of budget, failed), whether the bot had to make the reply an answer
-or a question (a question left off an answer, or a bare question taken as asking back) and the tokens and cost. The line never holds the
+or a question (an offer left off an answer, or a bare question taken as asking back), whether an answer still ended
+with a question of its own, and the tokens and cost. The line never holds the
 question, the answer or anyone's name; past 5 MB the file is set aside as `answers.jsonl.1`. Before the switch widens,
 `uv run python scripts/answer_probe.py` has the real model answer the question bench — about twenty questions over a
 scratch copy of the demo guild, never the real guild's data or anything of the live bot's — and prints a table: per

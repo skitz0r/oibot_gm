@@ -33,7 +33,7 @@ WHAT "PASS" MEANS, for one run of one case — all three must hold:
      that is a question (holds "?") — or, where the case names `answered_instead`, when it answered with every one of
      those facts instead (each match with its maker: as good as asking; then those facts are the ANSWER facts, and
      `answered_instead` is true in the JSON); any other case must end "answered" (asked, acts, acts_off, cap, budget
-     and error fail). A case marked `answer_only` also fails when its answer holds a question ("?"): the reply is an
+     and error fail). A case marked `answer_only` also fails when its answer's last sentence is a question (asks_too): the reply is an
      answer or a question, never both (design 2026-11-30 §4).
 A case with no `answer` facts is NOT JUDGED: shown as "n/j", left out of the pass rate, never counted as a pass.
 LOOKUPS are reported, not judged: the "lookups" column says "ok" when every `expect_tools` lookup was called, else
@@ -150,6 +150,13 @@ def _miss_row(misses: list[tuple[str, list[str]]]) -> dict:
             "readings": [{"fact": w, "words": m} for w, m in misses]}
 
 
+def asks_too(answer: str) -> bool:
+    """Does the answer's last sentence ask something? A sentence ending "?" — never a "?" inside a word or a URL's query
+    string ("https://…/p?item=1")."""
+    sentences = [x for x in re.split(r"(?<=[.!?…])\s+|\n+", (answer or "").strip()) if x.strip()]
+    return bool(sentences) and sentences[-1].rstrip(" *_\"'”’)").endswith("?")
+
+
 def score(case: BenchCase, fmt: dict, run: "Run", path: str) -> None:
     """Fills run.passed, run.judged and run.reasons by the three rules of the module's docstring; the lookups skipped
     go to run.tools_missing (reported, never a reason)."""
@@ -176,7 +183,7 @@ def score(case: BenchCase, fmt: dict, run: "Run", path: str) -> None:
         reasons.append(f"should ask back, ended {run.ending_words()}")
     elif not case.asks_back and run.ending != "answered":
         reasons.append(f"ended {run.ending_words()}")
-    elif case.answer_only and "?" in run.answer:  # an answer with a question to the asker in it ("did you mean …?")
+    elif case.answer_only and asks_too(run.answer):  # an answer whose last sentence asks ("did you mean …?")
         reasons.append("asked as well as answered")
     if not run.judged:
         reasons.append("not judged: the case names no answer facts")

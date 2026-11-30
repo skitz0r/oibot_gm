@@ -42,10 +42,20 @@ when asked something it knows, easy to correct.
 ## 4. Part B — answer or ask, never both
 - A reply with no choices is an answer and holds no question to the asker. A reply with choices is a question: its
   text is the short question, the choices are rendered as today, and the asker's next message is taken as today.
-- **Enforced in code [call]** (`answer_loop._checked`): an answer with no choices whose LAST sentence is a question to
-  the asker loses that sentence when what remains still answers (it has a sentence before it); when the whole reply
-  is one question and there are no choices, it ends "asked" with no choices and the follow-up is kept open as for a
-  formal ask. Every such repair is counted in the answers log (a new field) so the prompt can be tuned from numbers.
+- **Enforced in code [coordinator's ruling R1, fix round 1]** (`answer_loop._answer_or_ask`, run in `_checked` on a
+  reply with no choices kept and no act, and on the written text of a last turn that still looked something up):
+  a. no "?" ending the reply → untouched;
+  b. every sentence or line a question → ending "asked" with no choices, text whole; `discord_help.Asked(text,
+     [question])` keeps the follow-up open as for a formal ask; counted in `repairs`;
+  c. content before a trailing OFFER-shaped question (`_OFFER`, one small compiled pattern: want / need / should I /
+     shall I / would you like / do you want / do you need / anything else / did you mean / or did you mean / is that
+     what you meant / let me know if) → that question dropped, ending "answered", counted in `repairs`; content counts
+     whatever ends it (a period, a line break, a list item), and a dash clause ("Nyx makes it — want the mats?") drops
+     from the dash (an em or en dash or "--", never the " - " inside the game's names);
+  d. content before a trailing question that is not offer-shaped (a real clarification: "I found two characters
+     called Mara. Which one do you mean?") → kept WHOLE, ending "answered", counted in the answers log as `mixed` (an
+     int, no text). It is not an Asked: in a listened channel the exchange's `asked` lets the classifier carry the
+     follow-up.
 - The bench gets a case that fails on the mix.
 
 ## 5. Part C — the exchange reaches the listening classifier

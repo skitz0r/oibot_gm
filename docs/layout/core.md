@@ -95,19 +95,20 @@ src/oibot_gm/
                        the matched names, the officers' loot data in private, the conversation / memory blocks, the question ≤ QUESTION_CHARS
   answer_loop.py       the loop (design §5.68): run(provider, system, first_user, viewer) / answer(provider, tree, viewer, conversation=,
                        memory=) → AnswerResult(answer: HelpAnswer, ending answered|asked|acts|acts_off|cap|budget|error, rounds, requests,
-                       tools, usage, error, choices, not_run, repairs); MAX_ROUNDS 3, MAX_CALLS_PER_ROUND 4 (TOO_MANY_LOOKUPS), TOTAL_RESULT_CHARS 12,000
+                       tools, usage, error, choices, not_run, repairs, mixed); MAX_ROUNDS 3, MAX_CALLS_PER_ROUND 4 (TOO_MANY_LOOKUPS), TOTAL_RESULT_CHARS 12,000
                        (RESULTS_FULL), MAX_REQUESTS 4, ANSWER_CHARS 1,200, MAX_CHOICES 5; the last request offers `reply` forced (where taken)
                        with FINAL_NUDGE; reply_spec() = HelpAnswer's fields + choices, strict, `acts` = ACTS_DOC (a how-to is answered, never
                        acts); the page checked against help.PAGES, each choice against the names the lookups showed; _answer_or_ask (design
-                       2026-11-30 §4) = THE answer-or-ask rule for a reply with no choices: a trailing question after a finished sentence is
-                       dropped, a bare question ends "asked" with no choices (discord_help.Asked keeps it open), each counted in
-                       AnswerResult.repairs; ANSWER_NOT_FOUND /
+                       2026-11-30 §4) = THE answer-or-ask rule for a reply with no choices: questions only → "asked" with no choices
+                       (discord_help.Asked keeps it open); a trailing _OFFER question (want / did you mean / anything else …, or after a
+                       dash clause) after content → dropped (both counted in AnswerResult.repairs); a trailing real question after
+                       content → kept whole, "answered", counted in AnswerResult.mixed; ANSWER_NOT_FOUND /
                        ANSWER_FAILED = the honest endings; KIND_PAGE = the page under a not-found ending. Re-exports answer_switch's names
   answer_switch.py     enabled(guild_key) = OIBOT_ANSWER_TOOLS read at call time (off | on | guild keys; malformed → off, logged once without
                        the value — _warned); entry_kw(key, entry) = help_answer's `entry` only while on (off = every caller's call unchanged);
                        ENTRIES mention · dm · listen · ask · site · act · change · loot; log_answer(key, entry, result) → one row in
                        answers_log() = out/answers.jsonl (OIBOT_ANSWERS_LOG overrides; .1 past ANSWERS_MAX_BYTES 5 MB): at, guild, entry,
-                       rounds, requests, tools, ending, repairs (a count), tokens, cost — never the question, the answer or a name
+                       rounds, requests, tools, ending, repairs and mixed (counts), tokens, cost — never the question, the answer or a name
   llm/decisions.py     listening's decision service (design §5.59): DecisionProvider.noul(state, instructions, criteria) → p | None (TypeSafe Jev over httpx,
                        TYPESAFE_API_KEY in .env; never raises, never writes text); usage rows in Claude's ledger (workload listen, PRICES jev, SHARES 0.2);
                        DECISIONS = the bot's instance (None without the key); key_set() = the key is set (a yes or no — listen_ready, the Host line)

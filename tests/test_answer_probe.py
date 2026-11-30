@@ -297,3 +297,13 @@ def test_asking_back_or_naming_both_makers_passes_the_choose_case(work, capsys):
     assert got["both"]["passed"] and got["both"]["answered_instead"] and got["both"]["ending"] == "answered"
     assert not got["one"]["passed"] and not got["one"]["answered_instead"]
     assert any("should ask back" in x for x in got["one"]["reasons"])
+
+
+def test_answer_only_judges_the_last_sentence_not_any_question_mark():
+    """Fix round 1 (R6): a URL's query string or a question inside an answer never fails `answer_only`."""
+    p = probe
+    assert p.asks_too("Nyx makes it. Did you mean the Grand one?")
+    assert p.asks_too("Which Mara?")
+    assert not p.asks_too("The prices: https://example.test/p?item=1")
+    assert not p.asks_too("Is it Nyx? Yes, Nyx makes it.")
+    assert not p.asks_too("")
