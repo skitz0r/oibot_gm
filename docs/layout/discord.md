@@ -17,7 +17,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        bot.events[(gk, session id)]; GuildContext = the start directory's key, profile and the LLM provider (rehearse loot with a
                        test run — its council is session.test, D11)
                        ListenMixin (design §5.59): listen_message = the gate run LAST in on_message for an untagged message in a listened channel
-                       (PlainPolicy.listen) → decisions.noul on listen_state (LISTEN_BOT_WORDS + raids + glossary + 2 recent + the message, data only)
+                       (PlainPolicy.listen) → decisions.noul on listen_state (LISTEN_BOT_WORDS + raids + glossary + 2 recent + the live exchange + the message, data only)
                        with LISTEN_QUESTION; ≥ LISTEN_SURE (0.8): reply → plain_text as an @mention, watch → recorded; ≥ LISTEN_MAYBE (0.5): reply →
                        👀 and the AUTHOR's 👀 click (on_raw_reaction_add, LISTEN_ASK_S 1 hour) → plain_text; an overheard message that
                        parses to a CHANGE is never answered with a card (the owner, 2026-11-21): plain_text(hold=) → handle_change(hold=) →
@@ -37,7 +37,15 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        question → plain_text(to_parser=True) → handle_change(to_help=True: the parser's kind=question gets the full help
                        answer; its prompt defines kind=ignore for chat → silence), a loop question or none → today's path; the untagged
                        follow-up is bounded (Exchange.depth, conversation.FOLLOW_DEPTH 1: a question asked again of an answer is
-                       followable once, a third in a row is closed); never in a watch or ignore channel; a listened channel logs did "followup" (p null); LISTEN_PER_HOUR cap; listen_recent(reg) = the ring of
+                       followable once, a third in a row is closed); never in a watch or ignore channel; a listened channel logs did "followup" (p null);
+                       the exchange (design 2026-11-30 §5): plain_text's help answer POSTED where members read it (reply_private off) in a
+                       listened channel → listen_replied(cid, uid, reply, asked, untagged = not _addressed) = the channel's ONE exchange
+                       ({at, to, bot_said ≤ LISTEN_EXCHANGE_SAID 160, asked, turns, untagged, others}, memory only) + the reply in `recent`
+                       as author "bot" (listen_state shows a "bot" line only while the exchange is live); _exchange_saw counts other people's messages; exchange_field(ex, writer, age) = listen_state's
+                       `exchange` (bot_said, to_writer, seconds_ago, others_since, asked, turns) while live: ≤ LISTEN_FOLLOWUP_S, ≤
+                       LISTEN_EXCHANGE_OTHERS 3 others, < LISTEN_EXCHANGE_TURNS 3 untagged follow-ups in a row (a tag starts the count
+                       again); LISTEN_QUESTION / LISTEN_CRITERIA weigh it (no code score; scripts/listen_probe.py --exchange is its retune check); a passed message to_writer goes to plain_text without `hold`, the
+                       conversation ring giving the answer the exchange; listen_followup still runs first; LISTEN_PER_HOUR cap; listen_recent(reg) = the ring of
                        50 verdicts (memory, text ≤120) and out/listen.jsonl rows WITHOUT text; no key → one ops warn per guild per hour. Never a DM;
                        LISTEN_LISTENERS fn(guild key) on every verdict → the web's officers-only `listen` topic (the Ops page's Recent decisions)
   policy.py            policy docs (<guild>/policy/*.md) + Claude compile → *.compiled.json (compiled_at, text_sha, confirmed_by), confirmed by an officer;

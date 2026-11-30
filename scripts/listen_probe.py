@@ -75,7 +75,8 @@ def exchange_state(text: str, author: str, said: str, asked: bool, seconds: int,
     if field is None:  # before the change: the gate never saw the bot's reply
         return state(text, author, [asked_line])
     ex = {"at": 0.0, "to": ASKER, "bot_said": said, "asked": asked, "turns": 1, "untagged": 0, "others": others}
-    return state(text, author, [asked_line, {"author": "bot", "text": said}], field(ex, author, seconds))
+    live = field(ex, author, seconds)  # the bot's line is in `recent` only while its exchange is live, as the gate sends it
+    return state(text, author, [asked_line, *([{"author": "bot", "text": said}] if live else [])], live)
 
 
 async def main(argv: list[str]) -> int:

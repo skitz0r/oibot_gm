@@ -2768,6 +2768,12 @@ when is the next raid") counts as speaking to it; talking *about* the bot to oth
   after the hour and nothing was said or changed. An overheard question is answered straight away, as before.
   After the bot asks you a question, your next message in that channel within five minutes is taken as your answer,
   with no need to tag the bot again; only that one message, and only yours. A restart forgets the question.
+  After the bot answers you there, the next messages in the channel are judged knowing what it just told you, for five
+  minutes or until three other people have written. A short reply of yours to it — "yes", "no, the mail one", "what
+  about greater agility?" — reaches the bot without a tag, and it answers with what you asked before. Thanks, "lol" or a
+  remark to someone else is left alone, and so is anyone else's "yes": the bot answered you, not them. After three such
+  replies in a row the bot waits for you to tag it. Only a reply posted in the channel for everyone counts, never one
+  only officers can read.
 The bot judges a message with what it knows about the room: its own job there (the signup channel, the officers'
 channel) and the channel's topic and category in Discord — so give a listening channel a topic ("General chat about the
 game", "Raid signups and questions") and the bot reads it in that light.

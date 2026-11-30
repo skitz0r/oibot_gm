@@ -159,11 +159,22 @@ LISTEN_QUESTION = ("Would a reader expect this guild's Discord bot to answer or 
                    "`memory` lists things members said that the bot remembers and can repeat; a message asking about one of "
                    "them is for the bot. "
                    "`bot` says what the bot does; `channel` says where it was written (the bot's job there, the channel's own "
-                   "topic and its category); `recent` is the chat just before, for context only.")
+                   "topic and its category); `recent` is the chat just before, for context only (the bot's own replies are "
+                   "there as author 'bot'). "
+                   "`exchange`, when present, is the bot's last reply in this channel (`bot_said`), how long ago, how many "
+                   "messages from other people came since and whether it asked a question; `to_writer` says whether that reply "
+                   "went to THIS message's writer. Only when `to_writer` is true, a short message that reads as a reply to what "
+                   "the bot just told them — a yes or no, a pick, a correction ('no, the mail one'), a follow-up question "
+                   "('what about greater agility?') — is for the bot: Yes; thanks, praise, a reaction or a remark to other "
+                   "people about the reply is not: No. When `to_writer` is false the bot was talking to someone else: this "
+                   "writer's yes, no or pick answers another person, never the bot (No), and anything else they wrote is "
+                   "judged as any other message. Without `exchange` the bot's earlier replies are over: a bare yes, no or "
+                   "pick is not for the bot.")
 LISTEN_CRITERIA = {"true": "The message speaks to the bot by calling it 'bot', or asks who can make something, whether someone "
                            "has or knows a recipe, when or what day a raid or run happens, or what else the bot knows, or tells it an absence, a signup answer or a character change.",
                    "false": "The message is people talking to each other about the game itself, a joke, a link or a reply to "
-                            "someone else, or someone saying what they have, learned, got or can now make."}
+                            "someone else, or someone saying what they have, learned, got or can now make, thanks or praise for the bot, "
+                            "or a bare yes, no or pick from a writer the bot is not in a live `exchange` with."}
 # the glossary's words (docs/manual.md §1a) the guild's people use about the bot's things; listen_state adds the game
 # version's profession names from the profile (game version is data)
 LISTEN_GLOSSARY = ["sheet", "signup", "join", "bench", "no thanks", "roster", "rostered", "regular", "lock", "confirm",
@@ -177,9 +188,26 @@ LISTEN_ASK_S = 3600  # how long a 👀 waits for its writer's click; then the bo
 LISTEN_RECENT = 3  # earlier messages kept per listened channel (context for the next decision; no REST call)
 LISTEN_EYES = "👀"
 LISTEN_FOLLOWUP_S = 300  # after the bot asked a person a question in a channel: their next message there within this is the answer
+# the exchange (design 2026-11-30 §5): the bot's last reply posted in a listened channel, shown to the gate while it is
+# at most LISTEN_FOLLOWUP_S old, at most LISTEN_EXCHANGE_OTHERS messages from other people followed it and its writer has
+# had fewer than LISTEN_EXCHANGE_TURNS untagged follow-ups answered in a row (then they tag the bot)
+LISTEN_EXCHANGE_OTHERS = 3
+LISTEN_EXCHANGE_TURNS = 3
+LISTEN_EXCHANGE_SAID = 160  # the bot's reply in the field, trimmed as `replying_to`
 RECALL_TIMEOUT_S = 2.0  # chat memory's recall before a decision: past this the gate decides with `memory: []` (the thread finishes alone)
 LISTEN_WARN_S = 3600  # "listening is on but there is no key": one ops warn per guild per hour
 LISTEN_LOG = OUT / "listen.jsonl"  # one row per verdict, NO text: {at, guild, channel, author_id, p, mode, did}
+
+
+def exchange_field(ex: dict | None, writer, age_s: float) -> dict | None:
+    """The gate's `exchange` for a message from `writer` (design 2026-11-30 §5), or None when there is no live one:
+    `ex` = the channel's last posted reply as ListenMixin.listen_replied keeps it ({at, to, bot_said, asked, turns,
+    untagged, others}). Live = at most LISTEN_FOLLOWUP_S old, at most LISTEN_EXCHANGE_OTHERS messages from other people
+    since, fewer than LISTEN_EXCHANGE_TURNS untagged follow-ups in a row. Nothing in it is the writer's text."""
+    if not ex or age_s > LISTEN_FOLLOWUP_S or ex["others"] > LISTEN_EXCHANGE_OTHERS or ex["untagged"] >= LISTEN_EXCHANGE_TURNS:
+        return None
+    return {"bot_said": ex["bot_said"], "to_writer": ex["to"] == writer, "seconds_ago": max(0, int(age_s)),
+            "others_since": ex["others"], "asked": bool(ex["asked"]), "turns": ex["turns"]}
 
 
 def listen_sure() -> float:
@@ -321,8 +349,30 @@ class ListenMixin:
     def _listen(self) -> dict:
         st = self.__dict__.get("_listen_state")
         if st is None:
-            st = self.__dict__["_listen_state"] = {"log": {}, "recent": {}, "asks": {}, "hour": {}, "warned": {}}
+            st = self.__dict__["_listen_state"] = {"log": {}, "recent": {}, "asks": {}, "hour": {}, "warned": {}, "exchange": {}}
         return st
+
+    def listen_replied(self, cid: int, uid: int, reply: str, asked: bool, untagged: bool, now: float | None = None) -> None:
+        """The bot POSTED `reply` to `uid` in the listened channel `cid` where members read it (plain_text; never an
+        ephemeral or officers-only reply): it becomes the channel's exchange (design 2026-11-30 §5) and joins `recent`
+        as author "bot". `turns` counts replies to that person while the exchange stayed live; `untagged` counts the
+        untagged follow-ups answered in a row (a tagged message starts the count again). In memory only."""
+        now = time.time() if now is None else now
+        flat = " ".join(str(reply or "").split())
+        st = self._listen()
+        prev = st["exchange"].get(cid)
+        same = (prev is not None and prev["to"] == uid and now - prev["at"] <= LISTEN_FOLLOWUP_S
+                and prev["others"] <= LISTEN_EXCHANGE_OTHERS)
+        st["exchange"][cid] = {"at": now, "to": uid, "bot_said": flat[:LISTEN_EXCHANGE_SAID], "asked": bool(asked),
+                               "turns": prev["turns"] + 1 if same else 1,
+                               "untagged": (prev["untagged"] + 1 if same else 0) if untagged else 0, "others": 0}
+        st["recent"].setdefault(cid, collections.deque(maxlen=LISTEN_RECENT)).append({"author": "bot", "text": flat[:200]})
+
+    def _exchange_saw(self, cid: int, uid: int) -> None:
+        """A message in the channel: one from anyone but the exchange's person counts toward its end."""
+        ex = self._listen()["exchange"].get(cid)
+        if ex is not None and ex["to"] != uid:
+            ex["others"] += 1
 
     def listen_recent(self, reg) -> list[dict]:
         """The guild's last verdicts, newest first: {at, channel, author, text (≤120, memory only), p, mode, did}."""
@@ -372,14 +422,19 @@ class ListenMixin:
             body = (mention_names(ref, reg, me) if hasattr(ref, "mentions") else ref_text)[:160]
             if body:
                 msg["replying_to"] = f"{ref_author}: {body}"
+        ex = self._listen()["exchange"].get(ch.id)
+        field = exchange_field(ex, message.author.id, time.time() - ex["at"]) if ex is not None else None
         return {"bot": LISTEN_BOT_WORDS,
+                **({"exchange": field} if field is not None else {}),
                 "guild": {"raids": [str(reg.raid_def(r).get("name", r)) for r in raids], "words": [*LISTEN_GLOSSARY, *(d.name.lower() for d in reg.profile.professions.values())],
                           "older_words": OLD_WORDS_PROMPT},
                 # where it was written: the bot's own job for the channel, and what Discord knows — its topic (the owner's
                 # description) and its category — so a listening channel without a bot job still says what kind of room it is
                 "channel": {"name": f"#{getattr(ch, 'name', '') or ''}", "purpose": purpose.get(ch.id, "") if ch.id else "",
                             "topic": str(getattr(ch, "topic", None) or "")[:200], "category": str(getattr(category, "name", None) or "")},
-                "recent": list(self._listen()["recent"].get(ch.id, ()))[-(LISTEN_RECENT - 1):],
+                # the bot's own lines only while its exchange is live: an over exchange is no longer something to answer
+                "recent": [r for r in list(self._listen()["recent"].get(ch.id, ()))[-(LISTEN_RECENT - 1):]
+                           if field is not None or r.get("author") != "bot"],
                 "memory": mem.memory_state(list(candidates), mem.guild_tz(reg)),
                 "message": msg}
 
@@ -435,6 +490,9 @@ class ListenMixin:
         state = self.listen_state(reg, message, text, cands)
         recent = self._listen()["recent"].setdefault(cid, collections.deque(maxlen=LISTEN_RECENT))
         recent.append({"author": state["message"]["author"], "text": text[:200]})
+        self._exchange_saw(cid, message.author.id)
+        # the writer's follow-up to what the bot just told them goes on as an @mention would: no 👀 hold
+        follow_up = bool(state.get("exchange", {}).get("to_writer"))
         if not self._listen_hour_ok(reg):
             self._listen_record(reg, message, text, None, mode, "skipped")
             return "skipped"
@@ -471,7 +529,8 @@ class ListenMixin:
 
         try:
             if did == "replied":
-                await self.plain_text(message, reg, text, cid, memory=judged, hold=hold, **answer_loop.entry_kw(reg.key, "listen"))
+                await self.plain_text(message, reg, text, cid, memory=judged, **({} if follow_up else {"hold": hold}),
+                                      **answer_loop.entry_kw(reg.key, "listen"))
                 if held:
                     did = "asked" if held[0] else "quiet"
         finally:
@@ -514,6 +573,7 @@ class ListenMixin:
         if mode:  # the next decision in this channel still sees the answer as the chat before it
             recent = self._listen()["recent"].setdefault(cid, collections.deque(maxlen=LISTEN_RECENT))
             recent.append({"author": getattr(message.author, "display_name", "") or "", "text": text[:200]})
+            self._exchange_saw(cid, message.author.id)
         try:  # a listened channel's answers log names it as listening, as the gate's own replies do
             await self.plain_text(message, reg, text, cid, **({"to_parser": True} if ex.asked_by == conversation.PARSER else {}),
                                   **(answer_loop.entry_kw(reg.key, "listen") if mode else {}))
@@ -1386,7 +1446,9 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
         instead of shown (handle_change's `hold`). `entry`: where it came in, for the answers log (listening passes
         "listen"; else a DM or an @mention). `to_parser`: the message answers the change parser's own question
         (listen_followup): where the help answer would come first, the parser reads it instead (handle_change, with the
-        conversation) — every check above it still runs, and only a person who may act here gets there."""
+        conversation) — every check above it still runs, and only a person who may act here gets there. A help answer
+        POSTED where members read it in a listened channel becomes that channel's exchange (listen_replied), a message
+        that never tagged the bot (the gate, listen_followup) counted as an untagged follow-up."""
         mode = reg.plain_mode(channel)
         hold_kw = {"hold": hold} if hold is not None else {}  # only the listening gate sets it: every other call is as before
         if mode == "ignore":
@@ -1450,6 +1512,11 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
             sent = await message.reply(answer, view=apply_button(), allowed_mentions=quiet)
             conversation.remember(reg, channel, uid, text, answer, getattr(answer, "questions", None), message_id=getattr(message, "id", None),
                                   reply_message_id=getattr(sent, "id", None), asked_by=conversation.LOOP)
+            replied = getattr(self, "listen_replied", None)  # the exchange the next message in the channel is judged with
+            if replied is not None and message.guild is not None and public and reg.listen_mode(channel):
+                addressed = getattr(self, "_addressed", None)
+                replied(channel, uid, str(answer), bool(getattr(answer, "questions", None)),
+                        not addressed(message) if addressed is not None else False)
 
     async def on_message(self, message: discord.Message):
         if await self.news_message(message):  # the news webhook (a bot) is read before the bot filter below
