@@ -11,8 +11,9 @@ from pathlib import Path
 from typing import Literal, Optional
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator, model_validator
 
+from . import assignments
 from .assignments import RosterAssignments
 from .constants import RANK_ORDER, ROLES
 from .models import Player, RosterResult
@@ -271,6 +272,8 @@ class RaidEvent(BaseModel):
     # assignments write, so assignments.roster_names cuts an open board without a registry. Older files have neither
     assignments: dict[str, RosterAssignments] = Field(default_factory=dict)
     assign_groups: int = 0
+    # a board swap's hand-over (assignments.hand_over → assignments.prune in the same save): never saved
+    _handover: list = PrivateAttr(default_factory=list)
     locked_at: Optional[str] = None
     confirm_by: Optional[str] = None  # ISO: unanswered confirmations expire here
     callouts: list[Callout] = Field(default_factory=list)
@@ -2579,9 +2582,11 @@ def apply_lineup(reg: Registry, rs: "RaidStore", ev: "RaidEvent", change: Lineup
             evs.append(p)
         for i, p in enumerate(evs):
             p.followed_by = evs[i + 1].key if i + 1 < len(evs) else None
+            assignments.stamp_groups(reg, p)  # a roster that went takes its jobs with it (assignments.prune)
             rs.save(p, f"part {p.part} of {first.key} after a lineup change")
         first.followed_by = evs[0].key if evs else None
         first.log.append(line)
+        assignments.stamp_groups(reg, first)
         rs.save(first, line)  # last: its save copies its answers onto every later part, the new ones included
     return [first.key] + [p.key for p in evs]
 
@@ -2631,6 +2636,7 @@ class RaidStore:
     def save(self, ev: RaidEvent, message: str) -> None:
         prune_board(ev)  # before the lock: a placed name that left Join, was kept off or changed what it plays leaves the board
         prune_switches(ev)  # before the lock: a per-raid switch their own answer no longer agrees with is dropped
+        assignments.prune(ev)  # every state: who left a roster's board, or plays another class or spec, loses their jobs there
         stamp_log(ev)
         self.store.write_text(ev.rel_path(self.key), ev.model_dump_json(indent=1))
         self.events[ev.key] = ev
@@ -2723,6 +2729,7 @@ def move_on_runs(rs: RaidStore, uid: int, to, names: set[str], label: str, *, se
                 ev.pins = {(b if k == a else k): v for k, v in ev.pins.items()}
             if ev.layout:
                 ev.layout = [[to.display_name if n == old_name else n for n in g] for g in ev.layout]
+            assignments.rekey(ev, old_name, to.display_name, uid=str(to.discord_id))  # jobs on the board follow the name
             if old_name in ev.switched:  # a per-raid switch follows the board's name (issue 15)
                 ev.switched[old_name].uid = to.discord_id
                 ev.switched = {(to.display_name if n == old_name else n): v for n, v in ev.switched.items()}
@@ -6797,6 +6804,7 @@ def unlock(reg: Registry, rs: RaidStore, ev: RaidEvent, by: str, *, fills: bool 
     with reg.store.batch(f"{reg.key}: event {first.key} unlocked by {by}"):
         reg.save_config(f"event {first.key} unlocked by {by}: Auto Lock off", notify=False)
         for p in sorted((p for p in parts if p.key in out.raids or p is first), key=lambda e: e is first):
+            assignments.stamp_groups(reg, p)  # the board is cut into its rosters again: each keeps its jobs
             rs.save(p, f"unlocked by {by}")  # the first raid last: its save copies its answers onto the later raids
         out.notices = sum(reg.remove_notices("not_rostered", k) for k in out.raids)  # each raid's lock wrote its own
         back = {sg.discord_id for sg in first.signups.values() if sg.display_name in out.returned}

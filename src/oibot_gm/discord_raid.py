@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 
 import discord
 
-from . import guild_routing, ops as ops_mod, raidcycle as rc
+from . import assignments, guild_routing, ops as ops_mod, raidcycle as rc
 from .board_post import BoardPostMixin
 from .discord_registry import Guilds
 from .raid_buttons import FillButton, PlaceButton, RunButton, SignupButton, fill_view, place_view, sheet_view
@@ -1576,6 +1576,7 @@ class RaidMixin(BoardPostMixin):
             short = rc.needs(reg, ev, team)["roles"]
             if short:  # the solver caps a minimum at what the sheet can supply: say so instead of locking quietly
                 ev.log.append("locked short " + ", ".join(f"{k} {r}" for r, k in short.items()))
+            assignments.stamp_groups(reg, ev)  # an unlock later cuts its board into the same rosters
             rs.save(ev, f"locked by {by}")  # flipped AND committed before anything is posted or sent: resumable (recover_lock)
             for p in paused_too:
                 rs.save(p, f"autofill paused by {by} at the lock")
@@ -1866,6 +1867,7 @@ class RaidMixin(BoardPostMixin):
         groups' write before the lock, event_board.AutoFill): the names it placed, recorded as ev.auto_placed."""
         names = rc.board_names(ev)  # Join and Bench, plus the rostered once locked
         groups = [[n for n in g if n in names] for g in groups]
+        assignments.stamp_groups(reg, ev)  # the save's prune cuts the board into rosters by it (ruling R4)
         if ev.state == "open":
             ev.layout = groups if any(groups) else None
             placed = {n for g in groups for n in g}
@@ -1922,6 +1924,9 @@ class RaidMixin(BoardPostMixin):
             pins_before = dict(ev.pins)
             at_before = {n: gi for gi, g in enumerate(rc.board_layout(reg, ev)) for n in g}
             groups = rc.apply_move(reg, ev, name, to)
+            kind, other, _ = rc.board_move_kind(reg, ev, name, to)
+            if kind in ("swap", "substitute") and other:  # one act: the jobs go to whoever takes the place, if they can
+                assignments.hand_over(reg, ev, [(name, other)] + ([(other, name)] if kind == "swap" else []))
             if ev.state == "open":
                 sg = rc.signup_by_name(ev, name)
                 if to is not None and sg is not None and ev.pins.get(str(sg.discord_id)) == "out":
@@ -1929,7 +1934,10 @@ class RaidMixin(BoardPostMixin):
                 rc.record_moves(ev, name, at_before, groups, pins_before, by_id)
             # after the lock the acting officer's one-step Undo: the site's `by_id`, or `undo_id` (plain text: an officer whose
             # move before the lock belongs to nobody, so `by_id` stays None there)
-            return await self._write_board(reg, rs, ev, groups, by, via=via, by_id=by_id if by_id is not None else undo_id)
+            try:
+                return await self._write_board(reg, rs, ev, groups, by, via=via, by_id=by_id if by_id is not None else undo_id)
+            finally:
+                ev._handover = []  # its save consumed it; a refused write must not leave it for a later save
 
     async def undo_moves(self, reg, rs, ev, by_id: int, by: str, *, rev: str | None = None, via: str = "web") -> str:
         """Undo my moves (the Events board, before the lock): exactly what the officer `by_id`'s drags did and still

@@ -91,7 +91,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        sheet answers; a retired / deleted / respecced seat is freed — a role flip on a locked RECURRING run keeps it); join_while_away;
                        relabel_runs(rs, uid, old, new) = a renamed character's label in every LIVE run (Registry.rename_character's batch);
                        move_on_runs(rs, uid, to, names, label, series_add=, series_drop=) = a moved character's signup, seats, callouts (+ pins, board,
-                       lock seat, leave, nudge, regulars) to its new member on every LIVE run (Registry.move_character's batch); character_entries / on_run
+                       lock seat, leave, nudge, regulars, assignments.rekey) to its new member on every LIVE run (Registry.move_character's batch); character_entries / on_run
                        Raid night (design §5.39): expire_confirmations expires only a held ask (locked runs only); unasked_seats (the lock's recovery: only
                        RaidEvent.lock_seats, the seats at the flip — never a fill-seated or later seat; legacy_lock_sent = a pre-field run is stamped); cancel_effects;
                        reopen_refusal/reopen_run (an END by mistake, REOPEN_GRACE_HOURS, never a cancelled run); remind_refusal; end_refusal;
@@ -227,6 +227,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        Bench name at that run's next save (nothing is rewritten at start).
                        prune_board(ev) = in EVERY RaidStore.save of an open run: a placed name neither Join nor Bench, pinned out, or whose
                        character|spec changed since placed (RaidEvent.placed_as) leaves the board in that save (Join ↔ Bench stays); unplace_member(rs, uid, why) (left the server);
+                       then prune_switches, then assignments.prune(ev) in EVERY state (ruling R3: who left a roster's board loses their jobs there);
                        board_complete(reg, rs, p) → a later raid's Auto-fill counts that board (event_board_preview(complete_boards=)); False
                        while a Bench answer not kept off waits unplaced (or Auto-fill placed it) and the board holds fewer than run_size ×
                        run_rosters. The lock as it stands (issue 14, lock_run(fill=False)): board_as_it_stands(reg, rs, ev) = THE roster it
@@ -383,7 +384,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        and their cards edited "… was taken out of the … event, so this ask is closed."; the `moved` notice when a kept raid's start
                        changes; NO DM). cleanup_ephemeral drops a first part's dict with no run file after rc.DICT_WITHOUT_RUN_HOURS
                        Phase 4 (§5.67): solving(reg, key, lock=) = the solver's single flight per run AND the lock first: lock=True (lock_run) stops
-                       every running Auto-fill (stop_all), a preview only its event's (stop_event) — wrapped so an auto-fill fault never touches the lock; board_move(…, by_id=) (before the lock
+                       every running Auto-fill (stop_all), a preview only its event's (stop_event) — wrapped so an auto-fill fault never touches the lock; board_move(…, by_id=) (a swap /
+                       substitute calls assignments.hand_over from rc.board_move_kind; before the lock
                        rc.apply_move on the officers' layout (names from rc.board_names): a drop on Not placed only un-places — no pin —, a place in a group lifts a kept-off pin;
                        recorded per officer; before the lock it awaits only RaidStore.save — the file and the synchronous git commit, no
                        Discord edit —, after it _write_board's after_board_change (the quiet path's tail: a closed Confirm card edited, one thread
@@ -491,8 +493,17 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        r, field, member, value, text) → the log line, AssignError = one sentence for the person; field grammar (R5): row:<id>
                        (the holder again or "" clears) · kit:<id> · bless:* (clears the row's cells; "" clears the row) · bless:<Class> · label
                        (value add/drop with `text`, 1–40 chars, one line, unique per roster ignoring case; on/off with a member). People are
-                       keyed by the board's name; `holders` names exactly the people with a job. Imports raidcycle lazily (raidcycle imports
-                       RosterAssignments from here). The game's lists: profiles/<version>/assignments.yaml (GameProfile.assignments)
+                       keyed by the board's name; `holders` names exactly the people with a job, each with the member id, class and spec they
+                       had at their FIRST job there. Life (§4, Task 3): prune(ev) → log lines = RaidStore.save's hook in every state, no
+                       registry: applies the pending hand-over, re-keys a nick through Holder.uid, then drops every job of a person off
+                       roster_names(ev)[r] or whose class / spec there (seat once locked, else answer + ev.switched / ev.played_as) differs
+                       from their holder record — one ev.log line per person; hand_over(reg, ev, [(incoming, leaving)]) = RaidMixin.board_move
+                       on a swap / substitute: what the incoming person CAN take (rows with a spell, a kit / blessing row they provide and
+                       have none of, every label) resolved now into RaidEvent._handover (a PrivateAttr, never saved), moved by the same save's
+                       prune only if the leaver left that roster and the newcomer is on it; a fill never hands over (R2); rekey(ev, old, new,
+                       uid=) (move_on_runs). Writers with `reg` stamp assign_groups before saving: RaidMixin._write_board (so save_board,
+                       board_move, undo_moves, Auto-fill), lock_run, rc.unlock, rc.apply_lineup. Imports raidcycle lazily (raidcycle imports
+                       the module and RosterAssignments from here). The game's lists: profiles/<version>/assignments.yaml (GameProfile.assignments)
   board_post.py        BoardPostMixin (design 2026-11-27-post-board; RaidMixin's base, so every client and test bot has it) = THE event's board post:
                        post_board(reg, rs, ev, channel=, by, by_id, via) = the box's Post (first post: every raid's board_post_embeds sent, a picked channel
                        that is not the resolved one written as the event's own by rc.set_own_channel once posted; a post up there → redrawn now; up

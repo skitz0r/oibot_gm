@@ -318,3 +318,184 @@ def apply(reg: "Registry", ev: "RaidEvent", r: int, field: str, member: str = ""
     _sync_holders(ra, plays)
     ev.assignments[str(r)] = ra
     return line
+
+
+# ---------------------------------------------------------------- life: hand-over, re-key, prune (spec §4)
+
+def _person(reg: "Registry", ev: "RaidEvent", name: str) -> tuple[str, str, str] | None:
+    """(member id, class, spec) of `name` as they play in this raid wherever they are: their seat once locked, else
+    their answer as the raid reads it (rc.plays_in). None for a name the raid does not know."""
+    from . import raidcycle as rc
+
+    if ev.state != "open" and ev.rosters:
+        hit = ev.seat_of(name)
+        if hit is not None:
+            i, p = hit
+            uid = rc.player_uid(ev, p)
+            return (str(uid) if uid is not None else "", p.cls, ev.rosters[i].spec_switches.get(p.signup_name, p.spec))
+    sg = rc.signup_by_name(ev, name)
+    if sg is None:
+        return None
+    s = rc.plays_in(reg, ev, sg)
+    return str(sg.discord_id), s.cls, s.spec
+
+
+def hand_over(reg: "Registry", ev: "RaidEvent", pairs: list[tuple[str, str]]) -> None:
+    """A board swap or substitute (RaidMixin.board_move): for each (incoming, leaving) pair, what the incoming person
+    CAN take of the leaving person's jobs on every roster, resolved now with the registry (the store's save has none):
+    each debuff row they have a spell for, the kit choice and the blessing row of a kit / grid they provide, and every
+    label. Kept on the event (`ev._handover`, never saved) for the prune of the same save, which moves them only when
+    the leaving person left that roster's board and the incoming one is on it (a swap inside one roster moves nothing)."""
+    defs = reg.profile.assignments
+    plan = []
+    for inc, leave in pairs:
+        me = _person(reg, ev, inc)
+        if me is None or inc == leave:
+            continue
+        uid, cls, spec = me
+        si = _spec(reg, cls, spec)
+        for key, ra in ev.assignments.items():
+            if leave not in _named(ra):
+                continue
+            rows = [rid for rid, who in ra.rows.items()
+                    if who == leave and si and (row := defs.row(rid)) is not None and option_for(row, si) is not None]
+            kits = [kid for kid, picks in ra.kits.items()
+                    if leave in picks and si and (kit := defs.kit(kid)) is not None and provides(kit.providers, si)]
+            bless = bool(leave in ra.blessings and si and defs.blessings is not None and provides(defs.blessings.providers, si))
+            plan.append({"r": key, "inc": inc, "leave": leave, "rows": rows, "kits": kits, "bless": bless,
+                         "holder": Holder(uid=uid, cls=cls, spec=spec)})
+    ev._handover = list(ev._handover) + plan
+
+
+def _rename(ra: RosterAssignments, old: str, new: str) -> None:
+    ra.rows = {k: (new if v == old else v) for k, v in ra.rows.items()}
+    ra.kits = {k: {(new if n == old else n): c for n, c in picks.items()} for k, picks in ra.kits.items()}
+    ra.blessings = {(new if n == old else n): row for n, row in ra.blessings.items()}
+    for lb in ra.labels:
+        lb.who = [new if n == old else n for n in lb.who]
+    ra.holders = {(new if n == old else n): h for n, h in ra.holders.items()}
+
+
+def rekey(ev: "RaidEvent", old: str, new: str, *, uid: str | None = None) -> None:
+    """A display name changed (move_on_runs, a nick): every roster's rows, kits, blessings, labels and holders that
+    name `old` name `new`; `uid` (a character moved to another member) becomes their holder record's member id."""
+    if not old or not new or old == new:
+        return
+    for ra in ev.assignments.values():
+        if old not in _named(ra) and old not in ra.holders:
+            continue
+        _rename(ra, old, new)
+        if uid is not None and new in ra.holders:
+            ra.holders[new].uid = str(uid)
+
+
+def _drop(ra: RosterAssignments, name: str) -> None:
+    ra.rows = {k: v for k, v in ra.rows.items() if v != name}
+    for picks in ra.kits.values():
+        picks.pop(name, None)
+    ra.kits = {k: picks for k, picks in ra.kits.items() if picks}
+    ra.blessings.pop(name, None)
+    for lb in ra.labels:
+        lb.who = [n for n in lb.who if n != name]
+    ra.holders.pop(name, None)
+
+
+def _take(ra: RosterAssignments, h: dict) -> bool:
+    """The incoming person takes what `hand_over` resolved; True when it was all the leaving person held."""
+    inc, leave = h["inc"], h["leave"]
+    whole = True
+    for rid, who in list(ra.rows.items()):
+        if who == leave:
+            if rid in h["rows"]:
+                ra.rows[rid] = inc
+            else:
+                whole = False
+    for kid, picks in ra.kits.items():  # their own choice wins: a kit they already bring for is theirs
+        if leave in picks:
+            if kid in h["kits"] and inc not in picks:
+                picks[inc] = picks[leave]
+            else:
+                whole = False
+    if leave in ra.blessings:  # likewise their own blessing row
+        if h["bless"] and inc not in ra.blessings:
+            ra.blessings[inc] = dict(ra.blessings[leave])
+        else:
+            whole = False
+    for lb in ra.labels:  # in the leaving person's place, or where they already are
+        if leave in lb.who:
+            lb.who = [n for n in lb.who if n != leave] if inc in lb.who else [inc if n == leave else n for n in lb.who]
+    if inc not in ra.holders and inc in _named(ra):
+        ra.holders[inc] = h["holder"]
+    return whole
+
+
+def _plays_now(ev: "RaidEvent", r: int, name: str) -> tuple[str | None, str] | None:
+    """(class, spec) `name` plays on roster r now, read without a registry: the seat once locked, else the answer with
+    the raid's own switch or unlocked offspec seat (rc.plays_in's order). A switch to another character leaves the
+    class unknown (None): only the spec is compared then."""
+    from . import raidcycle as rc
+
+    if ev.state != "open" and ev.rosters:
+        if r >= len(ev.rosters):
+            return None
+        roster = ev.rosters[r]
+        p = next((p for p in roster.selected if p.signup_name == name), None)
+        return (p.cls, roster.spec_switches.get(name, p.spec)) if p is not None else None
+    sg = rc.signup_by_name(ev, name)
+    if sg is None:
+        return None
+    sw = ev.switched.get(name)
+    if sw is not None:
+        return (sg.cls if sw.character == sg.character else None), sw.spec
+    return sg.cls, ev.played_as.get(name) or sg.spec
+
+
+def _changed(h: Holder, now: tuple[str | None, str] | None) -> bool:
+    if now is None or not (h.cls or h.spec):
+        return False
+    cls, spec = now
+    return bool(cls is not None and h.cls and cls != h.cls) or bool(h.spec and spec != h.spec)
+
+
+def prune(ev: "RaidEvent") -> list[str]:
+    """Run by every RaidStore.save, in EVERY state (ruling R3), with no registry: first the hand-over `hand_over` left
+    on the event (consumed whatever happens), then a holder whose name left roster r's board but whose member is on it
+    under another name (a nick) is re-keyed, then everyone named who is not on that roster's board (roster_names) or
+    whose class or spec there differs from their holder record loses every job on that roster. One log line per
+    person on the event's log; a roster left with nothing is removed. → the log lines written."""
+    pending, ev._handover = list(ev._handover), []
+    if not ev.assignments:
+        return []
+    names = roster_names(ev)
+    many = len(names) > 1 or len(ev.assignments) > 1
+    lines: list[str] = []
+    for key in sorted(ev.assignments, key=int):
+        ra = ev.assignments[key]
+        r = int(key)
+        here = names[r] if 0 <= r < len(names) else set()
+        where = f" on roster {r + 1}" if many else ""
+        handed: set[str] = set()
+        for h in pending:
+            if h["r"] != key or h["leave"] in here or h["inc"] not in here or h["leave"] not in _named(ra):
+                continue
+            whole = _take(ra, h)
+            handed.add(h["leave"])
+            lines.append(f"{h['inc']} took over {h['leave']}'s assignments{where}." if whole
+                         else f"{h['inc']} took over the assignments of {h['leave']}{where} that they can do, and the rest were removed.")
+        for name in sorted(set(ra.holders)):
+            if name in here or name in handed:
+                continue
+            sg = ev.signups.get(ra.holders[name].uid) if ra.holders[name].uid else None
+            if sg is not None and sg.display_name != name and sg.display_name in here and sg.display_name not in _named(ra):
+                _rename(ra, name, sg.display_name)
+        for name in sorted(_named(ra) | set(ra.holders)):
+            h = ra.holders.get(name)
+            if name in here and not (h is not None and _changed(h, _plays_now(ev, r, name))):
+                continue
+            _drop(ra, name)
+            if name not in handed:
+                lines.append(f"{name}'s assignments{where} were removed.")
+        if not (ra.rows or ra.kits or ra.blessings or ra.labels):
+            del ev.assignments[key]
+    ev.log.extend(lines)
+    return lines

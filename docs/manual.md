@@ -1289,7 +1289,15 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    is none). **Undo my moves** takes back your last change on the locked roster (one step; refused once anyone changed it
    since; plain text's and MCP's moves and whole-board writes count as your change too). Undo puts the person back on
    the roster but does not reopen a Confirm ask the move closed: they are rostered with no ask, so nothing expires for
-   them. **Clear the board** and the split strategy stay closed after the lock: *The roster is locked, so Unlock the event
+   them. Assignments (a debuff to keep up, what a person brings, a blessing row, a label) belong to a person on one roster,
+   before and after the lock. A swap, or a drop onto someone's place, hands that person's assignments to whoever takes
+   the place, as far as they can do them: each debuff they have a spell for, what they bring and their blessing row when
+   they have none of their own, and every label. Whatever they can't do is emptied. Leaving that roster's board any
+   other way empties every assignment the person had there: a move off, Can't make it, a changed answer, Keep off the
+   roster, another class or spec, Auto-fill groups, Clear the board, the lock putting them on another roster, an unlock
+   or a lineup with fewer rosters. Each person's emptied assignments get one line in the event's **Activity** log. A
+   fill that puts someone in an open seat hands nothing over. **Undo my moves** puts people back, not their
+   assignments. A new display name keeps them. **Clear the board** and the split strategy stay closed after the lock: *The roster is locked, so Unlock the event
    first to clear the board.*; when the board changed while the box was open the new box comes back and waits again; *Placed* becomes *Rostered* (*10 of 10 seats*), who holds a
    seat now. A finished event shows **Board, as it was locked**. The
    page updates by itself when someone answers or another officer moves a name, never under a drag in progress, and
