@@ -90,7 +90,8 @@ are not drawn at all. With nothing to draw and no label, the section shows its h
 - **Leaving the board otherwise empties the jobs.** Whatever else takes a person off that roster's board — a move off,
   Can't make it, an answer change, a pin out, a character or class change, Auto-fill groups, Clear the board, the lock's
   own solve, an unlock, a lineup trim — empties their jobs in the same save (one hook at the store's save, as
-  `prune_board`), one log line per person. A changed display name re-keys the jobs.
+  `prune_board`), one log line per person. On a locked roster a changed display name re-keys the jobs; before the lock the board
+  drops the old name, so the jobs empty with it (built 2026-12-02).
 - **Undo [call]:** Undo my moves puts people back, not jobs; an assignment edit does not make a board Undo or an open
   confirm box stale.
 - Editable by whoever may edit the board **[call]**. Stored on the event in the data repo, beside the board;
