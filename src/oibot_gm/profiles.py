@@ -88,7 +88,7 @@ class Buff:
         return self.icon.get("art")
 
     def provided_by(self, spec: SpecInfo) -> bool:
-        return any(p == spec.key or p == f"{spec.cls}:*" for p in self.providers)
+        return _provides(self.providers, spec)
 
     @property
     def family_id(self) -> str:
@@ -234,6 +234,83 @@ def equippable(item: "Item", spec: SpecInfo, profile: "GameProfile") -> tuple[bo
 
 
 @dataclass
+class AssignOption:
+    """One spell of a debuff row: who casts it ("Warrior:*", "Druid:Guardian"), its name, CDN icon and badge letters."""
+
+    providers: list[str]
+    spell: str
+    art: str
+    abbr: str
+
+
+@dataclass
+class AssignRow:
+    """A debuff ONE person keeps up (assignments.yaml `rows`); spells that exclude each other are options of one row."""
+
+    id: str
+    name: str
+    options: list[AssignOption]
+    status: str = "assumed"
+
+
+@dataclass
+class AssignChoice:
+    """One pick of a kit or of the blessing grid."""
+
+    id: str
+    name: str
+    art: str
+    abbr: str
+
+
+@dataclass
+class AssignKit:
+    """Each provider brings one of `choices` (assignments.yaml `kits`, and `blessings` per class)."""
+
+    id: str
+    name: str
+    providers: list[str]
+    choices: list[AssignChoice]
+    status: str = "assumed"
+
+
+@dataclass
+class AssignDefs:
+    """The game's assignment lists (profiles/<version>/assignments.yaml); empty when the version has none."""
+
+    rows: list[AssignRow] = field(default_factory=list)
+    kits: list[AssignKit] = field(default_factory=list)
+    blessings: AssignKit | None = None
+
+    def row(self, id: str) -> AssignRow | None:
+        return next((r for r in self.rows if r.id == id), None)
+
+    def kit(self, id: str) -> AssignKit | None:
+        return next((k for k in self.kits if k.id == id), None)
+
+    @classmethod
+    def parse(cls, doc: dict[str, Any]) -> "AssignDefs":
+        def kit(k: dict[str, Any]) -> AssignKit:
+            return AssignKit(**{**k, "choices": [AssignChoice(**c) for c in k.get("choices") or []]})
+
+        return cls(
+            rows=[AssignRow(**{**r, "options": [AssignOption(**o) for o in r.get("options") or []]}) for r in doc.get("rows") or []],
+            kits=[kit(k) for k in doc.get("kits") or []],
+            blessings=kit(doc["blessings"]) if doc.get("blessings") else None,
+        )
+
+
+def _provides(providers: list[str], spec: SpecInfo) -> bool:
+    """THE provider match ("Class:Spec" or "Class:*"): Buff.provided_by and option_for both read it."""
+    return any(p == spec.key or p == f"{spec.cls}:*" for p in providers)
+
+
+def option_for(row: AssignRow, spec: SpecInfo) -> AssignOption | None:
+    """The spell this spec brings to the row: the first option whose providers match; None = cannot do it."""
+    return next((o for o in row.options if _provides(o.providers, spec)), None)
+
+
+@dataclass
 class GameProfile:
     name: str
     root: Path
@@ -260,6 +337,7 @@ class GameProfile:
     armory: dict[str, Any] | None = None  # integrations.yaml `armory` {region, profile_namespace, static_namespace, classes, rulesets}; None = no armory
     auctions: dict[str, Any] | None = None  # integrations.yaml `auctions` {dynamic_namespace, factions, reference_items}; None = no prices
     item_url: str | None = None  # integrations.yaml `wowhead_item_url` ({id} filled per item: the site's item links); None = no links
+    assignments: AssignDefs = field(default_factory=AssignDefs)  # assignments.yaml: debuff rows, kits, the blessing grid; empty = none (tbc)
     _spec_cache: dict[str, SpecInfo] = field(default_factory=dict)
 
     @classmethod
@@ -319,6 +397,7 @@ class GameProfile:
             armory=dict(integ["armory"]) if integ.get("armory") else None,
             auctions=dict(integ["auctions"]) if integ.get("auctions") else None,
             item_url=str(integ["wowhead_item_url"]) if integ.get("wowhead_item_url") else None,
+            assignments=AssignDefs.parse((y("assignments.yaml") or {}) if (root / "assignments.yaml").exists() else {}),
         )
 
     def __post_init__(self):

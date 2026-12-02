@@ -1,0 +1,74 @@
+# Assignments on the raid board (spec docs/superpowers/specs/2026-12-02-board-assignments-design.md §3a–§3c).
+# `art` names are Blizzard render-CDN icon file names written from memory of the original game: UNVERIFIED against
+# the Blizzard API. Verify them before relying on them; never fetch Wowhead.
+#
+# rows:      a debuff ONE person keeps up; spells that cannot be on the boss together are one row named for what it
+#            does, and the person pressed decides the spell (option_for: the first option whose providers match).
+# kits:      each person of the providers' class brings one of `choices` (a select per person).
+# blessings: the paladin × class grid; a cell is one of `choices`.
+# providers: "Class:Spec" or "Class:*", as classes.yaml spells them.
+# status:    confirmed | reported | assumed — how sure we are this is how the game version behaves.
+
+rows:
+  - id: armor
+    name: Armor
+    status: reported  # that Sunder and Expose exclude each other is assumed (Classic)
+    options:
+      - {providers: ["Warrior:*"], spell: Sunder Armor, art: ability_warrior_sunder, abbr: SA}
+      - {providers: ["Rogue:*"], spell: Expose Armor, art: ability_warrior_riposte, abbr: EA}
+  - id: faerie_fire
+    name: Faerie Fire
+    status: reported
+    options:
+      - {providers: ["Druid:*"], spell: Faerie Fire, art: spell_nature_faeriefire, abbr: FF}
+  - id: attack_power
+    name: Attack power
+    status: reported  # that the shout and the roar exclude each other is assumed
+    options:
+      - {providers: ["Warrior:*"], spell: Demoralizing Shout, art: ability_warrior_warcry, abbr: DS}
+      - {providers: ["Druid:Guardian"], spell: Demoralizing Roar, art: ability_druid_demoralizingroar, abbr: DR}
+  - id: thunder_clap
+    name: Thunder Clap
+    status: reported
+    options:
+      - {providers: ["Warrior:*"], spell: Thunder Clap, art: spell_nature_thunderclap, abbr: TC}
+  - id: hunters_mark
+    name: Hunter's Mark
+    status: reported
+    options:
+      - {providers: ["Hunter:*"], spell: Hunter's Mark, art: ability_hunter_snipershot, abbr: HM}
+  - id: scorpid_sting
+    name: Scorpid Sting
+    status: reported
+    options:
+      - {providers: ["Hunter:*"], spell: Scorpid Sting, art: ability_hunter_criticalshot, abbr: SS}
+
+kits:
+  - id: curse
+    name: Curses
+    status: reported  # one curse per warlock per target; Curse of Shadow is removed in Forever
+    providers: ["Warlock:*"]
+    choices:
+      - {id: recklessness, name: Curse of Recklessness, art: spell_shadow_unholystrength, abbr: CoR}
+      - {id: elements, name: Curse of the Elements, art: spell_shadow_chilltouch, abbr: CoE}
+      - {id: weakness, name: Curse of Weakness, art: spell_shadow_curseofmannoroth, abbr: CoW}
+      - {id: tongues, name: Curse of Tongues, art: spell_shadow_curseoftounges, abbr: CoT}
+  - id: judgement
+    name: Judgements
+    status: reported  # one judgement per paladin; melee refreshes it
+    providers: ["Paladin:*"]
+    choices:
+      - {id: wisdom, name: Judgement of Wisdom, art: spell_holy_righteousnessaura, abbr: JoW}
+      - {id: light, name: Judgement of Light, art: spell_holy_righteousfury, abbr: JoL}
+      - {id: crusader, name: Judgement of the Crusader, art: spell_holy_holysmite, abbr: JoC}
+      - {id: justice, name: Judgement of Justice, art: spell_holy_sealofwrath, abbr: JoJ}
+
+blessings:
+  id: blessings
+  name: Blessings
+  status: reported  # one blessing per paladin per player; Salvation is no longer a blessing and gets no cell
+  providers: ["Paladin:*"]
+  choices:
+    - {id: kings, name: Blessing of Kings, art: spell_magic_magearmor, abbr: BoK}
+    - {id: might, name: Blessing of Might, art: spell_holy_fistofjustice, abbr: BoM}
+    - {id: wisdom, name: Blessing of Wisdom, art: spell_holy_sealofwisdom, abbr: BoW}

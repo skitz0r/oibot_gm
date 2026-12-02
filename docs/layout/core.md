@@ -5,7 +5,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
 
 ```
 profiles/tbc/          GameProfile YAML (buffs.yaml drives both the solver and WCL party inference)
-profiles/forever/      guides.yaml = the leveling-guide tool's tables (zone ids, continent rects, dungeon tags, the addon folder / Interface line — §5.55);
+profiles/forever/      assignments.yaml (2026-12-02) = the raid board's assignment lists: `rows` (a debuff one person keeps up; spells that
+                       exclude each other are options of one row), `kits` (curses, judgements: a pick per provider), `blessings` (the paladin ×
+                       class grid's picks); own spell/blessing entries with CDN `art` (unverified) — tbc has none (empty AssignDefs);
+                       guides.yaml = the leveling-guide tool's tables (zone ids, continent rects, dungeon tags, the addon folder / Interface line — §5.55);
                        Classic-era buff matrix: `slot` = one totem per element per shaman, `scope: raid` = cast buffs, `status` = evidence level,
                        `families:` = stacking families with the beneficiary map (buffs point at one; guild overrides in guild.yaml buffs/families → Registry.profile)
                        professions.yaml `specializations:` (2026-11-13) = per profession, in order general → specific, {id, name, status, recipes: the
@@ -46,7 +49,9 @@ src/oibot_gm/
                        running client for configops' consequence hook. set_channel's refusal, the hourly check and the Setup card all read it
   presets.py           shared presets: raid cadence PRESETS (standard/short/same_week), test-run TEMPOS, absence DURATIONS (the wizard's For how long
                        and /api/meta.durations); used by the wizards, plain text and the web
-  profiles.py          loader; Buff.benefit(spec); Item.tier_for; equippable() guard; recipes (§5.64): RecipeDef (frozen: id, name, profession,
+  profiles.py          loader; Buff.benefit(spec); GameProfile.assignments: AssignDefs (rows / kits / blessings of AssignRow, AssignOption,
+                       AssignKit, AssignChoice; row(id), kit(id)); option_for(row, spec) = the spell a spec brings to a row (the same provider
+                       match as Buff.provided_by: "Class:Spec" or "Class:*"); Item.tier_for; equippable() guard; recipes (§5.64): RecipeDef (frozen: id, name, profession,
                        category, makes, reagents, key = norm_recipe), load_recipes (CSafeLoader, cached by path + mtime), GameProfile.recipes {id: RecipeDef},
                        has_recipe_list = THE phase-1 gate (no list → every recipe behaviour as before; recipe_seed only for a version without one — R1),
                        recipes_of(pid) (category, name), recipes_named(key) (every profession); ProfessionDef.blizzard_id; GameProfile.armory
