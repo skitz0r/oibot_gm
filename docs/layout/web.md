@@ -99,7 +99,9 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        open takes one_off_args (timing.lock_hours_before ∈ NEW_EVENT_LOCKS, rosters 1–4); /api/raids `page` (raid_page.raid_row),
                        /api/readiness `view` (raid_page.readiness_view); POST /api/run/{key}/autofill = Auto-fill groups (event_board.AutoFill; answers
                        at once with autofill_working, `wait: true` — MCP — answers when done); event_board.AUTOFILL_LISTENERS → autofill_heard →
-                       publish('run:<raid key>');
+                       publish('run:<raid key>'); POST /api/run/{key}/assign {roster (0), field, member?, value?, text?} = one assignment press
+                       (RaidMixin.assign, officer=True, live_event; no box: saved at once) → {message, assignments: assignments.view of that
+                       roster}, an AssignError → 422 with its sentence;
                        install_events_api / install_schedules_api; the final fix wave: /api/run/{key}/remind (remind_box), /api/loot/{run}/end
                        (api_loot: end_box) and /api/run/{key}/move on a locked board (board_move_box) take preview → {box} and seen → 409 with the
                        fresh box (move: + the board) / 400 refusal box; EVERY route that returns a raid verb's line answers in rc.site_words;

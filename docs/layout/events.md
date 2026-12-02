@@ -385,7 +385,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        changes; NO DM). cleanup_ephemeral drops a first part's dict with no run file after rc.DICT_WITHOUT_RUN_HOURS
                        Phase 4 (§5.67): solving(reg, key, lock=) = the solver's single flight per run AND the lock first: lock=True (lock_run) stops
                        every running Auto-fill (stop_all), a preview only its event's (stop_event) — wrapped so an auto-fill fault never touches the lock; board_move(…, by_id=) (a swap /
-                       substitute calls assignments.hand_over from rc.board_move_kind; before the lock
+                       substitute calls assignments.hand_over from rc.board_move_kind; assign(…) = THE assignment write, see assignments.py; before the lock
                        rc.apply_move on the officers' layout (names from rc.board_names): a drop on Not placed only un-places — no pin —, a place in a group lifts a kept-off pin;
                        recorded per officer; before the lock it awaits only RaidStore.save — the file and the synchronous git commit, no
                        Discord edit —, after it _write_board's after_board_change (the quiet path's tail: a closed Confirm card edited, one thread
@@ -418,8 +418,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        Reminder, Confirm by, Confirmations pending, Open seats per raid, Reminded, Automatic asks paused by, Also on another event, Away
                        that day, the officer card / updates thread / loot thread links), signups (counts + rows; none = rc.pool_unanswered), parts
                        (_part_view: label, rosters_of, placed_of (joiners on the officers' board; placed_of_bench adds the Bench names placed, when any), short (rc.needs), sheet = ev_json (open seats only
-                       when locked), board_state open | locked, autofill {working, words, failed} | None, mine, undo_box, layout, strategy — nothing
-                       solves), activity, boxes {lock, cancel, reschedule}, actions (+ clear: More › Clear the board), switches (rc.event_switches), lineup,
+                       when locked), board_state open | locked, autofill {working, words, failed} | None, mine, undo_box, layout, strategy,
+                       assignments = [assignments.view per roster] (this builder is the officers') — nothing solves), activity, boxes {lock, cancel, reschedule}, actions (+ clear: More › Clear the board), switches (rc.event_switches), lineup,
                        timing (rc.run_timing), people, characters, strategies, test_chip, today, start_day / start_time, locks, edit (edit_options: Edit
                        event's fields NOW — every one before the lock, EDIT_AFTER_LOCK after —, values, splits per raid, hours, max_weight; Details
                        read the event's own: Priority, Lock Confirmation Yes/No, Automated Fill Requests On/Off, Reminder, Confirm by — the rows naming an
@@ -489,7 +489,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        = groups per roster stamped at every write, ruling R4), who may hold what and THE one write: roster_names(ev) (no
                        registry: locked = the rosters' seats, open = ev.layout cut by assign_groups, 0 = one roster) · stamp_groups(reg, ev) ·
                        candidates(reg, ev, r, row_id) → {name, cls, spell, art, abbr, on} (profiles.option_for) · people(reg, ev, r, providers)
-                       → {name, cls} (profiles.provides) · blessing_of(ra, paladin, cls) (cell, else the row's "*", else "") · apply(reg, ev,
+                       → {name, cls} (profiles.provides) (both take plays= when the caller read the roster) · view(reg, ev, r) = THE site's read
+                       model {rows (≥ 1 candidate), kits (≥ 1 person; who: {name, cls, choice}), blessings (null with no paladin; classes in
+                       classes.yaml order, rows {name, all, cells = the EFFECTIVE pick per class}), labels, people} · blessing_of(ra, paladin, cls) (cell, else the row's "*", else "") · apply(reg, ev,
                        r, field, member, value, text) → the log line, AssignError = one sentence for the person; field grammar (R5): row:<id>
                        (the holder again or "" clears) · kit:<id> · bless:* (clears the row's cells; "" clears the row) · bless:<Class> · label
                        (value add/drop with `text`, 1–40 chars, one line, unique per roster ignoring case; on/off with a member). People are
@@ -503,7 +505,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        have none of, every label) resolved now into RaidEvent._handover (a PrivateAttr, never saved), moved by the same save's
                        prune only if the leaver left that roster and the newcomer is on it; a fill never hands over (R2); rekey(ev, old, new,
                        uid=) (move_on_runs). Writers with `reg` stamp assign_groups before saving: RaidMixin._write_board (so save_board,
-                       board_move, undo_moves, Auto-fill), lock_run, rc.unlock, rc.apply_lineup. Imports raidcycle lazily (raidcycle imports
+                       board_move, undo_moves, Auto-fill), lock_run, rc.unlock, rc.apply_lineup. THE write every surface calls is
+                       RaidMixin.assign(reg, rs, ev, r, field, member, value, text, by=, by_id=, via=) (discord_raid.py): under board_lock,
+                       refuses a finished / cancelled event, apply, its line on ev.log "(by <officer>)", one RaidStore.save (publishes
+                       run:<key>); no DM, notice or ops line; AssignError propagates. Imports raidcycle lazily (raidcycle imports
                        the module and RosterAssignments from here). The game's lists: profiles/<version>/assignments.yaml (GameProfile.assignments)
   board_post.py        BoardPostMixin (design 2026-11-27-post-board; RaidMixin's base, so every client and test bot has it) = THE event's board post:
                        post_board(reg, rs, ev, channel=, by, by_id, via) = the box's Post (first post: every raid's board_post_embeds sent, a picked channel

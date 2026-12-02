@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 from typing import Callable
 
+from . import assignments
 from . import consequences as cq
 from . import raidcycle as rc
 from .constants import MARK_WORDS, PAGE_WORDS, field_help, switch_words
@@ -284,7 +285,10 @@ def _part_view(reg: Registry, rs, p: "rc.RaidEvent", sheet: Callable | None, vie
             "footer": PAGE_WORDS["board_footer"] if live else PAGE_WORDS["board_footer_locked"] if p.state == "locked" else None,
             "layout": rc.board_layout(reg, p) if live else None,
             # More › Split strategy… (before the lock): the strategy this raid splits by now (rc.run_strategy)
-            "strategy": rc.run_strategy(reg, p) if p.state == "open" else None}
+            "strategy": rc.run_strategy(reg, p) if p.state == "open" else None,
+            # the Assignments section (spec 2026-12-02 §5), one set per roster: this builder is the officers' (the
+            # members' event JSON gets a person's own lines elsewhere)
+            "assignments": [assignments.view(reg, p, r) for r in range(n)]}
 
 
 def _night_facts(reg: Registry, parts: list, sheets: list[dict], state: str) -> list[dict]:

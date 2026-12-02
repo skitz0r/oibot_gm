@@ -126,15 +126,15 @@ def _spec(reg: "Registry", cls: str, spec: str) -> SpecInfo | None:
         return None
 
 
-def candidates(reg: "Registry", ev: "RaidEvent", r: int, row_id: str) -> list[dict]:
+def candidates(reg: "Registry", ev: "RaidEvent", r: int, row_id: str, *, plays: dict | None = None) -> list[dict]:
     """Everyone on roster r who can keep up debuff row `row_id`, in board order: {name, cls, spell, art, abbr, on}
-    (`on` = they hold the row)."""
+    (`on` = they hold the row). `plays`: roster r's _plays when the caller already read it (view)."""
     row = reg.profile.assignments.row(row_id)
     if row is None:
         raise AssignError(f"This game has no debuff called {row_id}.")
     held = ev.assignments.get(str(r), RosterAssignments()).rows.get(row_id)
     out = []
-    for name, (_, cls, spec, _c) in _plays(reg, ev, r).items():
+    for name, (_, cls, spec, _c) in (_plays(reg, ev, r) if plays is None else plays).items():
         si = _spec(reg, cls, spec)
         opt = option_for(row, si) if si else None
         if opt:
@@ -142,10 +142,10 @@ def candidates(reg: "Registry", ev: "RaidEvent", r: int, row_id: str) -> list[di
     return out
 
 
-def people(reg: "Registry", ev: "RaidEvent", r: int, providers: list[str]) -> list[dict]:
+def people(reg: "Registry", ev: "RaidEvent", r: int, providers: list[str], *, plays: dict | None = None) -> list[dict]:
     """Everyone on roster r whose class and spec match `providers` ("Class:Spec" / "Class:*"), in board order: {name, cls}."""
     out = []
-    for name, (_, cls, spec, _c) in _plays(reg, ev, r).items():
+    for name, (_, cls, spec, _c) in (_plays(reg, ev, r) if plays is None else plays).items():
         si = _spec(reg, cls, spec)
         if si and provides(providers, si):
             out.append({"name": name, "cls": cls})
@@ -156,6 +156,47 @@ def blessing_of(ra: RosterAssignments, paladin: str, cls: str) -> str:
     """The blessing `paladin` gives class `cls`: the cell's own pick, else the row's All, else "" (none)."""
     row = ra.blessings.get(paladin) or {}
     return row[cls] if cls in row else row.get("*", "")
+
+
+# ---------------------------------------------------------------- the site's read model
+
+def _choices(kit) -> list[dict]:
+    return [{"id": c.id, "name": c.name, "art": c.art, "abbr": c.abbr} for c in kit.choices]
+
+
+def view(reg: "Registry", ev: "RaidEvent", r: int) -> dict:
+    """Roster r's assignments as the event page draws them (spec §3, §5): {rows, kits, blessings, labels, people}.
+    Only what someone on the roster can do is here (§3e): a debuff row with ≥ 1 candidate ({id, name, who: candidates}),
+    a kit with ≥ 1 person ({id, name, choices, who: [{name, cls, choice}]}, choice "" = none), and `blessings` null with
+    no paladin, else {choices, classes (the roster's, in classes.yaml order), rows: [{name, all, cells}]} — `all` the
+    row's every-class pick ("" unset), `cells` the EFFECTIVE blessing per class (blessing_of), so the page never works
+    out which pick wins. `labels` [{text, who: [{name, cls}]}]; `people` = the roster ({name, cls}), for a label."""
+    stamp_groups(reg, ev)  # the same number every write stamps: how the layout is cut into rosters
+    plays = _plays(reg, ev, r)
+    defs = reg.profile.assignments
+    ra = ev.assignments.get(str(r)) or RosterAssignments()
+    cls_of = {name: cls for name, (_, cls, _s, _c) in plays.items()}
+    rows = [{"id": row.id, "name": row.name, "who": who} for row in defs.rows
+            if (who := candidates(reg, ev, r, row.id, plays=plays))]
+    kits = []
+    for kit in defs.kits:
+        who = people(reg, ev, r, kit.providers, plays=plays)
+        if who:
+            picks = ra.kits.get(kit.id, {})
+            kits.append({"id": kit.id, "name": kit.name, "choices": _choices(kit),
+                         "who": [{**p, "choice": picks.get(p["name"], "")} for p in who]})
+    blessings = None
+    bl = defs.blessings
+    paladins = people(reg, ev, r, bl.providers, plays=plays) if bl is not None else []
+    if paladins:
+        here = set(cls_of.values())
+        classes = [c for c in reg.profile.classes if c in here]
+        blessings = {"choices": _choices(bl), "classes": classes,
+                     "rows": [{"name": p["name"], "all": (ra.blessings.get(p["name"]) or {}).get("*", ""),
+                               "cells": {c: blessing_of(ra, p["name"], c) for c in classes}} for p in paladins]}
+    labels = [{"text": lb.text, "who": [{"name": n, "cls": cls_of.get(n, "")} for n in lb.who]} for lb in ra.labels]
+    return {"rows": rows, "kits": kits, "blessings": blessings, "labels": labels,
+            "people": [{"name": n, "cls": c} for n, c in cls_of.items()]}
 
 
 # ---------------------------------------------------------------- the one write path

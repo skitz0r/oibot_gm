@@ -1939,6 +1939,22 @@ class RaidMixin(BoardPostMixin):
             finally:
                 ev._handover = []  # its save consumed it; a refused write must not leave it for a later save
 
+    async def assign(self, reg, rs, ev, r: int, field: str, member: str = "", value: str = "", text: str = "", *, by: str,
+                     by_id: int | None = None, via: str) -> str:
+        """THE write of an assignment on roster `r` (spec §5): the site's presses, the Discord wizard, plain text and MCP all
+        call it. Under the run's board_lock (who is on which roster cannot change meanwhile): assignments.apply, its line
+        on the event's log naming the officer, one save (the save publishes run:<key>: the page reloads, the board post
+        redraws). No DM, no notice, no ops line (each press saves at once, as a drag before the lock does). Returns the
+        line; assignments.AssignError (one sentence) propagates and nothing is saved. `by_id` is the surfaces' common
+        call shape: nothing reads it yet."""
+        async with self.board_lock(reg, ev.key):
+            if ev.state in ("done", "cancelled"):
+                raise assignments.AssignError("This event has finished or was cancelled, so its assignments stay as they are.")
+            line = assignments.apply(reg, ev, r, field, member, value, text)
+            ev.log.append(f"{line.rstrip('.')} (by {by}).")
+            await asyncio.to_thread(rs.save, ev, f"assignments by {by} via {via}: {line}")
+        return line
+
     async def undo_moves(self, reg, rs, ev, by_id: int, by: str, *, rev: str | None = None, via: str = "web") -> str:
         """Undo my moves (the Events board, before the lock): exactly what the officer `by_id`'s drags did and still
         stands is reversed — the names they placed leave the officers' layout, and each pin their drag changed goes back

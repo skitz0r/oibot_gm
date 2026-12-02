@@ -270,6 +270,11 @@ PAGE_WORDS = {
                     "out": {"label": "No thanks", "empty": "Nobody said No thanks."},
                     "none": {"label": "No answer yet", "empty": "Everyone has answered."},
                     "away": {"label": "Away", "empty": "Nobody is away that day."}},
+    # the event card's Assignments section (spec 2026-12-02 §3, §5): headings, button words and aria labels only — a row
+    # is its name and its people, so no sentence explains anything here ({label} / {name} are filled by the page)
+    "assignments": {"title": "Assignments", "debuffs": "Debuffs", "blessings": "Blessings", "custom": "Custom", "all": "All",
+                    "add_label": "Add a label", "label_field": "Label", "add_person": "Add someone to {label}",
+                    "remove_person": "Take {name} off {label}", "remove_label": "Remove the label {label}"},
 }
 
 

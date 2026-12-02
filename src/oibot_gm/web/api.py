@@ -1651,6 +1651,27 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             return JSONResponse({"error": str(e)}, status_code=400)
         return {"message": rc.site_words(v.reg, line)}
 
+    @app.post("/api/run/{key}/assign")
+    async def run_assign(request: Request, key: str):
+        """One assignment press on the event page (spec §5) — RaidMixin.assign, the one write every surface calls. Body
+        {roster (default 0), field (row:<id> | kit:<id> | bless:* | bless:<Class> | label), member?, value?, text?}. Saved
+        at once, no confirm box (nothing is sent). → {message, assignments: that roster's assignments.view}; a refusal
+        is 422 with its one sentence."""
+        from .. import assignments
+
+        v, d = await body(request, officer=True)
+        rs, ev, t = live_event(v.reg, key)
+        try:
+            r = int(d.get("roster") or 0)
+        except (TypeError, ValueError):
+            return JSONResponse({"error": "Choose the roster by its number."}, status_code=422)
+        try:
+            line = await bot.assign(v.reg, rs, ev, r, str(d.get("field") or ""), str(d.get("member") or ""),
+                                    str(d.get("value") or ""), str(d.get("text") or ""), by=v.name, by_id=v.uid, via=v.via)
+        except assignments.AssignError as e:
+            return JSONResponse({"error": str(e)}, status_code=422)
+        return {"message": line, "assignments": await asyncio.to_thread(assignments.view, v.reg, ev, r)}
+
     @app.post("/api/run/{key}/set")
     async def run_set(request: Request, key: str):
         """Officer sets someone's answer (Join / Bench / No thanks) or swaps their character — RaidMixin.set_answer: after
