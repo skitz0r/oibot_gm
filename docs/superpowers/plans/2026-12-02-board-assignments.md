@@ -27,6 +27,7 @@
 - **R2 A fill does not hand jobs over.** The fill seats a replacement in a later save than the one that dropped the leaver, so the pair is unknown; the leaver's jobs empty when they leave (spec §4 named "a fill that seats a replacement"). Hand-over happens for the board's own swap / substitute only.
 - **R3 The prune runs in every state** (its own function, not `prune_board`, which is a no-op after the lock), and a holder whose class or spec changed loses their jobs.
 - **R4 Roster membership without `reg`:** `RaidStore.save` has no registry, so the groups-per-roster count is stored on the event at every assignments write (`assign_groups`) and whenever a writer with `reg` saves the board.
+- **R6 No ops-channel line per press** (ruled at Task 4's review): `RaidMixin.assign` records who did it in the event's log and the save's commit, as a board drag before the lock does; a plain-text change keeps configops' own audit line.
 - **R5 One op, one grammar.** `ConfigOp` is at its 13-field limit; the plain-text op `run_assign` reuses `target` (run), `member`, `field`, `value`, `text`.
 
 ## Review Focus
