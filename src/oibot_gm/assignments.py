@@ -21,12 +21,14 @@ LABEL_MAX = 40
 
 
 class Holder(BaseModel):
-    """What a person named in a roster's assignments was when they got their first job there (member id, class, spec):
-    a later change of class or spec is how the prune knows their jobs no longer fit."""
+    """What a person named in a roster's assignments was when they got their first job there (member id, class, spec,
+    character): a later change of character, class or spec is how the prune knows their jobs no longer fit. A record
+    from before `character` was kept has "" there (not recorded: the class and spec decide alone)."""
 
     uid: str = ""
     cls: str = ""
     spec: str = ""
+    character: str = ""
 
 
 class Label(BaseModel):
@@ -91,28 +93,29 @@ def _roster_count(reg: "Registry", ev: "RaidEvent") -> int:
     return max(len(_roster_lists(ev)), rc.run_rosters(reg, ev))
 
 
-def _plays(reg: "Registry", ev: "RaidEvent", r: int) -> dict[str, tuple[str, str, str]]:
-    """Roster r's people in board order: name → (member id, class, spec) as they play in this raid."""
+def _plays(reg: "Registry", ev: "RaidEvent", r: int) -> dict[str, tuple[str, str, str, str]]:
+    """Roster r's people in board order: name → (member id, class, spec, character) as they play in this raid (a locked
+    seat's own spec: the solve and every later switch write the spec played onto the seat)."""
     from . import raidcycle as rc
 
     lists = _roster_lists(ev)
     if r < 0 or r >= len(lists):
         return {}
-    out: dict[str, tuple[str, str, str]] = {}
+    out: dict[str, tuple[str, str, str, str]] = {}
     if ev.state != "open" and ev.rosters:
         roster = ev.rosters[r]
         seat = {p.signup_name: p for p in roster.selected}
         for name in lists[r]:
             p = seat[name]
             uid = rc.player_uid(ev, p)
-            out[name] = (str(uid) if uid is not None else "", p.cls, roster.spec_switches.get(name, p.spec))
+            out[name] = (str(uid) if uid is not None else "", p.cls, p.spec, p.character or "")
         return out
     for name in lists[r]:
         sg = rc.signup_by_name(ev, name)
         if sg is None:
             continue
         s = rc.plays_in(reg, ev, sg)
-        out[name] = (str(sg.discord_id), s.cls, s.spec)
+        out[name] = (str(sg.discord_id), s.cls, s.spec, s.character)
     return out
 
 
@@ -131,7 +134,7 @@ def candidates(reg: "Registry", ev: "RaidEvent", r: int, row_id: str) -> list[di
         raise AssignError(f"This game has no debuff called {row_id}.")
     held = ev.assignments.get(str(r), RosterAssignments()).rows.get(row_id)
     out = []
-    for name, (_, cls, spec) in _plays(reg, ev, r).items():
+    for name, (_, cls, spec, _c) in _plays(reg, ev, r).items():
         si = _spec(reg, cls, spec)
         opt = option_for(row, si) if si else None
         if opt:
@@ -142,7 +145,7 @@ def candidates(reg: "Registry", ev: "RaidEvent", r: int, row_id: str) -> list[di
 def people(reg: "Registry", ev: "RaidEvent", r: int, providers: list[str]) -> list[dict]:
     """Everyone on roster r whose class and spec match `providers` ("Class:Spec" / "Class:*"), in board order: {name, cls}."""
     out = []
-    for name, (_, cls, spec) in _plays(reg, ev, r).items():
+    for name, (_, cls, spec, _c) in _plays(reg, ev, r).items():
         si = _spec(reg, cls, spec)
         if si and provides(providers, si):
             out.append({"name": name, "cls": cls})
@@ -162,15 +165,15 @@ def _named(ra: RosterAssignments) -> set[str]:
             | {n for lb in ra.labels for n in lb.who})
 
 
-def _sync_holders(ra: RosterAssignments, plays: dict[str, tuple[str, str, str]]) -> None:
+def _sync_holders(ra: RosterAssignments, plays: dict[str, tuple[str, str, str, str]]) -> None:
     """`holders` names exactly the people with a job: a new one is added as they play now, the last job gone drops them.
     A person who already holds a job keeps their record (the prune compares it with how they play now)."""
     kept = {}
     for name in sorted(_named(ra)):
         h = ra.holders.get(name)
         if h is None and name in plays:
-            uid, cls, spec = plays[name]
-            h = Holder(uid=uid, cls=cls, spec=spec)
+            uid, cls, spec, character = plays[name]
+            h = Holder(uid=uid, cls=cls, spec=spec, character=character)
         if h is not None:
             kept[name] = h
     ra.holders = kept
@@ -209,7 +212,7 @@ def apply(reg: "Registry", ev: "RaidEvent", r: int, field: str, member: str = ""
     kind, _, ident = field.partition(":")  # the field's own id (a row, a kit, a class): no schedule ident
 
     def can(providers_ok) -> bool:
-        _, cls, spec = plays[member]
+        _, cls, spec, _c = plays[member]
         si = _spec(reg, cls, spec)
         return bool(si and providers_ok(si))
 
@@ -224,7 +227,7 @@ def apply(reg: "Registry", ev: "RaidEvent", r: int, field: str, member: str = ""
         else:
             if not can(lambda si: option_for(row, si) is not None):
                 raise AssignError(f"{member} cannot keep up {row.name}.")
-            _, cls, spec = plays[member]
+            _, cls, spec, _c = plays[member]
             ra.rows[ident] = member
             line = f"{member} has {option_for(row, _spec(reg, cls, spec)).spell}."
     elif kind == "kit" and ident:
@@ -322,8 +325,8 @@ def apply(reg: "Registry", ev: "RaidEvent", r: int, field: str, member: str = ""
 
 # ---------------------------------------------------------------- life: hand-over, re-key, prune (spec §4)
 
-def _person(reg: "Registry", ev: "RaidEvent", name: str) -> tuple[str, str, str] | None:
-    """(member id, class, spec) of `name` as they play in this raid wherever they are: their seat once locked, else
+def _person(reg: "Registry", ev: "RaidEvent", name: str) -> tuple[str, str, str, str] | None:
+    """(member id, class, spec, character) of `name` as they play in this raid wherever they are: their seat once locked, else
     their answer as the raid reads it (rc.plays_in). None for a name the raid does not know."""
     from . import raidcycle as rc
 
@@ -332,12 +335,12 @@ def _person(reg: "Registry", ev: "RaidEvent", name: str) -> tuple[str, str, str]
         if hit is not None:
             i, p = hit
             uid = rc.player_uid(ev, p)
-            return (str(uid) if uid is not None else "", p.cls, ev.rosters[i].spec_switches.get(p.signup_name, p.spec))
+            return (str(uid) if uid is not None else "", p.cls, p.spec, p.character or "")
     sg = rc.signup_by_name(ev, name)
     if sg is None:
         return None
     s = rc.plays_in(reg, ev, sg)
-    return str(sg.discord_id), s.cls, s.spec
+    return str(sg.discord_id), s.cls, s.spec, s.character
 
 
 def hand_over(reg: "Registry", ev: "RaidEvent", pairs: list[tuple[str, str]]) -> None:
@@ -352,7 +355,7 @@ def hand_over(reg: "Registry", ev: "RaidEvent", pairs: list[tuple[str, str]]) ->
         me = _person(reg, ev, inc)
         if me is None or inc == leave:
             continue
-        uid, cls, spec = me
+        uid, cls, spec, character = me
         si = _spec(reg, cls, spec)
         for key, ra in ev.assignments.items():
             if leave not in _named(ra):
@@ -363,7 +366,7 @@ def hand_over(reg: "Registry", ev: "RaidEvent", pairs: list[tuple[str, str]]) ->
                     if leave in picks and si and (kit := defs.kit(kid)) is not None and provides(kit.providers, si)]
             bless = bool(leave in ra.blessings and si and defs.blessings is not None and provides(defs.blessings.providers, si))
             plan.append({"r": key, "inc": inc, "leave": leave, "rows": rows, "kits": kits, "bless": bless,
-                         "holder": Holder(uid=uid, cls=cls, spec=spec)})
+                         "holder": Holder(uid=uid, cls=cls, spec=spec, character=character)})
     ev._handover = list(ev._handover) + plan
 
 
@@ -429,10 +432,10 @@ def _take(ra: RosterAssignments, h: dict) -> bool:
     return whole
 
 
-def _plays_now(ev: "RaidEvent", r: int, name: str) -> tuple[str | None, str] | None:
-    """(class, spec) `name` plays on roster r now, read without a registry: the seat once locked, else the answer with
-    the raid's own switch or unlocked offspec seat (rc.plays_in's order). A switch to another character leaves the
-    class unknown (None): only the spec is compared then."""
+def _plays_now(ev: "RaidEvent", r: int, name: str) -> tuple[str | None, str, str] | None:
+    """(class, spec, character) `name` plays on roster r now, read without a registry: the seat once locked (its own
+    spec, as _plays reads it), else the answer with the raid's own switch or unlocked offspec seat (rc.plays_in's
+    order). A switch to another character leaves the class unknown (None); its character still tells."""
     from . import raidcycle as rc
 
     if ev.state != "open" and ev.rosters:
@@ -440,20 +443,24 @@ def _plays_now(ev: "RaidEvent", r: int, name: str) -> tuple[str | None, str] | N
             return None
         roster = ev.rosters[r]
         p = next((p for p in roster.selected if p.signup_name == name), None)
-        return (p.cls, roster.spec_switches.get(name, p.spec)) if p is not None else None
+        return (p.cls, p.spec, p.character or "") if p is not None else None
     sg = rc.signup_by_name(ev, name)
     if sg is None:
         return None
     sw = ev.switched.get(name)
     if sw is not None:
-        return (sg.cls if sw.character == sg.character else None), sw.spec
-    return sg.cls, ev.played_as.get(name) or sg.spec
+        return (sg.cls if sw.character == sg.character else None), sw.spec, sw.character
+    return sg.cls, ev.played_as.get(name) or sg.spec, sg.character
 
 
-def _changed(h: Holder, now: tuple[str | None, str] | None) -> bool:
-    if now is None or not (h.cls or h.spec):
+def _changed(h: Holder, now: tuple[str | None, str, str] | None) -> bool:
+    """Whether the person plays something else than their holder record: another character (when both are known),
+    another class (when known now) or another spec. An unknown class is never a change by itself."""
+    if now is None:
         return False
-    cls, spec = now
+    cls, spec, character = now
+    if h.character and character and character != h.character:
+        return True
     return bool(cls is not None and h.cls and cls != h.cls) or bool(h.spec and spec != h.spec)
 
 

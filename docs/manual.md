@@ -1294,10 +1294,11 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    the place, as far as they can do them: each debuff they have a spell for, what they bring and their blessing row when
    they have none of their own, and every label. Whatever they can't do is emptied. Leaving that roster's board any
    other way empties every assignment the person had there: a move off, Can't make it, a changed answer, Keep off the
-   roster, another class or spec, Auto-fill groups, Clear the board, the lock putting them on another roster, an unlock
+   roster, another character, class or spec, Auto-fill groups, Clear the board, the lock putting them on another roster, an unlock
    or a lineup with fewer rosters. Each person's emptied assignments get one line in the event's **Activity** log. A
    fill that puts someone in an open seat hands nothing over. **Undo my moves** puts people back, not their
-   assignments. A new display name keeps them. **Clear the board** and the split strategy stay closed after the lock: *The roster is locked, so Unlock the event
+   assignments. On a locked roster a new display name keeps them. Before the lock the board drops the old name, and
+   the assignments go with it. **Clear the board** and the split strategy stay closed after the lock: *The roster is locked, so Unlock the event
    first to clear the board.*; when the board changed while the box was open the new box comes back and waits again; *Placed* becomes *Rostered* (*10 of 10 seats*), who holds a
    seat now. A finished event shows **Board, as it was locked**. The
    page updates by itself when someone answers or another officer moves a name, never under a drag in progress, and

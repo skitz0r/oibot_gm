@@ -495,9 +495,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (value add/drop with `text`, 1–40 chars, one line, unique per roster ignoring case; on/off with a member). People are
                        keyed by the board's name; `holders` names exactly the people with a job, each with the member id, class and spec they
                        had at their FIRST job there. Life (§4, Task 3): prune(ev) → log lines = RaidStore.save's hook in every state, no
-                       registry: applies the pending hand-over, re-keys a nick through Holder.uid, then drops every job of a person off
-                       roster_names(ev)[r] or whose class / spec there (seat once locked, else answer + ev.switched / ev.played_as) differs
-                       from their holder record — one ev.log line per person; hand_over(reg, ev, [(incoming, leaving)]) = RaidMixin.board_move
+                       registry: applies the pending hand-over, re-keys a nick through Holder.uid (only when the board carries the new name: a
+                       relabelled locked seat; before the lock prune_board drops the old name, and the jobs go), then drops every job of a person off
+                       roster_names(ev)[r] or whose character / class / spec there (the seat's own once locked, else answer + ev.switched /
+                       ev.played_as) differs from their holder record (Holder.character "" = recorded before it was kept: class and spec decide) — one ev.log line per person; hand_over(reg, ev, [(incoming, leaving)]) = RaidMixin.board_move
                        on a swap / substitute: what the incoming person CAN take (rows with a spell, a kit / blessing row they provide and
                        have none of, every label) resolved now into RaidEvent._handover (a PrivateAttr, never saved), moved by the same save's
                        prune only if the leaver left that roster and the newcomer is on it; a fill never hands over (R2); rekey(ev, old, new,

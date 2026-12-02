@@ -1927,14 +1927,14 @@ class RaidMixin(BoardPostMixin):
             kind, other, _ = rc.board_move_kind(reg, ev, name, to)
             if kind in ("swap", "substitute") and other:  # one act: the jobs go to whoever takes the place, if they can
                 assignments.hand_over(reg, ev, [(name, other)] + ([(other, name)] if kind == "swap" else []))
-            if ev.state == "open":
-                sg = rc.signup_by_name(ev, name)
-                if to is not None and sg is not None and ev.pins.get(str(sg.discord_id)) == "out":
-                    ev.pins.pop(str(sg.discord_id))  # placed in a group: no longer kept off
-                rc.record_moves(ev, name, at_before, groups, pins_before, by_id)
-            # after the lock the acting officer's one-step Undo: the site's `by_id`, or `undo_id` (plain text: an officer whose
-            # move before the lock belongs to nobody, so `by_id` stays None there)
             try:
+                if ev.state == "open":
+                    sg = rc.signup_by_name(ev, name)
+                    if to is not None and sg is not None and ev.pins.get(str(sg.discord_id)) == "out":
+                        ev.pins.pop(str(sg.discord_id))  # placed in a group: no longer kept off
+                    rc.record_moves(ev, name, at_before, groups, pins_before, by_id)
+                # after the lock the acting officer's one-step Undo: the site's `by_id`, or `undo_id` (plain text: an officer
+                # whose move before the lock belongs to nobody, so `by_id` stays None there)
                 return await self._write_board(reg, rs, ev, groups, by, via=via, by_id=by_id if by_id is not None else undo_id)
             finally:
                 ev._handover = []  # its save consumed it; a refused write must not leave it for a later save

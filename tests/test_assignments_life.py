@@ -282,9 +282,10 @@ def test_undo_my_moves_restores_people_not_jobs(reg, rs):
 def test_board_rev_ignores_assignments(reg, rs):
     w, rog = name(reg, "Warrior", "Protection"), name(reg, "Rogue", "Combat")
     ev = open_board(reg, rs, [[w, rog], []])
-    rev, undo = rc.board_rev(reg, ev), rc.undo_rev(reg, ev, OFFICER)
+    rev, undo, erev = rc.board_rev(reg, ev), rc.undo_rev(reg, ev, OFFICER), rc.event_rev(reg, rs, ev)
     _two_jobs(reg, rs, ev, w, rog)
     assert rc.board_rev(reg, ev) == rev and rc.undo_rev(reg, ev, OFFICER) == undo
+    assert rc.event_rev(reg, rs, ev) == erev
 
 
 def test_handover_is_never_saved(reg, rs):
@@ -295,3 +296,106 @@ def test_handover_is_never_saved(reg, rs):
     assert ev._handover and "_handover" not in ev.model_dump_json()
     rs.save(ev, "no move (test)")  # the prune consumes it: the leaving person is still on the board, nothing moves
     assert ev._handover == [] and ev.assignments["0"].rows == {"armor": w}
+
+
+# ---------------------------------------------------------------- fix round 1
+
+def _alt(reg, m, character, cls, spec):
+    reg.add_character(m.discord_id, m.display_name, character, cls, spec, None, False)
+    return reg.members[m.discord_id]
+
+
+def _switch(reg, rs, ev, m, character, spec):
+    """A per-raid switch as set_raid_switch stores it (RaidEvent.switched; that verb refuses a one-raid event, where a
+    switch is for the whole event, so the record is written here as it would be on a raid of a lineup), then the save."""
+    sg = ev.signups[str(m.discord_id)]
+    ev.switched[sg.display_name] = rc.RaidSwitch(character=character, spec=spec, base=sg.character, by="Officer",
+                                                 uid=m.discord_id)
+    rs.save(ev, "switch (test)")
+
+
+def test_switch_to_an_alt_of_another_class_with_the_same_spec_name_empties(reg, rs):
+    """R3: a Holy paladin switched for this raid to their Holy priest alt: the spec name is the same, the class is not."""
+    holy, ret = name(reg, "Paladin", "Holy"), name(reg, "Paladin", "Retribution")
+    ev = open_board(reg, rs, [[holy, ret], []])
+    give(reg, rs, ev, 0, "bless:*", member=holy, value="kings")
+    give(reg, rs, ev, 0, "kit:judgement", member=holy, value="wisdom")
+    give(reg, rs, ev, 0, "bless:*", member=ret, value="might")
+    m = _alt(reg, member(reg, "Paladin", "Holy"), "Altpriest", "Priest", "Holy")
+    n = len(ev.log)
+    _switch(reg, rs, ev, m, "Altpriest", "Holy")
+    assert rc.plays_in(reg, ev, ev.signups[str(m.discord_id)]).cls == "Priest"
+    assert holy in ev.layout[0]  # the board keeps them: their answer did not change
+    ra = ev.assignments["0"]
+    assert ra.blessings == {ret: {"*": "might"}} and ra.kits == {} and set(ra.holders) == {ret}
+    assert jobs_lines(ev, n) == [f"{holy}'s assignments were removed."]
+
+
+def test_a_person_assigned_while_switched_keeps_their_jobs(reg, rs):
+    w, rog = name(reg, "Warrior", "Protection"), name(reg, "Rogue", "Combat")
+    ev = open_board(reg, rs, [[w, rog], []])
+    m = _alt(reg, member(reg, "Warrior", "Protection"), "Altpally", "Paladin", "Protection")
+    _switch(reg, rs, ev, m, "Altpally", "Protection")
+    give(reg, rs, ev, 0, "bless:*", member=w, value="kings")  # a paladin tonight
+    assert ev.assignments["0"].holders[w].character == "Altpally"
+    rs.save(ev, "again (test)")
+    assert ev.assignments["0"].blessings == {w: {"*": "kings"}}
+
+
+def test_old_holder_record_without_a_character_still_compares_class_and_spec(reg, rs):
+    w, rog = name(reg, "Warrior", "Protection"), name(reg, "Rogue", "Combat")
+    ev = open_board(reg, rs, [[w, rog], []])
+    _two_jobs(reg, rs, ev, w, rog)
+    ev.assignments["0"].holders[w].character = ""  # a record stored before the character was kept
+    rs.save(ev, "old file (test)")
+    assert ev.assignments["0"].rows == {"armor": w}
+    ev.assignments["0"].holders[w].spec = "Fury"
+    rs.save(ev, "spec differs (test)")
+    assert ev.assignments["0"].rows == {}
+
+
+def test_a_substitute_with_a_stale_offspec_record_keeps_what_was_handed_over(reg, rs):
+    """After the lock a seat plays its own spec (the solve writes the offspec onto the seat); a stale entry in the
+    roster's offspec record for the newcomer must not empty what they were just handed."""
+    w, rog, mage = name(reg, "Warrior", "Protection"), name(reg, "Rogue", "Combat"), name(reg, "Mage", "Fire")
+    ev = open_board(reg, rs, [[w, rog], []])
+    _two_jobs(reg, rs, ev, w, rog)
+    give(reg, rs, ev, 0, "label", member=w, value="on", text="Pull")
+    lock_board(reg, rs, ev, [[w, rog], []])
+    ev.rosters[0].spec_switches[mage] = "Frost"  # left from an earlier seat of theirs in this roster
+    rs.save(ev, "stale record (test)")
+    run(NightBot(reg, rs).board_move(reg, rs, ev, mage, (0, 0), by="Officer", by_id=OFFICER))
+    ra = ev.assignments["0"]
+    assert ra.labels[0].who == [rog, mage] and ra.holders[mage].spec == "Fire"
+
+
+def test_the_lock_as_it_stands_keeps_jobs_and_stamps_groups(reg, rs):
+    w1, w2, rog = name(reg, "Warrior", "Protection"), name(reg, "Warrior", "Fury"), name(reg, "Rogue", "Combat")
+    ev = open_board(reg, rs, [[w1, rog], [], [w2], []], rosters=2)
+    give(reg, rs, ev, 0, "row:armor", member=w1)
+    give(reg, rs, ev, 1, "row:armor", member=w2)
+    run(NightBot(reg, rs).lock_run(reg, rs, ev, by="Officer", fill=False, by_person=True))
+    ev = rs.events[ev.key]
+    assert ev.state == "locked" and ev.assign_groups == 2
+    assert ev.assignments["0"].rows == {"armor": w1} and ev.assignments["1"].rows == {"armor": w2}
+
+
+def test_a_fill_seats_the_newcomer_with_no_jobs(reg, rs):
+    """R2: a seat freed after the lock and filled by the fill: the leaver's jobs are gone, the newcomer gets none."""
+    from test_raid_night import locked_ten
+
+    bot = NightBot(reg, rs)
+    ev, seated = locked_ten(reg, rs, asks=True)
+    rc.run_team(reg, ev)["autofill"] = True
+    out = seated[-1]
+    give(reg, rs, ev, 0, "label", value="add", text="Pull")
+    give(reg, rs, ev, 0, "label", member=out.display_name, value="on", text="Pull")
+    run(bot.call_out(reg, rs, ev, out, None, by="Officer", by_id=OFFICER))
+    ra = ev.assignments["0"]
+    assert ra.labels[0].who == [] and ra.holders == {}
+    ask = next(a for a in ev.fill_asks if a.pending)
+    newcomer = reg.members[ask.discord_id]
+    run(bot.answer_fill_for(reg, rs, ev, newcomer, True, "Officer", by_id=OFFICER))
+    assert ev.seat_of(newcomer.discord_id) is not None
+    ra = rs.events[ev.key].assignments["0"]
+    assert ra.labels[0].who == [] and ra.holders == {}
