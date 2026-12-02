@@ -482,6 +482,17 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        readiness_view(reg, rid, r, players) (/api/readiness `view`) → who_could_play, the same make-up rows with have + level, level and
                        standing_why from standing() = exactly the printed rows (headcount, tank / healer, each minimum; the buff matrix's class wants
                        stay out)
+  assignments.py       assignments on the raid board (design 2026-12-02-board-assignments §3–§4) = THE place for the stored model
+                       (Holder, Label, RosterAssignments; RaidEvent.assignments = str(roster index) → RosterAssignments, RaidEvent.assign_groups
+                       = groups per roster stamped at every write, ruling R4), who may hold what and THE one write: roster_names(ev) (no
+                       registry: locked = the rosters' seats, open = ev.layout cut by assign_groups, 0 = one roster) · stamp_groups(reg, ev) ·
+                       candidates(reg, ev, r, row_id) → {name, cls, spell, art, abbr, on} (profiles.option_for) · people(reg, ev, r, providers)
+                       → {name, cls} (profiles.provides) · blessing_of(ra, paladin, cls) (cell, else the row's "*", else "") · apply(reg, ev,
+                       r, field, member, value, text) → the log line, AssignError = one sentence for the person; field grammar (R5): row:<id>
+                       (the holder again or "" clears) · kit:<id> · bless:* (clears the row's cells; "" clears the row) · bless:<Class> · label
+                       (value add/drop with `text`, 1–40 chars, one line, unique per roster ignoring case; on/off with a member). People are
+                       keyed by the board's name; `holders` names exactly the people with a job. Imports raidcycle lazily (raidcycle imports
+                       RosterAssignments from here). The game's lists: profiles/<version>/assignments.yaml (GameProfile.assignments)
   board_post.py        BoardPostMixin (design 2026-11-27-post-board; RaidMixin's base, so every client and test bot has it) = THE event's board post:
                        post_board(reg, rs, ev, channel=, by, by_id, via) = the box's Post (first post: every raid's board_post_embeds sent, a picked channel
                        that is not the resolved one written as the event's own by rc.set_own_channel once posted; a post up there → redrawn now; up

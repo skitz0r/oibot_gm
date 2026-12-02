@@ -243,7 +243,9 @@ PY_FILES = ["raid_views.py", "wizard.py", "inbox.py", "consequences.py", "discor
             "web/api_setup.py",
             # answering questions with lookup tools: the resolver's lines the model reads (design §5), the lookups'
             # descriptions and their result lines (design §7)
-            "answer_names.py", "answer_tools.py", "answer_loop.py", "answer_start.py", "answer_switch.py"]
+            "answer_names.py", "answer_tools.py", "answer_loop.py", "answer_start.py", "answer_switch.py",
+            # assignments on the raid board (design 2026-12-02): its refusals and log lines
+            "assignments.py"]
 # backlog 9: the modules PY_FILES leaves out (MCP-facing errors, the Agents page's operator words, comp and recommend's
 # lines, memory's) get a RETIRED-WORDS-ONLY pass: their other copy-rule words are not held to the site's rule yet, but
 # "run", "ad hoc", "pickup" never come back in what they say. Scoped ALLOW entries carry their operator or code words.

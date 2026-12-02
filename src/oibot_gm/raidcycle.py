@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from .assignments import RosterAssignments
 from .constants import RANK_ORDER, ROLES
 from .models import Player, RosterResult
 from .profiles import GameProfile
@@ -265,6 +266,11 @@ class RaidEvent(BaseModel):
     # raid of the event posts into (updates_thread_of); a later raid's own id is from before that and is still read
     updates_thread_id: Optional[int] = None
     rosters: list[RosterResult] = Field(default_factory=list)  # after lock: one or more rosters for this slot (roster = rosters[0])
+    # assignments on the board (design 2026-12-02-board-assignments, assignments.py): one set per roster, keyed by the
+    # roster's index as a string, kept before and after the lock; `assign_groups` = groups per roster at the last
+    # assignments write, so assignments.roster_names cuts an open board without a registry. Older files have neither
+    assignments: dict[str, RosterAssignments] = Field(default_factory=dict)
+    assign_groups: int = 0
     locked_at: Optional[str] = None
     confirm_by: Optional[str] = None  # ISO: unanswered confirmations expire here
     callouts: list[Callout] = Field(default_factory=list)

@@ -88,7 +88,7 @@ class Buff:
         return self.icon.get("art")
 
     def provided_by(self, spec: SpecInfo) -> bool:
-        return _provides(self.providers, spec)
+        return provides(self.providers, spec)
 
     @property
     def family_id(self) -> str:
@@ -300,14 +300,14 @@ class AssignDefs:
         )
 
 
-def _provides(providers: list[str], spec: SpecInfo) -> bool:
+def provides(providers: list[str], spec: SpecInfo) -> bool:
     """THE provider match ("Class:Spec" or "Class:*"): Buff.provided_by and option_for both read it."""
     return any(p == spec.key or p == f"{spec.cls}:*" for p in providers)
 
 
 def option_for(row: AssignRow, spec: SpecInfo) -> AssignOption | None:
     """The spell this spec brings to the row: the first option whose providers match; None = cannot do it."""
-    return next((o for o in row.options if _provides(o.providers, spec)), None)
+    return next((o for o in row.options if provides(o.providers, spec)), None)
 
 
 @dataclass
