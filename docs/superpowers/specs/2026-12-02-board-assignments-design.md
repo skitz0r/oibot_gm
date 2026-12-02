@@ -83,9 +83,10 @@ are not drawn at all. With nothing to draw and no label, the section shows its h
 - **On the board = can hold a job [call].** A person placed in a group of that roster's board (`rc.board_names`),
   including a Bench or Tentative answer an officer placed by hand.
 - **A swap hands the jobs over [owner: review item 4].** When one person replaces another in one act (Swap with, a
-  drag onto an occupied seat, a fill that seats a replacement), the incoming person takes each debuff row, kit choice
+  drag onto an occupied seat), the incoming person takes each debuff row, kit choice
   and blessing row the leaving person held IF they can do it (same rule as a candidate), and every custom label. What
-  they cannot do empties.
+  they cannot do empties. A fill does NOT hand over (planning ruling R2, 2026-12-02): it seats the replacement in a
+  later save than the one that dropped the leaver, so the leaver's jobs empty when they leave.
 - **Leaving the board otherwise empties the jobs.** Whatever else takes a person off that roster's board — a move off,
   Can't make it, an answer change, a pin out, a character or class change, Auto-fill groups, Clear the board, the lock's
   own solve, an unlock, a lineup trim — empties their jobs in the same save (one hook at the store's save, as
@@ -95,7 +96,8 @@ are not drawn at all. With nothing to draw and no label, the section shows its h
 - Editable by whoever may edit the board **[call]**. Stored on the event in the data repo, beside the board;
   assignments never feed the solver, health or readiness.
 - **Profile keys [call]:** `buffs.yaml` already uses `slot` and `family` in another sense; `assignments.yaml` takes
-  names that cannot be confused, and references buffs.yaml ids for the blessings (icons, names) instead of copying.
+  names that cannot be confused and carries its own spell and blessing entries (planning ruling R1: buffs.yaml has one
+  `blessings` buff with no per-blessing ids, and no debuffs). A holder whose class or spec changes loses their jobs (R3).
 
 ## 5. Surfaces — all of them (**[owner]** "all surfaces")
 - **Site, the event card [owner, 2026-12-02]:** Assignments is its own section of the event card between Board and
