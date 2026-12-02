@@ -151,7 +151,7 @@ def test_label_add_people_drop(reg):
     assert set(ra.holders) == {"Odda", "Brakk"}
     asg.apply(reg, ev, 0, "label", member="Odda", value="off", text="Kick rotation")
     assert ra.labels[0].who == ["Brakk"] and set(ra.holders) == {"Brakk"}
-    for text in ("**x**\n@everyone", "x" * 41, "   ", "KICK ROTATION"):
+    for text in ("**x**\n@everyone", "a\u2028b", "a\x0bb", "tab\there", "x" * 41, "   ", "KICK ROTATION"):
         with pytest.raises(asg.AssignError):
             asg.apply(reg, ev, 0, "label", value="add", text=text)
     asg.apply(reg, ev, 0, "label", value="add", text="**x** @everyone")  # one line: kept as typed, escaped where printed
@@ -179,7 +179,7 @@ def test_two_rosters_keep_separate_sets(reg):
     asg.apply(reg, lk, 1, "kit:curse", member="Nyx", value="weakness")
     with pytest.raises(asg.AssignError):
         asg.apply(reg, lk, 0, "kit:curse", member="Nyx", value="weakness")
-    assert "0" not in lk.assignments or lk.assignments["0"].kits == {}
+    assert "0" not in lk.assignments
     with pytest.raises(asg.AssignError):
         asg.apply(reg, lk, 5, "label", value="add", text="Interrupts")
 
@@ -193,3 +193,35 @@ def test_old_event_file_loads_empty(reg):
     asg.apply(reg, ev, 0, "row:armor", member="Brakk")
     back = rc.RaidEvent.model_validate_json(ev.model_dump_json())
     assert back.assignments["0"].rows == {"armor": "Brakk"} and back.assign_groups == 2
+
+
+def test_refused_kit_choice_leaves_no_empty_kit(reg):
+    ev = open_event(reg, [["Thorn", "Brakk"]])
+    asg.apply(reg, ev, 0, "label", value="add", text="Interrupts")
+    with pytest.raises(asg.AssignError):
+        asg.apply(reg, ev, 0, "kit:curse", member="Thorn", value="shadow")
+    assert ev.assignments["0"].kits == {}
+
+
+def test_holder_record_kept_when_one_of_two_jobs_goes(reg):
+    ev = open_event(reg, [["Brakk", "Odda"]])
+    asg.apply(reg, ev, 0, "row:armor", member="Brakk")
+    asg.apply(reg, ev, 0, "label", value="add", text="Kick rotation")
+    asg.apply(reg, ev, 0, "label", member="Brakk", value="on", text="Kick rotation")
+    ra = ev.assignments["0"]
+    ev.signups[next(k for k, s in ev.signups.items() if s.display_name == "Brakk")].spec = "Fury"
+    asg.apply(reg, ev, 0, "row:armor", member="Brakk")  # the row goes, the label stays
+    assert ra.rows == {} and ra.labels[0].who == ["Brakk"]
+    assert ra.holders["Brakk"].spec == "Protection"  # the record of when they got their first job
+
+
+def test_label_of_forty_characters_and_refusals_read_as_sentences(reg):
+    ev = open_event(reg, [["Brakk"]])
+    asg.apply(reg, ev, 0, "label", value="add", text="y" * 40)
+    assert ev.assignments["0"].labels[0].text == "y" * 40
+    with pytest.raises(asg.AssignError) as e:
+        asg.apply(reg, ev, 0, "label", member="Brakk", value="on", text="  ")
+    assert "called ." not in str(e.value) and str(e.value).endswith(".")
+    with pytest.raises(asg.AssignError) as e:
+        asg.apply(reg, ev, 0, "nonsense", member="Brakk")
+    assert "bring" in str(e.value)

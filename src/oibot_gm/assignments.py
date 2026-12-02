@@ -162,12 +162,13 @@ def _named(ra: RosterAssignments) -> set[str]:
             | {n for lb in ra.labels for n in lb.who})
 
 
-def _sync_holders(ra: RosterAssignments, plays: dict[str, tuple[str, str, str]], acted: str) -> None:
-    """`holders` names exactly the people with a job: a new one is added as they play now, the last job gone drops them."""
+def _sync_holders(ra: RosterAssignments, plays: dict[str, tuple[str, str, str]]) -> None:
+    """`holders` names exactly the people with a job: a new one is added as they play now, the last job gone drops them.
+    A person who already holds a job keeps their record (the prune compares it with how they play now)."""
     kept = {}
     for name in sorted(_named(ra)):
         h = ra.holders.get(name)
-        if (h is None or name == acted) and name in plays:
+        if h is None and name in plays:
             uid, cls, spec = plays[name]
             h = Holder(uid=uid, cls=cls, spec=spec)
         if h is not None:
@@ -177,7 +178,7 @@ def _sync_holders(ra: RosterAssignments, plays: dict[str, tuple[str, str, str]],
 
 def _label_text(text: str) -> str:
     t = (text or "").strip()
-    if "\n" in t or "\r" in t:
+    if len(t.splitlines()) > 1 or any(ord(c) < 32 or 127 <= ord(c) < 160 for c in t):
         raise AssignError("A label is one line of text.")
     if not t:
         raise AssignError("A label needs at least one character.")
@@ -194,7 +195,8 @@ def _label(ra: RosterAssignments, text: str) -> Label | None:
 def apply(reg: "Registry", ev: "RaidEvent", r: int, field: str, member: str = "", value: str = "", text: str = "") -> str:
     """THE write of an assignment (every surface calls it through RaidMixin.assign; the caller saves the event):
     `field` = row:<id> | kit:<id> | bless:* | bless:<Class> | label (see the plan's field grammar). Returns the log line,
-    a past-tense sentence naming who did what; raises AssignError with a sentence for the person."""
+    one sentence saying what the assignment now is (it names the person assigned, not the officer); raises AssignError
+    with a sentence for the person."""
     stamp_groups(reg, ev)
     if r < 0 or r >= _roster_count(reg, ev):
         raise AssignError(f"This event has no roster {r + 1}.")
@@ -233,11 +235,11 @@ def apply(reg: "Registry", ev: "RaidEvent", r: int, field: str, member: str = ""
             raise AssignError(f"Choose who brings {kit.name}.")
         if not can(lambda si: provides(kit.providers, si)):
             raise AssignError(f"{member} cannot bring {kit.name}.")
+        choice = next((c for c in kit.choices if c.id == value), None) if value else None
+        if value and choice is None:
+            raise AssignError(f"{kit.name} has no choice called {value}.")
         picks = ra.kits.setdefault(ident, {})
-        if value:
-            choice = next((c for c in kit.choices if c.id == value), None)
-            if choice is None:
-                raise AssignError(f"{kit.name} has no choice called {value}.")
+        if choice:
             picks[member] = value
             line = f"{member} brings {choice.name}."
         else:
@@ -293,6 +295,8 @@ def apply(reg: "Registry", ev: "RaidEvent", r: int, field: str, member: str = ""
                 ra.labels.remove(found)
                 line = f"The label {found.text} was removed."
         elif value in ("on", "off"):
+            if not (text or "").strip():
+                raise AssignError("Choose which label to put a person on or take a person off.")
             found = _label(ra, text)
             if found is None:
                 raise AssignError(f"This roster has no label called {(text or '').strip()}.")
@@ -309,8 +313,8 @@ def apply(reg: "Registry", ev: "RaidEvent", r: int, field: str, member: str = ""
         else:
             raise AssignError("A label can be added, removed, or have a person put on or taken off.")
     else:
-        raise AssignError("The raid board has debuffs, blessings and labels to assign, and nothing else.")
+        raise AssignError("The raid board assigns debuffs, what each person brings, blessings and labels, and nothing else.")
 
-    _sync_holders(ra, plays, member)
+    _sync_holders(ra, plays)
     ev.assignments[str(r)] = ra
     return line
