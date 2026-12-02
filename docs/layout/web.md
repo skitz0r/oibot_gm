@@ -101,10 +101,11 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        at once with autofill_working, `wait: true` — MCP — answers when done); event_board.AUTOFILL_LISTENERS → autofill_heard →
                        publish('run:<raid key>'); POST /api/run/{key}/assign {roster (0), field, member?, value?, text?} = one assignment press
                        (RaidMixin.assign, officer=True, live_event; no box: saved at once) → {message, assignments: assignments.view of that
-                       roster}, an AssignError → 422 with its sentence;
+                       roster}, an AssignError → 422 with its sentence; `roster` a whole number ≥ 0 or refused ("Choose the roster by
+                       its number."); the one raid-verb route NOT in rc.site_words, on purpose (it would strip `**` from a label);
                        install_events_api / install_schedules_api; the final fix wave: /api/run/{key}/remind (remind_box), /api/loot/{run}/end
                        (api_loot: end_box) and /api/run/{key}/move on a locked board (board_move_box) take preview → {box} and seen → 409 with the
-                       fresh box (move: + the board) / 400 refusal box; EVERY route that returns a raid verb's line answers in rc.site_words;
+                       fresh box (move: + the board) / 400 refusal box; EVERY route that returns a raid verb's line answers in rc.site_words (but /assign, above);
                        /strategy refused after the lock (consequences.strategy_refusal); api_ops' token apply re-describes its box under
                        config_lock in the write's step (apply_ops(expect=)): changed → a fresh box, nothing written
 ```

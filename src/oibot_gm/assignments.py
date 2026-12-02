@@ -55,9 +55,10 @@ class AssignError(ValueError):
 
 # ---------------------------------------------------------------- who is on which roster
 
-def _roster_lists(ev: "RaidEvent") -> list[list[str]]:
+def _roster_lists(ev: "RaidEvent", groups: int | None = None) -> list[list[str]]:
     """Each roster's board names in board order: after the lock the rosters' seats, before it the officers' layout cut
-    into rosters of `ev.assign_groups` groups (0 = one roster). Needs no registry (the prune runs at the store's save)."""
+    into rosters of `groups` groups (None = the event's stamped `assign_groups`; 0 = one roster). Needs no registry (the
+    prune runs at the store's save); a reader with one passes groups_of(reg, ev)."""
     from . import raidcycle as rc
 
     if ev.state != "open" and ev.rosters:
@@ -68,21 +69,28 @@ def _roster_lists(ev: "RaidEvent") -> list[list[str]]:
             out.append(ordered + [n for n in seated if n not in ordered])
         return out
     layout = ev.layout or []
-    n = ev.assign_groups or len(layout) or 1
+    n = (ev.assign_groups if groups is None else groups) or len(layout) or 1
     allowed = rc.board_names(ev)
     return [[name for g in layout[i:i + n] for name in g if name in allowed] for i in range(0, len(layout), n)]
 
 
-def roster_names(ev: "RaidEvent") -> list[set[str]]:
-    """Who is on each roster's board (index = roster). Locked: the rosters' seats; open: the layout by `assign_groups`."""
-    return [set(names) for names in _roster_lists(ev)]
+def roster_names(ev: "RaidEvent", groups: int | None = None) -> list[set[str]]:
+    """Who is on each roster's board (index = roster). Locked: the rosters' seats; open: the layout by `groups` (None =
+    the stamped `assign_groups`)."""
+    return [set(names) for names in _roster_lists(ev, groups)]
+
+
+def groups_of(reg: "Registry", ev: "RaidEvent") -> int:
+    """How many groups make one roster of this raid, read from the registry (writes nothing: a reader's number)."""
+    from . import raidcycle as rc
+
+    return rc.groups_per_roster(reg, rc.run_size(reg, ev))
 
 
 def stamp_groups(reg: "Registry", ev: "RaidEvent") -> None:
-    """Record how many groups make one roster, so roster_names can cut the layout without a registry (ruling R4)."""
-    from . import raidcycle as rc
-
-    ev.assign_groups = rc.groups_per_roster(reg, rc.run_size(reg, ev))
+    """Record how many groups make one roster, so roster_names can cut the layout without a registry (ruling R4).
+    Writers only: a read (view, candidates, people) passes groups_of instead and leaves the event as it was."""
+    ev.assign_groups = groups_of(reg, ev)
 
 
 def _roster_count(reg: "Registry", ev: "RaidEvent") -> int:
@@ -90,7 +98,7 @@ def _roster_count(reg: "Registry", ev: "RaidEvent") -> int:
 
     if ev.state != "open" and ev.rosters:
         return len(ev.rosters)
-    return max(len(_roster_lists(ev)), rc.run_rosters(reg, ev))
+    return max(len(_roster_lists(ev, groups_of(reg, ev))), rc.run_rosters(reg, ev))
 
 
 def _plays(reg: "Registry", ev: "RaidEvent", r: int) -> dict[str, tuple[str, str, str, str]]:
@@ -98,7 +106,7 @@ def _plays(reg: "Registry", ev: "RaidEvent", r: int) -> dict[str, tuple[str, str
     seat's own spec: the solve and every later switch write the spec played onto the seat)."""
     from . import raidcycle as rc
 
-    lists = _roster_lists(ev)
+    lists = _roster_lists(ev, groups_of(reg, ev))
     if r < 0 or r >= len(lists):
         return {}
     out: dict[str, tuple[str, str, str, str]] = {}
@@ -171,8 +179,7 @@ def view(reg: "Registry", ev: "RaidEvent", r: int) -> dict:
     no paladin, else {choices, classes (the roster's, in classes.yaml order), rows: [{name, all, cells}]} — `all` the
     row's every-class pick ("" unset), `cells` the EFFECTIVE blessing per class (blessing_of), so the page never works
     out which pick wins. `labels` [{text, who: [{name, cls}]}]; `people` = the roster ({name, cls}), for a label."""
-    stamp_groups(reg, ev)  # the same number every write stamps: how the layout is cut into rosters
-    plays = _plays(reg, ev, r)
+    plays = _plays(reg, ev, r)  # cut by groups_of, the number every write stamps; a read writes nothing
     defs = reg.profile.assignments
     ra = ev.assignments.get(str(r)) or RosterAssignments()
     cls_of = {name: cls for name, (_, cls, _s, _c) in plays.items()}

@@ -1656,14 +1656,17 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         """One assignment press on the event page (spec §5) — RaidMixin.assign, the one write every surface calls. Body
         {roster (default 0), field (row:<id> | kit:<id> | bless:* | bless:<Class> | label), member?, value?, text?}. Saved
         at once, no confirm box (nothing is sent). → {message, assignments: that roster's assignments.view}; a refusal
-        is 422 with its one sentence."""
+        is 422 with its one sentence. `roster` is a whole number from 0 (a bool, a float, a string or a negative is
+        refused). The one route that returns a raid verb's line NOT through rc.site_words, on purpose: the line quotes
+        an officer's label as typed, and site_words would strip the `**` in it."""
         from .. import assignments
 
         v, d = await body(request, officer=True)
         rs, ev, t = live_event(v.reg, key)
-        try:
-            r = int(d.get("roster") or 0)
-        except (TypeError, ValueError):
+        r = d.get("roster")
+        if r is None:
+            r = 0
+        if isinstance(r, bool) or not isinstance(r, int) or r < 0:
             return JSONResponse({"error": "Choose the roster by its number."}, status_code=422)
         try:
             line = await bot.assign(v.reg, rs, ev, r, str(d.get("field") or ""), str(d.get("member") or ""),

@@ -225,3 +225,16 @@ def test_label_of_forty_characters_and_refusals_read_as_sentences(reg):
     with pytest.raises(asg.AssignError) as e:
         asg.apply(reg, ev, 0, "nonsense", member="Brakk")
     assert "bring" in str(e.value)
+
+
+def test_view_writes_nothing_on_the_event(reg):
+    """A read is pure (Task 4 review): view cuts the board by the registry's count but never stamps assign_groups."""
+    a, b = ["Brakk", "Odda", "Thorn", "Morwen", "Fen"], ["Sile", "Nyx", "Tessa", "Aldric", "Ilse"]
+    ev = open_event(reg, [a, [], b, []])
+    before = ev.model_dump()
+    assert ev.assign_groups == 0
+    second = asg.view(reg, ev, 1)
+    assert {p["name"] for p in second["people"]} == set(b)  # still cut into two rosters
+    asg.candidates(reg, ev, 0, "armor")
+    asg.people(reg, ev, 0, ["Warlock:*"])
+    assert ev.assign_groups == 0 and ev.model_dump() == before

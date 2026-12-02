@@ -3,6 +3,7 @@
 (assignments.view), officers only, a refusal as one sentence (422), one save that publishes the run."""
 from __future__ import annotations
 
+import asyncio
 import types
 
 import pytest
@@ -86,6 +87,12 @@ def test_route_refuses_a_member(w):
     r = w.c.post(f"/api/run/{ev.key}/assign", json={"field": "row:armor", "member": m.display_name}, headers=as_user(w.c, m.discord_id))
     assert r.status_code == 403
     assert ev.assignments == {}
+    # the members' event JSON carries nothing of the officers' assignments section
+    asyncio.run(w.bot.assign(w.reg, w.rs, ev, 0, "row:armor", n["Warrior:Protection"], by="t", via="test"))
+    w.reg.config.team(ev.team)["test_by"] = m.discord_id  # a rehearsal shows on its own tester's page only
+    got = w.c.get(f"/api/me/event/{ev.key}", headers=as_user(w.c, m.discord_id))
+    assert got.status_code == 200, got.text
+    assert '"assignments"' not in got.text
 
 
 def test_row_with_no_candidate_is_absent(w):
@@ -110,7 +117,12 @@ def test_refusal_is_one_sentence_422(w):
     priest = n["Priest:Holy"]
     for body, said in (({"field": "row:armor", "member": priest}, f"{priest} cannot keep up Armor."),
                        ({"roster": 3, "field": "row:armor", "member": n["Warrior:Fury"]}, "This event has no roster 4."),
-                       ({"roster": "two", "field": "row:armor"}, "Choose the roster by its number.")):
+                       ({"roster": "two", "field": "row:armor"}, "Choose the roster by its number."),
+                       ({"roster": -1, "field": "row:armor", "member": n["Warrior:Fury"]}, "Choose the roster by its number."),
+                       ({"roster": 1.7, "field": "row:armor", "member": n["Warrior:Fury"]}, "Choose the roster by its number."),
+                       ({"roster": 0.0, "field": "row:armor", "member": n["Warrior:Fury"]}, "Choose the roster by its number."),
+                       ({"roster": True, "field": "row:armor", "member": n["Warrior:Fury"]}, "Choose the roster by its number."),
+                       ({"roster": "0", "field": "row:armor", "member": n["Warrior:Fury"]}, "Choose the roster by its number.")):
         r = w.c.post(f"/api/run/{ev.key}/assign", json=body, headers=h)
         assert r.status_code == 422 and r.json()["error"] == said, r.text
     assert ev.assignments == {}
@@ -127,7 +139,6 @@ def test_saves_publish_the_run(w, monkeypatch):
 
 
 def test_a_finished_event_is_refused(w):
-    import asyncio
 
     from oibot_gm import assignments as asg
 

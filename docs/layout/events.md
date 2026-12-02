@@ -486,8 +486,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        stay out)
   assignments.py       assignments on the raid board (design 2026-12-02-board-assignments §3–§4) = THE place for the stored model
                        (Holder, Label, RosterAssignments; RaidEvent.assignments = str(roster index) → RosterAssignments, RaidEvent.assign_groups
-                       = groups per roster stamped at every write, ruling R4), who may hold what and THE one write: roster_names(ev) (no
-                       registry: locked = the rosters' seats, open = ev.layout cut by assign_groups, 0 = one roster) · stamp_groups(reg, ev) ·
+                       = groups per roster stamped at every write, ruling R4), who may hold what and THE one write: roster_names(ev, groups=None) (no
+                       registry: locked = the rosters' seats, open = ev.layout cut by assign_groups, 0 = one roster) · groups_of(reg, ev) = a
+                       reader's count (writes nothing: view / candidates / people / apply cut the board by it) · stamp_groups(reg, ev) = writers only ·
                        candidates(reg, ev, r, row_id) → {name, cls, spell, art, abbr, on} (profiles.option_for) · people(reg, ev, r, providers)
                        → {name, cls} (profiles.provides) (both take plays= when the caller read the roster) · view(reg, ev, r) = THE site's read
                        model {rows (≥ 1 candidate), kits (≥ 1 person; who: {name, cls, choice}), blessings (null with no paladin; classes in
