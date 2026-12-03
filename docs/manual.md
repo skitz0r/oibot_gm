@@ -2226,10 +2226,14 @@ edits that new family and leaves the one it shared alone.
   goes and what stays: *"Orrin's record goes, with Wrenna, their absences, wishlists and notices. Loot already awarded
   stays in the ledger, and nobody gets a DM. …"*); in Discord `/roster remove-record member:`; MCP `remove_record`. Refused
   while they're still in the server or hold a seat on a live event. Members can't delete their own record.
-- Events: `/raid open|sheet|health|fill|lock|unlock|start|set|cancel|reschedule|edit|lineup|list|loot|distribute|end` (officers) and `/raid out` (anyone).
+- Events: `/raid open|sheet|health|fill|lock|unlock|start|set|assign|cancel|reschedule|edit|lineup|list|loot|distribute|end` (officers) and `/raid out` (anyone).
   `/raid reschedule` moves an event to a day and time picked from lists, and `/raid edit` changes the event's own settings
   (§4 *Moving an event, and its own sheet timing*); `/raid lineup` changes its raids before the lock (§4 *Changing the raids
-  of an open event*).
+  of an open event*). `/raid assign` gives the people on a roster their jobs, the same as the event's **Assignments** on the
+  site (§4): it asks which roster when the event has several, then shows what is assigned with **Debuffs**, **Blessings**
+  (only when someone can do them), **Custom** and **Done**. Pick a debuff and then who keeps it up (*Nobody* takes it off), a
+  warlock's or paladin's choice, a paladin's blessing for **All** or for one class, or a label and who is on it (**Add a
+  label** makes one). Each pick is saved at once and nobody gets a DM.
   They need no arguments: with one live event they act on it; with several they ask which. `/raid set` takes the member
   (and optionally `what`), then offers only what applies to them (§4 *Officers record anything…*). `/raid sheet`
   (anyone): an officer **moves** the live sheet here, or to `channel:` — its buttons and updates follow it and the old

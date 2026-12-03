@@ -278,9 +278,7 @@ def test_mcp_tools_preview_then_send_the_rev():
 
 
 def test_the_matrix_lists_both_ops():
-    # phase 5 closed both: /raid reschedule (and edit), /raid lineup; the one pending row is the Assignments wizard (plan Task 9)
-    assert not {"run_reschedule", "run_lineup"} & configops.PARITY_PENDING.keys()
-    assert configops.PARITY_PENDING.keys() <= {"run_assign"}
+    assert not configops.PARITY_PENDING, "phase 5 closed both: /raid reschedule (and edit), /raid lineup"
     assert {"run_reschedule", "run_lineup"} <= configops.RUN_OPS and configops.OP_GROUP["run_reschedule"] == "runs"
 
 

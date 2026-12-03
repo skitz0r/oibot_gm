@@ -159,7 +159,7 @@ def test_run_assign_is_registered_as_a_run_op():
     assert "run_assign" in configops.RUN_OPS and configops.OP_GROUP["run_assign"] == "runs"
     assert "run_assign" not in configops.RUN_VERBS_AUDITED, "RaidMixin.assign writes no ops line: configops' audit line stands (ruling R6)"
     assert "run_assign" in configops.ConfigOp.model_fields["op"].description and "run_assign:" in configops.SCHEMA_TEXT
-    assert "discord" in configops.PARITY_PENDING["run_assign"] and "Task 9" in configops.PARITY_PENDING["run_assign"]["discord"]
+    assert "run_assign" not in configops.PARITY_PENDING, "Task 9 added the Discord path: /raid assign (flows_assign)"
 
 
 def test_no_assignment_lists_no_context(reg, rs, monkeypatch):

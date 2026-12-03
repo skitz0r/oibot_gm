@@ -1,0 +1,317 @@
+"""`/raid assign` (plan 2026-12-02-board-assignments Task 9; spec §5 "Discord, officers"): the officers' Assignments
+wizard. The event (flows_raid.with_run, officers only) → the roster, only when the event keeps several → the hub: the
+roster's assignments as the board post prints them (assignments.post_sections) and Debuffs · Blessings · Custom · Done,
+a part's button only when someone on the roster can do it (assignments.view). Debuffs: a row or a kit's person → a
+candidate (the spell as its description) or Nobody / a choice or None. Blessings: a paladin → a blessing for every class,
+or a class then a blessing. Custom: a label (or Add a label → a Form with one text field) → the roster's people, a
+multi-select whose submit puts the newly picked on and takes the dropped off; Remove the label.
+
+Every pick is one RaidMixin.assign(via="discord") at once (no Confirm: each press is one press to undo, as on the site)
+and the hub is drawn again; a refusal is AssignError's one sentence with Back. No explanatory sentence on any screen
+(the owner's rule for this feature). Words are PAGE_WORDS["assignments"], the site's."""
+from __future__ import annotations
+
+import discord
+
+from . import assignments as asg
+from .constants import PAGE_WORDS
+from .flows_armory import bounded
+from .flows_event import adopt
+from .flows_raid import officer_only, with_run
+from .flows_roster import OfficerWizard
+from .raid_views import raid_name
+from .registry import Registry
+from .wizard import Field, Form, Opt, Wizard, flow
+
+W = PAGE_WORDS["assignments"]
+NOBODY, NOTHING, ADD = "Nobody", "None", "+"
+NO_EVENT = "No event is live, so there is nobody to assign."
+ENDED = "This event has finished or was cancelled, so its assignments stay as they are."
+
+
+class AssignWizard(OfficerWizard):
+    """One roster's assignments on one event (its key, re-read at every screen). `self.targets` maps the option values
+    of the screen on show to what they stand for, so a value a person picks is never parsed."""
+
+    def __init__(self, reg: Registry, rs, owner_id: int, key: str):
+        super().__init__(reg, owner_id, title=W["title"])
+        self.rs, self.key, self.r, self.page = rs, key, 0, 0
+        self.targets: dict[str, tuple] = {}
+
+    def ev(self):
+        return self.rs.events.get(self.key)
+
+    def view(self, ev) -> dict:
+        return asg.view(self.reg, ev, self.r)
+
+    def ico(self, i: discord.Interaction, cls: str) -> str | None:
+        ico = getattr(i.client, "ico", None)
+        return (ico("class", cls) or None) if ico and cls else None
+
+    def back(self) -> discord.ui.Button:
+        return self.button("Back", self.hub)
+
+    def to_page(self, screen):
+        def goto(page: int):
+            async def go(i: discord.Interaction) -> None:
+                self.page = page
+                await screen(i)
+            return go
+        return goto
+
+    async def paged_show(self, i: discord.Interaction, text: str, placeholder: str, opts: list[Opt], on_pick, screen, *extra) -> None:
+        """A screen of one select (paged 25 at a time, OfficerWizard.paged), then `extra` buttons, then Back."""
+        await self.show(i, text, *self.paged(placeholder, opts, self.page, on_pick, self.to_page(screen)), *extra, self.back())
+
+    # ---- the roster, then the hub
+    async def start(self, i: discord.Interaction) -> None:
+        ev = self.ev()
+        if ev is None:
+            await self.finish(i, ENDED)
+            return
+        n = asg.roster_count(self.reg, ev)
+        if n <= 1:
+            await self.hub(i)
+            return
+
+        async def picked(it: discord.Interaction, values: list[str]) -> None:
+            self.r = int(values[0])
+            await self.hub(it)
+        self.title = f"{raid_name(self.reg, ev)} · {W['title']}"
+        await self.show(i, "", self.select("Pick the roster", [Opt(str(r), f"Roster {r + 1}") for r in range(n)], picked),
+                        self.button("Cancel", self.cancel))
+
+    def hub_text(self, ev) -> str:
+        lines = []
+        for heading, rows in asg.post_sections(self.reg, ev, self.r):
+            lines += [f"**{heading}**", *rows]
+        return "\n".join(bounded(lines, 1800))
+
+    async def hub(self, i: discord.Interaction) -> None:
+        ev = self.ev()
+        if ev is None:
+            await self.finish(i, ENDED)
+            return
+        several = asg.roster_count(self.reg, ev) > 1
+        self.title = f"{raid_name(self.reg, ev)} · " + (f"Roster {self.r + 1} · " if several else "") + W["title"]
+        self.page, self.targets = 0, {}
+        v = self.view(ev)
+        items = []
+        if v["rows"] or v["kits"]:
+            items.append(self.button(W["debuffs"], self.debuffs))
+        if v["blessings"]:
+            items.append(self.button(W["blessings"], self.blessings))
+        items += [self.button(W["custom"], self.custom), self.button("Done", self.done, discord.ButtonStyle.primary)]
+        await self.show(i, self.hub_text(ev), *items)
+
+    async def done(self, i: discord.Interaction) -> None:
+        ev = self.ev()
+        await self.finish(i, self.hub_text(ev) if ev else ENDED)
+
+    # ---- the one write
+    async def write(self, i: discord.Interaction, field: str, member: str = "", value: str = "", text: str = "", *, then=None) -> None:
+        """RaidMixin.assign at once, then the hub (or `then`); a refusal is its one sentence with Back."""
+        if not i.response.is_done():
+            await i.response.defer()  # Discord's 3 seconds: the save is a git commit
+        ev = self.ev()
+        try:
+            if ev is None:
+                raise asg.AssignError(ENDED)
+            await i.client.assign(self.reg, self.rs, ev, self.r, field, member, value, text,
+                                  by=i.user.display_name, by_id=i.user.id, via="discord")
+        except asg.AssignError as e:
+            await self.show(i, f"❌ {e}", self.back())
+            return
+        self.mark_saved()
+        await (then or self.hub)(i)
+
+    # ---- Debuffs: a row or a kit's person → who / what
+    async def debuffs(self, i: discord.Interaction) -> None:
+        v = self.view(self.ev())
+        self.targets = {}
+        opts = []
+        for row in v["rows"]:
+            key = f"r{len(self.targets)}"
+            self.targets[key] = ("row", row["id"])
+            opts.append(Opt(key, row["name"]))
+        for kit in v["kits"]:
+            for p in kit["who"]:
+                key = f"k{len(self.targets)}"
+                self.targets[key] = ("kit", kit["id"], p["name"])
+                opts.append(Opt(key, f"{kit['name']} · {p['name']}", emoji=self.ico(i, p["cls"])))
+        await self.paged_show(i, f"**{W['debuffs']}**", "Pick a debuff", opts, self.debuff_picked, self.debuffs)
+
+    async def debuff_picked(self, i: discord.Interaction, values: list[str]) -> None:
+        self.page, self.draft["debuff"] = 0, self.targets.get(values[0])
+        await self.debuff(i)
+
+    async def debuff(self, i: discord.Interaction) -> None:
+        t = self.draft.get("debuff")
+        v = self.view(self.ev())
+        if t and t[0] == "row":
+            row = next((x for x in v["rows"] if x["id"] == t[1]), None)
+            if row is None:
+                await self.hub(i)
+                return
+            opts = [Opt(f"p{n}", p["name"], p["spell"], emoji=self.ico(i, p["cls"]), default=p["on"]) for n, p in enumerate(row["who"])]
+            self.targets = {f"p{n}": p["name"] for n, p in enumerate(row["who"])}
+            if any(p["on"] for p in row["who"]):
+                opts.append(Opt("x", NOBODY))
+            await self.paged_show(i, f"**{discord.utils.escape_markdown(row['name'])}**", "Pick who keeps it up", opts, self.row_picked, self.debuff)
+            return
+        kit = next((x for x in v["kits"] if t and x["id"] == t[1]), None)
+        who = next((p for p in (kit["who"] if kit else []) if p["name"] == t[2]), None)
+        if who is None:
+            await self.hub(i)
+            return
+        opts = [Opt(f"c{n}", c["name"], default=c["id"] == who["choice"]) for n, c in enumerate(kit["choices"])] + [Opt("x", NOTHING, default=not who["choice"])]
+        self.targets = {f"c{n}": c["id"] for n, c in enumerate(kit["choices"])}
+        title = f"**{discord.utils.escape_markdown(kit['name'])} · {discord.utils.escape_markdown(who['name'])}**"
+        await self.paged_show(i, title, f"Pick what {who['name']} brings", opts, self.kit_picked, self.debuff)
+
+    async def row_picked(self, i: discord.Interaction, values: list[str]) -> None:
+        _, row_id = self.draft["debuff"]
+        if values[0] == "x":
+            await self.write(i, f"row:{row_id}")
+            return
+        await self.write(i, f"row:{row_id}", self.targets.get(values[0], ""))
+
+    async def kit_picked(self, i: discord.Interaction, values: list[str]) -> None:
+        _, kit_id, name = self.draft["debuff"]
+        await self.write(i, f"kit:{kit_id}", name, self.targets.get(values[0], ""))
+
+    # ---- Blessings: a paladin → every class, or a class → a blessing
+    def blessing_opts(self, bl: dict, cur: str, *, none: bool = True) -> list[Opt]:
+        opts = [Opt(f"b{n}", c["name"], default=c["id"] == cur) for n, c in enumerate(bl["choices"])]
+        self.targets.update({f"b{n}": c["id"] for n, c in enumerate(bl["choices"])})
+        return opts + ([Opt("x", NOTHING, default=not cur)] if none else [])
+
+    async def blessings(self, i: discord.Interaction) -> None:
+        bl = self.view(self.ev())["blessings"]
+        if not bl:
+            await self.hub(i)
+            return
+        self.targets = {f"p{n}": row["name"] for n, row in enumerate(bl["rows"])}
+        cls = {p["name"]: p["cls"] for p in self.view(self.ev())["people"]}
+        opts = [Opt(f"p{n}", row["name"], emoji=self.ico(i, cls.get(row["name"], ""))) for n, row in enumerate(bl["rows"])]
+        await self.paged_show(i, f"**{W['blessings']}**", "Pick a paladin", opts, self.paladin_picked, self.blessings)
+
+    async def paladin_picked(self, i: discord.Interaction, values: list[str]) -> None:
+        self.page, self.draft["paladin"] = 0, self.targets.get(values[0], "")
+        await self.paladin(i)
+
+    def paladin_row(self) -> tuple[dict | None, dict | None]:
+        bl = self.view(self.ev())["blessings"]
+        row = next((x for x in (bl["rows"] if bl else []) if x["name"] == self.draft.get("paladin")), None)
+        return bl, row
+
+    async def paladin(self, i: discord.Interaction) -> None:
+        bl, row = self.paladin_row()
+        if row is None:
+            await self.hub(i)
+            return
+        self.targets = {}
+        every = self.select(W["all"], self.blessing_opts(bl, row["all"]), self.every_picked)
+        names = {c["id"]: c["name"] for c in bl["choices"]}
+        classes = [Opt(f"k{n}", c, names.get(row["cells"].get(c, "")), emoji=self.ico(i, c)) for n, c in enumerate(bl["classes"])]
+        self.targets.update({f"k{n}": c for n, c in enumerate(bl["classes"])})
+        await self.show(i, f"**{discord.utils.escape_markdown(row['name'])}**", every,
+                        *self.paged("Pick a class", classes, self.page, self.class_picked, self.to_page(self.paladin)),
+                        self.button("Back", self.blessings))
+
+    async def every_picked(self, i: discord.Interaction, values: list[str]) -> None:
+        await self.write(i, "bless:*", self.draft["paladin"], self.targets.get(values[0], ""), then=self.paladin)
+
+    async def class_picked(self, i: discord.Interaction, values: list[str]) -> None:
+        self.draft["class"] = self.targets.get(values[0], "")
+        await self.one_class(i)
+
+    async def one_class(self, i: discord.Interaction) -> None:
+        bl, row = self.paladin_row()
+        cls = self.draft.get("class", "")
+        if row is None or cls not in bl["classes"]:
+            await self.hub(i)
+            return
+        self.targets = {}
+        title = f"**{discord.utils.escape_markdown(row['name'])} · {cls}**"
+        await self.show(i, title, self.select("Pick a blessing", self.blessing_opts(bl, row["cells"].get(cls, "")), self.cell_picked),
+                        self.button("Back", self.paladin))
+
+    async def cell_picked(self, i: discord.Interaction, values: list[str]) -> None:
+        await self.write(i, f"bless:{self.draft['class']}", self.draft["paladin"], self.targets.get(values[0], ""), then=self.paladin)
+
+    # ---- Custom: a label → its people; Add a label; Remove the label
+    async def custom(self, i: discord.Interaction) -> None:
+        v = self.view(self.ev())
+        self.targets = {f"l{n}": lb["text"] for n, lb in enumerate(v["labels"])}
+        opts = [Opt(f"l{n}", lb["text"]) for n, lb in enumerate(v["labels"])] + [Opt(ADD, W["add_label"])]
+        await self.paged_show(i, f"**{W['custom']}**", "Pick a label", opts, self.label_picked, self.custom)
+
+    async def label_picked(self, i: discord.Interaction, values: list[str]) -> None:
+        if values[0] == ADD:
+            await self.open_form(i, Form(W["add_label"], [Field("text", W["label_field"], max_length=asg.LABEL_MAX)], self.label_added))
+            return
+        self.page, self.draft["label"] = 0, self.targets.get(values[0], "")
+        await self.label(i)
+
+    async def label_added(self, i: discord.Interaction, values: dict[str, str]) -> None:
+        text = values.get("text", "")
+        self.draft["label"] = text.strip()
+        await self.write(i, "label", "", "add", text, then=self.label)
+
+    async def label(self, i: discord.Interaction) -> None:
+        v = self.view(self.ev())
+        lb = next((x for x in v["labels"] if x["text"] == self.draft.get("label")), None)
+        if lb is None:
+            await self.hub(i)
+            return
+        on = {p["name"] for p in lb["who"]}
+        opts = [Opt(f"m{n}", p["name"], emoji=self.ico(i, p["cls"]), default=p["name"] in on) for n, p in enumerate(v["people"])]
+        self.targets = {f"m{n}": p["name"] for n, p in enumerate(v["people"])}
+        items = self.paged(W["add_person"].format(label=lb["text"]), opts, self.page, self.people_picked, self.to_page(self.label))
+        if opts:
+            items[0].min_values, items[0].max_values = 0, len(items[0].options)
+        await self.show(i, f"**{discord.utils.escape_markdown(lb['text'])}**", *items,
+                        self.button(W["remove_label"].format(label=lb["text"]), self.label_dropped, discord.ButtonStyle.danger),
+                        self.button("Back", self.custom))
+
+    async def people_picked(self, i: discord.Interaction, values: list[str]) -> None:
+        """The multi-select's submit: on for each newly picked, off for each dropped — of the people on this page only."""
+        sel = next(s for s in self.children if isinstance(s, discord.ui.Select))
+        shown = [self.targets[o.value] for o in sel.options if o.value in self.targets]
+        picked = {self.targets[x] for x in values if x in self.targets}
+        lb = next((x for x in self.view(self.ev())["labels"] if x["text"] == self.draft.get("label")), None)
+        on = {p["name"] for p in lb["who"]} if lb else set()
+        if not i.response.is_done():
+            await i.response.defer()
+        for name in shown:
+            if (name in picked) != (name in on):
+                ev = self.ev()
+                try:
+                    if ev is None:
+                        raise asg.AssignError(ENDED)
+                    await i.client.assign(self.reg, self.rs, ev, self.r, "label", name, "on" if name in picked else "off",
+                                          self.draft["label"], by=i.user.display_name, by_id=i.user.id, via="discord")
+                except asg.AssignError as e:
+                    await self.show(i, f"❌ {e}", self.back())
+                    return
+                self.mark_saved()
+        await self.label(i)
+
+    async def label_dropped(self, i: discord.Interaction) -> None:
+        await self.write(i, "label", "", "drop", self.draft.get("label", ""), then=self.custom)
+
+
+@flow("raid_assign")
+async def open_raid_assign(interaction: discord.Interaction, reg: Registry, **_seed) -> None:
+    """/raid assign: the event picker when several are live (each raid of an event has its own rosters, so no first-raid
+    preference), then AssignWizard on it."""
+    if not await officer_only(interaction, reg):
+        return
+
+    async def body(i: discord.Interaction, wiz: Wizard, rs, ev) -> None:
+        if not ev:
+            await wiz.finish(i, NO_EVENT)
+            return
+        await adopt(wiz, AssignWizard(reg, rs, i.user.id, ev.key)).start(i)
+    await with_run(interaction, reg, title=W["title"], then=body, officer=True)

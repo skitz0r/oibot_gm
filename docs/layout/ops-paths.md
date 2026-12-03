@@ -72,7 +72,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        name, never its time (20 words); "roster N of <raid>" with several rosters; a label's markdown escaped), a refusal = assignments.AssignError's one sentence as a RegistryError (nothing applied);
                        apply = RaidMixin.assign per call. The parser's context: assignment_ids_text (the game's row / kit / blessing ids, once) and
                        assignments_text (per live event and roster: who could keep each row up, * = keeps it up now, kit =choice, paladins,
-                       labels; a <data> block) — both only when the profile has assignment lists. PARITY_PENDING run_assign/discord until Task 9.
+                       labels; a <data> block) — both only when the profile has assignment lists. Discord: flows_assign (/raid assign).
                        Phase 4 (§5.67): op_box(reg, ops, diff, rs=) → Described.box (and each line's) for one schedule's or one raid's write (boxes
                        13–17 and 19); Described.asks_first (a box with a verb: the site's Save always previews) beside review, and Described.quiet (a
                        routine box's sentences never make the TIERED Save reviewed alone); Described.fingerprint covers the box's title, sentences and

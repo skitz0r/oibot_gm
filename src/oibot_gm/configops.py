@@ -660,7 +660,6 @@ BY_DESIGN_EXEMPT: dict[str, dict[str, str]] = {
 # ops a surface is still missing from, with the plan that adds it — temporary, unlike BY_DESIGN_EXEMPT; the parity test
 # accepts these too but lists them apart, so the gap is written down rather than silent
 PARITY_PENDING: dict[str, dict[str, str]] = {
-    "run_assign": {"discord": "the officers' Assignments wizard comes in the board assignments phase, Task 9 of docs/superpowers/plans/2026-12-02-board-assignments.md"},
     # (phase 5 closed the last rows: run_reschedule = /raid reschedule and /raid edit (flows_event.EventWizard), run_lineup
     # = /raid lineup. Phase 3 closed the comp-target rows: /roster comp, the Raids page's make-up through POST
     # /api/ops/change `comp` changes, MCP set_minimum — Registry.set_minimums underneath. comp_groups stays plain text
