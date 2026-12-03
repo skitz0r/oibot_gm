@@ -415,7 +415,9 @@ def _view(web_bot, rid):
 
 def test_standing_reads_only_what_the_page_prints(web_bot, reg):
     """The seed's Barrow Deeps: enough mains, tanks and healers met, every minimum row met — comp.readiness is red only
-    from the buff matrix's class wants (no minimums), and Standing reads ready."""
+    from the buff matrix's class wants (no minimums), and Standing reads ready. (The guild sets Moonkin Aura back to
+    party scope: with the game's raid-wide crit auras the seed has no class want unmet.)"""
+    reg.set_buff_overrides("moonkin_aura", {"scope": "party"}, "t")
     row = _view(web_bot, RID)
     assert row["level"] == "red" and any(c["level"] == "red" and c["source"] == "derived" and c["key"] not in ("tank", "healer") for c in row["comp"])
     v = row["view"]

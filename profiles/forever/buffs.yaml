@@ -1,9 +1,10 @@
 # GameProfile: WoW: Forever buff matrix (Classic-era rules). Rewritten 2026-09-15 from the TBC clone.
 #
-# Forever is "Classic continued", so the working assumption is Vanilla scoping:
-#   party  = totems, auras, shouts, Blood Pact (5-man group; totems have a static radius)
-#   raid   = cast buffs: Fortitude, Divine Spirit, Mark of the Wild, Arcane Intellect,
-#            Shadow Protection, Paladin Blessings (one blessing per paladin, 1 h)
+# Forever started from Vanilla scoping and has widened most auras since (see the 2026-12-02 note below):
+#   party  = Stoneskin and the water totems, Devotion Aura, Blood Pact, Vampiric Embrace, Dark Inspiration
+#   raid   = cast buffs (Fortitude, Divine Spirit, Mark of the Wild, Arcane Intellect, Shadow Protection, Paladin
+#            Blessings) and every aura whose tooltip reads "party or raid members within N yards" (the main totems,
+#            Battle Shout, Trueshot Aura, the crit auras) — raid-wide by radius
 # Every entry carries `status`: confirmed (Blizzard/beta capture), reported (fan-site claim),
 # assumed (Vanilla behaviour, nothing published for Forever). The analytics cards print these,
 # so keep them honest. Sources: docs/research.md §1a.
@@ -12,6 +13,10 @@
 # reported; our own captures and Blizzard's posts stay the only `confirmed`. Removed after that pass: Sanctity Aura
 # (no longer in the Retribution tree) and Tranquil Air Totem (absent from the Forever shaman spellbook).
 # Leader of the Pack and Moonkin Aura are one family now (both tooltips say "exclusive with" the other).
+# 2026-12-02: vetted again against the same site at client build 1.60.1.71139: the main totems (not Stoneskin, not the
+# water totems), Battle Shout, Trueshot Aura and the two crit auras read "party or raid members within N yards" now, so
+# they are raid scope; Trueshot is 20, Vampiric Embrace 10%; Dark Inspiration (Shadow) added; Salvation and Light are
+# not Greater Blessings in the client.
 # Not tracked on purpose: the other resistance totems, paladin resistance auras and Aspect of the Wild — raid-wide in
 # Forever but encounter-specific, so they would only add "missing" noise to every card.
 #
@@ -29,43 +34,39 @@ buffs:
     icon: {abbr: WF, colour: "#5C9BFF", art: spell_nature_windfury}
     name: Windfury Totem
     providers: [Shaman:*]
-    scope: party
+    scope: raid
     kind: aura
     stacking: unique
     slot: shaman_air
     status: reported
     note: >-
-      Air totem, party. Forever: main-hand hits only, 20% for 1 extra attack with 246 AP (Classic 315), 5 min; the
-      tooltip's radius reads "?". Windfury Weapon on a shaman's main hand cancels their own benefit from the totem.
-      Source: foreverchanges.pro (beta client 1.60.1.69913 tooltips), vetted 2026-09-23.
+      Air totem. Forever: "all party or raid members within 30 yards" — raid-wide by radius. Main-hand hits only, 20% for 1 extra attack with 246 AP (Classic 315), 5 min. Windfury Weapon on a shaman's main hand cancels their own benefit from the totem. Source: foreverchanges.pro (client 1.60.1.71139 tooltips), vetted 2026-12-02.
 
   - id: grace_of_air
     family: grace_of_air
     icon: {abbr: GoA, colour: "#9FD8F5", art: spell_nature_invisibilitytotem}
     name: Grace of Air Totem
     providers: [Shaman:*]
-    scope: party
+    scope: raid
     kind: aura
     stacking: unique
     slot: shaman_air
     status: reported
     note: >-
-      Air totem (agility), party, 30 yd, 5 min. Forever raised it to 89 Agility (Classic 77) while Strength of Earth
-      fell, so it wins the air slot more often in hunter/rogue/feral groups. Source: foreverchanges.pro (beta client 1.60.1.69913 tooltips), vetted 2026-09-23.
+      Air totem. Forever: "party or raid members within 30 yards", 89 Agility (Classic 77), 5 min — raid-wide by radius. Source: foreverchanges.pro (client 1.60.1.71139 tooltips), vetted 2026-12-02.
 
   - id: strength_of_earth
     family: strength_of_earth
     icon: {abbr: SoE, colour: "#B0855B", art: spell_nature_earthbindtotem}
     name: Strength of Earth Totem
     providers: [Shaman:*]
-    scope: party
+    scope: raid
     kind: aura
     stacking: unique
     slot: shaman_earth
     status: reported
     note: >-
-      Earth totem, party, 30 yd, 5 min. Forever: 53 Strength (Classic 77) — about a third weaker.
-      Source: foreverchanges.pro (beta client 1.60.1.69913 tooltips), vetted 2026-09-23.
+      Earth totem. Forever: "party or raid members within 30 yards", 53 Strength (Classic 77), 5 min — raid-wide by radius. Source: foreverchanges.pro (client 1.60.1.71139 tooltips), vetted 2026-12-02.
 
   - id: stoneskin
     family: stoneskin
@@ -78,8 +79,7 @@ buffs:
     slot: shaman_earth
     status: reported
     note: >-
-      Earth totem, party, 30 yd, 5 min: Physical damage taken −30 (Classic: melee only). Loses the slot to
-      Strength of Earth unless the group has no melee. Source: foreverchanges.pro (beta client 1.60.1.69913 tooltips), vetted 2026-09-23.
+      Earth totem, party members within 30 yd, 5 min: Physical damage taken −30 (Classic: melee only). Still party-only while Strength of Earth is raid-wide. Source: foreverchanges.pro (client 1.60.1.71139 tooltips), vetted 2026-12-02.
 
   - id: mana_spring
     family: mana_spring
@@ -142,65 +142,62 @@ buffs:
     icon: {abbr: FT, colour: "#F28B3C", art: spell_nature_guardianward}
     name: Flametongue Totem
     providers: [Shaman:*]
-    scope: party
+    scope: raid
     kind: aura
     stacking: unique
     slot: shaman_fire
     status: reported
     note: >-
-      Fire totem, party, 30 yd: each main-hand hit deals 17–55 extra Fire damage. With Fire Resistance now raid-wide,
-      this is the fire totem that matters for grouping (melee groups). Source: foreverchanges.pro (beta client 1.60.1.69913 tooltips), vetted 2026-09-23.
+      Fire totem. Forever: "all party or raid members within 30 yards" — raid-wide by radius. Each main-hand hit deals 17–55 extra Fire damage, 5 min. Source: foreverchanges.pro (client 1.60.1.71139 tooltips), vetted 2026-12-02.
 
   # ---------------------------------------------------------------- other party auras
   - id: trueshot_aura
     family: trueshot_aura
     icon: {abbr: TA, colour: "#8FBF5A", art: ability_trueshot}
-    name: Trueshot Aura (+30 ranged AP)
+    name: Trueshot Aura (+20 ranged AP)
     providers: [Hunter:Marksmanship]
-    scope: party
+    scope: raid
     kind: aura
     stacking: unique
     status: confirmed
-    note: "Beta capture: 'Increases the Ranged Attack Power of party members within 45 yards by 30' (MM row 4). Ranged-only now."
+    note: >-
+      Marksmanship talent. Forever: "Increases the Ranged Attack Power of party or raid members within 45 yds by 20" — raid-wide by radius, ranged only (the beta capture read party members, 30). Source: foreverchanges.pro (client 1.60.1.71139 tooltips), vetted 2026-12-02.
 
   - id: leader_of_the_pack
     family: leader_of_the_pack
     icon: {abbr: LotP, colour: "#FF7D0A", art: spell_nature_unyeildingstamina}
     name: Leader of the Pack (3% crit)
     providers: [Druid:Feral, Druid:Guardian]
-    scope: party
+    scope: raid
     kind: aura
     stacking: unique
     status: reported
     note: >-
-      Feral talent, now tier 5. Forever: +3% critical strike chance (all crit, not just melee/ranged) for party
-      members within 45 yd, "exclusive with Moonkin Aura" — same family as Moonkin. Source: foreverchanges.pro (beta client 1.60.1.69913 tooltips), vetted 2026-09-23.
+      Feral talent. Forever: +3% Critical Strike chance (all crit) for "all party or raid members within 45 yards" — raid-wide by radius. Same family as Moonkin Form's aura (the beta tooltips said each is exclusive with the other). Source: foreverchanges.pro (client 1.60.1.71139 tooltips), vetted 2026-12-02.
 
   - id: moonkin_aura
     family: leader_of_the_pack
     icon: {abbr: MA, colour: "#D7A6FF", art: spell_nature_moonglow}
     name: Moonkin Aura (3% crit)
     providers: [Druid:Balance]
-    scope: party
+    scope: raid
     kind: aura
     stacking: unique
     status: reported
     note: >-
-      Moonkin Form, Forever: +3% critical strike chance (all crit, was spell crit) for party members within 45 yd
-      (was 30), "exclusive with Leader of the Pack"; also doubles Omen of Clarity procs. Source: foreverchanges.pro (beta client 1.60.1.69913 tooltips), vetted 2026-09-23.
+      Moonkin Form, Forever: +3% Critical Strike chance (all crit, was spell crit) for "all party or raid members within 45 yards" — raid-wide by radius; also doubles Omen of Clarity procs. Source: foreverchanges.pro (client 1.60.1.71139 tooltips), vetted 2026-12-02.
 
   - id: battle_shout
     family: battle_shout
     icon: {abbr: BS, colour: "#C79C6E", art: ability_warrior_battleshout}
     name: Battle Shout
     providers: [Warrior:*]
-    scope: party
+    scope: raid
     kind: aura
     stacking: unique
     status: reported
     note: >-
-      Party, 20 yd, 3 min. Forever: 139 melee attack power (Classic 232) — about 40% weaker; Improved Battle Shout
-      is gone and Booming Voice only widens the radius. Source: foreverchanges.pro (beta client 1.60.1.69913 tooltips), vetted 2026-09-23.
+      Forever: "all party or raid members within 20 yards", 139 melee attack power (Classic 232), 3 min — raid-wide but a short radius; Booming Voice widens it by up to 50%. Improved Battle Shout is gone. Source: foreverchanges.pro (client 1.60.1.71139 tooltips), vetted 2026-12-02.
 
   - id: blood_pact
     family: blood_pact
@@ -238,8 +235,22 @@ buffs:
     stacking: unique
     status: reported
     note: >-
-      Beta capture says the debuff is 30 s with a cooldown (foreverchanges.pro agrees: 30 s, 20% of Shadow damage as
-      party healing; Improved Vampiric Embrace is gone). Small party heal, not a mana battery like TBC's Vampiric Touch.
+      Shadow talent. Forever: all party members are healed for 10% of the priest's Shadow damage for 30 s (the beta build read 20%). Small party heal, not a mana battery like TBC's Vampiric Touch. Source: foreverchanges.pro (client 1.60.1.71139 tooltips), vetted 2026-12-02.
+
+
+  - id: dark_inspiration
+    family: dark_inspiration
+    icon: {abbr: DI, colour: "#8E7CC3", art: spell_warlock_demonsoul}
+    name: Dark Inspiration (party Spirit)
+    providers: [Priest:Shadow]
+    scope: party
+    kind: aura
+    stacking: unique
+    status: reported
+    note: >-
+      Shadow talent (5 points), new in Forever: Mind Blast and a fully channeled Mind Flay raise the priest's and
+      their party's Spirit by 15% for 10 s. A percentage, so it is its own family beside Divine Spirit's flat +40;
+      that the two stack is assumed. Source: foreverchanges.pro (client 1.60.1.71139 tooltips), vetted 2026-12-02.
 
   # ---------------------------------------------------------------- raid-wide cast buffs (coverage = enough providers)
   - id: fortitude
@@ -312,13 +323,12 @@ buffs:
     kind: aura
     stacking: stack
     status: reported
-    choices: [Kings, Might, Wisdom, Salvation, Light]
-    wanted: 4
+    choices: [Kings, Might, Wisdom]
+    wanted: 3
     note: >-
       Each paladin keeps one Greater Blessing per class on the raid, 1 h (Classic 15 min); Kings is trained at 20,
-      no talent. Forever numbers: Might 133 AP (Classic 185), Wisdom 40 mana/5 s (Classic 33); Improved Might,
-      Improved Wisdom and Blessing of Sanctuary are gone. Priority: Kings, then Might for physical classes, Wisdom
-      for casters/healers, Salvation for threat. 4 paladins = full coverage. Source: foreverchanges.pro (beta client 1.60.1.69913 tooltips), vetted 2026-09-23.
+      no talent. Forever numbers: Kings +10% stats, Might 133 AP (Classic 185), Wisdom 40 mana/5 s (Classic 33). The
+      client has no Greater Blessing of Salvation or Light, so three paladins cover every blessing. Source: foreverchanges.pro (client 1.60.1.71139 tooltips), vetted 2026-12-02.
 
   # ---------------------------------------------------------------- log signals that must not drive grouping
   - id: windfury_attack
@@ -401,6 +411,11 @@ families:
     name: Party heal
     status: reported
     value: {melee: 1, ranged: 1, tank: 1}
+  - id: dark_inspiration
+    name: Spirit (Dark Inspiration)
+    status: reported
+    # +15% Spirit for 10 s after Mind Blast / a full Mind Flay
+    value: {mana: 1, healer: 2}
   - id: fortitude
     name: Stamina (Fortitude)
     status: reported

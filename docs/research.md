@@ -75,6 +75,19 @@ The vetting also exposed a solver gap, fixed in the same change: raid-wide buffs
 pool rich in party-buff classes could bench every priest. `solver._raid_cover_terms` now values each raid buff's
 first `wanted` providers per roster.
 
+### 1c. Auras vetted again (2026-12-02, client build 1.60.1.71139)
+
+Same site, a newer client build. Changed in `profiles/forever/buffs.yaml`:
+- **Raid-wide by radius now** ("party or raid members within N yards"): Windfury, Grace of Air, Strength of Earth and
+  Flametongue totems (30 yd), Battle Shout (20 yd), Trueshot Aura, Leader of the Pack and Moonkin Form (45 yd).
+- **Still party:** Stoneskin ("party members"), Mana Spring / Mana Tide / Healing Stream ("group members"), Devotion
+  Aura, Vampiric Embrace. Blood Pact is still unpublished.
+- **Numbers:** Trueshot Aura 20 ranged attack power (the beta read 30), Vampiric Embrace 10% (20%).
+- **Added:** Dark Inspiration (Shadow, 5 points): Mind Blast and a full Mind Flay give the priest's party +15% Spirit
+  for 10 s. Stacking with Divine Spirit is assumed.
+- **Blessings:** no Greater Blessing of Salvation or Light in the client; the choices are Kings, Might, Wisdom.
+- Wowhead was not read (its terms forbid it); an owner who wants a Wowhead check pastes the tooltip.
+
 ## 2. letmelcthatforyou (prior art)
 
 [github.com/rashad-malik/letmelcthatforyou](https://github.com/rashad-malik/letmelcthatforyou): MIT, 1 author, 4★, last commit 2026-08-10 (v2.6.0-beta).
