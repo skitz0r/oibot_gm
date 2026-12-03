@@ -7,13 +7,17 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+from conftest import open_test_run
 from test_assignments_ops import ONE_ROSTER, TWO_ROSTERS, assign_event
 from test_parity_verbs import Bot
 from wizard_harness import Harness
 
 from oibot_gm import discord_registry, wizard_flows  # noqa: F401 — registers the flows
 from oibot_gm.assignments import RosterAssignments
+from oibot_gm import raidcycle as rc
 from oibot_gm.constants import PAGE_WORDS
+from oibot_gm.flows_assign import ENDED
+from oibot_gm.flows_roster import OFFICERS_ONLY
 from oibot_gm.wizard import FLOWS
 
 W = PAGE_WORDS["assignments"]
@@ -53,7 +57,7 @@ def test_wizard_writes_each_kind(reg, rs, officer):
         await h.press(W["debuffs"])
         await h.pick("Pick a debuff", "r0")
         sel = h.screen["view"].children[0]
-        assert [o.label for o in sel.options][-1] == "Nobody" and next(o for o in sel.options if o.label == "Brakk").default
+        assert [o.label for o in sel.options][0] == "Nobody" and next(o for o in sel.options if o.label == "Brakk").default
         await h.pick("Pick who keeps it up", "x")
         assert stored(rs, ev).rows == {}
         # a kit's choice
@@ -174,8 +178,9 @@ def test_an_officer_who_loses_the_role_is_refused_at_the_next_press(reg, rs, mon
     async def go():
         await FLOWS["raid_assign"](h.command(), reg)
         who["officer"] = False
-        with pytest.raises(AssertionError):
-            await h.press(W["debuffs"])
+        view, itx = h.screen["view"], h._on_screen()
+        assert await view.interaction_check(itx) is False, "the guard refused the press"
+        assert h.text == OFFICERS_ONLY and h.screen["kw"]["ephemeral"], "in the officers-only words"
     asyncio.run(go())
     assert not rs.events[ev.key].assignments
 
@@ -203,3 +208,159 @@ def test_one_roster_goes_straight_to_the_hub(reg, rs, officer):
     h, _ = harness(reg, rs)
     asyncio.run(FLOWS["raid_assign"](h.command(), reg))
     assert h.selects() == [] and "Done" in h.buttons()
+
+
+def opt(h, placeholder, label):
+    """The value of the option labelled `label` in the select `placeholder` on the current screen."""
+    sel = next(x for x in h.screen["view"].children if getattr(x, "placeholder", "") == placeholder)
+    return next(o.value for o in sel.options if o.label == label)
+
+
+def test_none_clears_and_none_again_writes_nothing(reg, rs, officer):
+    ev = assign_event(reg, rs)
+    h, bot = harness(reg, rs)
+    run = rs.events[ev.key]
+
+    async def kit(choice):
+        await h.press(W["debuffs"])
+        await h.pick("Pick a debuff", opt(h, "Pick a debuff", "Curses · Nyx"))
+        await h.pick("Pick what Nyx brings", opt(h, "Pick what Nyx brings", choice))
+
+    async def go():
+        await FLOWS["raid_assign"](h.command(), reg)
+        await kit("Curse of Recklessness")
+        await kit("None")
+        assert stored(rs, ev).kits == {}, "kit None clears"
+        n = len(run.log)
+        await kit("None")
+        assert len(run.log) == n and "Done" in h.buttons(), "None on None: no write, no log line, back on the hub"
+        # blessings: All, then None for All; a class, then None for that class
+        await h.press(W["blessings"])
+        await h.pick("Pick a paladin", opt(h, "Pick a paladin", "Tessa"))
+        await h.pick(W["all"], opt(h, W["all"], "Blessing of Kings"))
+        await h.pick(W["all"], opt(h, W["all"], "None"))
+        assert stored(rs, ev).blessings == {}, "None for every class clears the row"
+        n = len(run.log)
+        await h.pick(W["all"], opt(h, W["all"], "None"))
+        assert len(run.log) == n, "None on nothing: no write"
+        await h.pick("Pick a class", opt(h, "Pick a class", "Warrior"))
+        await h.pick("Pick a blessing", opt(h, "Pick a blessing", "Blessing of Might"))
+        assert stored(rs, ev).blessings == {"Tessa": {"Warrior": "might"}}
+        await h.pick("Pick a class", opt(h, "Pick a class", "Warrior"))
+        await h.pick("Pick a blessing", opt(h, "Pick a blessing", "None"))
+        assert stored(rs, ev).blessings == {}, "None for one class clears that cell"
+        n = len(run.log)
+        await h.pick("Pick a class", opt(h, "Pick a class", "Warrior"))
+        await h.pick("Pick a blessing", opt(h, "Pick a blessing", "None"))
+        assert len(run.log) == n, "None on an empty cell: no write"
+        # Nobody on a row someone else cleared meanwhile: no write, no refusal
+        await h.press("Back")
+        await h.press("Back")
+        await h.press(W["debuffs"])
+        await h.pick("Pick a debuff", "r0")
+        await h.pick("Pick who keeps it up", "p0")
+        await h.press(W["debuffs"])
+        await h.pick("Pick a debuff", "r0")
+        await bot.assign(reg, rs, run, 0, "row:armor", by="Other", via="web")
+        n = len(run.log)
+        await h.pick("Pick who keeps it up", "x")
+        assert len(run.log) == n and "Done" in h.buttons() and "❌" not in h.text
+    asyncio.run(go())
+
+
+def test_the_label_select_posts_only_the_officers_own_changes(reg, rs, officer):
+    ev = assign_event(reg, rs)
+    h, bot = harness(reg, rs)
+    run = rs.events[ev.key]
+    ph = W["add_person"].format(label="Kicks")
+
+    async def go():
+        await FLOWS["raid_assign"](h.command(), reg)
+        await h.press(W["custom"])
+        await h.pick("Pick a label", "+")
+        await h.submit(text="Kicks")
+        await h.pick(ph, opt(h, ph, "Sile"))
+        assert stored(rs, ev).labels[0].who == ["Sile"]
+        drawn = {o.label: o.value for o in h.screen["view"].children[0].options}
+        # another officer puts Fen on and takes Sile off after this screen was drawn
+        await bot.assign(reg, rs, run, 0, "label", "Fen", "on", "Kicks", by="Other", via="web")
+        await bot.assign(reg, rs, run, 0, "label", "Sile", "off", "Kicks", by="Other", via="web")
+        n = len(run.log)
+        await h.pick(ph, drawn["Sile"])  # submitted unchanged: Sile as drawn, Fen not touched
+        assert len(run.log) == n and stored(rs, ev).labels[0].who == ["Fen"], "nothing posted: the other officer's change stands"
+        drawn = {o.label: o.value for o in h.screen["view"].children[0].options}
+        await bot.assign(reg, rs, run, 0, "label", "Sile", "on", "Kicks", by="Other", via="web")
+        n = len(run.log)
+        await h.pick(ph, drawn["Fen"], drawn["Odda"])  # one real change: Odda on
+        assert len(run.log) == n + 1 and stored(rs, ev).labels[0].who == ["Fen", "Sile", "Odda"], "only Odda posted"
+    asyncio.run(go())
+
+
+BIG = [f"Brakk{n}" for n in range(28)] + ["Odda", "Sile", "Thorn", "Tessa"]  # 32 on one roster, 29 who can keep up Armor
+
+
+def big_event(reg, rs):
+    ev = open_test_run(reg, rs)
+    cls_spec = {"Odda": ("Rogue", "Combat"), "Sile": ("Druid", "Guardian"), "Thorn": ("Warlock", "Affliction"),
+                "Tessa": ("Paladin", "Retribution")}
+    ev.signups = {}
+    for i, n in enumerate(BIG):
+        cls, spec = cls_spec.get(n, ("Warrior", "Fury"))
+        ev.signups[str(7300 + i)] = rc.Signup(discord_id=7300 + i, display_name=n, character=n, cls=cls, spec=spec,
+                                               role=reg.profile.spec(cls, spec).role, status="in")
+    ev.layout = [BIG[:16], BIG[16:]]
+    rs.save(ev, "board (t)")
+    return ev
+
+
+def test_a_roster_past_25_pages(reg, rs, officer):
+    ev = big_event(reg, rs)
+    h, _ = harness(reg, rs)
+    run = rs.events[ev.key]
+
+    async def go():
+        await FLOWS["raid_assign"](h.command(), reg)
+        assert h.selects() == [], "one roster"
+        # a row with more than 25 candidates: Nobody first, More reaches the rest
+        await h.press(W["debuffs"])
+        await h.pick("Pick a debuff", "r0")
+        await h.pick("Pick who keeps it up (1/2)", opt(h, "Pick who keeps it up (1/2)", "Brakk0"))
+        await h.press(W["debuffs"])
+        await h.pick("Pick a debuff", "r0")
+        first = [o.label for o in h.screen["view"].children[0].options]
+        assert first[0] == "Nobody" and len(first) == 25
+        await h.press("More →")
+        assert h.selects() == ["Pick who keeps it up (2/2)"]
+        await h.pick("Pick who keeps it up (2/2)", opt(h, "Pick who keeps it up (2/2)", "Odda"))
+        assert stored(rs, ev).rows == {"armor": "Odda"}
+        # a label over 32 people: page 2's submit posts page 2's differences only
+        await h.press(W["custom"])
+        await h.pick("Pick a label", "+")
+        await h.submit(text="Kicks")
+        ph = W["add_person"].format(label="Kicks")
+        p1 = f"{ph} (1/2)"
+        sel = h.screen["view"].children[0]
+        assert len(sel.options) == 25 and sel.min_values == 0 and sel.max_values == 25
+        await h.pick(p1, opt(h, p1, "Brakk0"), opt(h, p1, "Brakk1"))
+        assert stored(rs, ev).labels[0].who == ["Brakk0", "Brakk1"]
+        await h.press("More →")
+        p2 = f"{ph} (2/2)"
+        sel = h.screen["view"].children[0]
+        assert [o.label for o in sel.options] == BIG[25:] and sel.max_values == len(BIG) - 25
+        n = len(run.log)
+        await h.pick(p2, opt(h, p2, "Tessa"))
+        assert len(run.log) == n + 1 and stored(rs, ev).labels[0].who == ["Brakk0", "Brakk1", "Tessa"], "page 1 as it was"
+        assert h.selects() == [p2], "still on page 2"
+    asyncio.run(go())
+
+
+def test_an_event_gone_from_the_store_ends_with_the_sentence(reg, rs, officer):
+    ev = assign_event(reg, rs)
+    h, _ = harness(reg, rs)
+
+    async def go():
+        await FLOWS["raid_assign"](h.command(), reg)
+        rs.events.pop(ev.key)
+        await h.press(W["custom"])
+        assert h.text.endswith(ENDED) and h.screen["view"] is None
+    asyncio.run(go())

@@ -2233,8 +2233,8 @@ edits that new family and leaves the one it shared alone.
   `/raid reschedule` moves an event to a day and time picked from lists, and `/raid edit` changes the event's own settings
   (§4 *Moving an event, and its own sheet timing*); `/raid lineup` changes its raids before the lock (§4 *Changing the raids
   of an open event*). `/raid assign` gives the people on a roster their jobs, the same as the event's **Assignments** on the
-  site (§4): it asks which roster when the event has several, then shows what is assigned with **Debuffs**, **Blessings**
-  (only when someone can do them), **Custom** and **Done**. Pick a debuff and then who keeps it up (*Nobody* takes it off), a
+  site (§4): it asks which roster when the event has several, then shows what is assigned with **Debuffs** and **Blessings**
+  (each only when someone on the roster can do them), **Custom** and **Done**. Pick a debuff and then who keeps it up (*Nobody* takes it off), a
   warlock's or paladin's choice, a paladin's blessing for **All** or for one class, or a label and who is on it (**Add a
   label** makes one). Each pick is saved at once and nobody gets a DM.
   They need no arguments: with one live event they act on it; with several they ask which. `/raid set` takes the member

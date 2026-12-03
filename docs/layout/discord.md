@@ -199,8 +199,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        Custom · Done, a part's button only when assignments.view has something there (Custom always); Debuffs: a row or a kit's
                        person → its candidates (the spell as description; Nobody = clear, only while someone holds it) or the kit's choices + None;
                        Blessings: a paladin → All (bless:*) or a class → a blessing (bless:<Class>); Custom: a label or Add a label (a Form, one
-                       text field, max assignments.LABEL_MAX) → a multi-select of the roster's people (min 0; submit = "on" per newly picked, "off"
-                       per dropped, this page's people only) + Remove the label. Every pick = RaidMixin.assign(via="discord") at once (no
+                       text field, max assignments.LABEL_MAX) → a multi-select of the roster's people (min 0; submit = the officer's own differences from
+                       the pre-selected options as drawn — "on" per newly picked, "off" per unpicked, this page's people only — so another
+                       officer's change meanwhile stands) + Remove the label. Nobody / None / Add a label come FIRST (page 1 of a long list); a pick
+                       of what is stored already writes nothing; an event gone from the store → the hub, which ends with the sentence. Every pick = RaidMixin.assign(via="discord") at once (no
                        Confirm, spec §5), deferred first, then the screen drawn again; a refusal = "❌ " + AssignError's sentence + Back; Done
                        leaves the hub's text without buttons. Option values are keys into AssignWizard.targets (never parsed); words are
                        PAGE_WORDS["assignments"]; long lists page through OfficerWizard.paged. No explanatory sentence on any screen.

@@ -44,6 +44,12 @@ class AssignWizard(OfficerWizard):
     def view(self, ev) -> dict:
         return asg.view(self.reg, ev, self.r)
 
+    def live_view(self) -> dict | None:
+        """The roster's view now, or None when the event left the store (the caller goes to the hub, which ends with
+        the sentence)."""
+        ev = self.ev()
+        return self.view(ev) if ev is not None else None
+
     def ico(self, i: discord.Interaction, cls: str) -> str | None:
         ico = getattr(i.client, "ico", None)
         return (ico("class", cls) or None) if ico and cls else None
@@ -127,7 +133,10 @@ class AssignWizard(OfficerWizard):
 
     # ---- Debuffs: a row or a kit's person → who / what
     async def debuffs(self, i: discord.Interaction) -> None:
-        v = self.view(self.ev())
+        v = self.live_view()
+        if v is None:
+            await self.hub(i)
+            return
         self.targets = {}
         opts = []
         for row in v["rows"]:
@@ -147,16 +156,19 @@ class AssignWizard(OfficerWizard):
 
     async def debuff(self, i: discord.Interaction) -> None:
         t = self.draft.get("debuff")
-        v = self.view(self.ev())
+        v = self.live_view()
+        if v is None:
+            await self.hub(i)
+            return
         if t and t[0] == "row":
             row = next((x for x in v["rows"] if x["id"] == t[1]), None)
             if row is None:
                 await self.hub(i)
                 return
-            opts = [Opt(f"p{n}", p["name"], p["spell"], emoji=self.ico(i, p["cls"]), default=p["on"]) for n, p in enumerate(row["who"])]
+            held = any(p["on"] for p in row["who"])
+            opts = ([Opt("x", NOBODY)] if held else []) + [  # first, so it is on page 1 of a long list
+                Opt(f"p{n}", p["name"], p["spell"], emoji=self.ico(i, p["cls"]), default=p["on"]) for n, p in enumerate(row["who"])]
             self.targets = {f"p{n}": p["name"] for n, p in enumerate(row["who"])}
-            if any(p["on"] for p in row["who"]):
-                opts.append(Opt("x", NOBODY))
             await self.paged_show(i, f"**{discord.utils.escape_markdown(row['name'])}**", "Pick who keeps it up", opts, self.row_picked, self.debuff)
             return
         kit = next((x for x in v["kits"] if t and x["id"] == t[1]), None)
@@ -164,7 +176,7 @@ class AssignWizard(OfficerWizard):
         if who is None:
             await self.hub(i)
             return
-        opts = [Opt(f"c{n}", c["name"], default=c["id"] == who["choice"]) for n, c in enumerate(kit["choices"])] + [Opt("x", NOTHING, default=not who["choice"])]
+        opts = [Opt("x", NOTHING, default=not who["choice"])] + [Opt(f"c{n}", c["name"], default=c["id"] == who["choice"]) for n, c in enumerate(kit["choices"])]
         self.targets = {f"c{n}": c["id"] for n, c in enumerate(kit["choices"])}
         title = f"**{discord.utils.escape_markdown(kit['name'])} · {discord.utils.escape_markdown(who['name'])}**"
         await self.paged_show(i, title, f"Pick what {who['name']} brings", opts, self.kit_picked, self.debuff)
@@ -172,27 +184,40 @@ class AssignWizard(OfficerWizard):
     async def row_picked(self, i: discord.Interaction, values: list[str]) -> None:
         _, row_id = self.draft["debuff"]
         if values[0] == "x":
+            v = self.live_view()
+            row = next((x for x in (v["rows"] if v else []) if x["id"] == row_id), None)
+            if row is None or not any(p["on"] for p in row["who"]):  # nobody holds it now: nothing to write
+                await self.hub(i)
+                return
             await self.write(i, f"row:{row_id}")
             return
         await self.write(i, f"row:{row_id}", self.targets.get(values[0], ""))
 
     async def kit_picked(self, i: discord.Interaction, values: list[str]) -> None:
         _, kit_id, name = self.draft["debuff"]
-        await self.write(i, f"kit:{kit_id}", name, self.targets.get(values[0], ""))
+        choice = self.targets.get(values[0], "")
+        v = self.live_view()
+        kit = next((x for x in (v["kits"] if v else []) if x["id"] == kit_id), None)
+        now = next((p["choice"] for p in (kit["who"] if kit else []) if p["name"] == name), None)
+        if now is not None and now == choice:  # what is stored already (None on None): no write, no log line
+            await self.hub(i)
+            return
+        await self.write(i, f"kit:{kit_id}", name, choice)
 
     # ---- Blessings: a paladin → every class, or a class → a blessing
     def blessing_opts(self, bl: dict, cur: str, *, none: bool = True) -> list[Opt]:
         opts = [Opt(f"b{n}", c["name"], default=c["id"] == cur) for n, c in enumerate(bl["choices"])]
         self.targets.update({f"b{n}": c["id"] for n, c in enumerate(bl["choices"])})
-        return opts + ([Opt("x", NOTHING, default=not cur)] if none else [])
+        return ([Opt("x", NOTHING, default=not cur)] if none else []) + opts
 
     async def blessings(self, i: discord.Interaction) -> None:
-        bl = self.view(self.ev())["blessings"]
+        v = self.live_view()
+        bl = v["blessings"] if v else None
         if not bl:
             await self.hub(i)
             return
         self.targets = {f"p{n}": row["name"] for n, row in enumerate(bl["rows"])}
-        cls = {p["name"]: p["cls"] for p in self.view(self.ev())["people"]}
+        cls = {p["name"]: p["cls"] for p in v["people"]}
         opts = [Opt(f"p{n}", row["name"], emoji=self.ico(i, cls.get(row["name"], ""))) for n, row in enumerate(bl["rows"])]
         await self.paged_show(i, f"**{W['blessings']}**", "Pick a paladin", opts, self.paladin_picked, self.blessings)
 
@@ -201,7 +226,8 @@ class AssignWizard(OfficerWizard):
         await self.paladin(i)
 
     def paladin_row(self) -> tuple[dict | None, dict | None]:
-        bl = self.view(self.ev())["blessings"]
+        v = self.live_view()
+        bl = v["blessings"] if v else None
         row = next((x for x in (bl["rows"] if bl else []) if x["name"] == self.draft.get("paladin")), None)
         return bl, row
 
@@ -220,7 +246,15 @@ class AssignWizard(OfficerWizard):
                         self.button("Back", self.blessings))
 
     async def every_picked(self, i: discord.Interaction, values: list[str]) -> None:
-        await self.write(i, "bless:*", self.draft["paladin"], self.targets.get(values[0], ""), then=self.paladin)
+        choice = self.targets.get(values[0], "")
+        _, row = self.paladin_row()
+        if row is not None and not choice and not row["all"] and not any(row["cells"].values()):  # gives nothing already
+            await self.paladin(i)
+            return
+        if row is not None and choice and row["all"] == choice and all(c == choice for c in row["cells"].values()):
+            await self.paladin(i)
+            return
+        await self.write(i, "bless:*", self.draft["paladin"], choice, then=self.paladin)
 
     async def class_picked(self, i: discord.Interaction, values: list[str]) -> None:
         self.draft["class"] = self.targets.get(values[0], "")
@@ -238,13 +272,21 @@ class AssignWizard(OfficerWizard):
                         self.button("Back", self.paladin))
 
     async def cell_picked(self, i: discord.Interaction, values: list[str]) -> None:
+        choice = self.targets.get(values[0], "")
+        _, row = self.paladin_row()
+        if row is not None and row["cells"].get(self.draft["class"], "") == choice:  # what that class gets already
+            await self.paladin(i)
+            return
         await self.write(i, f"bless:{self.draft['class']}", self.draft["paladin"], self.targets.get(values[0], ""), then=self.paladin)
 
     # ---- Custom: a label → its people; Add a label; Remove the label
     async def custom(self, i: discord.Interaction) -> None:
-        v = self.view(self.ev())
+        v = self.live_view()
+        if v is None:
+            await self.hub(i)
+            return
         self.targets = {f"l{n}": lb["text"] for n, lb in enumerate(v["labels"])}
-        opts = [Opt(f"l{n}", lb["text"]) for n, lb in enumerate(v["labels"])] + [Opt(ADD, W["add_label"])]
+        opts = [Opt(ADD, W["add_label"])] + [Opt(f"l{n}", lb["text"]) for n, lb in enumerate(v["labels"])]
         await self.paged_show(i, f"**{W['custom']}**", "Pick a label", opts, self.label_picked, self.custom)
 
     async def label_picked(self, i: discord.Interaction, values: list[str]) -> None:
@@ -260,8 +302,8 @@ class AssignWizard(OfficerWizard):
         await self.write(i, "label", "", "add", text, then=self.label)
 
     async def label(self, i: discord.Interaction) -> None:
-        v = self.view(self.ev())
-        lb = next((x for x in v["labels"] if x["text"] == self.draft.get("label")), None)
+        v = self.live_view()
+        lb = next((x for x in (v["labels"] if v else []) if x["text"] == self.draft.get("label")), None)
         if lb is None:
             await self.hub(i)
             return
@@ -276,12 +318,16 @@ class AssignWizard(OfficerWizard):
                         self.button("Back", self.custom))
 
     async def people_picked(self, i: discord.Interaction, values: list[str]) -> None:
-        """The multi-select's submit: on for each newly picked, off for each dropped — of the people on this page only."""
+        """The multi-select's submit: the officer's own differences from the screen they saw — on for each newly picked,
+        off for each they unpicked — of the people on this page only. Someone another officer put on or took off since
+        the screen was drawn, and left alone here, stays as that officer left them."""
         sel = next(s for s in self.children if isinstance(s, discord.ui.Select))
         shown = [self.targets[o.value] for o in sel.options if o.value in self.targets]
         picked = {self.targets[x] for x in values if x in self.targets}
-        lb = next((x for x in self.view(self.ev())["labels"] if x["text"] == self.draft.get("label")), None)
-        on = {p["name"] for p in lb["who"]} if lb else set()
+        on = {self.targets[o.value] for o in sel.options if o.default and o.value in self.targets}  # as drawn, not as stored now
+        if self.ev() is None:
+            await self.hub(i)
+            return
         if not i.response.is_done():
             await i.response.defer()
         for name in shown:
