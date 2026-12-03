@@ -45,6 +45,7 @@ SURFACES: dict[str, dict[str, str]] = {
     "run_autofill": {"web": "POST /api/run/{key}/autofill", "mcp": "autofill"},
     "run_board": {"web": "POST /api/run/{key}/layout", "mcp": "set_layout"},
     "run_move": {"web": "POST /api/run/{key}/move"},
+    "run_assign": {"web": "POST /api/run/{key}/assign", "mcp": "assign"},  # Discord: the wizard of the assignments plan's Task 9 (PARITY_PENDING)
     "run_propose": {"web": "POST /api/run/{key}/split", "mcp": "propose_split"},
     "run_sheet": {"discord": "flow:raid_sheet", "web": "POST /api/run/{key}/sheet", "mcp": "repost_sheet"},
     "confirm_for": {"discord": "flow:raid_set", "web": "POST /api/admin/placement", "mcp": "confirm_for"},
@@ -465,7 +466,10 @@ def test_role_switches_have_the_web_route_mcp_tools_and_the_discord_flow(mcp_too
 
 
 def test_no_parity_is_pending():
-    assert configops.PARITY_PENDING == {}, "phase 5 closed the last Discord rows"
+    # phase 5 closed the last Discord rows; the one gap now is the Assignments wizard, which the assignments plan's Task 9
+    # adds (its row moves to SURFACES then, and this goes back to {})
+    assert configops.PARITY_PENDING.keys() <= {"run_assign"}, "phase 5 closed the last Discord rows"
+    assert set(configops.PARITY_PENDING.get("run_assign", {})) <= {"discord"}
     assert "RUN_SWITCH_DISCORD_PENDING" not in globals()
 
 

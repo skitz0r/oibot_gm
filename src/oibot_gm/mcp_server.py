@@ -631,6 +631,29 @@ def pin(run: str, member: str, pin: str | None = None, guild: Guild = None) -> s
 
 
 @mcp.tool()
+def get_assignments(run: str, guild: Guild = None) -> dict:
+    """The board's Assignments of an event (read-only): per raid of the event (`raids`: key, raid name), one set per
+    roster in order (`rosters`, index 0 = the first roster) — the debuff rows someone there can keep up (id, name, who
+    could, with their spell and `on` = keeps it up now), the kits (id, name, choices, who brings what; choice "" = none),
+    the blessings (choices, the roster's classes, one row per paladin: `all` and the blessing each class gets; null
+    with no paladin), the labels with their people, and the roster's people. Only what someone on the roster can do is
+    listed. `run` = the event's or one raid's key. Change one with `assign`."""
+    d = api(guild).get(f"/api/event/{run}")
+    return {"raids": [{"key": p.get("key"), "raid": p.get("raid_name"), "rosters": p.get("assignments") or []} for p in d.get("parts") or []]}
+
+
+@mcp.tool()
+def assign(run: str, field: str, member: str = "", value: str = "", text: str = "", roster: int = 0, guild: Guild = None) -> str:
+    """One assignment on a raid's board, saved at once (the site's press, nobody told): `run` = the raid's key (see
+    get_assignments), `roster` = its index (0 = the first). `field`: row:<row id> (member = who keeps that debuff up;
+    empty, or the one holding it, clears it) | kit:<kit id> (member, value = a choice id, "" = none) | bless:* (member =
+    a paladin, value = a blessing id for every class, "" = none) | bless:<Class> (one class; "" = none for that class) |
+    label (value add | drop with text = the label; value on | off with member and text = put a person on it or take
+    them off). Ids are get_assignments'. Returns the line saying what the assignment now is; a refusal says why."""
+    return msg(api(guild).post(f"/api/run/{run}/assign", {"roster": roster, "field": field, "member": member, "value": value, "text": text}))
+
+
+@mcp.tool()
 def lock_run(run: str, autofill: bool = False, guild: Guild = None) -> str:
     """Lock an open run now: roster cards are posted, and everyone rostered who hasn't been asked yet gets a Confirm /
     Can't make it DM — someone who already confirmed, or whose ask is still open (a lock after an unlock), is not asked

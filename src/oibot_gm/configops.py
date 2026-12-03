@@ -220,6 +220,13 @@ Runs (officer; target = the event key like bd-k7m2qx from the live-events list, 
     Rewrite it from the board shown in the live-events list; for one person use run_move.
   run_move: target, member, value=<g<N> (group N, counted across rosters) | <roster>.<group> e.g. "2.3" | bench | another member's name
     (they swap places)> — one person on the board (after lock: from the bench = asked to confirm, to the bench = seat freed).
+  run_assign: target, field=[<roster>/]<job>, member, value, text — the board's Assignments (who keeps a debuff up, what each
+    person brings, blessings, labels), from the live events' Assignments list; saved at once, nobody is told. "2/row:armor" =
+    roster 2 (no prefix = roster 1). <job>: row:<row id> (member keeps it up; a spell names its row: "put Brakk on sunder" →
+    row:armor; member empty, or the one holding it, clears it) | kit:<kit id> (member, value=<choice id>, empty = none: "Nyx
+    curses recklessness" → kit:curse) | bless:* (member = a paladin, value=<blessing id> for every class: "Tessa blesses everyone
+    with kings") | bless:<Class> (one class: "Tessa gives warriors might") | label (value=add text=<the label> member=<optional
+    comma list put on it>: "add a label Interrupts with Sile, Pim"; value=drop text=<label>; value=on|off member text=<label>).
   run_sheet: target — post a fresh copy of the sheet in the channel this was asked in (anyone registered may ask, like /raid sheet).
   run_board_post: target, value=<optional #channel: post it there, and it becomes the event's Board posts channel; empty =
     where its Board posts go> — post the event's board (its groups, one message per raid) in Discord and keep it current
@@ -284,19 +291,19 @@ class ConfigOp(BaseModel):
     # with no field at all (2026-10-30: "remove enchanting from Jonster" → a bare character op), every time.
     # Keep this schema small (≤13 fields): the structured-output compiler rejects it as "too complex" past ~14 fields, and every
     # new schema shape costs a slow first compile. New ops reuse the generic fields (target/field/value/reason) rather than adding their own.
-    op: str = Field(description="one of: set, role_add, role_remove, rank, confirm, set_main, absence, pin, policy_append, comp_target, comp_target_clear, comp_groups, raid_set, raid_reset, aura_set, family_set, aura_reset, schedule_set, schedule_remove, run_open, run_answer, run_lock, run_cancel, run_fill, run_strategy, run_autofill, run_board, run_move, run_propose, run_sheet, run_board_post, run_board_remove, confirm_for, run_remind, run_pause, run_withdraw, run_reopen, run_unlock, run_start, run_reschedule, run_lineup, character, absence_clear, dm, regular, test, recruit, application, proposal, job, policy, plain, loot, wishlist, tier, loot_weights")
+    op: str = Field(description="one of: set, role_add, role_remove, rank, confirm, set_main, absence, pin, policy_append, comp_target, comp_target_clear, comp_groups, raid_set, raid_reset, aura_set, family_set, aura_reset, schedule_set, schedule_remove, run_open, run_answer, run_lock, run_cancel, run_fill, run_strategy, run_autofill, run_board, run_move, run_assign, run_propose, run_sheet, run_board_post, run_board_remove, confirm_for, run_remind, run_pause, run_withdraw, run_reopen, run_unlock, run_start, run_reschedule, run_lineup, character, absence_clear, dm, regular, test, recruit, application, proposal, job, policy, plain, loot, wishlist, tier, loot_weights")
     member: Optional[str] = Field(default=None, description="member display name, mention <@id>, or one of their character names; empty = the requester; application: the applicant")
     character: Optional[str] = Field(default=None, description="a character name: the one to act on (character, rank, confirm, set_main) or the one they'd play (run_answer); empty on character add = a planned character")
     path: Optional[str] = Field(default=None, description="run_open: the one-off's own channels 'sheet_channel <#id>, officers_channel <#id>, loot_log_channel <#id>, board_channel <#id>'; op=set: timezone|signup_channel|ops_channel|applications_channel|roster_channel|registration_channel|analytics_channel|absences_channel|news_channel|loot_channel|board_channel|loot_log|public|news_keywords|ask_audience|about|error_dms")
     target: Optional[str] = Field(default=None, description="what the op acts on: raid id (raid_set, raid_reset, run_open, regular, comp_target*, comp_groups), schedule id alone (schedule_set, schedule_remove), event key (run_*, pin, comp_groups, loot), buff id (aura_set, aura_reset), family id (family_set, aura_reset), proposal id (proposal), question number or text (recruit question_edit/question_move), capability group | channel mention | dm | default | listen <#channel> | remember <#channel> (plain), item name or id (tier)")
-    field: Optional[str] = Field(default=None, description="set timezone: keep|move (the events already open); raid_set/aura_set/family_set/schedule_set: the setting name from the schema (schedule_set: raid = a new schedule's first raid); run_open / regular: a schedule id; run_reschedule: start or a timing setting; run_answer: the spec they play (optional); comp_target*: the slot (role, Class or Class:Spec); character: REQUIRED on every character op, one of add|spec|offspec|name|rank|main|retire|delete|flex (naming the character alone is not a change); recruit: open|note|question_add|question_edit|question_move|question_remove|member_role_add|member_role_remove|invite|invite_create; policy: replace|remove|compile; run_propose: another|use; loot: open|tick|distribute|award|confirm|discard|reason|correct|end|retire; wishlist: add|remove; tier: the spec key Class:Spec | Class:* | role:<role>; loot_weights: the weight's path (tier_weight.S, attendance.weight, wishlist.rank_bonus.1 …)")
-    value: Optional[str] = Field(default=None, description="new value as text (channel mentions like <#id>, role mentions like <@&id> for role_add/role_remove, numbers as digits, booleans as true/false; comp_target: the minimum as a whole number; pin: in|out|clear; run_answer: join|tentative|bench|no thanks; confirm_for: yes|no; run_fill: preview|send; run_board: 'A, B | C, D'; run_reschedule start: 'YYYY-MM-DD HH:MM'; run_lineup: 'barrow_deeps x2, onyxias_lair'|'none'; run_move: g<N>|<roster>.<group>|bench|a member to swap with; run_board_post: a channel mention or empty; run_propose: a strategy or empty; dm: on|off; test: `seed N`|`run <raid> [quick|standard|slow] [dm]`|`answer join N tentative N bench N out N`|`clear`; character add: 'Class Spec [Offspec]', flex: 'tank, healer'|'none'; application: accept|decline; proposal: approve|dismiss; job: review|apply; plain: who list or act|self|answer|ignore|clear, listen: watch|reply|off, remember: shared|channel|off; set <channel>: a mention or none; loot_weights: a number or default)")
+    field: Optional[str] = Field(default=None, description="set timezone: keep|move (the events already open); raid_set/aura_set/family_set/schedule_set: the setting name from the schema (schedule_set: raid = a new schedule's first raid); run_open / regular: a schedule id; run_reschedule: start or a timing setting; run_answer: the spec they play (optional); comp_target*: the slot (role, Class or Class:Spec); character: REQUIRED on every character op, one of add|spec|offspec|name|rank|main|retire|delete|flex (naming the character alone is not a change); recruit: open|note|question_add|question_edit|question_move|question_remove|member_role_add|member_role_remove|invite|invite_create; policy: replace|remove|compile; run_propose: another|use; run_assign: [<roster>/]row:<id>|kit:<id>|bless:*|bless:<Class>|label; loot: open|tick|distribute|award|confirm|discard|reason|correct|end|retire; wishlist: add|remove; tier: the spec key Class:Spec | Class:* | role:<role>; loot_weights: the weight's path (tier_weight.S, attendance.weight, wishlist.rank_bonus.1 …)")
+    value: Optional[str] = Field(default=None, description="new value as text (channel mentions like <#id>, role mentions like <@&id> for role_add/role_remove, numbers as digits, booleans as true/false; comp_target: the minimum as a whole number; pin: in|out|clear; run_answer: join|tentative|bench|no thanks; confirm_for: yes|no; run_fill: preview|send; run_board: 'A, B | C, D'; run_reschedule start: 'YYYY-MM-DD HH:MM'; run_lineup: 'barrow_deeps x2, onyxias_lair'|'none'; run_move: g<N>|<roster>.<group>|bench|a member to swap with; run_assign: a choice id, or label add|drop|on|off; run_board_post: a channel mention or empty; run_propose: a strategy or empty; dm: on|off; test: `seed N`|`run <raid> [quick|standard|slow] [dm]`|`answer join N tentative N bench N out N`|`clear`; character add: 'Class Spec [Offspec]', flex: 'tank, healer'|'none'; application: accept|decline; proposal: approve|dismiss; job: review|apply; plain: who list or act|self|answer|ignore|clear, listen: watch|reply|off, remember: shared|channel|off; set <channel>: a mention or none; loot_weights: a number or default)")
     rank: Optional[str] = Field(default=None, description="for op=rank: trial|raider|core|alt|social; wishlist: the position 1-10")
     start: Optional[str] = Field(default=None, description="YYYY-MM-DD: absence start (absence, absence_clear)")
     end: Optional[str] = None
     reason: Optional[str] = Field(default=None, description="a note: run_cancel why, run_answer no thanks why (officers only), comp_target reason, application/proposal note, recruit hint; loot award/reason/correct/retire: the reason (required); wishlist: a note")
     doc: Optional[str] = Field(default=None, description="policy_append: loot|comp; policy: loot|comp|persona")
-    text: Optional[str] = Field(default=None, description="policy_append: the rule line; policy: the whole new text (replace) or the line to remove; character add: main|alt; recruit question_add: required|optional; loot tick: the boss; loot retire: restore; wishlist: ms|os; tier: reweight; run_open: the later raids '<raid id> x<N>, <raid id>'; run_answer: the one raid of the event a spec is for (empty = the whole event)")
+    text: Optional[str] = Field(default=None, description="policy_append: the rule line; policy: the whole new text (replace) or the line to remove; character add: main|alt; recruit question_add: required|optional; loot tick: the boss; loot retire: restore; wishlist: ms|os; tier: reweight; run_open: the later raids '<raid id> x<N>, <raid id>'; run_answer: the one raid of the event a spec is for (empty = the whole event); run_assign: the label")
 
 
 class ConfigRequest(BaseModel):
@@ -354,7 +361,7 @@ def live_runs_text(reg: Registry, raids=None) -> str:
     from . import raidcycle as rc
 
     rs = raids if raids is not None else rc.RaidStore(reg.store, reg.key)
-    out, boards = [], []
+    out, boards, jobs = [], [], []
     for ev in rs.live():
         rd = reg.raid_def(ev.instance) if ev.instance else {}
         test = " (test event)" if (reg.config.roster(ev.team) or {}).get("test") else ""
@@ -364,6 +371,7 @@ def live_runs_text(reg: Registry, raids=None) -> str:
         board = board_text(reg, ev)
         if board:
             boards.append(f"{ev.key} board: {board}")
+        jobs += [f"{ev.key} {line}" for line in assignments_text(reg, ev)]
     upcoming = []
     now = reg.now_local()
     for rid in reg.profile.raids:
@@ -375,7 +383,49 @@ def live_runs_text(reg: Registry, raids=None) -> str:
         if nxt:
             upcoming.append(f"- {rid}: " + ", ".join(f"{reg.local(t, '%Y-%m-%d %H:%M')} {s['id']} (= {reg.local12(t)})" for s, t in nxt))
     return ("\n".join(out) or "(none)") + (data_block("Boards of the live events (event key board: groups · not placed · Bench — display names people chose)", boards) if boards else "") \
+        + (f"\n## Assignment ids (run_assign; the game's): {assignment_ids_text(reg)}"
+           + data_block("Assignments of the live events (event key r<roster>: row id → who can keep it up, * = keeps it up now · kit id → "
+                        "who brings it, =choice · paladins · labels)", jobs) if jobs else "") \
         + ("\n## Upcoming events not opened yet (raid: guild-time start + schedule id, = the same time as a person reads it)\n" + "\n".join(upcoming) if upcoming else "")
+
+
+def assignment_ids_text(reg: Registry) -> str:
+    """The game's assignment ids once per parse, for run_assign's field and value: each row with its spells, each kit and
+    the blessings with their choice ids ('rows armor = Sunder Armor / Expose Armor, … · kit curse: recklessness, … ·
+    blessings: kings, …'). Profile data, not people's words."""
+    d = reg.profile.assignments
+    parts = ["rows " + ", ".join(f"{r.id} = {' / '.join(o.spell for o in r.options)}" for r in d.rows)] if d.rows else []
+    parts += [f"kit {k.id}: {', '.join(c.id for c in k.choices)}" for k in d.kits]
+    if d.blessings is not None:
+        parts.append(f"blessings: {', '.join(c.id for c in d.blessings.choices)}")
+    return " · ".join(parts)
+
+
+def assignments_text(reg: Registry, ev) -> list[str]:
+    """One line per roster of a live event saying what its Assignments can take (assignments.view), for the parser to write
+    run_assign from a person's words: 'r1 armor Brakk*, Odda; faerie_fire Sile · curse Thorn, Nyx=recklessness · paladins
+    Morwen, Tessa · labels Interrupts'. Kept short (it rides on every parse): ids only, the spells are in
+    assignment_ids_text. [] when the game has no assignment lists or nobody on a roster can do anything."""
+    from . import assignments
+
+    d = reg.profile.assignments
+    if not (d.rows or d.kits or d.blessings):
+        return []
+    out = []
+    try:
+        for r in range(assignments.roster_count(reg, ev)):
+            v = assignments.view(reg, ev, r)
+            bits = ["; ".join(f"{row['id']} " + ", ".join(p["name"] + ("*" if p["on"] else "") for p in row["who"]) for row in v["rows"])] if v["rows"] else []
+            bits += [f"{k['id']} " + ", ".join(p["name"] + (f"={p['choice']}" if p["choice"] else "") for p in k["who"]) for k in v["kits"]]
+            if v["blessings"]:
+                bits.append("paladins " + ", ".join(row["name"] for row in v["blessings"]["rows"]))
+            if v["labels"]:
+                bits.append("labels " + ", ".join(lb["text"] for lb in v["labels"]))
+            if bits:
+                out.append(f"r{r + 1} " + " · ".join(bits))
+    except Exception:  # noqa: BLE001 — an event the read model can't read must not break the parser's context
+        return out
+    return out
 
 
 def board_text(reg: Registry, ev) -> str:
@@ -545,7 +595,7 @@ CHANNEL_PATHS = ("signup_channel", "ops_channel", "applications_channel", "roste
 
 RAID_SWITCH_NEEDS_SPEC = "A switch for one raid needs the spec they play there."
 RUN_OPS = {"run_open", "run_answer", "run_lock", "run_cancel", "run_fill", "run_strategy", "run_autofill", "run_board", "run_move", "run_propose", "run_sheet", "confirm_for",
-           "run_remind", "run_pause", "run_withdraw", "run_reopen", "run_unlock", "run_start", "run_reschedule", "run_lineup",
+           "run_assign", "run_remind", "run_pause", "run_withdraw", "run_reopen", "run_unlock", "run_start", "run_reschedule", "run_lineup",
            "run_board_post", "run_board_remove"}
 # a run's start, timing and lineup (phase 3): Apply passes the run's rc.event_rev seen at preview (a changed run is refused)
 EVENT_OPS = {"run_reschedule", "run_lineup"}
@@ -562,6 +612,7 @@ OP_GROUP = {
     "absence": "members", "absence_clear": "members", "dm": "members", "character": "members", "set_main": "members", "rank": "members", "confirm": "members",
     "run_open": "runs", "run_answer": "runs", "run_lock": "runs", "run_cancel": "runs", "run_fill": "runs", "run_strategy": "runs",
     "run_autofill": "runs", "run_board": "runs", "run_move": "runs", "run_propose": "runs", "run_sheet": "runs", "confirm_for": "runs",
+    "run_assign": "runs",  # the board's Assignments (spec 2026-12-02 §5): one job, label or blessing per op
     "run_remind": "runs", "run_pause": "runs", "run_withdraw": "runs", "run_reopen": "runs",  # raid-night levers (phase 2 A, D15/D18/B6)
     "run_unlock": "runs",  # issue 14: a locked event back to open signup, its rosters on the board
     "run_start": "runs",  # issue 14: a locked event starts this minute
@@ -608,6 +659,7 @@ BY_DESIGN_EXEMPT: dict[str, dict[str, str]] = {
 # ops a surface is still missing from, with the plan that adds it — temporary, unlike BY_DESIGN_EXEMPT; the parity test
 # accepts these too but lists them apart, so the gap is written down rather than silent
 PARITY_PENDING: dict[str, dict[str, str]] = {
+    "run_assign": {"discord": "the officers' Assignments wizard comes in the board assignments phase, Task 9 of docs/superpowers/plans/2026-12-02-board-assignments.md"},
     # (phase 5 closed the last rows: run_reschedule = /raid reschedule and /raid edit (flows_event.EventWizard), run_lineup
     # = /raid lineup. Phase 3 closed the comp-target rows: /roster comp, the Raids page's make-up through POST
     # /api/ops/change `comp` changes, MCP set_minimum — Registry.set_minimums underneath. comp_groups stays plain text
@@ -1830,7 +1882,7 @@ PIN_NOW = {"in": "pinned to the roster", "out": "kept on the bench"}  # what a m
 # a refused op, when the diff lists it rather than raising (the web / MCP plain path): what it was asked to do, in the
 # reader's words, then the run or person it names — never an op name or a run key
 ACTION_WORDS = {"run_open": "Open", "run_answer": "An answer on", "run_lock": "Lock", "run_cancel": "Cancel", "run_fill": "Fill seats on",
-                "run_strategy": "The split on", "run_autofill": "Auto-fill", "run_board": "The board of", "run_move": "A board move on",
+                "run_strategy": "The split on", "run_autofill": "Auto-fill", "run_board": "The board of", "run_move": "A board move on", "run_assign": "Assignments on",
                 "run_propose": "Proposed groups for", "run_sheet": "The sheet of", "confirm_for": "A confirmation on", "run_remind": "A reminder on",
                 "run_pause": "Automated Fill Requests on", "run_withdraw": "Withdrawing an ask on", "run_reopen": "Reopen", "run_unlock": "Unlock", "run_start": "Start now",
                 "run_board_post": "Post board for", "run_board_remove": "Remove board post for",
@@ -2148,6 +2200,107 @@ def _move_plan(reg: Registry, ev, op: ConfigOp) -> tuple[str, tuple[int, int] | 
         effect = " (the layout the lock will use)"
     head = f"swap {name} ({_group_words(reg, ev, origin)}) with {swap}" if swap and origin is not None else f"move {name}: {_group_words(reg, ev, origin)} → {where}"
     return name, to, head + effect
+
+
+# ---- run_assign: the board's Assignments (spec 2026-12-02 §5) through RaidMixin.assign, the one write every surface calls
+
+LABEL_VERBS = {"add": "add", "new": "add", "create": "add", "drop": "drop", "remove": "drop", "delete": "drop", "on": "on", "off": "off"}
+ASSIGN_ONE_PERSON = "Name one person for this job."
+
+
+def _board_name(reg: Registry, ev, ref: str) -> str:
+    """The name the board shows for `ref` (a display name in any case, a mention or a character of theirs); as written
+    when the event does not know it, so assignments.apply refuses it in its own sentence."""
+    ref = ref.strip()
+    hit = next((s.display_name for s in ev.signups.values() if s.display_name.lower() == ref.lower()), None)
+    if hit is None and (m := _member(reg, ref)) is not None and (sg := ev.signups.get(str(m.discord_id))) is not None:
+        hit = sg.display_name
+    return hit or ref
+
+
+def _assign_calls(reg: Registry, ev, op: ConfigOp) -> list[tuple[int, str, str, str, str]]:
+    """run_assign → the assignments.apply calls it makes, in order: (roster index from 0, field, member, value, text). The
+    roster comes off the field's prefix, counted from 1 as people count ('2/row:armor' = the second roster; none = the
+    first); words become ids (assignments.resolve_words); each name becomes the one the board shows. A label added with
+    people (member = a comma list) is the add, then one `on` per person."""
+    from . import assignments
+
+    raw, r = (op.field or "").strip(), 0
+    if hit := re.fullmatch(r"(?:r|roster\s*)?(\d+)\s*/\s*(.+)", raw, re.I):
+        r, raw = int(hit[1]) - 1, hit[2].strip()
+    if r < 0:
+        raise RegistryError("Rosters are counted from 1.")
+    field, value = assignments.resolve_words(reg, raw, op.value or "")
+    text = (op.text or "").strip()
+    names = [_board_name(reg, ev, x) for x in re.split(r",|\band\b", op.member or "") if x.strip()]
+    if field.strip().lower() == "label":
+        verb = LABEL_VERBS.get(value.strip().lower(), value)
+        if verb == "add":
+            return [(r, "label", "", "add", text)] + [(r, "label", n, "on", text) for n in names]
+        field, value = "label", verb
+    if len(names) > 1:
+        raise RegistryError(ASSIGN_ONE_PERSON)
+    return [(r, field, names[0] if names else "", value, text)]
+
+
+def _assign_sentence(reg: Registry, ev, call: tuple[int, str, str, str, str], prev: str | None, where: str) -> str:
+    """One call's preview sentence (the Confirm rule: what changes, one idea, the person named once), read off the game's
+    lists; `prev` = who kept the row up before it."""
+    from . import assignments
+
+    r, field, member, value, text = call
+    d = reg.profile.assignments
+    kind, _, ident = field.partition(":")
+    if kind == "row":
+        row = d.row(ident)
+        if member and member != prev:
+            spell = next(c["spell"] for c in assignments.candidates(reg, ev, r, ident) if c["name"] == member)
+            return f"{member} takes {spell} on {where}."
+        return f"{prev} stops keeping up {row.name} on {where}." if prev else f"Nobody keeps up {row.name} on {where}."
+    if kind == "kit":
+        kit = d.kit(ident)
+        c = next((c.name for c in kit.choices if c.id == value), None)
+        return f"{member} brings {c} on {where}." if c else f"{member} brings nothing for {kit.name} on {where}."
+    if kind == "bless":
+        c = next((c.name for c in d.blessings.choices if c.id == value), None)
+        if ident == "*":
+            return f"{member} gives {c} to every class on {where}." if c else f"{member} gives no blessings on {where}."
+        who = reg.profile.plurals.get(ident, ident)
+        return f"{member} gives {c} to {who} on {where}." if c else f"{member} gives no blessing to {who} on {where}."
+    if value == "add":
+        return f"The label {text} is added on {where}."
+    if value == "drop":
+        return f"The label {text} is removed from {where}."
+    return f"{member} goes on the label {text} on {where}." if value == "on" else f"{member} comes off the label {text} on {where}."
+
+
+def _assign_preview(reg: Registry, ev, op: ConfigOp) -> tuple[list[tuple[int, str, str, str, str]], str]:
+    """(the calls, the preview) for run_assign: every call is tried on a copy of the event first, so a refusal
+    (assignments.AssignError's one sentence: not on the roster, cannot do it, no such spell) is the preview and nothing
+    is applied. People put on a label just added read as one more sentence."""
+    from . import assignments
+
+    calls = _assign_calls(reg, ev, op)
+    copy = ev.model_copy(deep=True)
+    said, joined = [], []
+    for call in calls:
+        r, field, member, value, text = call
+        held = copy.assignments.get(str(r))
+        prev = held.rows.get(field.partition(":")[2]) if held is not None and field.startswith("row:") else None
+        named = next((lb.text for lb in held.labels if lb.text.lower() == text.lower()), text) if held is not None else text
+        try:
+            assignments.apply(reg, copy, r, field, member, value, text)
+        except assignments.AssignError as e:
+            raise RegistryError(str(e)) from None
+        call = (r, field, member, value, named)  # a label as the roster spells it
+        where = run_words(reg, ev) if assignments.roster_count(reg, copy) <= 1 else f"roster {r + 1} of {run_words(reg, ev)}"
+        if value == "on" and calls[0][3] == "add":
+            joined.append(member)
+        else:
+            said.append(_assign_sentence(reg, copy, call, prev, where))
+    if joined:
+        said.append(f"{join_words(joined)} {'goes' if len(joined) == 1 else 'go'} on it.")
+    return calls, " ".join(said)
 
 
 PROPOSE_FIELDS = ("", "another", "use")
@@ -3258,6 +3411,8 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         return f"{label}: {m.display_name} → " + ("confirmed" if yes else "can't make it — seat freed, the fill engine looks for cover")
     if op.op == "run_move":
         return f"{label}: " + _move_plan(reg, ev, op)[2]
+    if op.op == "run_assign":  # the Confirm rule's sentences; a refusal is assignments' own sentence (_assign_preview)
+        return _assign_preview(reg, ev, op)[1]
     if op.op == "run_propose":
         f, v = _propose_args(reg, ev, op)
         strategy = v or ev.split_strategy or reg.raid_def(ev.instance).get("split_policy", "balanced")
@@ -4091,6 +4246,17 @@ async def _apply_with_bot(reg: Registry, op: ConfigOp, by: str, bot, by_id: int 
         except ValueError as e:
             raise RegistryError(str(e))
         return f"{run_words(reg, ev)}: {line}"
+    if op.op == "run_assign":  # RaidMixin.assign (the site's presses, MCP's assign): every call tried first, then written one by one
+        from . import assignments
+
+        calls, _ = _assign_preview(reg, ev, op)
+        lines = []
+        for r, field, member, value, text in calls:
+            try:
+                lines.append(await bot.assign(reg, rs, ev, r, field, member, value, text, by=by, by_id=by_id, via=via))
+            except assignments.AssignError as e:
+                raise RegistryError(str(e)) from None
+        return f"{run_words(reg, ev)}: " + " ".join(lines)
     if op.op == "run_sheet":
         if channel_id is None or channel_id == PLAIN_WEB:
             raise RegistryError("a sheet is re-posted in the channel you ask in — ask in a server channel (from the site or MCP: repost_sheet)")

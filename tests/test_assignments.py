@@ -238,3 +238,18 @@ def test_view_writes_nothing_on_the_event(reg):
     asg.candidates(reg, ev, 0, "armor")
     asg.people(reg, ev, 0, ["Warlock:*"])
     assert ev.assign_groups == 0 and ev.model_dump() == before
+
+
+def test_resolve_words_names_rows_choices_and_classes(reg):
+    """Plain text's words onto the field grammar's ids (configops' run_assign): a spell, its abbreviation or a row's
+    name finds the row; one word of a choice's name finds the choice; a class by its plural; words that name nothing
+    (or several things) stay as written, so apply refuses them in its own sentence."""
+    r = asg.resolve_words
+    assert r(reg, "row:sunder") == ("row:armor", "") and r(reg, "row:Expose Armor") == ("row:armor", "")
+    assert r(reg, "row:FF") == ("row:faerie_fire", "") and r(reg, "row:demoralizing") == ("row:attack_power", "")
+    assert r(reg, "row:fireball") == ("row:fireball", "")
+    assert r(reg, "kit:Curses", "recklessness") == ("kit:curse", "recklessness") and r(reg, "kit:curse", "CoE") == ("kit:curse", "elements")
+    assert r(reg, "kit:curse", "none") == ("kit:curse", "") and r(reg, "kit:curse", "of") == ("kit:curse", "of"), "several choices: as written"
+    assert r(reg, "bless:everyone", "kings") == ("bless:*", "kings") and r(reg, "bless:warriors", "Blessing of Might") == ("bless:Warrior", "might")
+    assert r(reg, "label", "add") == ("label", "add")
+    assert asg.roster_count(reg, open_event(reg, [["Brakk", "Odda"], ["Sile"]])) == 1

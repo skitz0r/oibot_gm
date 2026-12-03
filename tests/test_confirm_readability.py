@@ -874,6 +874,9 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
     # ---- the confirmation boxes (phase 4, Task 1; design §7b)
     box_cases(reg, rs, runs, ms, dump)
 
+    # ---- the board's Assignments over plain text (assignments plan, Task 8)
+    assign_cases(reg, rs, dump)
+
     dump.write()
     assert not dump.problems, f"{len(dump.problems)} confirm sentences break the Confirm rule:\n" + "\n".join(dump.problems)
 
@@ -1522,6 +1525,41 @@ def box_cases(reg, rs, runs, ms, dump):
     relock_cases(reg, rs, add)  # its own schedule too; it locks and unlocks only its own events
     unlock_cases(reg, rs, add)  # after it: it locks the four-raid event
     start_now_cases(reg, rs, add)  # after it: it starts the four-raid event's locked raids from the unlock cases
+
+
+def assign_cases(reg, rs, dump):
+    """configops' run_assign preview (_assign_preview) for every job on one roster and on the second of two, then the
+    refusals it shows (assignments.AssignError's sentences), each applied in turn so a clear follows a give."""
+    from test_assignments_ops import NAMES, TWO_ROSTERS, assign_event
+    from test_assignments_ops import op as aop
+
+    from oibot_gm import assignments as asg
+    from oibot_gm import configops
+    from oibot_gm.registry import RegistryError
+
+    ev = assign_event(reg, rs, TWO_ROSTERS)
+    steps = [("row give", aop(ev, "row:sunder", "Brakk")), ("row give on roster 2", aop(ev, "2/row:sunder", "Aldric")),
+             ("row clear by its holder", aop(ev, "row:sunder", "Brakk")), ("row clear, nobody on it", aop(ev, "row:faerie_fire")),
+             ("kit choice", aop(ev, "kit:curse", "Nyx", "recklessness")), ("kit none", aop(ev, "kit:curse", "Nyx", "none")),
+             ("blessing for every class", aop(ev, "bless:*", "Tessa", "kings")), ("blessing for one class", aop(ev, "bless:Warrior", "Tessa", "might")),
+             ("no blessing for one class", aop(ev, "bless:Warrior", "Tessa")), ("no blessings", aop(ev, "bless:*", "Tessa")),
+             ("label added", aop(ev, "label", "", "add", "Kicks")), ("label added with people", aop(ev, "label", "Sile, Fen", "add", "Interrupts")),
+             ("label added with one person", aop(ev, "label", "Ilse", "add", "Soak")),
+             ("a person on a label", aop(ev, "label", "Thorn", "on", "Kicks")), ("a person off a label", aop(ev, "label", "Thorn", "off", "Kicks")),
+             ("label removed", aop(ev, "label", "", "drop", "Kicks")),
+             ("refused: cannot do it", aop(ev, "row:faerie_fire", "Odda")), ("refused: no such spell", aop(ev, "row:fireball", "Brakk")),
+             ("refused: not on the roster", aop(ev, "row:sunder", "Rook")), ("refused: two people", aop(ev, "row:sunder", "Brakk, Aldric")),
+             ("refused: no such label", aop(ev, "label", "Sile", "on", "Tanks")), ("refused: no such roster", aop(ev, "5/row:sunder", "Brakk"))]
+    for case, o in steps:
+        try:
+            said = configops.describe(reg, o, strict=True)
+        except RegistryError as e:
+            said = str(e)
+        dump.add("run_assign preview", case, said, extra_names=NAMES)
+        if not case.startswith("refused"):  # the next preview reads the event from disk, as the plain-text path does
+            for r, field, member, value, text in configops._assign_calls(reg, ev, o):
+                asg.apply(reg, ev, r, field, member, value, text)
+            rs.save(ev, "assignments (t)")
 
 
 def reschedule_cases(reg, rs, runs, ms, dump):

@@ -419,3 +419,54 @@ def test_no_tool_reads_or_changes_a_watch_list():
     """A watch list is its member's own (price watch C11): no MCP tool reads or changes one."""
     tools = {t.name for t in asyncio.run(ms.mcp.list_tools())}
     assert not [t for t in tools if "watch" in t]
+
+
+def _assign_bot(calls):
+    def handler(request):
+        calls.append((request.method, request.url.path, request.read()))
+        p = request.url.path
+        if p == "/api/event/ev-1" and request.method == "GET":
+            return httpx.Response(200, json={"key": "ev-1", "parts": [
+                {"key": "ev-1", "raid_name": "Barrow Deeps", "assignments": [{"rows": [{"id": "armor", "name": "Armor", "who": [{"name": "Brakk", "spell": "Sunder Armor", "on": True}]}],
+                                                                            "kits": [], "blessings": None, "labels": [], "people": [{"name": "Brakk", "cls": "Warrior"}]}]},
+                {"key": "ev-2", "raid_name": "Onyxia's Lair", "assignments": []}]})
+        if p == "/api/run/ev-1/assign":
+            if json.loads(request.content).get("member") == "Odda":
+                return httpx.Response(422, json={"error": "Odda cannot keep up Faerie Fire."})
+            return httpx.Response(200, json={"message": "Brakk has Sunder Armor.", "assignments": {}})
+        return httpx.Response(404, json={"error": "no such route"})
+
+    return httpx.MockTransport(handler)
+
+
+def test_mcp_assign_returns_the_message_line():
+    """assign posts one press to the site's route (RaidMixin.assign underneath) and answers its line; a refusal is the
+    route's one sentence."""
+    calls = []
+    ms.use(ms.Api(url="http://bot", token=TOKEN, transport=_assign_bot(calls)))
+    try:
+        assert ms.assign("ev-1", "row:armor", member="Brakk") == "Brakk has Sunder Armor."
+        assert calls[-1][:2] == ("POST", "/api/run/ev-1/assign")
+        assert json.loads(calls[-1][2]) == {"roster": 0, "field": "row:armor", "member": "Brakk", "value": "", "text": ""}
+        ms.assign("ev-1", "label", value="add", text="Interrupts", roster=1)
+        assert json.loads(calls[-1][2]) == {"roster": 1, "field": "label", "member": "", "value": "add", "text": "Interrupts"}
+        with pytest.raises(ToolError, match="Odda cannot keep up Faerie Fire."):
+            ms.assign("ev-1", "row:faerie_fire", member="Odda")
+        tools = {t.name for t in asyncio.run(ms.mcp.list_tools())}
+        assert {"assign", "get_assignments"} <= tools
+    finally:
+        ms.use(None)
+
+
+def test_mcp_get_assignments():
+    """get_assignments reads the officers' event JSON: per raid of the event, its rosters' Assignments in order."""
+    calls = []
+    ms.use(ms.Api(url="http://bot", token=TOKEN, transport=_assign_bot(calls)))
+    try:
+        out = ms.get_assignments("ev-1")
+        assert calls == [("GET", "/api/event/ev-1", b"")]
+        assert [(r["key"], r["raid"]) for r in out["raids"]] == [("ev-1", "Barrow Deeps"), ("ev-2", "Onyxia's Lair")]
+        assert out["raids"][0]["rosters"][0]["rows"][0]["who"][0] == {"name": "Brakk", "spell": "Sunder Armor", "on": True}
+        assert out["raids"][1]["rosters"] == []
+    finally:
+        ms.use(None)

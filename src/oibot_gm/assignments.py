@@ -101,6 +101,60 @@ def _roster_count(reg: "Registry", ev: "RaidEvent") -> int:
     return max(len(_roster_lists(ev, groups_of(reg, ev))), rc.run_rosters(reg, ev))
 
 
+def roster_count(reg: "Registry", ev: "RaidEvent") -> int:
+    """How many rosters this event keeps assignments for (apply refuses a roster past it); a read, writes nothing.
+    Plain text's context lists each of them (configops.assignments_text)."""
+    return _roster_count(reg, ev)
+
+
+NONE_WORDS = ("", "none", "nothing", "no", "clear", "off")
+EVERY_CLASS_WORDS = ("*", "all", "everyone", "everybody", "every class", "all classes")
+
+
+def _match(word: str, named: list[tuple[str, list[str]]]) -> str | None:
+    """The one id among `named` ((id, its words)) that `word` names: exactly, in any case (an id, a name, a spell, an
+    abbreviation), else as the start of one of its words ("sunder" → Sunder Armor, "kings" → Blessing of Kings). None
+    when nothing or more than one id matches."""
+    w = " ".join((word or "").lower().split())
+    if not w:
+        return None
+    exact = {i for i, words in named if w in {x.lower() for x in words}}
+    if exact:
+        return exact.pop() if len(exact) == 1 else None
+    loose = {i for i, words in named if any(x.lower().startswith(w) or any(t.startswith(w) for t in x.lower().split()) for x in words)}
+    return loose.pop() if len(loose) == 1 else None
+
+
+def resolve_words(reg: "Registry", field: str, value: str = "") -> tuple[str, str]:
+    """A plain-text request's words onto the field grammar's ids (configops' run_assign): a debuff row named by its id,
+    its name, one of its spells or their abbreviations ("sunder" → row:armor); a kit by id or name; a kit's or the
+    blessings' choice by id, name, abbreviation or one word of its name ("recklessness", "kings"); a class by its name
+    or its plural ("warriors" → bless:Warrior), every class by "all" / "everyone" (bless:*); "none" as a choice = "".
+    Words it cannot place stay as written, so apply refuses them in its own sentence. A label is returned unchanged."""
+    defs = reg.profile.assignments
+    kind, sep, ident = (field or "").strip().partition(":")
+    kind, ident, value = kind.strip().lower(), ident.strip(), (value or "").strip()
+
+    def choice(kit) -> str:
+        if value.lower() in NONE_WORDS:
+            return ""
+        return (_match(value, [(c.id, [c.id, c.name, c.abbr]) for c in kit.choices]) or value) if kit is not None else value
+
+    if kind == "row" and sep:
+        ident = _match(ident, [(r.id, [r.id, r.name] + [x for o in r.options for x in (o.spell, o.abbr)]) for r in defs.rows]) or ident
+        return f"row:{ident}", value
+    if kind == "kit" and sep:
+        ident = _match(ident, [(k.id, [k.id, k.name]) for k in defs.kits]) or ident
+        return f"kit:{ident}", choice(defs.kit(ident))
+    if kind == "bless" and sep:
+        if ident.lower() in EVERY_CLASS_WORDS:
+            ident = "*"
+        else:
+            ident = _match(ident, [(c, [c, reg.profile.plurals.get(c, c)]) for c in reg.profile.classes]) or ident
+        return f"bless:{ident}", choice(defs.blessings)
+    return field, value
+
+
 def _plays(reg: "Registry", ev: "RaidEvent", r: int) -> dict[str, tuple[str, str, str, str]]:
     """Roster r's people in board order: name → (member id, class, spec, character) as they play in this raid (a locked
     seat's own spec: the solve and every later switch write the spec played onto the seat)."""

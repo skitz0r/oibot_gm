@@ -59,6 +59,19 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        → rc.RUN_CHANGED). The review line (_board_post_line) = the box's title, the event and the channel ("Post board for <event>
                        in #board."; a post up elsewhere and another channel named: "Move board post for <event> to #new." (BOARD_MOVE); Remove: "Remove
                        board post for <event> from #board."), a refusal = the engine's one sentence.
+                       Assignments (plan 2026-12-02-board-assignments Task 8): run_assign (target = the event, field = [<roster>/]<job> — "2/row:armor"
+                       = roster 2 counted from 1, no prefix = roster 1, 0-based only inside assignments.apply; <job> is assignments.apply's grammar
+                       row:<id> | kit:<id> | bless:* | bless:<Class> | label — member, value, text as there; a label `add` with member = a comma list
+                       is the add then one `on` per person; ConfigOp gains no field, ruling R5). RUN_OPS, group `runs`, ACTION_WORDS "Assignments
+                       on"; NOT in RUN_VERBS_AUDITED (RaidMixin.assign writes no ops line, ruling R6: configops' audit line stands) nor WARN_OPS / BOARD_OPS.
+                       _assign_calls (roster prefix, assignments.resolve_words: a spell / abbreviation / one word of a choice → the ids, a member →
+                       the board's name via _board_name) → _assign_preview tries every call on a deep copy of the event: the preview is
+                       _assign_sentence's Confirm-rule sentences ("Brakk takes Sunder Armor on <event>." / "Nyx brings Curse of Recklessness on …" /
+                       "Tessa gives Blessing of Kings to every class on …" / "The label Interrupts is added on …. Sile and Pim go on it."; "roster N of
+                       <event>" with several rosters), a refusal = assignments.AssignError's one sentence as a RegistryError (nothing applied);
+                       apply = RaidMixin.assign per call. The parser's context: assignment_ids_text (the game's row / kit / blessing ids, once) and
+                       assignments_text (per live event and roster: who could keep each row up, * = keeps it up now, kit =choice, paladins,
+                       labels; a <data> block) — both only when the profile has assignment lists. PARITY_PENDING run_assign/discord until Task 9.
                        Phase 4 (§5.67): op_box(reg, ops, diff, rs=) → Described.box (and each line's) for one schedule's or one raid's write (boxes
                        13–17 and 19); Described.asks_first (a box with a verb: the site's Save always previews) beside review, and Described.quiet (a
                        routine box's sentences never make the TIERED Save reviewed alone); Described.fingerprint covers the box's title, sentences and
@@ -71,7 +84,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        _character_rows refuses the four old fields (PROFESSION_FIELDS) with PROFESSIONS_NOT_HERE; the editors are /me professions and the
                        Me page, a linked character follows the armory. The listening gate (discord_bot.LISTEN_QUESTION / LISTEN_CRITERIA) treats "I have /
                        learned / can make X" as chat between people; scripts/listen_probe.py's NEWS set guards it (under 50 %)
-  mcp_server.py        `oibot-mcp` (stdio MCP server, FastMCP): tools named by intent (guild_overview, get_run, set_answer, lock_run, unlock_run, start_now, post_board, remove_board_post, plain_change …; post_board = POST /api/event/{key}/board preview for the box's fp and its
+  mcp_server.py        `oibot-mcp` (stdio MCP server, FastMCP): tools named by intent (guild_overview, get_run, set_answer, lock_run, unlock_run, start_now, post_board, remove_board_post, get_assignments, assign, plain_change …; get_assignments = GET /api/event/{key}'s per-part `assignments` (raids → rosters), assign = POST /api/run/{key}/assign (roster index from 0); post_board = POST /api/event/{key}/board preview for the box's fp and its
                        channel names, then the press with `seen` — the site's own two steps)
                        that call the RUNNING bot's /api/* over HTTP as the OWNER OF THE CHOSEN GUILD (every tool's optional `guild` = key or name,
                        default OIBOT_MCP_GUILD / --guild, else the only guild; names → keys client side via GET /api/guilds; header X-Oibot-Guild;
