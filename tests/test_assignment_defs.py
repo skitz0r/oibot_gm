@@ -55,3 +55,35 @@ def test_tbc_has_none(profile):
     tbc = GameProfile.load(ROOT / "profiles" / "tbc")
     assert tbc.assignments.rows == [] and tbc.assignments.kits == [] and tbc.assignments.blessings is None
     assert profile.with_overrides({}, {}).assignments is profile.assignments
+
+
+def test_no_class_name_in_the_assignments_python():
+    """Game version is data: no class name of any profile (nor its plural) is a string literal in flows_assign.py, in
+    assignments.py or in configops' assignment functions. Docstrings are prose and are skipped; identifiers are not
+    strings. Read with ast, so an f-string's literal parts count too."""
+    import ast
+
+    words = set()
+    for d in (ROOT / "profiles").iterdir():
+        if (d / "classes.yaml").exists():
+            p = GameProfile.load(d)
+            words |= {c.lower() for c in p.classes} | {w.lower() for w in p.plurals.values()}
+    assert "paladin" in words and "paladins" in words
+    pattern = re.compile(r"\b(" + "|".join(sorted(map(re.escape, words), key=len, reverse=True)) + r")\b", re.I)
+
+    def literals(tree) -> list[str]:
+        docs = {id(n.body[0].value) for n in ast.walk(tree)
+                if isinstance(n, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and n.body
+                and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant)}
+        return [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs]
+
+    src = ROOT / "src" / "oibot_gm"
+    found = {}
+    for name in ("flows_assign.py", "assignments.py"):
+        found[name] = [s for s in literals(ast.parse((src / name).read_text())) if pattern.search(s)]
+    cfg = ast.parse((src / "configops.py").read_text())
+    fns = {"live_runs_text", "assignment_ids_text", "assignments_text", "_board_name", "_assign_calls", "_assign_sentence",
+           "_assign_raid", "_assign_preview"}
+    found["configops.py"] = [s for n in cfg.body if isinstance(n, ast.FunctionDef) and n.name in fns
+                             for s in literals(n) if pattern.search(s)]
+    assert not any(found.values()), found

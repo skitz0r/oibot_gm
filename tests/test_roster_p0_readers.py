@@ -169,6 +169,25 @@ def test_legacy_teams_migration_copies_series_keys_only(reg, store, profile):
     assert again.migrate_rosters_to_series(dry_run=True) == []  # nothing phantom left behind
 
 
+def test_me_view_with_only_other_peoples_jobs_reads_as_before(reg, rs):
+    """An event with assignments held by OTHER people: my_jobs leaves the run out, so this member's Rosters text is the
+    one-line text from before assignments existed."""
+    from oibot_gm import assignments as asg
+
+    ev, m = _seated_run(reg, rs)
+    bot = type("B", (), {"raids": type("R", (), {"store": lambda self, r: rs})()})()
+    held = dreg.rostered_on(bot, reg, m)
+    before = dreg.rostered_text(reg, held, with_char=True)
+    other = next(p.signup_name for p in ev.rosters[0].selected if p.signup_name != m.display_name)
+    asg.apply(reg, ev, 0, "label", value="add", text="Soulstone")
+    asg.apply(reg, ev, 0, "label", member=other, value="on", text="Soulstone")
+    rs.save(ev, "t: assignments")
+    held = dreg.rostered_on(bot, reg, m)
+    jobs, ahead = dreg.my_jobs(bot, reg, m, held)
+    assert jobs == {} and ahead == []
+    assert dreg.rostered_text(reg, held, with_char=True, jobs=jobs) == before
+
+
 def test_me_view_lists_my_jobs(reg, rs):
     """/me view: Rosters = the LOCKED runs only, each with the reader's own jobs (assignments.mine) escaped on the line
     under it; an open run where they already hold a job goes in its own Assignments field (nobody is rostered before the

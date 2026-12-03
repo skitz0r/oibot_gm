@@ -503,7 +503,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        /me view (discord_registry.my_jobs) and member_event_view's seat `jobs` (mine_all per roster); board_name(ev, uid) (the seat's name once locked, else the signup's) and jobs_of(reg, ev, uid) find the
                        reader · view(reg, ev, r) = THE site's read
                        model {rows (≥ 1 candidate), kits (≥ 1 person; who: {name, cls, choice}), blessings (null with no paladin; classes in
-                       classes.yaml order, rows {name, all, cells = the EFFECTIVE pick per class}), labels, people} · blessing_of(ra, paladin, cls) (cell, else the row's "*", else "") · apply(reg, ev,
+                       classes.yaml order, rows {name, all, cells = the EFFECTIVE pick per class}), labels, people} · blessing_of(ra, paladin, cls) (cell, else the row's "*", else "") · giver(reg) (who gives the blessings in the profile's word, the providers' one class lower-cased, else "": the wizard's "Pick a …"; no class name in Python, test_assignment_defs pins it) · apply(reg, ev,
                        r, field, member, value, text) → the log line, AssignError = one sentence for the person; field grammar (R5): row:<id>
                        (ruling R7, explicit intent, never a toggle: member gives it — refused when they already have it; member + value "off"
                        takes it from them — refused when they don't hold it; no member clears it — refused when nobody holds it; any other value

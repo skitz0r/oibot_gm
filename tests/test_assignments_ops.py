@@ -84,14 +84,16 @@ def test_plain_text_examples_become_run_assign(reg, rs):
             assert apply(reg, bot, o).startswith(f"{when}: ")
     context = stub.users[0]
     assert "Assignment ids (run_assign" in context and "armor = Sunder Armor / Expose Armor" in context and "kit curse: recklessness" in context
-    assert f"{ev.key} r1 armor Brakk, Odda" in context, "who could keep each row up, by roster, in the parser's context"
+    assert f"{ev.key} r1" not in context, "nothing assigned yet: no per-roster block (the board names everyone)"
     ra = rs.events[ev.key].assignments["0"]
     assert ra.rows == {"armor": "Brakk"} and ra.kits == {"curse": {"Nyx": "recklessness"}} and ra.blessings == {"Tessa": {"*": "kings"}}
     assert [(lb.text, lb.who) for lb in ra.labels] == [("Interrupts", ["Sile", "Fen"])]
     assert any(line.endswith("(by Officer).") and "Brakk has Sunder Armor" in line for line in ev.log), "RaidMixin.assign wrote it"
     stub.req = ConfigRequest(kind="ignore", reply="")
     configops.parse(stub, reg, "hello", "Officer", officer=True)
-    assert "Brakk*" in stub.users[-1] and "Nyx=recklessness" in stub.users[-1] and "labels Interrupts" in stub.users[-1]
+    after = stub.users[-1]
+    assert f"{ev.key} r1 armor Brakk · curse Nyx=recklessness · blessings Tessa *=kings · label Interrupts: Sile, Fen" in after, after
+    assert "Odda" not in after.split("What is assigned")[1], "only what is assigned, never the candidates"
 
 
 def test_refusal_reads_as_one_sentence(reg, rs):
@@ -153,7 +155,7 @@ def test_second_roster_is_written_by_its_prefix(reg, rs):
     assert rs.events[ev.key].assignments["1"].rows == {"armor": "Aldric"} and "0" not in rs.events[ev.key].assignments
     with pytest.raises(RegistryError, match="Rosters are counted from 1."):
         configops.describe(reg, op(ev, "0/row:sunder", "Aldric"), strict=True)
-    assert any(line.startswith("r2 armor Aldric*") for line in configops.assignments_text(reg, rs.events[ev.key]))
+    assert configops.assignments_text(reg, rs.events[ev.key]) == ["r2 armor Aldric"]
 
 
 def test_run_assign_is_registered_as_a_run_op():
@@ -168,6 +170,22 @@ def test_no_assignment_lists_no_context(reg, rs, monkeypatch):
     monkeypatch.setattr(reg.profile, "assignments", type(reg.profile.assignments)())
     assert configops.assignments_text(reg, ev) == []
     assert "Assignment ids" not in configops.live_runs_text(reg, rs)
+
+
+def test_nothing_assigned_no_roster_block_and_the_preview_still_reads(reg, rs):
+    """With nothing assigned the parser's context carries the game's ids once and no per-roster block; "put Brakk on
+    sunder" still previews and applies (stub provider: resolve_words and apply do the work, not the context)."""
+    bot = Bot(reg, rs)
+    ev = assign_event(reg, rs)
+    assert configops.assignments_text(reg, ev) == []
+    ctx = configops.live_runs_text(reg, rs)
+    assert ctx.count("Assignment ids (run_assign") == 1 and "What is assigned" not in ctx and f"{ev.key} r1" not in ctx
+    stub = Stub()
+    stub.req = ConfigRequest(kind="change", ops=[op(ev, "row:sunder", "Brakk")], reply="")
+    got = configops.parse(stub, reg, "put Brakk on sunder", "Officer", officer=True)
+    assert [configops.describe(reg, o, strict=True) for o in got.ops] == ["Brakk takes Sunder Armor on Barrow Deeps."]
+    apply(reg, bot, got.ops[0])
+    assert configops.assignments_text(reg, rs.events[ev.key]) == ["r1 armor Brakk"]
 
 
 def test_resolve_words_is_a_noop_on_ids(reg):

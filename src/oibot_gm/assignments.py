@@ -219,6 +219,14 @@ def people(reg: "Registry", ev: "RaidEvent", r: int, providers: list[str], *, pl
     return out
 
 
+def giver(reg: "Registry") -> str:
+    """Who gives the blessings, in a word from the profile: the providers' one class in lower case ('paladin'), "" when
+    they are several classes or the game has no blessings (the caller then names the blessings instead)."""
+    bl = reg.profile.assignments.blessings
+    classes = {p.partition(":")[0] for p in (bl.providers if bl is not None else [])}
+    return next(iter(classes)).lower() if len(classes) == 1 else ""
+
+
 def blessing_of(ra: RosterAssignments, paladin: str, cls: str) -> str:
     """The blessing `paladin` gives class `cls`: the cell's own pick, else the row's All, else "" (none)."""
     row = ra.blessings.get(paladin) or {}
@@ -556,13 +564,13 @@ def apply(reg: "Registry", ev: "RaidEvent", r: int, field: str, member: str = ""
             row = ra.blessings.setdefault(member, {})
             if choice:
                 row[ident] = value
-                line = f"{member} gives {choice.name} to every {ident}."
+                line = f"{member} gives {choice.name} to {reg.profile.plurals.get(ident, ident)}."  # the preview's words (configops)
             else:
                 if "*" in row:
                     row[ident] = ""
                 else:
                     row.pop(ident, None)
-                line = f"{member} gives no blessing to {ident}."
+                line = f"{member} gives no blessing to {reg.profile.plurals.get(ident, ident)}."
             if not row:
                 ra.blessings.pop(member, None)
     elif kind == "label" and not ident:

@@ -318,7 +318,7 @@ def test_a_class_given_alls_blessing_is_a_write(reg, rs, officer):
         await h.pick("Pick a blessing", opt(h, "Pick a blessing", "None"))
         assert stored(rs, ev).blessings == {"Tessa": {"*": "kings", "Warrior": "kings", "Rogue": ""}}, "None over All is stored too"
     asyncio.run(go())
-    assert any(line == "Tessa gives Blessing of Kings to every Warrior (by Tester)." for line in run.log)
+    assert any(line == "Tessa gives Blessing of Kings to warriors (by Tester)." for line in run.log)
 
 
 def test_the_label_select_posts_only_the_officers_own_changes(reg, rs, officer):

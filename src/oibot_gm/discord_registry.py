@@ -272,7 +272,8 @@ def rostered_text(reg: Registry, held: list, with_char: bool = False, jobs: dict
 
 def my_jobs(bot, reg: Registry, m, held: list) -> tuple[dict, list]:
     """/me view's assignments (assignments.jobs_of): (run key → jobs on each run in `held`, the locked runs they are
-    rostered on — printed under that run in Rosters; [(run, jobs)] for each live OPEN run where they already hold a job —
+    rostered on — printed under that run in Rosters; a run where they hold none is left out, so a member with no
+    jobs reads Rosters exactly as before assignments; [(run, jobs)] for each live OPEN run where they already hold a job —
     their own field, since nobody is rostered before the lock). Events with no assignments are skipped. Never a DM or a
     notice: this is where a member reads them."""
     from . import assignments
@@ -280,7 +281,7 @@ def my_jobs(bot, reg: Registry, m, held: list) -> tuple[dict, list]:
     raids = getattr(bot, "raids", None)
     if raids is None:
         return {}, []
-    jobs = {ev.key: assignments.jobs_of(reg, ev, m.discord_id) for ev, _c in held if ev.assignments}
+    jobs = {ev.key: mine for ev, _c in held if ev.assignments and (mine := assignments.jobs_of(reg, ev, m.discord_id))}
     ahead = []
     for ev in raids.store(reg).live():
         if ev.state != "open" or not ev.assignments:

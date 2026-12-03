@@ -221,16 +221,18 @@ class AssignWizard(OfficerWizard):
         self.targets = {f"p{n}": row["name"] for n, row in enumerate(bl["rows"])}
         cls = {p["name"]: p["cls"] for p in v["people"]}
         opts = [Opt(f"p{n}", row["name"], emoji=self.ico(i, cls.get(row["name"], ""))) for n, row in enumerate(bl["rows"])]
-        await self.paged_show(i, f"**{W['blessings']}**", "Pick a paladin", opts, self.paladin_picked, self.blessings)
+        who = asg.giver(self.reg)  # the profile's word: no class name in Python
+        pick = f"Pick {'an' if who[:1] in 'aeiou' else 'a'} {who}" if who else f"Pick who gives {W['blessings']}"
+        await self.paged_show(i, f"**{W['blessings']}**", pick, opts, self.paladin_picked, self.blessings)
 
     async def paladin_picked(self, i: discord.Interaction, values: list[str]) -> None:
-        self.page, self.draft["paladin"] = 0, self.targets.get(values[0], "")
+        self.page, self.draft["giver"] = 0, self.targets.get(values[0], "")
         await self.paladin(i)
 
     def paladin_row(self) -> tuple[dict | None, dict | None]:
         v = self.live_view()
         bl = v["blessings"] if v else None
-        row = next((x for x in (bl["rows"] if bl else []) if x["name"] == self.draft.get("paladin")), None)
+        row = next((x for x in (bl["rows"] if bl else []) if x["name"] == self.draft.get("giver")), None)
         return bl, row
 
     async def paladin(self, i: discord.Interaction) -> None:
@@ -256,7 +258,7 @@ class AssignWizard(OfficerWizard):
         if row is not None and choice and row["all"] == choice and all(c == choice for c in row["cells"].values()):
             await self.paladin(i)
             return
-        await self.write(i, "bless:*", self.draft["paladin"], choice, then=self.paladin)
+        await self.write(i, "bless:*", self.draft["giver"], choice, then=self.paladin)
 
     async def class_picked(self, i: discord.Interaction, values: list[str]) -> None:
         self.draft["class"] = self.targets.get(values[0], "")
@@ -278,14 +280,14 @@ class AssignWizard(OfficerWizard):
         cls = self.draft["class"]
         ev = self.ev()
         ra = ev.assignments.get(str(self.r)) if ev is not None else None
-        stored = (ra.blessings.get(self.draft["paladin"]) or {}) if ra is not None else {}
+        stored = (ra.blessings.get(self.draft["giver"]) or {}) if ra is not None else {}
         # the no-op is judged on the cell's OWN pick, never on what it gets from All: a class given All's blessing is
         # stored, so it keeps it when All changes. No cell and no All is "none" already.
         own = stored[cls] if cls in stored else (None if "*" in stored else "")
         if own == choice:
             await self.paladin(i)
             return
-        await self.write(i, f"bless:{self.draft['class']}", self.draft["paladin"], self.targets.get(values[0], ""), then=self.paladin)
+        await self.write(i, f"bless:{self.draft['class']}", self.draft["giver"], self.targets.get(values[0], ""), then=self.paladin)
 
     # ---- Custom: a label → its people; Add a label; Remove the label
     async def custom(self, i: discord.Interaction) -> None:

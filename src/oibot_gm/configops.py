@@ -363,6 +363,7 @@ def live_runs_text(reg: Registry, raids=None) -> str:
 
     rs = raids if raids is not None else rc.RaidStore(reg.store, reg.key)
     out, boards, jobs = [], [], []
+    ids = assignment_ids_text(reg) if rs.live() else ""  # one line, only with a live event and the game's lists
     for ev in rs.live():
         rd = reg.raid_def(ev.instance) if ev.instance else {}
         test = " (test event)" if (reg.config.roster(ev.team) or {}).get("test") else ""
@@ -384,9 +385,9 @@ def live_runs_text(reg: Registry, raids=None) -> str:
         if nxt:
             upcoming.append(f"- {rid}: " + ", ".join(f"{reg.local(t, '%Y-%m-%d %H:%M')} {s['id']} (= {reg.local12(t)})" for s, t in nxt))
     return ("\n".join(out) or "(none)") + (data_block("Boards of the live events (event key board: groups · not placed · Bench — display names people chose)", boards) if boards else "") \
-        + (f"\n## Assignment ids (run_assign; the game's): {assignment_ids_text(reg)}"
-           + data_block("Assignments of the live events (event key r<roster>: row id → who can keep it up, * = keeps it up now · kit id → "
-                        "who brings it, =choice · paladins · labels)", jobs) if jobs else "") \
+        + (f"\n## Assignment ids (run_assign; the game's): {ids}" if ids else "") \
+        + (data_block("What is assigned on the live events (event key r<roster>: row id who · kit id who=choice · blessings who "
+                      "class=choice, * = every class · label text: who)", jobs) if jobs else "") \
         + ("\n## Upcoming events not opened yet (raid: guild-time start + schedule id, = the same time as a person reads it)\n" + "\n".join(upcoming) if upcoming else "")
 
 
@@ -403,29 +404,23 @@ def assignment_ids_text(reg: Registry) -> str:
 
 
 def assignments_text(reg: Registry, ev) -> list[str]:
-    """One line per roster of a live event saying what its Assignments can take (assignments.view), for the parser to write
-    run_assign from a person's words: 'r1 armor Brakk*, Odda; faerie_fire Sile · curse Thorn, Nyx=recklessness · paladins
-    Morwen, Tessa · labels Interrupts'. Kept short (it rides on every parse): ids only, the spells are in
-    assignment_ids_text. [] when the game has no assignment lists or nobody on a roster can do anything."""
-    from . import assignments
-
+    """One line per roster of a live event saying what is ASSIGNED there now, for the parser to take someone off or name
+    an existing label: 'r1 armor Brakk · curse Nyx=recklessness · blessings Tessa *=kings, Warrior=might · label
+    Interrupts: Sile, Fen'. It rides on every parse, so nothing else: no candidate lists (the board names everyone,
+    assignments.resolve_words maps the words, assignments.apply validates the person). [] when nothing is assigned on
+    the event or the game has no assignment lists."""
     d = reg.profile.assignments
-    if not (d.rows or d.kits or d.blessings):
+    if not (d.rows or d.kits or d.blessings) or not ev.assignments:
         return []
     out = []
-    try:
-        for r in range(assignments.roster_count(reg, ev)):
-            v = assignments.view(reg, ev, r)
-            bits = ["; ".join(f"{row['id']} " + ", ".join(p["name"] + ("*" if p["on"] else "") for p in row["who"]) for row in v["rows"])] if v["rows"] else []
-            bits += [f"{k['id']} " + ", ".join(p["name"] + (f"={p['choice']}" if p["choice"] else "") for p in k["who"]) for k in v["kits"]]
-            if v["blessings"]:
-                bits.append("paladins " + ", ".join(row["name"] for row in v["blessings"]["rows"]))
-            if v["labels"]:
-                bits.append("labels " + ", ".join(lb["text"] for lb in v["labels"]))
-            if bits:
-                out.append(f"r{r + 1} " + " · ".join(bits))
-    except Exception:  # noqa: BLE001 — an event the read model can't read must not break the parser's context
-        log.exception("assignments context for the parser failed (%s)", ev.key)
+    for key in sorted(ev.assignments, key=lambda k: int(k) if str(k).isdigit() else 0):
+        ra = ev.assignments[key]
+        bits = [f"{rid} {who}" for rid, who in ra.rows.items()]
+        bits += [f"{kid} " + ", ".join(f"{n}={c}" for n, c in picks.items()) for kid, picks in ra.kits.items() if picks]
+        bits += ["blessings " + n + " " + ", ".join(f"{c}={b or 'none'}" for c, b in row.items()) for n, row in ra.blessings.items() if row]
+        bits += [f"label {lb.text}" + (": " + ", ".join(lb.who) if lb.who else "") for lb in ra.labels]
+        if bits and str(key).isdigit():
+            out.append(f"r{int(key) + 1} " + " · ".join(bits))
     return out
 
 

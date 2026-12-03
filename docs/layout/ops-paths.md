@@ -71,9 +71,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        "Tessa gives Blessing of Kings to every class on …" / "Barrow Deeps gets the label Interrupts. Sile and Pim go on it."; the raid's
                        name (_assign_raid: with another live event of that name, the first of its day / 12-hour time / date and time that tells
                        them apart, Registry.local12); "roster N of <raid>" with several rosters; a label as typed — discord_policy.typed escapes it in Discord), a refusal = assignments.AssignError's one sentence as a RegistryError (nothing applied);
-                       apply = RaidMixin.assign per call. The parser's context: assignment_ids_text (the game's row / kit / blessing ids, once) and
-                       assignments_text (per live event and roster: who could keep each row up, * = keeps it up now, kit =choice, paladins,
-                       labels; a <data> block) — both only when the profile has assignment lists. Discord: flows_assign (/raid assign).
+                       apply = RaidMixin.assign per call. The parser's context: assignment_ids_text (the game's row / kit / blessing ids, one line,
+                       only with the profile's lists and a live event) and assignments_text (only for an event with assignments: per roster
+                       what is ASSIGNED — row who · kit who=choice · blessings who class=choice · label text: who; a <data> block; never the
+                       candidates, which rode on every parse: the board names everyone, resolve_words maps words, apply validates). Discord: flows_assign (/raid assign).
                        Phase 4 (§5.67): op_box(reg, ops, diff, rs=) → Described.box (and each line's) for one schedule's or one raid's write (boxes
                        13–17 and 19); Described.asks_first (a box with a verb: the site's Save always previews) beside review, and Described.quiet (a
                        routine box's sentences never make the TIERED Save reviewed alone); Described.fingerprint covers the box's title, sentences and
