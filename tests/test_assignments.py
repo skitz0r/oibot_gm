@@ -289,3 +289,20 @@ def test_mine_lists_rows_kits_blessings_then_labels(reg):
 
     post = dict(asg.post_sections(reg, ev, 0))
     assert post[PAGE_WORDS["assignments"]["blessings"]] == [f"**Tessa** — {tessa[1]}"]
+
+
+def test_mine_with_no_assignments_works_out_no_roster(reg, monkeypatch):
+    """An event with no assignments answers [] before any roster is worked out (M1); mine_all reads a roster once for
+    every seat and agrees with mine (M2)."""
+    ev = locked_event(reg, [[["Brakk", "Odda", "Thorn", "Tessa", "Fen"]]])
+    calls = []
+    real = asg.groups_of
+    monkeypatch.setattr(asg, "groups_of", lambda r, e: calls.append(e.key) or real(r, e))
+    assert asg.mine(reg, ev, "Brakk") == [] and asg.jobs_of(reg, ev, 9000) == [] and calls == []
+    asg.apply(reg, ev, 0, "row:armor", member="Brakk")
+    asg.apply(reg, ev, 0, "kit:curse", member="Thorn", value="elements")
+    calls.clear()
+    everyone = asg.mine_all(reg, ev, 0)
+    assert len(calls) == 1
+    assert everyone == {"Brakk": ["Sunder Armor"], "Thorn": ["Curse of the Elements"]}
+    assert all(asg.mine(reg, ev, n) == everyone.get(n, []) for n in ("Brakk", "Odda", "Thorn", "Tessa", "Fen"))

@@ -379,29 +379,42 @@ def mine(reg: "Registry", ev: "RaidEvent", name: str, roster: int | None = None)
     sentence: their debuff rows (the SPELL they bring, as the post prints it), their kit choices (the choice's name), their
     blessings when they are a paladin with anything set (_blessing_text: "Might: warriors, rogues · Wisdom: everyone
     else"), then the labels they are on (the label's text). Unescaped: the site prints it as text, Discord escapes it.
-    The Me page, /me view and the members' event page all read this; [] for a person on no roster."""
-    defs = reg.profile.assignments
+    The Me page, /me view and the members' event page all read this (the page through mine_all); [] for a person on no
+    roster, and at once for an event with no assignments (no roster is worked out)."""
+    if not ev.assignments:
+        return []
+    rosters = sorted(int(k) for k in ev.assignments if k.isdigit()) if roster is None else [roster]
     out: list[str] = []
-    rosters = range(len(_roster_lists(ev, groups_of(reg, ev)))) if roster is None else [roster]
     for r in rosters:
-        ra = ev.assignments.get(str(r))
-        if ra is None:
-            continue
-        plays = _plays(reg, ev, r)
-        if name not in plays:
-            continue
-        out += [_spell(reg, ra, row, name, plays) for row in defs.rows if ra.rows.get(row.id) == name]
+        out += mine_all(reg, ev, r).get(name, [])
+    return out
+
+
+def mine_all(reg: "Registry", ev: "RaidEvent", r: int) -> dict[str, list[str]]:
+    """mine for everyone on roster r at once (name → their jobs, only people with any), the roster worked out once: the
+    members' event page reads each seat's list from it. {} when the roster has no assignments."""
+    ra = ev.assignments.get(str(r))
+    if ra is None:
+        return {}
+    defs = reg.profile.assignments
+    plays = _plays(reg, ev, r)
+    here = {cls for _, cls, _s, _c in plays.values()}
+    classes = [c for c in reg.profile.classes if c in here]
+    out: dict[str, list[str]] = {}
+    for name in plays:
+        jobs = [_spell(reg, ra, row, name, plays) for row in defs.rows if ra.rows.get(row.id) == name]
         for kit in defs.kits:
             pick = (ra.kits.get(kit.id) or {}).get(name)
             choice = next((c for c in kit.choices if c.id == pick), None) if pick else None
             if choice is not None:
-                out.append(choice.name)
+                jobs.append(choice.name)
         if name in ra.blessings:
-            here = {cls for _, cls, _s, _c in plays.values()}
-            text = _blessing_text(reg, ra, name, [c for c in reg.profile.classes if c in here])
+            text = _blessing_text(reg, ra, name, classes)
             if text:
-                out.append(text)
-        out += [lb.text for lb in ra.labels if name in lb.who]
+                jobs.append(text)
+        jobs += [lb.text for lb in ra.labels if name in lb.who]
+        if jobs:
+            out[name] = jobs
     return out
 
 

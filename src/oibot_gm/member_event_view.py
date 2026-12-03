@@ -93,6 +93,7 @@ def _part(reg: Registry, p: "rc.RaidEvent", first: bool) -> dict:
     out = []
     for i, r in enumerate(rosters):
         by = {pl.signup_name: pl for pl in r.selected}
+        jobs = assignments.mine_all(reg, p, i)  # each seat's own, the roster worked out once
         groups = []
         for g in r.groups:
             seats = []
@@ -101,7 +102,7 @@ def _part(reg: Registry, p: "rc.RaidEvent", first: bool) -> dict:
                     continue
                 pl = by[n]
                 seat = {"display_name": pl.signup_name, "character": pl.character or pl.signup_name, "cls": pl.cls, "spec": pl.spec, "role": pl.role,
-                        "jobs": assignments.mine(reg, p, pl.signup_name, roster=i)}
+                        "jobs": jobs.get(pl.signup_name, [])}
                 if marks:
                     seat["answer"] = conf.get(pl.signup_name)
                 seats.append(seat)

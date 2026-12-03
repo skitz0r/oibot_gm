@@ -168,11 +168,13 @@ def test_legacy_teams_migration_copies_series_keys_only(reg, store, profile):
 
 
 def test_me_view_lists_my_jobs(reg, rs):
-    """/me view's Rosters field: under a run the reader's own jobs (assignments.mine) on one line, escaped; an open run
-    where they already hold a job is listed too; nobody else's jobs."""
+    """/me view: Rosters = the LOCKED runs only, each with the reader's own jobs (assignments.mine) escaped on the line
+    under it; an open run where they already hold a job goes in its own Assignments field (nobody is rostered before the
+    lock), never under Rosters; nobody else's jobs; whole lines under the field limit."""
     import discord
 
     from oibot_gm import assignments as asg
+    from oibot_gm.constants import PAGE_WORDS
 
     ev, m = _seated_run(reg, rs)
     seated = [p.signup_name for p in ev.rosters[0].selected]
@@ -183,19 +185,29 @@ def test_me_view_lists_my_jobs(reg, rs):
     asg.apply(reg, ev, 0, "label", member=other, value="on", text="Soulstone")
     rs.save(ev, "t: assignments")
     bot = type("B", (), {"raids": type("R", (), {"store": lambda self, r: rs})()})()
-    held, jobs = dreg.held_with_jobs(bot, reg, m, dreg.rostered_on(bot, reg, m))
-    text = dreg.rostered_text(reg, held, with_char=True, jobs=jobs)
-    lines = text.split("\n")
-    assert lines[1] == discord.utils.escape_markdown("**Kicks**") and "Soulstone" not in text
-    # an open run where they hold a job shows with it; one where they hold none does not
+    held = dreg.rostered_on(bot, reg, m)
+    jobs, ahead = dreg.my_jobs(bot, reg, m, held)
+    lines = dreg.rostered_text(reg, held, with_char=True, jobs=jobs).split("\n")
+    assert lines[1] == discord.utils.escape_markdown("**Kicks**") and "Soulstone" not in "\n".join(lines) and ahead == []
+    # an open run: listed only once the reader holds a job there, and then in its own field, never under Rosters
     ev2 = open_test_run(reg, rs, days=5)
     join(reg, rs, ev2, [m])
     ev2.layout = [[m.display_name]]
     rs.save(ev2, "t: board")
-    held, jobs = dreg.held_with_jobs(bot, reg, m, dreg.rostered_on(bot, reg, m))
-    assert [e.key for e, _c in held] == [ev.key]
+    assert dreg.my_jobs(bot, reg, m, held)[1] == []
     asg.apply(reg, ev2, 0, "label", value="add", text="Interrupts")
     asg.apply(reg, ev2, 0, "label", member=m.display_name, value="on", text="Interrupts")
     rs.save(ev2, "t: assignments")
-    held, jobs = dreg.held_with_jobs(bot, reg, m, dreg.rostered_on(bot, reg, m))
-    assert {e.key for e, _c in held} == {ev.key, ev2.key} and jobs[ev2.key] == ["Interrupts"]
+    held = dreg.rostered_on(bot, reg, m)
+    jobs, ahead = dreg.my_jobs(bot, reg, m, held)
+    assert [e.key for e, _c in held] == [ev.key] and ev2.key not in jobs
+    assert [(e.key, j) for e, j in ahead] == [(ev2.key, ["Interrupts"])]
+    src = Path(dreg.__file__).read_text()
+    view = src[src.index("async def me_view("):src.index("regular = reg.regular_series_of(m)", src.index("async def me_view("))]
+    assert 'name="Rosters", value=whole_lines(rostered_text(reg, held, with_char=True, jobs=jobs))' in view
+    assert 'PAGE_WORDS["assignments"]["title"]' in view and "ahead" in view
+    assert PAGE_WORDS["assignments"]["title"] == "Assignments"
+    # a long field is cut at a line's end, never mid-line or after an escape's backslash
+    long = "\n".join(["a" * 300, "b" * 300, "c" * 300, "d\\" * 100])
+    cut = dreg.whole_lines(long)
+    assert cut == "\n".join(["a" * 300, "b" * 300, "c" * 300]) and dreg.whole_lines("x" * 2000) == "x" * 1024

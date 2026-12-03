@@ -544,9 +544,13 @@ def test_nobody_is_dmed_or_noticed_on_assign(reg, rs):
     bot = MemberBot(reg, rs)
     before = {uid: len(reg.notices(uid)) for uid in reg.members}
     dms = {k: list(v) for k, v in bot.dms.items()}
-    _assign(bot, reg, rs, f.locked, "row:armor", f_seat(f, "Warrior"))
-    _assign(bot, reg, rs, f.locked, "label", value="add", text="Interrupts")
-    _assign(bot, reg, rs, f.locked, "label", f.viewer.display_name, "on", "Interrupts")
-    _assign(bot, reg, rs, f.opened, "row:armor", f.fury.display_name)
+    warrior = f_seat(f, "Warrior")
+    for ev, args in ((f.locked, ("row:armor", warrior)), (f.locked, ("label", "", "add", "Interrupts")),
+                     (f.locked, ("label", f.viewer.display_name, "on", "Interrupts")), (f.opened, ("row:armor", f.fury.display_name))):
+        was = rs.events[ev.key].model_dump(include={"assignments"})
+        line = _assign(bot, reg, rs, ev, *args)
+        assert line and rs.events[ev.key].model_dump(include={"assignments"}) != was, args  # each call really wrote
+    assert rs.events[f.locked.key].assignments["0"].rows == {"armor": warrior}
+    assert rs.events[f.opened.key].assignments["0"].rows == {"armor": f.fury.display_name}
     assert {k: list(v) for k, v in bot.dms.items()} == dms
     assert {uid: len(reg.notices(uid)) for uid in reg.members} == before

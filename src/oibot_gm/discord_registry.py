@@ -257,7 +257,7 @@ def rostered_on(bot, reg: Registry, m) -> list:
 def rostered_text(reg: Registry, held: list, with_char: bool = False, jobs: dict | None = None) -> str:
     """The runs a member is rostered on as a person reads them: raid name + Discord's native <t:…> stamp (run_label),
     never the run key (its last part is the 24-hour start — the clock rule). `jobs` (held_with_jobs: run key → their
-    own assignments): one run per line, its jobs on the line under it joined by " · ", escaped (a label is prose)."""
+    own assignments, my_jobs): one run per line, its jobs on the line under it joined by " · ", escaped (a label is prose)."""
     from .raid_views import run_label
 
     if jobs is None:
@@ -270,26 +270,38 @@ def rostered_text(reg: Registry, held: list, with_char: bool = False, jobs: dict
     return "\n".join(out)
 
 
-def held_with_jobs(bot, reg: Registry, m, held: list) -> tuple[list, dict]:
-    """/me view's runs and the member's own jobs on each (assignments.jobs_of, run key → names): the locked runs they
-    are rostered on (`held`, rostered_on), plus each live open run where they already hold a job (assignments are
-    made before the lock too). Never a DM or a notice: this is where a member reads them."""
+def my_jobs(bot, reg: Registry, m, held: list) -> tuple[dict, list]:
+    """/me view's assignments (assignments.jobs_of): (run key → jobs on each run in `held`, the locked runs they are
+    rostered on — printed under that run in Rosters; [(run, jobs)] for each live OPEN run where they already hold a job —
+    their own field, since nobody is rostered before the lock). Events with no assignments are skipped. Never a DM or a
+    notice: this is where a member reads them."""
     from . import assignments
 
     raids = getattr(bot, "raids", None)
     if raids is None:
-        return held, {}
-    jobs = {ev.key: assignments.jobs_of(reg, ev, m.discord_id) for ev, _c in held}
-    out = list(held)
+        return {}, []
+    jobs = {ev.key: assignments.jobs_of(reg, ev, m.discord_id) for ev, _c in held if ev.assignments}
+    ahead = []
     for ev in raids.store(reg).live():
-        if ev.state != "open" or ev.key in jobs:
+        if ev.state != "open" or not ev.assignments:
             continue
         mine = assignments.jobs_of(reg, ev, m.discord_id)
         if mine:
-            s = ev.signups.get(str(m.discord_id))
-            out.append((ev, s.character if s else m.display_name))
-            jobs[ev.key] = mine
-    return out, jobs
+            ahead.append((ev, mine))
+    return jobs, ahead
+
+
+def whole_lines(text: str, limit: int = 1024) -> str:
+    """`text` cut to Discord's field limit at a line's end (never mid-line or after an escape's backslash): whole
+    trailing lines are dropped (a first line longer than the limit alone is cut, so the field is never empty)."""
+    out, used = [], 0
+    for line in text.split("\n"):
+        add = len(line) + (1 if out else 0)
+        if used + add > limit:
+            break
+        out.append(line)
+        used += add
+    return "\n".join(out) if out else text[:limit]  # one line over the limit alone: a field is never empty
 
 
 def channel_card_guild(interaction: discord.Interaction, gk: str | None) -> Registry | None:
@@ -313,7 +325,7 @@ def is_owner(interaction: discord.Interaction, reg: Registry) -> bool:
     return reg.is_owner_id(interaction.user.id)
 
 
-from .constants import ROLES, TEAL  # noqa: E402
+from .constants import PAGE_WORDS, ROLES, TEAL  # noqa: E402
 ROLE_CHOICES = [app_commands.Choice(name=r, value=r) for r in ROLES]
 FIELD_MAX = 1024  # Discord's embed field value cap
 
@@ -1120,9 +1132,13 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         if own and own["state"] == "open":
             e.description = own["text"]
         e.add_field(name="Characters", value="\n".join(char_line(ico, c) for c in m.active()) or "none", inline=False)
-        held, jobs = held_with_jobs(interaction.client, reg, m, rostered_on(interaction.client, reg, m))
-        if held:  # each run, and under it what they keep up there (their assignments: read here, never DMed)
-            e.add_field(name="Rosters", value=rostered_text(reg, held, with_char=True, jobs=jobs)[:1024], inline=True)
+        held = rostered_on(interaction.client, reg, m)
+        jobs, ahead = my_jobs(interaction.client, reg, m, held)
+        if held:  # each locked run, and under it what they keep up there (their assignments: read here, never DMed)
+            e.add_field(name="Rosters", value=whole_lines(rostered_text(reg, held, with_char=True, jobs=jobs)), inline=True)
+        if ahead:  # an open run's assignments: before the lock nobody is rostered, so never under Rosters
+            e.add_field(name=PAGE_WORDS["assignments"]["title"], inline=True,
+                        value=whole_lines(rostered_text(reg, [(ev, "") for ev, _j in ahead], jobs={ev.key: j for ev, j in ahead})))
         regular = reg.regular_series_of(m)
         if regular:  # the recurring schedules they're a regular of, as a person reads them (never a series key)
             e.add_field(name="Regular on", value="\n".join(f"{reg.series_label(k)} ({c.label})" for k, c in regular)[:1000], inline=False)

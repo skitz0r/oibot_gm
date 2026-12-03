@@ -2028,7 +2028,8 @@ locked seat was changed after the lock, the seat wins and the switch is dropped)
 choice: a switch there is the whole event.
 
 **Your assignments.** What you keep up in a raid (a debuff, a curse or judgement, your blessings, a label you are on)
-shows under that event on the Me page and in `/me view`'s *Rosters*, before and after the lock. You get no DM about it.
+shows under that event on the Me page, before and after the lock. In `/me view` it shows under the event in *Rosters*
+once you are rostered, and before the lock in *Assignments*. You get no DM about it.
 
 **Your inbox (Me page, `/me view`).** Asks — what you must act on — come first, one card each: what it is (*Confirm
 your seat*, *A seat is open*, *Could you switch?*, *Could you come?*), the event, the spec icon you'd play (its tooltip

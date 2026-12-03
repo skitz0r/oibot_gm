@@ -452,7 +452,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        tz_words, empty}; member_event_json(reg, rs, ev, viewer) → {key (first raid's), title, subtitle, state, chip, test_chip,
                        details (Lineup, Priority, Locks, Confirm by when confirmations, Signup sheet), signups {counts, rows {in, sub, out, away:
                        [{display_name, character, cls, spec, callout}]}}, rosters [{key, raid_name, label, rosters [{n, groups [[{display_name,
-                       character, cls, spec, role, answer (only when marks), jobs (assignments.mine on that roster)}]]}], not_rostered, marks}] (locked / done raids only; [] before the
+                       character, cls, spec, role, answer (only when marks), jobs (assignments.mine_all of that roster)}]]}], not_rostered, marks}] (locked / done raids only; [] before the
                        lock), part_keys}; NotListed (LookupError) for what visible refuses, a finished or cancelled event. Never: who has not
                        answered, absence reasons, callout notes, pins, fill asks, the officers' board, role switches, the log, scores
   event_board.py       Auto-fill groups (§5.67, the owner's tweaks C): the Events board before the lock is the OFFICERS' layout and nothing
@@ -498,8 +498,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        what is assigned, [] when nothing is (a paladin's line = "**name** — " + _blessing_text, the one blessing
                        formatter) · mine(reg, ev, name, roster=None) = THE member's own jobs, plain names with no sentence and no
                        markdown, every roster they are on (`roster` = one): their rows' SPELLS, kit choice names, _blessing_text, label
-                       texts — read by api_me.me_sheet_row `jobs`, /me view (discord_registry.held_with_jobs) and member_event_view's seat
-                       `jobs`; board_name(ev, uid) (the seat's name once locked, else the signup's) and jobs_of(reg, ev, uid) find the
+                       texts; [] at once for an event with no assignments (no roster worked out) — mine_all(reg, ev, r) = the same for
+                       everyone on roster r (name → jobs), the roster read once, and mine reads it — read by api_me.me_sheet_row `jobs`,
+                       /me view (discord_registry.my_jobs) and member_event_view's seat `jobs` (mine_all per roster); board_name(ev, uid) (the seat's name once locked, else the signup's) and jobs_of(reg, ev, uid) find the
                        reader · view(reg, ev, r) = THE site's read
                        model {rows (≥ 1 candidate), kits (≥ 1 person; who: {name, cls, choice}), blessings (null with no paladin; classes in
                        classes.yaml order, rows {name, all, cells = the EFFECTIVE pick per class}), labels, people} · blessing_of(ra, paladin, cls) (cell, else the row's "*", else "") · apply(reg, ev,
