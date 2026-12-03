@@ -337,7 +337,9 @@ class BoardPostMixin:
         """The redraw (the caller holds the post lock): each raid's messages edited in place when what they show changed
         — every one when `verify` (Update board post: each is checked, whatever it last showed) —, a message Discord says
         is gone (NotFound) posted again, one Discord refused or failed kept as it is (tried again at the next change), a
-        raid added to the lineup given its message, a removed raid's deleted, extra messages trimmed. The post's channel
+        raid added to the lineup given its message, a removed raid's deleted, extra messages trimmed. A raid that gains a
+        message (its first assignments) while a later raid has messages: the later raids' messages are posted again
+        below it (restack: post new, verify, then delete old), so the post stays in lineup order. The post's channel
         gone: posted again where Board posts resolve now, with ONE ops line — never once the event is over. Every raid
         ended or cancelled: this last edit marks the post done and later redraws do nothing (a reopened raid starts it
         again). Board locks only around the render and the id write; every Discord call outside them."""
@@ -374,39 +376,81 @@ class BoardPostMixin:
         new_ids: dict[str, list[int]] = {}
         fresh: list = []  # messages posted by this redraw (taken back if the post moved meanwhile)
         trim: list[int] = []
-        for p in parts:
-            got = []
-            for i, e in enumerate(drawn[p.key]):
-                mid = ids[p.key][i] if i < len(ids[p.key]) else None
-                fp = _fp(e)
-                if mid and not verify and sent.get((reg.key, mid)) == fp:
+        restacked: list[int] = []  # later raids' old messages, re-posted below a raid that grew: deleted after the save
+
+        async def keep(p, i, e, got) -> None:
+            mid = ids[p.key][i] if i < len(ids[p.key]) else None
+            fp = _fp(e)
+            if mid and not verify and sent.get((reg.key, mid)) == fp:
+                got.append(mid)
+                return
+            if mid:
+                r = await self._board_edit(ch, mid, e)
+                if r == "ok":
+                    sent[(reg.key, mid)] = fp
                     got.append(mid)
-                    continue
-                if mid:
-                    r = await self._board_edit(ch, mid, e)
-                    if r == "ok":
-                        sent[(reg.key, mid)] = fp
-                        got.append(mid)
-                        out["edited"] += 1
-                        continue
-                    if r == "failed":
-                        sent.pop((reg.key, mid), None)
-                        got.append(mid)
-                        out["failed"] += 1
-                        continue
-                    sent.pop((reg.key, mid), None)  # gone: posted again
-                try:
-                    m = await ch.send(embed=e, allowed_mentions=discord.AllowedMentions.none())
-                except Exception as ex:  # noqa: BLE001 — the next change tries again
-                    log.warning("board post of %s not posted again (%s): %s", p.key, getattr(ch, "id", None), ex)
+                    out["edited"] += 1
+                    return
+                if r == "failed":
+                    sent.pop((reg.key, mid), None)
+                    got.append(mid)
                     out["failed"] += 1
-                    if mid:
-                        got.append(mid)
-                    continue
+                    return
+                sent.pop((reg.key, mid), None)  # gone: posted again
+            try:
+                m = await ch.send(embed=e, allowed_mentions=discord.AllowedMentions.none())
+            except Exception as ex:  # noqa: BLE001 — the next change tries again
+                log.warning("board post of %s not posted again (%s): %s", p.key, getattr(ch, "id", None), ex)
+                out["failed"] += 1
+                if mid:
+                    got.append(mid)
+                return
+            fresh.append(m)
+            sent[(reg.key, m.id)] = fp
+            got.append(m.id)
+            out["reposted" if mid else "edited"] += 1
+
+        async def restack(j: int, p) -> list | None:
+            """Raid j grew a message (its first assignments, an overflow) while a later raid already has messages: a
+            message sent now would land below them. So its new messages AND every later raid's are posted in lineup
+            order — POST NEW, VERIFY, THEN DELETE OLD (the old ones go after the ids are saved). A send failing takes
+            the new ones down again and → None: the old messages stay, the later raids are kept current in place."""
+            have = len(ids[p.key])
+            batch = [(p.key, e) for e in drawn[p.key][have:]] + [(q.key, e) for q in parts[j + 1:] for e in drawn[q.key]]
+            done: list = []
+            try:
+                for k, e in batch:
+                    done.append((k, await ch.send(embed=e, allowed_mentions=discord.AllowedMentions.none()), e))
+            except Exception as ex:  # noqa: BLE001 — nothing new is kept: the next change tries again
+                log.warning("board post of %s not re-posted in lineup order (%s): %s", p.key, getattr(ch, "id", None), ex)
+                for _, m, _ in done:
+                    with contextlib.suppress(Exception):
+                        await m.delete()
+                out["failed"] += 1
+                return None
+            for k, m, e in done:
                 fresh.append(m)
-                sent[(reg.key, m.id)] = fp
-                got.append(m.id)
-                out["reposted" if mid else "edited"] += 1
+                sent[(reg.key, m.id)] = _fp(e)
+                out["edited"] += 1
+            return done
+
+        regrown = False
+        for j, p in enumerate(parts):
+            got: list[int] = []
+            have = len(ids[p.key])
+            grows = (not regrown and moved_to is None and len(drawn[p.key]) > have
+                     and any(ids[q.key] for q in parts[j + 1:]))
+            for i, e in enumerate(drawn[p.key][:have] if grows else drawn[p.key]):
+                await keep(p, i, e, got)
+            if grows:
+                done = await restack(j, p)
+                if done is not None:
+                    regrown = True
+                    new_ids[p.key] = got + [m.id for k, m, _ in done if k == p.key]
+                    for q in parts[j + 1:]:
+                        new_ids[q.key] = [m.id for k, m, _ in done if k == q.key]
+                        restacked += ids[q.key]
+                    break
             trim += ids[p.key][len(drawn[p.key]):]
             new_ids[p.key] = got
         if moved_to is not None and not fresh:  # the fallback refused every send too: nothing was posted again, so
@@ -442,7 +486,7 @@ class BoardPostMixin:
                 sent.pop((reg.key, m.id), None)
             return {"edited": 0, "reposted": 0, "failed": 0}
         if moved_to is None:
-            for mid in trim + [m for ms in dropped.values() for m in ms]:
+            for mid in trim + restacked + [m for ms in dropped.values() for m in ms]:
                 await self._board_delete(cid, mid, first.key)
                 sent.pop((reg.key, mid), None)
         else:

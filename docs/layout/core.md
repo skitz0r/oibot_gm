@@ -52,7 +52,7 @@ src/oibot_gm/
   presets.py           shared presets: raid cadence PRESETS (standard/short/same_week), test-run TEMPOS, absence DURATIONS (the wizard's For how long
                        and /api/meta.durations); used by the wizards, plain text and the web
   profiles.py          loader; Buff.benefit(spec); GameProfile.assignments: AssignDefs (rows / kits / blessings of AssignRow, AssignOption,
-                       AssignKit, AssignChoice; row(id), kit(id)); option_for(row, spec) = the spell a spec brings to a row (the same provider
+                       AssignKit, AssignChoice (`short`: the board post's blessing name, "Might"; "" = `name`, never in the view JSON); row(id), kit(id)); option_for(row, spec) = the spell a spec brings to a row (the same provider
                        match as Buff.provided_by: "Class:Spec" or "Class:*"); Item.tier_for; equippable() guard; recipes (§5.64): RecipeDef (frozen: id, name, profession,
                        category, makes, reagents, key = norm_recipe), load_recipes (CSafeLoader, cached by path + mtime), GameProfile.recipes {id: RecipeDef},
                        has_recipe_list = THE phase-1 gate (no list → every recipe behaviour as before; recipe_seed only for a version without one — R1),

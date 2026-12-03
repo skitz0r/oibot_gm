@@ -770,23 +770,24 @@ def test_blessing_line_groups_classes(reg):
 
     ev = open_event(reg, [["Brakk", "Odda", "Morwen", "Tessa", "Ilse"], ["Thorn", "Sile"]])
     assert asg.post_sections(reg, ev, 0) == []
-    asg.apply(reg, ev, 0, "bless:*", member="Morwen", value="wisdom")
+    assert asg.apply(reg, ev, 0, "bless:*", member="Morwen", value="wisdom") == "Morwen gives Blessing of Wisdom to every class."
+    assert all("short" not in c for c in asg.view(reg, ev, 0)["blessings"]["choices"]), "the short name is the post's alone"
     for cls in ("Warrior", "Rogue", "Hunter"):
         asg.apply(reg, ev, 0, f"bless:{cls}", member="Morwen", value="might")
     asg.apply(reg, ev, 0, "bless:*", member="Tessa", value="kings")
     asg.apply(reg, ev, 0, "kit:curse", member="Thorn", value="elements")
     assert asg.post_sections(reg, ev, 0) == [
         ("Debuffs", ["Curse of the Elements — **Thorn**"]),
-        ("Blessings", ["**Morwen** — Blessing of Might: warriors, hunters, rogues · Blessing of Wisdom: everyone else",
-                       "**Tessa** — Blessing of Kings: everyone"])]
+        ("Blessings", ["**Morwen** — Might: warriors, hunters, rogues · Wisdom: everyone else",
+                       "**Tessa** — Kings: everyone"])]
     # the largest group after the first goes last as "everyone else"; a class given nothing means nobody is "else"
     asg.apply(reg, ev, 0, "bless:Paladin", member="Morwen", value="kings")
     asg.apply(reg, ev, 0, "bless:*", member="Tessa", value="")
     asg.apply(reg, ev, 0, "bless:Warrior", member="Tessa", value="kings")
     asg.apply(reg, ev, 0, "bless:Rogue", member="Tessa", value="might")
     _, bless = asg.post_sections(reg, ev, 0)[1]
-    assert bless == ["**Morwen** — Blessing of Might: warriors, hunters, rogues · Blessing of Kings: paladins · Blessing of Wisdom: everyone else",
-                     "**Tessa** — Blessing of Kings: warriors · Blessing of Might: rogues"]
+    assert bless == ["**Morwen** — Might: warriors, hunters, rogues · Kings: paladins · Wisdom: everyone else",
+                     "**Tessa** — Kings: warriors · Might: rogues"]
     asg.apply(reg, ev, 0, "bless:*", member="Morwen", value="")
     asg.apply(reg, ev, 0, "bless:*", member="Tessa", value="")
     assert asg.post_sections(reg, ev, 0)[1:] == [], "a paladin who gives nothing has no line, and no line no section"
@@ -825,5 +826,91 @@ def test_long_sets_overflow_like_the_groups_do(reg, rs):
         assert all(len(f.value) <= EMBED_FIELD_MAX for f in e.fields)
     lines = [ln for e in msgs[1:] for f in e.fields for ln in f.value.splitlines()]
     assert [ln.split(" — ")[0] for ln in lines] == labels, "every label once, in order, never cut mid-line"
-    heads = [f.name for e in msgs[1:] for f in e.fields]
-    assert heads == ["Other"] + ["\u200b"] * (len(heads) - 1), "one heading, its section continued"
+    assert {f.name for e in msgs[1:] for f in e.fields} == {"Other"}, "a continued section says its heading again"
+    assert {e.title for e in msgs[1:]} == {"Hyjal Summit · Assignments"}, "a continued message says whose it is"
+
+
+def test_a_line_longer_than_a_field_is_split_at_its_commas(reg):
+    from oibot_gm.raid_views import EMBED_FIELD_MAX, _chunks
+
+    people = [f"Person{i:02d}" + "x" * 24 for i in range(40)]  # 40 people, 32-character names
+    line = "Interrupts — " + ", ".join(f"**{n}**" for n in people)
+    assert len(line) > EMBED_FIELD_MAX
+    chunks = _chunks([line])
+    assert all(len(c) <= EMBED_FIELD_MAX for c in chunks)
+    lines = [ln for c in chunks for ln in c.splitlines()]
+    assert len(lines) > 1 and lines[0].startswith("Interrupts — ")
+    assert all(ln.count("**") % 2 == 0 for ln in lines), "no name cut"
+    assert [n for ln in lines for n in people if f"**{n}**" in ln] == people, "nobody dropped, in order"
+
+
+# ---------------------------------------------------------------- an earlier raid's first assignments keep the lineup order
+
+def _two_raids(reg, rs, bot, *, later_jobs=False):
+    """The evening (Hyjal, then Barrow Deeps) posted: Hyjal's groups, Barrow Deeps' groups (Nyx placed there), and,
+    with `later_jobs`, Barrow Deeps' assignments."""
+    lead, fev, ms = evening(reg, rs)
+    names = [m.display_name for m in ms[:20]]
+    lead.layout = [names[i:i + 5] for i in range(0, 20, 5)]
+    rs.save(lead, "board (t)")
+    fev = rs.events[fev.key]
+    fev.layout = [[ms[0].display_name], []]
+    rs.save(fev, "board (t)")
+    presses = [("label", "", "add", "Dispels"), ("label", ms[0].display_name, "on", "Dispels")] if later_jobs else []
+
+    async def work():
+        for p in presses:
+            await bot.assign(reg, rs, rs.events[fev.key], 0, *p, by="Kara", via="test")
+        return await bot.post_board(reg, rs, rs.events[lead.key], by="Kara")
+    scenario(bot, work)
+    return rs.events[lead.key], rs.events[fev.key], ms
+
+
+def _tank_job(bot, reg, rs, lead, ms):
+    return lambda: bot.assign(reg, rs, rs.events[lead.key], 0, "row:thunder_clap", ms[1].display_name, by="Kara", via="test")
+
+
+@pytest.mark.parametrize("later_jobs", [False, True], ids=["later-groups", "later-groups-and-jobs"])
+def test_an_earlier_raids_first_assignments_post_above_the_later_raids(reg, rs, later_jobs):
+    bot = BoardBot(reg, rs)
+    lead, fev, ms = _two_raids(reg, rs, bot, later_jobs=later_jobs)
+    before = ids(rs, lead)
+    assert len(before[lead.key]) == 1 and len(before[fev.key]) == (2 if later_jobs else 1)
+    bot.seq.clear()
+    scenario(bot, _tank_job(bot, reg, rs, lead, ms))
+    after = ids(rs, lead)
+    order = after[lead.key] + after[fev.key]
+    assert after[lead.key][0] == before[lead.key][0], "the earlier raid's groups stay where they are"
+    assert order == sorted(order) and len(after[lead.key]) == 2 and len(after[fev.key]) == len(before[fev.key])
+    assert set(before[fev.key]).isdisjoint(after[fev.key]) and all(m in bot.rooms[BOARD].deleted for m in before[fev.key])
+    n = 1 + len(before[fev.key])
+    assert bot.seq == [("send", BOARD)] * n + [("delete", BOARD)] * len(before[fev.key]), "post new, then delete old"
+    room = bot.rooms[BOARD]
+    assert sorted(room.msgs) == order, "the channel holds exactly the post, in lineup order"
+    shown_all = [shown(room.msgs[m]) for m in order]
+    assert "Hyjal" in shown_all[0] and "Hyjal Summit · Assignments" in shown_all[1] and "Thunder Clap" in shown_all[1]
+    assert "Barrow" in shown_all[2] and "Group 1" in shown_all[2]
+    if later_jobs:
+        assert "Barrow Deeps · Roster 1 · Assignments" in shown_all[3] and "Dispels" in shown_all[3]
+
+
+def test_a_failed_send_in_the_repost_leaves_the_old_post_in_place(reg, rs):
+    bot = BoardBot(reg, rs)
+    lead, fev, ms = _two_raids(reg, rs, bot, later_jobs=True)
+    before, live = ids(rs, lead), set(bot.rooms[BOARD].msgs)
+    room, real = bot.rooms[BOARD], BRoom.send
+    calls = []
+
+    async def flaky(self, content=None, **kw):
+        calls.append(1)
+        if len(calls) == 2:  # the second message of the re-post
+            raise http_error(discord.HTTPException, 503)
+        return await real(self, content, **kw)
+    room.send = flaky.__get__(room)
+    scenario(bot, _tank_job(bot, reg, rs, lead, ms))
+    assert ids(rs, lead) == before, "the stored ids are untouched"
+    assert set(room.msgs) == live and not set(before[fev.key]) & set(room.deleted), "the old messages stay, the new one came down"
+    assert rs.events[lead.key].assignments["0"].rows == {"thunder_clap": ms[1].display_name}
+    room.send = real.__get__(room)
+    scenario(bot, _tank_job(bot, reg, rs, lead, ms))  # clears it: nothing to grow, the post as it was
+    assert ids(rs, lead) == before

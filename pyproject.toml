@@ -40,6 +40,8 @@ python-preference = "managed"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["slow: runs the CP-SAT solver (a few seconds each); scripts/check_commands.py runs -m 'not slow'"]
+# discord.py's own escape_markdown calls re.sub with a positional count (Python 3.13 deprecates it): the library's, not ours
+filterwarnings = ["ignore:'count' is passed as positional argument:DeprecationWarning:discord.utils"]
 
 [dependency-groups]
 dev = [

@@ -210,14 +210,14 @@ def view(reg: "Registry", ev: "RaidEvent", r: int) -> dict:
 
 def _blessing_line(reg: "Registry", ra: RosterAssignments, paladin: str, classes: list[str]) -> str | None:
     """One paladin's blessings as read out on raid night: the roster's classes grouped by the blessing they get, groups
-    in classes.yaml order, joined by " · " ("Might: warriors, rogues · Wisdom: everyone else"). One blessing for every
-    class: "Kings: everyone". With every class given something and two groups or more, the largest group after the
+    in classes.yaml order, each blessing by its `short` name, joined by " · " ("Might: warriors, rogues · Wisdom: everyone
+    else"). One blessing for every class: "Kings: everyone". With every class given something and two groups or more, the largest group after the
     first goes last and reads "everyone else". None when they give nothing on this roster."""
     from .constants import PAGE_WORDS
 
     words = PAGE_WORDS["assignments"]
     bl = reg.profile.assignments.blessings
-    names = {c.id: c.name for c in bl.choices} if bl is not None else {}
+    names = {c.id: c.short or c.name for c in bl.choices} if bl is not None else {}
     groups: dict[str, list[str]] = {}
     for c in classes:
         b = blessing_of(ra, paladin, c)

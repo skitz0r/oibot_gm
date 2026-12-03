@@ -302,21 +302,36 @@ def board_post_embeds(reg: Registry, ev: rc.RaidEvent, ico) -> list[discord.Embe
             continue
         head = f"{name} · " + (f"Roster {r + 1} · " if len(rosters) > 1 else "") + PAGE_WORDS["assignments"]["title"]
         jobs = _Fields()
-        for heading, lines in sections:
-            for i, chunk in enumerate(_chunks(lines)):
-                jobs.add_field(name=heading if i == 0 else "\u200b", value=chunk, inline=False)
+        for heading, lines in sections:  # a section continued in another field says its heading again
+            for chunk in _chunks(lines):
+                jobs.add_field(name=heading, value=chunk, inline=False)
         a = discord.Embed(title=head, colour=colour)
         a.url = e.url
-        out += _packed(a, jobs, colour)
+        out += _packed(a, jobs, colour, again=True)  # a continued message carries the same title: whose it is
     return out
+
+
+def _split_line(ln: str) -> list[str]:
+    """A line longer than a field, split at its ", " boundaries into lines that fit (each but the last ends in ","),
+    so nobody on it is dropped and no **name** is cut. A single name longer than a field (never, at 40 characters a
+    label) is cut as a last resort."""
+    out, cur = [], ""
+    for part in ln.split(", "):
+        nxt = f"{cur}, {part}" if cur else part
+        if cur and len(nxt) + 1 > EMBED_FIELD_MAX:
+            out.append(cur + ",")
+            cur = part
+        else:
+            cur = nxt
+    out.append(cur)
+    return [x if len(x) <= EMBED_FIELD_MAX else x[:EMBED_FIELD_MAX - 1] + "…" for x in out]
 
 
 def _chunks(lines: list[str]) -> list[str]:
     """A section's lines as field values of at most EMBED_FIELD_MAX characters each, never cut mid-line (a line longer
-    than a field alone is cut at its end)."""
+    than a field is split at its commas first: _split_line)."""
     out, cur = [], ""
-    for ln in lines:
-        ln = ln if len(ln) <= EMBED_FIELD_MAX else ln[:EMBED_FIELD_MAX - 1] + "…"
+    for ln in (x for line in lines for x in (_split_line(line) if len(line) > EMBED_FIELD_MAX else [line])):
         if cur and len(cur) + 1 + len(ln) > EMBED_FIELD_MAX:
             out.append(cur)
             cur = ""
@@ -326,15 +341,19 @@ def _chunks(lines: list[str]) -> list[str]:
     return out
 
 
-def _packed(e: discord.Embed, rows: _Fields, colour) -> list[discord.Embed]:
-    """`rows` into `e` and, past 25 fields or EMBED_TOTAL_MAX, further embeds (each a further message of the post)."""
+def _packed(e: discord.Embed, rows: _Fields, colour, *, again: bool = False) -> list[discord.Embed]:
+    """`rows` into `e` and, past 25 fields or EMBED_TOTAL_MAX, further embeds (each a further message of the post);
+    `again`: a further embed carries `e`'s title and link (the assignments: a reader of it alone knows whose they are)."""
     out: list[discord.Embed] = []
+    title = e.title if again else None
     used = len(e.title or "") + len(e.description or "")
     for fname, value, inline in rows.rows:
         if len(e.fields) >= EMBED_FIELDS_MAX or used + len(fname) + len(value) > EMBED_TOTAL_MAX:  # continues in a second message
             out.append(e)
-            e = discord.Embed(colour=colour)
-            used = 0
+            e = discord.Embed(title=title, colour=colour)
+            if title:
+                e.url = out[0].url
+            used = len(title or "")
         e.add_field(name=fname, value=value, inline=inline)
         used += len(fname) + len(value)
     out.append(e)

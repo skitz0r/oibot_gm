@@ -255,12 +255,14 @@ class AssignRow:
 
 @dataclass
 class AssignChoice:
-    """One pick of a kit or of the blessing grid."""
+    """One pick of a kit or of the blessing grid. `short` = the name read out where the kind is already said (the board
+    post's blessing line: "Might: warriors"); "" = `name` everywhere."""
 
     id: str
     name: str
     art: str
     abbr: str
+    short: str = ""
 
 
 @dataclass

@@ -5,7 +5,7 @@
 # rows:      a debuff ONE person keeps up; spells that cannot be on the boss together are one row named for what it
 #            does, and the person pressed decides the spell (option_for: the first option whose providers match).
 # kits:      each person of the providers' class brings one of `choices` (a select per person).
-# blessings: the paladin × class grid; a cell is one of `choices`.
+# blessings: the paladin × class grid; a cell is one of `choices` (`short`: the name the board post reads, "Might").
 # providers: "Class:Spec" or "Class:*", as classes.yaml spells them.
 # status:    confirmed | reported | assumed — how sure we are this is how the game version behaves.
 
@@ -69,6 +69,6 @@ blessings:
   status: reported  # one blessing per paladin per player; Salvation is no longer a blessing and gets no cell
   providers: ["Paladin:*"]
   choices:
-    - {id: kings, name: Blessing of Kings, art: spell_magic_magearmor, abbr: BoK}
-    - {id: might, name: Blessing of Might, art: spell_holy_fistofjustice, abbr: BoM}
-    - {id: wisdom, name: Blessing of Wisdom, art: spell_holy_sealofwisdom, abbr: BoW}
+    - {id: kings, name: Blessing of Kings, short: Kings, art: spell_magic_magearmor, abbr: BoK}
+    - {id: might, name: Blessing of Might, short: Might, art: spell_holy_fistofjustice, abbr: BoM}
+    - {id: wisdom, name: Blessing of Wisdom, short: Wisdom, art: spell_holy_sealofwisdom, abbr: BoW}

@@ -522,7 +522,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        elsewhere → RaidMixin.reschedule_event(timing={"board_channel"}) = the move); remove_board_post; move_board (move_channels' fourth
                        place, under every raid's board lock: post new, verify, delete old — never the post lock); refresh_board_post (the live
                        redraw: edit in place only what changed — `_board_sent` fingerprints —, a hand-deleted message posted again, a raid added gets
-                       one, a dropped raid's deleted, a closed event's last edit sets `board_done`); board_channel(reg, first) = THE resolver of where
+                       one, a dropped raid's deleted, a closed event's last edit sets `board_done`; a raid that GAINS a message while a later
+                       raid has messages — its first assignments, an overflow — re-posts every later raid's messages below it: post new,
+                       verify, then delete old after the ids are saved; a send failing takes the new ones down, the old post and ids stay); board_channel(reg, first) = THE resolver of where
                        a post goes (own → guild's board_channel_id → sheet_channel); install_board_posts(loop) hooks rc.RUN_LISTENERS (setup_hook):
                        every run save → board_saved → ONE debounced redraw per event (BOARD_DEBOUNCE_S, `_board_timers`, tasks kept in `_finishing`);
                        board_settle (tests), boards_restore (sheets_restore's first ready). Fix round 1: every edit and delete goes through
@@ -556,7 +558,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        raid's board post (before the lock rc.board_rosters — plays_in, the per-raid switch —, after it the locked roster; no Not
                        placed / Bench / marks / buttons; BOARD_NOBODY / BOARD_NOBODY_LOCKED; a second embed past 25 fields or EMBED_TOTAL_MAX —
                        _packed; then, per roster with anything assigned, ONE more embed "<raid> · [Roster N · ]Assignments" of
-                       assignments.post_sections, each section split by _chunks into fields ≤ 1024 and packed the same way; nothing
+                       assignments.post_sections, each section split by _chunks into fields ≤ 1024 (a line longer than a field split at its
+                       ", " by _split_line: nobody dropped, no **name** cut; a continued field repeats the section's heading) and packed the
+                       same way, a continued message carrying the same title (_packed again=True); nothing
                        assigned = no embed, so the post's message count follows the assignments through _refresh_locked);
                        the loot council: loot_layout (session card) / batch_layout + loot_chunks (proposal cards) / item_layout (the ephemeral item card) /
                        loot_closed_layout / loot_stub_layout, loot_status_text + presence_line (the companion chip), why_not_text;
