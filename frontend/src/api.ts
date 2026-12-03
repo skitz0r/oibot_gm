@@ -198,7 +198,8 @@ export type SignupTab = "in" | "maybe" | "sub" | "out" | "none" | "away";
 /** One member on the members' event page's signup tabs (member_event_view): who plays what, and the ⚑ on No thanks. */
 export interface MemberPerson { display_name: string; character: string; cls: string; spec: string; callout?: boolean }
 /** One seat on a locked roster as members see it; `answer` = the confirmation (only when the part shows marks). */
-export interface MemberSeat { display_name: string; character: string; cls: string; spec: string; role: string; answer?: string | null }
+/** `jobs` = what this person keeps up on the raid (assignments.mine): plain names, printed after the name. */
+export interface MemberSeat { display_name: string; character: string; cls: string; spec: string; role: string; answer?: string | null; jobs?: string[] }
 /** One raid of an event, locked or done, as members see it: its rosters and the joiners the lock left out. */
 export interface MemberPart { key: string; raid_name: string; label: string; rosters: { n: number; groups: MemberSeat[][] }[]; not_rostered: string[]; marks: boolean }
 /** One live event on the members' Events list (GET /api/me/events): `answer` = the viewer's own (rc.answer_word). */
@@ -593,7 +594,9 @@ export interface MySheet { key: string; raid: string; starts_at: string; when: s
    *  `may_leave` = Leaving after the lead applies, `leave_consequence` = its confirm's sentence; `may_stay` = I'm staying undoes it */
   then?: string | null; lead_raid?: string | null; may_leave?: boolean; may_stay?: boolean; leave_consequence?: string | null;
   /** what you play in this raid when an officer switched you for it alone (issue 15): a sentence, else null */
-  plays?: string | null }
+  plays?: string | null;
+  /** what you keep up on this event, every roster you are on (assignments.mine): plain names */
+  jobs?: string[] }
 /** One recurring schedule the viewer is a regular of (the Me page's My regular raids). */
 export interface MyRegular { series: string; label: string; character: string; cls: string; spec: string; role: string }
 /** One seat of the group an ask would put you in (spec icon alone on the card; `me` = you). */

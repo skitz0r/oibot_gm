@@ -491,3 +491,62 @@ def test_the_member_page_has_no_board_and_no_bench_section_before_the_lock(lf, r
     rs.save(opened, "t: a Bench answer placed")
     j = get(lf, f"/api/me/event/{opened.key}").json()
     assert j["rosters"] == [] and not {"board", "bank", "bench_words", "placed_words"} & keys_of(j)
+
+
+# ---------------------------------------------------------------- assignments (board assignments Task 7)
+
+def _assign(bot, reg, rs, ev, field, member="", value="", text=""):
+    import asyncio
+
+    return asyncio.run(bot.assign(reg, rs, ev, 0, field, member, value, text, by="t", via="test"))
+
+
+def test_me_row_shows_only_my_jobs(reg, rs, monkeypatch):
+    """The Me page's row carries the reader's own jobs in any state (before the lock here), nobody else's."""
+    f = leak_fixture(reg, rs)
+    bot = MemberBot(reg, rs)
+    ev = f.opened  # the officers' board: plain and fury placed, viewer joined but not placed
+    _assign(bot, reg, rs, ev, "row:armor", f.fury.display_name)
+    _assign(bot, reg, rs, ev, "label", value="add", text="Interrupts")
+    _assign(bot, reg, rs, ev, "label", f.plain.display_name, "on", "Interrupts")
+    ev = rs.events[ev.key]
+    assert me_sheet_row(reg, rs, ev, f.plain, f.plain.discord_id)["jobs"] == ["Interrupts"]
+    assert me_sheet_row(reg, rs, ev, f.fury, f.fury.discord_id)["jobs"] == ["Sunder Armor"]
+    assert me_sheet_row(reg, rs, ev, f.viewer, f.viewer.discord_id)["jobs"] == []
+    c = member_client(reg, rs, monkeypatch)
+    me = c.get("/api/me", headers=as_user(c, f.plain.discord_id)).json()
+    row = next(s for s in me["sheets"] if s["key"] == ev.key)
+    assert row["jobs"] == ["Interrupts"]
+
+
+def test_members_event_page_shows_jobs_after_the_lock_only(lf, reg, rs):
+    bot = MemberBot(reg, rs)
+    seat_a, warlock = f_seat(lf, "Warrior"), f_seat(lf, "Warlock")
+    _assign(bot, reg, rs, lf.locked, "row:armor", seat_a)
+    _assign(bot, reg, rs, lf.locked, "kit:curse", warlock, "elements")
+    _assign(bot, reg, rs, lf.opened, "row:armor", lf.fury.display_name)
+    d = get(lf, f"/api/me/event/{lf.locked.key}").json()
+    seats = {s["display_name"]: s for part in d["rosters"] for r in part["rosters"] for g in r["groups"] for s in g}
+    assert seats[seat_a]["jobs"] == ["Sunder Armor"] and seats[warlock]["jobs"] == ["Curse of the Elements"]
+    assert seats[lf.viewer.display_name]["jobs"] == []
+    assert "assignments" not in keys_of(d)
+    o = get(lf, f"/api/me/event/{lf.opened.key}").json()
+    assert o["rosters"] == [] and "jobs" not in keys_of({k: v for k, v in o.items() if k != "answers"})
+    assert "Sunder Armor" not in dump({k: v for k, v in o.items() if k != "answers"})
+
+
+def f_seat(f, cls: str) -> str:
+    return next(m.display_name for m in f.seated if m.main.cls == cls)
+
+
+def test_nobody_is_dmed_or_noticed_on_assign(reg, rs):
+    f = leak_fixture(reg, rs)
+    bot = MemberBot(reg, rs)
+    before = {uid: len(reg.notices(uid)) for uid in reg.members}
+    dms = {k: list(v) for k, v in bot.dms.items()}
+    _assign(bot, reg, rs, f.locked, "row:armor", f_seat(f, "Warrior"))
+    _assign(bot, reg, rs, f.locked, "label", value="add", text="Interrupts")
+    _assign(bot, reg, rs, f.locked, "label", f.viewer.display_name, "on", "Interrupts")
+    _assign(bot, reg, rs, f.opened, "row:armor", f.fury.display_name)
+    assert {k: list(v) for k, v in bot.dms.items()} == dms
+    assert {uid: len(reg.notices(uid)) for uid in reg.members} == before

@@ -177,7 +177,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        give_refusal(uid, armory_id, name, surname, *, label=, row=, by=, by_id=) = Give to a member…'s every refusal before a write (D2:
                        registered here, not left; link_refusal; a new row through check_character_table + link_refusal on a shadow copy)
   discord_registry.py  real commands. Layout (keep it to these groups): /register, /apply (public);
-                       /me view|wishlist|loot-ask|plan main|alt|char [action]|professions|absent add|list|clear (members; /me wishlist = flows_wishlist, the Me page builds long lists;
+                       /me view (Rosters = rostered_text over held_with_jobs: each locked run they hold a seat on and each open run where they hold
+                       an assignment, under a run their own jobs, assignments.mine, escaped)|wishlist|loot-ask|plan main|alt|char [action]|professions|absent add|list|clear (members; /me wishlist = flows_wishlist, the Me page builds long lists;
                        /me loot-ask = flows_appeal, a question about one of your own awards;
                        /me char = ONE command on flows_roster.CharWizard's self mode — `plan roles` and the char subcommands are gone);
                        /roster overview (always ephemeral, per-schedule fields, officers' Post button)|add|remove|members|list|confirm|rank|set-main|char|professions|armory (flows_armory)|

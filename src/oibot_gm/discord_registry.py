@@ -254,12 +254,42 @@ def rostered_on(bot, reg: Registry, m) -> list:
     return rc.rostered_runs(reg, raids.store(reg), m) if raids is not None else []
 
 
-def rostered_text(reg: Registry, held: list, with_char: bool = False) -> str:
+def rostered_text(reg: Registry, held: list, with_char: bool = False, jobs: dict | None = None) -> str:
     """The runs a member is rostered on as a person reads them: raid name + Discord's native <t:…> stamp (run_label),
-    never the run key (its last part is the 24-hour start — the clock rule)."""
+    never the run key (its last part is the 24-hour start — the clock rule). `jobs` (held_with_jobs: run key → their
+    own assignments): one run per line, its jobs on the line under it joined by " · ", escaped (a label is prose)."""
     from .raid_views import run_label
 
-    return ", ".join(run_label(reg, ev) + (f" ({char})" if with_char else "") for ev, char in held)
+    if jobs is None:
+        return ", ".join(run_label(reg, ev) + (f" ({char})" if with_char else "") for ev, char in held)
+    out = []
+    for ev, char in held:
+        out.append(run_label(reg, ev) + (f" ({char})" if with_char else ""))
+        if jobs.get(ev.key):
+            out.append(discord.utils.escape_markdown(" · ".join(jobs[ev.key])))
+    return "\n".join(out)
+
+
+def held_with_jobs(bot, reg: Registry, m, held: list) -> tuple[list, dict]:
+    """/me view's runs and the member's own jobs on each (assignments.jobs_of, run key → names): the locked runs they
+    are rostered on (`held`, rostered_on), plus each live open run where they already hold a job (assignments are
+    made before the lock too). Never a DM or a notice: this is where a member reads them."""
+    from . import assignments
+
+    raids = getattr(bot, "raids", None)
+    if raids is None:
+        return held, {}
+    jobs = {ev.key: assignments.jobs_of(reg, ev, m.discord_id) for ev, _c in held}
+    out = list(held)
+    for ev in raids.store(reg).live():
+        if ev.state != "open" or ev.key in jobs:
+            continue
+        mine = assignments.jobs_of(reg, ev, m.discord_id)
+        if mine:
+            s = ev.signups.get(str(m.discord_id))
+            out.append((ev, s.character if s else m.display_name))
+            jobs[ev.key] = mine
+    return out, jobs
 
 
 def channel_card_guild(interaction: discord.Interaction, gk: str | None) -> Registry | None:
@@ -1090,9 +1120,9 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         if own and own["state"] == "open":
             e.description = own["text"]
         e.add_field(name="Characters", value="\n".join(char_line(ico, c) for c in m.active()) or "none", inline=False)
-        held = rostered_on(interaction.client, reg, m)
-        if held:
-            e.add_field(name="Rosters", value=rostered_text(reg, held, with_char=True), inline=True)
+        held, jobs = held_with_jobs(interaction.client, reg, m, rostered_on(interaction.client, reg, m))
+        if held:  # each run, and under it what they keep up there (their assignments: read here, never DMed)
+            e.add_field(name="Rosters", value=rostered_text(reg, held, with_char=True, jobs=jobs)[:1024], inline=True)
         regular = reg.regular_series_of(m)
         if regular:  # the recurring schedules they're a regular of, as a person reads them (never a series key)
             e.add_field(name="Regular on", value="\n".join(f"{reg.series_label(k)} ({c.label})" for k, c in regular)[:1000], inline=False)

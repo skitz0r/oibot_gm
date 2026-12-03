@@ -165,3 +165,37 @@ def test_legacy_teams_migration_copies_series_keys_only(reg, store, profile):
     assert again.members[m.discord_id].main.rosters == ["barrow-deeps"]
     assert "teams" not in json.loads(p.read_text())
     assert again.migrate_rosters_to_series(dry_run=True) == []  # nothing phantom left behind
+
+
+def test_me_view_lists_my_jobs(reg, rs):
+    """/me view's Rosters field: under a run the reader's own jobs (assignments.mine) on one line, escaped; an open run
+    where they already hold a job is listed too; nobody else's jobs."""
+    import discord
+
+    from oibot_gm import assignments as asg
+
+    ev, m = _seated_run(reg, rs)
+    seated = [p.signup_name for p in ev.rosters[0].selected]
+    asg.apply(reg, ev, 0, "label", value="add", text="**Kicks**")
+    asg.apply(reg, ev, 0, "label", member=m.display_name, value="on", text="**Kicks**")
+    other = next(n for n in seated if n != m.display_name)
+    asg.apply(reg, ev, 0, "label", value="add", text="Soulstone")
+    asg.apply(reg, ev, 0, "label", member=other, value="on", text="Soulstone")
+    rs.save(ev, "t: assignments")
+    bot = type("B", (), {"raids": type("R", (), {"store": lambda self, r: rs})()})()
+    held, jobs = dreg.held_with_jobs(bot, reg, m, dreg.rostered_on(bot, reg, m))
+    text = dreg.rostered_text(reg, held, with_char=True, jobs=jobs)
+    lines = text.split("\n")
+    assert lines[1] == discord.utils.escape_markdown("**Kicks**") and "Soulstone" not in text
+    # an open run where they hold a job shows with it; one where they hold none does not
+    ev2 = open_test_run(reg, rs, days=5)
+    join(reg, rs, ev2, [m])
+    ev2.layout = [[m.display_name]]
+    rs.save(ev2, "t: board")
+    held, jobs = dreg.held_with_jobs(bot, reg, m, dreg.rostered_on(bot, reg, m))
+    assert [e.key for e, _c in held] == [ev.key]
+    asg.apply(reg, ev2, 0, "label", value="add", text="Interrupts")
+    asg.apply(reg, ev2, 0, "label", member=m.display_name, value="on", text="Interrupts")
+    rs.save(ev2, "t: assignments")
+    held, jobs = dreg.held_with_jobs(bot, reg, m, dreg.rostered_on(bot, reg, m))
+    assert {e.key for e, _c in held} == {ev.key, ev2.key} and jobs[ev2.key] == ["Interrupts"]

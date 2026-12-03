@@ -263,3 +263,29 @@ def test_resolve_words_names_rows_choices_and_classes(reg):
     assert r(reg, "bless:everyone", "kings") == ("bless:*", "kings") and r(reg, "bless:warriors", "Blessing of Might") == ("bless:Warrior", "might")
     assert r(reg, "label", "add") == ("label", "add")
     assert asg.roster_count(reg, open_event(reg, [["Brakk", "Odda"], ["Sile"]])) == 1
+
+
+def test_mine_lists_rows_kits_blessings_then_labels(reg):
+    """A member's own jobs (Task 7): debuff spells, kit choices, their blessing line without their name, labels — plain
+    names, no markdown, only the roster they are on."""
+    ev = locked_event(reg, [[["Brakk", "Odda", "Thorn", "Tessa", "Fen"]], [["Nyx", "Morwen", "Sile", "Ilse", "Aldric"]]])
+    asg.apply(reg, ev, 0, "row:armor", member="Brakk")
+    asg.apply(reg, ev, 0, "row:thunder_clap", member="Brakk")
+    asg.apply(reg, ev, 0, "kit:judgement", member="Tessa", value="wisdom")
+    asg.apply(reg, ev, 0, "bless:*", member="Tessa", value="kings")
+    asg.apply(reg, ev, 0, "bless:Warrior", member="Tessa", value="might")
+    asg.apply(reg, ev, 0, "label", value="add", text="**Kicks** _now_")
+    asg.apply(reg, ev, 0, "label", member="Tessa", value="on", text="**Kicks** _now_")
+    asg.apply(reg, ev, 0, "label", member="Brakk", value="on", text="**Kicks** _now_")
+    asg.apply(reg, ev, 1, "kit:curse", member="Nyx", value="elements")
+    assert asg.mine(reg, ev, "Brakk") == ["Sunder Armor", "Thunder Clap", "**Kicks** _now_"]
+    tessa = asg.mine(reg, ev, "Tessa")
+    assert tessa[0] == "Judgement of Wisdom" and tessa[-1] == "**Kicks** _now_" and len(tessa) == 3
+    assert tessa[1].startswith("Might: warriors") and tessa[1].endswith("Kings: everyone else") and "Tessa" not in tessa[1]
+    assert asg.mine(reg, ev, "Nyx") == ["Curse of the Elements"]
+    assert asg.mine(reg, ev, "Nyx", roster=0) == [] and asg.mine(reg, ev, "Odda") == [] and asg.mine(reg, ev, "Rook") == []
+    # the post still prints the paladin's name, escaped
+    from oibot_gm.constants import PAGE_WORDS
+
+    post = dict(asg.post_sections(reg, ev, 0))
+    assert post[PAGE_WORDS["assignments"]["blessings"]] == [f"**Tessa** — {tessa[1]}"]

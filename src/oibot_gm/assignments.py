@@ -265,10 +265,18 @@ def view(reg: "Registry", ev: "RaidEvent", r: int) -> dict:
 # ---------------------------------------------------------------- the board post's lines
 
 def _blessing_line(reg: "Registry", ra: RosterAssignments, paladin: str, classes: list[str]) -> str | None:
-    """One paladin's blessings as read out on raid night: the roster's classes grouped by the blessing they get, groups
-    in classes.yaml order, each blessing by its `short` name, joined by " · " ("Might: warriors, rogues · Wisdom: everyone
-    else"). One blessing for every class: "Kings: everyone". With every class given something and two groups or more, the largest group after the
-    first goes last and reads "everyone else". None when they give nothing on this roster."""
+    """One paladin's blessings as the board post prints them: "**Aldric** — " + _blessing_text, escaped for Discord.
+    None when they give nothing on this roster."""
+    text = _blessing_text(reg, ra, paladin, classes, esc=_esc)
+    return f"**{_esc(paladin)}** — {text}" if text else None
+
+
+def _blessing_text(reg: "Registry", ra: RosterAssignments, paladin: str, classes: list[str], *, esc=str) -> str | None:
+    """One paladin's blessings as read out on raid night, without their name: the roster's classes grouped by the
+    blessing they get, groups in classes.yaml order, each blessing by its `short` name, joined by " · " ("Might: warriors,
+    rogues · Wisdom: everyone else"). One blessing for every class: "Kings: everyone". With every class given something
+    and two groups or more, the largest group after the first goes last and reads "everyone else". None when they give
+    nothing on this roster. `esc` = how a blessing's name is printed (the post escapes it; a member's own line is plain)."""
     from .constants import PAGE_WORDS
 
     words = PAGE_WORDS["assignments"]
@@ -285,14 +293,14 @@ def _blessing_line(reg: "Registry", ra: RosterAssignments, paladin: str, classes
     covered = sum(len(v) for v in groups.values()) == len(classes)
     rest = ""
     if covered and len(order) == 1:
-        return f"**{_esc(paladin)}** — {_esc(names[order[0]])}: {words['everyone']}"
+        return f"{esc(names[order[0]])}: {words['everyone']}"
     if covered and len(order) >= 2:
         rest = max(order[1:], key=lambda b: len(groups[b]))
         order = [b for b in order if b != rest] + [rest]
     plural = reg.profile.plurals
-    parts = [f"{_esc(names[b])}: " + (words["everyone_else"] if b == rest else ", ".join(plural.get(c, c) for c in groups[b]))
+    parts = [f"{esc(names[b])}: " + (words["everyone_else"] if b == rest else ", ".join(plural.get(c, c) for c in groups[b]))
              for b in order]
-    return f"**{_esc(paladin)}** — " + " · ".join(parts)
+    return " · ".join(parts)
 
 
 def _esc(text: str) -> str:
@@ -326,10 +334,7 @@ def post_sections(reg: "Registry", ev: "RaidEvent", r: int) -> list[tuple[str, l
         who = ra.rows.get(row.id)
         if not who:
             continue
-        now, was = plays.get(who), ra.holders.get(who) or Holder()
-        si = _spec(reg, *((now[1], now[2]) if now else (was.cls, was.spec)))
-        opt = option_for(row, si) if si else None
-        debuffs.append(f"{_esc(opt.spell if opt else row.name)} — {people([who])}")
+        debuffs.append(f"{_esc(_spell(reg, ra, row, who, plays))} — {people([who])}")
     for kit in defs.kits:
         picks = ra.kits.get(kit.id) or {}
         for choice in kit.choices:
@@ -346,6 +351,64 @@ def post_sections(reg: "Registry", ev: "RaidEvent", r: int) -> list[tuple[str, l
                 blessings.append(line)
     other = [f"{_esc(lb.text)} — {people(lb.who)}" for lb in ra.labels if lb.who]
     return [(words[k], lines) for k, lines in (("debuffs", debuffs), ("blessings", blessings), ("other", other)) if lines]
+
+
+def _spell(reg: "Registry", ra: RosterAssignments, row, who: str, plays: dict) -> str:
+    """The spell `who` brings for debuff row `row`, by how they play now (else as they were when given it), else the
+    row's own name."""
+    now, was = plays.get(who), ra.holders.get(who) or Holder()
+    si = _spec(reg, *((now[1], now[2]) if now else (was.cls, was.spec)))
+    opt = option_for(row, si) if si else None
+    return opt.spell if opt else row.name
+
+
+# ---------------------------------------------------------------- a member's own
+
+def board_name(ev: "RaidEvent", uid: int) -> str | None:
+    """The name member `uid` goes by on this event's board: their seat's name once locked, else their signup's display
+    name; None when they are on neither."""
+    seat = ev.seat_of(uid) if ev.state != "open" else None
+    if seat:
+        return seat[1].signup_name
+    s = ev.signups.get(str(uid))
+    return s.display_name if s else None
+
+
+def mine(reg: "Registry", ev: "RaidEvent", name: str, roster: int | None = None) -> list[str]:
+    """What `name` keeps up on this event, every roster they are on (`roster` = that one alone), as plain names with no
+    sentence: their debuff rows (the SPELL they bring, as the post prints it), their kit choices (the choice's name), their
+    blessings when they are a paladin with anything set (_blessing_text: "Might: warriors, rogues · Wisdom: everyone
+    else"), then the labels they are on (the label's text). Unescaped: the site prints it as text, Discord escapes it.
+    The Me page, /me view and the members' event page all read this; [] for a person on no roster."""
+    defs = reg.profile.assignments
+    out: list[str] = []
+    rosters = range(len(_roster_lists(ev, groups_of(reg, ev)))) if roster is None else [roster]
+    for r in rosters:
+        ra = ev.assignments.get(str(r))
+        if ra is None:
+            continue
+        plays = _plays(reg, ev, r)
+        if name not in plays:
+            continue
+        out += [_spell(reg, ra, row, name, plays) for row in defs.rows if ra.rows.get(row.id) == name]
+        for kit in defs.kits:
+            pick = (ra.kits.get(kit.id) or {}).get(name)
+            choice = next((c for c in kit.choices if c.id == pick), None) if pick else None
+            if choice is not None:
+                out.append(choice.name)
+        if name in ra.blessings:
+            here = {cls for _, cls, _s, _c in plays.values()}
+            text = _blessing_text(reg, ra, name, [c for c in reg.profile.classes if c in here])
+            if text:
+                out.append(text)
+        out += [lb.text for lb in ra.labels if name in lb.who]
+    return out
+
+
+def jobs_of(reg: "Registry", ev: "RaidEvent", uid: int) -> list[str]:
+    """mine for member `uid` by the name they go by on this board (board_name); [] when they are not on it."""
+    name = board_name(ev, uid)
+    return mine(reg, ev, name) if name else []
 
 
 # ---------------------------------------------------------------- the one write path

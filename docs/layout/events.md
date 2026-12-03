@@ -452,7 +452,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        tz_words, empty}; member_event_json(reg, rs, ev, viewer) → {key (first raid's), title, subtitle, state, chip, test_chip,
                        details (Lineup, Priority, Locks, Confirm by when confirmations, Signup sheet), signups {counts, rows {in, sub, out, away:
                        [{display_name, character, cls, spec, callout}]}}, rosters [{key, raid_name, label, rosters [{n, groups [[{display_name,
-                       character, cls, spec, role, answer (only when marks)}]]}], not_rostered, marks}] (locked / done raids only; [] before the
+                       character, cls, spec, role, answer (only when marks), jobs (assignments.mine on that roster)}]]}], not_rostered, marks}] (locked / done raids only; [] before the
                        lock), part_keys}; NotListed (LookupError) for what visible refuses, a finished or cancelled event. Never: who has not
                        answered, absence reasons, callout notes, pins, fill asks, the officers' board, role switches, the log, scores
   event_board.py       Auto-fill groups (§5.67, the owner's tweaks C): the Events board before the lock is the OFFICERS' layout and nothing
@@ -495,7 +495,12 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        with who brings it), Blessings (a line per paladin giving any: classes grouped by blessing in classes.yaml order,
                        profile `plurals`, "everyone" / "everyone else" for the largest later group when every class is covered), Other (a
                        label with people); headings and those words PAGE_WORDS["assignments"]; names and labels escape_markdown; only
-                       what is assigned, [] when nothing is · view(reg, ev, r) = THE site's read
+                       what is assigned, [] when nothing is (a paladin's line = "**name** — " + _blessing_text, the one blessing
+                       formatter) · mine(reg, ev, name, roster=None) = THE member's own jobs, plain names with no sentence and no
+                       markdown, every roster they are on (`roster` = one): their rows' SPELLS, kit choice names, _blessing_text, label
+                       texts — read by api_me.me_sheet_row `jobs`, /me view (discord_registry.held_with_jobs) and member_event_view's seat
+                       `jobs`; board_name(ev, uid) (the seat's name once locked, else the signup's) and jobs_of(reg, ev, uid) find the
+                       reader · view(reg, ev, r) = THE site's read
                        model {rows (≥ 1 candidate), kits (≥ 1 person; who: {name, cls, choice}), blessings (null with no paladin; classes in
                        classes.yaml order, rows {name, all, cells = the EFFECTIVE pick per class}), labels, people} · blessing_of(ra, paladin, cls) (cell, else the row's "*", else "") · apply(reg, ev,
                        r, field, member, value, text) → the log line, AssignError = one sentence for the person; field grammar (R5): row:<id>
@@ -608,7 +613,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        officers: GET /api/admin/inbox|actions, POST /api/admin/action (rev → 409; `spec`; §5.67 phase 4: `preview` → {box} =
                        consequences.member_action_box for every action (fp over rc.member_state_rev; phase 5 Task 7), `seen` → 409 with
                        the fresh box, a refusal → 400 {error, box}); sheet_row_extras; me_sheet_row(reg, rs, ev, m, uid) = GET /api/me's
-                       `sheets` row (+ sheet_row_extras), shared with the members' event page's `answers`
+                       `sheets` row (+ sheet_row_extras; `jobs` = assignments.jobs_of, the reader's own in any state), shared with the
+                       members' event page's `answers`
   web/api_events.py    install_events_api (called from api.py; §5.67 phase 4) = thin callers of event_view, officers, each in a thread (GET
                        /api/events stays the live stream): GET /api/event-list?history_offset=, GET /api/event-new, GET /api/event/{key} (any part's
                        key; the officers' boards, each open raid's Auto-fill line from event_board.AutoFill.state — nothing solves; NO_EVENT 404

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from . import event_view
+from . import assignments, event_view
 from . import raidcycle as rc
 from .constants import PAGE_WORDS
 from .raid_views import OUT_MARK, run_times, split_away
@@ -100,7 +100,8 @@ def _part(reg: Registry, p: "rc.RaidEvent", first: bool) -> dict:
                 if n not in by:
                     continue
                 pl = by[n]
-                seat = {"display_name": pl.signup_name, "character": pl.character or pl.signup_name, "cls": pl.cls, "spec": pl.spec, "role": pl.role}
+                seat = {"display_name": pl.signup_name, "character": pl.character or pl.signup_name, "cls": pl.cls, "spec": pl.spec, "role": pl.role,
+                        "jobs": assignments.mine(reg, p, pl.signup_name, roster=i)}
                 if marks:
                     seat["answer"] = conf.get(pl.signup_name)
                 seats.append(seat)

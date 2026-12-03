@@ -16,6 +16,7 @@ from __future__ import annotations
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
+from .. import assignments
 from .. import consequences as cq
 from .. import inbox
 from .. import raidcycle as rc
@@ -84,6 +85,8 @@ def me_sheet_row(reg, rs, ev, m, uid: int) -> dict:
             "confirms": rc.run_confirms(reg, ev), "then": rc.follow_words_of(reg, ev) or None, "lead_raid": rc.lead_name_of(reg, ev) or None,
             # what they play in THIS raid when an officer switched them for it alone (issue 15; rc.plays_words): a sentence
             "plays": rc.plays_words(reg, ev, s),
+            # what they keep up on this event, every roster they are on, in any state (assignments.mine): plain names
+            "jobs": assignments.jobs_of(reg, ev, uid),
             **sheet_row_extras(reg, ev, m, rs)}
 
 

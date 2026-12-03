@@ -5,7 +5,7 @@ import boardCss from "../board/board.module.css";
 
 /** The locked roster as members see it (member_event_view's `rosters`): for each raid its label, then each roster as
  *  Roster N with its role counts (icon + number), its groups as the board's columns — one member per line, the spec icon
- *  alone, the confirmation mark only when the raid shows marks — and the joiners the lock left out on one line under the
+ *  alone, the confirmation mark only when the raid shows marks, under a name what they keep up (`jobs`, dimmed) — and the joiners the lock left out on one line under the
  *  server's word (rc.BANK_WORDS). Read only: nothing here moves, pins or asks. */
 export function MemberRoster({ parts, meta }: { parts: MemberPart[]; meta: Meta }) {
   return (
@@ -28,7 +28,12 @@ export function MemberRoster({ parts, meta }: { parts: MemberPart[]; meta: Meta 
                   {r.groups.map((g, gi) => g.length === 0 ? null : (
                     <Box key={gi} p="sm" style={{ background: "var(--mantine-color-slate-6)", border: "1px solid var(--mantine-color-slate-5)", borderRadius: 8, minWidth: 0 }}>
                       <Text size="sm" fw={700} mb={4}>{`Group ${gi + 1}`}</Text>
-                      {g.map((s) => <SeatLine key={`${s.display_name}:${s.character}`} meta={meta} s={s} mark={part.marks ? (s.answer ?? null) : undefined} />)}
+                      {g.map((s) => (
+                        <Box key={`${s.display_name}:${s.character}`}>
+                          <SeatLine meta={meta} s={s} mark={part.marks ? (s.answer ?? null) : undefined} />
+                          {!!s.jobs?.length && <Text size="xs" c="dimmed" pl={24} mt={-4}>{s.jobs.join(" · ")}</Text>}
+                        </Box>
+                      ))}
                     </Box>
                   ))}
                 </Box>

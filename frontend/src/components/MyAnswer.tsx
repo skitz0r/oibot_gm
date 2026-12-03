@@ -11,7 +11,7 @@ import { fail, ok } from "./Page";
  *  character select when you have more than one, and — on a locked run you joined or are rostered on — "Can't make it…" with an
  *  optional note for the officers. Rendered from the server's state only: every button is disabled while a press is in flight,
  *  nothing flips before the reply, the reply's receipt is the toast and the page reloads (two devices: the last press wins). An
- *  ad hoc run you joined asks once before a change away from Join (the queue). */
+ *  ad hoc run you joined asks once before a change away from Join (the queue). Under it what you keep up there (`jobs`), joined by " · ". */
 export function MyAnswer({ s, characters, meta, ask, onDone, flash, link }: {
   s: MySheet; characters: { label: string; is_main: boolean }[]; meta: Meta; ask: (o: ConfirmOpts) => Promise<ConfirmResult>; onDone: () => void; flash?: boolean; link?: boolean;
 }) {
@@ -78,6 +78,7 @@ export function MyAnswer({ s, characters, meta, ask, onDone, flash, link }: {
       {s.may_leave && <Group gap={6}><Button size="compact-sm" variant="subtle" color="red" loading={busy === "leave"} disabled={busy !== null} onClick={leave}>Leaving after {s.lead_raid}…</Button></Group>}
       {s.may_stay && <Group gap={6}><Button size="compact-sm" variant="subtle" color="teal" loading={busy === "stay"} disabled={busy !== null} onClick={stay}>I'm staying</Button></Group>}
       {s.plays && <Text size="xs">{s.plays}</Text>}
+      {!!s.jobs?.length && <Text size="xs">{s.jobs.join(" · ")}</Text>}
       {s.receipt && s.status && <Text size="xs" c="dimmed">{s.receipt}</Text>}
     </Stack>
   );
