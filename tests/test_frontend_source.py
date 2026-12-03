@@ -1906,3 +1906,43 @@ def test_an_events_load_that_failed_says_so_instead_of_loading_forever():
     assert "sub={ev.subtitle}" in members
     assert "page_words.roster_none" in (SRC / "components" / "events" / "MemberRoster.tsx").read_text()
     assert 'style={{ flexShrink: 0 }} onClick={() => stepDown(r)}>Step down' in (SRC / "pages" / "Me.tsx").read_text()
+
+
+ASSIGN = SRC / "components" / "events" / "Assignments.tsx"
+
+
+def test_assignments_section_has_no_sentence():
+    """Board assignments (spec 2026-12-02 §2 anti-goals): a row is its name and its people — no hint, helper, count or
+    empty-state sentence. Every word is meta.page_words.assignments; a string literal of more than three words may only
+    be an aria-label or a title (data the server or the profile names), and no JSX text spells a word."""
+    text = _code_only(ASSIGN.read_text())
+    assert "page_words.assignments" in text, "the section takes its words from meta.page_words.assignments"
+    assert ASSIGN in sorted((SRC / "components" / "events").glob("*.tsx")), "the run-vocabulary sweep covers the section"
+    bare = re.sub(r"\b(?:aria-label|title)=(\{`[^`]*`\}|\"[^\"]*\")", "", text)
+    long = [s for q in ('"', "'", "`") for s in re.findall(q + r"([^" + q + r"\n]*)" + q, bare)
+            if len([w for w in re.split(r"\s+", re.sub(r"\$\{[^}]*\}", "", s)) if re.search(r"[A-Za-z]{2}", w)]) > 3]
+    assert not long, f"a sentence in the Assignments section: {long}"
+    jsx = re.findall(r">\s*([A-Za-z][^<>{}]*?)\s*</", bare)
+    assert not jsx, f"words typed into the Assignments section: {jsx}"
+
+
+def test_assignments_names_no_spell_or_class():
+    """Game version is data: no debuff, spell, kit, blessing or class name in the section; they come from the view."""
+    import yaml
+
+    root = SRC.parents[1] / "profiles"
+    names: set[str] = set()
+    for version in root.iterdir():
+        cls = yaml.safe_load((version / "classes.yaml").read_text()) if (version / "classes.yaml").exists() else {}
+        names |= set((cls or {}).get("classes") or {})
+        f = version / "assignments.yaml"
+        if not f.exists():
+            continue
+        doc = yaml.safe_load(f.read_text()) or {}
+        for row in doc.get("rows") or []:
+            names |= {row["name"], *(o["spell"] for o in row.get("options") or [])}
+        for kit in [*(doc.get("kits") or []), *([doc["blessings"]] if doc.get("blessings") else [])]:
+            names |= {kit["name"], *(c["name"] for c in kit.get("choices") or [])}
+    text = _code_only(ASSIGN.read_text())
+    hits = sorted(n for n in names if re.search(r"(?<![\w.])" + re.escape(n) + r"(?![\w])", text))
+    assert not hits, f"profile vocabulary in the Assignments section: {hits}"

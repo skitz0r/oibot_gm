@@ -12,7 +12,8 @@ import { ActivitySection } from "../components/events/ActivitySection";
 import { ComingUpView } from "../components/events/ComingUpView";
 import { HistoryView } from "../components/events/HistoryView";
 import { RoleSwitches } from "../components/events/RoleSwitches";
-import { EventBoard } from "../components/events/EventBoard";
+import { EventBoard, pickedPart } from "../components/events/EventBoard";
+import { Assignments } from "../components/events/Assignments";
 import { BoardPostButton } from "../components/events/BoardPost";
 import { useAfterDrag } from "../components/board/shared";
 import { useRescheduleBox } from "../components/events/RescheduleBox";
@@ -126,6 +127,7 @@ function LiveEvent({ ev, meta, onChanged, sentAt }: { ev: EventView; meta: Meta;
   const [ask, dialog] = useConfirmBox(["run:", "member"]);
   const [reschedule, rescheduleDialog] = useRescheduleBox(ev, onChanged);
   const [lockBox, lockDialog] = useLockBox(meta, onChanged);  // the sheet card's lock box too: one component, with the choice
+  const [raid, setRaid] = useState<string | null>(null);  // the Board's raid switch: the Assignments below show the same raid
   const run = `/api/run/${encodeURIComponent(ev.key)}`;
 
   /** The box for `verb` asked again (its `preview`): the open box's live refresh. A refusal comes back as its box. */
@@ -172,7 +174,9 @@ function LiveEvent({ ev, meta, onChanged, sentAt }: { ev: EventView; meta: Meta;
         <EventDetails details={ev.details} />
         <SignupsSection ev={ev} meta={meta} onDone={onChanged} />
         <RoleSwitches meta={meta} view={ev} onReload={onChanged} />
-        <EventBoard meta={meta} view={ev} onReload={onChanged} sentAt={sentAt} />
+        <EventBoard meta={meta} view={ev} onReload={onChanged} sentAt={sentAt} pick={raid} onPick={setRaid} />
+        {/* Assignments (spec 2026-12-02 §5): between the Board and Post board, the raid the Board's switch picked */}
+        <Assignments meta={meta} part={pickedPart(ev, raid)} onReload={onChanged} />
         {/* Post board (design 2026-11-27-post-board): under the board, the server's word and box */}
         <BoardPostButton ev={ev} onChanged={onChanged} />
         <ActivitySection activity={ev.activity}

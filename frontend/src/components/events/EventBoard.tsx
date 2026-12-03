@@ -23,6 +23,11 @@ export function ShortRoles({ meta, roles }: { meta: Meta; roles: Record<string, 
   );
 }
 
+/** The raids the Board draws (those with a board) and the one picked: the raid switch's pick, else the first. Events.tsx
+ *  keeps the pick so the Board and the Assignments below it show the same raid. */
+export const boardParts = (view: EventView) => view.parts.filter((p) => p.sheet?.board);
+export const pickedPart = (view: EventView, pick: string | null) => { const parts = boardParts(view); return parts.find((p) => p.key === pick) || parts[0]; };
+
 /** The event's Board (Main.dc.html): the raid switch `{time} · {Raid}` (a row of buttons that wraps on a phone; none
  *  for a one-raid event), the facts Rosters / Placed / Short, then the picked raid's board, drawn by BoardView
  *  `variant="event"`. Before the lock it is the OFFICERS' board (the owner's tweaks C): who they placed, everyone else in
@@ -38,13 +43,15 @@ export function ShortRoles({ meta, roles }: { meta: Meta; roles: Record<string, 
  *  move's board is drawn until a view asked for after it arrives, so an older read that lands late never draws the
  *  board back. */
 type Answered = { key: string; board: Board; needs?: Sheet["needs"]; rev?: string; at: number };
-export function EventBoard({ meta, view, onReload, sentAt = 0 }: { meta: Meta; view: EventView; onReload: () => void; sentAt?: number }) {
-  const parts = view.parts.filter((p) => p.sheet?.board);
-  const [pick, setPick] = useState<string | null>(null);
+export function EventBoard({ meta, view, onReload, sentAt = 0, pick: shared, onPick }: { meta: Meta; view: EventView; onReload: () => void; sentAt?: number; pick?: string | null; onPick?: (key: string) => void }) {
+  const parts = boardParts(view);
+  const [ownPick, setOwnPick] = useState<string | null>(null);  // the raid pick, unless the page shares one (Events: Board + Assignments)
+  const pick = onPick ? shared ?? null : ownPick;
+  const setPick = onPick || setOwnPick;
   const [answered, setAnswered] = useState<Answered | null>(null);
   const [ask, dialog] = useConfirmBox(["run:"]);
   const [pressing, setPressing] = useState(false);
-  const part = parts.find((p) => p.key === pick) || parts[0];
+  const part = pickedPart(view, pick);
   if (!part || !part.sheet) return null;
   const words = meta.page_words;
   const finished = view.state === "done" || view.state === "cancelled";

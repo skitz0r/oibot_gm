@@ -1,4 +1,5 @@
-import { Anchor, Group } from "@mantine/core";
+import { Anchor, Group, UnstyledButton } from "@mantine/core";
+import { IconChevronDown } from "@tabler/icons-react";
 import { Fragment } from "react";
 import { Link } from "react-router-dom";
 import type { Fact } from "../api";
@@ -46,12 +47,21 @@ export function Facts({ items, show }: { items: Fact[]; show?: (f: Fact) => Reac
   );
 }
 
-/** One section of a list page's detail: its heading, an optional action at the right, then the body. */
-export function ViewSection({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
+/** One section of a list page's detail: its heading, an optional action at the right, then the body. `fold` makes the
+ *  heading itself the fold button (aria-expanded, a chevron; the caller keeps the state and draws the body only while
+ *  open) — the event card's Assignments. */
+export function ViewSection({ title, action, fold, children }: { title: string; action?: React.ReactNode; fold?: { open: boolean; onToggle: () => void; controls: string }; children: React.ReactNode }) {
   return (
     <section className={css.sect} aria-label={title}>
       <Group justify="space-between" align="center" mb={10} wrap="wrap" gap="xs">
-        <Eyebrow>{title}</Eyebrow>
+        {fold ? (
+          <UnstyledButton aria-expanded={fold.open} aria-controls={fold.controls} onClick={fold.onToggle} mih={44}
+            style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <Eyebrow>{title}</Eyebrow>
+            <IconChevronDown size={14} aria-hidden="true" color="var(--mantine-color-dimmed)"
+              style={{ transform: fold.open ? undefined : "rotate(-90deg)", transition: "transform 120ms" }} />
+          </UnstyledButton>
+        ) : <Eyebrow>{title}</Eyebrow>}
         {action}
       </Group>
       {children}

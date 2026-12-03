@@ -188,6 +188,10 @@ export interface PageWords {
   tentative_mark: string;
   /** the Signups tabs (SignupTabs): each tab's label and the sentence its empty list says */
   signup_tabs: Record<SignupTab, { label: string; empty: string }>;
+  /** the event card's Assignments section (components/events/Assignments.tsx): headings, button words and aria labels;
+   *  `{label}` / `{name}` are filled by the page */
+  assignments: { title: string; debuffs: string; blessings: string; custom: string; all: string; add_label: string; label_field: string;
+    add_person: string; remove_person: string; remove_label: string };
 }
 /** A Signups tab: Joined, Tentative, Bench, No thanks, No answer yet (officers), Away (members). */
 export type SignupTab = "in" | "maybe" | "sub" | "out" | "none" | "away";
@@ -307,7 +311,26 @@ export interface PartView {
   layout: string[][] | null;
   /** the split strategy this raid uses now (rc.run_strategy); null once locked — More › Split strategy… */
   strategy: string | null;
+  /** the Assignments section, one set per roster (assignments.view; officers only) */
+  assignments?: AssignView[];
 }
+/** One person on a roster as the Assignments section names them. */
+export interface AssignPerson { name: string; cls: string }
+/** One pick of a kit or of the blessing grid (the profile's: name, icon file, generated badge). */
+export interface AssignChoice { id: string; name: string; art: string; abbr: string }
+/** One roster's assignments (assignments.view): only what someone on the roster can do is here. `blessings.rows[].cells`
+ *  = the EFFECTIVE blessing per class ("" none); `all` = the row's every-class pick ("" unset). */
+export interface AssignView {
+  rows: { id: string; name: string; who: (AssignPerson & { spell: string; art: string; abbr: string; on: boolean })[] }[];
+  kits: { id: string; name: string; choices: AssignChoice[]; who: (AssignPerson & { choice: string })[] }[];
+  blessings: { choices: AssignChoice[]; classes: string[]; rows: { name: string; all: string; cells: Record<string, string> }[] } | null;
+  labels: { text: string; who: AssignPerson[] }[];
+  people: AssignPerson[];
+}
+/** One assignment press (POST /api/run/{key}/assign, saved at once): field = row:<id> | kit:<id> | bless:* |
+ *  bless:<Class> | label. → the server's line and that roster's fresh view; a refusal throws its one sentence. */
+export const assign = (key: string, body: { roster: number; field: string; member?: string; value?: string; text?: string }) =>
+  api.post<{ message: string; assignments: AssignView }>(`/api/run/${encodeURIComponent(key)}/assign`, body);
 export interface EventPerson { uid: string; display_name: string; character: string; cls: string; spec: string; icon_title?: string }
 /** One row of the Bot activity tab (event_activity.activity_json): every word is the server's. */
 export interface BotActivityRow {
