@@ -49,13 +49,13 @@ export function Facts({ items, show }: { items: Fact[]; show?: (f: Fact) => Reac
 
 /** One section of a list page's detail: its heading, an optional action at the right, then the body. `fold` makes the
  *  heading itself the fold button (aria-expanded, a chevron; the caller keeps the state and draws the body only while
- *  open) — the event card's Assignments. */
+ *  open, so aria-controls names `controls` only then) — the event card's Assignments. */
 export function ViewSection({ title, action, fold, children }: { title: string; action?: React.ReactNode; fold?: { open: boolean; onToggle: () => void; controls: string }; children: React.ReactNode }) {
   return (
     <section className={css.sect} aria-label={title}>
       <Group justify="space-between" align="center" mb={10} wrap="wrap" gap="xs">
         {fold ? (
-          <UnstyledButton aria-expanded={fold.open} aria-controls={fold.controls} onClick={fold.onToggle} mih={44}
+          <UnstyledButton aria-expanded={fold.open} aria-controls={fold.open ? fold.controls : undefined} onClick={fold.onToggle} mih={44}
             style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
             <Eyebrow>{title}</Eyebrow>
             <IconChevronDown size={14} aria-hidden="true" color="var(--mantine-color-dimmed)"

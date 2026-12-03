@@ -1914,7 +1914,8 @@ ASSIGN = SRC / "components" / "events" / "Assignments.tsx"
 def test_assignments_section_has_no_sentence():
     """Board assignments (spec 2026-12-02 §2 anti-goals): a row is its name and its people — no hint, helper, count or
     empty-state sentence. Every word is meta.page_words.assignments; a string literal of more than three words may only
-    be an aria-label or a title (data the server or the profile names), and no JSX text spells a word."""
+    be an aria-label or a title (data the server or the profile names), no placeholder / label / description prop is a
+    spaced literal, and no JSX text exists at all outside `{…}` expressions."""
     text = _code_only(ASSIGN.read_text())
     assert "page_words.assignments" in text, "the section takes its words from meta.page_words.assignments"
     assert ASSIGN in sorted((SRC / "components" / "events").glob("*.tsx")), "the run-vocabulary sweep covers the section"
@@ -1922,8 +1923,28 @@ def test_assignments_section_has_no_sentence():
     long = [s for q in ('"', "'", "`") for s in re.findall(q + r"([^" + q + r"\n]*)" + q, bare)
             if len([w for w in re.split(r"\s+", re.sub(r"\$\{[^}]*\}", "", s)) if re.search(r"[A-Za-z]{2}", w)]) > 3]
     assert not long, f"a sentence in the Assignments section: {long}"
-    jsx = re.findall(r">\s*([A-Za-z][^<>{}]*?)\s*</", bare)
-    assert not jsx, f"words typed into the Assignments section: {jsx}"
+    props = re.findall(r"(?<![-\w])(?:placeholder|label|description)=(?:\"([^\"]*)\"|\{[\"'`]([^\"'`]*)[\"'`]\})", text)
+    spaced = [a or b for a, b in props if " " in (a or b)]
+    assert not spaced, f"a typed placeholder / label / description in the Assignments section: {spaced}"
+    # JSX text: what sits between a tag's end and the next tag, {…} expressions aside (TypeScript between generics'
+    # brackets carries code punctuation, so a segment holding any is not text)
+    jsx = [t.strip() for t in re.findall(r"(?<![=\-])>([^<>{}]*)</?[A-Za-z]", text)
+           if t.strip() and not re.search(r"[();=&|:,\[\]]", t)]
+    assert not jsx, f"text typed into the Assignments section: {jsx}"
+
+
+def test_assignments_presses_cannot_overlap_on_one_control():
+    """Task 5 review I1: each control is disabled by its OWN in-flight key (a set, not one busy slot a second press
+    re-enables), an older answer never overwrites a newer one (a press sequence), and a debuff press says its intent
+    (ruling R7): the lit holder sends value "off", anyone else no value."""
+    text = _code_only(ASSIGN.read_text())
+    block = text.split("function RosterBlock", 1)[1]
+    assert re.search(r"\[busy, setBusy\] = useState<ReadonlySet<string>>", block), "busy is a set of control keys"
+    assert "busy ===" not in block and "busy.has(" in block
+    assert re.search(r"if \(n === seq\.current\) setAnswered", block), "only the latest press's answer is drawn"
+    assert 'p.on ? { value: "off" }' in block, "the lit holder's press takes the row away explicitly"
+    assert "disabled={busy.has(`label:${lb.text}:+`)}" in block and block.count("busy.has(`label:${lb.text}:+`)") >= 2, \
+        "the label's + and its picker stay disabled while the add is in flight"
 
 
 def test_assignments_names_no_spell_or_class():

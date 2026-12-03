@@ -26,7 +26,7 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        the lowest-id seeded main who is not the owner admitted (conftest.MemberDirectory, with the owner), and
                        <data>/member_cookie.txt = their session signed as web/app.py signs one; shots.py --member-cookie FILE shoots /app/events and
                        each open event from /api/me/events as that session, no bearer (<view>-member-events*.png)
-  web/app.py           FastAPI served inside the bot (OIBOT_WEB_BIND): Discord OAuth2, landing page, icon/emblem/card images, old URLs → /app redirects;
+  web/app.py           FastAPI served inside the bot (OIBOT_WEB_BIND): Discord OAuth2, landing page, icon/emblem/card images (/img/icon/<art>.jpg = the CDN icon, cached; with no CDN — a scratch server — the generated badge, its letters the page's `?abbr=` (1–4 letters, the profile's, sent by the Assignments section) else the file name's; tests/test_icon_badge.py), old URLs → /app redirects;
                        published by a Cloudflare Tunnel (~/.cloudflared/config.yml → gm.earlyandoften.gg). Several guilds: `selected_reg` picks ONE guild per
                        request — `X-Oibot-Guild` header / `?g=<key>` (explicit: honoured or 403 not_member, never switched) > `oibot_guild` cookie > first
                        guild the person may open (guild_routing.member_of); homepage/not-member page = one card per LISTED server (`listed(bot)`:

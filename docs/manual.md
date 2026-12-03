@@ -1359,19 +1359,20 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    channels, the lock itself and loot are not here (the event's **Activity** log has them). Nothing on this tab sends a
    DM.
    **Assignments** (under the board, open or locked events) is who does what in the raid the Board's raid switch
-   picked. It folds from its heading; it starts open and your browser remembers your choice. Three cards, each drawn only
-   when someone on the roster can use it. **Debuffs**: a line per debuff one person keeps up, with everyone on the roster
-   who can; press a name to give them it, press them again to clear it. Debuffs that cannot be on the boss together are
-   one line, and the person you press decides the spell (a warrior's Sunder Armor or a rogue's Expose Armor for
-   *Armor*). Then a line per thing each person of a class brings — *Curses* per warlock, *Judgements* per paladin — with
-   a select per person; clear it for none. **Blessings**: a row per paladin, a column per class on the roster; press a
-   cell to step through the blessings and back to none, or press **All** to set the paladin's whole row (a cell set on
-   its own wins over All). **Custom**: labels you type (one line, up to 40 characters, such as *Main tank* or *Soulstone
-   on Ilse*); **+** puts someone on the roster on it, the × beside a name takes them off, the × at the line's end removes
-   the label, and **Add a label** makes a new one. Every press is saved at once, with no confirm box and no DM; a refusal
-   says why in one sentence. Someone who leaves the roster loses their assignments there; a swap on the board hands over
-   what the newcomer can do. A raid of several rosters shows the three cards once per roster, each under the roster's
-   heading from the board; each roster's assignments are its own.
+   picked. It folds from its heading; it starts open and your browser remembers your choice. Three cards: Debuffs and
+   Blessings show only when someone on the roster can use them, and Custom always shows. **Debuffs**: a line per debuff
+   one person keeps up, with everyone on the roster who can; press a name to give it to them, press them again to take
+   it away. Debuffs that cannot be on the boss together are one line, and the person you press decides the spell (a
+   warrior's Sunder Armor or a rogue's Expose Armor for *Armor*). Then a line per thing each person of a class brings —
+   *Curses* per warlock, *Judgements* per paladin — with a select per person; clear it for none. **Blessings**: a row
+   per paladin, a column per class on the roster; press a cell to step through the blessings and back to none, or press
+   **All** to set the paladin's whole row (a cell set on its own wins over All). **Custom**: labels you type (one line,
+   up to 40 characters, such as *Main tank* or *Soulstone on Ilse*); **+** puts someone on the roster on it, the ×
+   beside a name takes them off, the × at the line's end removes the label, and **Add a label** makes a new one. Every
+   press is saved at once, with no confirm box and no DM; a refusal says why in one sentence. Someone who leaves the
+   roster loses their assignments there; a swap on the board hands over what the newcomer can do. A raid of several
+   rosters shows the three cards once per roster, each under the roster's name as the board shows it; each roster's
+   assignments are its own.
    **Post board** (under the board, open or locked events) posts the event's board to a Discord channel: a box with
    only its title, one select **Post to** — it opens on the event's *Board posts* channel (§2; with none set, the
    signup sheet's channel) and lists the server's text channels — and **Back** · **Post**. Picking another channel
