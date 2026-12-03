@@ -1383,7 +1383,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    locked). After a raid's groups comes its **Assignments** message, one per roster that has any: *Debuffs* (the spell
    and who keeps it up, then each curse or judgement and who brings it), *Blessings* (a line per paladin: which
    blessing each class gets), then *Other* (your labels and who is on each). Only what is assigned is printed; with
-   nothing assigned there is no such message. From then on the bot keeps those same messages current, a few seconds after each change — a move,
+   nothing assigned there is no such message. When a raid gets its first assignments on a posted board, the later
+   raids' messages are posted again below it, so the post stays in lineup order. From then on the bot keeps those same messages current, a few seconds after each change — a move,
    Auto-fill groups, Clear, a per-raid switch, a lock, an unlock, an officer's edit after the lock, a new start, an assignment — and
    after the lock they show the locked roster. A raid added to the lineup gets its message; a removed raid's is
    deleted. A message someone deleted by hand is posted again at the next change to its raid; a message Discord only

@@ -25,7 +25,7 @@ Claude-assisted Guild Master bot for WoW raiding guilds. Prototype. Read `docs/d
   superuser's change, none to regulars when a schedule goes, no "you're a leftover" unless a seat is offered). Outcomes reach people as
   notices on the Me page / `/me view` and as the Discord card edited to its final state. The one exception is the owner's error alerts
   (one DM per distinct error per 30 min). Decisions: out/dual_interface_decisions.md.
-- **Iconography rule (user decision 2026-09-17):** in-game icons stand on their own — class, spec, role and aura icons never get a text label beside them on the site; a role count is the role icon plus a number; a buff row is icons only (tooltips carry the names). Don't add "3 tank" style labels, "seated" totals or buff-name strings next to icons. A **spec icon alone** denotes role + spec on a member line (no role icon beside it; role icons are for counts only). DMs and Discord cards reuse the board's group layout — one member per line, never the whole roster on one line.
+- **Iconography rule (user decision 2026-09-17):** in-game icons stand on their own — class, spec, role and aura icons never get a text label beside them on the site; a role count is the role icon plus a number; a buff row is icons only (tooltips carry the names). Don't add "3 tank" style labels, "seated" totals or buff-name strings next to icons. A **spec icon alone** denotes role + spec on a member line (no role icon beside it; role icons are for counts only). DMs and Discord cards reuse the board's group layout — one member per line, never the whole roster on one line. **Exception (the owner, 2026-12-02):** in the event card's Assignments section a row's name is printed beside its spell icon.
 - **Copy rule (user decision 2026-10-24):** every label, hint, tooltip, empty state and card line — site and Discord — says what
   the thing does FOR THE READER, in the glossary's word (`docs/manual.md` §1a *The words*): a minimum, never limits or aims (nor bounds,
   (comp) targets), rostered not seated (a seat is a place on the roster, that word stays), who could play not the pool, an event's week not cadence; never solver,
@@ -40,6 +40,9 @@ Claude-assisted Guild Master bot for WoW raiding guilds. Prototype. Read `docs/d
   a "Nothing to do." / "look again" / "say it again" tail, or a code word (LLM, token, an exception's type);
   `tests/test_quiet_edges.py` pins it. `tests/test_copy.py` lints it; the only exceptions are the operator
   surfaces (the Host card, the Agents page) and code a person types or pastes — an `ALLOW` entry each, scoped and reasoned.
+- **No slop strings (the owner, 2026-12-02):** no explanatory or hint sentence in the UI — a row, card, heading or control
+  carries no sentence that explains a rule or how the control works. The sentences the Copy and Confirm rules require (an empty
+  state naming what is missing, a confirm box, a refusal) stand.
 - **Confirm rule (user decision 2026-10-26):** a confirm sentence — anything a `decide` screen, a `useConfirm`, a `ConfirmBox`, a review diff or a
   preview prints before a press (consequences.py, inbox.action_consequence, every `*_consequence` / `*_effects` / `*_sentence` /
   `*_refusal` generator) — is read aloud by a raid leader with their finger on the button. At most three sentences, in this order:
