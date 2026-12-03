@@ -701,3 +701,129 @@ def test_a_post_left_in_another_channel_does_not_follow_the_sheet(reg, rs):
     reg.config.board_channel_id = None  # the guild's Board posts channel is cleared: the post stays in #board
     scenario(bot, lambda: bot.reschedule_event(reg, rs, rs.events[ev.key], timing={"sheet_channel": str(ALT_SHEET)}, by="Kara"))
     assert rs.events[ev.key].board_channel_id == BOARD and live_msgs(bot, BOARD) == 1
+
+
+# ---------------------------------------------------------------- the assignments (design 2026-12-02-board-assignments §5)
+
+def _assign(bot, reg, rs, ev, field, member="", value="", text=""):
+    return bot.assign(reg, rs, rs.events[ev.key], 0, field, member, value, text, by="Kara", via="test")
+
+
+def _posted_with(bot, reg, rs, ev, *presses):
+    async def work():
+        for p in presses:
+            await _assign(bot, reg, rs, ev, *p)
+        return await bot.post_board(reg, rs, rs.events[ev.key], by="Kara")
+    scenario(bot, work)
+    (mids,) = ids(rs, ev).values()
+    return mids
+
+
+def test_post_carries_assignments_after_the_groups(reg, rs):
+    bot = BoardBot(reg, rs)
+    ev, ms = one_raid(reg, rs, bot)
+    tank = ms[0].display_name  # Warrior, Protection
+    mids = _posted_with(bot, reg, rs, ev, ("row:armor", tank), ("label", "", "add", "Main tank"), ("label", tank, "on", "Main tank"))
+    assert len(mids) == 2 and mids == sorted(mids), "the groups' message, then the assignments' one"
+    groups, jobs = (shown(bot.rooms[BOARD].msgs[m]) for m in mids)
+    assert "Group 1" in groups and "Assignments" not in groups and "Sunder" not in groups
+    assert jobs.splitlines() == ["Barrow Deeps · Assignments", "", f"Debuffs: Sunder Armor — **{tank}**", f"Other: Main tank — **{tank}**"]
+
+
+def test_nothing_assigned_means_no_extra_message(reg, rs):
+    bot = BoardBot(reg, rs)
+    ev, ms = one_raid(reg, rs, bot)
+    # a label nobody is on and a kit with no choice assign nothing: still no embed
+    mids = _posted_with(bot, reg, rs, ev, ("label", "", "add", "Interrupts"))
+    assert len(mids) == 1 and live_msgs(bot) == 1 and "Assignments" not in texts(bot, rs, ev)[0]
+
+
+def test_an_assignment_change_edits_the_posted_messages(reg, rs):
+    bot = BoardBot(reg, rs)
+    ev, ms = one_raid(reg, rs, bot)
+    a, b = ms[0].display_name, ms[1].display_name  # two Protection warriors
+    first = _posted_with(bot, reg, rs, ev, ("row:armor", a))
+    n = edits(bot)
+    scenario(bot, lambda: _assign(bot, reg, rs, ev, "row:armor", b))  # a save publishes run:<key>; the post follows it
+    assert ids(rs, ev) == {ev.key: first}, "never a new message"
+    assert edits(bot) > n and f"Sunder Armor — **{b}**" in shown(bot.rooms[BOARD].msgs[first[1]])
+    assert a not in shown(bot.rooms[BOARD].msgs[first[1]])
+
+
+def test_clearing_the_last_assignment_removes_the_extra_message(reg, rs):
+    bot = BoardBot(reg, rs)
+    ev, ms = one_raid(reg, rs, bot)
+    tank = ms[0].display_name
+    first = _posted_with(bot, reg, rs, ev, ("row:thunder_clap", tank))
+    assert len(first) == 2
+    scenario(bot, lambda: _assign(bot, reg, rs, ev, "row:thunder_clap", tank))  # the holder again clears it
+    assert ids(rs, ev) == {ev.key: first[:1]} and first[1] in bot.rooms[BOARD].deleted and live_msgs(bot) == 1
+    scenario(bot, lambda: _assign(bot, reg, rs, ev, "row:thunder_clap", tank))
+    (again,) = ids(rs, ev).values()
+    assert again[0] == first[0] and len(again) == 2 and "Thunder Clap" in shown(bot.rooms[BOARD].msgs[again[1]])
+
+
+def test_blessing_line_groups_classes(reg):
+    from test_assignments import open_event
+
+    from oibot_gm import assignments as asg
+
+    ev = open_event(reg, [["Brakk", "Odda", "Morwen", "Tessa", "Ilse"], ["Thorn", "Sile"]])
+    assert asg.post_sections(reg, ev, 0) == []
+    asg.apply(reg, ev, 0, "bless:*", member="Morwen", value="wisdom")
+    for cls in ("Warrior", "Rogue", "Hunter"):
+        asg.apply(reg, ev, 0, f"bless:{cls}", member="Morwen", value="might")
+    asg.apply(reg, ev, 0, "bless:*", member="Tessa", value="kings")
+    asg.apply(reg, ev, 0, "kit:curse", member="Thorn", value="elements")
+    assert asg.post_sections(reg, ev, 0) == [
+        ("Debuffs", ["Curse of the Elements — **Thorn**"]),
+        ("Blessings", ["**Morwen** — Blessing of Might: warriors, hunters, rogues · Blessing of Wisdom: everyone else",
+                       "**Tessa** — Blessing of Kings: everyone"])]
+    # the largest group after the first goes last as "everyone else"; a class given nothing means nobody is "else"
+    asg.apply(reg, ev, 0, "bless:Paladin", member="Morwen", value="kings")
+    asg.apply(reg, ev, 0, "bless:*", member="Tessa", value="")
+    asg.apply(reg, ev, 0, "bless:Warrior", member="Tessa", value="kings")
+    asg.apply(reg, ev, 0, "bless:Rogue", member="Tessa", value="might")
+    _, bless = asg.post_sections(reg, ev, 0)[1]
+    assert bless == ["**Morwen** — Blessing of Might: warriors, hunters, rogues · Blessing of Kings: paladins · Blessing of Wisdom: everyone else",
+                     "**Tessa** — Blessing of Kings: warriors · Blessing of Might: rogues"]
+    asg.apply(reg, ev, 0, "bless:*", member="Morwen", value="")
+    asg.apply(reg, ev, 0, "bless:*", member="Tessa", value="")
+    assert asg.post_sections(reg, ev, 0)[1:] == [], "a paladin who gives nothing has no line, and no line no section"
+
+
+def test_label_markdown_is_escaped(reg, rs):
+    bot = BoardBot(reg, rs)
+    ev, ms = one_raid(reg, rs, bot)
+    tank = ms[0].display_name
+    label = "**Boss** _adds_ `x` ||y|| <@1>"
+    mids = _posted_with(bot, reg, rs, ev, ("label", "", "add", label), ("label", tank, "on", label))
+    jobs = shown(bot.rooms[BOARD].msgs[mids[1]])
+    assert f"Other: \\*\\*Boss\\*\\* \\_adds\\_ \\`x\\` \\|\\|y\\|\\| <@1> — **{tank}**" in jobs.splitlines()
+
+
+def test_long_sets_overflow_like_the_groups_do(reg, rs):
+    from oibot_gm import assignments as asg
+    from oibot_gm.raid_views import EMBED_FIELD_MAX, EMBED_FIELDS_MAX, EMBED_TOTAL_MAX
+
+    bot = BoardBot(reg, rs)
+    lead, fev, ms = evening(reg, rs)
+    names = [m.display_name for m in ms[:20]]
+    lead.layout = [names[i:i + 5] for i in range(0, 20, 5)]
+    labels = [f"Label {i:02d} " + "x" * 31 for i in range(30)]  # 40 characters each
+    for t in labels:
+        asg.apply(reg, lead, 0, "label", value="add", text=t)
+        for n in names:
+            asg.apply(reg, lead, 0, "label", member=n, value="on", text=t)
+    rs.save(lead, "assignments (test)")
+    scenario(bot, lambda: bot.post_board(reg, rs, rs.events[lead.key], by="Kara"))
+    mids = ids(rs, lead)[lead.key]
+    assert len(mids) >= 3, "the groups, then the assignments over two messages or more"
+    msgs = [bot.rooms[BOARD].msgs[m].embed for m in mids]
+    for e in msgs:
+        assert len(e.fields) <= EMBED_FIELDS_MAX and len(e.title or "") + sum(len(f.name) + len(f.value) for f in e.fields) <= EMBED_TOTAL_MAX
+        assert all(len(f.value) <= EMBED_FIELD_MAX for f in e.fields)
+    lines = [ln for e in msgs[1:] for f in e.fields for ln in f.value.splitlines()]
+    assert [ln.split(" — ")[0] for ln in lines] == labels, "every label once, in order, never cut mid-line"
+    heads = [f.name for e in msgs[1:] for f in e.fields]
+    assert heads == ["Other"] + ["\u200b"] * (len(heads) - 1), "one heading, its section continued"

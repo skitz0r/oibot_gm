@@ -14,6 +14,7 @@ from typing import Any, Protocol
 
 import discord
 
+from . import assignments
 from . import raidcycle as rc
 from .constants import MARK, PAGE_WORDS, ROLES, TEAL
 from .registry import Registry, RegistryError
@@ -289,13 +290,46 @@ def board_post_embeds(reg: Registry, ev: rc.RaidEvent, ico) -> list[discord.Embe
             desc += "\n" + _role_counts(ico, placed)
         icons = sum(len(ico("spec", f"{p.cls}:{p.spec}")) + len(p.character or p.signup_name) + 4 for p in placed) < EMBED_TOTAL_MAX - 600
         roster_fields(rows, ico, rosters, lambda p: ((ico("spec", f"{p.cls}:{p.spec}") + " ") if icons else "") + (p.character or p.signup_name))
-    out: list[discord.Embed] = []
     e = discord.Embed(title=title, description=desc, colour=colour)
     thumb = raid_thumb_url(reg, ev.instance)
     if thumb:
         e.set_thumbnail(url=thumb)
     e.url = event_url(reg, ev)
-    used = len(title) + len(desc)
+    out = _packed(e, rows, colour)
+    for r in sorted(int(k) for k in ev.assignments):  # after the groups: a roster's assignments, if any
+        sections = assignments.post_sections(reg, ev, r)
+        if not sections:
+            continue
+        head = f"{name} · " + (f"Roster {r + 1} · " if len(rosters) > 1 else "") + PAGE_WORDS["assignments"]["title"]
+        jobs = _Fields()
+        for heading, lines in sections:
+            for i, chunk in enumerate(_chunks(lines)):
+                jobs.add_field(name=heading if i == 0 else "\u200b", value=chunk, inline=False)
+        a = discord.Embed(title=head, colour=colour)
+        a.url = e.url
+        out += _packed(a, jobs, colour)
+    return out
+
+
+def _chunks(lines: list[str]) -> list[str]:
+    """A section's lines as field values of at most EMBED_FIELD_MAX characters each, never cut mid-line (a line longer
+    than a field alone is cut at its end)."""
+    out, cur = [], ""
+    for ln in lines:
+        ln = ln if len(ln) <= EMBED_FIELD_MAX else ln[:EMBED_FIELD_MAX - 1] + "…"
+        if cur and len(cur) + 1 + len(ln) > EMBED_FIELD_MAX:
+            out.append(cur)
+            cur = ""
+        cur = f"{cur}\n{ln}" if cur else ln
+    if cur:
+        out.append(cur)
+    return out
+
+
+def _packed(e: discord.Embed, rows: _Fields, colour) -> list[discord.Embed]:
+    """`rows` into `e` and, past 25 fields or EMBED_TOTAL_MAX, further embeds (each a further message of the post)."""
+    out: list[discord.Embed] = []
+    used = len(e.title or "") + len(e.description or "")
     for fname, value, inline in rows.rows:
         if len(e.fields) >= EMBED_FIELDS_MAX or used + len(fname) + len(value) > EMBED_TOTAL_MAX:  # continues in a second message
             out.append(e)

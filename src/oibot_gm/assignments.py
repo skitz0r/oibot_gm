@@ -206,6 +206,92 @@ def view(reg: "Registry", ev: "RaidEvent", r: int) -> dict:
             "people": [{"name": n, "cls": c} for n, c in cls_of.items()]}
 
 
+# ---------------------------------------------------------------- the board post's lines
+
+def _blessing_line(reg: "Registry", ra: RosterAssignments, paladin: str, classes: list[str]) -> str | None:
+    """One paladin's blessings as read out on raid night: the roster's classes grouped by the blessing they get, groups
+    in classes.yaml order, joined by " · " ("Might: warriors, rogues · Wisdom: everyone else"). One blessing for every
+    class: "Kings: everyone". With every class given something and two groups or more, the largest group after the
+    first goes last and reads "everyone else". None when they give nothing on this roster."""
+    from .constants import PAGE_WORDS
+
+    words = PAGE_WORDS["assignments"]
+    bl = reg.profile.assignments.blessings
+    names = {c.id: c.name for c in bl.choices} if bl is not None else {}
+    groups: dict[str, list[str]] = {}
+    for c in classes:
+        b = blessing_of(ra, paladin, c)
+        if b in names:
+            groups.setdefault(b, []).append(c)
+    if not groups:
+        return None
+    order = list(groups)
+    covered = sum(len(v) for v in groups.values()) == len(classes)
+    rest = ""
+    if covered and len(order) == 1:
+        return f"**{_esc(paladin)}** — {_esc(names[order[0]])}: {words['everyone']}"
+    if covered and len(order) >= 2:
+        rest = max(order[1:], key=lambda b: len(groups[b]))
+        order = [b for b in order if b != rest] + [rest]
+    plural = reg.profile.plurals
+    parts = [f"{_esc(names[b])}: " + (words["everyone_else"] if b == rest else ", ".join(plural.get(c, c) for c in groups[b]))
+             for b in order]
+    return f"**{_esc(paladin)}** — " + " · ".join(parts)
+
+
+def _esc(text: str) -> str:
+    import discord
+
+    return discord.utils.escape_markdown(str(text))
+
+
+def post_sections(reg: "Registry", ev: "RaidEvent", r: int) -> list[tuple[str, list[str]]]:
+    """Roster r's assignments as the board post prints them (spec §5 "Discord board post"), by job as read out on raid
+    night: [(heading, lines)] — Debuffs (each held row by the SPELL its holder brings, then each kit's choices with who
+    brings them: "Sunder Armor — **Brakk**", "Curse of the Elements — **Nyx**, **Thorn**"), Blessings (a line per paladin
+    who gives any: _blessing_line), Other (each label with its people: "Interrupts — **Sile**, **Pim**"). Only what is
+    assigned: no line for a row, kit or label nobody holds, no section without lines; [] when nothing is. Headings are
+    PAGE_WORDS["assignments"]; every name and label goes through escape_markdown (a label is the officer's prose)."""
+    from .constants import PAGE_WORDS
+
+    words = PAGE_WORDS["assignments"]
+    ra = ev.assignments.get(str(r))
+    if ra is None:
+        return []
+    defs = reg.profile.assignments
+    plays = _plays(reg, ev, r)
+    order = {name: i for i, name in enumerate(plays)}
+
+    def people(names) -> str:
+        return ", ".join(f"**{_esc(n)}**" for n in sorted(names, key=lambda n: order.get(n, len(order))))
+
+    debuffs = []
+    for row in defs.rows:
+        who = ra.rows.get(row.id)
+        if not who:
+            continue
+        now, was = plays.get(who), ra.holders.get(who) or Holder()
+        si = _spec(reg, *((now[1], now[2]) if now else (was.cls, was.spec)))
+        opt = option_for(row, si) if si else None
+        debuffs.append(f"{_esc(opt.spell if opt else row.name)} — {people([who])}")
+    for kit in defs.kits:
+        picks = ra.kits.get(kit.id) or {}
+        for choice in kit.choices:
+            who = [n for n, c in picks.items() if c == choice.id]
+            if who:
+                debuffs.append(f"{_esc(choice.name)} — {people(who)}")
+    blessings = []
+    if ra.blessings:
+        here = {cls for _, cls, _s, _c in plays.values()}
+        classes = [c for c in reg.profile.classes if c in here]
+        for paladin in sorted(ra.blessings, key=lambda n: order.get(n, len(order))):
+            line = _blessing_line(reg, ra, paladin, classes)
+            if line:
+                blessings.append(line)
+    other = [f"{_esc(lb.text)} — {people(lb.who)}" for lb in ra.labels if lb.who]
+    return [(words[k], lines) for k, lines in (("debuffs", debuffs), ("blessings", blessings), ("other", other)) if lines]
+
+
 # ---------------------------------------------------------------- the one write path
 
 def _named(ra: RosterAssignments) -> set[str]:

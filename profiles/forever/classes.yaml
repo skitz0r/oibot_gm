@@ -103,6 +103,18 @@ biscouncil:
     30: [Warlock, Destruction]
     32: [Warrior, Fury]
 
+# A class's people named in a sentence (the board post's blessing lines: "Might: warriors, rogues").
+plurals:
+  Warrior: warriors
+  Paladin: paladins
+  Hunter: hunters
+  Rogue: rogues
+  Priest: priests
+  Shaman: shamans
+  Mage: mages
+  Warlock: warlocks
+  Druid: druids
+
 # Icon file names on Blizzard's render CDN (https://render.worldofwarcraft.com/us/icons/56/<name>.jpg) — the same
 # files the Game Data API's media endpoints point at. The site proxies and caches them; badges are the fallback.
 icons:

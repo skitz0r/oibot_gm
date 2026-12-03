@@ -490,7 +490,12 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        registry: locked = the rosters' seats, open = ev.layout cut by assign_groups, 0 = one roster) · groups_of(reg, ev) = a
                        reader's count (writes nothing: view / candidates / people / apply cut the board by it) · stamp_groups(reg, ev) = writers only ·
                        candidates(reg, ev, r, row_id) → {name, cls, spell, art, abbr, on} (profiles.option_for) · people(reg, ev, r, providers)
-                       → {name, cls} (profiles.provides) (both take plays= when the caller read the roster) · view(reg, ev, r) = THE site's read
+                       → {name, cls} (profiles.provides) (both take plays= when the caller read the roster) · post_sections(reg, ev, r) =
+                       THE board post's lines [(heading, lines)]: Debuffs (a held row by the SPELL its holder brings, then each kit choice
+                       with who brings it), Blessings (a line per paladin giving any: classes grouped by blessing in classes.yaml order,
+                       profile `plurals`, "everyone" / "everyone else" for the largest later group when every class is covered), Other (a
+                       label with people); headings and those words PAGE_WORDS["assignments"]; names and labels escape_markdown; only
+                       what is assigned, [] when nothing is · view(reg, ev, r) = THE site's read
                        model {rows (≥ 1 candidate), kits (≥ 1 person; who: {name, cls, choice}), blessings (null with no paladin; classes in
                        classes.yaml order, rows {name, all, cells = the EFFECTIVE pick per class}), labels, people} · blessing_of(ra, paladin, cls) (cell, else the row's "*", else "") · apply(reg, ev,
                        r, field, member, value, text) → the log line, AssignError = one sentence for the person; field grammar (R5): row:<id>
@@ -549,7 +554,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        roster_fields(e, ico, rosters, line) = THE roster columns (Roster N head with role counts when several, a column per group
                        holding anyone, one member per line) — the locked sheet and the board post share it; board_post_embeds(reg, ev, ico) = one
                        raid's board post (before the lock rc.board_rosters — plays_in, the per-raid switch —, after it the locked roster; no Not
-                       placed / Bench / marks / buttons; BOARD_NOBODY / BOARD_NOBODY_LOCKED; a second embed past 25 fields or EMBED_TOTAL_MAX);
+                       placed / Bench / marks / buttons; BOARD_NOBODY / BOARD_NOBODY_LOCKED; a second embed past 25 fields or EMBED_TOTAL_MAX —
+                       _packed; then, per roster with anything assigned, ONE more embed "<raid> · [Roster N · ]Assignments" of
+                       assignments.post_sections, each section split by _chunks into fields ≤ 1024 and packed the same way; nothing
+                       assigned = no embed, so the post's message count follows the assignments through _refresh_locked);
                        the loot council: loot_layout (session card) / batch_layout + loot_chunks (proposal cards) / item_layout (the ephemeral item card) /
                        loot_closed_layout / loot_stub_layout, loot_status_text + presence_line (the companion chip), why_not_text;
                        boss_lines = the lock card's "☠ Bosses 3 / 6" + "All bosses down — End the event?" (night_actions_row's End reads "End the event")

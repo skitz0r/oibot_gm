@@ -8,6 +8,8 @@ profiles/tbc/          GameProfile YAML (buffs.yaml drives both the solver and W
 profiles/forever/      assignments.yaml (2026-12-02) = the raid board's assignment lists: `rows` (a debuff one person keeps up; spells that
                        exclude each other are options of one row), `kits` (curses, judgements: a pick per provider), `blessings` (the paladin ×
                        class grid's picks); own spell/blessing entries with CDN `art` (unverified) — tbc has none (empty AssignDefs);
+                       classes.yaml `plurals` (2026-12-02) = a class's people in a sentence ("warriors": the board post's blessing lines;
+                       GameProfile.plurals, a class missing = its name);
                        guides.yaml = the leveling-guide tool's tables (zone ids, continent rects, dungeon tags, the addon folder / Interface line — §5.55);
                        Classic-era buff matrix: `slot` = one totem per element per shaman, `scope: raid` = cast buffs, `status` = evidence level,
                        `families:` = stacking families with the beneficiary map (buffs point at one; guild overrides in guild.yaml buffs/families → Registry.profile)

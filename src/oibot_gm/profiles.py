@@ -326,6 +326,7 @@ class GameProfile:
     known_items: dict[int, str]
     loot: dict[str, Any]
     icons: dict[str, dict[str, str]] = field(default_factory=dict)  # {classes, roles, specs('Class:Spec')} -> CDN icon names
+    plurals: dict[str, str] = field(default_factory=dict)  # classes.yaml `plurals`: class → its people in a sentence ("warriors"); missing = the class name
     families: dict[str, Family] = field(default_factory=dict)  # stacking families; buffs without one get a family of their own
     label: str = ""  # display name for people ("WoW: Forever"): profiles/<version>/profile.yaml `label`, else the name titled
     guides: dict[str, Any] = field(default_factory=dict)  # guides.yaml: the leveling-guide tool's zone / continent / dungeon tables (§5.55); empty = no tool for this version
@@ -378,6 +379,7 @@ class GameProfile:
             classes=c["classes"],
             spec_aliases=c.get("spec_aliases", {}),
             icons=c.get("icons", {}),
+            plurals=c.get("plurals", {}),
             token_groups=c.get("token_groups", {}),
             armor=c.get("armor", {}),
             biscouncil=c.get("biscouncil", {}),
