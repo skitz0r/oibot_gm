@@ -522,7 +522,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        uid=) (move_on_runs). Writers with `reg` stamp assign_groups before saving: RaidMixin._write_board (so save_board,
                        board_move, undo_moves, Auto-fill), lock_run, rc.unlock, rc.apply_lineup. THE write every surface calls is
                        RaidMixin.assign(reg, rs, ev, r, field, member, value, text, by=, by_id=, via=) (discord_raid.py): under board_lock,
-                       refuses a finished / cancelled event, apply, its line on ev.log "(by <officer>)", one RaidStore.save (publishes
+                       refuses a finished / cancelled event (assignments.ENDED, the wizard's last screen too), apply, its line on ev.log "(by <officer>)", one RaidStore.save (publishes
                        run:<key>); no DM, notice or ops line; AssignError propagates. Imports raidcycle lazily (raidcycle imports
                        the module and RosterAssignments from here). The game's lists: profiles/<version>/assignments.yaml (GameProfile.assignments)
   board_post.py        BoardPostMixin (design 2026-11-27-post-board; RaidMixin's base, so every client and test bot has it) = THE event's board post:

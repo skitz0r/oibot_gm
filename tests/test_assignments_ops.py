@@ -6,6 +6,7 @@ model is called (a stub provider hands back the ops)."""
 from __future__ import annotations
 
 import asyncio
+from datetime import timedelta
 
 import pytest
 from conftest import OWNER, open_test_run
@@ -72,7 +73,7 @@ def test_plain_text_examples_become_run_assign(reg, rs):
         ("Nyx curses recklessness", [op(ev, "kit:curse", "Nyx", "recklessness")], [f"Nyx brings Curse of Recklessness on {raid}."]),
         ("Tessa blesses everyone with kings", [op(ev, "bless:everyone", "Tessa", "kings")], [f"Tessa gives Blessing of Kings to every class on {raid}."]),
         ("add a label Interrupts with Sile, Fen", [op(ev, "label", "Sile, Fen", "add", "Interrupts")],
-         [f"The label Interrupts is added on {raid}. Sile and Fen go on it."]),
+         [f"{raid} gets the label Interrupts. Sile and Fen go on it."]),
     ]
     for text, ops, said in cases:
         stub.req = ConfigRequest(kind="change", ops=ops, reply="")
@@ -132,10 +133,10 @@ def test_every_job_previews_in_its_own_sentence(reg, rs):
              (op(ev, "bless:warriors", "Morwen", "might"), f"Morwen gives Blessing of Might to warriors on {when}."),
              (op(ev, "bless:Warrior", "Morwen"), f"Morwen gives no blessing to warriors on {when}."),
              (op(ev, "bless:all", "Tessa", ""), f"Tessa gives no blessings on {when}."),
-             (op(ev, "label", "", "add", "Kicks"), f"The label Kicks is added on {when}."),
+             (op(ev, "label", "", "add", "Kicks"), f"{when} gets the label Kicks."),
              (op(ev, "label", "Ilse", "on", "kicks"), f"Ilse goes on the label Kicks on {when}."),
              (op(ev, "label", "Ilse", "off", "Kicks"), f"Ilse comes off the label Kicks on {when}."),
-             (op(ev, "label", "", "remove", "Kicks"), f"The label Kicks is removed from {when}.")]
+             (op(ev, "label", "", "remove", "Kicks"), f"{when} loses the label Kicks.")]
     for o, said in steps:
         assert configops.describe(reg, o, strict=True) == said
         assert not lint([said], NAMES), lint([said], NAMES)
@@ -208,8 +209,39 @@ def test_apply_after_another_officers_change_does_what_it_said_or_refuses(reg, r
     assert rs.events[ev.key].assignments["0"].rows == {"armor": "Brakk"} and len(ev.log) == n_log, "nothing written"
 
 
-def test_a_label_typed_with_markdown_never_renders_in_the_diff(reg, rs):
+def test_a_label_stands_as_typed_and_is_escaped_only_where_discord_renders_it(reg, rs):
+    """The shared sentence (the site's plain-text box, MCP's plain_change) prints a label as the officer typed it; the
+    Discord diff (discord_policy.preview_line) and the Apply reply escape it, so its ** / || / masked link never render."""
+    from oibot_gm import discord_policy
+    from test_parity_ops_board import CH, PressBot, press
+
     ev = assign_event(reg, rs)
-    said = configops.describe(reg, op(ev, "label", "", "add", "**Kick** ||me|| [x](https://e.x)"), strict=True)
-    assert "**" not in said.replace("\\*\\*", "") and "\\*\\*Kick\\*\\*" in said and "\\|\\|me\\|\\|" in said
-    assert "\\[x](https" in said and " [x](" not in said, "a masked link is escaped too"
+    typed = "**Kick** ||me|| [x](https://e.x) l_s"
+    add = op(ev, "label", "", "add", typed)
+    said = configops.describe(reg, add, strict=True)
+    assert said == f"Barrow Deeps gets the label {typed}.", "no backslash on the site or MCP"
+    shown = discord_policy.preview_line(reg, add)
+    assert "\\*\\*Kick\\*\\*" in shown and "\\|\\|me\\|\\|" in shown and "l\\_s" in shown
+    assert "\\[x](https" in shown and " [x](" not in shown, "a masked link is escaped too"
+    bot = PressBot(reg, rs)
+    log = []
+    view = discord_policy.ConfigConfirmView(reg, ConfigRequest(kind="change", reply="", ops=[add]), None, bot.ops, OWNER, "Owner", CH)
+    asyncio.run(view.apply.callback(press(bot, OWNER, log)))
+    assert "\\*\\*Kick\\*\\*" in log[0] and "l\\_s" in log[0], log
+    assert [lb.text for lb in rs.events[ev.key].assignments["0"].labels] == [typed], "stored as typed"
+
+
+def test_the_preview_names_the_day_when_another_live_event_has_the_raid(reg, rs):
+    """Two live Barrow Deeps: the preview adds the day (Registry.local12, the Clock rule); on the same day, the time."""
+    ev = assign_event(reg, rs)
+    assert configops.describe(reg, op(ev, "row:sunder", "Brakk"), strict=True) == "Brakk takes Sunder Armor on Barrow Deeps."
+    other = open_test_run(reg, rs, days=6)
+    day = reg.local12(ev.start, "%a %d %b")
+    said = configops.describe(reg, op(ev, "row:sunder", "Brakk"), strict=True)
+    assert said == f"Brakk takes Sunder Armor on Barrow Deeps {day}." and ":" not in said
+    assert not lint([said], NAMES), lint([said], NAMES)
+    other.starts_at = (ev.start + timedelta(minutes=1)).isoformat()
+    rs.save(other, "moved (t)")
+    said = configops.describe(reg, op(ev, "row:sunder", "Brakk"), strict=True)
+    assert said == f"Brakk takes Sunder Armor on Barrow Deeps {reg.local12(ev.start, '%I:%M %p')}." and not lint([said], NAMES)
+    assert "M." in said and ":" in said.split("Deeps ")[1], "a 12-hour time, never 24-hour"

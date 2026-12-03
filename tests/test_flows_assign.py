@@ -268,6 +268,59 @@ def test_none_clears_and_none_again_writes_nothing(reg, rs, officer):
     asyncio.run(go())
 
 
+def test_nobody_takes_the_row_from_the_holder_the_screen_showed(reg, rs, officer):
+    """Nobody is drawn for Brakk; another officer gives the row to Odda before the press: Nobody is refused in one
+    sentence (ruling R7, value "off" for Brakk) and Odda keeps it. With Brakk still on it, Nobody takes it from him."""
+    ev = assign_event(reg, rs)
+    h, bot = harness(reg, rs)
+    run = rs.events[ev.key]
+
+    async def go():
+        await FLOWS["raid_assign"](h.command(), reg)
+        await h.press(W["debuffs"])
+        await h.pick("Pick a debuff", "r0")
+        await h.pick("Pick who keeps it up", opt(h, "Pick who keeps it up", "Brakk"))
+        await h.press(W["debuffs"])
+        await h.pick("Pick a debuff", "r0")
+        await bot.assign(reg, rs, run, 0, "row:armor", "Odda", by="Other", via="web")
+        n = len(run.log)
+        await h.pick("Pick who keeps it up", "x")
+        assert h.text.endswith("❌ Brakk does not keep up Armor.") and h.buttons() == ["Back"], h.text
+        assert stored(rs, ev).rows == {"armor": "Odda"} and len(run.log) == n, "the other officer's pick stands"
+        await h.press("Back")
+        await h.press(W["debuffs"])
+        await h.pick("Pick a debuff", "r0")
+        await h.pick("Pick who keeps it up", "x")
+        assert stored(rs, ev).rows == {} and run.log[-1] == "Odda no longer keeps up Armor (by Tester)."
+    asyncio.run(go())
+
+
+def test_a_class_given_alls_blessing_is_a_write(reg, rs, officer):
+    """All is Kings; Kings picked for Warrior is a write (judged on the cell's own pick, not on what it gets from All):
+    the officer's pick is stored and logged, never dropped as a no-op. Kings again on that cell is the no-op."""
+    ev = assign_event(reg, rs)
+    h, _ = harness(reg, rs)
+    run = rs.events[ev.key]
+
+    async def go():
+        await FLOWS["raid_assign"](h.command(), reg)
+        await h.press(W["blessings"])
+        await h.pick("Pick a paladin", opt(h, "Pick a paladin", "Tessa"))
+        await h.pick(W["all"], opt(h, W["all"], "Blessing of Kings"))
+        await h.pick("Pick a class", opt(h, "Pick a class", "Warrior"))
+        await h.pick("Pick a blessing", opt(h, "Pick a blessing", "Blessing of Kings"))
+        assert stored(rs, ev).blessings == {"Tessa": {"*": "kings", "Warrior": "kings"}}
+        n = len(run.log)
+        await h.pick("Pick a class", opt(h, "Pick a class", "Warrior"))
+        await h.pick("Pick a blessing", opt(h, "Pick a blessing", "Blessing of Kings"))
+        assert len(run.log) == n, "Kings on a cell that stores Kings: no write"
+        await h.pick("Pick a class", opt(h, "Pick a class", "Rogue"))
+        await h.pick("Pick a blessing", opt(h, "Pick a blessing", "None"))
+        assert stored(rs, ev).blessings == {"Tessa": {"*": "kings", "Warrior": "kings", "Rogue": ""}}, "None over All is stored too"
+    asyncio.run(go())
+    assert any(line == "Tessa gives Blessing of Kings to every Warrior (by Tester)." for line in run.log)
+
+
 def test_the_label_select_posts_only_the_officers_own_changes(reg, rs, officer):
     ev = assign_event(reg, rs)
     h, bot = harness(reg, rs)

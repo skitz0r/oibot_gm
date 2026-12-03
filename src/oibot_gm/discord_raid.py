@@ -1949,7 +1949,7 @@ class RaidMixin(BoardPostMixin):
         call shape: nothing reads it yet."""
         async with self.board_lock(reg, ev.key):
             if ev.state in ("done", "cancelled"):
-                raise assignments.AssignError("This event has finished or was cancelled, so its assignments stay as they are.")
+                raise assignments.AssignError(assignments.ENDED)
             line = assignments.apply(reg, ev, r, field, member, value, text)
             ev.log.append(f"{line.rstrip('.')} (by {by}).")
             await asyncio.to_thread(rs.save, ev, f"assignments by {by} via {via}: {line}")

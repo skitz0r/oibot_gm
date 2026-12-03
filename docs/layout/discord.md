@@ -197,12 +197,13 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        picker's screen) → AssignWizard(OfficerWizard): "Pick the roster" only when assignments.roster_count > 1 → the hub = the
                        roster's assignments as the board post prints them (assignments.post_sections, flows_armory.bounded) + Debuffs · Blessings ·
                        Custom · Done, a part's button only when assignments.view has something there (Custom always); Debuffs: a row or a kit's
-                       person → its candidates (the spell as description; Nobody = clear, only while someone holds it) or the kit's choices + None;
+                       person → its candidates (the spell as description; Nobody, only while someone holds it = value "off" for the holder the screen
+                       showed, so a row another officer gave someone since is refused, never cleared) or the kit's choices + None;
                        Blessings: a paladin → All (bless:*) or a class → a blessing (bless:<Class>); Custom: a label or Add a label (a Form, one
                        text field, max assignments.LABEL_MAX) → a multi-select of the roster's people (min 0; submit = the officer's own differences from
                        the pre-selected options as drawn — "on" per newly picked, "off" per unpicked, this page's people only — so another
                        officer's change meanwhile stands) + Remove the label. Nobody / None / Add a label come FIRST (page 1 of a long list); a pick
-                       of what is stored already writes nothing; an event gone from the store → the hub, which ends with the sentence. Every pick = RaidMixin.assign(via="discord") at once (no
+                       of what is stored already writes nothing (a blessing cell is judged on its own stored pick, never on what All gives it); an event gone from the store → the hub, which ends with the sentence. Every pick = RaidMixin.assign(via="discord") at once (no
                        Confirm, spec §5), deferred first, then the screen drawn again; a refusal = "❌ " + AssignError's sentence + Back; Done
                        leaves the hub's text without buttons. Option values are keys into AssignWizard.targets (never parsed); words are
                        PAGE_WORDS["assignments"]; long lists page through OfficerWizard.paged. No explanatory sentence on any screen.
@@ -212,7 +213,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (CompileConfirmView.on_timeout → policy.discard_pending, one ops line; only the edit it showed: same text, same
                        compiled_at) and is deleted too; words only where Discord won't delete: TIMED_OUT / READING_TIMED_OUT / READING_DROPPED /
                        EXPIRED_RESTART / BUTTON_GONE each say what happened and what is true now, never "Expired — say it again"; diff_text = the diff's body: setup ops as configops.describe_ops(…).as_discord(),
-                       other ops their preview_line; refusals end with configops.plain_footer;
+                       other ops their preview_line; typed(op, line) escapes a run_assign line's markdown (an officer's label) in preview_line, the
+                       refusals and the Apply reply — the site and MCP print configops' sentence as typed; refusals end with configops.plain_footer;
                        guild name when many_guilds); the question rule (design §5.68, switch on — answer_loop.enabled): the parser's verdict
                        question (with or without its own questions), or a change with no ops and no questions, goes to help_answer once with
                        may_act=False (entry act | change | the caller's), never the parser's words; a change missing a detail keeps its

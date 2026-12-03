@@ -2245,13 +2245,11 @@ def _assign_calls(reg: Registry, ev, op: ConfigOp) -> list[tuple[int, str, str, 
 
 def _assign_sentence(reg: Registry, ev, call: tuple[int, str, str, str, str], prev: str | None, where: str) -> str:
     """One call's preview sentence (the Confirm rule: what changes, one idea, the person named once), read off the game's
-    lists; `prev` = who kept the row up before it."""
+    lists; `prev` = who kept the row up before it. A label stands as typed: Discord's diff escapes it
+    (discord_policy.preview_line), the site and MCP print it plain."""
     from . import assignments
 
-    import discord
-
     r, field, member, value, text = call
-    text = discord.utils.escape_markdown(text)  # a label is typed: its ** / || / masked link never renders in the diff
     d = reg.profile.assignments
     kind, _, ident = field.partition(":")
     if kind == "row":  # explicit intent (ruling R7): apply already refused a give to the holder, an off from anyone else
@@ -2270,11 +2268,29 @@ def _assign_sentence(reg: Registry, ev, call: tuple[int, str, str, str, str], pr
             return f"{member} gives {c} to every class on {where}." if c else f"{member} gives no blessings on {where}."
         who = reg.profile.plurals.get(ident, ident)
         return f"{member} gives {c} to {who} on {where}." if c else f"{member} gives no blessing to {who} on {where}."
-    if value == "add":
-        return f"The label {text} is added on {where}."
-    if value == "drop":
-        return f"The label {text} is removed from {where}."
+    if value in ("add", "drop"):  # the event first: a long label and its day still fit the Confirm rule's 20 words
+        return f"{where[:1].upper()}{where[1:]} {'gets' if value == 'add' else 'loses'} the label {text}."
     return f"{member} goes on the label {text} on {where}." if value == "on" else f"{member} comes off the label {text} on {where}."
+
+
+def _assign_raid(reg: Registry, ev) -> str:
+    """The raid as a run_assign preview names it: its name alone (the Confirm rule's 20 words); when another live event
+    has the same name, the first of its day ('Barrow Deeps Wed 9 Dec'), its 12-hour time ('Barrow Deeps 3:00 PM') and
+    its date and time ('Barrow Deeps 9 Dec 3:00 PM') that tells it apart (Registry.local12, the Clock rule)."""
+    from . import raidcycle as rc
+
+    def name(e) -> str:
+        return reg.raid_def(e.instance).get("name", e.instance) if e.instance else "the event"
+
+    raid = name(ev)
+    twins = [e for e in rc.RaidStore(reg.store, reg.key).live() if e.key != ev.key and name(e) == raid]
+    if not twins:
+        return raid
+    for fmt in ("%a %d %b", "%I:%M %p", "%d %b %I:%M %p"):  # the day, the time, the date and time (four words)
+        mine = reg.local12(ev.start, fmt)
+        if all(reg.local12(e.start, fmt) != mine for e in twins):
+            return f"{raid} {mine}"
+    return f"{raid} {reg.local12(ev.start, '%a %d %b')}"  # two at the very same start: nothing tells them apart
 
 
 def _assign_preview(reg: Registry, ev, op: ConfigOp) -> tuple[list[tuple[int, str, str, str, str]], str]:
@@ -2284,6 +2300,7 @@ def _assign_preview(reg: Registry, ev, op: ConfigOp) -> tuple[list[tuple[int, st
     from . import assignments
 
     calls = _assign_calls(reg, ev, op)
+    raid = _assign_raid(reg, ev)
     copy = ev.model_copy(deep=True)
     said, joined = [], []
     for call in calls:
@@ -2296,7 +2313,6 @@ def _assign_preview(reg: Registry, ev, op: ConfigOp) -> tuple[list[tuple[int, st
         except assignments.AssignError as e:
             raise RegistryError(str(e)) from None
         call = (r, field, member, value, named)  # a label as the roster spells it
-        raid = reg.raid_def(ev.instance).get("name", ev.instance) if ev.instance else "the event"  # the raid, not its time: 20 words
         where = raid if assignments.roster_count(reg, copy) <= 1 else f"roster {r + 1} of {raid}"
         if value == "on" and calls[0][3] == "add":
             joined.append(member)

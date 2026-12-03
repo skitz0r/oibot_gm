@@ -38,7 +38,8 @@ export function Assignments({ meta, part, onReload }: { meta: Meta; part: PartVi
         <div id="event-assignments" className={css.blocks}>
           {sets.map((base, r) => (
             <div key={`${part.key}:${r}`} className={css.cards}>
-              {/* several rosters: each block under the roster's name, as the board names it (its role counts stay the board's) */}
+              {/* several rosters: each block under the roster's name, as the board names it (its role counts stay the board's).
+                  r + 1 is the board's own n: web/api.py board_json sets n = i + 1 in list order, and event_view's assignments[r] is that roster. */}
               {sets.length > 1 && <Text size="sm" fw={700}>{`Roster ${r + 1}`}</Text>}
               <RosterBlock meta={meta} partKey={part.key} roster={r} base={base} onReload={onReload} />
             </div>

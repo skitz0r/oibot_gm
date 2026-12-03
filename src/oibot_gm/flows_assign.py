@@ -14,6 +14,7 @@ from __future__ import annotations
 import discord
 
 from . import assignments as asg
+from .assignments import ENDED
 from .constants import PAGE_WORDS
 from .flows_armory import bounded
 from .flows_event import adopt
@@ -26,7 +27,6 @@ from .wizard import Field, Form, Opt, Wizard, flow
 W = PAGE_WORDS["assignments"]
 NOBODY, NOTHING, ADD = "Nobody", "None", "+"
 NO_EVENT = "No event is live, so there is nobody to assign."
-ENDED = "This event has finished or was cancelled, so its assignments stay as they are."
 
 
 class AssignWizard(OfficerWizard):
@@ -169,6 +169,8 @@ class AssignWizard(OfficerWizard):
             opts = ([Opt("x", NOBODY)] if held else []) + [  # first, so it is on page 1 of a long list
                 Opt(f"p{n}", p["name"], p["spell"], emoji=self.ico(i, p["cls"]), default=p["on"]) for n, p in enumerate(row["who"])]
             self.targets = {f"p{n}": p["name"] for n, p in enumerate(row["who"])}
+            if held:  # Nobody takes it from the holder this screen shows: someone given it since is refused, never cleared
+                self.targets["x"] = next(p["name"] for p in row["who"] if p["on"])
             await self.paged_show(i, f"**{discord.utils.escape_markdown(row['name'])}**", "Pick who keeps it up", opts, self.row_picked, self.debuff)
             return
         kit = next((x for x in v["kits"] if t and x["id"] == t[1]), None)
@@ -186,10 +188,10 @@ class AssignWizard(OfficerWizard):
         if values[0] == "x":
             v = self.live_view()
             row = next((x for x in (v["rows"] if v else []) if x["id"] == row_id), None)
-            if row is None or not any(p["on"] for p in row["who"]):  # nobody holds it now: nothing to write
+            if row is None or not any(p["on"] for p in row["who"]) or not self.targets.get("x"):  # nobody holds it now: nothing to write
                 await self.hub(i)
                 return
-            await self.write(i, f"row:{row_id}")
+            await self.write(i, f"row:{row_id}", self.targets["x"], "off")  # ruling R7: off from that holder only
             return
         await self.write(i, f"row:{row_id}", self.targets.get(values[0], ""))
 
@@ -273,8 +275,14 @@ class AssignWizard(OfficerWizard):
 
     async def cell_picked(self, i: discord.Interaction, values: list[str]) -> None:
         choice = self.targets.get(values[0], "")
-        _, row = self.paladin_row()
-        if row is not None and row["cells"].get(self.draft["class"], "") == choice:  # what that class gets already
+        cls = self.draft["class"]
+        ev = self.ev()
+        ra = ev.assignments.get(str(self.r)) if ev is not None else None
+        stored = (ra.blessings.get(self.draft["paladin"]) or {}) if ra is not None else {}
+        # the no-op is judged on the cell's OWN pick, never on what it gets from All: a class given All's blessing is
+        # stored, so it keeps it when All changes. No cell and no All is "none" already.
+        own = stored[cls] if cls in stored else (None if "*" in stored else "")
+        if own == choice:
             await self.paladin(i)
             return
         await self.write(i, f"bless:{self.draft['class']}", self.draft["paladin"], self.targets.get(values[0], ""), then=self.paladin)

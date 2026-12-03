@@ -53,6 +53,9 @@ class AssignError(ValueError):
     """A refused assignment; its text is one full sentence for the person who asked."""
 
 
+ENDED = "This event has finished or was cancelled, so its assignments stay as they are."  # RaidMixin.assign's refusal; the wizard's last screen
+
+
 # ---------------------------------------------------------------- who is on which roster
 
 def _roster_lists(ev: "RaidEvent", groups: int | None = None) -> list[list[str]]:

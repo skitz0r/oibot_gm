@@ -306,3 +306,74 @@ def test_mine_with_no_assignments_works_out_no_roster(reg, monkeypatch):
     assert len(calls) == 1
     assert everyone == {"Brakk": ["Sunder Armor"], "Thorn": ["Curse of the Elements"]}
     assert all(asg.mine(reg, ev, n) == everyone.get(n, []) for n in ("Brakk", "Odda", "Thorn", "Tessa", "Fen"))
+
+
+def test_parity_one_write_path(reg, rs, monkeypatch):
+    """Every officer surface reaches RaidMixin.assign, the one write (plan: "All four officer surfaces call one write"):
+    the site's route, the MCP tool (through that route), configops' apply (plain text) and the /raid assign wizard. A spy
+    on RaidMixin.assign records each call, then runs the real write."""
+    import asyncio
+
+    import httpx
+    from conftest import OWNER
+    from fastapi.testclient import TestClient
+    from test_assignments_ops import assign_event
+    from test_member_inbox_web import OFFICER, SECRET, TOKEN, WebNightBot, as_user
+    from test_parity_verbs import Bot
+    from wizard_harness import Harness
+
+    from oibot_gm import configops, discord_registry
+    from oibot_gm import mcp_server as ms
+    from oibot_gm import wizard_flows  # noqa: F401 — registers the flows
+    from oibot_gm.configops import ConfigOp
+    from oibot_gm.constants import PAGE_WORDS
+    from oibot_gm.discord_raid import RaidMixin
+    from oibot_gm.web import app as web
+    from oibot_gm.wizard import FLOWS
+
+    calls, real = [], RaidMixin.assign
+
+    async def spy(self, reg_, rs_, ev, r, field, member="", value="", text="", **kw):
+        calls.append((field, member, value, text, kw["via"]))
+        return await real(self, reg_, rs_, ev, r, field, member, value, text, **kw)
+    monkeypatch.setattr(RaidMixin, "assign", spy)
+    monkeypatch.setattr(discord_registry, "is_officer", lambda i, r: True)
+    for k, v in ((web.MCP_TOKEN_ENV, TOKEN), ("OIBOT_WEB_SECRET", SECRET), ("OIBOT_WEB_URL", "http://127.0.0.1:8788")):
+        monkeypatch.setenv(k, v)
+    monkeypatch.delenv("OIBOT_WEB_DEV", raising=False)
+    monkeypatch.delenv("OIBOT_WEB_SESSION_EPOCH", raising=False)
+    ev = assign_event(reg, rs)
+    c = TestClient(web.create_app(WebNightBot(reg, rs)))
+
+    # the site's press
+    r = c.post(f"/api/run/{ev.key}/assign", json={"field": "row:armor", "member": "Brakk"}, headers=as_user(c, OFFICER))
+    assert r.status_code == 200, r.text
+    # MCP's assign: the tool posts the same route
+    def forward(request: httpx.Request) -> httpx.Response:
+        got = c.request(request.method, request.url.path, content=request.content, headers=dict(request.headers))
+        return httpx.Response(got.status_code, content=got.content, headers={"content-type": "application/json"})
+    ms.use(ms.Api(url="http://bot", token=TOKEN, transport=httpx.MockTransport(forward)))
+    try:
+        assert ms.assign(ev.key, "row:faerie_fire", "Sile") == "Sile has Faerie Fire."
+    finally:
+        ms.use(None)
+    # plain text: configops' apply
+    op = ConfigOp(op="run_assign", target=ev.key, field="kit:curse", member="Nyx", value="recklessness")
+    asyncio.run(configops.apply_async(reg, op, "Officer", True, bot=Bot(reg, rs), by_id=OWNER, via="web"))
+    # the wizard
+    h = Harness(reg, rs, client=Bot(reg, rs))
+
+    async def wizard():
+        await FLOWS["raid_assign"](h.command(), reg)
+        await h.press(PAGE_WORDS["assignments"]["blessings"])
+        sel = h.screen["view"].children[0]
+        await h.pick("Pick a paladin", next(o.value for o in sel.options if o.label == "Tessa"))
+        sel = next(s for s in h.screen["view"].children if getattr(s, "placeholder", "") == PAGE_WORDS["assignments"]["all"])
+        await h.pick(PAGE_WORDS["assignments"]["all"], next(o.value for o in sel.options if o.label == "Blessing of Kings"))
+    asyncio.run(wizard())
+
+    assert [cl[:3] for cl in calls] == [("row:armor", "Brakk", ""), ("row:faerie_fire", "Sile", ""), ("kit:curse", "Nyx", "recklessness"),
+                                       ("bless:*", "Tessa", "kings")], calls
+    assert calls[-1][-1] == "discord"
+    ra = rs.events[ev.key].assignments["0"]
+    assert ra.rows == {"armor": "Brakk", "faerie_fire": "Sile"} and ra.kits == {"curse": {"Nyx": "recklessness"}} and ra.blessings == {"Tessa": {"*": "kings"}}

@@ -368,17 +368,17 @@ class ConfigConfirmView(PendingView):
         for op in configops.coalesce(allowed):  # consecutive raid/schedule settings save as one write
             key = configops.op_run_key(self.reg, op, raids)
             if op.op in configops.BOARD_OPS and key in stale:  # an earlier step found someone else's change on this board
-                refused.append(f"{configops.describe(self.reg, op, self.channel)} — {rc.BoardChanged()}")
+                refused.append(f"{typed(op, configops.describe(self.reg, op, self.channel))} — {rc.BoardChanged()}")
                 continue
             before = configops.snapshot_revs(self.reg, self.revs, raids)
             try:  # authorize() allowed it, so owner-only ops pass when the policy opens them
-                done.append(await configops.apply_async(self.reg, op, by, True, self.ps, bot=bot, by_id=interaction.user.id,
-                                                        rev=configops.op_rev(op, key, self.revs), channel_id=self.channel,
-                                                        self_id=self.requester_id))
+                done.append(typed(op, await configops.apply_async(self.reg, op, by, True, self.ps, bot=bot, by_id=interaction.user.id,
+                                                                  rev=configops.op_rev(op, key, self.revs), channel_id=self.channel,
+                                                                  self_id=self.requester_id)))
                 if op.op in ("policy", "policy_append") and (op.doc or "").strip().lower() in policy_mod.DOCS:
                     docs.append((op.doc or "").strip().lower())
             except (RegistryError, ValueError, Exception) as e:  # noqa: BLE001
-                refused.append(f"{configops.describe(self.reg, op, self.channel)} — {e}")
+                refused.append(typed(op, f"{configops.describe(self.reg, op, self.channel)} — {e}"))
                 if isinstance(e, rc.BoardChanged) and key:
                     stale.add(key)  # keep the old rev: the rest of this request can't overwrite that change either
                 continue
@@ -535,8 +535,8 @@ async def handle_change(interaction_or_message, reg: Registry, ps: policy_mod.Po
             configops.describe(reg, op, channel, strict=True, by_id=author.id)
             sound.append(op)
         except RegistryError as e:
-            if str(e) not in refused:
-                refused.append(str(e))
+            if typed(op, e) not in refused:
+                refused.append(typed(op, e))
     allowed = sound
 
     def apply_button(base=None):  # a newcomer refused with APPLY_FIRST gets the Apply to join button right on the reply
@@ -583,11 +583,17 @@ async def diff_text(reg: Registry, allowed: list, refused: list[str], channel, *
     return "\n".join(lines + [f"⛔ {r}" for r in refused])
 
 
+def typed(op, line: str) -> str:
+    """A plain-change line as Discord shows it: an assignment's line carries a label an officer typed, so its markdown is
+    escaped here (its ** / || / masked link never renders); the site and MCP print configops' line as typed."""
+    return discord.utils.escape_markdown(str(line)) if getattr(op, "op", None) == "run_assign" else str(line)
+
+
 def preview_line(reg: Registry, op: configops.ConfigOp, channel=configops._UNSET, *, by_id: int | None = None) -> str:
     """describe() for the Discord diff. A run about to open also gets Discord's own <t:…:f> stamp, so each reader
     sees the start in their own locale (here only: the site and MCP reuse describe() and would show the raw tag).
     `channel`: where it was asked (the plain op warns when it takes plain text away from there)."""
-    line = configops.describe(reg, op, channel, by_id=by_id)
+    line = typed(op, configops.describe(reg, op, channel, by_id=by_id))
     if op.op == "run_open":
         try:
             start, _ = configops._open_time(reg, op.target or "", op.value, op.field)

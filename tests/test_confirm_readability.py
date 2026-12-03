@@ -1563,6 +1563,16 @@ def assign_cases(reg, rs, dump, monkeypatch):
             for r, field, member, value, text in configops._assign_calls(reg, ev, o):
                 asg.apply(reg, ev, r, field, member, value, text)
             rs.save(ev, "assignments (t)")
+    # another live event of the same raid: the preview names the day (Registry.local12), still one short sentence
+    from conftest import open_test_run as _open
+
+    twin = _open(reg, rs, days=9)
+    dump.add("run_assign preview", "another live event of the raid nine days later, roster 2",
+             configops.describe(reg, aop(ev, "2/row:sunder", "Aldric", "off"), strict=True), extra_names=NAMES)
+    twin.starts_at = (ev.start + timedelta(minutes=30)).isoformat()
+    rs.save(twin, "same day (t)")
+    dump.add("run_assign preview", "another live event of the raid half an hour later",
+             configops.describe(reg, aop(ev, "label", "Ilse", "off", "Soak"), strict=True), extra_names=NAMES)
     # the longest a sentence gets: a 40-character, 7-word label with people, on roster 2 of a three-word raid
     raid_def = reg.raid_def
     with monkeypatch.context() as mp:

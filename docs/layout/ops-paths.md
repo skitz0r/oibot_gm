@@ -68,8 +68,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        _assign_calls (roster prefix, assignments.resolve_words: a spell / abbreviation / one word of a choice → the ids, a member →
                        the board's name via _board_name) → _assign_preview tries every call on a deep copy of the event: the preview is
                        _assign_sentence's Confirm-rule sentences ("Brakk takes Sunder Armor on Barrow Deeps." / "Nyx brings Curse of Recklessness on …" /
-                       "Tessa gives Blessing of Kings to every class on …" / "The label Interrupts is added on …. Sile and Pim go on it."; the raid's
-                       name, never its time (20 words); "roster N of <raid>" with several rosters; a label's markdown escaped), a refusal = assignments.AssignError's one sentence as a RegistryError (nothing applied);
+                       "Tessa gives Blessing of Kings to every class on …" / "Barrow Deeps gets the label Interrupts. Sile and Pim go on it."; the raid's
+                       name (_assign_raid: with another live event of that name, the first of its day / 12-hour time / date and time that tells
+                       them apart, Registry.local12); "roster N of <raid>" with several rosters; a label as typed — discord_policy.typed escapes it in Discord), a refusal = assignments.AssignError's one sentence as a RegistryError (nothing applied);
                        apply = RaidMixin.assign per call. The parser's context: assignment_ids_text (the game's row / kit / blessing ids, once) and
                        assignments_text (per live event and roster: who could keep each row up, * = keeps it up now, kit =choice, paladins,
                        labels; a <data> block) — both only when the profile has assignment lists. Discord: flows_assign (/raid assign).
