@@ -499,7 +499,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        model {rows (≥ 1 candidate), kits (≥ 1 person; who: {name, cls, choice}), blessings (null with no paladin; classes in
                        classes.yaml order, rows {name, all, cells = the EFFECTIVE pick per class}), labels, people} · blessing_of(ra, paladin, cls) (cell, else the row's "*", else "") · apply(reg, ev,
                        r, field, member, value, text) → the log line, AssignError = one sentence for the person; field grammar (R5): row:<id>
-                       (the holder again or "" clears) · kit:<id> · bless:* (clears the row's cells; "" clears the row) · bless:<Class> · label
+                       (ruling R7, explicit intent, never a toggle: member gives it — refused when they already have it; member + value "off"
+                       takes it from them — refused when they don't hold it; no member clears it — refused when nobody holds it; any other value
+                       refused; the page sends "off" for its lit holder) · resolve_words (plain text's words → ids; a row's remove/clear = "off")
+                       and roster_count (configops' run_assign) · kit:<id> · bless:* (clears the row's cells; "" clears the row) · bless:<Class> · label
                        (value add/drop with `text`, 1–40 chars, one line, unique per roster ignoring case; on/off with a member). People are
                        keyed by the board's name; `holders` names exactly the people with a job, each with the member id, class and spec they
                        had at their FIRST job there. Life (§4, Task 3): prune(ev) → log lines = RaidStore.save's hook in every state, no

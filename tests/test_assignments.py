@@ -56,7 +56,7 @@ def locked_event(reg, rosters):
     return ev
 
 
-def test_row_press_gives_and_clears(reg):
+def test_row_gives_refuses_again_takes_off_and_clears(reg):
     ev = open_event(reg, [["Brakk", "Odda", "Sile", "Fen", "Ilse"]])
     line = asg.apply(reg, ev, 0, "row:armor", member="Brakk")
     assert line == "Brakk has Sunder Armor."
@@ -67,14 +67,24 @@ def test_row_press_gives_and_clears(reg):
     # another candidate takes the row: the rogue brings the other spell
     assert asg.apply(reg, ev, 0, "row:armor", member="Odda") == "Odda has Expose Armor."
     assert ra.rows == {"armor": "Odda"} and set(ra.holders) == {"Odda"}
-    # the holder pressed again clears the row
-    asg.apply(reg, ev, 0, "row:armor", member="Odda")
+    # explicit intent (ruling R7): giving it to the one who has it is refused, never a toggle
+    with pytest.raises(asg.AssignError, match=r"^Odda already has Expose Armor\.$"):
+        asg.apply(reg, ev, 0, "row:armor", member="Odda")
+    assert ra.rows == {"armor": "Odda"}
+    # "off" takes it from someone who does not hold it: refused; from the holder: cleared
+    with pytest.raises(asg.AssignError, match=r"^Brakk does not keep up Armor\.$"):
+        asg.apply(reg, ev, 0, "row:armor", member="Brakk", value="off")
+    asg.apply(reg, ev, 0, "row:armor", member="Odda", value="off")
     assert ra.rows == {} and ra.holders == {}
-    # "" clears too
+    # no member clears it whoever holds it; nobody holding it is refused
     asg.apply(reg, ev, 0, "row:attack_power", member="Sile")
     assert [c for c in asg.candidates(reg, ev, 0, "attack_power") if c["on"]][0]["spell"] == "Demoralizing Roar"
-    asg.apply(reg, ev, 0, "row:attack_power")
+    assert asg.apply(reg, ev, 0, "row:attack_power") == "Sile no longer keeps up Attack power."
     assert ra.rows == {} and ra.holders == {}
+    with pytest.raises(asg.AssignError, match=r"^Nobody keeps up Attack power, so there is nothing to clear\.$"):
+        asg.apply(reg, ev, 0, "row:attack_power", value="off")
+    with pytest.raises(asg.AssignError, match=r"^A debuff is given to a person or taken off them, and nothing else\.$"):
+        asg.apply(reg, ev, 0, "row:armor", member="Brakk", value="on")
     # an unknown row and a person who cannot do the row are refused, in one sentence
     with pytest.raises(asg.AssignError):
         asg.apply(reg, ev, 0, "row:nope", member="Brakk")
@@ -210,7 +220,7 @@ def test_holder_record_kept_when_one_of_two_jobs_goes(reg):
     asg.apply(reg, ev, 0, "label", member="Brakk", value="on", text="Kick rotation")
     ra = ev.assignments["0"]
     ev.signups[next(k for k, s in ev.signups.items() if s.display_name == "Brakk")].spec = "Fury"
-    asg.apply(reg, ev, 0, "row:armor", member="Brakk")  # the row goes, the label stays
+    asg.apply(reg, ev, 0, "row:armor", member="Brakk", value="off")  # the row goes, the label stays
     assert ra.rows == {} and ra.labels[0].who == ["Brakk"]
     assert ra.holders["Brakk"].spec == "Protection"  # the record of when they got their first job
 

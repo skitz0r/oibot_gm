@@ -756,7 +756,7 @@ def test_clearing_the_last_assignment_removes_the_extra_message(reg, rs):
     tank = ms[0].display_name
     first = _posted_with(bot, reg, rs, ev, ("row:thunder_clap", tank))
     assert len(first) == 2
-    scenario(bot, lambda: _assign(bot, reg, rs, ev, "row:thunder_clap", tank))  # the holder again clears it
+    scenario(bot, lambda: _assign(bot, reg, rs, ev, "row:thunder_clap", tank, "off"))  # taken off its holder (R7)
     assert ids(rs, ev) == {ev.key: first[:1]} and first[1] in bot.rooms[BOARD].deleted and live_msgs(bot) == 1
     scenario(bot, lambda: _assign(bot, reg, rs, ev, "row:thunder_clap", tank))
     (again,) = ids(rs, ev).values()
@@ -866,8 +866,8 @@ def _two_raids(reg, rs, bot, *, later_jobs=False):
     return rs.events[lead.key], rs.events[fev.key], ms
 
 
-def _tank_job(bot, reg, rs, lead, ms):
-    return lambda: bot.assign(reg, rs, rs.events[lead.key], 0, "row:thunder_clap", ms[1].display_name, by="Kara", via="test")
+def _tank_job(bot, reg, rs, lead, ms, value=""):
+    return lambda: bot.assign(reg, rs, rs.events[lead.key], 0, "row:thunder_clap", ms[1].display_name, value, by="Kara", via="test")
 
 
 @pytest.mark.parametrize("later_jobs", [False, True], ids=["later-groups", "later-groups-and-jobs"])
@@ -912,5 +912,5 @@ def test_a_failed_send_in_the_repost_leaves_the_old_post_in_place(reg, rs):
     assert set(room.msgs) == live and not set(before[fev.key]) & set(room.deleted), "the old messages stay, the new one came down"
     assert rs.events[lead.key].assignments["0"].rows == {"thunder_clap": ms[1].display_name}
     room.send = real.__get__(room)
-    scenario(bot, _tank_job(bot, reg, rs, lead, ms))  # clears it: nothing to grow, the post as it was
+    scenario(bot, _tank_job(bot, reg, rs, lead, ms, "off"))  # takes it off again (R7): nothing to grow, the post as it was
     assert ids(rs, lead) == before

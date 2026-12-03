@@ -65,14 +65,14 @@ class Stub:
 def test_plain_text_examples_become_run_assign(reg, rs):
     bot = Bot(reg, rs)
     ev = assign_event(reg, rs)
-    when = configops.run_words(reg, ev)
+    when, raid = configops.run_words(reg, ev), "Barrow Deeps"
     stub = Stub()
     cases = [
-        ("put Brakk on sunder", [op(ev, "row:sunder", "Brakk")], [f"Brakk takes Sunder Armor on {when}."]),
-        ("Nyx curses recklessness", [op(ev, "kit:curse", "Nyx", "recklessness")], [f"Nyx brings Curse of Recklessness on {when}."]),
-        ("Tessa blesses everyone with kings", [op(ev, "bless:everyone", "Tessa", "kings")], [f"Tessa gives Blessing of Kings to every class on {when}."]),
+        ("put Brakk on sunder", [op(ev, "row:sunder", "Brakk")], [f"Brakk takes Sunder Armor on {raid}."]),
+        ("Nyx curses recklessness", [op(ev, "kit:curse", "Nyx", "recklessness")], [f"Nyx brings Curse of Recklessness on {raid}."]),
+        ("Tessa blesses everyone with kings", [op(ev, "bless:everyone", "Tessa", "kings")], [f"Tessa gives Blessing of Kings to every class on {raid}."]),
         ("add a label Interrupts with Sile, Fen", [op(ev, "label", "Sile, Fen", "add", "Interrupts")],
-         [f"The label Interrupts is added on {when}. Sile and Fen go on it."]),
+         [f"The label Interrupts is added on {raid}. Sile and Fen go on it."]),
     ]
     for text, ops, said in cases:
         stub.req = ConfigRequest(kind="change", ops=ops, reply="")
@@ -121,10 +121,12 @@ def test_refusal_reads_as_one_sentence(reg, rs):
 def test_every_job_previews_in_its_own_sentence(reg, rs):
     bot = Bot(reg, rs)
     ev = assign_event(reg, rs)
-    when = configops.run_words(reg, ev)
+    when = "Barrow Deeps"  # the raid, not its time (the Confirm rule's 20 words)
     steps = [(op(ev, "row:armor", "Odda"), f"Odda takes Expose Armor on {when}."),
-             (op(ev, "row:armor", "Odda"), f"Odda stops keeping up Armor on {when}."),
-             (op(ev, "row:ff"), f"Nobody keeps up Faerie Fire on {when}."),
+             (op(ev, "row:armor", "Brakk"), f"Brakk takes Sunder Armor on {when}."),
+             (op(ev, "row:armor", "Brakk", "remove"), f"Brakk stops keeping up Armor on {when}."),
+             (op(ev, "row:ff", "Sile"), f"Sile takes Faerie Fire on {when}."),
+             (op(ev, "row:ff"), f"Sile stops keeping up Faerie Fire on {when}."),
              (op(ev, "kit:judgement", "Morwen", "wisdom"), f"Morwen brings Judgement of Wisdom on {when}."),
              (op(ev, "kit:curse", "Nyx", "none"), f"Nyx brings nothing for Curses on {when}."),
              (op(ev, "bless:warriors", "Morwen", "might"), f"Morwen gives Blessing of Might to warriors on {when}."),
@@ -143,7 +145,7 @@ def test_every_job_previews_in_its_own_sentence(reg, rs):
 def test_second_roster_is_written_by_its_prefix(reg, rs):
     bot = Bot(reg, rs)
     ev = assign_event(reg, rs, TWO_ROSTERS, bench=())
-    when = configops.run_words(reg, ev)
+    when = "Barrow Deeps"
     assert configops.describe(reg, op(ev, "2/row:sunder", "Aldric"), strict=True) == f"Aldric takes Sunder Armor on roster 2 of {when}."
     assert configops.describe(reg, op(ev, "row:sunder", "Brakk"), strict=True) == f"Brakk takes Sunder Armor on roster 1 of {when}."
     apply(reg, bot, op(ev, "2/row:sunder", "Aldric"))
@@ -170,3 +172,44 @@ def test_no_assignment_lists_no_context(reg, rs, monkeypatch):
 def test_resolve_words_is_a_noop_on_ids(reg):
     for field, value in (("row:armor", ""), ("kit:curse", "elements"), ("bless:*", "might"), ("bless:Paladin", "wisdom"), ("label", "add")):
         assert asg.resolve_words(reg, field, value) == (field, value)
+
+
+def test_row_refusals_are_explicit_never_a_toggle(reg, rs):
+    """Ruling R7: "put Brakk on sunder" when Brakk has it, "take Brakk off sunder" when someone else has it and "clear
+    sunder" when nobody has it are each refused in one sentence — never the opposite write."""
+    bot = Bot(reg, rs)
+    ev = assign_event(reg, rs)
+    apply(reg, bot, op(ev, "row:sunder", "Brakk"))
+    for o, why in ((op(ev, "row:sunder", "Brakk"), "Brakk already has Sunder Armor."),
+                   (op(ev, "row:sunder", "Odda", "off"), "Odda does not keep up Armor."),
+                   (op(ev, "row:ff"), "Nobody keeps up Faerie Fire, so there is nothing to clear.")):
+        with pytest.raises(RegistryError) as e:
+            configops.describe(reg, o, strict=True)
+        assert str(e.value) == why and not lint([why], NAMES)
+    assert rs.events[ev.key].assignments["0"].rows == {"armor": "Brakk"}
+
+
+def test_apply_after_another_officers_change_does_what_it_said_or_refuses(reg, rs):
+    """The Discord confirm path (ConfigConfirmView): the preview said "Brakk takes Sunder Armor.", another officer gives
+    Brakk the row meanwhile, Apply → the "already" refusal and nothing written twice. No fingerprint: the intent is explicit."""
+    from oibot_gm import discord_policy
+    from test_parity_ops_board import CH, PressBot, press
+
+    bot = PressBot(reg, rs)
+    ev = assign_event(reg, rs)
+    ops = [op(ev, "row:sunder", "Brakk")]
+    assert configops.describe(reg, ops[0], strict=True) == "Brakk takes Sunder Armor on Barrow Deeps."
+    asyncio.run(bot.assign(reg, rs, ev, 0, "row:armor", "Brakk", by="another officer", via="web"))
+    n_log = len(ev.log)
+    log = []
+    view = discord_policy.ConfigConfirmView(reg, ConfigRequest(kind="change", reply="", ops=ops), None, bot.ops, OWNER, "Owner", CH)
+    asyncio.run(view.apply.callback(press(bot, OWNER, log)))
+    assert "Brakk already has Sunder Armor." in log[0], log
+    assert rs.events[ev.key].assignments["0"].rows == {"armor": "Brakk"} and len(ev.log) == n_log, "nothing written"
+
+
+def test_a_label_typed_with_markdown_never_renders_in_the_diff(reg, rs):
+    ev = assign_event(reg, rs)
+    said = configops.describe(reg, op(ev, "label", "", "add", "**Kick** ||me|| [x](https://e.x)"), strict=True)
+    assert "**" not in said.replace("\\*\\*", "") and "\\*\\*Kick\\*\\*" in said and "\\|\\|me\\|\\|" in said
+    assert "\\[x](https" in said and " [x](" not in said, "a masked link is escaped too"

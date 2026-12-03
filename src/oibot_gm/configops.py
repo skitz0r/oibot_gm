@@ -222,8 +222,9 @@ Runs (officer; target = the event key like bd-k7m2qx from the live-events list, 
     (they swap places)> — one person on the board (after lock: from the bench = asked to confirm, to the bench = seat freed).
   run_assign: target, field=[<roster>/]<job>, member, value, text — the board's Assignments (who keeps a debuff up, what each
     person brings, blessings, labels), from the live events' Assignments list; saved at once, nobody is told. "2/row:armor" =
-    roster 2 (no prefix = roster 1). <job>: row:<row id> (member keeps it up; a spell names its row: "put Brakk on sunder" →
-    row:armor; member empty, or the one holding it, clears it) | kit:<kit id> (member, value=<choice id>, empty = none: "Nyx
+    roster 2 (no prefix = roster 1). <job>: row:<row id> (a spell names its row; "put Brakk on sunder" → row:armor member=Brakk;
+    "take Brakk off sunder" → row:armor member=Brakk value=off; "clear sunder" / "nobody on sunder" → row:armor, member
+    empty) | kit:<kit id> (member, value=<choice id>, empty = none: "Nyx
     curses recklessness" → kit:curse) | bless:* (member = a paladin, value=<blessing id> for every class: "Tessa blesses everyone
     with kings") | bless:<Class> (one class: "Tessa gives warriors might") | label (value=add text=<the label> member=<optional
     comma list put on it>: "add a label Interrupts with Sile, Pim"; value=drop text=<label>; value=on|off member text=<label>).
@@ -297,7 +298,7 @@ class ConfigOp(BaseModel):
     path: Optional[str] = Field(default=None, description="run_open: the one-off's own channels 'sheet_channel <#id>, officers_channel <#id>, loot_log_channel <#id>, board_channel <#id>'; op=set: timezone|signup_channel|ops_channel|applications_channel|roster_channel|registration_channel|analytics_channel|absences_channel|news_channel|loot_channel|board_channel|loot_log|public|news_keywords|ask_audience|about|error_dms")
     target: Optional[str] = Field(default=None, description="what the op acts on: raid id (raid_set, raid_reset, run_open, regular, comp_target*, comp_groups), schedule id alone (schedule_set, schedule_remove), event key (run_*, pin, comp_groups, loot), buff id (aura_set, aura_reset), family id (family_set, aura_reset), proposal id (proposal), question number or text (recruit question_edit/question_move), capability group | channel mention | dm | default | listen <#channel> | remember <#channel> (plain), item name or id (tier)")
     field: Optional[str] = Field(default=None, description="set timezone: keep|move (the events already open); raid_set/aura_set/family_set/schedule_set: the setting name from the schema (schedule_set: raid = a new schedule's first raid); run_open / regular: a schedule id; run_reschedule: start or a timing setting; run_answer: the spec they play (optional); comp_target*: the slot (role, Class or Class:Spec); character: REQUIRED on every character op, one of add|spec|offspec|name|rank|main|retire|delete|flex (naming the character alone is not a change); recruit: open|note|question_add|question_edit|question_move|question_remove|member_role_add|member_role_remove|invite|invite_create; policy: replace|remove|compile; run_propose: another|use; run_assign: [<roster>/]row:<id>|kit:<id>|bless:*|bless:<Class>|label; loot: open|tick|distribute|award|confirm|discard|reason|correct|end|retire; wishlist: add|remove; tier: the spec key Class:Spec | Class:* | role:<role>; loot_weights: the weight's path (tier_weight.S, attendance.weight, wishlist.rank_bonus.1 …)")
-    value: Optional[str] = Field(default=None, description="new value as text (channel mentions like <#id>, role mentions like <@&id> for role_add/role_remove, numbers as digits, booleans as true/false; comp_target: the minimum as a whole number; pin: in|out|clear; run_answer: join|tentative|bench|no thanks; confirm_for: yes|no; run_fill: preview|send; run_board: 'A, B | C, D'; run_reschedule start: 'YYYY-MM-DD HH:MM'; run_lineup: 'barrow_deeps x2, onyxias_lair'|'none'; run_move: g<N>|<roster>.<group>|bench|a member to swap with; run_assign: a choice id, or label add|drop|on|off; run_board_post: a channel mention or empty; run_propose: a strategy or empty; dm: on|off; test: `seed N`|`run <raid> [quick|standard|slow] [dm]`|`answer join N tentative N bench N out N`|`clear`; character add: 'Class Spec [Offspec]', flex: 'tank, healer'|'none'; application: accept|decline; proposal: approve|dismiss; job: review|apply; plain: who list or act|self|answer|ignore|clear, listen: watch|reply|off, remember: shared|channel|off; set <channel>: a mention or none; loot_weights: a number or default)")
+    value: Optional[str] = Field(default=None, description="new value as text (channel mentions like <#id>, role mentions like <@&id> for role_add/role_remove, numbers as digits, booleans as true/false; comp_target: the minimum as a whole number; pin: in|out|clear; run_answer: join|tentative|bench|no thanks; confirm_for: yes|no; run_fill: preview|send; run_board: 'A, B | C, D'; run_reschedule start: 'YYYY-MM-DD HH:MM'; run_lineup: 'barrow_deeps x2, onyxias_lair'|'none'; run_move: g<N>|<roster>.<group>|bench|a member to swap with; run_assign: row off, a choice id, or label add|drop|on|off; run_board_post: a channel mention or empty; run_propose: a strategy or empty; dm: on|off; test: `seed N`|`run <raid> [quick|standard|slow] [dm]`|`answer join N tentative N bench N out N`|`clear`; character add: 'Class Spec [Offspec]', flex: 'tank, healer'|'none'; application: accept|decline; proposal: approve|dismiss; job: review|apply; plain: who list or act|self|answer|ignore|clear, listen: watch|reply|off, remember: shared|channel|off; set <channel>: a mention or none; loot_weights: a number or default)")
     rank: Optional[str] = Field(default=None, description="for op=rank: trial|raider|core|alt|social; wishlist: the position 1-10")
     start: Optional[str] = Field(default=None, description="YYYY-MM-DD: absence start (absence, absence_clear)")
     end: Optional[str] = None
@@ -424,7 +425,7 @@ def assignments_text(reg: Registry, ev) -> list[str]:
             if bits:
                 out.append(f"r{r + 1} " + " · ".join(bits))
     except Exception:  # noqa: BLE001 — an event the read model can't read must not break the parser's context
-        return out
+        log.exception("assignments context for the parser failed (%s)", ev.key)
     return out
 
 
@@ -2248,15 +2249,18 @@ def _assign_sentence(reg: Registry, ev, call: tuple[int, str, str, str, str], pr
     lists; `prev` = who kept the row up before it."""
     from . import assignments
 
+    import discord
+
     r, field, member, value, text = call
+    text = discord.utils.escape_markdown(text)  # a label is typed: its ** / || / masked link never renders in the diff
     d = reg.profile.assignments
     kind, _, ident = field.partition(":")
-    if kind == "row":
+    if kind == "row":  # explicit intent (ruling R7): apply already refused a give to the holder, an off from anyone else
         row = d.row(ident)
-        if member and member != prev:
+        if member and value != "off":
             spell = next(c["spell"] for c in assignments.candidates(reg, ev, r, ident) if c["name"] == member)
             return f"{member} takes {spell} on {where}."
-        return f"{prev} stops keeping up {row.name} on {where}." if prev else f"Nobody keeps up {row.name} on {where}."
+        return f"{prev} stops keeping up {row.name} on {where}."
     if kind == "kit":
         kit = d.kit(ident)
         c = next((c.name for c in kit.choices if c.id == value), None)
@@ -2293,7 +2297,8 @@ def _assign_preview(reg: Registry, ev, op: ConfigOp) -> tuple[list[tuple[int, st
         except assignments.AssignError as e:
             raise RegistryError(str(e)) from None
         call = (r, field, member, value, named)  # a label as the roster spells it
-        where = run_words(reg, ev) if assignments.roster_count(reg, copy) <= 1 else f"roster {r + 1} of {run_words(reg, ev)}"
+        raid = reg.raid_def(ev.instance).get("name", ev.instance) if ev.instance else "the event"  # the raid, not its time: 20 words
+        where = raid if assignments.roster_count(reg, copy) <= 1 else f"roster {r + 1} of {raid}"
         if value == "on" and calls[0][3] == "add":
             joined.append(member)
         else:

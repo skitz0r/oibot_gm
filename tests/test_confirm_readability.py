@@ -875,7 +875,7 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
     box_cases(reg, rs, runs, ms, dump)
 
     # ---- the board's Assignments over plain text (assignments plan, Task 8)
-    assign_cases(reg, rs, dump)
+    assign_cases(reg, rs, dump, monkeypatch)
 
     dump.write()
     assert not dump.problems, f"{len(dump.problems)} confirm sentences break the Confirm rule:\n" + "\n".join(dump.problems)
@@ -1527,7 +1527,7 @@ def box_cases(reg, rs, runs, ms, dump):
     start_now_cases(reg, rs, add)  # after it: it starts the four-raid event's locked raids from the unlock cases
 
 
-def assign_cases(reg, rs, dump):
+def assign_cases(reg, rs, dump, monkeypatch):
     """configops' run_assign preview (_assign_preview) for every job on one roster and on the second of two, then the
     refusals it shows (assignments.AssignError's sentences), each applied in turn so a clear follows a give."""
     from test_assignments_ops import NAMES, TWO_ROSTERS, assign_event
@@ -1539,7 +1539,8 @@ def assign_cases(reg, rs, dump):
 
     ev = assign_event(reg, rs, TWO_ROSTERS)
     steps = [("row give", aop(ev, "row:sunder", "Brakk")), ("row give on roster 2", aop(ev, "2/row:sunder", "Aldric")),
-             ("row clear by its holder", aop(ev, "row:sunder", "Brakk")), ("row clear, nobody on it", aop(ev, "row:faerie_fire")),
+             ("row taken off its holder", aop(ev, "row:sunder", "Brakk", "off")), ("row give, faerie fire", aop(ev, "row:faerie_fire", "Sile")),
+             ("row cleared, whoever holds it", aop(ev, "row:faerie_fire")),
              ("kit choice", aop(ev, "kit:curse", "Nyx", "recklessness")), ("kit none", aop(ev, "kit:curse", "Nyx", "none")),
              ("blessing for every class", aop(ev, "bless:*", "Tessa", "kings")), ("blessing for one class", aop(ev, "bless:Warrior", "Tessa", "might")),
              ("no blessing for one class", aop(ev, "bless:Warrior", "Tessa")), ("no blessings", aop(ev, "bless:*", "Tessa")),
@@ -1549,7 +1550,9 @@ def assign_cases(reg, rs, dump):
              ("label removed", aop(ev, "label", "", "drop", "Kicks")),
              ("refused: cannot do it", aop(ev, "row:faerie_fire", "Odda")), ("refused: no such spell", aop(ev, "row:fireball", "Brakk")),
              ("refused: not on the roster", aop(ev, "row:sunder", "Rook")), ("refused: two people", aop(ev, "row:sunder", "Brakk, Aldric")),
-             ("refused: no such label", aop(ev, "label", "Sile", "on", "Tanks")), ("refused: no such roster", aop(ev, "5/row:sunder", "Brakk"))]
+             ("refused: no such label", aop(ev, "label", "Sile", "on", "Tanks")), ("refused: no such roster", aop(ev, "5/row:sunder", "Brakk")),
+             ("refused: already has it", aop(ev, "2/row:sunder", "Aldric")), ("refused: off from someone not holding it", aop(ev, "row:sunder", "Odda", "off")),
+             ("refused: clear with nobody on it", aop(ev, "row:thunder_clap"))]
     for case, o in steps:
         try:
             said = configops.describe(reg, o, strict=True)
@@ -1560,6 +1563,12 @@ def assign_cases(reg, rs, dump):
             for r, field, member, value, text in configops._assign_calls(reg, ev, o):
                 asg.apply(reg, ev, r, field, member, value, text)
             rs.save(ev, "assignments (t)")
+    # the longest a sentence gets: a 40-character, 7-word label with people, on roster 2 of a three-word raid
+    raid_def = reg.raid_def
+    with monkeypatch.context() as mp:
+        mp.setattr(reg, "raid_def", lambda rid, *a, **k: {**raid_def(rid, *a, **k), "name": "Sunken Temple Depths"} if rid == ev.instance else raid_def(rid, *a, **k))
+        long = aop(ev, "2/label", "Aldric", "add", "Interrupt both casters at the left pulls")
+        dump.add("run_assign preview", "a 40-character label with a person, roster 2 of a three-word raid", configops.describe(reg, long, strict=True), extra_names=NAMES)
 
 
 def reschedule_cases(reg, rs, runs, ms, dump):

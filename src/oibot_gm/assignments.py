@@ -108,6 +108,7 @@ def roster_count(reg: "Registry", ev: "RaidEvent") -> int:
 
 
 NONE_WORDS = ("", "none", "nothing", "no", "clear", "off")
+OFF_WORDS = ("off", "remove", "clear", "take off", "none")  # a debuff row taken from someone (ruling R7: value "off")
 EVERY_CLASS_WORDS = ("*", "all", "everyone", "everybody", "every class", "all classes")
 
 
@@ -128,7 +129,8 @@ def _match(word: str, named: list[tuple[str, list[str]]]) -> str | None:
 def resolve_words(reg: "Registry", field: str, value: str = "") -> tuple[str, str]:
     """A plain-text request's words onto the field grammar's ids (configops' run_assign): a debuff row named by its id,
     its name, one of its spells or their abbreviations ("sunder" → row:armor); a kit by id or name; a kit's or the
-    blessings' choice by id, name, abbreviation or one word of its name ("recklessness", "kings"); a class by its name
+    blessings' choice by id, name, abbreviation or one word of its name ("recklessness", "kings"); a row's "remove" /
+    "clear" = "off"; a class by its name
     or its plural ("warriors" → bless:Warrior), every class by "all" / "everyone" (bless:*); "none" as a choice = "".
     Words it cannot place stay as written, so apply refuses them in its own sentence. A label is returned unchanged."""
     defs = reg.profile.assignments
@@ -142,7 +144,7 @@ def resolve_words(reg: "Registry", field: str, value: str = "") -> tuple[str, st
 
     if kind == "row" and sep:
         ident = _match(ident, [(r.id, [r.id, r.name] + [x for o in r.options for x in (o.spell, o.abbr)]) for r in defs.rows]) or ident
-        return f"row:{ident}", value
+        return f"row:{ident}", "off" if value.lower() in OFF_WORDS else value
     if kind == "kit" and sep:
         ident = _match(ident, [(k.id, [k.id, k.name]) for k in defs.kits]) or ident
         return f"kit:{ident}", choice(defs.kit(ident))
@@ -385,7 +387,10 @@ def _label(ra: RosterAssignments, text: str) -> Label | None:
 
 def apply(reg: "Registry", ev: "RaidEvent", r: int, field: str, member: str = "", value: str = "", text: str = "") -> str:
     """THE write of an assignment (every surface calls it through RaidMixin.assign; the caller saves the event):
-    `field` = row:<id> | kit:<id> | bless:* | bless:<Class> | label (see the plan's field grammar). Returns the log line,
+    `field` = row:<id> | kit:<id> | bless:* | bless:<Class> | label (see the plan's field grammar). A debuff row is
+    written with explicit intent, never toggled (ruling R7): member + value "" gives it (refused when they already have
+    it), member + "off" takes it from them (refused when they do not hold it), no member clears it (refused when nobody
+    holds it); the page's press-again-to-clear sends "off". Returns the log line,
     one sentence saying what the assignment now is (it names the person assigned, not the officer); raises AssignError
     with a sentence for the person."""
     stamp_groups(reg, ev)
@@ -409,15 +414,25 @@ def apply(reg: "Registry", ev: "RaidEvent", r: int, field: str, member: str = ""
         if row is None:
             raise AssignError(f"This game has no debuff called {ident}.")
         prev = ra.rows.get(ident)
-        if not member or member == prev:
+        off = (value or "").strip().lower()
+        if off not in ("", "off"):
+            raise AssignError("A debuff is given to a person or taken off them, and nothing else.")
+        if off == "off" or not member:  # ruling R7: explicit intent, never a toggle (the page sends "off" for its lit holder)
+            if member and member != prev:
+                raise AssignError(f"{member} does not keep up {row.name}.")
+            if prev is None:
+                raise AssignError(f"Nobody keeps up {row.name}, so there is nothing to clear.")
             ra.rows.pop(ident, None)
-            line = f"{prev} no longer keeps up {row.name}." if prev else f"Nobody keeps up {row.name}."
+            line = f"{prev} no longer keeps up {row.name}."
         else:
             if not can(lambda si: option_for(row, si) is not None):
                 raise AssignError(f"{member} cannot keep up {row.name}.")
             _, cls, spec, _c = plays[member]
+            spell = option_for(row, _spec(reg, cls, spec)).spell
+            if member == prev:
+                raise AssignError(f"{member} already has {spell}.")
             ra.rows[ident] = member
-            line = f"{member} has {option_for(row, _spec(reg, cls, spec)).spell}."
+            line = f"{member} has {spell}."
     elif kind == "kit" and ident:
         kit = defs.kit(ident)
         if kit is None:

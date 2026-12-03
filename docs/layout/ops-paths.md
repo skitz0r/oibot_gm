@@ -61,14 +61,15 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        board post for <event> from #board."), a refusal = the engine's one sentence.
                        Assignments (plan 2026-12-02-board-assignments Task 8): run_assign (target = the event, field = [<roster>/]<job> — "2/row:armor"
                        = roster 2 counted from 1, no prefix = roster 1, 0-based only inside assignments.apply; <job> is assignments.apply's grammar
-                       row:<id> | kit:<id> | bless:* | bless:<Class> | label — member, value, text as there; a label `add` with member = a comma list
+                       row:<id> | kit:<id> | bless:* | bless:<Class> | label — member, value, text as there (a row: value "off" takes it from the
+                       member, no member clears it; R7, never a toggle, so an Apply after someone else's change does what its sentence said or refuses); a label `add` with member = a comma list
                        is the add then one `on` per person; ConfigOp gains no field, ruling R5). RUN_OPS, group `runs`, ACTION_WORDS "Assignments
                        on"; NOT in RUN_VERBS_AUDITED (RaidMixin.assign writes no ops line, ruling R6: configops' audit line stands) nor WARN_OPS / BOARD_OPS.
                        _assign_calls (roster prefix, assignments.resolve_words: a spell / abbreviation / one word of a choice → the ids, a member →
                        the board's name via _board_name) → _assign_preview tries every call on a deep copy of the event: the preview is
-                       _assign_sentence's Confirm-rule sentences ("Brakk takes Sunder Armor on <event>." / "Nyx brings Curse of Recklessness on …" /
-                       "Tessa gives Blessing of Kings to every class on …" / "The label Interrupts is added on …. Sile and Pim go on it."; "roster N of
-                       <event>" with several rosters), a refusal = assignments.AssignError's one sentence as a RegistryError (nothing applied);
+                       _assign_sentence's Confirm-rule sentences ("Brakk takes Sunder Armor on Barrow Deeps." / "Nyx brings Curse of Recklessness on …" /
+                       "Tessa gives Blessing of Kings to every class on …" / "The label Interrupts is added on …. Sile and Pim go on it."; the raid's
+                       name, never its time (20 words); "roster N of <raid>" with several rosters; a label's markdown escaped), a refusal = assignments.AssignError's one sentence as a RegistryError (nothing applied);
                        apply = RaidMixin.assign per call. The parser's context: assignment_ids_text (the game's row / kit / blessing ids, once) and
                        assignments_text (per live event and roster: who could keep each row up, * = keeps it up now, kit =choice, paladins,
                        labels; a <data> block) — both only when the profile has assignment lists. PARITY_PENDING run_assign/discord until Task 9.
