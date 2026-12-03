@@ -91,6 +91,8 @@ def test_discord_rostered_text_is_raid_name_and_native_stamp(reg, rs):
     assert ev.key not in text
     with_char = dreg.rostered_text(reg, held, with_char=True)
     assert f"({held[0][1]})" in with_char
+    # a member with no assignment reads the same one line as before assignments existed (an empty dict, not only None)
+    assert dreg.rostered_text(reg, held, with_char=True, jobs={}) == with_char
 
 
 def test_me_view_and_status_button_use_rostered_text():

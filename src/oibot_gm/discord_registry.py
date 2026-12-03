@@ -260,7 +260,7 @@ def rostered_text(reg: Registry, held: list, with_char: bool = False, jobs: dict
     own assignments, my_jobs): one run per line, its jobs on the line under it joined by " · ", escaped (a label is prose)."""
     from .raid_views import run_label
 
-    if jobs is None:
+    if not jobs:  # nobody's jobs to print (None, or a member with no assignment): the line every member read before assignments
         return ", ".join(run_label(reg, ev) + (f" ({char})" if with_char else "") for ev, char in held)
     out = []
     for ev, char in held:
