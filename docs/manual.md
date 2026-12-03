@@ -1370,7 +1370,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    on Ilse*); **+** puts someone on the roster on it, the × beside a name takes them off, the × at the line's end removes
    the label, and **Add a label** makes a new one. Every press is saved at once, with no confirm box and no DM; a refusal
    says why in one sentence. Someone who leaves the roster loses their assignments there; a swap on the board hands over
-   what the newcomer can do. On an event of several rosters per raid the section shows the first roster's.
+   what the newcomer can do. A raid of several rosters shows the three cards once per roster, each under the roster's
+   heading from the board; each roster's assignments are its own.
    **Post board** (under the board, open or locked events) posts the event's board to a Discord channel: a box with
    only its title, one select **Post to** — it opens on the event's *Board posts* channel (§2; with none set, the
    signup sheet's channel) and lists the server's text channels — and **Back** · **Post**. Picking another channel

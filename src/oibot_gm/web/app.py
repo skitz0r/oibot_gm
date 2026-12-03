@@ -777,14 +777,17 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
     ICON_MISS_TTL = 3600
 
     @app.get("/img/icon/{name}.jpg")
-    async def cdn_icon(name: str):
+    async def cdn_icon(name: str, abbr: str | None = None):
+        """A game icon from the CDN, cached. With no CDN (a scratch server) a missing one is the generated badge: the
+        profile's own `abbr` when the page sends it (?abbr=SA — the Assignments section), else letters from the name."""
         if not re.fullmatch(r"[a-z0-9_]{3,64}", name):
             raise HTTPException(404)
         f = icon_dir / f"{name}.jpg"
         if not f.exists() and icon_cdn is None:  # nothing is fetched here: the generated badge stands in
-            key = f"icon:{name}"
+            label = abbr if abbr and re.fullmatch(r"[A-Za-z]{1,4}", abbr) else name.rsplit("_", 1)[-1][:2].upper()
+            key = f"icon:{name}:{label}"
             if key not in badge_cache:
-                badge_cache[key] = render.buff_badge_png(name.rsplit("_", 1)[-1][:2].upper(), "#8A93A6", 56)
+                badge_cache[key] = render.buff_badge_png(label, "#8A93A6", 56)
             return Response(badge_cache[key], media_type="image/png", headers={"Cache-Control": "no-store"})
         if not f.exists():
             now = time.time()

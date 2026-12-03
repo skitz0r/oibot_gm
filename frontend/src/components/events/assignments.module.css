@@ -1,4 +1,5 @@
 /* The event card's Assignments (Assignments.tsx): three full-width cards in the board groups' card style. */
+.blocks { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .cards { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .card { background: var(--mantine-color-slate-6); border: 1px solid var(--mantine-color-slate-5); border-radius: 8px; padding: 12px 14px; min-width: 0; }
 .head { font-weight: 700; font-size: var(--mantine-font-size-sm); padding-bottom: 6px; }
@@ -15,9 +16,17 @@
   background: var(--mantine-color-slate-7); border: 1px solid var(--mantine-color-slate-5); border-radius: 6px;
   font: inherit; font-weight: 600; font-size: var(--mantine-font-size-sm); cursor: pointer; max-width: 100%;
 }
-.pick[aria-pressed="true"] { border-color: var(--mantine-color-teal-4); }
-.pick[data-dim="true"] { opacity: .55; }
-.pick:hover:not(:disabled) { opacity: 1; }
+/* a candidate: the holder at full strength (filled, accent edge, bold); the rest dimmed — no fill, a faint edge, a
+   greyed icon, a lighter weight. The NAME keeps its full class colour: at any opacity under 1 the darkest class colour
+   falls under 4.5:1 against the card, so only the chrome dims. Hover and focus bring the icon back. */
+.pick[aria-pressed] { font-weight: 500; background: transparent; border-color: var(--mantine-color-slate-5); }
+.pick[aria-pressed] .icon, .pick[aria-pressed] .badge { opacity: .45; filter: grayscale(1); }
+.pick[aria-pressed="true"] { font-weight: 700; background: var(--mantine-color-slate-7); border-color: var(--mantine-color-teal-4); }
+.pick[aria-pressed="true"] .icon, .pick[aria-pressed="true"] .badge,
+.pick[aria-pressed]:hover:not(:disabled) .icon, .pick[aria-pressed]:hover:not(:disabled) .badge,
+.pick[aria-pressed]:focus-visible .icon, .pick[aria-pressed]:focus-visible .badge { opacity: 1; filter: none; }
+.pick[aria-pressed]:hover:not(:disabled) { border-color: var(--mantine-color-slate-3); }
+.pick[aria-pressed="true"]:hover:not(:disabled) { border-color: var(--mantine-color-teal-4); }
 .pick:disabled { cursor: progress; }
 .pick:focus-visible, .cell:focus-visible { outline: 2px solid var(--mantine-color-teal-4); outline-offset: 2px; }
 .chip { cursor: default; padding-top: 0; padding-bottom: 0; padding-right: 0; }
