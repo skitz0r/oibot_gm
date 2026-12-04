@@ -23,7 +23,8 @@ function SpellIcon({ art, abbr, title }: { art: string; abbr: string; title?: st
  *  from its heading. Inside, per roster (one block each, under the board's own roster heading when the raid has several),
  *  three full-width cards, each drawn only when it has something: Debuffs (a row per debuff ONE person keeps up — every
  *  candidate a pressable name, the lit one holds it, a press on them again clears — then a line per kit with a select
- *  per person), Blessings (paladin × class; a cell press steps none → each choice → none, the All cell sets the row),
+ *  per person), one card per group of kits (Totems: a line per person, a select per kit, the kit's short word as its
+ *  empty value), Blessings (paladin × class; a cell press steps none → each choice → none, the All cell sets the row),
  *  Custom (the officer's own labels, the people on each, Add a label). No sentence anywhere: a row is its name and its
  *  people (§2 anti-goals). Each press waits for POST /api/run/{key}/assign with its block's roster, draws that roster's
  *  view from the answer and reloads the page; a refusal is the server's sentence through `fail`. */
@@ -134,6 +135,30 @@ function RosterBlock({ meta, partKey, roster, base, onReload }: { meta: Meta; pa
           ))}
         </div>
       )}
+      {(view.groups || []).map((g) => (
+        <div key={g.id} className={css.card}>
+          <div className={css.head}>{g.name}</div>
+          {g.who.map((p) => (
+            <div key={p.name} className={css.line}>
+              <span className={css.name} style={{ color: colour(p.cls) }}>{p.name}</span>
+              <div className={css.people}>
+                {g.columns.map((col) => {
+                  const id = `kit:${col.id}:${p.name}`;
+                  const cur = p.picks[col.id] || "";
+                  const pick = col.choices.find((c) => c.id === cur);
+                  return (
+                    <Select key={col.id} size="sm" w={210} clearable allowDeselect={false} disabled={busy.has(id)}
+                      aria-label={`${p.name}, ${col.name}`} placeholder={col.short}
+                      data={col.choices.map((c) => ({ value: c.id, label: c.name }))} value={cur || null}
+                      leftSection={pick ? <SpellIcon art={pick.art} abbr={pick.abbr} /> : undefined}
+                      onChange={(v) => { if ((v || "") !== cur) press(id, { field: `kit:${col.id}`, member: p.name, value: v || "" }); }} />
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
       {bl && (
         <div className={css.card}>
           <div className={css.head}>{w.blessings}</div>

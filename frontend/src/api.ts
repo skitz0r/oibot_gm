@@ -324,6 +324,10 @@ export interface AssignChoice { id: string; name: string; art: string; abbr: str
 export interface AssignView {
   rows: { id: string; name: string; who: (AssignPerson & { spell: string; art: string; abbr: string; on: boolean })[] }[];
   kits: { id: string; name: string; choices: AssignChoice[]; who: (AssignPerson & { choice: string })[] }[];
+  /** kits drawn together as one card (Totems): a select per column (a kit; `short` its empty word), a line per person;
+   *  `picks` = kit id → choice id, only what is picked. Its kits are not also in `kits`. */
+  groups: { id: string; name: string; columns: { id: string; name: string; short: string; choices: AssignChoice[] }[];
+            who: (AssignPerson & { picks: Record<string, string> })[] }[];
   blessings: { choices: AssignChoice[]; classes: string[]; rows: { name: string; all: string; cells: Record<string, string> }[] } | null;
   labels: { text: string; who: AssignPerson[] }[];
   people: AssignPerson[];
