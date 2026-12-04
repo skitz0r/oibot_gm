@@ -25,7 +25,7 @@ def _arts(defs):
 def test_forever_defs_load(profile):
     defs = profile.assignments
     assert [r.id for r in defs.rows] == ["armor", "faerie_fire", "attack_power", "thunder_clap", "hunters_mark", "scorpid_sting"]
-    assert [k.id for k in defs.kits] == ["curse", "judgement"]
+    assert [k.id for k in defs.kits] == ["curse", "judgement", "totem_earth", "totem_fire", "totem_water", "totem_air"]
     assert [c.id for c in defs.kit("curse").choices] == ["recklessness", "elements", "weakness", "tongues"]
     assert [c.id for c in defs.kit("judgement").choices] == ["wisdom", "light", "crusader", "justice"]
     assert defs.blessings is not None and defs.blessings.providers == ["Paladin:*"]

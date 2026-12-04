@@ -195,8 +195,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
   flows_assign.py      THE Discord surface of the board's assignments (plan 2026-12-02-board-assignments Task 9, spec §5): /raid assign = flow
                        raid_assign (officers; flows_raid.with_run, no first-raid preference: each raid keeps its own rosters; flows_event.adopt takes the
                        picker's screen) → AssignWizard(OfficerWizard): "Pick the roster" only when assignments.roster_count > 1 → the hub = the
-                       roster's assignments as the board post prints them (assignments.post_sections, flows_armory.bounded) + Debuffs · Blessings ·
-                       Custom · Done, a part's button only when assignments.view has something there (Custom always); Debuffs: a row or a kit's
+                       roster's assignments as the board post prints them (assignments.post_sections, flows_armory.bounded) + Debuffs · a button per
+                       group of kits (view's `groups`: Totems, spec §9) · Blessings · Custom · Done, a part's button only when assignments.view has
+                       something there (Custom always); a group: a person ("Pick a …" = assignments.giver of its kits' providers) → its kits (the
+                       current pick as description) → None + the kit's choices, written as kit:<id>, back to that person's kits; Debuffs: a row or an ungrouped kit's
                        person → its candidates (the spell as description; Nobody, only while someone holds it = value "off" for the holder the screen
                        showed, so a row another officer gave someone since is refused, never cleared) or the kit's choices + None;
                        Blessings: a paladin → All (bless:*) or a class → a blessing (bless:<Class>); Custom: a label or Add a label (a Form, one

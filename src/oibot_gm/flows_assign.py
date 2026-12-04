@@ -1,8 +1,10 @@
 """`/raid assign` (plan 2026-12-02-board-assignments Task 9; spec §5 "Discord, officers"): the officers' Assignments
 wizard. The event (flows_raid.with_run, officers only) → the roster, only when the event keeps several → the hub: the
-roster's assignments as the board post prints them (assignments.post_sections) and Debuffs · Blessings · Custom · Done,
-a part's button only when someone on the roster can do it (assignments.view). Debuffs: a row or a kit's person → a
-candidate (the spell as its description) or Nobody / a choice or None. Blessings: a paladin → a blessing for every class,
+roster's assignments as the board post prints them (assignments.post_sections) and Debuffs · each group of kits
+(Totems, spec §9) · Blessings · Custom · Done, a part's button only when someone on the roster can do it
+(assignments.view). Debuffs: a row or an ungrouped kit's person → a candidate (the spell as its description) or Nobody /
+a choice or None. A group: a person → one of its kits (what they bring now as its description) → a choice or None, and
+back to that person's kits. Blessings: a paladin → a blessing for every class,
 or a class then a blessing. Custom: a label (or Add a label → a Form with one text field) → the roster's people, a
 multi-select whose submit puts the newly picked on and takes the dropped off; Remove the label.
 
@@ -105,6 +107,8 @@ class AssignWizard(OfficerWizard):
         items = []
         if v["rows"] or v["kits"]:
             items.append(self.button(W["debuffs"], self.debuffs))
+        for g in v["groups"]:
+            items.append(self.button(g["name"], self.to_group(g["id"])))
         if v["blessings"]:
             items.append(self.button(W["blessings"], self.blessings))
         items += [self.button(W["custom"], self.custom), self.button("Done", self.done, discord.ButtonStyle.primary)]
@@ -205,6 +209,74 @@ class AssignWizard(OfficerWizard):
             await self.hub(i)
             return
         await self.write(i, f"kit:{kit_id}", name, choice)
+
+    # ---- a group of kits (Totems): a person → one of its kits → a choice
+    def to_group(self, gid: str):
+        async def go(i: discord.Interaction) -> None:
+            self.page, self.draft["group"] = 0, gid
+            await self.group(i)
+        return go
+
+    def group_view(self) -> tuple[dict | None, dict | None]:
+        """(the group on show, the person picked in it) read now; either None when it is gone."""
+        v = self.live_view()
+        g = next((x for x in (v["groups"] if v else []) if x["id"] == self.draft.get("group")), None)
+        who = next((p for p in (g["who"] if g else []) if p["name"] == self.draft.get("bringer")), None)
+        return g, who
+
+    async def group(self, i: discord.Interaction) -> None:
+        g, _ = self.group_view()
+        if g is None:
+            await self.hub(i)
+            return
+        self.targets = {f"p{n}": p["name"] for n, p in enumerate(g["who"])}
+        opts = [Opt(f"p{n}", p["name"], emoji=self.ico(i, p["cls"])) for n, p in enumerate(g["who"])]
+        kits = self.reg.profile.assignments.grouped(g["id"])
+        who = asg.giver(self.reg, sorted({x for k in kits for x in k.providers}))
+        pick = f"Pick {'an' if who[:1] in 'aeiou' else 'a'} {who}" if who else f"Pick who brings {g['name']}"
+        await self.paged_show(i, f"**{discord.utils.escape_markdown(g['name'])}**", pick, opts, self.bringer_picked, self.group)
+
+    async def bringer_picked(self, i: discord.Interaction, values: list[str]) -> None:
+        self.page, self.draft["bringer"] = 0, self.targets.get(values[0], "")
+        await self.bringer(i)
+
+    async def bringer(self, i: discord.Interaction) -> None:
+        g, who = self.group_view()
+        if who is None:
+            await self.hub(i)
+            return
+        names = {c["id"]: {x["id"]: x["name"] for x in c["choices"]} for c in g["columns"]}
+        opts = [Opt(f"k{n}", c["name"], names[c["id"]].get(who["picks"].get(c["id"], ""))) for n, c in enumerate(g["columns"])]
+        self.targets = {f"k{n}": c["id"] for n, c in enumerate(g["columns"])}
+        title = f"**{discord.utils.escape_markdown(g['name'])} · {discord.utils.escape_markdown(who['name'])}**"
+        await self.show(i, title, self.select(f"Pick what {who['name']} brings", opts, self.column_picked),
+                        self.button("Back", self.group))
+
+    async def column_picked(self, i: discord.Interaction, values: list[str]) -> None:
+        self.draft["column"] = self.targets.get(values[0], "")
+        await self.column(i)
+
+    async def column(self, i: discord.Interaction) -> None:
+        g, who = self.group_view()
+        col = next((c for c in (g["columns"] if g else []) if c["id"] == self.draft.get("column")), None)
+        if who is None or col is None:
+            await self.hub(i)
+            return
+        cur = who["picks"].get(col["id"], "")
+        opts = [Opt("x", NOTHING, default=not cur)] + [Opt(f"c{n}", c["name"], default=c["id"] == cur) for n, c in enumerate(col["choices"])]
+        self.targets = {f"c{n}": c["id"] for n, c in enumerate(col["choices"])}
+        title = f"**{discord.utils.escape_markdown(col['name'])} · {discord.utils.escape_markdown(who['name'])}**"
+        await self.show(i, title, self.select(f"Pick what {who['name']} brings", opts, self.group_choice_picked),
+                        self.button("Back", self.bringer))
+
+    async def group_choice_picked(self, i: discord.Interaction, values: list[str]) -> None:
+        choice = self.targets.get(values[0], "")
+        _, who = self.group_view()
+        kit_id = self.draft["column"]
+        if who is not None and who["picks"].get(kit_id, "") == choice:  # what is stored already: no write, no log line
+            await self.bringer(i)
+            return
+        await self.write(i, f"kit:{kit_id}", self.draft["bringer"], choice, then=self.bringer)
 
     # ---- Blessings: a paladin → every class, or a class → a blessing
     def blessing_opts(self, bl: dict, cur: str, *, none: bool = True) -> list[Opt]:

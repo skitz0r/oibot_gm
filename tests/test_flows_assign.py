@@ -417,3 +417,38 @@ def test_an_event_gone_from_the_store_ends_with_the_sentence(reg, rs, officer):
         await h.press(W["custom"])
         assert h.text.endswith(ENDED) and h.screen["view"] is None
     asyncio.run(go())
+
+
+def test_totems_a_shaman_then_an_element_then_a_totem(reg, rs, officer):
+    """Spec §9: the Totems part is offered only with a shaman on the roster; a shaman → one of the four kits (each with
+    what is picked now) → a totem or None; each pick writes at once and comes back to the shaman's kits."""
+    import test_assignments_ops as ops_t
+
+    ops_t.PEOPLE.update({"Korr": ("Shaman", "Restoration")})
+    ev = assign_event(reg, rs, layout=[["Korr", "Thorn"], []], bench=())
+    h, _ = harness(reg, rs)
+
+    async def go():
+        await FLOWS["raid_assign"](h.command(), reg)
+        assert h.buttons() == [W["debuffs"], "Totems", W["custom"], "Done"]
+        await h.press(W["debuffs"])
+        assert not any("totem" in o.label.lower() for o in h.screen["view"].children[0].options), "grouped kits are their own part"
+        await h.press("Back")
+        await h.press("Totems")
+        await h.pick("Pick a shaman", opt(h, "Pick a shaman", "Korr"))
+        assert [o.label for o in h.screen["view"].children[0].options] == ["Earth totem", "Fire totem", "Water totem", "Air totem"]
+        await h.pick("Pick what Korr brings", opt(h, "Pick what Korr brings", "Earth totem"))
+        assert [o.label for o in h.screen["view"].children[0].options] == ["None", "Strength of Earth Totem", "Stoneskin Totem", "Tremor Totem"]
+        await h.pick("Pick what Korr brings", opt(h, "Pick what Korr brings", "Stoneskin Totem"))
+        assert stored(rs, ev).kits == {"totem_earth": {"Korr": "stoneskin"}}
+        earth = next(o for o in h.screen["view"].children[0].options if o.label == "Earth totem")
+        assert earth.description == "Stoneskin Totem", "back on Korr's kits, the pick beside its kit"
+        await h.pick("Pick what Korr brings", opt(h, "Pick what Korr brings", "Earth totem"))
+        await h.pick("Pick what Korr brings", opt(h, "Pick what Korr brings", "None"))
+        assert stored(rs, ev).kits == {}
+        await h.pick("Pick what Korr brings", opt(h, "Pick what Korr brings", "Water totem"))
+        await h.pick("Pick what Korr brings", opt(h, "Pick what Korr brings", "Mana Spring Totem"))
+        await h.press("Back")  # Korr's kits → the shamans
+        await h.press("Back")  # → the hub
+        assert "**Totems**\n**Korr** — Mana Spring" in h.text
+    asyncio.run(go())

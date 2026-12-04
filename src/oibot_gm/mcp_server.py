@@ -635,7 +635,8 @@ def get_assignments(run: str, guild: Guild = None) -> dict:
     """The board's Assignments of an event (read-only): per raid of the event (`raids`: key, raid name), one set per
     roster in order (`rosters`, index 0 = the first roster) — the debuff rows someone there can keep up (id, name, who
     could, with their spell and `on` = keeps it up now), the kits (id, name, choices, who brings what; choice "" = none),
-    the blessings (choices, the roster's classes, one row per paladin: `all` and the blessing each class gets; null
+    the groups of kits drawn as one card (Totems: id, name, `columns` = its kits with their choices, `who` = a line per
+    person with `picks` kit id → choice id; written as kit:<kit id> like any kit), the blessings (choices, the roster's classes, one row per paladin: `all` and the blessing each class gets; null
     with no paladin), the labels with their people, and the roster's people. Only what someone on the roster can do is
     listed. `run` = the event's or one raid's key. Change one with `assign`."""
     d = api(guild).get(f"/api/event/{run}")

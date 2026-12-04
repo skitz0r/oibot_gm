@@ -4,7 +4,11 @@
 #
 # rows:      a debuff ONE person keeps up; spells that cannot be on the boss together are one row named for what it
 #            does, and the person pressed decides the spell (option_for: the first option whose providers match).
-# kits:      each person of the providers' class brings one of `choices` (a select per person).
+# kits:      each person of the providers' class brings one of `choices` (a select per person). A kit with `group` is
+#            drawn with the other kits of that group as ONE card (a line per person, a select per kit: `short` is the
+#            select's empty word, "Earth"); the group's name is `groups` below. A kit without `group` is its own line.
+#            A choice's `short` is the name the board post reads where the kind is already said ("Stoneskin").
+# groups:    the cards that gather grouped kits: {id, name}, drawn in this order after the Debuffs card.
 # blessings: the paladin × class grid; a cell is one of `choices` (`short`: the name the board post reads, "Might").
 # providers: "Class:Spec" or "Class:*", as classes.yaml spells them.
 # status:    confirmed | reported | assumed — how sure we are this is how the game version behaves.
@@ -62,6 +66,60 @@ kits:
       - {id: light, name: Judgement of Light, art: spell_holy_righteousfury, abbr: JoL}
       - {id: crusader, name: Judgement of the Crusader, art: spell_holy_holysmite, abbr: JoC}
       - {id: justice, name: Judgement of Justice, art: spell_holy_sealofwrath, abbr: JoJ}
+
+# Totems (spec §9, the owner 2026-12-03: "per shaman 4 assignment options, one per totem [element]"). The list was
+# checked against the client spellbook, build 1.60.1.71139, on 2026-12-03: each totem is reported there; which element
+# it belongs to is not in the client data and follows the original game (assumed). Not offered: Mana Tide (a cooldown,
+# not a standing pick), Fire Nova (no longer a totem in Forever), Earthbind, Stoneclaw and Sentry (situational, never
+# assigned for a raid). Tranquil Air is not in the spellbook.
+  - id: totem_earth
+    name: Earth totem
+    short: Earth
+    group: totems
+    status: assumed  # element membership assumed (original game); each totem reported
+    providers: ["Shaman:*"]
+    choices:
+      - {id: strength_of_earth, name: Strength of Earth Totem, short: Strength of Earth, art: spell_nature_earthbindtotem, abbr: SoE}
+      - {id: stoneskin, name: Stoneskin Totem, short: Stoneskin, art: spell_nature_stoneskintotem, abbr: StS}
+      - {id: tremor, name: Tremor Totem, short: Tremor, art: spell_nature_tremortotem, abbr: Tr}
+  - id: totem_fire
+    name: Fire totem
+    short: Fire
+    group: totems
+    status: assumed
+    providers: ["Shaman:*"]
+    choices:
+      - {id: flametongue, name: Flametongue Totem, short: Flametongue, art: spell_nature_guardianward, abbr: FT}
+      - {id: searing, name: Searing Totem, short: Searing, art: spell_fire_searingtotem, abbr: Se}
+      - {id: magma, name: Magma Totem, short: Magma, art: spell_fire_selfdestruct, abbr: Ma}
+      - {id: frost_resistance, name: Frost Resistance Totem, short: Frost Resistance, art: spell_frostresistancetotem_01, abbr: FrR}
+  - id: totem_water
+    name: Water totem
+    short: Water
+    group: totems
+    status: assumed
+    providers: ["Shaman:*"]
+    choices:
+      - {id: mana_spring, name: Mana Spring Totem, short: Mana Spring, art: spell_nature_manaregentotem, abbr: MS}
+      - {id: healing_stream, name: Healing Stream Totem, short: Healing Stream, art: inv_spear_04, abbr: HS}
+      - {id: poison_cleansing, name: Poison Cleansing Totem, short: Poison Cleansing, art: spell_nature_poisoncleansingtotem, abbr: PC}
+      - {id: disease_cleansing, name: Disease Cleansing Totem, short: Disease Cleansing, art: spell_nature_diseasecleansingtotem, abbr: DC}
+      - {id: fire_resistance, name: Fire Resistance Totem, short: Fire Resistance, art: spell_fireresistancetotem_01, abbr: FiR}
+  - id: totem_air
+    name: Air totem
+    short: Air
+    group: totems
+    status: assumed
+    providers: ["Shaman:*"]
+    choices:
+      - {id: windfury, name: Windfury Totem, short: Windfury, art: spell_nature_windfury, abbr: WF}
+      - {id: grace_of_air, name: Grace of Air Totem, short: Grace of Air, art: spell_nature_invisibilitytotem, abbr: GoA}
+      - {id: grounding, name: Grounding Totem, short: Grounding, art: spell_nature_groundingtotem, abbr: Gr}
+      - {id: nature_resistance, name: Nature Resistance Totem, short: Nature Resistance, art: spell_nature_natureresistancetotem, abbr: NR}
+      - {id: windwall, name: Windwall Totem, short: Windwall, art: spell_nature_earthbind, abbr: WW}
+
+groups:
+  - {id: totems, name: Totems}
 
 blessings:
   id: blessings

@@ -225,7 +225,8 @@ Runs (officer; target = the event key like bd-k7m2qx from the live-events list, 
     roster 2 (no prefix = roster 1). <job>: row:<row id> (a spell names its row; "put Brakk on sunder" → row:armor member=Brakk;
     "take Brakk off sunder" → row:armor member=Brakk value=off; "clear sunder" / "nobody on sunder" → row:armor, member
     empty) | kit:<kit id> (member, value=<choice id>, empty = none: "Nyx
-    curses recklessness" → kit:curse) | bless:* (member = a paladin, value=<blessing id> for every class: "Tessa blesses everyone
+    curses recklessness" → kit:curse; a grouped kit may be named by its group with the choice's words: "Korr mana spring
+    totem" → kit:totems value=mana spring, "Korr no water totem" → kit:totem_water value=none) | bless:* (member = a paladin, value=<blessing id> for every class: "Tessa blesses everyone
     with kings") | bless:<Class> (one class: "Tessa gives warriors might") | label (value=add text=<the label> member=<optional
     comma list put on it>: "add a label Interrupts with Sile, Pim"; value=drop text=<label>; value=on|off member text=<label>).
   run_sheet: target — post a fresh copy of the sheet in the channel this was asked in (anyone registered may ask, like /raid sheet).
@@ -397,7 +398,7 @@ def assignment_ids_text(reg: Registry) -> str:
     blessings: kings, …'). Profile data, not people's words."""
     d = reg.profile.assignments
     parts = ["rows " + ", ".join(f"{r.id} = {' / '.join(o.spell for o in r.options)}" for r in d.rows)] if d.rows else []
-    parts += [f"kit {k.id}: {', '.join(c.id for c in k.choices)}" for k in d.kits]
+    parts += [f"kit {k.id}" + (f" ({k.group})" if k.group else "") + f": {', '.join(c.id for c in k.choices)}" for k in d.kits]
     if d.blessings is not None:
         parts.append(f"blessings: {', '.join(c.id for c in d.blessings.choices)}")
     return " · ".join(parts)

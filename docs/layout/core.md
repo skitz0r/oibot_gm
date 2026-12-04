@@ -6,7 +6,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
 ```
 profiles/tbc/          GameProfile YAML (buffs.yaml drives both the solver and WCL party inference)
 profiles/forever/      assignments.yaml (2026-12-02) = the raid board's assignment lists: `rows` (a debuff one person keeps up; spells that
-                       exclude each other are options of one row), `kits` (curses, judgements: a pick per provider), `blessings` (the paladin ×
+                       exclude each other are options of one row), `kits` (curses, judgements: a pick per provider; the four totem kits carry
+                       `group: totems` and a `short` select word, 2026-12-03, spec §9), `groups` (the cards grouped kits are drawn in: Totems), `blessings` (the paladin ×
                        class grid's picks); own spell/blessing entries with CDN `art` (unverified) — tbc has none (empty AssignDefs);
                        classes.yaml `plurals` (2026-12-02) = a class's people in a sentence ("warriors": the board post's blessing lines;
                        GameProfile.plurals, a class missing = its name);
@@ -52,7 +53,7 @@ src/oibot_gm/
   presets.py           shared presets: raid cadence PRESETS (standard/short/same_week), test-run TEMPOS, absence DURATIONS (the wizard's For how long
                        and /api/meta.durations); used by the wizards, plain text and the web
   profiles.py          loader; Buff.benefit(spec); GameProfile.assignments: AssignDefs (rows / kits / blessings of AssignRow, AssignOption,
-                       AssignKit, AssignChoice (`short`: the board post's blessing name, "Might"; "" = `name`, never in the view JSON); row(id), kit(id)); option_for(row, spec) = the spell a spec brings to a row (the same provider
+                       AssignKit (`group` = its card's id, "" = its own line; `short`), AssignGroup {id, name}, AssignChoice (`short`: the board post's blessing / totem name, "Might", "Stoneskin"; "" = `name`, never in the view JSON); row(id), kit(id), grouped(group id); parse refuses a kit naming a group `groups` does not list); option_for(row, spec) = the spell a spec brings to a row (the same provider
                        match as Buff.provided_by: "Class:Spec" or "Class:*"); Item.tier_for; equippable() guard; recipes (§5.64): RecipeDef (frozen: id, name, profession,
                        category, makes, reagents, key = norm_recipe), load_recipes (CSafeLoader, cached by path + mtime), GameProfile.recipes {id: RecipeDef},
                        has_recipe_list = THE phase-1 gate (no list → every recipe behaviour as before; recipe_seed only for a version without one — R1),

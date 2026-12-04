@@ -65,7 +65,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        member, no member clears it; R7, never a toggle, so an Apply after someone else's change does what its sentence said or refuses); a label `add` with member = a comma list
                        is the add then one `on` per person; ConfigOp gains no field, ruling R5). RUN_OPS, group `runs`, ACTION_WORDS "Assignments
                        on"; NOT in RUN_VERBS_AUDITED (RaidMixin.assign writes no ops line, ruling R6: configops' audit line stands) nor WARN_OPS / BOARD_OPS.
-                       _assign_calls (roster prefix, assignments.resolve_words: a spell / abbreviation / one word of a choice → the ids, a member →
+                       _assign_calls (roster prefix, assignments.resolve_words: a spell / abbreviation / one word of a choice → the ids — a grouped kit
+                       found from its group or a choice's name alone, "kit:totems" + "mana spring" → kit:totem_water —, a member →
                        the board's name via _board_name) → _assign_preview tries every call on a deep copy of the event: the preview is
                        _assign_sentence's Confirm-rule sentences ("Brakk takes Sunder Armor on Barrow Deeps." / "Nyx brings Curse of Recklessness on …" /
                        "Tessa gives Blessing of Kings to every class on …" / "Barrow Deeps gets the label Interrupts. Sile and Pim go on it."; the raid's

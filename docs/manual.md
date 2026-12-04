@@ -1359,19 +1359,21 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    channels, the lock itself and loot are not here (the event's **Activity** log has them). Nothing on this tab sends a
    DM.
    **Assignments** (under the board, open or locked events) is who does what in the raid the Board's raid switch
-   picked. It folds from its heading; it starts open and your browser remembers your choice. Three cards: Debuffs and
-   Blessings show only when someone on the roster can use them, and Custom always shows. **Debuffs**: a line per debuff
+   picked. It folds from its heading; it starts open and your browser remembers your choice. Up to four cards: Debuffs,
+   Totems and Blessings show only when someone on the roster can use them, and Custom always shows. **Debuffs**: a line per debuff
    one person keeps up, with everyone on the roster who can; press a name to give it to them, press them again to take
    it away. Debuffs that cannot be on the boss together are one line, and the person you press decides the spell (a
    warrior's Sunder Armor or a rogue's Expose Armor for *Armor*). Then a line per thing each person of a class brings —
-   *Curses* per warlock, *Judgements* per paladin — with a select per person; clear it for none. **Blessings**: a row
+   *Curses* per warlock, *Judgements* per paladin — with a select per person; clear it for none. **Totems**: a line per
+   shaman on the roster with four selects, *Earth*, *Fire*, *Water* and *Air*; each picks one totem of that element, and
+   clearing it means none. Mana Tide, Fire Nova, Earthbind, Stoneclaw and Sentry are not offered. **Blessings**: a row
    per paladin, a column per class on the roster; press a cell to step through the blessings and back to none, or press
    **All** to set the paladin's whole row (a cell set on its own wins over All). **Custom**: labels you type (one line,
    up to 40 characters, such as *Main tank* or *Soulstone on Ilse*); **+** puts someone on the roster on it, the ×
    beside a name takes them off, the × at the line's end removes the label, and **Add a label** makes a new one. Every
    press is saved at once, with no confirm box and no DM; a refusal says why in one sentence. Someone who leaves the
    roster loses their assignments there; a swap on the board hands over what the newcomer can do. A raid of several
-   rosters shows the three cards once per roster, each under the roster's name as the board shows it; each roster's
+   rosters shows the cards once per roster, each under the roster's name as the board shows it; each roster's
    assignments are its own.
    **Post board** (under the board, open or locked events) posts the event's board to a Discord channel: a box with
    only its title, one select **Post to** — it opens on the event's *Board posts* channel (§2; with none set, the
@@ -1381,7 +1383,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    a per-raid switch included). Only the board: nobody unplaced, no Bench, no confirmation marks, no buttons, no
    mentions; a raid with nobody placed says *Nobody is placed in a group yet.* (*Nobody is on the roster.* once
    locked). After a raid's groups comes its **Assignments** message, one per roster that has any: *Debuffs* (the spell
-   and who keeps it up, then each curse or judgement and who brings it), *Blessings* (a line per paladin: which
+   and who keeps it up, then each curse or judgement and who brings it), *Totems* (a line per shaman with their totems
+   in element order: *Korr — Stoneskin, Mana Spring*), *Blessings* (a line per paladin: which
    blessing each class gets), then *Other* (your labels and who is on each). Only what is assigned is printed; with
    nothing assigned there is no such message. When a raid gets its first assignments on a posted board, the later
    raids' messages are posted again below it, so the post stays in lineup order. From then on the bot keeps those same messages current, a few seconds after each change — a move,
@@ -2028,7 +2031,7 @@ switch is written onto their seat there at once (the board's ⋮ still offers *P
 locked seat was changed after the lock, the seat wins and the switch is dropped). A single-raid event has no such
 choice: a switch there is the whole event.
 
-**Your assignments.** What you keep up in a raid (a debuff, a curse or judgement, your blessings, a label you are on)
+**Your assignments.** What you keep up in a raid (a debuff, a curse or judgement, your totems, your blessings, a label you are on)
 shows under that event on the Me page, before and after the lock. In `/me view` it shows under the event in *Rosters*
 once you are rostered, and before the lock in *Assignments*. You get no DM about it.
 
@@ -2235,9 +2238,9 @@ edits that new family and leaves the one it shared alone.
   `/raid reschedule` moves an event to a day and time picked from lists, and `/raid edit` changes the event's own settings
   (§4 *Moving an event, and its own sheet timing*); `/raid lineup` changes its raids before the lock (§4 *Changing the raids
   of an open event*). `/raid assign` gives the people on a roster their jobs, the same as the event's **Assignments** on the
-  site (§4): it asks which roster when the event has several, then shows what is assigned with **Debuffs** and **Blessings**
-  (each only when someone on the roster can do them), **Custom** and **Done**. Pick a debuff and then who keeps it up (*Nobody* takes it off), a
-  warlock's or paladin's choice, a paladin's blessing for **All** or for one class, or a label and who is on it (**Add a
+  site (§4): it asks which roster when the event has several, then shows what is assigned with **Debuffs**, **Totems** and
+  **Blessings** (each only when someone on the roster can do them), **Custom** and **Done**. Pick a debuff and then who keeps it up (*Nobody* takes it off), a
+  warlock's or paladin's choice, a shaman, then an element, then its totem (*None* clears it), a paladin's blessing for **All** or for one class, or a label and who is on it (**Add a
   label** makes one). Each pick is saved at once and nobody gets a DM.
   They need no arguments: with one live event they act on it; with several they ask which. `/raid set` takes the member
   (and optionally `what`), then offers only what applies to them (§4 *Officers record anything…*). `/raid sheet`
@@ -2700,8 +2703,8 @@ next unopened events, so "groups for tonight" and "open Saturday's alt night" st
   "undo the lock" (a locked event back to open signup, its rosters on the board — always reviewed first); "start
   tonight's raid now" / "we're starting" (a locked event starts this minute — always reviewed first).
 - *Assignments:* "put Brakk on sunder", "Nyx curses recklessness", "Tessa blesses everyone with kings", "Tessa gives
-  warriors might", "take Brakk off sunder", "clear sunder", "add a label Interrupts with Sile, Pim", "put Fen on
-  Interrupts" — one job on the event's Assignments, shown as one sentence per job before **Apply** ("Brakk takes Sunder
+  warriors might", "take Brakk off sunder", "clear sunder", "Korr mana spring totem", "Korr drops stoneskin", "Korr no
+  water totem", "add a label Interrupts with Sile, Pim", "put Fen on Interrupts" — one job on the event's Assignments, shown as one sentence per job before **Apply** ("Brakk takes Sunder
   Armor on Barrow Deeps."). Say "roster 2" on an event with several rosters. Each says what you mean and does only that:
   putting someone on a debuff they already keep up, taking someone off one they don't, or clearing one nobody keeps up is
   refused, never turned around — so is someone who can't do it, isn't on the roster, or a spell the game doesn't have.
@@ -3054,7 +3057,7 @@ news post says can make the review read or write another server.
 | `set_answer` · `pin` · `confirm_for` · `fill_answer` | Join / Tentative (`maybe`) / Bench / No thanks for someone (character swap; `out` is *Can't make it* — a callout like `/raid out` — unless `callout=false`, which is a plain No thanks with no record; a `note` goes with a callout only and is for officers) · pin in/out for the lock · answer a Confirm ask for them · answer a fill ask (seat or swap) for them. The member gets a notice on their Me page, never a DM |
 | `member_inbox` | a member's open asks (where each waits: DM or the site, its deadline) and notices, as their Me page shows them |
 | `propose_split` · `set_strategy` · `autofill` · `set_layout` | preview a split (nothing saved; says why there can't be more rosters and who is left over) · remember the strategy · the bot builds the groups on the board · set the groups (pass `rev` from `get_run`: a board someone changed since is refused, not overwritten) |
-| `get_assignments` · `assign` | an event's Assignments per raid and roster (the debuffs someone there can keep up and who does, what each person brings, the blessings, the labels) · one assignment, saved at once like a press on the site (`roster` 0 = the first; `field` row / kit / bless / label as `get_assignments` names them; a debuff is taken off with `value` `off`, never by giving it again); returns the line saying what it is now, or why it was refused |
+| `get_assignments` · `assign` | an event's Assignments per raid and roster (the debuffs someone there can keep up and who does, what each person brings, the totems per shaman, the blessings, the labels) · one assignment, saved at once like a press on the site (`roster` 0 = the first; `field` row / kit / bless / label as `get_assignments` names them; a debuff is taken off with `value` `off`, never by giving it again); returns the line saying what it is now, or why it was refused |
 | `remind_unconfirmed` · `pause_autofill` · `withdraw_ask` · `reopen_run` · `unlock_run` · `start_now` | the Confirm / Can't DM again to the unconfirmed (once an hour per event) · pause (`paused=true`) or resume the fill engine for every raid of one event · close an ask already sent to a member (their card says never mind) · undo an end by mistake within the hour (never a cancelled event) · a locked event back to open signup with its rosters on the board, before its start (nobody is DMed; fill asks withdrawn; Auto Lock off) · a locked event starts this minute, before its start (confirmation deadlines stay; nobody is DMed) |
 | `lock_run` · `fill_seats` · `cancel_run` · `repost_sheet` | lock now (`autofill=false`, the default: exactly the board, and with nobody on a raid's board its roster locks empty; `autofill=true`: fill the empty slots) · preview who would be asked (before lock the suggestions, after lock the seats to fill — `plan.seats` with alternates and a `why`, `plan.lines`, `plan.batch_lines` = exactly what a send DMs, `plan.rev`), then `send=true` with the preview's `rev` sends exactly that batch (`picks` {seat: option} for an alternate; a changed plan is refused; without a `rev` a send is refused before lock, and after lock whenever the batch holds a role swap) · cancel with a reason (nobody is DMed: every open ask card says Cancelled and a fixed line goes to the event's thread on its sheet unless `notify=false`; the reason stays with officers) · post a fresh copy of the sheet (the signup channel, or a channel you name) |
 | `raid_set` · `raid_reset` | a raid's own settings — one, or several as `fields` in one write (slots, weights, lockout and length, split policy, notes, first open; sheet timing is `schedule_set`'s, a minimum `set_minimum`'s) · back to defaults — the raid's schedules go too, so pass the preview's `revs` back: a schedule added or changed since is refused, never removed unseen |

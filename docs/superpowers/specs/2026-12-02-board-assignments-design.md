@@ -16,8 +16,8 @@ what addons can read, so a sheet from the bot is worth more than it was in Class
   message; (c) the assignments go out with the board post and each person sees their own.
 - Non-goals (first pass): the bot suggesting or auto-filling (**[owner]** "manual only for a first pass; not clear on
   how we would weigh assignment prio"); per-boss assignments (**[owner]** per event); templates carried from one event to
-  the next; a debuff-limit check; rotations with timings; totems and caster-plus-target buffs as their own controls
-  (the officer can write them as a custom label: "Soulstone on Ilse"); a different blessing for one person inside a class;
+  the next; a debuff-limit check; rotations with timings; caster-plus-target buffs as their own controls (the officer
+  can write them as a custom label: "Soulstone on Ilse"; totems were added on 2026-12-03, §9); a different blessing for one person inside a class;
   job icons on the group member lines.
 - Anti-goals: explanatory sentences in the UI (**[owner]** hint text such as "A warrior uses Sunder Armor, a rogue Expose
   Armor. Only one can be on the boss." is "NEVER desired in the UI. no slop strings") — a row is its name and its
@@ -144,3 +144,31 @@ render-CDN proxy, named in the profile; no real guild data in tests; stored even
 1. **[call]** The row lists of §3a and §3b (anything to add or drop for your raids).
 2. Separate from this build: a fan guide says the main totems, Battle Shout and Trueshot Aura are raid-wide in Forever;
    `buffs.yaml` has them per group. Unverified either way; it affects grouping, not assignments.
+
+## 9. Totems (the owner, 2026-12-03)
+**[owner]** "per shaman 4 assignment options, one per totem [element]"; "we are likely to only assign the ones that are
+group specific". Approved as: a line per shaman on the roster with four picks, Earth, Fire, Water and Air, each one
+totem of that element or none.
+- **Lists** (Forever, checked against the client spellbook, build 1.60.1.71139, via foreverchanges.pro on 2026-12-03;
+  each totem reported, its element assumed from the original game):
+  - Earth: Strength of Earth, Stoneskin, Tremor.
+  - Fire: Flametongue, Searing, Magma, Frost Resistance.
+  - Water: Mana Spring, Healing Stream, Poison Cleansing, Disease Cleansing, Fire Resistance.
+  - Air: Windfury, Grace of Air, Grounding, Nature Resistance, Windwall.
+- **Not offered:** Mana Tide (a cooldown, not a standing pick), Fire Nova (no longer a totem in Forever), Earthbind,
+  Stoneclaw and Sentry (situational, never assigned for a raid). Tranquil Air is not in the spellbook.
+- **Site:** a fourth card, *Totems*, after Debuffs and before Blessings, drawn only when a shaman is on that roster's
+  board: a line per shaman, a select per element (the element's word as its empty value, the totem's icon beside the
+  pick). No hint text.
+- **Board post:** a *Totems* heading, one line per shaman with only what is assigned, in element order: "Korr —
+  Stoneskin, Mana Spring". No line for a shaman with no pick; no heading when nobody has one.
+- **Everything else** follows the kits' rules (§3b, §4, §5): the four officer surfaces write the same ops, the member
+  reads their own, a swap hands the picks to an incoming shaman, leaving the board or a class change empties them, a
+  re-key carries them, an old event file loads.
+- **[call] Kit groups.** The four elements are four kits of the profile (`totem_earth`, `totem_fire`, `totem_water`,
+  `totem_air`) carrying `group: totems`, and the profile's `groups` names the card ("Totems"). Storage and ops stay the
+  kits' own (`kit:totem_earth` = a choice id), so set and clear, hand-over, pruning, re-keying, parity and old files
+  need no new path. The read model returns a group as ONE entry (`groups`: columns = its kits, a line per person with
+  their picks) and leaves its kits out of `kits`; the board post prints a group per person; the wizard offers a group
+  as its own part (a person, then a kit, then a choice). Plain text finds a grouped kit from a totem's name alone when
+  only one kit holds it ("Korr mana spring totem").

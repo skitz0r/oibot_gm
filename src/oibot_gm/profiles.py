@@ -267,13 +267,25 @@ class AssignChoice:
 
 @dataclass
 class AssignKit:
-    """Each provider brings one of `choices` (assignments.yaml `kits`, and `blessings` per class)."""
+    """Each provider brings one of `choices` (assignments.yaml `kits`, and `blessings` per class). `group` = the id of the
+    card it is drawn in with the other kits of that group (assignments.yaml `groups`: Totems), "" = its own line under
+    Debuffs; `short` = its select's word inside that card ("Earth"), "" = `name`."""
 
     id: str
     name: str
     providers: list[str]
     choices: list[AssignChoice]
     status: str = "assumed"
+    group: str = ""
+    short: str = ""
+
+
+@dataclass
+class AssignGroup:
+    """A card that gathers the kits naming it (assignments.yaml `groups`): its id and the name it is drawn and posted under."""
+
+    id: str
+    name: str
 
 
 @dataclass
@@ -283,6 +295,7 @@ class AssignDefs:
     rows: list[AssignRow] = field(default_factory=list)
     kits: list[AssignKit] = field(default_factory=list)
     blessings: AssignKit | None = None
+    groups: list[AssignGroup] = field(default_factory=list)
 
     def row(self, id: str) -> AssignRow | None:
         return next((r for r in self.rows if r.id == id), None)
@@ -290,16 +303,25 @@ class AssignDefs:
     def kit(self, id: str) -> AssignKit | None:
         return next((k for k in self.kits if k.id == id), None)
 
+    def grouped(self, group: str) -> list[AssignKit]:
+        """The kits drawn in card `group`, in profile order."""
+        return [k for k in self.kits if k.group == group]
+
     @classmethod
     def parse(cls, doc: dict[str, Any]) -> "AssignDefs":
         def kit(k: dict[str, Any]) -> AssignKit:
             return AssignKit(**{**k, "choices": [AssignChoice(**c) for c in k.get("choices") or []]})
 
-        return cls(
+        out = cls(
             rows=[AssignRow(**{**r, "options": [AssignOption(**o) for o in r.get("options") or []]}) for r in doc.get("rows") or []],
             kits=[kit(k) for k in doc.get("kits") or []],
             blessings=kit(doc["blessings"]) if doc.get("blessings") else None,
+            groups=[AssignGroup(**g) for g in doc.get("groups") or []],
         )
+        known = {g.id for g in out.groups}
+        if bad := sorted({k.group for k in out.kits if k.group and k.group not in known}):
+            raise ValueError(f"assignments.yaml: kits name groups that `groups` does not list: {', '.join(bad)}")
+        return out
 
 
 def provides(providers: list[str], spec: SpecInfo) -> bool:

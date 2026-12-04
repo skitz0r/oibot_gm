@@ -131,7 +131,9 @@ def _match(word: str, named: list[tuple[str, list[str]]]) -> str | None:
 
 def resolve_words(reg: "Registry", field: str, value: str = "") -> tuple[str, str]:
     """A plain-text request's words onto the field grammar's ids (configops' run_assign): a debuff row named by its id,
-    its name, one of its spells or their abbreviations ("sunder" → row:armor); a kit by id or name; a kit's or the
+    its name, one of its spells or their abbreviations ("sunder" → row:armor); a kit by id or name, else by a choice
+    only one kit holds (within the group the field names: "kit:totems" + "stoneskin" → kit:totem_earth; or the field's
+    own words: "kit:stoneskin"), an ambiguous word left on the group ("kit:totems"); a kit's or the
     blessings' choice by id, name, abbreviation or one word of its name ("recklessness", "kings"); a row's "remove" /
     "clear" = "off"; a class by its name
     or its plural ("warriors" → bless:Warrior), every class by "all" / "everyone" (bless:*); "none" as a choice = "".
@@ -140,17 +142,30 @@ def resolve_words(reg: "Registry", field: str, value: str = "") -> tuple[str, st
     kind, sep, ident = (field or "").strip().partition(":")
     kind, ident, value = kind.strip().lower(), ident.strip(), (value or "").strip()
 
+    def words(c) -> list[str]:
+        return [c.id, c.name, c.abbr] + ([c.short] if c.short else [])
+
     def choice(kit) -> str:
         if value.lower() in NONE_WORDS:
             return ""
-        return (_match(value, [(c.id, [c.id, c.name, c.abbr]) for c in kit.choices]) or value) if kit is not None else value
+        return (_match(value, [(c.id, words(c)) for c in kit.choices]) or value) if kit is not None else value
 
     if kind == "row" and sep:
         ident = _match(ident, [(r.id, [r.id, r.name] + [x for o in r.options for x in (o.spell, o.abbr)]) for r in defs.rows]) or ident
         return f"row:{ident}", "off" if value.lower() in OFF_WORDS else value
     if kind == "kit" and sep:
-        ident = _match(ident, [(k.id, [k.id, k.name]) for k in defs.kits]) or ident
-        return f"kit:{ident}", choice(defs.kit(ident))
+        kit_id = _match(ident, [(k.id, [k.id, k.name]) for k in defs.kits])
+        if kit_id is None:  # a group's name ("totems") or a choice's own words ("kit:stoneskin"): the one kit holding it
+            group = _match(ident, [(g.id, [g.id, g.name, g.name.rstrip("s")]) for g in defs.groups])
+            pool = defs.grouped(group) if group else defs.kits
+            said = value if value.lower() not in NONE_WORDS else ""
+            word = said or ("" if group else ident)
+            kit_id = _match(word, [(k.id, [w for c in k.choices for w in words(c)]) for k in pool]) if word else None
+            if kit_id is None:
+                return f"kit:{group or ident}", value
+            if not value:  # the field named the choice itself; a "none" said beside it stays none
+                value = word
+        return f"kit:{kit_id}", choice(defs.kit(kit_id))
     if kind == "bless" and sep:
         if ident.lower() in EVERY_CLASS_WORDS:
             ident = "*"
@@ -219,11 +234,14 @@ def people(reg: "Registry", ev: "RaidEvent", r: int, providers: list[str], *, pl
     return out
 
 
-def giver(reg: "Registry") -> str:
-    """Who gives the blessings, in a word from the profile: the providers' one class in lower case ('paladin'), "" when
-    they are several classes or the game has no blessings (the caller then names the blessings instead)."""
-    bl = reg.profile.assignments.blessings
-    classes = {p.partition(":")[0] for p in (bl.providers if bl is not None else [])}
+def giver(reg: "Registry", providers: list[str] | None = None) -> str:
+    """Who gives the blessings (or, with `providers`, who brings a group of kits), in a word from the profile: the
+    providers' one class in lower case ('paladin'), "" when they are several classes or there are none (the caller then
+    names the thing instead)."""
+    if providers is None:
+        bl = reg.profile.assignments.blessings
+        providers = bl.providers if bl is not None else []
+    classes = {p.partition(":")[0] for p in providers}
     return next(iter(classes)).lower() if len(classes) == 1 else ""
 
 
@@ -240,9 +258,12 @@ def _choices(kit) -> list[dict]:
 
 
 def view(reg: "Registry", ev: "RaidEvent", r: int) -> dict:
-    """Roster r's assignments as the event page draws them (spec §3, §5): {rows, kits, blessings, labels, people}.
-    Only what someone on the roster can do is here (§3e): a debuff row with ≥ 1 candidate ({id, name, who: candidates}),
-    a kit with ≥ 1 person ({id, name, choices, who: [{name, cls, choice}]}, choice "" = none), and `blessings` null with
+    """Roster r's assignments as the event page draws them (spec §3, §5, §9): {rows, kits, groups, blessings, labels,
+    people}. Only what someone on the roster can do is here (§3e): a debuff row with ≥ 1 candidate ({id, name, who:
+    candidates}), a kit of no group with ≥ 1 person ({id, name, choices, who: [{name, cls, choice}]}, choice "" = none),
+    a group of kits (Totems) with ≥ 1 person providing any of them, as ONE entry ({id, name, columns: [{id (the kit's),
+    name, short (the select's word), choices}], who: [{name, cls, picks: {kit id: choice id, only what is picked}}]}) —
+    its kits are not also in `kits` —, and `blessings` null with
     no paladin, else {choices, classes (the roster's, in classes.yaml order), rows: [{name, all, cells}]} — `all` the
     row's every-class pick ("" unset), `cells` the EFFECTIVE blessing per class (blessing_of), so the page never works
     out which pick wins. `labels` [{text, who: [{name, cls}]}]; `people` = the roster ({name, cls}), for a label."""
@@ -254,6 +275,8 @@ def view(reg: "Registry", ev: "RaidEvent", r: int) -> dict:
             if (who := candidates(reg, ev, r, row.id, plays=plays))]
     kits = []
     for kit in defs.kits:
+        if kit.group:
+            continue  # drawn in its group's card
         who = people(reg, ev, r, kit.providers, plays=plays)
         if who:
             picks = ra.kits.get(kit.id, {})
@@ -268,8 +291,18 @@ def view(reg: "Registry", ev: "RaidEvent", r: int) -> dict:
         blessings = {"choices": _choices(bl), "classes": classes,
                      "rows": [{"name": p["name"], "all": (ra.blessings.get(p["name"]) or {}).get("*", ""),
                                "cells": {c: blessing_of(ra, p["name"], c) for c in classes}} for p in paladins]}
+    groups = []
+    for g in defs.groups:
+        cols = defs.grouped(g.id)
+        anyone = sorted({p for k in cols for p in k.providers})
+        who = people(reg, ev, r, anyone, plays=plays)
+        if who and cols:
+            groups.append({"id": g.id, "name": g.name,
+                           "columns": [{"id": k.id, "name": k.name, "short": k.short or k.name, "choices": _choices(k)} for k in cols],
+                           "who": [{**p, "picks": {k.id: c for k in cols if (c := (ra.kits.get(k.id) or {}).get(p["name"]))}}
+                                   for p in who]})
     labels = [{"text": lb.text, "who": [{"name": n, "cls": cls_of.get(n, "")} for n in lb.who]} for lb in ra.labels]
-    return {"rows": rows, "kits": kits, "blessings": blessings, "labels": labels,
+    return {"rows": rows, "kits": kits, "groups": groups, "blessings": blessings, "labels": labels,
             "people": [{"name": n, "cls": c} for n, c in cls_of.items()]}
 
 
@@ -322,8 +355,10 @@ def _esc(text: str) -> str:
 
 def post_sections(reg: "Registry", ev: "RaidEvent", r: int) -> list[tuple[str, list[str]]]:
     """Roster r's assignments as the board post prints them (spec §5 "Discord board post"), by job as read out on raid
-    night: [(heading, lines)] — Debuffs (each held row by the SPELL its holder brings, then each kit's choices with who
-    brings them: "Sunder Armor — **Brakk**", "Curse of the Elements — **Nyx**, **Thorn**"), Blessings (a line per paladin
+    night: [(heading, lines)] — Debuffs (each held row by the SPELL its holder brings, then each ungrouped kit's choices
+    with who brings them: "Sunder Armor — **Brakk**", "Curse of the Elements — **Nyx**, **Thorn**"), each group of kits
+    under its profile name (a line per person with a pick, their picks' short names in kit order: "**Korr** —
+    Stoneskin, Mana Spring"), Blessings (a line per paladin
     who gives any: _blessing_line), Other (each label with its people: "Interrupts — **Sile**, **Pim**"). Only what is
     assigned: no line for a row, kit or label nobody holds, no section without lines; [] when nothing is. Headings are
     PAGE_WORDS["assignments"]; every name and label goes through escape_markdown (a label is the officer's prose)."""
@@ -347,11 +382,25 @@ def post_sections(reg: "Registry", ev: "RaidEvent", r: int) -> list[tuple[str, l
             continue
         debuffs.append(f"{_esc(_spell(reg, ra, row, who, plays))} — {people([who])}")
     for kit in defs.kits:
+        if kit.group:
+            continue  # posted per person under its group's heading
         picks = ra.kits.get(kit.id) or {}
         for choice in kit.choices:
             who = [n for n, c in picks.items() if c == choice.id]
             if who:
                 debuffs.append(f"{_esc(choice.name)} — {people(who)}")
+    grouped = []
+    for g in defs.groups:
+        cols = defs.grouped(g.id)
+        named = {n for k in cols for n in (ra.kits.get(k.id) or {})}
+        lines = []
+        for n in sorted(named, key=lambda n: order.get(n, len(order))):
+            picks = [_choice_short(k, (ra.kits.get(k.id) or {}).get(n)) for k in cols]
+            picks = [_esc(x) for x in picks if x]
+            if picks:
+                lines.append(f"**{_esc(n)}** — {', '.join(picks)}")
+        if lines:
+            grouped.append((g.name, lines))
     blessings = []
     if ra.blessings:
         here = {cls for _, cls, _s, _c in plays.values()}
@@ -361,7 +410,14 @@ def post_sections(reg: "Registry", ev: "RaidEvent", r: int) -> list[tuple[str, l
             if line:
                 blessings.append(line)
     other = [f"{_esc(lb.text)} — {people(lb.who)}" for lb in ra.labels if lb.who]
-    return [(words[k], lines) for k, lines in (("debuffs", debuffs), ("blessings", blessings), ("other", other)) if lines]
+    return ([(words["debuffs"], debuffs)] if debuffs else []) + grouped \
+        + [(words[k], lines) for k, lines in (("blessings", blessings), ("other", other)) if lines]
+
+
+def _choice_short(kit, pick: str | None) -> str:
+    """The name the post reads for `pick` of `kit` (its `short`, else its name); "" for no pick or an unknown one."""
+    c = next((c for c in kit.choices if c.id == pick), None) if pick else None
+    return (c.short or c.name) if c is not None else ""
 
 
 def _spell(reg: "Registry", ra: RosterAssignments, row, who: str, plays: dict) -> str:
@@ -522,6 +578,9 @@ def apply(reg: "Registry", ev: "RaidEvent", r: int, field: str, member: str = ""
             line = f"{member} has {spell}."
     elif kind == "kit" and ident:
         kit = defs.kit(ident)
+        group = next((g for g in defs.groups if g.id == ident), None)
+        if kit is None and group is not None:  # plain text named the group and a word more than one of its kits holds
+            raise AssignError(f"Choose one of the {group.name} by its name.")
         if kit is None:
             raise AssignError(f"This game has no {ident} to bring.")
         if not member:

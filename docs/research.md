@@ -87,6 +87,9 @@ Same site, a newer client build. Changed in `profiles/forever/buffs.yaml`:
   for 10 s. Stacking with Divine Spirit is assumed.
 - **Blessings:** no Greater Blessing of Salvation or Light in the client; the choices are Kings, Might, Wisdom.
 - Wowhead was not read (its terms forbid it); an owner who wants a Wowhead check pastes the tooltip.
+- **Totems for the board's Assignments (2026-12-03, same build):** the list in `profiles/forever/assignments.yaml` was
+  checked against the client spellbook. Fire Nova is no longer a totem; Tranquil Air is absent. Which element a totem
+  belongs to is not in the client data, so it is taken from the original game (`status: assumed`).
 
 ## 2. letmelcthatforyou (prior art)
 
