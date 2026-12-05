@@ -643,7 +643,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   when you change your main, and a retired character is no longer named as a crafter. Reading an addon's export of your
   professions is planned; nothing is imported yet. Anyone in the guild can then ask who can make a thing (§10a).
 - **Who can make a thing**: the **Professions** page, or just ask the bot — by the recipe's name or part of it, by what
-  it makes ("who can do arcanite bar transmutes" finds *Transmute: Arcanite*), or by a kind of thing ("who has flasks"). In Discord `/professions who` does the same — start typing the recipe's name and pick it from the
+  it makes ("who can do arcanite bar transmutes" finds *Transmute: Arcanite*), or by a kind of thing ("who has flasks"), or by what it does ("who can do 10 strength to gloves" finds *Enchant Gloves - Greater Strength*, the bot reads each recipe's effect from the game's list). In Discord `/professions who` does the same — start typing the recipe's name and pick it from the
   game's whole list of recipes (the ones somebody in the guild makes come first; two recipes with one name are told
   apart by their category); the answer names its crafters, highest skill first, and only you see it. Nobody is
   pinged. A recipe nobody makes yet says so (*"Nobody in the guild makes Ironfeather Shoulders

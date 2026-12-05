@@ -164,7 +164,7 @@ class ProfessionDef:
 @dataclass(frozen=True)
 class RecipeDef:
     """One recipe of the game's list (recipes.yaml, armory link §4.1): Blizzard's id, its profession (the profile's id),
-    the game's category ("Leather Boots"), what it makes (None for an enchant) and its reagents."""
+    the game's category ("Leather Boots"), what it makes (None for an enchant), its reagents and what it does."""
     id: int
     name: str
     profession: str
@@ -172,6 +172,7 @@ class RecipeDef:
     makes: dict | None  # {id, name, quantity} (the least made) + quantity_max only when the game makes a varying count
     reagents: list[dict]  # [{id, name, quantity}]
     key: str  # norm_recipe(name)
+    effect: str = ""  # Blizzard's description on one line ("… grant +10 Strength."); "" when it sends none
 
 
 _RECIPE_CACHE: dict[tuple[str, int], dict[int, RecipeDef]] = {}
@@ -189,7 +190,7 @@ def load_recipes(path: Path) -> dict[int, RecipeDef]:
         _RECIPE_CACHE[stamp] = {int(r["id"]): RecipeDef(
             id=int(r["id"]), name=str(r["name"]), profession=str(r["profession"]), category=str(r.get("category") or ""),
             makes=dict(r["makes"]) if r.get("makes") else None, reagents=[dict(x) for x in (r.get("reagents") or [])],
-            key=norm_recipe(str(r["name"]))) for r in (doc.get("recipes") or [])}
+            key=norm_recipe(str(r["name"])), effect=str(r.get("effect") or "")) for r in (doc.get("recipes") or [])}
     return _RECIPE_CACHE[stamp]
 
 

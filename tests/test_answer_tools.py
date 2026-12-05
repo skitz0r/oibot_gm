@@ -651,3 +651,27 @@ def test_a_profile_with_no_classes_offers_no_class_argument():
 
     props = at._member_schema(types.SimpleNamespace(classes={}))["properties"]
     assert "cls" not in props and props["role"]["enum"] == ["tank", "healer", "melee", "ranged"]
+
+
+def test_recipe_and_find_say_what_an_enchant_does(reg, rs):
+    """The owner, 2026-12-04: "10 str to gloves" was answered with the +7 enchant; the name alone can't tell them apart."""
+    v = viewer(reg, rs, WREN)
+    text = body(at.run_tool(v, "recipe", {"name": "#11386"}))
+    assert "Enchant Gloves - Greater Strength does this: Permanently enchant gloves to grant +10 Strength." in text
+    asked = "does anyone have 10str to gloves enchant, 5 agi to cloak, and 4 stats to chest"
+    found = body(at.run_tool(v, "find", {"text": asked, "kinds": ["recipe"]}))
+    by_name = {ln.split(" · ")[1]: ln for ln in found.splitlines() if ln.startswith("recipe · ")}
+    assert "+10 Strength" in by_name["Enchant Gloves - Greater Strength"]
+    assert "+4 to all stats" in by_name["Enchant Chest - Greater Stats"]
+    assert "5 to agility" in by_name["Enchant Cloak - Agility"]
+    amount = [n for n, ln in by_name.items() if "the amount in what it does" in ln]
+    assert amount == list(by_name)[:len(amount)], "the recipes that give the amount come first"
+    assert {"Enchant Gloves - Greater Strength", "Enchant Chest - Greater Stats", "Enchant Cloak - Agility"} <= set(amount)
+    assert "Enchant Gloves - Strength" not in amount and "Enchant Chest - Stats" not in amount, "+7 and +3 are not asked for"
+    assert "+10 Strength" in body(at.run_tool(v, "find", {"text": "who can do 10 str to gloves enchant", "kinds": ["recipe"]})).splitlines()[1]
+
+
+def test_an_amount_no_recipe_gives_brings_no_effect_match(reg):
+    assert professions.effect_hits(reg, "99 str to gloves") == []
+    assert professions.effect_hits(reg, "strength to gloves") == [], "no amount: the names decide"
+    assert [e.name for e in professions.effect_hits(reg, "7 strength gloves")] == ["Enchant Gloves - Strength"]

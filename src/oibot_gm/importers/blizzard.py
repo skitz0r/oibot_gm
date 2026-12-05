@@ -190,8 +190,9 @@ def build_of(doc: dict, namespace: str) -> str:
 
 def recipe_row(d: dict, profession: str, category: str) -> dict:
     """One recipe response as a recipes.yaml row: {id, name, profession, category, makes {id, name, quantity
-    [, quantity_max]} | None, reagents [{id, name, quantity}]}. An enchant makes no item: makes is None. quantity is the
-    least made; quantity_max is there only when the game makes a varying count."""
+    [, quantity_max]} | None, reagents [{id, name, quantity}] [, effect]}. An enchant makes no item: makes is None. quantity is
+    the least made; quantity_max is there only when the game makes a varying count. effect is Blizzard's description of
+    the recipe on one line ("Permanently enchant gloves to grant +10 Strength."), there only when Blizzard sends one."""
     path = f"/data/wow/recipe/{d.get('id')}"
     _shape(isinstance(d.get("id"), int) and isinstance(d.get("name"), str) and bool(d["name"].strip()), path, "id / name")
     makes = None
@@ -203,7 +204,12 @@ def recipe_row(d: dict, profession: str, category: str) -> dict:
     for r in reagents:
         _shape(isinstance(r, dict), path, "reagent")
         rows.append({**_ref(r.get("reagent"), path, "reagent"), "quantity": _quantity(r.get("quantity"), path)})
-    return {"id": d["id"], "name": d["name"].strip(), "profession": profession, "category": category, "makes": makes, "reagents": rows}
+    row = {"id": d["id"], "name": d["name"].strip(), "profession": profession, "category": category, "makes": makes, "reagents": rows}
+    effect = d.get("description")
+    _shape(effect is None or isinstance(effect, str), path, "description")
+    if effect and effect.split():
+        row["effect"] = " ".join(effect.split())
+    return row
 
 
 def recipe_rows(bz: Blizzard, professions: dict[int, str]) -> tuple[list[dict], str]:

@@ -151,6 +151,7 @@ class _Index:
     tails: dict    # the one word after a name's dash → [(the name's first word, RecipeDef)] ("the crusader enchant")
     kinds: dict = field(default_factory=dict)  # a one-word category's singular ("flask", "elixir"; five letters or more) → [RecipeDef]: "who has flasks"
     made: dict = field(default_factory=dict)  # (word, next word) of what a recipe MAKES, when its own name lacks the pair → [RecipeDef] ("arcanite bar" → Transmute: Arcanite)
+    effects: tuple = ()  # ((RecipeDef, the effect's numbers, name + category + effect words, name words), …) of the recipes that say what they do (effect_hits)
 
 
 _INDEX: dict[int, _Index] = {}
@@ -184,7 +185,13 @@ def _index(profile) -> _Index:
             mw = norm_recipe((r.makes or {}).get("name") or "").split()
             for pair in {(a, b) for a, b in zip(mw, mw[1:]) if _telling(a) and _telling(b)} - set(pairs):
                 made.setdefault(pair, []).append(r)
-        ix = _Index(recipes, tuple((r, tuple(r.key.split()), frozenset(r.key.split())) for r in recipes.values()), by_key, pairs, tails, kinds, made)
+        effects = []
+        for r in recipes.values():
+            if r.effect:
+                ew, nw = norm_recipe(r.effect).split(), frozenset(_one(w) for w in r.key.split())
+                hay = nw | {_one(w) for w in ew if not w.isdigit()} | {_one(w) for w in norm_recipe(r.category).split()}
+                effects.append((r, frozenset(w for w in ew if w.isdigit()), frozenset(hay), nw))
+        ix = _Index(recipes, tuple((r, tuple(r.key.split()), frozenset(r.key.split())) for r in recipes.values()), by_key, pairs, tails, kinds, made, tuple(effects))
         _INDEX[id(recipes)] = ix
     return ix
 
@@ -233,6 +240,46 @@ def phrase_hits(reg: Registry, text: str, limit: int = 10, *, tails: bool = Fals
     hits = [made.get(rid) or _listed_entry(r) for rid, r in found.items()]
     hits.sort(key=lambda e: (not e.crafters, *_order(e)))
     return hits[:limit]
+
+
+AMOUNT_SKIP = PAIR_SKIP | {"to", "of", "all", "in", "on", "a"}
+EFFECT_HITS = 5  # recipes one stated amount brings
+
+
+def _amounts(text: str) -> tuple[list[tuple[str, str]], set[str]]:
+    """The amounts a text states, each with the word it counts — "10str to gloves, 4 stats to chest" → (10, str),
+    (4, stat) — and the text's other telling words (gloves, chest). A number run into its word is split first."""
+    wl = [_one(w) for w in norm_recipe(re.sub(r"(?<=\d)(?=[a-zA-Z])|(?<=[a-zA-Z])(?=\d)", " ", text or "")).split()]
+    pairs = []
+    for i, w in enumerate(wl):
+        if w.isdigit():
+            nxt = next((x for x in wl[i + 1:i + 4] if x not in AMOUNT_SKIP), None)
+            if nxt and not nxt.isdigit() and len(nxt) >= 3:
+                pairs.append((w, nxt))
+    return pairs, {w for w in wl if _telling(w) and not w.isdigit()}
+
+
+def effect_hits(reg: Registry, text: str) -> list[CatalogEntry]:
+    """The recipes a text names by WHAT THEY DO (the owner, 2026-12-04: "10 str to gloves" is Enchant Gloves - Greater
+    Strength, +10, not Enchant Gloves - Strength, +7): for each amount the text states with its word ("10 str"), the
+    recipes whose effect holds that number and whose name, category or effect holds a word the amount's word is or
+    starts; of those, the ones that share the most other words of the text with their NAME ("gloves"), at most
+    EFFECT_HITS an amount. Only recipes whose effect the game's list gives; none for a text with no amount."""
+    if not reg.profile.has_recipe_list:
+        return []
+    pairs, words = _amounts(text)
+    if not pairs:
+        return []
+    made = {e.id: e for e in catalog(reg) if e.recipe is not None}
+    out: dict[int, CatalogEntry] = {}
+    for n, w in pairs:
+        scored = [(len(nw & (words - {w})), r) for r, nums, hay, nw in _index(reg.profile).effects
+                  if n in nums and any(h == w or h.startswith(w) for h in hay)]
+        best = max((sc for sc, _ in scored), default=0)
+        hits = [made.get(r.id) or _listed_entry(r) for sc, r in scored if sc == best]
+        hits.sort(key=lambda e: (not e.crafters, *_order(e)))
+        out.update({e.id: e for e in hits[:EFFECT_HITS]})
+    return list(out.values())
 
 
 def _tiers(q: str, items, *, longest: bool = False, kept=lambda x: False):

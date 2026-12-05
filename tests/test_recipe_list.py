@@ -144,3 +144,30 @@ def test_the_committed_list_is_whole():
         assert r.id and r.name and r.category
         assert r.profession in p.professions
     assert {d.id for d in p.professions.values() if d.blizzard_id is None} == set()
+
+
+def test_a_recipe_keeps_blizzards_description_as_its_effect_on_one_line():
+    d = json.loads((STATIC / "data_wow_recipe_4291.json").read_text())
+    d["description"] = "Permanently enchant gloves to\r\n grant +10 Strength. "
+    assert recipe_row(d, "enchanting", "Glove Enchants")["effect"] == "Permanently enchant gloves to grant +10 Strength."
+
+
+@pytest.mark.parametrize("sent", [None, "", "   "])
+def test_a_recipe_without_a_description_has_no_effect_key(sent):
+    d = json.loads((STATIC / "data_wow_recipe_4291.json").read_text())
+    d["description"] = sent
+    assert "effect" not in recipe_row(d, "enchanting", "Runed Enchanting Rods")
+
+
+def test_a_description_that_is_not_text_is_refused():
+    d = json.loads((STATIC / "data_wow_recipe_4291.json").read_text())
+    d["description"] = {"en_US": "x"}
+    with pytest.raises(ValueError, match="description"):
+        recipe_row(d, "enchanting", "Runed Enchanting Rods")
+
+
+def test_the_committed_list_tells_the_strength_enchants_apart():
+    """The question that went wrong (2026-12-04): "10 str to gloves" is Greater Strength, not Strength."""
+    recipes = GameProfile.load(Path("profiles/forever")).recipes
+    assert "+7 Strength" in recipes[7668].effect and "+10 Strength" in recipes[11386].effect
+    assert "+3 to all stats" in recipes[7681].effect and "+4 to all stats" in recipes[11395].effect

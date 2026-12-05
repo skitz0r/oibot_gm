@@ -55,7 +55,8 @@ src/oibot_gm/
   profiles.py          loader; Buff.benefit(spec); GameProfile.assignments: AssignDefs (rows / kits / blessings of AssignRow, AssignOption,
                        AssignKit (`group` = its card's id, "" = its own line; `short`), AssignGroup {id, name}, AssignChoice (`short`: the board post's blessing / totem name, "Might", "Stoneskin"; "" = `name`, never in the view JSON); row(id), kit(id), grouped(group id); parse refuses a kit naming a group `groups` does not list); option_for(row, spec) = the spell a spec brings to a row (the same provider
                        match as Buff.provided_by: "Class:Spec" or "Class:*"); Item.tier_for; equippable() guard; recipes (§5.64): RecipeDef (frozen: id, name, profession,
-                       category, makes, reagents, key = norm_recipe), load_recipes (CSafeLoader, cached by path + mtime), GameProfile.recipes {id: RecipeDef},
+                       category, makes, reagents, key = norm_recipe, effect = Blizzard's description on one line, '' when it sends none — what tells
+                       Enchant Gloves - Strength (+7) from Greater Strength (+10); the find and recipe lookups print it), load_recipes (CSafeLoader, cached by path + mtime), GameProfile.recipes {id: RecipeDef},
                        has_recipe_list = THE phase-1 gate (no list → every recipe behaviour as before; recipe_seed only for a version without one — R1),
                        recipes_of(pid) (category, name), recipes_named(key) (every profession); ProfessionDef.blizzard_id; GameProfile.armory
   importers/           blizzard.py: Blizzard(fetch=) (an injected fetch for tests — never the network there; ≤ 10 requests a second, 5xx / 429 retried),
@@ -75,7 +76,7 @@ src/oibot_gm/
                        stop_reason refusal — or CutShort — max_tokens — is raised; the monthly cap checked first); force= is sent only where
                        forced_tool_ok(model) (NO_FORCED_TOOL, read through model_id — THE id normaliser price_of reads too); PRICES has claude-sonnet-5-5
   answer_names.py      what a message names (design §5.68): resolve(reg, text, kinds=, limit=RESOLVE_LIMIT 10, tree=) → ([NameMatch(kind, id, name,
-                       why, detail, leading)], total) over the existing finders only (professions.search / phrase_hits / match_tiers, prices.names,
+                       why, detail, leading)], total) over the existing finders only (professions.search / phrase_hits / effect_hits — an amount match is tier 1, ahead of a name the words merely fit, and a recipe's detail ends with its effect — / match_tiers, prices.names,
                        help.mentioned_members + help.whole_words, help.manual_match) — KINDS recipe · item · member · character · raid · schedule ·
                        profession · class · command · manual; word_table(reg) = WordTable, the word counts (the profile's part cached, the guild's
                        names counted on every call) that RANK a rare word over a common one and never match alone; within a tier a whole-word
