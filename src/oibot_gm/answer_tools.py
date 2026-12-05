@@ -251,7 +251,8 @@ def _reagents(e) -> str:
 
 
 @_register("recipe", "One recipe by name, or '#<id>' from a find: who in the guild makes it, highest skill first, what it "
-                     "does in the game's words, what it makes, its reagents, and its cost to make when prices show.",
+                     "does in the game's words, what using it needs and who has that, what it makes, its reagents, and its cost to make "
+                     "when prices show.",
            _schema({"name": _string("The recipe's name, or '#' and its id.")}, ("name",)))
 def _recipe(v: Viewer, args: dict) -> str:
     reg = v.reg
@@ -266,8 +267,10 @@ def _recipe(v: Viewer, args: dict) -> str:
     for e in hits:
         if e.recipe is None:
             continue
-        if e.recipe.effect:
-            out.append(f"{e.name} does this: {e.recipe.effect}")
+        effect = professions.does(reg.profile, e.recipe)
+        if effect:
+            out.append(f"{e.name} does this: {effect}")
+        out += professions.use_lines(reg, e.recipe, RECIPE_CRAFTERS)
         m = e.recipe.makes
         if m:
             lo, hi = int(m.get("quantity") or 1), int(m.get("quantity_max") or 0)

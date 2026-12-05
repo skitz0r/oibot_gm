@@ -97,6 +97,12 @@ class Client:
         version's own pages lack some items that are listed); None when Blizzard has no item of that id in either (a
         404). The class is Blizzard's item class in words ('Trade Goods', 'Armor' — what Movers groups by), None when
         the page gives none."""
+        d = self.item_page(item_id)
+        return facts_of(d, f"/data/wow/item/{int(item_id)}") if d is not None else None
+
+    def item_page(self, item_id: int) -> dict | None:
+        """The item page itself, from the static namespace, else the fallback one; None when neither has the item.
+        `facts_of` and `use_of` read it (scripts/import_item_facts.py reads both from one request)."""
         path = f"/data/wow/item/{int(item_id)}"
         for ns in (self.arm.static_ns, self.names_fallback_ns):
             if not ns:
@@ -105,10 +111,7 @@ class Client:
                 d = self.arm.get(path, ns).data
             except armory.ArmoryMissing:
                 continue
-            cls = d.get("item_class") if isinstance(d, dict) else None
-            kind = cls.get("name") if isinstance(cls, dict) else None
-            return ItemFacts(_str(d, "name", path), kind if isinstance(kind, str) and kind else None,
-                             _whole(d.get("level")), _whole(d.get("required_level")), _whole(d.get("sell_price")))
+            return d if isinstance(d, dict) else {}
         return None
 
     def item_name(self, item_id: int) -> str | None:
@@ -133,6 +136,28 @@ class ItemFacts(NamedTuple):
     level: int = 0
     required: int = 0
     sell: int = 0
+
+
+def facts_of(d: dict, path: str) -> ItemFacts:
+    """An item page's ItemFacts."""
+    cls = d.get("item_class")
+    kind = cls.get("name") if isinstance(cls, dict) else None
+    return ItemFacts(_str(d, "name", path), kind if isinstance(kind, str) and kind else None,
+                     _whole(d.get("level")), _whole(d.get("required_level")), _whole(d.get("sell_price")))
+
+
+def use_of(d: dict) -> tuple[str, int, int]:
+    """What an item page says about USING the item: (its "Use:" / "Equip:" lines joined on one line, '' when it has
+    none; Blizzard's id of the profession using it needs, 0 = none; the skill it needs, 0 = none) — Mithril Spurs:
+    ("Use: Attaches spurs to your boots …", 164, 215). A page shaped otherwise gives ('', 0, 0), never an error."""
+    pre = d.get("preview_item") if isinstance(d.get("preview_item"), dict) else {}
+    spells = pre.get("spells") if isinstance(pre.get("spells"), list) else []
+    text = " ".join(" ".join(x["description"].split()) for x in spells
+                    if isinstance(x, dict) and isinstance(x.get("description"), str) and x["description"].split())
+    req = pre.get("requirements") if isinstance(pre.get("requirements"), dict) else {}
+    skill = req.get("skill") if isinstance(req.get("skill"), dict) else {}
+    prof = skill.get("profession") if isinstance(skill.get("profession"), dict) else {}
+    return text, _whole(prof.get("id")), _whole(skill.get("level"))
 
 
 def _whole(v) -> int:

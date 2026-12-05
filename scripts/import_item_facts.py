@@ -30,6 +30,8 @@ def render(rows: list[dict]) -> str:
         f"# Imported {date.today().isoformat()}: {len(rows)} items a recipe makes or uses.",
         "# level = Blizzard's item level, required = the level needed to use it (0 = none), sell = what a vendor pays in",
         "# copper (0 = nothing), class = Blizzard's item class.",
+        "# An item a recipe MAKES also carries, when its page has them: use = its \"Use:\" / \"Equip:\" text on one line,",
+        "# needs = {profession, skill} using it needs.",
         "items:",
     ]
     lines = [f"  - {yaml.safe_dump(r, default_flow_style=True, sort_keys=False, allow_unicode=True, width=10**9).strip()}" for r in rows]
@@ -43,9 +45,12 @@ def main() -> int:
     load_dotenv(ROOT / ".env")
     prof = GameProfile.load(ROOT / "profiles" / args.profile)
     names: dict[int, str] = {}
+    made: set[int] = set()
+    by_blizzard = {d.blizzard_id: d.id for d in prof.professions.values() if d.blizzard_id is not None}
     for r in prof.recipes.values():
         if r.makes:
             names[int(r.makes["id"])] = str(r.makes["name"])
+            made.add(int(r.makes["id"]))
         for x in r.reagents:
             names[int(x["id"])] = str(x["name"])
     if not names:
@@ -54,11 +59,19 @@ def main() -> int:
     cli = auctions.client_for(SimpleNamespace(profile=prof))
     rows, missing = [], 0
     for n, i in enumerate(sorted(names), 1):
-        f = cli.item_facts(i)
-        if f is None:
+        page = cli.item_page(i)
+        if page is None:
             missing += 1
             continue
-        rows.append({"id": i, "name": names[i], "level": f.level, "required": f.required, "sell": f.sell, "class": f.kind or ""})
+        f = auctions.facts_of(page, f"/data/wow/item/{i}")
+        row = {"id": i, "name": names[i], "level": f.level, "required": f.required, "sell": f.sell, "class": f.kind or ""}
+        if i in made:
+            text, prof_id, skill = auctions.use_of(page)
+            if text:
+                row["use"] = text
+            if prof_id in by_blizzard and skill:
+                row["needs"] = {"profession": by_blizzard[prof_id], "skill": skill}
+        rows.append(row)
         if n % 500 == 0:
             print(n, flush=True)
     (ROOT / "profiles" / args.profile / "item_facts.yaml").write_text(render(rows), encoding="utf-8")

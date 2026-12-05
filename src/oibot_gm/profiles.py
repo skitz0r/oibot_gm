@@ -195,6 +195,34 @@ def load_recipes(path: Path) -> dict[int, RecipeDef]:
 
 
 _ITEM_FACTS_CACHE: dict[tuple, dict] = {}
+_ITEM_USE_CACHE: dict[tuple, dict] = {}
+
+
+@dataclass(frozen=True)
+class ItemUse:
+    """What using an item a recipe makes does and needs (item_facts.yaml `use`, `needs`): Blizzard's "Use:" / "Equip:"
+    text on one line ('' = none), and the profession (the profile's id, '' = none) and skill using it needs."""
+    text: str = ""
+    profession: str = ""
+    skill: int = 0
+
+
+def load_item_use(path: Path) -> dict[int, ItemUse]:
+    """item_facts.yaml → {item id: ItemUse} for the items that carry `use` or `needs`; {} when the profile has none.
+    Parsed once per file version."""
+    if not path.exists():
+        return {}
+    stamp = (str(path), path.stat().st_mtime_ns)
+    if stamp not in _ITEM_USE_CACHE:
+        loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+        doc = yaml.load(path.read_text(), Loader=loader) or {}  # noqa: S506 — a safe loader
+        out = {}
+        for r in doc.get("items") or []:
+            needs = r.get("needs") if isinstance(r.get("needs"), dict) else {}
+            if r.get("use") or needs:
+                out[int(r["id"])] = ItemUse(str(r.get("use") or ""), str(needs.get("profession") or ""), int(needs.get("skill") or 0))
+        _ITEM_USE_CACHE[stamp] = out
+    return _ITEM_USE_CACHE[stamp]
 
 
 def load_item_facts(path: Path) -> dict[int, tuple[int, int, int, str]]:
@@ -360,6 +388,7 @@ class GameProfile:
     recipe_seed: dict[str, dict[str, Any]] = field(default_factory=dict)  # normalised name → {id, name, profession, skill}
     recipes: dict[int, RecipeDef] = field(default_factory=dict)  # recipes.yaml: the game's recipe list by id; empty = typed recipes
     item_facts: dict = field(default_factory=dict)  # item_facts.yaml: {item id: (level, required, sell, class)} of the recipe list's items
+    item_use: dict = field(default_factory=dict)  # item_facts.yaml: {item id: ItemUse} — what using a made item does and needs
     armory: dict[str, Any] | None = None  # integrations.yaml `armory` {region, profile_namespace, static_namespace, classes, rulesets}; None = no armory
     auctions: dict[str, Any] | None = None  # integrations.yaml `auctions` {dynamic_namespace, factions, reference_items}; None = no prices
     item_url: str | None = None  # integrations.yaml `wowhead_item_url` ({id} filled per item: the site's item links); None = no links
@@ -421,6 +450,7 @@ class GameProfile:
             recipe_seed=seed,
             recipes=load_recipes(root / "recipes.yaml"),
             item_facts=load_item_facts(root / "item_facts.yaml"),
+            item_use=load_item_use(root / "item_facts.yaml"),
             armory=dict(integ["armory"]) if integ.get("armory") else None,
             auctions=dict(integ["auctions"]) if integ.get("auctions") else None,
             item_url=str(integ["wowhead_item_url"]) if integ.get("wowhead_item_url") else None,

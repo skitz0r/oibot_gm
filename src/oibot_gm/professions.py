@@ -151,7 +151,7 @@ class _Index:
     tails: dict    # the one word after a name's dash → [(the name's first word, RecipeDef)] ("the crusader enchant")
     kinds: dict = field(default_factory=dict)  # a one-word category's singular ("flask", "elixir"; five letters or more) → [RecipeDef]: "who has flasks"
     made: dict = field(default_factory=dict)  # (word, next word) of what a recipe MAKES, when its own name lacks the pair → [RecipeDef] ("arcanite bar" → Transmute: Arcanite)
-    effects: tuple = ()  # ((RecipeDef, the effect's numbers, name + category + effect words, name words), …) of the recipes that say what they do (effect_hits)
+    effects: tuple = ()  # ((RecipeDef, _counted(what the recipe does) = {(number, the word it counts)}, name words), …) of the recipes that say what they do (effect_hits)
 
 
 _INDEX: dict[int, _Index] = {}
@@ -187,10 +187,10 @@ def _index(profile) -> _Index:
                 made.setdefault(pair, []).append(r)
         effects = []
         for r in recipes.values():
-            if r.effect:
-                ew, nw = norm_recipe(r.effect).split(), frozenset(_one(w) for w in r.key.split())
-                hay = nw | {_one(w) for w in ew if not w.isdigit()} | {_one(w) for w in norm_recipe(r.category).split()}
-                effects.append((r, frozenset(w for w in ew if w.isdigit()), frozenset(hay), nw))
+            text = does(profile, r)
+            if text:
+                near = frozenset(_counted(text))
+                effects.append((r, near, frozenset(_one(w) for w in r.key.split())))
         ix = _Index(recipes, tuple((r, tuple(r.key.split()), frozenset(r.key.split())) for r in recipes.values()), by_key, pairs, tails, kinds, made, tuple(effects))
         _INDEX[id(recipes)] = ix
     return ix
@@ -242,8 +242,54 @@ def phrase_hits(reg: Registry, text: str, limit: int = 10, *, tails: bool = Fals
     return hits[:limit]
 
 
-AMOUNT_SKIP = PAIR_SKIP | {"to", "of", "all", "in", "on", "a"}
+AMOUNT_SKIP = PAIR_SKIP | {"to", "of", "all", "in", "on", "a", "by", "up", "an", "your"}
 EFFECT_HITS = 5  # recipes one stated amount brings
+
+
+def _counted(text: str) -> set[tuple[str, str]]:
+    """(number, the word it counts) of what a recipe does: the word AFTER the number, joining words aside ("+10
+    Strength", "add 5 to agility", "+4 to all stats"), and for "… by N" / "… by up to N" the two words before the
+    "by" ("Strength by 15", "spell damage by up to 30"). Never a neighbour that belongs to another amount: "gain 25
+    Strength and 10 Stamina" is not 10 Strength, and a food's "10 sec eating" counts seconds."""
+    raw = [_one(w) for w in norm_recipe(text).split()]
+    out: set[tuple[str, str]] = set()
+    for i, n in enumerate(raw):
+        if not n.isdigit():
+            continue
+        nxt = next((w for w in raw[i + 1:i + 4] if w not in AMOUNT_SKIP), None)
+        if nxt and not nxt.isdigit():
+            out.add((n, nxt))
+        by = i - 1 if raw[i - 1:i] == ["by"] else i - 3 if raw[max(0, i - 3):i] == ["by", "up", "to"] else None
+        if by is not None:
+            out.update((n, w) for w in [w for w in raw[:by] if w not in AMOUNT_SKIP][-2:] if not w.isdigit())
+    return out
+
+
+def does(profile, r: RecipeDef) -> str:
+    """What a recipe does, in the game's words: its own effect (an enchant), else what USING the item it makes does
+    (profile.item_use: "Use: Restores 280 to 360 mana."); '' when the game's list says neither."""
+    if r.effect:
+        return r.effect
+    u = profile.item_use.get(int(r.makes["id"])) if r.makes else None
+    return u.text if u is not None else ""
+
+
+def use_lines(reg: Registry, r: RecipeDef, limit: int = 8) -> list[str]:
+    """What USING the item a recipe makes needs, and who on the guild's records meets it — "who can apply mithril
+    spurs" (the owner, 2026-12-05) is every blacksmith at 215, not only the one who makes them. [] when using it needs
+    no profession. The records hold only the professions people linked or typed, so the list never says nobody else can."""
+    u = reg.profile.item_use.get(int(r.makes["id"])) if r.makes else None
+    d = reg.profile.professions.get(u.profession) if u is not None and u.profession else None
+    if d is None or not u.skill:
+        return []
+    who = crafters_of(reg, d.id, u.skill)
+    out = [f"Using {r.makes['name']} needs {d.name} {u.skill}. A character who has that can use it, whether or not they make it."]
+    if who:
+        names = ", ".join(f"{c.label} ({skill_words(c.skill)})" for c in who[:limit])
+        out.append(f"On the guild's records with {d.name} {u.skill} or more: {names}" + (f", and {len(who) - limit} more." if len(who) > limit else "."))
+    else:
+        out.append(f"Nobody on the guild's records has {d.name} {u.skill} yet.")
+    return out
 
 
 def _amounts(text: str) -> tuple[list[tuple[str, str]], set[str]]:
@@ -262,8 +308,8 @@ def _amounts(text: str) -> tuple[list[tuple[str, str]], set[str]]:
 def effect_hits(reg: Registry, text: str) -> list[CatalogEntry]:
     """The recipes a text names by WHAT THEY DO (the owner, 2026-12-04: "10 str to gloves" is Enchant Gloves - Greater
     Strength, +10, not Enchant Gloves - Strength, +7): for each amount the text states with its word ("10 str"), the
-    recipes whose effect holds that number and whose name, category or effect holds a word the amount's word is or
-    starts; of those, the ones that share the most other words of the text with their NAME ("gloves"), at most
+    recipes whose effect (`does`) holds that number counting a word the amount's word is or starts (_counted: every
+    food says "10 sec eating", and that is not 10 Strength); of those, the ones that share the most other words of the text with their NAME ("gloves"), at most
     EFFECT_HITS an amount. Only recipes whose effect the game's list gives; none for a text with no amount."""
     if not reg.profile.has_recipe_list:
         return []
@@ -273,8 +319,8 @@ def effect_hits(reg: Registry, text: str) -> list[CatalogEntry]:
     made = {e.id: e for e in catalog(reg) if e.recipe is not None}
     out: dict[int, CatalogEntry] = {}
     for n, w in pairs:
-        scored = [(len(nw & (words - {w})), r) for r, nums, hay, nw in _index(reg.profile).effects
-                  if n in nums and any(h == w or h.startswith(w) for h in hay)]
+        scored = [(len(nw & (words - {w})), r) for r, near, nw in _index(reg.profile).effects
+                  if any(num == n and (h == w or h.startswith(w)) for num, h in near)]
         best = max((sc for sc, _ in scored), default=0)
         hits = [made.get(r.id) or _listed_entry(r) for sc, r in scored if sc == best]
         hits.sort(key=lambda e: (not e.crafters, *_order(e)))

@@ -675,3 +675,39 @@ def test_an_amount_no_recipe_gives_brings_no_effect_match(reg):
     assert professions.effect_hits(reg, "99 str to gloves") == []
     assert professions.effect_hits(reg, "strength to gloves") == [], "no amount: the names decide"
     assert [e.name for e in professions.effect_hits(reg, "7 strength gloves")] == ["Enchant Gloves - Strength"]
+
+
+def test_recipe_says_who_can_use_what_it_makes_not_only_who_makes_it(reg, rs):
+    """The owner, 2026-12-05: "who can apply mithril spurs" was answered with the one maker; using them needs
+    Blacksmithing 215, and every blacksmith at 215 can."""
+    askers(reg)
+    reg.set_professions(WREN, "Thornwick", [{"id": "blacksmithing", "skill": 300, "recipes": [{"id": 5330}]}])
+    reg.set_professions(PELLOW, "Briarwood", [{"id": "blacksmithing", "skill": 230, "recipes": []}])
+    text = body(at.run_tool(viewer(reg, rs, WREN), "recipe", {"name": "Mithril Spurs"}))
+    assert "Mithril Spurs does this: Use: Attaches spurs to your boots" in text
+    assert "Using Mithril Spurs needs Blacksmithing 215." in text
+    line = next(ln for ln in text.splitlines() if ln.startswith("On the guild's records with Blacksmithing 215 or more:"))
+    assert line.index("Thornwick") < line.index("Briarwood"), "highest skill first; Briarwood doesn't make them and still can use them"
+    reg.set_professions(PELLOW, "Briarwood", [{"id": "blacksmithing", "skill": 200, "recipes": []}])
+    text = body(at.run_tool(viewer(reg, rs, WREN), "recipe", {"name": "Mithril Spurs"}))
+    assert "Briarwood" not in text.split("or more:")[1].splitlines()[0], "200 is under what using them needs"
+
+
+def test_a_recipe_whose_item_needs_no_profession_has_no_use_line(reg, rs):
+    askers(reg)
+    text = body(at.run_tool(viewer(reg, rs, WREN), "recipe", {"name": "Ironfeather Breastplate"}))
+    assert "Using " not in text and "On the guild's records" not in text
+
+
+def test_an_amount_matches_only_next_to_its_word(reg):
+    """Every food says "10 sec eating": that is not 10 Strength."""
+    for e in professions.effect_hits(reg, "10 strength"):
+        assert re.search(r"10 Strength|Strength by 10", professions.does(reg.profile, e.recipe), re.I), e.name
+    assert not [e for e in professions.effect_hits(reg, "10 str food") if e.profession == "cooking"
+                and not re.search(r"\b10 Str", professions.does(reg.profile, e.recipe))]
+
+
+def test_an_ordinary_match_line_never_carries_an_items_use_text(reg, rs):
+    askers(reg)
+    found = body(at.run_tool(viewer(reg, rs, WREN), "find", {"text": "mana potion", "kinds": ["recipe"]}))
+    assert "recipe · " in found and "Use:" not in found

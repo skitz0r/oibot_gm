@@ -316,7 +316,7 @@ def _recipes(reg: Registry, text: str, q: str, words: frozenset, rare: list[str]
     for e in professions.phrase_hits(reg, text, RESOLVE_LIMIT * 5, tails=True):
         keep(e, 2, 0, "two words of the name or of what it makes")
     for e in professions.effect_hits(reg, text):
-        keep(e, 1, -1, "the amount in what it does")  # ahead of a name the words merely fit (Enchant Chest - Stats, +3)
+        keep(e, 1, -1, AMOUNT_WHY)  # ahead of a name the words merely fit (Enchant Chest - Stats, +3)
     for w in rare:
         for e in professions.search(reg, w, None):
             t = _word_tier(w, e.key.split(), starts)
@@ -332,15 +332,22 @@ def _recipes(reg: Registry, text: str, q: str, words: frozenset, rare: list[str]
             who = "nobody in the guild makes it yet"
         made = _made(reg, e)
         detail = _cut(_join(*where.split(" · "), f"makes {made}" if made and norm_recipe(made) != e.key else "", who))
-        effect = _effect(reg, e)  # cut on its own: its numbers are what tells two recipes of one name apart
+        effect = _effect(reg, e, why == AMOUNT_WHY)  # cut on its own: its numbers are what tells two recipes of one name apart
         out.append(_Hit(tier, rarity, bool(e.crafters), NameMatch("recipe", k, _safe(e.name), _safe(why), " · ".join(x for x in (detail, _safe(_cut(effect))) if x)), partial))
     return out
 
 
-def _effect(reg: Registry, e) -> str:
-    """What a listed recipe does, in Blizzard's words ("Permanently enchant gloves to grant +10 Strength."), else ''."""
+AMOUNT_WHY = "the amount in what it does"
+
+
+def _effect(reg: Registry, e, amount: bool = False) -> str:
+    """What a listed recipe does, in Blizzard's words ("Permanently enchant gloves to grant +10 Strength."), else ''.
+    An item's "Use:" text (long: a food's is 250 characters) is shown only on a match by its amount, so an ordinary
+    list of matches stays as short as its names."""
     d = reg.profile.recipes.get(e.id) if e.id is not None else None
-    return d.effect if d is not None else ""
+    if d is None:
+        return ""
+    return professions.does(reg.profile, d) if amount else d.effect
 
 
 def _made(reg: Registry, e) -> str | None:

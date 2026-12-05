@@ -171,3 +171,27 @@ def test_the_committed_list_tells_the_strength_enchants_apart():
     recipes = GameProfile.load(Path("profiles/forever")).recipes
     assert "+7 Strength" in recipes[7668].effect and "+10 Strength" in recipes[11386].effect
     assert "+3 to all stats" in recipes[7681].effect and "+4 to all stats" in recipes[11395].effect
+
+
+SPURS = {"id": 7969, "name": "Mithril Spurs", "preview_item": {
+    "spells": [{"spell": {"id": 9783}, "description": "Use: Attaches spurs to your boots that increase your\r\n mounted movement speed slightly."}],
+    "requirements": {"skill": {"profession": {"name": "Blacksmithing", "id": 164}, "level": 215}}}}
+
+
+def test_an_item_page_gives_its_use_text_and_what_using_it_needs():
+    from oibot_gm import auctions
+    assert auctions.use_of(SPURS) == ("Use: Attaches spurs to your boots that increase your mounted movement speed slightly.", 164, 215)
+
+
+@pytest.mark.parametrize("page", [{}, {"preview_item": None}, {"preview_item": {"spells": "x", "requirements": []}},
+                                  {"preview_item": {"spells": [{"description": 3}, "y"], "requirements": {"skill": {"level": "215"}}}}])
+def test_an_item_page_shaped_otherwise_gives_nothing_and_never_raises(page):
+    from oibot_gm import auctions
+    assert auctions.use_of(page) == ("", 0, 0)
+
+
+def test_the_committed_item_facts_say_what_spurs_need_and_keep_the_prep_facts():
+    prof = GameProfile.load(Path("profiles/forever"))
+    u = prof.item_use[7969]
+    assert u.text.startswith("Use: Attaches spurs") and (u.profession, u.skill) == ("blacksmithing", 215)
+    assert prof.item_facts[7969][3] == "Consumable" and len(prof.item_facts[7969]) == 4, "the Prep view's tuple is unchanged"
