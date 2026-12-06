@@ -2,6 +2,10 @@
 A hand-built price table stands in for the auction house; every count, price and time is invented."""
 from __future__ import annotations
 
+import asyncio
+import json
+import os
+import time
 from datetime import timedelta
 from types import SimpleNamespace
 
@@ -230,13 +234,78 @@ def test_a_damaged_file_loads_as_nothing(reg, kept):
     assert holdings.load(reg, ALICE) is None
 
 
-def test_held_ids_unions_members(reg, kept):
-    assert holdings.held_ids(reg) == set()
+def test_the_kept_file_carries_the_game_version(reg, kept):
+    holdings.save(reg, ALICE, held(DREAMFOIL))
+    stored = json.loads((holdings.folder(reg) / f"{ALICE}.json").read_text(encoding="utf-8"))
+    assert stored["version"] == reg.profile.name and set(stored) == {"body", "read_at", "version"}
+    assert holdings.load(reg, ALICE) is not None
+
+
+def _stored(folder_, uid, ids, version):
+    folder_.mkdir(parents=True, exist_ok=True)
+    d = {"body": {"items": [{"id": i} for i in ids]}, "read_at": 1}
+    if version is not None:
+        d["version"] = version
+    (folder_ / f"{uid}.json").write_text(json.dumps(d), encoding="utf-8")
+
+
+def test_held_ids_for_version_unions_every_guild_of_the_version(reg, kept, monkeypatch):
+    v = reg.profile.name
+    assert holdings.held_ids_for_version(v) == set()
     holdings.save(reg, ALICE, held(DREAMFOIL, 900001))
     holdings.save(reg, BOB, held(900001, 900002))
-    assert holdings.held_ids(reg) == {DREAMFOIL, 900001, 900002}
+    root = holdings.folder(reg).parent
+    _stored(root / "another-guild", 1, [900003], v)
+    _stored(root / "another-guild", 2, [900004], "some-other-version")
+    _stored(root / "another-guild", 3, [900005], None)  # no version: skipped
+    _stored(root / "another-guild", 4, [900006, "x", True, 1.5], v)  # only whole ids count
+    (root / "another-guild" / "5.json").write_text("{not json", encoding="utf-8")
+    with monkeypatch.context() as m:
+        m.setattr(holdings, "parse", lambda *a, **k: pytest.fail("the ids are read without a full parse"))
+        assert holdings.held_ids_for_version(v) == {DREAMFOIL, 900001, 900002, 900003, 900006}
+        assert holdings.held_ids_for_version("some-other-version") == {900004}
     holdings.remove(reg, BOB)
-    assert holdings.held_ids(reg) == {DREAMFOIL, 900001}
+    assert holdings.held_ids_for_version(v) == {DREAMFOIL, 900001, 900003, 900006}
+
+
+def test_name_items_reads_the_unnamed_ids_off_the_loop(reg, kept, monkeypatch):
+    import threading
+    priced(reg, {800001: Price(low=5, qty=3)})
+    where = {}
+    real_unnamed, real_unkinded = prices.unnamed, prices.unkinded
+    monkeypatch.setattr(prices, "unnamed", lambda *a: (where.__setitem__("unnamed", threading.current_thread()), real_unnamed(*a))[1])
+    monkeypatch.setattr(prices, "unkinded", lambda *a: (where.__setitem__("unkinded", threading.current_thread()), real_unkinded(*a))[1])
+    monkeypatch.setattr(discord_auctions, "_client", lambda r: SimpleNamespace(item_facts=lambda i: (f"Cog {i}", "Trade Goods")))
+    asyncio.run(discord_auctions.name_items(SimpleNamespace(), reg))
+    assert where["unnamed"] is not threading.main_thread() and where["unkinded"] is not threading.main_thread()
+
+
+def test_remove_lets_them_read_again_at_once(reg, kept):
+    holdings.save(reg, ALICE, held(DREAMFOIL))
+    holdings.remove(reg, ALICE)
+    holdings.save(reg, ALICE, held(BAR))  # no TOO_SOON
+    assert [i.id for i in holdings.load(reg, ALICE).items] == [BAR]
+
+
+def test_remove_clears_stranded_temp_files(reg, kept):
+    holdings.save(reg, ALICE, held(DREAMFOIL))
+    d = holdings.folder(reg)
+    old, fresh = d / ".holdings-old.tmp", d / ".holdings-new.tmp"
+    old.write_text("x", encoding="utf-8")
+    fresh.write_text("x", encoding="utf-8")
+    then = time.time() - 120
+    os.utime(old, (then, then))
+    assert holdings.remove(reg, ALICE) is True
+    assert not old.exists() and fresh.exists(), "a fresh one may be a save in progress"
+
+
+def test_a_failed_removal_never_fails_leaving(reg, kept, monkeypatch):
+    def boom(*a):
+        raise OSError("disk")
+    monkeypatch.setattr(holdings, "remove", boom)
+    m, _c = reg.add_character(9102, "User9102", "Thirdname", "Mage", "Frost", None, True)
+    assert reg.member_left(m.discord_id).left_at
+    assert reg.remove_record(m.discord_id, "Jon") == f"{m.display_name}'s record removed"
 
 
 def test_unnamed_includes_held_ids_and_skips_gone(reg, kept):

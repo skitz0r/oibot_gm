@@ -229,7 +229,7 @@ def names(reg) -> dict[int, str]:
 
 def unnamed(reg, listed: dict[int, Price], limit: int) -> list[int]:
     """Up to `limit` ids that nothing names and Blizzard was not found lacking: the listed ones, most listed first, then
-    the ones members hold (holdings.held_ids), by id."""
+    the ones members of any guild of the version hold (holdings.held_ids_for_version), by id. BLOCKS (reads files)."""
     from . import holdings  # holdings imports this module
 
     known = names(reg)
@@ -238,7 +238,7 @@ def unnamed(reg, listed: dict[int, Price], limit: int) -> list[int]:
     ids = [i for i in listed if i not in known and i not in gone]
     ids.sort(key=lambda i: (-listed[i].qty, i))
     if len(ids) < limit:
-        ids += sorted(i for i in holdings.held_ids(reg) if i not in listed and i not in known and i not in gone)
+        ids += sorted(i for i in holdings.held_ids_for_version(reg.profile.name) if i not in listed and i not in known and i not in gone)
     return ids[:limit]
 
 

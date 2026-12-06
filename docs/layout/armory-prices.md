@@ -117,7 +117,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        profession_rules, ProfessionDef.makes); the confirm words: consequences.profession_consequence (verb "professions")
   prices.py            prices for people (§5.65), PURE (reads discord_auctions, never Blizzard): names(reg) = recipe list → loot items →
                        out/auctions/items.json (an unnamed id isn't searchable, C6); unnamed(reg, listed, limit) = the hourly name read's ids:
-                       listed ones nothing names, most listed first, then held ones (holdings.held_ids) by id, never the unnameable (gone) set; search(reg, text, limit) → (ItemPrice rows, total), listed first;
+                       listed ones nothing names, most listed first, then ones held in any guild of the version (holdings.held_ids_for_version) by id, never the unnameable (gone) set (BLOCKING: name_items calls it, and unkinded, through to_thread); search(reg, text, limit) → (ItemPrice rows, total), listed first;
                        recipe_cost(reg, recipe) → Cost (a line per reagent, a reagent named twice summed, `missing`, what it makes priced each — C9) |
                        None; THE words: NONE_LISTED, price_words, cost_sentence ("Cost to make: at least … — N reagents have none listed."),
                        made_words, cost_line, status_sentence(reg, owner, stamp=) (off: the owner's OWNER_OFF_WORDS, a member nothing), answer_lines,
@@ -143,11 +143,13 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        worth = qty × low before the cut; gain = bought × low after the cut − paid_total, pct of paid_total — units never bought
                        count to worth only; every price field None and listed 0 while prices._shown is false), most worth first, the rest by
                        name; totals(reg, h, rows, shown=None) → Totals(gold, characters, items, net = gold + items, gain, pct over the rows with a gain).
-                       THE kept file: folder(reg) = out/holdings/<reg.key> (dir 0o700); save(reg, uid, h) = whole file <uid>.json {body, read_at}
-                       (temp + rename, 0o600; BLOCKING), RegistryError(TOO_SOON) inside READ_EVERY 60 s per (guild key, uid) in process (_LAST;
-                       reset() for tests), the kept file untouched; load → Holdings | None (missing or unreadable); remove → bool (Remove my
-                       holdings; Registry.member_left(left=True) and Registry.remove_record call it — coming back does nothing); held_ids(reg) =
-                       every id the guild's members hold, for prices.unnamed, cached by the folder's mtime. Not the data repo: no history, no push
+                       THE kept file: folder(reg) = out/holdings/<reg.key> (dir 0o700); save(reg, uid, h) = whole file <uid>.json {body, read_at,
+                       version = the game version} (temp + rename, 0o600; BLOCKING), RegistryError(TOO_SOON) inside READ_EVERY 60 s per (guild key,
+                       uid) in process (_LAST; reset() for tests), the kept file untouched; load → Holdings | None (missing or unreadable; version
+                       ignored); remove → bool (Remove my holdings; clears their _LAST so they may read again at once, and temp files stranded over a
+                       minute; Registry._drop_holdings calls it from member_left(left=True) and remove_record, an OSError never failing either —
+                       coming back does nothing); held_ids_for_version(version) = every whole id held in any guild folder whose files carry that
+                       version (json + body.items[*].id, no parse; a file without a version skipped), for prices.unnamed, cached per folder by its mtime. Not the data repo: no history, no push
   web/api_armory.py    install_armory_api (called from api.py; armory link §5.2, §5.4, §5.5) = thin callers of the discord_armory / armory_seed
                        verbs: POST /api/me/armory/find|link|unlink|switch|sync (the session's own character by `label`, never a uid) and
                        /api/members/armory/<same> (officers, `uid` | `member`); link names the `armory_id` its find showed (else 400 LOOK_FIRST,

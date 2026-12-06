@@ -232,7 +232,8 @@ def totals(reg, h: Holdings, rs: list[Row], *, shown: bool | None = None) -> Tot
 
 _LOCK = threading.Lock()
 _LAST: dict[tuple[str, int], float] = {}  # (guild key, uid) → monotonic time of the last accepted read; tests clear it
-_HELD: dict[Path, tuple[tuple[int, int], frozenset[int]]] = {}  # folder → ((mtime_ns, files), every id held)
+_HELD: dict[Path, tuple[tuple[int, int], dict[str, frozenset[int]]]] = {}  # folder → ((mtime_ns, files), version → ids held)
+_STRANDED = 60  # seconds: a temp file older than this is no save in progress
 
 
 def reset() -> None:
@@ -255,7 +256,7 @@ def save(reg, uid: int, h: Holdings) -> None:
     """Keep the member's read, replacing the last one whole (a unique temp name, owner-only, then a rename). A second
     read inside READ_EVERY seconds → RegistryError(TOO_SOON), the kept file untouched. BLOCKS: call it off the loop."""
     key = (reg.key, int(uid))
-    text = json.dumps(as_json(h), separators=(",", ":"))
+    text = json.dumps({**as_json(h), "version": reg.profile.name}, separators=(",", ":"))  # the version: held_ids_for_version
     with _LOCK:
         last = _LAST.get(key)
         stamp = time.monotonic()
@@ -277,7 +278,8 @@ def save(reg, uid: int, h: Holdings) -> None:
 
 
 def load(reg, uid: int) -> Holdings | None:
-    """The member's kept read; None when there is none or the file can't be read back (a damaged or older file)."""
+    """The member's kept read; None when there is none or the file can't be read back (a damaged or older file). The
+    stored `version` is not part of it."""
     try:
         stored = json.loads(_path(reg, uid).read_text(encoding="utf-8"))
         return parse(stored["body"], read_at=float(stored["read_at"]))
@@ -286,8 +288,18 @@ def load(reg, uid: int) -> Holdings | None:
 
 
 def remove(reg, uid: int) -> bool:
-    """Delete the member's kept read (Remove my holdings, leaving the server, the record removed). False = none kept."""
+    """Delete the member's kept read (Remove my holdings, leaving the server, the record removed) and forget their last
+    read time, so they may read again at once; temp files a failed save stranded over a minute ago go too. False = none
+    kept."""
+    d = folder(reg)
     with _LOCK:
+        _LAST.pop((reg.key, int(uid)), None)
+        try:
+            for t in d.glob(".holdings-*.tmp"):
+                if time.time() - t.stat().st_mtime > _STRANDED:
+                    t.unlink(missing_ok=True)
+        except OSError:
+            pass
         try:
             _path(reg, uid).unlink()
             return True
@@ -295,29 +307,47 @@ def remove(reg, uid: int) -> bool:
             return False
 
 
-def held_ids(reg) -> set[int]:
-    """Every item id any member of the guild holds (the hourly name read asks Blizzard for those nothing names; only
-    ids leave, never who holds them). Re-read only when the folder changes (a save or a remove renames or unlinks)."""
-    d = folder(reg)
+def _ids_by_version(d: Path) -> dict[str, frozenset[int]]:
+    """version → every whole item id the folder's kept files hold, read lightly (json, then body.items[*].id; no parse).
+    A file without a version, or unreadable, is skipped. Cached until the folder changes (a save or a remove renames or
+    unlinks)."""
     try:
         st = d.stat()
         files = sorted(d.glob("*.json"))
     except OSError:
-        return set()
+        return {}
     stamp = (st.st_mtime_ns, len(files))
     with _LOCK:
         hit = _HELD.get(d)
     if hit is not None and hit[0] == stamp:
-        return set(hit[1])
-    out: set[int] = set()
+        return hit[1]
+    got: dict[str, set[int]] = {}
     for p in files:
         try:
-            uid = int(p.stem)
-        except ValueError:
+            stored = json.loads(p.read_text(encoding="utf-8"))
+            version = stored["version"]
+            items = stored["body"]["items"]
+            if not isinstance(version, str) or not isinstance(items, list):
+                continue
+            got.setdefault(version, set()).update(
+                it["id"] for it in items if isinstance(it, dict) and type(it.get("id")) is int)
+        except Exception:  # noqa: BLE001 — a damaged file names nothing (logs nothing)
             continue
-        h = load(reg, uid)
-        if h is not None:
-            out.update(i.id for i in h.items)
+    out = {v: frozenset(ids) for v, ids in got.items()}
     with _LOCK:
-        _HELD[d] = (stamp, frozenset(out))
+        _HELD[d] = (stamp, out)
+    return out
+
+
+def held_ids_for_version(version: str) -> set[int]:
+    """Every item id any member of any guild of this game version holds (the hourly name read, once per version, asks
+    Blizzard for those nothing names; only ids leave, never who holds them)."""
+    root = discord_auctions.OUT.parent / "holdings"
+    try:
+        folders = [d for d in root.iterdir() if d.is_dir()]
+    except OSError:
+        return set()
+    out: set[int] = set()
+    for d in folders:
+        out |= _ids_by_version(d).get(version, frozenset())
     return out
