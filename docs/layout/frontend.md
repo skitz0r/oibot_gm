@@ -100,7 +100,7 @@ frontend/              React + Mantine app (Vite). components/board/* (SheetCard
                        to /app/rosters so the hash survives), /readiness[?raid=] → the Raids page's Readiness view.
                        src/tsm/ (holdings, spec 2026-12-05-holdings-design.md): tsmFile.ts = THE TradeSkillMaster.lua reader — no imports, no DOM,
                        erasable TypeScript only so `node --test` runs it; worldsIn(text) → {ok, worlds} or NOT_TSM, bodyFor(text, world) → the
-                       HoldingsBody holdings.parse accepts (numbers only: no character, world or player name; holdings.py's caps applied); it walks
+                       HoldingsBody holdings.parse accepts (numbers only: no character, world or player name; holdings.py's caps applied and kept under MAX_BODY_BYTES, the oldest buys dropped first); it walks
                        the `@internalData@` keys with indexOf, never a Lua parser or eval. tsmWorker.ts = the Web Worker the page reads with ({text,
                        world?} → {read} | {body}); the text never leaves it. Tests: tsmFile.test.ts (node:test, excluded from tsconfig.app.json),
                        tests/test_tsm_reader.py runs them and feeds the fixture's body to holdings.parse (the contract).

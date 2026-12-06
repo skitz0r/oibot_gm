@@ -10,6 +10,7 @@ export type TsmRead = { ok: true; worlds: string[] } | { ok: false; error: strin
 export const NOT_TSM = "That file isn't a TradeSkillMaster file. Pick TradeSkillMaster.lua from the game's SavedVariables folder.";
 
 // holdings.py's ceilings: a body past them is refused whole, so the reader stays inside them.
+export const MAX_BODY_BYTES = 1_000_000;
 const MAX_ITEMS = 5_000;
 const MAX_BUYS = 20_000;
 const MAX_ID = 10_000_000;
@@ -22,9 +23,15 @@ const MARK = "@internalData@";
 const PLACES = ["bagQuantity", "bankQuantity", "mailQuantity", "auctionQuantity"];
 const SOURCES = new Set(["Auction", "Vendor"]);
 const KEY_SPAN = 512; // a key is short; `["` further back than this is not its start
+const NAME_SPAN = 64; // nor `"]` further on than this its end (bounded, so the scan stays linear on any text)
+const ITEM_SPAN = 128; // the longest item string a quantity table's key may be
+const FIT_BYTES = 950_000; // what bodyFor stays under, leaving room below MAX_BODY_BYTES
 
 type Buy = { id: number; qty: number; price: number; at: number };
-type World = { chars: Set<string>; money: Map<string, number>; items: Map<number, number[]>; buys: Buy[] };
+// per character: each place's table as last read (raw item string → count) and their money; Lua keeps a repeated key's
+// last value, so a later table or money replaces the earlier one
+type Char = { places: (Map<string, number> | undefined)[]; money?: number };
+type World = { chars: Map<string, Char>; buys: Buy[] };
 type Scan = Map<string, World>;
 
 const DIGITS = /^\d+$/;
@@ -45,10 +52,18 @@ function itemId(s: string): number | null {
   return n >= 1 && n <= MAX_ID ? n : null;
 }
 
-function world(scan: Scan, name: string): World {
-  let w = scan.get(name);
-  if (!w) scan.set(name, (w = { chars: new Set(), money: new Map(), items: new Map(), buys: [] }));
-  return w;
+function character(scan: Scan, world: string, name: string): Char {
+  let w = scan.get(world);
+  if (!w) scan.set(world, (w = { chars: new Map(), buys: [] }));
+  let c = w.chars.get(name);
+  if (!c) w.chars.set(name, (c = { places: [undefined, undefined, undefined, undefined] }));
+  return c;
+}
+
+/** The index of `needle` within `span` characters from `i`, or -1 — never a search to the end of the text. */
+function near(text: string, needle: string, i: number, span: number): number {
+  const k = text.slice(i, i + span + needle.length).indexOf(needle);
+  return k < 0 ? -1 : i + k;
 }
 
 function skipSpace(text: string, i: number): number {
@@ -91,28 +106,25 @@ function numberAt(text: string, i: number, max: number): number | null {
   return whole(text.slice(i, end), max);
 }
 
-/** A quantity table `{ ["i:1"] = 2, … }` starting at `{`; adds into `items[id][place]`; returns where it ended. */
-function readTable(text: string, i: number, items: Map<number, number[]>, place: number): number {
+/** A quantity table `{ ["i:1"] = 2, … }` starting at `{` → its readable entries (raw key → count, the last of a repeated
+ * key) and where it ended. An entry whose value is not a whole number is skipped alone; a shape that is not an entry
+ * ends the table there. */
+function readTable(text: string, i: number): { rows: Map<string, number>; end: number } {
+  const rows = new Map<string, number>();
   i++;
   for (;;) {
     i = skipSpace(text, i);
     if (text[i] === ",") { i++; continue; }
-    if (i >= text.length || text[i] === "}") return i + 1;
-    if (text[i] !== "[" || text[i + 1] !== '"') return i; // not this table's shape: stop here, the scan goes on
-    const keyEnd = stringEnd(text, i + 2);
-    if (keyEnd < 0 || text[keyEnd + 1] !== "]") return i;
+    if (i >= text.length || text[i] === "}") return { rows, end: i + 1 };
+    if (text[i] !== "[" || text[i + 1] !== '"') return { rows, end: i };
+    const keyEnd = near(text, '"', i + 2, ITEM_SPAN);
+    if (keyEnd < 0 || text[keyEnd + 1] !== "]") return { rows, end: i };
     const key = text.slice(i + 2, keyEnd);
     i = skipSpace(text, keyEnd + 2);
-    if (text[i] !== "=") return i;
+    if (text[i] !== "=") return { rows, end: i };
     i = skipSpace(text, i + 1);
     const n = numberAt(text, i, MAX_QTY);
-    if (n === null) return i;
-    const id = itemId(key);
-    if (id !== null && n > 0) {
-      let row = items.get(id);
-      if (!row) items.set(id, (row = [0, 0, 0, 0]));
-      row[place] = Math.min(MAX_QTY, row[place] + n);
-    }
+    if (n !== null) rows.set(key, n);
     while (i < text.length && text[i] !== "," && text[i] !== "}" && text[i] !== "\n") i++;
   }
 }
@@ -148,8 +160,8 @@ function scan(text: string): Scan {
     const open = lo + back;
     const prefix = text.slice(open + 2, mark);
     if (prefix.includes('"') || prefix.includes("\n")) continue;
-    const close = text.indexOf('"]', from);
-    if (close < 0 || close - from > 64) continue;
+    const close = near(text, '"]', from, NAME_SPAN);
+    if (close < 0) continue;
     const name = text.slice(from, close);
     if (name.includes("\n")) continue;
     let i = skipSpace(text, close + 2);
@@ -165,13 +177,15 @@ function scan(text: string): Scan {
       const place = PLACES.indexOf(name);
       if (place < 0 && name !== "money") continue;
       const char = rest.slice(0, dash);
-      const w = world(out, rest.slice(dash + 3));
-      w.chars.add(char);
+      const worldName = rest.slice(dash + 3);
       if (place >= 0) {
-        if (text[i] === "{") from = Math.max(from, readTable(text, i, w.items, place));
+        if (text[i] !== "{") continue;
+        const t = readTable(text, i);
+        character(out, worldName, char).places[place] = t.rows;
+        from = Math.max(from, t.end);
       } else {
         const n = numberAt(text, i, MAX_COPPER);
-        if (n !== null) w.money.set(char, Math.min(MAX_COPPER, (w.money.get(char) ?? 0) + n));
+        if (n !== null) character(out, worldName, char).money = n;
       }
     } else if (scope === "r" && name === "csvBuys" && rest && text[i] === '"') {
       const end = stringEnd(text, i + 1);
@@ -199,14 +213,28 @@ export function worldsIn(text: string): TsmRead {
   return worlds.length ? { ok: true, worlds } : { ok: false, error: NOT_TSM };
 }
 
+type Row = HoldingsBody["items"][number];
+const total = (r: Row) => r.bags + r.bank + r.mail + r.auctions;
+
 export function bodyFor(text: string, worldName: string): HoldingsBody {
   const w = scanned(text).get(worldName);
   if (!w) return { v: 1, gold: 0, characters: 0, items: [], buys: [] };
-  const held = [...w.items].map(([id, [bags, bank, mail, auctions]]) => ({ id, bags, bank, mail, auctions }))
-    .filter((r) => r.bags + r.bank + r.mail + r.auctions > 0);
-  const total = (r: (typeof held)[number]) => r.bags + r.bank + r.mail + r.auctions;
-  held.sort((a, b) => total(b) - total(a) || a.id - b.id);
-  const items = held.slice(0, MAX_ITEMS);
+  const byId = new Map<number, Row>();
+  let gold = 0;
+  for (const c of w.chars.values()) {
+    gold += c.money ?? 0;
+    c.places.forEach((rows, place) => {
+      for (const [key, n] of rows ?? []) {
+        const id = itemId(key);
+        if (id === null || n < 1) continue;
+        let r = byId.get(id);
+        if (!r) byId.set(id, (r = { id, bags: 0, bank: 0, mail: 0, auctions: 0 }));
+        const k = (["bags", "bank", "mail", "auctions"] as const)[place];
+        r[k] = Math.min(MAX_QTY, r[k] + n);
+      }
+    });
+  }
+  const items = [...byId.values()].sort((a, b) => total(b) - total(a) || a.id - b.id).slice(0, MAX_ITEMS);
   const want = new Map(items.map((r) => [r.id, total(r)]));
   const newest = [...w.buys].sort((a, b) => b.at - a.at);
   const covered = new Map<number, number>();
@@ -220,7 +248,19 @@ export function bodyFor(text: string, worldName: string): HoldingsBody {
     buys.push({ id: b.id, qty: b.qty, price: b.price, at: b.at });
     if (buys.length >= MAX_BUYS) break;
   }
-  let gold = 0;
-  for (const c of w.money.values()) gold += c;
-  return { v: 1, gold: Math.min(MAX_COPPER, gold), characters: Math.min(MAX_CHARACTERS, w.chars.size), items, buys };
+  const body: HoldingsBody = { v: 1, gold: Math.min(MAX_COPPER, gold), characters: Math.min(MAX_CHARACTERS, w.chars.size), items, buys };
+  return fit(body);
+}
+
+/** Under FIT_BYTES of JSON (the server refuses a body over MAX_BODY_BYTES whole): the oldest buys go first, then the
+ * smallest holdings with any buys left for them. Lists are newest first and largest first, so both drop from the end. */
+function fit(body: HoldingsBody): HoldingsBody {
+  const len = (o: object) => JSON.stringify(o).length;
+  let size = len(body);
+  if (size <= FIT_BYTES) return body;
+  const buys = body.buys.slice();
+  const items = body.items.slice();
+  while (size > FIT_BYTES && buys.length) size -= len(buys.pop()!) + 1;
+  while (size > FIT_BYTES && items.length) size -= len(items.pop()!) + 1;
+  return { ...body, items, buys };
 }

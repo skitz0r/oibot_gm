@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { NOT_TSM, bodyFor, worldsIn } from "./tsmFile.ts";
+import { MAX_BODY_BYTES, NOT_TSM, bodyFor, worldsIn } from "./tsmFile.ts";
 
 const SAMPLE = readFileSync(new URL("../../../tests/fixtures/tsm/sample.lua", import.meta.url), "utf8");
 
@@ -128,14 +128,18 @@ test("a file without any holdings key is refused with the sentence", () => {
 test("the server's ceilings: 5,000 items by largest quantity, 20,000 buys newest first", () => {
   const rows: Record<string, number> = {};
   for (let i = 1; i <= 6000; i++) rows[`i:${i}`] = i;
+  const many = bodyFor(file(qty("Normal", "Ann", "bagQuantity", rows)), "Normal");
+  assert.equal(many.items.length, 5000);
+  assert.equal(many.items[0].id, 6000);
+  assert.equal(many.items.at(-1)!.id, 1001);
   const csv: string[] = [];
-  for (let i = 1; i <= 25000; i++) csv.push(`i:${6000 - (i % 4000)},1,1,5,Xa,Ann,${i},Auction`);
-  const body = bodyFor(file(qty("Normal", "Ann", "bagQuantity", rows), buys("Normal", csv)), "Normal");
-  assert.equal(body.items.length, 5000);
-  assert.equal(body.items[0].id, 6000);
-  assert.equal(body.items.at(-1)!.id, 1001);
+  for (let i = 1; i <= 25000; i++) csv.push(`i:${1 + (i % 100)},1,1,5,Xa,Ann,${i},Auction`);
+  const few: Record<string, number> = {};
+  for (let i = 1; i <= 100; i++) few[`i:${i}`] = 1000;
+  const body = bodyFor(file(qty("Normal", "Ann", "bagQuantity", few), buys("Normal", csv)), "Normal");
   assert.equal(body.buys.length, 20000);
-  for (let i = 1; i < body.buys.length; i++) assert.ok(body.buys[i - 1].at >= body.buys[i].at);
+  assert.equal(body.buys[0].at, 25000);
+  assert.equal(body.buys.at(-1)!.at, 5001);
 });
 
 test("a 20 MB file is read in under 2 seconds", () => {
@@ -161,4 +165,60 @@ test("a 20 MB file is read in under 2 seconds", () => {
   assert.equal(body.items.length, 3000);
   console.log(`20 MB read: ${text.length} chars in ${ms.toFixed(0)} ms`);
   assert.ok(ms < 2000, `${ms} ms`);
+});
+
+// fix round 1
+
+test("a key that never closes does not make the scan slow", () => {
+  const text = '["s@A - N@internalData@x '.repeat(Math.ceil(2_000_000 / 25));
+  const t0 = performance.now();
+  const read = worldsIn(text);
+  const body = bodyFor(text, "N");
+  const ms = performance.now() - t0;
+  assert.deepEqual(read, { ok: false, error: NOT_TSM });
+  assert.deepEqual(body.items, []);
+  assert.ok(ms < 1000, `${ms} ms`);
+});
+
+test("a body at the caps fits the server's size limit: the oldest buys go first", () => {
+  const rows: Record<string, number> = {};
+  for (let i = 0; i < 6000; i++) rows[`i:${9_000_000 + i}`] = 9_000_000 + i;
+  const csv: string[] = [];
+  for (let i = 0; i < 25000; i++) csv.push(`i:${9_000_000 + 1000 + (i % 5000)},1,9999999,999999999999,Xa,Ann,${8_000_000_000 + i},Auction`);
+  const body = bodyFor(file(qty("Normal", "Ann", "bagQuantity", rows), qty("Normal", "Ann", "bankQuantity", rows), buys("Normal", csv)), "Normal");
+  const size = JSON.stringify(body).length;
+  assert.equal(MAX_BODY_BYTES, 1_000_000);
+  assert.ok(size <= 950_000, `${size}`);
+  assert.equal(body.items.length, 5000);
+  assert.ok(body.buys.length > 0 && body.buys.length < 20000);
+  assert.equal(body.buys[0].at, 8_000_000_000 + 24999);
+  const oldestKept = body.buys.at(-1)!.at;
+  assert.equal(oldestKept, 8_000_000_000 + 25000 - body.buys.length);
+});
+
+test("one unreadable entry skips only itself", () => {
+  const text = file(`["s@Ann - Normal@internalData@bagQuantity"] = {\n["i:1"] = 2,\n["i:2"] = -5,\n["i:3"] = 1.5,\n["i:4"] = 1e9,\n` +
+    `["i:5"] = 12345678901234567890,\n["i:6"] = 0x10,\n["i:7"] = 3,\n},\n`);
+  assert.deepEqual(bodyFor(text, "Normal").items, [
+    { id: 7, bags: 3, bank: 0, mail: 0, auctions: 0 },
+    { id: 1, bags: 2, bank: 0, mail: 0, auctions: 0 },
+  ]);
+});
+
+test("a character counts only when a holdings key of theirs was read", () => {
+  const text = file(money("Normal", "Ann", 10), `["s@Bo - Normal@internalData@money"] = -3,\n`,
+    `["s@Cy - Normal@internalData@bagQuantity"] = "oops",\n`, `["s@Di - Normal@internalData@money"] = 1.5,\n`);
+  const body = bodyFor(text, "Normal");
+  assert.equal(body.characters, 1);
+  assert.equal(body.gold, 10);
+  assert.deepEqual(worldsIn(file(`["s@Bo - Normal@internalData@money"] = -3,\n`)), { ok: false, error: NOT_TSM });
+});
+
+test("a key repeated in the file: the last one wins", () => {
+  const text = file(qty("Normal", "Ann", "bagQuantity", { "i:1": 4, "i:2": 1 }), money("Normal", "Ann", 100),
+    qty("Normal", "Ann", "bagQuantity", { "i:1": 6 }), money("Normal", "Ann", 30), qty("Normal", "Bo", "bagQuantity", { "i:1": 1 }));
+  const body = bodyFor(text, "Normal");
+  assert.deepEqual(body.items, [{ id: 1, bags: 7, bank: 0, mail: 0, auctions: 0 }]);
+  assert.equal(body.gold, 30);
+  assert.equal(body.characters, 2);
 });

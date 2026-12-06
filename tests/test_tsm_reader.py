@@ -48,3 +48,23 @@ def test_the_server_accepts_the_readers_body():
     assert {i.id: i.qty for i in h.items} == {8766: 20, 263439: 18, 3387: 7, 13463: 6, 12384: 1}
     assert len(h.buys) == len(body["buys"]) == 4
     assert holdings.as_json(h)["body"] == body
+
+
+CAPS = """
+import { pathToFileURL } from "node:url";
+const { bodyFor } = await import(pathToFileURL(process.argv[1]).href);
+const big = (k) => `["s@Ann - Normal@internalData@${k}"] = {\\n` + Array.from({ length: 6000 }, (_, i) =>
+  `["i:${9000000 + i}"] = ${9000000 + i},\\n`).join("") + "},\\n";
+const rows = ["itemString,stackSize,quantity,price,otherPlayer,player,time,source"];
+for (let i = 0; i < 25000; i++) rows.push(`i:${9001000 + (i % 5000)},1,9999999,999999999999,Xa,Ann,${8000000000 + i},Auction`);
+const text = `TradeSkillMasterDB = {\\n${big("bagQuantity")}${big("bankQuantity")}["r@Normal@internalData@csvBuys"] = "${rows.join("\\\\n")}",\\n}`;
+process.stdout.write(JSON.stringify(bodyFor(text, "Normal")));
+"""
+
+
+def test_a_body_at_the_caps_is_small_enough_for_the_server():
+    r = subprocess.run([node(), "--input-type=module", "-e", CAPS, str(READER)], cwd=ROOT, capture_output=True, text=True, check=False)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert len(r.stdout.encode()) <= holdings.MAX_BODY
+    h = holdings.parse(json.loads(r.stdout), read_at=1.0)
+    assert len(h.items) == holdings.MAX_ITEMS and 0 < len(h.buys) < holdings.MAX_BUYS
