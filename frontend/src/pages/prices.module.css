@@ -79,6 +79,8 @@
 .pct { margin-left: 0.35em; }
 .dim { color: var(--mantine-color-dimmed); }
 .holdTable th { white-space: nowrap; color: var(--mantine-color-dimmed); font-size: var(--mantine-font-size-xs); text-transform: uppercase; letter-spacing: .06em; }
+.sortHead { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; }
+.sortHead:hover { color: var(--mantine-color-text); }
 .openRow, .openRow:hover { background: var(--mantine-color-slate-7); }
 .where { padding-left: 34px; row-gap: 6px; }
 .holdRight { min-width: 0; }

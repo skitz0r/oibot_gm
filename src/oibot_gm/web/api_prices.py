@@ -102,6 +102,8 @@ def holdings_json(reg, h: holdings.Holdings | None, *, owner: bool, registered: 
                       "auctions": r.auctions, "bought": r.bought, "paid_words": _m(r.paid_each),
                       "paid_total_words": _m(r.paid_total),
                       "low_words": (_low(r.low) if shown else None), "listed": r.listed, "worth_words": _m(r.worth),
+                      # what the page SORTS by (copper; never printed: the words above are): null = no figure
+                      "by": {"paid": r.paid_each, "low": (r.low if shown else None), "worth": r.worth, "gain": r.gain},
                       **_gain(r.gain, r.pct)} for r in rows],
             **base}
 

@@ -5377,6 +5377,11 @@ still to be measured and recorded in the operator notes.
 
 ### 5.69 Your holdings on the Prices page (built 2026-12-05)
 
+**Sorting and filtering (2026-12-05, the owner).** The table's six headings sort it in the browser (name A–Z, numbers
+largest first; a second press reverses, a third returns to the server's order; no figure sorts last; the choice is kept
+in the browser's `localStorage`), on each row's `by` {paid, low, worth, gain} in copper — sort keys only, never printed
+(the words stay the server's). A name box above the table filters the rows; totals stay over everything held.
+
 **Why.** The owner tracks investments with the watch list, but the site didn't know what a member holds or paid, so "am
 I up on this?" was mental work. TradeSkillMaster on the member's gaming computer records every bag, bank and purchase
 but has no prices for this game version; the site has the prices. Spec:

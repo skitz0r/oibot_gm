@@ -476,6 +476,8 @@ export interface HoldLine extends HoldGain { qty: number; paid_words: string | n
 export interface HoldingsRow extends HoldGain {
   id: number; name: string; qty: number; bags: number; bank: number; mail: number; auctions: number; bought: number;
   paid_words: string | null; paid_total_words: string | null; low_words: string | null; listed: number; worth_words: string | null;
+  /** what the table sorts by (copper), never printed; null = no figure */
+  by: { paid: number | null; low: number | null; worth: number | null; gain: number | null };
 }
 /** GET /api/prices/holdings (holdings spec): the viewer's own last TSM read. `has` false = nothing kept (`empty` says so);
  *  `shown` = prices show (else no price, worth, return or net worth); `read_words` = when it was read; `heading` = the return

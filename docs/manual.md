@@ -759,7 +759,9 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
     (how many you hold times the price now, before the cut) and **Return after the 5% cut** (the game's cut; a gain in
     green with +, a loss in orange with −). Open a row for where the items are (**Bags**, **Bank**, **Mail**, **On the
     auction house**), **Bought** (how many of them have a purchase on record), **Paid in all** and **Listed now** (how
-    many are up on the auction house). A dash means there is no figure: no purchase on record (or only ones that cost
+    many are up on the auction house). Press a column's heading to sort by it (a name A to Z, a number largest first),
+    press again for the other way and a third time for the first order again; rows with no figure in that column stay
+    last, and your browser remembers the choice. The box above the table filters the rows by name. A dash means there is no figure: no purchase on record (or only ones that cost
     nothing), none listed, or prices not shown right now.
   - **How Paid each and the return are worked out**: for an item you hold 40 of, the site takes your purchases of it,
     newest first, until 40 are covered; older purchases were sold or used and don't count. Paid each is what those

@@ -78,13 +78,16 @@ def test_post_then_get_shows_rows_and_totals(w, market_on):
     bar, bloom, unlisted = d["rows"]
     assert bar == {"id": BAR, "name": "Arcanite Bar", "qty": 2, "bags": 0, "bank": 2, "mail": 0, "auctions": 0, "bought": 2,
                    "paid_words": "60g", "paid_total_words": "120g", "low_words": "48g 99s 98c", "listed": 30,
-                   "worth_words": "97g 99s 96c", "gain_words": "−26g 90s 4c", "pct_words": "−22%", "up": False}
+                   "worth_words": "97g 99s 96c", "gain_words": "−26g 90s 4c", "pct_words": "−22%", "up": False,
+                   "by": {"paid": 600000, "low": 489998, "worth": 979996, "gain": -269004}}
     assert bloom == {"id": PLAGUEBLOOM, "name": "Plaguebloom", "qty": 40, "bags": 30, "bank": 10, "mail": 0, "auctions": 0,
                      "bought": 10, "paid_words": "10s", "paid_total_words": "1g", "low_words": "15s", "listed": 4,
-                     "worth_words": "6g", "gain_words": "+42s 50c", "pct_words": "+42%", "up": True}
+                     "worth_words": "6g", "gain_words": "+42s 50c", "pct_words": "+42%", "up": True,
+                     "by": {"paid": 1000, "low": 1500, "worth": 60000, "gain": 4250}}
     assert unlisted == {"id": UNLISTED, "name": prices.UNNAMED, "qty": 5, "bags": 0, "bank": 0, "mail": 5, "auctions": 0,
                         "bought": 5, "paid_words": "2s", "paid_total_words": "10s", "low_words": prices.NONE_LISTED,
-                        "listed": 0, "worth_words": None, "gain_words": None, "pct_words": None, "up": None}
+                        "listed": 0, "worth_words": None, "gain_words": None, "pct_words": None, "up": None,
+                        "by": {"paid": 200, "low": None, "worth": None, "gain": None}}
 
 
 def test_a_row_with_nothing_bought_has_no_paid_figure(w, market_on):

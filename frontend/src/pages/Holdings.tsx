@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ActionIcon, Button, Card, Checkbox, Group, Select, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
-import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
-import { api, ApiError, type HoldGain, type HoldLine, type Holdings, type Meta } from "../api";
+import { ActionIcon, Button, Card, Checkbox, CloseButton, Group, Select, SimpleGrid, Stack, Table, Text, TextInput, Title, UnstyledButton } from "@mantine/core";
+import { IconArrowDown, IconArrowUp, IconChevronDown, IconChevronRight, IconSearch } from "@tabler/icons-react";
+import { api, ApiError, type HoldGain, type HoldLine, type Holdings, type HoldingsRow, type Meta } from "../api";
 import { useConfirm } from "../components/ConfirmModal";
 import { ItemName } from "../components/ItemName";
 import { fail, ok } from "../components/Page";
@@ -11,6 +11,27 @@ import { filePicker, fileOf, forget, keep, recall, type DropItem, type ReadHandl
 import css from "./prices.module.css";
 
 const ROUTE = "/api/prices/holdings";
+/** The table's columns a member can sort by; "" = the server's order (most worth first). */
+type SortKey = "name" | "qty" | "paid" | "low" | "worth" | "gain";
+type Sort = { key: SortKey; down: boolean } | null;
+const SORT_KEPT = "oibot.holdings.sort";
+const SORT_KEYS: SortKey[] = ["name", "qty", "paid", "low", "worth", "gain"];
+const keptSort = (): Sort => {
+  try {
+    const d = JSON.parse(localStorage.getItem(SORT_KEPT) || "null");
+    return d && SORT_KEYS.includes(d.key) ? { key: d.key, down: !!d.down } : null;
+  } catch { return null; }
+};
+const sortValue = (r: HoldingsRow, k: SortKey): number | string | null => (k === "name" ? r.name.toLowerCase() : k === "qty" ? r.qty : r.by[k]);
+/** The rows in the chosen order: a row with no figure in that column always last, ties in the server's order. */
+const sorted = (rows: HoldingsRow[], s: Sort): HoldingsRow[] => {
+  if (!s) return rows;
+  return rows.map((r, i) => ({ r, i, v: sortValue(r, s.key) })).sort((a, b) => {
+    if (a.v === null || b.v === null) return a.v === b.v ? a.i - b.i : a.v === null ? 1 : -1;
+    const c = typeof a.v === "string" ? a.v.localeCompare(b.v as string) : a.v - (b.v as number);
+    return c === 0 ? a.i - b.i : s.down ? -c : c;
+  }).map((x) => x.r);
+};
 /** A read the page stopped (Market chosen, a new read started): nothing to say. */
 const STOPPED = new Error("");
 const DASH = "—";  // a missing figure (the Copy rule's bare dash)
@@ -67,6 +88,24 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
   const pressing = useRef(false);  // busy, read without waiting for a render: a second press or drop does nothing
   const [refusal, setRefusal] = useState("");  // a refused read, for a viewer without a record (the watch list's way)
   const [open, setOpen] = useState<number | null>(null);
+  const [sort, setSort] = useState<Sort>(keptSort);
+  const [q, setQ] = useState("");
+  /** A press on a column: first its natural order (a name A to Z, a number largest first), then the other way, then the server's order again. */
+  const sortBy = (key: SortKey) => {
+    const first = key !== "name";  // down first for numbers
+    const next: Sort = sort?.key !== key ? { key, down: first } : sort.down === first ? { key, down: !first } : null;
+    setSort(next);
+    try { if (next) localStorage.setItem(SORT_KEPT, JSON.stringify(next)); else localStorage.removeItem(SORT_KEPT); } catch { /* the choice just isn't kept */ }
+  };
+  const wanted = q.trim().toLowerCase();
+  const listed = sorted(wanted && h ? h.rows.filter((r) => r.name.toLowerCase().includes(wanted)) : h?.rows ?? [], sort);
+  const head = (key: SortKey, label: string, right = true) => (
+    <Table.Th ta={right ? "right" : undefined} aria-sort={sort?.key === key ? (sort.down ? "descending" : "ascending") : "none"}>
+      <UnstyledButton className={css.sortHead} onClick={() => sortBy(key)}>
+        {label}{sort?.key === key ? (sort.down ? <IconArrowDown size={12} aria-hidden /> : <IconArrowUp size={12} aria-hidden />) : null}
+      </UnstyledButton>
+    </Table.Th>
+  );
   const [worlds, setWorlds] = useState<string[] | null>(null);
   const [dragging, setDragging] = useState(false);
   const [ask, dialog] = useConfirm();
@@ -294,20 +333,28 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
             </SimpleGrid>
           )}
           <Card p={0}>
+            <Group px="md" pt="sm">
+              <TextInput size="xs" style={{ flex: 1 }} leftSection={<IconSearch size={14} />} placeholder="Filter this list by name" value={q}
+                aria-label="Filter this list by name" onChange={(e) => setQ(e.currentTarget.value)}
+                rightSection={q ? <CloseButton size="sm" aria-label="Clear the filter" onClick={() => setQ("")} /> : null} />
+            </Group>
             <Table.ScrollContainer minWidth={760}>
               <Table className={css.holdTable} verticalSpacing="sm" highlightOnHover>
                 <Table.Thead>
                   <Table.Tr>
-                    <Table.Th>Item</Table.Th>
-                    <Table.Th ta="right">You hold</Table.Th>
-                    <Table.Th ta="right">Paid each</Table.Th>
-                    <Table.Th ta="right">Price now</Table.Th>
-                    <Table.Th ta="right">Worth</Table.Th>
-                    <Table.Th ta="right">{h.heading}</Table.Th>
+                    {head("name", "Item", false)}
+                    {head("qty", "You hold")}
+                    {head("paid", "Paid each")}
+                    {head("low", "Price now")}
+                    {head("worth", "Worth")}
+                    {head("gain", h.heading)}
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
-                  {h.rows.map((r) => {
+                  {listed.length === 0 && (
+                    <Table.Tr><Table.Td colSpan={6}><Text size="sm" c="dimmed">No item you hold matches that name. Clear the filter to see them all.</Text></Table.Td></Table.Tr>
+                  )}
+                  {listed.map((r) => {
                     const opened = open === r.id;
                     const flip = () => setOpen(opened ? null : r.id);
                     return [
