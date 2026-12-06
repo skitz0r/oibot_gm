@@ -222,3 +222,10 @@ test("a key repeated in the file: the last one wins", () => {
   assert.equal(body.gold, 30);
   assert.equal(body.characters, 2);
 });
+
+test("a string value in a quantity table ends the table: nothing inside it reads as an entry", () => {
+  for (const value of [`'x, ["i:9"] = 5 '`, `[[x, ["i:9"] = 5 ]]`, `[==[x, ["i:9"] = 5 ]==]`, `"x, [\\"i:9\\"] = 5 "`]) {
+    const text = file(`["s@Ann - Normal@internalData@bagQuantity"] = {\n["i:1"] = 2,\n["i:2"] = ${value},\n["i:3"] = 4,\n},\n`);
+    assert.deepEqual(bodyFor(text, "Normal").items, [{ id: 1, bags: 2, bank: 0, mail: 0, auctions: 0 }], value);
+  }
+});

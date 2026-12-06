@@ -107,8 +107,8 @@ function numberAt(text: string, i: number, max: number): number | null {
 }
 
 /** A quantity table `{ ["i:1"] = 2, … }` starting at `{` → its readable entries (raw key → count, the last of a repeated
- * key) and where it ended. An entry whose value is not a whole number is skipped alone; a shape that is not an entry
- * ends the table there. */
+ * key) and where it ended. An entry whose value is not a whole number is skipped alone; a shape that is not an entry,
+ * or a value that is a string or a table, ends the table there. */
 function readTable(text: string, i: number): { rows: Map<string, number>; end: number } {
   const rows = new Map<string, number>();
   i++;
@@ -123,6 +123,9 @@ function readTable(text: string, i: number): { rows: Map<string, number>; end: n
     i = skipSpace(text, keyEnd + 2);
     if (text[i] !== "=") return { rows, end: i };
     i = skipSpace(text, i + 1);
+    // a string or table value (a quote, a long bracket, a brace) may hold commas: skipping past it to the next comma
+    // could read its inside as later entries, so it ends the table, as an unreadable key shape does
+    if (text[i] === "'" || text[i] === '"' || text[i] === "[" || text[i] === "{") return { rows, end: i };
     const n = numberAt(text, i, MAX_QTY);
     if (n !== null) rows.set(key, n);
     while (i < text.length && text[i] !== "," && text[i] !== "}" && text[i] !== "\n") i++;
@@ -206,6 +209,11 @@ function scanned(text: string): Scan {
   if (last && last.text === text) return last.scan;
   last = { text, scan: scan(text) };
   return last.scan;
+}
+
+/** Drop the one text the reader remembers between worldsIn and bodyFor (the worker calls it once it has answered). */
+export function forgetText(): void {
+  last = null;
 }
 
 export function worldsIn(text: string): TsmRead {

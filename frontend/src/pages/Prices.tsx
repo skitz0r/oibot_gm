@@ -74,7 +74,11 @@ export function PricesPage({ meta }: { meta: Meta }) {
   view.current = { open, span };
   // the switch beside the title (holdings spec): Market (this page as it was) or Your holdings (pages/Holdings.tsx)
   const [pane, setPane] = useState<Pane>(() => { try { return localStorage.getItem(PANE_KEY) === "holdings" ? "holdings" : "market"; } catch { return "market"; } });
-  const choosePane = (p: string) => { setPane(p as Pane); try { localStorage.setItem(PANE_KEY, p); } catch { /* not remembered */ } };
+  const choosePane = (p: string) => {
+    if (p !== "holdings") holdings.stop();  // a read in progress stops, a world still to pick with it
+    setPane(p as Pane);
+    try { localStorage.setItem(PANE_KEY, p); } catch { /* not remembered */ }
+  };
 
   const search = (text: string) => {
     if (!text) { setFound(null); return; }

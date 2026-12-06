@@ -207,16 +207,25 @@ def test_save_load_round_trip_and_mode(reg, kept):
     assert [p.name for p in holdings.folder(reg).iterdir()] == [path.name], "written whole: no temp file left"
 
 
-def test_a_second_read_inside_a_minute_is_refused(reg, kept):
+def test_a_second_attempt_inside_a_minute_is_refused(reg, kept):
+    holdings.attempt(reg, ALICE)
     holdings.save(reg, ALICE, held(DREAMFOIL))
     with pytest.raises(RegistryError) as e:
-        holdings.save(reg, ALICE, held(BAR))
+        holdings.attempt(reg, ALICE)
     assert str(e.value) == holdings.TOO_SOON
     assert [i.id for i in holdings.load(reg, ALICE).items] == [DREAMFOIL], "the first file stays"
-    holdings.save(reg, BOB, held(BAR))  # another member is not held back
+    holdings.attempt(reg, BOB)  # another member is not held back
     holdings._LAST[(reg.key, ALICE)] -= holdings.READ_EVERY + 1  # a minute later
+    holdings.attempt(reg, ALICE)
     holdings.save(reg, ALICE, held(BAR))
     assert [i.id for i in holdings.load(reg, ALICE).items] == [BAR]
+
+
+def test_an_attempt_counts_whether_or_not_anything_is_kept(reg, kept):
+    holdings.attempt(reg, ALICE)  # the read that followed was refused: nothing saved
+    assert holdings.load(reg, ALICE) is None
+    with pytest.raises(RegistryError, match="less than a minute"):
+        holdings.attempt(reg, ALICE)
 
 
 def test_remove(reg, kept):
@@ -281,9 +290,11 @@ def test_name_items_reads_the_unnamed_ids_off_the_loop(reg, kept, monkeypatch):
 
 
 def test_remove_lets_them_read_again_at_once(reg, kept):
+    holdings.attempt(reg, ALICE)
     holdings.save(reg, ALICE, held(DREAMFOIL))
     holdings.remove(reg, ALICE)
-    holdings.save(reg, ALICE, held(BAR))  # no TOO_SOON
+    holdings.attempt(reg, ALICE)  # no TOO_SOON
+    holdings.save(reg, ALICE, held(BAR))
     assert [i.id for i in holdings.load(reg, ALICE).items] == [BAR]
 
 
@@ -324,7 +335,6 @@ def test_leaving_removes_their_holdings(reg, kept):
     assert holdings.load(reg, m.discord_id) is not None
     reg.member_left(m.discord_id)
     assert holdings.load(reg, m.discord_id) is None
-    holdings._LAST.clear()
     holdings.save(reg, m.discord_id, held(DREAMFOIL))
     reg.member_left(m.discord_id, False)  # coming back keeps what is there
     assert holdings.load(reg, m.discord_id) is not None

@@ -30,7 +30,7 @@ MAX_COPPER = 10**12
 MAX_CHARACTERS = 200
 MAX_AT = 2**33  # epoch seconds: a purchase time past this is not a real one
 BAD_BODY = "The site couldn't read those holdings. Read your TSM file again from the Prices page."
-READ_EVERY = 60  # seconds between accepted reads per member
+READ_EVERY = 60  # seconds between reads per member: any attempt, accepted or refused (attempt)
 TOO_SOON = "You read your TSM file less than a minute ago. Try again in a minute."
 EMPTY = "No TSM file has been read yet. Drop TradeSkillMaster.lua here to list what you hold."
 REMOVED = "Your holdings were removed."
@@ -184,6 +184,13 @@ class Totals:
     pct: int | None
 
 
+def only(h: Holdings, ids: Iterable[int]) -> Holdings:
+    """The read cut down to the held items among `ids` and their buys (a watch list prices only what it shows)."""
+    keep = set(ids)
+    return Holdings(gold=h.gold, characters=h.characters, items=tuple(i for i in h.items if i.id in keep),
+                    buys=tuple(b for b in h.buys if b.id in keep), read_at=h.read_at)
+
+
 def view(reg, h: Holdings) -> tuple[list[Row], Totals]:
     """The rows and their totals from ONE read of whether prices show, so the two never disagree (what a route calls)."""
     shown = prices._shown(reg)
@@ -267,7 +274,7 @@ def pct_words(pct: int) -> str:
 # ------------------------------------------------------------------ the kept file (one per member per guild)
 
 _LOCK = threading.Lock()
-_LAST: dict[tuple[str, int], float] = {}  # (guild key, uid) → monotonic time of the last accepted read; tests clear it
+_LAST: dict[tuple[str, int], float] = {}  # (guild key, uid) → monotonic time of the last read attempted; tests clear it
 _HELD: dict[Path, tuple[tuple[int, int], dict[str, frozenset[int]]]] = {}  # folder → ((mtime_ns, files), version → ids held)
 _STRANDED = 60  # seconds: a temp file older than this is no save in progress
 
@@ -289,15 +296,10 @@ def _path(reg, uid: int) -> Path:
 
 
 def save(reg, uid: int, h: Holdings) -> None:
-    """Keep the member's read, replacing the last one whole (a unique temp name, owner-only, then a rename). A second
-    read inside READ_EVERY seconds → RegistryError(TOO_SOON), the kept file untouched. BLOCKS: call it off the loop."""
-    key = (reg.key, int(uid))
+    """Keep the member's read, replacing the last one whole (a unique temp name, owner-only, then a rename). The one
+    read a minute is attempt's, checked before the body is read. BLOCKS: call it off the loop."""
     text = json.dumps({**as_json(h), "version": reg.profile.name}, separators=(",", ":"))  # the version: held_ids_for_version
     with _LOCK:
-        last = _LAST.get(key)
-        stamp = time.monotonic()
-        if last is not None and stamp - last < READ_EVERY:
-            raise RegistryError(TOO_SOON)
         path = _path(reg, uid)
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         os.chmod(path.parent, 0o700)
@@ -310,6 +312,17 @@ def save(reg, uid: int, h: Holdings) -> None:
         except BaseException:
             Path(tmp).unlink(missing_ok=True)
             raise
+
+
+def attempt(reg, uid: int) -> None:
+    """A read is being attempted: inside READ_EVERY seconds of the member's last attempt, accepted or refused →
+    RegistryError(TOO_SOON); else the attempt is stamped. The route calls it before reading the body; remove forgets it."""
+    key = (reg.key, int(uid))
+    with _LOCK:
+        last = _LAST.get(key)
+        stamp = time.monotonic()
+        if last is not None and stamp - last < READ_EVERY:
+            raise RegistryError(TOO_SOON)
         _LAST[key] = stamp
 
 
@@ -325,7 +338,7 @@ def load(reg, uid: int) -> Holdings | None:
 
 def remove(reg, uid: int) -> bool:
     """Delete the member's kept read (Remove my holdings, leaving the server, the record removed) and forget their last
-    read time, so they may read again at once; temp files a failed save stranded over a minute ago go too. False = none
+    read attempt, so they may read again at once; temp files a failed save stranded over a minute ago go too. False = none
     kept."""
     d = folder(reg)
     with _LOCK:

@@ -17,8 +17,9 @@ Registry — no rule lives here.
   watch list is; nothing logged, audited or put on an ops line): `GET /api/prices/holdings` → holdings_json {has,
   registered, shown, words, empty, read_words, heading, totals {net_words, gold_words, characters, items_words, gain_words,
   pct_words, up} | null, rows [...], remove_confirm}; `POST` the spec's JSON (x-requested-with marker, a registered
-  member, the raw body capped at holdings.MAX_BODY before any parse) → {message, …GET}; `DELETE` → {message: REMOVED,
-  …GET}. A refusal 400 {error}. Own watch list rows carry `hold` (hold_json); the guild's list never does.
+  member, one attempt a minute accepted or refused — holdings.attempt before the body is read —, the raw body capped at
+  holdings.MAX_BODY before any parse) → {message, …GET}; `DELETE` → {message: REMOVED, …GET}. A refusal 400 {error}; an
+  unexpected failure 500 {error: GENERIC_ERROR}, logged without its text and never reported to the owner. Own watch list rows carry `hold` (hold_json); the guild's list never does.
 - `GET /api/admin/market` (officers read) + `POST /api/admin/market` (owner): the guild's auction house.
   `{choices: true}` → the houses the owner may pick (discord_auctions.house_choices: a Blizzard read in a thread;
   `words` = why the list is empty, else "");
@@ -187,16 +188,18 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
         if str(window) not in prices.WINDOWS:
             raise RegistryError(prices.NOT_A_WINDOW)
         _groups, group_of = prices.watch_groups(reg)
+        watched = prices.watch_list(reg, uid)
         kept = holdings.load(reg, uid)
-        held = {r.id: hold_json(r) for r in holdings.view(reg, kept)[0]} if kept is not None else {}
+        held = ({r.id: hold_json(r) for r in holdings.view(reg, holdings.only(kept, (p.id for p in watched)))[0]}
+                if kept is not None else {})  # only the watched items are priced
         if not shown_now(reg):  # prices hidden (C16): the names alone
             rows = [{"id": p.id, "name": p.name, "low_words": "", "qty": 0, "words": "", "group": group_of(p.id)}
-                    for p in prices.watch_list(reg, uid)]
+                    for p in watched]
         else:
             rows = [{"id": p.id, "name": p.name, "low_words": _low(p.low), "qty": p.qty, "words": prices.price_words(p),
                      "group": group_of(p.id),
                      "spark": prices.spark(reg, p.id, window=window)}  # the row's small line (BLOCKING: a history read each — callers use a thread)
-                    for p in prices.watch_list(reg, uid)]
+                    for p in watched]
         for row in rows:
             if row["id"] in held:
                 row["hold"] = held[row["id"]]
@@ -261,6 +264,10 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
         v = await marked(request)
         if not registered(v.reg, v.uid):
             return JSONResponse({"error": holdings.REGISTER_FIRST}, status_code=400)
+        try:
+            holdings.attempt(v.reg, v.uid)  # one read a minute, accepted or refused, before the body is read
+        except RegistryError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
         raw = await _read_capped(request)
         if raw is None:
             return JSONResponse({"error": holdings.BAD_BODY}, status_code=400)
@@ -268,6 +275,11 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
             h = await asyncio.to_thread(_accept, v.reg, v.uid, raw)
         except RegistryError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
+        except Exception:  # noqa: BLE001 — never the exception's text or the owner's error DM: the body must reach no log
+            from ..configops import GENERIC_ERROR
+
+            log.error("holdings read failed")
+            return JSONResponse({"error": GENERIC_ERROR}, status_code=500)
         return {"message": holdings.read_message(len(h.items)), **await asyncio.to_thread(read_mine, v)}
 
     @app.delete("/api/prices/holdings")

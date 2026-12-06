@@ -112,12 +112,65 @@ def test_a_body_over_the_cap_is_refused_unread_and_nothing_kept(w, market_on):
         for _ in range(40):
             yield b"x" * 65536
 
+    holdings.reset()  # each post below is its own minute: the one-read-a-minute rule is test_a_refused_read_counts
     r = w.c.post(ROUTE, content=chunks(), headers={**h, "Content-Type": "application/json"})
     assert r.status_code == 400 and r.json() == {"error": holdings.BAD_BODY}
     assert holdings.load(w.reg, m.discord_id) is None
+    holdings.reset()
     r = w.c.post(ROUTE, content=b"{}", headers={**h, "Content-Type": "application/json", "Content-Length": "lots"})
     assert r.status_code == 400
-    assert w.c.post(ROUTE, json=body(), headers=h).status_code == 200, "a refused body never counts as a read"
+
+
+def test_a_refused_read_counts_toward_the_one_minute_limit(w, market_on):
+    m = member(w)
+    h = as_user(w, m.discord_id)
+    priced(w, table())
+    r = w.c.post(ROUTE, content=b"not json", headers={**h, "Content-Type": "application/json"})
+    assert r.status_code == 400 and r.json() == {"error": holdings.BAD_BODY}
+    r = w.c.post(ROUTE, json=body(), headers=h)
+    assert r.status_code == 400 and r.json() == {"error": holdings.TOO_SOON}, "a refused read is an attempt too"
+    assert holdings.load(w.reg, m.discord_id) is None
+    other = member(w, 1)
+    assert w.c.post(ROUTE, json=body(), headers=as_user(w, other.discord_id)).status_code == 200, "another member is not held back"
+    holdings._LAST[(w.reg.key, m.discord_id)] -= holdings.READ_EVERY + 1  # a minute later
+    assert w.c.post(ROUTE, json=body(), headers=as_user(w, m.discord_id)).status_code == 200
+
+
+def test_too_soon_is_refused_before_the_body_is_read(w, market_on, monkeypatch):
+    from oibot_gm.web import api_prices
+
+    m = member(w)
+    h = as_user(w, m.discord_id)
+    priced(w, table())
+    assert w.c.post(ROUTE, json=body(), headers=h).status_code == 200
+    monkeypatch.setattr(api_prices, "_read_capped", lambda *a: pytest.fail("the body is not read when too soon"))
+    r = w.c.post(ROUTE, json=body(gold=1), headers=h)
+    assert r.status_code == 400 and r.json() == {"error": holdings.TOO_SOON}
+
+
+def test_an_unexpected_failure_is_the_generic_sentence_and_reaches_no_log(w, market_on, monkeypatch, caplog):
+    from oibot_gm import configops
+
+    m = member(w)
+    h = as_user(w, m.discord_id)
+    priced(w, table())
+
+    def boom(*a, **k):
+        raise OSError(f"disk full writing {GOLD} Plaguebloom")
+
+    monkeypatch.setattr(holdings, "save", boom)
+    monkeypatch.setattr(configops, "report_error", lambda *a, **k: pytest.fail("no error report carries a holdings read"))
+    caplog.set_level(logging.DEBUG)
+    before = list(w.bot.ops.lines)
+    r = w.c.post(ROUTE, json=body(), headers=h)
+    assert r.status_code == 500 and r.json() == {"error": configops.GENERIC_ERROR}
+    assert "disk" not in r.text and str(GOLD) not in r.text
+    text = "\n".join(r.getMessage() for r in caplog.records)
+    assert "holdings read failed" in text
+    for secret in ("disk", str(GOLD), "Plaguebloom", "OSError"):  # (the access log names every request's uid)
+        assert secret not in text, secret
+    assert all(not r.exc_info for r in caplog.records), "no traceback logged"
+    assert w.bot.ops.lines == before, "no ops error line"
 
 
 @pytest.mark.parametrize("raw", [{**body(), "name": "Thrall"}, body(gold=-1), body(v=2), [], "x"])
@@ -133,6 +186,7 @@ def test_not_json_is_refused(w, market_on):
     m = member(w)
     h = as_user(w, m.discord_id)
     for raw in (b"not json", b"\xff\xfe", b"[" * 100_000):
+        holdings.reset()  # each its own minute
         r = w.c.post(ROUTE, content=raw, headers={**h, "Content-Type": "application/json"})
         assert r.status_code == 400 and r.json() == {"error": holdings.BAD_BODY}, raw[:10]
 
@@ -258,6 +312,23 @@ def test_own_watch_list_rows_carry_what_you_hold_and_the_guilds_never(w, market_
     rows = {r["id"]: r for r in w.c.get("/api/prices/watching", headers=as_user(w, a.discord_id)).json()["rows"]}
     assert rows[PLAGUEBLOOM]["hold"] == {"qty": 40, "paid_words": "10s", "worth_words": None, "gain_words": None,
                                          "pct_words": None, "up": None}, "prices hidden: quantities and paid only"
+
+
+def test_the_watch_list_prices_only_the_held_items_it_shows(w, market_on, monkeypatch):
+    from oibot_gm import discord_auctions
+
+    a = member(w)
+    priced(w, table())
+    ha = as_user(w, a.discord_id)
+    assert w.c.post("/api/prices/watch", json={"id": PLAGUEBLOOM, "on": True}, headers=ha).status_code == 200
+    assert w.c.post(ROUTE, json=body(), headers=ha).status_code == 200
+    asked = []
+    real = discord_auctions.price_of
+    monkeypatch.setattr(discord_auctions, "price_of", lambda reg, i: (asked.append(i), real(reg, i))[1])
+    [row] = w.c.get("/api/prices/watching", headers=ha).json()["rows"]
+    assert row["hold"] == {"qty": 40, "paid_words": "10s", "worth_words": "6g", "gain_words": "+42s 50c",
+                           "pct_words": "+42%", "up": True}
+    assert BAR not in asked and UNLISTED not in asked, "held but not watched: never priced on the watch list"
 
 
 def test_404_where_the_price_routes_are(tbc):

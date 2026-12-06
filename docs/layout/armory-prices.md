@@ -144,8 +144,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        count to worth only; every price field None and listed 0 while prices._shown is false), most worth first, the rest by
                        name; totals(reg, h, rows, shown=None) → Totals(gold, characters, items, net = gold + items, gain, pct over the rows with a gain).
                        THE kept file: folder(reg) = out/holdings/<reg.key> (dir 0o700); save(reg, uid, h) = whole file <uid>.json {body, read_at,
-                       version = the game version} (temp + rename, 0o600; BLOCKING), RegistryError(TOO_SOON) inside READ_EVERY 60 s per (guild key,
-                       uid) in process (_LAST; reset() for tests), the kept file untouched; load → Holdings | None (missing or unreadable; version
+                       version = the game version} (temp + rename, 0o600; BLOCKING); attempt(reg, uid) = THE one read a minute: any read attempted
+                       (accepted or refused) inside READ_EVERY 60 s of that (guild key, uid)'s last attempt → RegistryError(TOO_SOON), else stamped
+                       (_LAST, in process; reset() for tests) — the route calls it before reading the body; only(h, ids) = the read cut to those held
+                       ids and their buys (the watch list prices only what it shows); load → Holdings | None (missing or unreadable; version
                        ignored); remove → bool (Remove my holdings; clears their _LAST so they may read again at once, and temp files stranded over a
                        minute; Registry._drop_holdings calls it from member_left(left=True) and remove_record, an OSError never failing either —
                        coming back does nothing); held_ids_for_version(version) = every whole id held in any guild folder whose files carry that
@@ -196,8 +198,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        rows [{id, name, qty, bags, bank, mail, auctions, bought, paid_words, paid_total_words, low_words (NONE_LISTED; null
                        while hidden), listed, worth_words, gain_words, pct_words, up}] — a missing figure null — and remove_confirm =
                        consequences.holdings_remove_sentences; one holdings.view in a thread); POST (the request marker, a registered member;
-                       _read_capped: Content-Length over holdings.MAX_BODY or not a number → 400 unread, a stream cut at the cap; _accept =
-                       json.loads → parse → save in a thread; BAD_BODY / TOO_SOON 400) → {message = read_message, …GET}; DELETE → {message =
-                       REMOVED, …GET}. watch_rows (the viewer's OWN list) adds `hold` = hold_json {qty, paid_words, worth_words, gain_words,
-                       pct_words, up} to a row they hold; guild_rows reads no kept file and never carries it
+                       holdings.attempt before the body is read — TOO_SOON 400; _read_capped: Content-Length over holdings.MAX_BODY or not a
+                       number → 400 unread, a stream cut at the cap; _accept = json.loads → parse → save in a thread; BAD_BODY 400; anything
+                       else → 500 {error: configops.GENERIC_ERROR}, one log line "holdings read failed" with no exception text, no report_error
+                       or owner DM — the body reaches no log) → {message = read_message, …GET}; DELETE → {message = REMOVED, …GET}. watch_rows
+                       (the viewer's OWN list) adds `hold` = hold_json {qty, paid_words, worth_words, gain_words, pct_words, up} to a row they
+                       hold, pricing only the watched held items (holdings.only); guild_rows reads no kept file and never carries it
 ```

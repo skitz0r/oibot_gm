@@ -11,6 +11,8 @@ import { filePicker, fileOf, forget, keep, recall, type DropItem, type ReadHandl
 import css from "./prices.module.css";
 
 const ROUTE = "/api/prices/holdings";
+/** A read the page stopped (Market chosen, a new read started): nothing to say. */
+const STOPPED = new Error("");
 const DASH = "—";  // a missing figure (the Copy rule's bare dash)
 /** A whole count with thousands marks ('4,400'); money, percents and times are the server's words. */
 const count = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -49,23 +51,28 @@ export function HoldLineRow({ hold }: { hold: HoldLine }) {
 /** Your holdings on the Prices page (spec 2026-12-05-holdings-design.md): the viewer's own last TSM read — four totals
  *  and a row per held item (opened in place to where it is held and what was paid) — from GET /api/prices/holdings; every
  *  figure the server's words, a bare dash where there is none. Read my TSM file (or a file dropped on the view) reads the
- *  file in the browser: its text goes to tsm/tsmWorker.ts, which hands back the numbers-only body (or the worlds to pick
- *  from, or NOT_TSM); the worker is terminated once it answers and the body is posted. Where the browser keeps file
- *  handles, Remember this file on this computer keeps one (tsm/remembered.ts) and the button re-reads it. Remove my
- *  holdings confirms with the server's sentences. A hook, so the Prices page puts `right` beside its title and `view`
+ *  file in the browser: the File goes to tsm/tsmWorker.ts, which reads its text there (never in the page) and hands back
+ *  the numbers-only body (or the worlds to pick from, or NOT_TSM); the worker is terminated once it answers and the body
+ *  is posted. One press is busy from start to end (the allow prompt, the picker, the read, the post); a second press or
+ *  a drop meanwhile does nothing, and only a drag carrying files is taken. Choosing Market stops a read in progress
+ *  (`stop`, which the page calls).
+ *  Where the browser keeps file handles, Remember this file on this computer keeps one (tsm/remembered.ts) and the
+ *  button re-reads it; forgetting the handle (it failed, or Remove my holdings) clears the box. Remove my holdings
+ *  confirms with the server's sentences. A hook, so the Prices page puts `right` beside its title and `view`
  *  under it; nothing loads until the view is `active`; `reload` = the page's live reload (a new price table). `changed` =
  *  the watch list reloads (its rows carry `hold`). */
 export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
   const [h, setH] = useState<Holdings | null>(null);
   const [busy, setBusy] = useState(false);
+  const pressing = useRef(false);  // busy, read without waiting for a render: a second press or drop does nothing
   const [refusal, setRefusal] = useState("");  // a refused read, for a viewer without a record (the watch list's way)
   const [open, setOpen] = useState<number | null>(null);
   const [worlds, setWorlds] = useState<string[] | null>(null);
   const [dragging, setDragging] = useState(false);
   const [ask, dialog] = useConfirm();
   const input = useRef<HTMLInputElement>(null);
-  const worker = useRef<Worker | null>(null);
-  const held = useRef<string | null>(null);  // the file's text, only while the member picks a world
+  const worker = useRef<Worker | null>(null);  // holds the file's text, never the page: only until it answers or the world is picked
+  const waiting = useRef<((e: Error) => void) | null>(null);  // the ask in flight, failed with STOPPED when the read is stopped
   // reading it again with one press (only where the browser keeps file handles)
   const [pick] = useState(filePicker);
   const handleKey = `${meta.guild_key}:${meta.viewer.uid}`;
@@ -81,20 +88,38 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
     return () => { live = false; };
   }, [pick, handleKey]);
 
+  /** Stop any read in progress: the worker (and the text it holds) goes, a pending world choice with it. */
   const stop = () => {
     worker.current?.terminate();
     worker.current = null;
-    held.current = null;
+    waiting.current?.(STOPPED);
+    waiting.current = null;
     setWorlds(null);
   };
   useEffect(() => stop, []);
 
   const talk = (m: TsmAsk) => new Promise<TsmReply>((resolve, reject) => {
     const w = worker.current ?? (worker.current = new Worker(new URL("../tsm/tsmWorker.ts", import.meta.url), { type: "module" }));
-    w.onmessage = (e: MessageEvent<TsmReply>) => resolve(e.data);
-    w.onerror = (e) => { e.preventDefault(); reject(new Error("")); };  // the page's own fallback sentence
+    waiting.current = reject;
+    w.onmessage = (e: MessageEvent<TsmReply>) => { waiting.current = null; resolve(e.data); };
+    w.onerror = (e) => { e.preventDefault(); waiting.current = null; reject(new Error("")); };  // the page's own fallback sentence
     w.postMessage(m);
   });
+
+  /** One press, start to end (the browser's allow prompt, the picker, the read and the post): busy throughout. */
+  const press = async (act: () => Promise<void>) => {
+    if (pressing.current) return;
+    pressing.current = true;
+    setBusy(true);
+    try {
+      await act();
+    } catch (e) {
+      if (e !== STOPPED) fail(e);
+    } finally {
+      pressing.current = false;
+      setBusy(false);
+    }
+  };
 
   const send = async (body: HoldingsBody) => {
     try {
@@ -110,46 +135,40 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
     }
   };
 
-  /** A file's text → the worker → the body (or the worlds to pick from) → the post. */
+  /** The file → the worker (which reads its text) → the body (or the worlds to pick from) → the post. */
   const readFile = async (file: File) => {
     stop();
-    setBusy(true);
     try {
-      const text = await file.text();
-      const r = await talk({ text });
+      const r = await talk({ file });
       if ("body" in r) { stop(); await send(r.body); return; }
       if (!r.read.ok) { stop(); fail(new Error(r.read.error)); return; }
-      held.current = text;
-      setWorlds(r.read.worlds);
+      setWorlds(r.read.worlds);  // the worker keeps the text until the world is picked
     } catch (e) {
       stop();
-      fail(e);
-    } finally {
-      setBusy(false);
+      throw e;
     }
   };
-  const pickWorld = async (world: string | null) => {
-    const text = held.current;
-    if (!world || text === null) return;
-    held.current = null;
+  const pickWorld = (world: string | null) => {
+    if (!world || !worker.current) return;
     setWorlds(null);
-    setBusy(true);
-    try {
-      const r = await talk({ text, world });
-      stop();
-      if ("body" in r) await send(r.body);
-    } catch (e) {
-      stop();
-      fail(e);
-    } finally {
-      setBusy(false);
-    }
+    press(async () => {
+      try {
+        const r = await talk({ world });
+        stop();
+        if ("body" in r) await send(r.body);
+        else if (!r.read.ok) fail(new Error(r.read.error));
+      } catch (e) {
+        stop();
+        throw e;
+      }
+    });
   };
 
   const keepHandle = (k: ReadHandle) => { setHandle(k); keep(handleKey, k); };
-  const dropHandle = () => { setHandle(null); forget(handleKey); };
+  /** Forget the kept file, and the box that kept it with it. */
+  const dropHandle = () => { setHandle(null); setRemember(false); forget(handleKey); };
   /** The picker that keeps the handle (Remember ticked, where the browser has it). */
-  const pickNew = async () => {
+  const pickKept = async () => {
     if (!pick) return;
     const k = await pick();
     if (!k) return;
@@ -157,16 +176,43 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
     const f = await fileOf(k);
     if (f) await readFile(f);
   };
-  /** Read my TSM file: the kept file again where there is one (a handle that fails is forgotten and the picker opens). */
-  const readPress = async () => {
+  const pickNew = () => press(pickKept);
+  /** The plain file picker (every browser): the file chosen, or null once it closes without one — so the press stays
+   *  busy while it is open. */
+  const choose = () => new Promise<File | null>((resolve) => {
+    const el = input.current;
+    if (!el) { resolve(null); return; }
+    let done = false;
+    const finish = (f: File | null) => {
+      if (done) return;
+      done = true;
+      el.removeEventListener("change", onChange);
+      el.removeEventListener("cancel", onCancel);
+      window.removeEventListener("focus", onFocus);
+      resolve(f);
+    };
+    const onChange = () => { const f = el.files?.[0] ?? null; el.value = ""; finish(f); };
+    const onCancel = () => finish(null);
+    const onFocus = () => { window.setTimeout(() => finish(null), 1000); };  // a browser without the cancel event
+    el.addEventListener("change", onChange);
+    el.addEventListener("cancel", onCancel);
+    window.addEventListener("focus", onFocus);
+    el.click();
+  });
+  const choosePlain = async () => { const f = await choose(); if (f) await readFile(f); };
+  /** Read my TSM file: the kept file again where there is one (a handle that fails is forgotten, its box cleared, and the
+   *  plain picker opens). */
+  const readPress = () => press(async () => {
     if (pick && handle) {
       const f = await fileOf(handle);
       if (f) { await readFile(f); return; }
       dropHandle();
+      await choosePlain();
+      return;
     }
-    if (pick && remember) { await pickNew(); return; }
-    input.current?.click();
-  };
+    if (pick && remember) { await pickKept(); return; }
+    await choosePlain();
+  });
   const onRemember = (on: boolean) => { setRemember(on); if (!on) dropHandle(); };
 
   const remove = async () => {
@@ -181,26 +227,29 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
     } catch (e) { fail(e); }
   };
 
+  const carriesFiles = (e: React.DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");
+  const onDragOver = (e: React.DragEvent) => {
+    if (!carriesFiles(e)) return;
+    e.preventDefault();
+    if (!pressing.current) setDragging(true);
+  };
   const onDrop = (e: React.DragEvent) => {
+    if (!carriesFiles(e)) return;
     e.preventDefault();
     setDragging(false);
+    if (pressing.current) return;
     const f = e.dataTransfer.files?.[0];
     if (!f) return;
     const item = e.dataTransfer.items?.[0] as DropItem | undefined;
     if (pick && remember && item?.getAsFileSystemHandle) {
       item.getAsFileSystemHandle().then((k) => { if (k && k.kind === "file") keepHandle(k); }).catch(() => undefined);
     }
-    readFile(f);
+    press(() => readFile(f));
   };
 
-  const fileInput = (
-    <input ref={input} type="file" accept=".lua" hidden onChange={(e) => {
-      const f = e.currentTarget.files?.[0];
-      e.currentTarget.value = "";
-      if (f) readFile(f);
-    }} />
-  );
+  const fileInput = <input ref={input} type="file" accept=".lua" hidden />;  // read through choose()
   const readButton = <Button size="sm" loading={busy} onClick={readPress}>Read my TSM file</Button>;
+  const pickOther = pick && handle && <Button size="sm" variant="default" disabled={busy} onClick={pickNew}>Pick a different file</Button>;
   const rememberBox = pick && (
     <Checkbox size="sm" className={css.check} label="Remember this file on this computer" checked={remember} onChange={(e) => onRemember(e.currentTarget.checked)} />
   );
@@ -213,7 +262,7 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
       <Group gap="sm" justify="flex-end">
         <Text size="sm" c="dimmed">{h.read_words}</Text>
         {readButton}
-        {pick && handle && <Button size="sm" variant="default" disabled={busy} onClick={pickNew}>Pick a different file</Button>}
+        {pickOther}
         <Button size="sm" variant="subtle" color="gray" c="dimmed" fw={500} disabled={busy} onClick={remove}>Remove my holdings</Button>
       </Group>
       {rememberBox}
@@ -224,7 +273,7 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
   const t = h?.totals;
   const view = (
     <div className={`${css.holdings} ${dragging ? css.dragging : ""}`}
-      onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false); }} onDrop={onDrop}>
+      onDragOver={onDragOver} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false); }} onDrop={onDrop}>
       {fileInput}
       {dialog}
       {h === null ? <Text size="sm" c="dimmed">Loading…</Text> : !h.has ? (
@@ -234,7 +283,7 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
             <Text size="sm" maw={420}>{!h.registered && refusal ? refusal : h.empty}</Text>
             <Group gap="sm" justify="center">
               {readButton}
-              {pick && handle && <Button size="sm" variant="default" disabled={busy} onClick={pickNew}>Pick a different file</Button>}
+              {pickOther}
             </Group>
             {rememberBox}
             {worldPick}
@@ -312,7 +361,7 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
       )}
     </div>
   );
-  return { right, view, reload: () => { if (active) load(); } };
+  return { right, view, reload: () => { if (active) load(); }, stop };  // stop: the page calls it when Market is chosen
 }
 
 function Figure({ v, dim = false }: { v: string | null; dim?: boolean }) {
