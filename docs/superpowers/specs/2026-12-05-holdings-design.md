@@ -148,9 +148,25 @@ The watch list's rows gain the position fields for the session's own list only.
 - How the browser reads the Lua file (a small tokenizer for the keys it needs, off the main thread).
 - Manual and design-doc sections, tests (the confirm and copy lints will cover the new sentences).
 
-## Open before the browser reader is built
+## What the TSM file looks like (read from the owner's file, 2026-12-05; TSM settings version 155)
 
-The exact keys TSM writes for this game version (how characters, bags, bank, mail, own auctions, gold and purchases are
-named in `TradeSkillMaster.lua`, and whether one file can hold more than one game world to choose between) must be read
-from a real file. The owner supplies one sample file, kept outside both repos and never committed; test fixtures are
-hand-made in the same shape with invented data.
+One Lua assignment, `TradeSkillMasterDB = { … }`, a flat table of string keys. The reader needs only these:
+
+| Key | Value |
+|---|---|
+| `s@<character> - <world>@internalData@bagQuantity` | a table `["i:<item id>"] = <count>` |
+| `…@internalData@bankQuantity`, `…@mailQuantity`, `…@auctionQuantity` | the same shape |
+| `s@<character> - <world>@internalData@money` | copper, a whole number |
+| `r@<world>@internalData@csvBuys` | one string: a CSV with `\n` between rows, header `itemString,stackSize,quantity,price,otherPlayer,player,time,source` |
+
+- `<world>` is the game world's name (the owner's file has one, `Normal`); there is no faction or realm in a key. A
+  file with one world uses it; with several the page asks which one before anything is sent.
+- In a purchase row `price` is copper for ONE unit, `time` is epoch seconds, `source` is `Auction` or `Vendor`; both
+  count as purchases. `otherPlayer` and `player` are read past and never kept.
+- Every item string in the owner's file is the plain `i:<id>` form.
+- Keys with no character or world part (`s@internalData@money` = a number) are TSM's own version markers inside
+  `_lastModifiedVersion`; they are skipped. Everything else in the file (groups, operations, sales, the gold log,
+  professions) is never read.
+- A file where none of the keys above is found is refused in the browser.
+
+The owner's file stays outside both repos; test fixtures are hand-made in this shape with invented data.
