@@ -74,14 +74,14 @@ Words: {old_words}
 Guild (owner only, op=set): timezone (IANA name; field=keep when they say to change it anyway while a run is locked — runs
   already open stay at their real moment —, field=move when they want the open runs moved with the clock too), signup_channel (channel mention), ops_channel, applications_channel,
   roster_channel (officer channel for health cards and roster proposals), registration_channel (public card with the
-  Register / Add an alt / My status buttons), analytics_channel (bank + per-raid readiness cards), absences_channel
+  Register a character / View my characters buttons), analytics_channel (bank + per-raid readiness cards), absences_channel
   (the "I'll be away" card), news_channel (where the news webhook posts; the bot keeps the relevant items), board_channel
   (where Post board on the event page posts each raid's groups; unset = each event's signup sheet channel) — a channel
   path with value "none" clears it ("stop posting absences anywhere"); news_keywords
   (comma list of extra words that make a news item relevant; empty clears), officer_role add/remove (role_add/role_remove: value = the role mention <@&id>, id or name; stored by id),
   ask_audience (officers|confirmed|registered|everyone: who may ask the bot free-form questions; others get the static guide), about (public blurb),
   error_dms (who gets the error alerts: user mentions <@id> comma-separated, "owner" = the owner (the default), "none" = nobody — errors stay in the ops channel).
-Recruitment (owner, op=recruit): the Discord application. field=open, value=true|false (closed: /apply and the Apply button say so);
+Recruitment (owner, op=recruit): the Discord application. field=open, value=true|false (closed: /apply and the Apply button say so); field=apply_first, value=true|false (false: new people register a character without applying);
   field=note, value=<one line on the Apply screen, e.g. "Looking for healers"; empty clears>;
   field=question_add, value=<the question, at most 45 characters>, reason=<optional hint shown under it, at most 100>,
     text=required|optional (default optional) — the guild's own application questions, asked in order;
@@ -625,7 +625,7 @@ OP_GROUP = {
     "test": "test",
     "loot": "loot", "tier": "loot", "wishlist": "members",  # the loot council and item tiers (officers); a wishlist: one's own is "self"
 }
-APPLY_FIRST = "New here? Apply first with `/apply` (or *Apply to join* on the registration card) — the officers take it from there."
+APPLY_FIRST = "New here? Apply first with `/apply` (or *Apply to Join* on the registration card) — the officers take it from there."
 SELF_OPS = {"absence", "absence_clear", "dm", "character", "set_main", "run_answer", "confirm_for", "regular", "wishlist"}  # regular: only a remove (stepping down, D7)
 ANYONE_OPS = {"run_sheet"}  # touch nobody's record, open to anyone like their slash command (/raid sheet): always "self"
 SHEET_HERE = "A sheet is re-posted in the channel you ask in — ask in a server channel, or use /raid sheet."
@@ -2717,11 +2717,11 @@ def _plain_warning(reg: Registry, patch: dict, channel) -> str:
     return ""
 
 
-RECRUIT_FIELDS = ("open", "note", "question_add", "question_edit", "question_move", "question_remove", "member_role_add", "member_role_remove", "invite", "invite_create")
+RECRUIT_FIELDS = ("open", "apply_first", "note", "question_add", "question_edit", "question_move", "question_remove", "member_role_add", "member_role_remove", "invite", "invite_create")
 # the structured path's absolute recruit fields (ops_from_fields; never in the parser's schema): the WHOLE question list and the
 # WHOLE member-role list as JSON — what the Config page and MCP send — so consecutive ones merge into one set_recruitment write
 RECRUIT_WHOLE = ("questions", "member_roles")
-RECRUIT_MERGE = ("open", "note", "invite") + RECRUIT_WHOLE  # absolute fields: several of them save as ONE write (coalesce)
+RECRUIT_MERGE = ("open", "apply_first", "note", "invite") + RECRUIT_WHOLE  # absolute fields: several of them save as ONE write (coalesce)
 
 
 def _json_list(value: str | None, what: str) -> list:
@@ -2764,6 +2764,12 @@ def _recruit(reg: Registry, op: ConfigOp) -> tuple[dict, str]:
             raise RegistryError("recruit open is true | false")
         new = words[value.lower()]
         return {"open": new}, f"applications: {'open' if r.open else 'closed'} → {'open' if new else 'closed'}"
+    if f == "apply_first":
+        words = {"true": True, "yes": True, "on": True, "false": False, "no": False, "off": False}
+        if value.lower() not in words:
+            raise RegistryError("recruit apply_first is true | false")
+        said = {True: "apply first", False: "register without applying"}
+        return {"apply_first": words[value.lower()]}, f"new people: {said[r.apply_first]} → {said[words[value.lower()]]}"
     if f == "note":
         return {"note": value}, f"recruitment note: {r.note or '—'} → {value or '(cleared)'}"
     if f == "invite":
@@ -4846,6 +4852,8 @@ def ops_from_fields(reg: Registry, kind: str, target: str | None, fields: dict |
         for f, v in fields.items():
             if f == "open":
                 ops.append(ConfigOp(op="recruit", field="open", value=_value_text(bool(v))))
+            elif f == "apply_first":
+                ops.append(ConfigOp(op="recruit", field="apply_first", value=_value_text(bool(v))))
             elif f == "note":
                 ops.append(ConfigOp(op="recruit", field="note", value=str(v or "")))
             elif f == "invite_url":

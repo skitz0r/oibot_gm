@@ -285,7 +285,7 @@ def test_the_recruitment_wizard_edits_questions_and_saves_once(reg, store, owner
 
     async def go():
         await FLOWS["recruitment"](h.command(), reg)
-        assert "Applications:** open" in h.text and h.buttons()[:4] == ["Close applications", "Note", "Invite link", "Add a question"]
+        assert "Applications:** open" in h.text and h.buttons()[:5] == ["Close applications", "Register without applying", "Note", "Invite link", "Add a question"]
         await h.press("Add a question")
         assert set(h.modal._items) == {"label", "hint", "required"}
         await h.submit(h.modal, label="Why us?", hint="a line or two", required="yes")
@@ -464,3 +464,17 @@ def test_the_card_buttons_use_the_clients_decide_path(reg, monkeypatch):
         assert calls[-1] == (NEW_ID, False, "Officer", "try again next tier")
 
     run(go())
+
+
+def test_the_registration_card_is_the_guilds_name_over_three_buttons(reg):
+    """The owner, 2026-12-06: the card says the guild's name and nothing else (the owner's recruitment note while one is
+    set and applications are open); Apply to Join · Register a character · View my characters; an old card's Add an alt
+    still resolves."""
+    reg.config.recruitment.note = ""
+    e = discord_registry.registration_card(reg)
+    assert e.title == reg.config.name and not e.description
+    reg.config.recruitment.open, reg.config.recruitment.note = True, "Healers wanted."
+    assert discord_registry.registration_card(reg).description == "> Healers wanted."
+    labels = [i.item.label for i in discord_registry.registration_view(reg).children]
+    assert labels == ["Apply to Join", "Register a character", "View my characters"]
+    assert discord_registry.RegisterButton("alt", reg.key).item.label == "Register a character"

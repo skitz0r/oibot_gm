@@ -12,6 +12,7 @@ import css from "../../pages/members.module.css";
 
 type Draft = { label: string | null; cls: string; spec: string; offspec: string | null; name: string; surname: string; main: boolean; named: boolean; flex: string[]; retire?: boolean; isNew?: boolean };
 
+const fresh = (main: boolean): Draft => ({ label: null, cls: "", spec: "", offspec: null, name: "", surname: "", main, named: false, flex: [], isNew: true });
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 
 /** Edit one member's characters in place (design §5.58, finding 18): the member's row becomes inputs with Cancel and
@@ -19,9 +20,10 @@ const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((
  *  member's base rev, through POST /api/members/save — previewed first: the server's sentences (consequences.
  *  save_consequence, one per fate in the live runs) are the confirm; none = the first press saves. A member changed
  *  elsewhere meanwhile is refused (409) and the draft is kept. Retire marks a row to retire on save; Delete is on the
- *  character's ⋮ (it asks on its own). Rank changes from the member's ⋮, never here. */
+ *  character's ⋮ (it asks on its own). Rank changes from the member's ⋮, never here. Someone with no character starts
+ *  with one new row; the Members page's Add a member mounts it for a person with no record yet (the save makes it). */
 export function MemberEdit({ meta, r, ask, onCancel, onSaved }: { meta: Meta; r: MemberRow; ask: (o: ConfirmOpts) => Promise<ConfirmResult>; onCancel: () => void; onSaved: () => void }) {
-  const [drafts, setDrafts] = useState<Draft[]>(() => r.characters.map((c) => ({ label: c.label, cls: c.cls, spec: c.spec, offspec: c.offspec, name: c.name || "", surname: c.surname || "", main: c.is_main, named: !!c.name, flex: [...(c.flex || [])] })));
+  const [drafts, setDrafts] = useState<Draft[]>(() => !r.characters.length ? [fresh(true)] : r.characters.map((c) => ({ label: c.label, cls: c.cls, spec: c.spec, offspec: c.offspec, name: c.name || "", surname: c.surname || "", main: c.is_main, named: !!c.name, flex: [...(c.flex || [])] })));
   const [busy, setBusy] = useState(false);
   useDirty(`member-edit:${r.uid}`, true);  // mounted only while this member is edited
   const specsOf = (cls: string) => Object.entries(meta.classes[cls] || {}).map(([s, role]) => ({ value: s, label: `${s} · ${role}` }));
@@ -60,7 +62,7 @@ export function MemberEdit({ meta, r, ask, onCancel, onSaved }: { meta: Meta; r:
     } finally { setBusy(false); }
   }
 
-  const add = () => setDrafts((ds) => [...ds, { label: null, cls: "", spec: "", offspec: null, name: "", surname: "", main: ds.length === 0, named: false, flex: [], isNew: true }]);
+  const add = () => setDrafts((ds) => [...ds, fresh(ds.length === 0)]);
   const lab = { label: css.phoneLabel };
   return (
     <Stack gap="sm" className={css.edit} py={4}>

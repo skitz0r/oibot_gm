@@ -651,3 +651,32 @@ def test_members_page_reads_one_server_snapshot(w, monkeypatch):
     rows = w.c.get("/api/members", headers=as_user(w, OFFICER)).json()["rows"]
     assert any(r["uid"] == "9100" for r in rows) and calls == [(w.reg.config.discord_guild_id, False)]
     assert guild_routing.STALE_YES_S in ages, "the badges read the snapshot, not a per-minute fetch"
+
+
+def test_add_a_member_lists_the_server_people_without_a_record_and_saves_one(w):
+    """The Members page's Add a member (the owner, 2026-12-06): GET /api/members/unregistered lists the people in the
+    Discord server with no record (the bot's snapshot, bots left out); a save for one of them makes the record under the
+    name the server shows, never the officer's; anyone else's id is refused and nothing is written."""
+    async def refresh_members(guild, max_age=300.0, *, wait=True):
+        return True
+
+    w.bot.refresh_members = refresh_members
+    w.reg.add_character(9100, "User9100", "Realname", "Mage", "Frost", None, True)
+    w.bot.server_people = lambda guild: [(9200, "polabur"), (9100, "User9100"), (9300, "Abe")]
+    h = as_user(w, OFFICER)
+    d = w.c.get("/api/members/unregistered", headers=h).json()
+    assert d == {"rows": [{"uid": "9300", "name": "Abe"}, {"uid": "9200", "name": "polabur"}], "empty": ""}
+    rows = [{"label": None, "cls": "Warrior", "spec": "Fury", "offspec": None, "name": "Polabur", "surname": "Greytoe", "main": True, "flex": []}]
+    p = w.c.post("/api/members/save", json={"preview": True, "rows": [{"uid": "9200", "characters": rows}]}, headers=h)
+    assert p.status_code == 200 and not p.json().get("refused") and 9200 not in w.reg.members, "a preview writes nothing"
+    r = w.c.post("/api/members/save", json={"rows": [{"uid": "9200", "characters": rows}]}, headers=h)
+    assert r.status_code == 200, r.text
+    m = w.reg.members[9200]
+    assert m.display_name == "polabur" and [c.label for c in m.active()] == ["Polabur Greytoe"] and m.active()[0].is_main
+    assert "9200" not in {x["uid"] for x in w.c.get("/api/members/unregistered", headers=h).json()["rows"]}
+    bad = w.c.post("/api/members/save", json={"rows": [{"uid": "9999", "characters": rows}]}, headers=h)
+    assert bad.status_code == 400 and "not in the Discord server" in bad.json()["error"] and 9999 not in w.reg.members
+    w.bot.server_people = lambda guild: [(9100, "User9100")]
+    assert w.c.get("/api/members/unregistered", headers=h).json() == {"rows": [], "empty": "Everyone in the Discord server already has a record."}
+    w.bot.server_people = lambda guild: None
+    assert w.c.get("/api/members/unregistered", headers=h).json()["empty"].startswith("Discord's member list can't be read")

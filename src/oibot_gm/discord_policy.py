@@ -539,7 +539,7 @@ async def handle_change(interaction_or_message, reg: Registry, ps: policy_mod.Po
                 refused.append(typed(op, e))
     allowed = sound
 
-    def apply_button(base=None):  # a newcomer refused with APPLY_FIRST gets the Apply to join button right on the reply
+    def apply_button(base=None):  # a newcomer refused with APPLY_FIRST gets the Apply to Join button right on the reply
         if configops.APPLY_FIRST not in refused:
             return base
         from .discord_help import apply_view

@@ -1040,6 +1040,19 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
             return True
         return await asyncio.shield(task)
 
+    def server_people(self, guild) -> list[tuple[int, str]] | None:
+        """Everyone in `guild` as of the last snapshot (refresh_members), bots left out: [(Discord id, the name the server
+        shows)] — the Members page's Add a member list. None while no snapshot stands. A member fetched on their own since
+        the snapshot counts; an entry older than the snapshot (someone the list no longer holds) does not."""
+        listed = self.__dict__.get("_members_listed", {}).get(getattr(guild, "id", None))
+        if listed is None:
+            return None
+        out = []
+        for (gid, uid), (at, m) in list(self.__dict__.get("_member_cache", {}).items()):
+            if gid == guild.id and m is not None and at >= listed and not getattr(m, "bot", False):
+                out.append((int(uid), str(getattr(m, "display_name", None) or getattr(m, "name", None) or uid)))
+        return out
+
     async def _snapshot_members(self, guild) -> bool:
         """The list request and what it feeds (refresh_members). Never raises: a list Discord didn't answer changes nothing."""
         try:
@@ -1438,7 +1451,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
         other channels): the help answer first, which also says whether the message asks the bot to DO something;
         only then, and only if the person could act here, is it parsed into a change — a plain question costs one call,
         a change two. Outside the ask audience a person who may act on their own record is parsed directly. A newcomer
-        who must apply (Registry.must_apply) while applications are open gets the persistent Apply to join button on the
+        who must apply (Registry.must_apply) while applications are open gets the persistent Apply to Join button on the
         reply, so the application wizard opens straight from the chat (typed class/spec is never parsed).
         `hold`: set by the listening gate for a message that never addressed the bot — a change is held behind a 👀
         instead of shown (handle_change's `hold`). `entry`: where it came in, for the answers log (listening passes
@@ -1469,7 +1482,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
         owner = reg.is_owner_id(uid)
         may_act = provider is not None and (owner or (mode == "self" and reg.may_plain("self", uid, officer=officer, role_ids=role_ids, channel=channel, fallback="members") is None))
 
-        def apply_button(base=None):  # a newcomer who must apply gets the Apply to join button (the wizard opens from here, DMs too)
+        def apply_button(base=None):  # a newcomer who must apply gets the Apply to Join button (the wizard opens from here, DMs too)
             return help_apply_view(reg, uid, officer=officer, role_ids=role_ids, base=base)
 
         # what this message continues (design §5.51): a reply to the bot's plain-text message, else this person here lately
@@ -1632,7 +1645,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
             if reg.config.analytics_channel_id and not getattr(self, "_pool_booted", False):
                 await self.refresh_pool(reg)  # state may have changed while offline (PRs to the data repo)
             if not getattr(self, "_pool_booted", False):
-                await self.refresh_registration_card(reg)  # the card's text and buttons as this version draws them (Apply to join)
+                await self.refresh_registration_card(reg)  # the card's text and buttons as this version draws them (Apply to Join)
         if not getattr(self, "_loot_booted", False):
             self._loot_booted = True
             for line in await self.loot_restore():  # an interrupted Distribute is reported, never re-run; pending threads made

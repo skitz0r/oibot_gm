@@ -98,7 +98,7 @@ export function MePage({ meta }: { meta: Meta }) {
       {me.must_apply && !(me.application && me.application.state === "open") && (
         <Card withBorder>
           <Text fw={700}>New here? Apply in Discord first.</Text>
-          <Text size="sm" c="dimmed" mt={4}>Press <b>Apply to join</b> on the registration card, or use <code>/apply</code>. Once an officer accepts you, your character shows up here.</Text>
+          <Text size="sm" c="dimmed" mt={4}>Press <b>Apply to Join</b> on the registration card, or use <code>/apply</code>. Once an officer accepts you, your character shows up here.</Text>
         </Card>
       )}
 

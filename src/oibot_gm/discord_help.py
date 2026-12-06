@@ -125,7 +125,7 @@ def guide_text(reg, key: str, user_id: int | None = None) -> str:
     if key == "register":
         where = f"<#{cfg.registration_channel_id}>" if cfg.registration_channel_id else "the registration card an officer posts"
         sheets = f"<#{cfg.signup_channel_id}>" if cfg.signup_channel_id else "the signup channel"
-        return f"**How to register**\nNew to the guild? Apply first (`/apply` or **Apply to join**); members register and add alts:\n1. Go to {where} and press **Register / plan my main**.\n2. Pick class → spec → optional offspec; leave the name blank if the character doesn't exist yet.\n3. Your role follows your spec. An officer confirms named characters.\n4. There is nothing else to fill in: answer each event's sheet in {sheets} (Join / Bench / No thanks)."
+        return f"**How to register**\nNew to the guild? Apply first (`/apply` or **Apply to Join**); members register and add alts:\n1. Go to {where} and press **Register a character**.\n2. Pick class → spec → optional offspec; leave the name blank if the character doesn't exist yet.\n3. Your role follows your spec. An officer confirms named characters.\n4. There is nothing else to fill in: answer each event's sheet in {sheets} (Join / Bench / No thanks)."
     if key == "signups":
         parts = chunk_text(manual_section("## 4"), 1800)  # the start of the section, cut on a paragraph, and where the rest is
         return (parts[0] + ("\n\n-# The rest: `/help` → topic *Raids, sheets, lock, confirm and fill*." if len(parts) > 1 else "")) if parts else "See `/help` → topic *Raids, sheets, lock, confirm and fill*."
@@ -134,15 +134,15 @@ def guide_text(reg, key: str, user_id: int | None = None) -> str:
         m = reg.members.get(user_id) if user_id else None
         a = reg.applicants.get(user_id) if user_id else None
         if m and m.active():
-            return "**Applying**\nYou're already a member — nothing to apply for. Add characters with **Register / plan my main** or **Add an alt** on the registration card, or `/me char` → Add an alt."
+            return "**Applying**\nYou're already a member — nothing to apply for. Add characters with **Register a character** on the registration card, or `/me char` → Add an alt."
         if a and a.status == "open":
             return (f"**Applying**\nYour application for **{a.label}** ({a.cls} {a.spec}) is waiting for an officer — sent {reg.local12(a.created_at)}. "
                     "You'll get a DM either way; there is nothing else to fill in.")
         if a and a.status == "accepted":
-            return f"**Applying**\nYour application for **{a.label}** was accepted — no need to apply again. Register your characters with **Register / plan my main** on the registration card."
+            return f"**Applying**\nYour application for **{a.label}** was accepted — no need to apply again. Register your characters with **Register a character** on the registration card."
         if not rec.open:
             return f"**Applying**\n{cfg.name} isn't taking applications right now. Ask an officer if you'd like to be told when it opens."
-        where = f" (or **Apply to join** on the card in <#{cfg.registration_channel_id}>)" if cfg.registration_channel_id else ""
+        where = f" (or **Apply to Join** on the card in <#{cfg.registration_channel_id}>)" if cfg.registration_channel_id else ""
         asks = f", then {len(rec.questions)} question(s) from the officers" if rec.questions else ""
         before = (f"Your last application ({a.label}) was {a.status}" + (f": “{a.decision_note}”" if a.decision_note else "") + ". You can apply again.\n") if a else ""
         return (f"**Applying**\n{before}New here? Use `/apply`{where}: class and spec, your character's first and last name and a logs link, "
@@ -203,12 +203,12 @@ def guide_intro(reg) -> str:
     aud = reg.config.ask_audience
     who = {"officers": "officers", "confirmed": "members with a confirmed character", "registered": "registered members", "everyone": "everyone"}[aud]
     where = f" in <#{reg.config.registration_channel_id}>" if reg.config.registration_channel_id else ""
-    unlock = f"; new here? apply{where} (**Apply to join**, or `/apply`) — members register there — to unlock them" if aud != "officers" else ""
+    unlock = f"; new here? apply{where} (**Apply to Join**, or `/apply`) — members register there — to unlock them" if aud != "officers" else ""
     return f"Hi — I'm the {reg.config.name} raid bot. Pick a topic below. (Free-form questions are open to {who}{unlock}.)"
 
 
 def apply_view(reg, user_id: int, *, officer: bool, role_ids=(), base: discord.ui.View | None = None) -> discord.ui.View | None:
-    """`base` (or a new view) with the persistent **Apply to join** button (RegisterButton "apply", custom_id reg.<gk>:apply —
+    """`base` (or a new view) with the persistent **Apply to Join** button (RegisterButton "apply", custom_id reg.<gk>:apply —
     it opens the application wizard from a DM too) when this person must apply first, applications are open and they
     have no application waiting; else `base` unchanged (None when there was none). Typed class/spec is never parsed."""
     from .discord_registry import RegisterButton

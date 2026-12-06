@@ -41,3 +41,23 @@ def test_who_must_apply(reg):
     assert not reg.must_apply(member, officer=False)  # already registered: /register adds alts as before
     reg.set_recruitment("t", member_role_ids=[42])
     assert not reg.must_apply(newcomer, officer=False, role_ids=[42])
+
+
+def test_a_guild_can_let_new_people_register_without_applying(reg):
+    """The owner, 2026-12-06: Recruitment.apply_first (on by default) off = nobody must apply; one validated write."""
+    newcomer = 7770002
+    assert reg.config.recruitment.apply_first and reg.must_apply(newcomer, officer=False)
+    assert reg.set_recruitment("t", apply_first=False) == "recruitment: new people register without applying"
+    assert not reg.must_apply(newcomer, officer=False)
+    reg.set_recruitment("t", apply_first=True)
+    assert reg.must_apply(newcomer, officer=False)
+
+
+def test_the_recruit_op_sets_apply_first(reg):
+    from oibot_gm import configops
+    from oibot_gm.configops import ConfigOp
+
+    kw, line = configops._recruit(reg, ConfigOp(op="recruit", field="apply_first", value="false"))
+    assert kw == {"apply_first": False} and line == "new people: apply first → register without applying"
+    with pytest.raises(RegistryError, match="true \\| false"):
+        configops._recruit(reg, ConfigOp(op="recruit", field="apply_first", value="maybe"))

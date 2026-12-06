@@ -1236,21 +1236,23 @@ def recruitment(guild: Guild = None) -> dict:
     questions (label ≤45, hint ≤100, required), plus the server's roles (for set_recruitment's member_roles)."""
     d = api(guild).get("/api/recruitment")
     names = {r["id"]: r["name"] for r in d.get("guild_roles", [])}
-    return {"open": d["open"], "note": d["note"], "invite_url": d["invite_url"], "questions": d["questions"],
+    return {"open": d["open"], "apply_first": d.get("apply_first", True), "note": d["note"], "invite_url": d["invite_url"], "questions": d["questions"],
             "member_roles": [{"id": r, "name": names.get(r, f"role:{r}")} for r in d["member_role_ids"]], "roles": d.get("guild_roles", [])}
 
 
 @mcp.tool()
 def set_recruitment(open: bool | None = None, note: str | None = None, questions: list[dict] | None = None, invite_url: str | None = None,
-                    member_roles: list[str] | None = None, preview: bool = False, guild: Guild = None) -> str | dict:
+                    member_roles: list[str] | None = None, apply_first: bool | None = None, preview: bool = False, guild: Guild = None) -> str | dict:
     """Change the recruitment settings (owner); anything left out keeps its value, and nothing is saved if any part is
-    refused (one write). `note=""` / `invite_url=""` clear them (an invite looks like https://discord.gg/abc123).
+    refused (one write). `apply_first=False`: new people register a character without applying (Apply to Join stays). `note=""` / `invite_url=""` clear them (an invite looks like https://discord.gg/abc123).
     `questions` is the WHOLE ordered list [{label, hint?, required?}] (≤15; label ≤45 characters, hint ≤100; keep an
     existing `id` to keep it). `member_roles`: role ids or names the bot knows (the whole list; [] = none). Read
     recruitment() first; `preview=True` shows current → new."""
     fields: dict[str, Any] = {}
     if open is not None:
         fields["open"] = bool(open)
+    if apply_first is not None:
+        fields["apply_first"] = bool(apply_first)
     if note is not None:
         fields["note"] = note
     if invite_url is not None:

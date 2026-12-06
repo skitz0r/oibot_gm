@@ -266,6 +266,7 @@ class Question(BaseModel):
 class Recruitment(BaseModel):
     open: bool = True  # closed: /apply and the Apply button explain that instead of opening the form
     note: Optional[str] = None  # one line shown on the Apply screen (e.g. "looking for healers")
+    apply_first: bool = True  # False (the owner, 2026-12-06): anyone in the server registers a character without applying (must_apply)
     questions: list[Question] = Field(default_factory=list)
 
 
@@ -3281,7 +3282,7 @@ class Registry:
     # ---- recruitment settings (owner): open/closed, the note, the questions, the invite
     @_config_verb("recruitment")
     def set_recruitment(self, by: str, *, open: bool | None = None, note: str | None = None, questions: list[dict] | None = None,
-                        invite_url: str | None = None, member_role_ids: list[int] | None = None) -> str:
+                        invite_url: str | None = None, member_role_ids: list[int] | None = None, apply_first: bool | None = None) -> str:
         """One validated write for any mix of the recruitment settings (the Config page, /gm config recruitment, plain text,
         MCP). `note=""` / `invite_url=""` clear them. Nothing is saved when any part is refused."""
         r = self.config.recruitment.model_copy(deep=True)
@@ -3289,6 +3290,9 @@ class Registry:
         if open is not None:
             r.open = bool(open)
             said.append("applications " + ("open" if r.open else "closed"))
+        if apply_first is not None:
+            r.apply_first = bool(apply_first)
+            said.append("new people " + ("apply first" if r.apply_first else "register without applying"))
         if note is not None:
             note = note.strip()
             if len(note) > 200:
@@ -3334,8 +3338,9 @@ class Registry:
 
     def must_apply(self, discord_id: int, *, officer: bool, role_ids=()) -> bool:
         """A newcomer applies instead of registering: nothing registered yet (no character, not even a planned one), not
-        an officer, holding none of the configured member roles, and no accepted application on file."""
-        if officer or set(int(r) for r in role_ids) & set(self.config.member_role_ids):
+        an officer, holding none of the configured member roles, and no accepted application on file. Never while the
+        guild lets new people register without applying (Recruitment.apply_first False): applying is then their choice."""
+        if not self.config.recruitment.apply_first or officer or set(int(r) for r in role_ids) & set(self.config.member_role_ids):
             return False
         m = self.members.get(discord_id)
         if m and any(c.status in ("active", "planned") for c in m.characters):
@@ -7314,7 +7319,7 @@ class Registry:
 
     # ---- the character table (Me page and the Members page save the same shape)
     def save_character_table(self, discord_id: int, rows: list[dict], by: str, *, officer: bool = False, by_id: int | None = None,
-                             rev: str | None = None) -> list[str]:
+                             rev: str | None = None, name: str | None = None) -> list[str]:
         """One save for a member's table. Each row: {label?, cls, spec, offspec?, name?, surname?, main?: bool (or slot: "main"),
         rank?, confirm?: bool, flex?: [role, …] (extra roles; [] clears, absent keeps), delete?: bool, retire?: bool}. A row whose
         label matches an active character updates it (spec/offspec, a name for a planned one); an unknown row adds a
@@ -7323,16 +7328,17 @@ class Registry:
         that is the main after the save; on an alt only 'alt'. `rank` and `confirm` need `officer` (a member's own POST
         with a rank is refused — no self-promotion). `rev` = the characters_rev the editor loaded (stale → CharactersChanged).
         The whole table is applied to a COPY first, so a refusal on row N leaves nothing applied; then for real, one commit.
-        Returns the change lines."""
+        `name` names a NEW record when someone else saves it (an officer adding a member: their Discord name, not the
+        officer's); without it a new record is named `by` (a member's own first save). Returns the change lines."""
         with self.config_lock:  # web saves run in worker threads while Discord writes on the loop (design §2.4)
-            rows = self.check_character_table(discord_id, rows, by, officer=officer, by_id=by_id, rev=rev)
+            rows = self.check_character_table(discord_id, rows, by, officer=officer, by_id=by_id, rev=rev, name=name)
             m = self.members.get(discord_id)
-            who = m.display_name if m else by
+            who = m.display_name if m else (name or by)
             with self.store.batch(f"{self.key}: {by} saved {who}'s characters"):
-                return self._apply_table(discord_id, rows, by, by_id)
+                return self._apply_table(discord_id, rows, by, by_id, name=name)
 
     def check_character_table(self, discord_id: int, rows: list[dict], by: str, *, officer: bool = False, by_id: int | None = None,
-                              rev: str | None = None) -> list[dict]:
+                              rev: str | None = None, name: str | None = None) -> list[dict]:
         """Everything save_character_table refuses, without writing: the rev, a puppet, a member's rank or confirm, and
         the whole table applied to a copy (the previews call it, so a {preview: true} that answers is a save that works).
         Returns the rows as they will be applied."""
@@ -7345,7 +7351,7 @@ class Registry:
                 if why:
                     raise RegistryError(why)
             rows = self._table_rows(m, rows, officer)
-            self._table_shadow(discord_id)._apply_table(discord_id, rows, by, by_id)  # a refusal raises here, nothing written
+            self._table_shadow(discord_id)._apply_table(discord_id, rows, by, by_id, name=name)  # a refusal raises here, nothing written
             return rows
 
     @staticmethod
@@ -7381,9 +7387,9 @@ class Registry:
         sh.save = save  # type: ignore[method-assign]
         return sh
 
-    def _apply_table(self, discord_id: int, rows: list[dict], by: str, by_id: int | None) -> list[str]:
+    def _apply_table(self, discord_id: int, rows: list[dict], by: str, by_id: int | None, *, name: str | None = None) -> list[str]:
         m = self.members.get(discord_id)
-        who = m.display_name if m else by
+        who = m.display_name if m else (name or by)
         done: list[str] = []
         want_main = None
         ranks: list[tuple[str, str]] = []  # (final label, rank) — applied after the main moved

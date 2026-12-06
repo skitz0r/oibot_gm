@@ -36,7 +36,7 @@ export function ApplicationsPage({ meta }: { meta: Meta }) {
 
   return (
     <Stack gap="lg">
-      <PageTitle title="Applications" intro={`People apply in Discord (/apply or the registration card's Apply to join); you decide here or on the card. ${data.recruiting ? "Applications are open." : "Applications are closed right now — open ones stay open."}`} />
+      <PageTitle title="Applications" intro={`People apply in Discord (/apply or the registration card's Apply to Join); you decide here or on the card. ${data.recruiting ? "Applications are open." : "Applications are closed right now — open ones stay open."}`} />
       <Card>
         <CardHeader title="Waiting" hint="oldest first" action={<Badge variant="light" color={data.open.length ? "yellow" : "gray"}>{data.open.length}</Badge>} />
         <Stack p="md" gap="md">

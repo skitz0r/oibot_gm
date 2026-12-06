@@ -507,7 +507,7 @@ def install_ops_api(app: FastAPI, bot, *, who, body, live_officer=None, plain_js
         need_owner(v)
         if "questions" in d and (not isinstance(d["questions"], list) or not all(isinstance(q, dict) for q in d["questions"])):
             return JSONResponse({"error": "questions must be a list of {label, hint, required}"}, status_code=400)
-        fields = {k: d[k] for k in ("open", "note", "invite_url", "invite_create", "questions", "member_role_ids") if k in d}
+        fields = {k: d[k] for k in ("open", "apply_first", "note", "invite_url", "invite_create", "questions", "member_role_ids") if k in d}
         res = await translate(v, [{"kind": "recruitment", "fields": fields}], d, partial=True)
         if isinstance(res, JSONResponse):
             return res

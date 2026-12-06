@@ -827,7 +827,7 @@ export interface PublicInfo { name: string; about: string | null; invite_url: st
 export const publicGuilds = (p: PublicInfo | { guilds: PublicInfo[] }): PublicInfo[] => ("guilds" in p ? p.guilds : [p]);
 export interface Question { id?: string; label: string; hint: string | null; required: boolean }
 /** GET /api/recruitment (officers); the owner saves the same shape to /api/admin/recruitment. */
-export interface Recruitment { open: boolean; note: string; invite_url: string; questions: Question[]; member_role_ids: string[]; questions_max: number; guild_roles: RoleRef[]; owner: boolean }
+export interface Recruitment { open: boolean; apply_first: boolean; note: string; invite_url: string; questions: Question[]; member_role_ids: string[]; questions_max: number; guild_roles: RoleRef[]; owner: boolean }
 export interface Config { yaml: string; docs: Record<string, { text: string; compiled: boolean; summary: string | null }> }
 /** The news review (design §5.26): the local jobs as the monitor sees them. Times arrive as 12-hour labels from the server. */
 export interface LaunchdState { loaded: boolean; state: string | null; pid: number | null; last_exit: string | null }

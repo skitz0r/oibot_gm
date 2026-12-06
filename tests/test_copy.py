@@ -641,7 +641,7 @@ def test_retired_words_take_the_noun_not_the_verb():
         ("Run /raid sheet in a server channel.", "the run /raid open made"),
         ("I can't post here — run /raid sheet in a channel.", "this run's sheet"),
         ("It is pending, or run /raid loot again.", "the runs the bot opened"),
-        ("Press Apply to join, or run `/apply`.", "the run `/raid open` made"),
+        ("Press Apply to Join, or run `/apply`.", "the run `/raid open` made"),
         # is running / ran
         ("The lock is running.", "The run is running late."),
         ("The import ran overnight.", "The run ran long."),

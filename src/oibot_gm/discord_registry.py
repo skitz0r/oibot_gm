@@ -458,16 +458,17 @@ def char_line(ico, c) -> str:
 
 
 class RegisterButton(discord.ui.DynamicItem[discord.ui.Button], template=r"reg(?:\.(?P<g>[a-z0-9_-]{1,16}))?:(?P<action>register|alt|status|apply)"):
-    """Persistent registration card: Apply to join (newcomers) · Register/Plan main → class → spec/offspec → name
-    (optional) · Add an alt · My status. A newcomer pressing Register is sent to the application (flows_register).
+    """Persistent registration card: Apply to Join (newcomers) · Register a character → class → spec/offspec → name
+    (optional): the main for someone without one, an alt after that · View my characters. A newcomer pressing Register is
+    sent to the application (flows_register). An old card's Add an alt (`alt`) still opens the alt flow.
     The id carries the guild (`reg.<gk>:apply`: the Apply button also rides on DM replies); an old `reg:apply`
     resolves as before (several guilds in a DM: the person's guilds, the picker when more than one)."""
 
-    LABELS = {"apply": ("Apply to join", discord.ButtonStyle.primary), "register": ("Register / plan my main", discord.ButtonStyle.success),
-              "alt": ("Add an alt", discord.ButtonStyle.secondary), "status": ("My status", discord.ButtonStyle.secondary)}
+    LABELS = {"apply": ("Apply to Join", discord.ButtonStyle.primary), "register": ("Register a character", discord.ButtonStyle.success),
+              "status": ("View my characters", discord.ButtonStyle.secondary)}
 
     def __init__(self, action: str, gk: str | None):
-        label, style = self.LABELS[action]
+        label, style = self.LABELS.get(action) or self.LABELS["register"]  # "alt": a card posted before the two buttons became one
         super().__init__(discord.ui.Button(label=label, style=style, custom_id=f"reg{'.' + gk if gk else ''}:{action}"))
         self.action, self.gk = action, gk
 
@@ -487,7 +488,7 @@ class RegisterButton(discord.ui.DynamicItem[discord.ui.Button], template=r"reg(?
             if not m or not m.active():
                 a = reg.applicants.get(interaction.user.id)
                 text = (f"Your application for **{a.label}** is waiting for an officer." if a and a.status == "open"
-                        else "Nothing registered yet — new here? press **Apply to join**; members press **Register / plan my main**.")
+                        else "Nothing registered yet — new here? press **Apply to Join**; members press **Register a character**.")
                 await interaction.response.send_message(text, ephemeral=True)
                 return
             primary, flex = reg.roles_of(m)
@@ -504,27 +505,21 @@ class RegisterButton(discord.ui.DynamicItem[discord.ui.Button], template=r"reg(?
         if self.action == "apply":
             await FLOWS["register"](interaction, reg, mode="apply")
             return
-        await FLOWS["register"](interaction, reg, slot="main" if self.action == "register" else "alt")
+        m = reg.members.get(interaction.user.id)
+        has_main = bool(m and any(c.is_main for c in m.active()))  # Register a character: the main first, then alts
+        await FLOWS["register"](interaction, reg, slot="alt" if self.action == "alt" or has_main else "main")
 
 
 def registration_card(reg: Registry) -> discord.Embed:
+    """The registration card (the owner, 2026-12-06): the guild's name over the three buttons, nothing else — and the
+    owner's own recruitment note under it while applications are open and one is set. A closed guild says so on the press."""
     rec = reg.config.recruitment
-    apply = ("**Apply to join** — new here? Start here: class and spec, your character's name, the raid schedules you can make"
-             + (" and a few questions from the officers" if rec.questions else "") + ". An officer reviews it and you get a DM either way."
-             if rec.open else f"**Apply to join** — {reg.config.name} isn't taking applications right now.")
-    if rec.open and rec.note:
-        apply += f"\n> {rec.note}"
-    e = discord.Embed(title=f"{reg.config.name} · join and register", colour=TEAL,
-                      description=f"{apply}\n\n"
-                                  "**Members:**\n**Register / plan my main** — class, spec, optional offspec, and the name if the character exists (leave it blank before launch; your role follows the spec).\n"
-                                  "**Add an alt** — same flow for an alt.\n**My status** — what the bot has for you.\n\n"
-                                  "Away for a while? `/me absent add` or the card in the absences channel.")
-    return e
+    return discord.Embed(title=reg.config.name, colour=TEAL, description=f"> {rec.note}" if rec.open and rec.note else None)
 
 
 def registration_view(reg: Registry) -> discord.ui.View:
     v = discord.ui.View(timeout=None)
-    for a in ("apply", "register", "alt", "status"):
+    for a in ("apply", "register", "status"):
         v.add_item(RegisterButton(a, reg.key))
     return v
 

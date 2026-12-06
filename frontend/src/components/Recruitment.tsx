@@ -8,7 +8,7 @@ import { useDirty } from "../hooks/useDirty";
 
 const LABEL_MAX = 45, HINT_MAX = 100, NOTE_MAX = 200;
 
-type Draft = { open: boolean; note: string; invite_url: string; member_role_ids: string[]; questions: Question[] };
+type Draft = { open: boolean; apply_first: boolean; note: string; invite_url: string; member_role_ids: string[]; questions: Question[] };
 
 /** A character counter for the right edge of an input: red once over the limit (Discord's modal caps). */
 const counter = (n: number, max: number) => <Text size="xs" c={n > max ? "red" : "dimmed"} style={{ whiteSpace: "nowrap" }}>{n}/{max}</Text>;
@@ -30,7 +30,7 @@ export function Recruitment({ channels }: { channels: { id: string; name: string
   const editing = d !== null;
   const roleName = (id: string) => data.guild_roles.find((r) => r.id === id)?.name;
   const known = new Set(data.guild_roles.map((r) => r.id));
-  const start = () => { setError(null); setInviteChannel(null); setD({ open: data.open, note: data.note, invite_url: data.invite_url, member_role_ids: [...data.member_role_ids], questions: data.questions.map((q) => ({ ...q, hint: q.hint ?? "" })) }); };
+  const start = () => { setError(null); setInviteChannel(null); setD({ open: data.open, apply_first: data.apply_first, note: data.note, invite_url: data.invite_url, member_role_ids: [...data.member_role_ids], questions: data.questions.map((q) => ({ ...q, hint: q.hint ?? "" })) }); };
   const setQ = (i: number, patch: Partial<Question>) => setD({ ...d!, questions: d!.questions.map((q, j) => (j === i ? { ...q, ...patch } : q)) });
   const move = (i: number, by: number) => {
     const qs = [...d!.questions]; const j = i + by;
@@ -44,7 +44,7 @@ export function Recruitment({ channels }: { channels: { id: string; name: string
     try {
       // ONE structured batch through the review step (D51): closing applications is reviewed with its consequence first
       const r = await saveOps([{ kind: "recruitment", fields: {
-        open: d.open, note: d.note, member_role_ids: d.member_role_ids,
+        open: d.open, apply_first: d.apply_first, note: d.note, member_role_ids: d.member_role_ids,
         ...(inviteChannel ? { invite_create: inviteChannel } : { invite_url: d.invite_url }),
         questions: d.questions.map((q) => ({ ...(q.id ? { id: q.id } : {}), label: q.label, hint: q.hint || null, required: q.required })),
       } }], { title: "Recruitment" });
@@ -56,7 +56,7 @@ export function Recruitment({ channels }: { channels: { id: string; name: string
       if (other.length || (r.error && !r.applied?.length)) setError(other[0]?.line || r.error || "The recruitment settings were not saved.");
       else if (inviteError) {  // "Saved. Invite not created: …" — the rest landed; only the channel stays in the draft
         setError(`Saved. ${inviteError}`);
-        setD({ open: fresh.open, note: fresh.note, invite_url: fresh.invite_url, member_role_ids: [...fresh.member_role_ids], questions: fresh.questions.map((q) => ({ ...q, hint: q.hint ?? "" })) });
+        setD({ open: fresh.open, apply_first: fresh.apply_first, note: fresh.note, invite_url: fresh.invite_url, member_role_ids: [...fresh.member_role_ids], questions: fresh.questions.map((q) => ({ ...q, hint: q.hint ?? "" })) });
       } else { setD(null); setInviteChannel(null); }
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
@@ -78,7 +78,7 @@ export function Recruitment({ channels }: { channels: { id: string; name: string
           <Text size="sm">Invite: {data.invite_url ? <Anchor href={data.invite_url} target="_blank" rel="noopener">{data.invite_url}</Anchor> : <Text span c="dimmed" size="sm">none, so the homepage shows no Join button</Text>}</Text>
           <Box>
             <Text size="sm">Register without applying:</Text>
-            <Group gap={6} mt={4}>{data.member_role_ids.length ? data.member_role_ids.map((id) => <Badge key={id} variant="light" color="grape">@{roleName(id) || `role ${id}`}</Badge>) : <Text size="xs" c="dimmed">officers only (no member roles set)</Text>}</Group>
+            <Group gap={6} mt={4}>{data.member_role_ids.length ? data.member_role_ids.map((id) => <Badge key={id} variant="light" color="grape">@{roleName(id) || `role ${id}`}</Badge>) : <Text size="xs" c="dimmed">{data.apply_first ? "officers only (no member roles set)" : "everyone in the server"}</Text>}</Group>
           </Box>
           <Box>
             <Text size="sm">Questions ({data.questions.length}/{data.questions_max})</Text>
@@ -96,6 +96,7 @@ export function Recruitment({ channels }: { channels: { id: string; name: string
       ) : (
         <Stack gap="md" p="md">
           <Switch label="Applications open" description="closed: /apply and the Apply button explain that instead of opening the form" checked={d!.open} onChange={(e) => setD({ ...d!, open: e.currentTarget.checked })} />
+          <Switch label="New people apply first" description="off: anyone in the server registers a character without applying" checked={d!.apply_first} onChange={(e) => setD({ ...d!, apply_first: e.currentTarget.checked })} />
           <TextInput label="Recruitment note" description="one line on the Apply screen, e.g. looking for healers" value={d!.note} onChange={(e) => setD({ ...d!, note: e.currentTarget.value })}
             rightSection={counter(d!.note.length, NOTE_MAX)} rightSectionWidth={64} maw={620} />
           <Stack gap={6}>

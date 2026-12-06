@@ -31,7 +31,7 @@ from .. import professions as professions_mod
 from .. import guild_routing
 from ..consequences import consequences_json, regular_remove as regular_remove_lines
 from ..presets import DURATIONS, PRESETS
-from ..registry import ABSENCE_REASON_MAX, DECISION_NOTE_MAX, MAX_ABSENCE_DAYS, RANKS, CharactersChanged, is_superuser
+from ..registry import ABSENCE_REASON_MAX, DECISION_NOTE_MAX, MAX_ABSENCE_DAYS, RANKS, CharactersChanged, Member, is_superuser
 from ..registry import CLASS_WORDS, MAX_SCHEDULE_ROSTERS, PLAIN_GROUPS, schedule_class, QUESTIONS_MAX, PLAIN_MODES, PLAIN_WEB, PLAIN_WHO, RAID_BOOL_FIELDS, RAID_HOURS_FIELDS, RAID_WEIGHT_DEFAULTS, SCHEDULE_CADENCE, SCHEDULE_KINDS, SPLIT_POLICIES, RegistryError
 from ..roster import coverage as cov_mod
 from .api_me import me_sheet_row
@@ -137,7 +137,7 @@ def schedule_choice_label(reg, key: str) -> str:
 
 def recruitment_json(reg) -> dict:
     cfg = reg.config
-    return {"open": cfg.recruitment.open, "note": cfg.recruitment.note or "", "invite_url": cfg.invite_url or "",
+    return {"open": cfg.recruitment.open, "apply_first": cfg.recruitment.apply_first, "note": cfg.recruitment.note or "", "invite_url": cfg.invite_url or "",
             "questions": [q.model_dump() for q in cfg.recruitment.questions], "member_role_ids": [str(r) for r in cfg.member_role_ids],
             "questions_max": QUESTIONS_MAX}
 
@@ -443,13 +443,13 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
                                      f"an officer of {v.reg.config.name} (set OIBOT_MCP_ACTOR to their Discord id) — the owner's token alone can "
                                      "read, preview and edit the rest of a character table.")
 
-    async def save_table(request: Request, v, uid: int, rows: list[dict], *, officer: bool, rev: str | None, preview: bool):
+    async def save_table(request: Request, v, uid: int, rows: list[dict], *, officer: bool, rev: str | None, preview: bool, name: str | None = None):
         """THE character verb over HTTP (discord_people.save_characters): {message, lines, ripple} or the refusal."""
         from .. import discord_people
 
         people_actor(v, rows, preview)
         try:
-            res = await discord_people.save_characters(bot, v.reg, uid, rows, v.name, by_id=v.uid, officer=officer, rev=rev or None, via=v.via, preview=preview)
+            res = await discord_people.save_characters(bot, v.reg, uid, rows, v.name, by_id=v.uid, officer=officer, rev=rev or None, via=v.via, preview=preview, name=name)
         except Exception as e:  # noqa: BLE001
             return await refused(v, request, e)
         m = v.reg.members.get(uid)
@@ -667,7 +667,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         }
 
     # ---- member self-service
-    APPLY_FIRST_WEB = "New here? Apply in Discord first: press Apply to join on the registration card, or use /apply."
+    APPLY_FIRST_WEB = "New here? Apply in Discord first: press Apply to Join on the registration card, or use /apply."
 
     def role_ids_of(reg, uid: int) -> list[int]:
         """The viewer's Discord role ids from the gateway cache (the member-role bypass of `must_apply`)."""
@@ -2641,6 +2641,35 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         own = {} if v.owner else {"rank": cq.OWN_RANK, "confirm": cq.OWN_CONFIRM}
         return {"rows": rows, "members": len(reg.members), "tz": reg.config.timezone, "rank_choices": list(cq.RANK_CHOICES), "pending": pending, "own": own}
 
+    NOT_IN_SERVER = "That person is not in the Discord server. Only someone in the server can be added."
+
+    async def server_guild(reg):
+        """The guild's Discord server with a snapshot of its members standing (bot.refresh_members), or None."""
+        guild = bot.get_guild(reg.config.discord_guild_id) if hasattr(bot, "get_guild") and reg.config.discord_guild_id else None
+        refresh = getattr(bot, "refresh_members", None)
+        if guild is None or refresh is None or not await refresh(guild, wait=True):
+            return None
+        return guild
+
+    async def newcomers(reg) -> list[tuple[int, str]] | None:
+        """Everyone in the Discord server with no record (bots left out), by name; None when Discord's list can't be read."""
+        guild = await server_guild(reg)
+        people = bot.server_people(guild) if guild is not None and hasattr(bot, "server_people") else None
+        if people is None:
+            return None
+        return sorted(((uid, name) for uid, name in people if uid not in reg.members), key=lambda p: p[1].lower())
+
+    @app.get("/api/members/unregistered")
+    async def members_unregistered(request: Request):
+        """Add a member's list (officers): {rows [{uid, name}], empty} — the people in the Discord server who have no
+        record yet. `empty` = the sentence for an empty list (everyone has one, or Discord's list can't be read now)."""
+        v = await who(request, officer=True)
+        people = await newcomers(v.reg)
+        if people is None:
+            return {"rows": [], "empty": "Discord's member list can't be read right now. Try again in a minute."}
+        return {"rows": [{"uid": str(uid), "name": name} for uid, name in people],
+                "empty": "" if people else "Everyone in the Discord server already has a record."}
+
     @app.post("/api/members/save")
     async def members_save(request: Request):
         """One save for the whole table: per member {uid | member, characters, deletes, rev} through THE character verb
@@ -2659,9 +2688,19 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
                 rows = [{"label": str(label), "delete": True} for label in row.get("deletes") or []] + table_rows(row.get("characters"))
             except HTTPException as e:
                 return JSONResponse({"error": e.detail}, status_code=e.status_code)
-            if not m or not rows:
+            if not rows:
                 continue
-            out = await save_table(request, v, m.discord_id, rows, officer=True, rev=row.get("rev"), preview=preview)
+            new_name = None
+            if not m:  # Add a member: a `uid` with no record yet, named as the Discord server shows them
+                uid = None if row.get("member") else as_int(row.get("uid"), "uid") if row.get("uid") else None
+                if uid is None:
+                    continue
+                new_name = dict(await newcomers(reg) or []).get(uid)
+                if new_name is None:
+                    refused_rows.append({"uid": str(uid), "display_name": str(row.get("display_name") or uid)[:64], "error": NOT_IN_SERVER, "stale": False})
+                    continue
+                m = Member(discord_id=uid, display_name=new_name)  # not stored: the save writes the record
+            out = await save_table(request, v, m.discord_id, rows, officer=True, rev=row.get("rev"), preview=preview, name=new_name)
             if isinstance(out, JSONResponse):
                 import json as _json
 

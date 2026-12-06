@@ -48,7 +48,8 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        channel_names(bot, reg) = {id: name} of the server's text channels for the Channels sections ({} while Discord is unreachable); POST /api/raid/{rid}/open takes `channels` (a one-off's own), /api/run/{key}/reschedule the channel keys in `timing`.
                        unreachable; POST = a translator through app.state.ops_translate), POST /api/admin/news-webhook (owner; the URL never in an ops line),
                        GET /api/admin/setup (checklist, invite, error alerts + the owner's choices and the settings rev; Host card for a superuser / the
-                       bearer), GET /api/admin/left + POST
+                       bearer), GET /api/members/unregistered (officers: the people in the Discord server with no record — api.newcomers over bot.server_people; POST /api/members/save
+                       with such a `uid` makes the record under that name, anyone else is refused NOT_IN_SERVER), GET /api/admin/left + POST
                        /api/admin/member/remove (officers' Remove record); discord_ready(bot, reg) → /api/meta.discord. No /api/admin/invite: the invite
                        is created AT the recruitment Save (invite_create). A stale membership (§2.9): web/app.viewer drops v.officer for any write
                        (v.stale_write → api.who 503 STALE_OFFICER). Companion tokens (§5.50, owner): GET /api/companions (rows, never a value),

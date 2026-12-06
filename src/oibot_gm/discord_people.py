@@ -82,22 +82,22 @@ def character_preview(bot, reg: Registry, uid: int, rows: list[dict]) -> list[st
 
 
 async def save_characters(bot, reg: Registry, uid: int, rows: list[dict], by: str, *, by_id: int | None = None, officer: bool = False,
-                          rev: str | None = None, via: str = "discord", preview: bool = False) -> dict:
+                          rev: str | None = None, via: str = "discord", preview: bool = False, name: str | None = None) -> dict:
     """THE character verb (design §3.3): Registry.save_character_table (validated on a copy first; `rev` = the
     characters_rev the editor loaded; `officer` False refuses rank and confirm) in a worker thread, then the ripple on the
     loop — sheet answers rewritten or cleared, a seat on a retired / deleted / respecced character handed back and the
     bench asked (RaidMixin.drop_seated), a role flip on a locked recurring run kept and told to the officers — and one
     audit line. `preview` writes nothing: the same refusals, and the ripple sentences (consequences.save_consequence —
     also as `sentences`, the confirm's words). Returns {"lines": what changed on the record, "ripple": the sentences,
-    "message": one line for a reply}."""
+    "message": one line for a reply}. `name` = a NEW record's name when an officer adds the member (Registry.save_character_table)."""
     m = reg.members.get(uid)
-    who = m.display_name if m else by
+    who = m.display_name if m else (name or by)
     rs = _rs(bot, reg)
     if preview:
         from .consequences import save_consequence
 
         ripple = save_consequence(reg, rs, m, rows)  # THE Save confirm: one sentence per fate in the live runs (design §5.58)
-        await asyncio.to_thread(reg.check_character_table, uid, rows, by, officer=officer, by_id=by_id, rev=rev)
+        await asyncio.to_thread(reg.check_character_table, uid, rows, by, officer=officer, by_id=by_id, rev=rev, name=name)
         return {"lines": [], "ripple": ripple, "sentences": list(ripple),
                 "message": f"preview — nothing saved: {who}" + (": " + "; ".join(ripple) if ripple else ": nothing else changes")}
 
@@ -106,7 +106,7 @@ async def save_characters(bot, reg: Registry, uid: int, rows: list[dict], by: st
         # in between (another web worker, a Discord write) can't leave the ripple working from a stale record
         with reg.config_lock:
             before = reg.members.get(uid)
-            return rc.character_changes(reg, before, rows), reg.save_character_table(uid, rows, by, officer=officer, by_id=by_id, rev=rev)
+            return rc.character_changes(reg, before, rows), reg.save_character_table(uid, rows, by, officer=officer, by_id=by_id, rev=rev, name=name)
 
     changes, lines = await asyncio.to_thread(locked_save)
     m = reg.members.get(uid)

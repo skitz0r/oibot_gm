@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import discord
 
 from oibot_gm import flows_register  # noqa: F401 — registers the flows
+from oibot_gm.flows_register import NEWCOMER
 from oibot_gm.wizard import FLOWS
 from wizard_harness import Harness
 
@@ -290,3 +291,14 @@ def test_the_old_one_character_flows_are_retired():
     for name in ("char_spec", "char_main", "char_retire"):
         assert name not in FLOWS
     assert not hasattr(flows_register, "CharSpecWizard") and not hasattr(flows_register, "OwnCharWizard")
+
+
+def test_a_newcomer_registers_directly_where_new_people_need_not_apply(reg):
+    """Recruitment.apply_first off: Register opens the plain picker for someone with nothing registered and no member
+    role — no application, no schedules step."""
+    async def go():
+        reg.set_recruitment("t", apply_first=False)
+        h = harness(reg, uid=NEW_ID + 77, member_role=False)
+        await FLOWS["register"](h.command(), reg, slot="main")
+        assert NEWCOMER not in h.text and "Apply" not in h.text and h.screen["view"] is not None
+    run(go())

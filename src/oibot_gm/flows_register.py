@@ -1,6 +1,6 @@
 """Registration wizards: one flow for class → spec → offspec → name, and the small character flows around it.
 
-`register` serves the registration card (Apply to join · Register / plan my main · Add an alt), /register, /me char
+`register` serves the registration card (Apply to Join · Register a character · View my characters), /register, /me char
 action:Add an alt, /me plan main|alt (`plan_only`: no name step) and /apply (`mode="apply"`). A newcomer (Registry.must_apply) who
 tries to register is sent to the application instead. The application is: the class/spec picks (with the guild's
 recruitment note) → first and last name + logs → the raid schedules they can make (a multi-select) → the guild's own
@@ -419,7 +419,7 @@ async def must_apply(interaction: discord.Interaction, reg: Registry) -> bool:
 @flow("register")
 async def open_register(interaction: discord.Interaction, reg: Registry, *, slot: str = "main", plan_only: bool = False, mode: str = "register",
                         roles: list[str] | None = None) -> None:
-    """The registration card's Register / Add an alt / Apply to join, /register, /me char action:Add an alt (slot="alt"), /me plan
+    """The registration card's Register / Add an alt / Apply to Join, /register, /me char action:Add an alt (slot="alt"), /me plan
     main|alt (plan_only) and /apply (mode="apply"). A newcomer's first character goes through the application instead."""
     if slot not in ("main", "alt") or mode not in ("register", "apply"):
         raise ValueError(f"register flow: bad seed slot={slot!r} mode={mode!r}")

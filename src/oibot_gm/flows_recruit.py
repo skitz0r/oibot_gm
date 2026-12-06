@@ -25,7 +25,7 @@ class RecruitWizard(OwnerWizard):
     def __init__(self, reg: Registry, owner_id: int):
         super().__init__(reg, owner_id, title="Recruitment", guard=_owner_guard(reg))
         r, cfg = reg.config.recruitment, reg.config
-        self.draft = {"open": r.open, "note": r.note or "", "invite": cfg.invite_url or "", "roles": list(cfg.member_role_ids),
+        self.draft = {"open": r.open, "apply_first": r.apply_first, "note": r.note or "", "invite": cfg.invite_url or "", "roles": list(cfg.member_role_ids),
                       "questions": [q.model_dump() for q in r.questions]}
         self.orig = copy.deepcopy(self.draft)
         self.form_vals: dict = {}  # what the last question form held, so a refusal reopens it filled in
@@ -36,6 +36,8 @@ class RecruitWizard(OwnerWizard):
         d, o, kw = self.draft, self.orig, {}
         if d["open"] != o["open"]:
             kw["open"] = d["open"]
+        if d["apply_first"] != o["apply_first"]:
+            kw["apply_first"] = d["apply_first"]
         if d["note"] != o["note"]:
             kw["note"] = d["note"]
         if d["invite"] != o["invite"]:
@@ -48,8 +50,9 @@ class RecruitWizard(OwnerWizard):
 
     def summary(self) -> str:
         d = self.draft
-        roles = ", ".join(f"<@&{r}>" for r in d["roles"]) or "no role — everyone applies first"
+        roles = ", ".join(f"<@&{r}>" for r in d["roles"]) or ("no role — everyone applies first" if d["apply_first"] else "no role")
         lines = [f"**Applications:** {'open' if d['open'] else 'closed'}",
+                 f"**New people:** {'apply first' if d['apply_first'] else 'register without applying'}",
                  f"**Note on the Apply screen:** {d['note'] or 'no note'}",
                  f"**Invite link:** {d['invite'] or 'no invite link'}",
                  f"**Member roles** (holders register without applying): {roles}"]
@@ -82,6 +85,7 @@ class RecruitWizard(OwnerWizard):
                                      self.on_question))
         items += [self.role_picker(),
                   self.button("Close applications" if d["open"] else "Open applications", self.toggle),
+                  self.button("Register without applying" if d["apply_first"] else "New people apply first", self.toggle_apply_first),
                   self.button("Note", lambda x: self.open_form(x, self.note_form())),
                   self.button("Invite link", lambda x: self.open_form(x, self.invite_form())),
                   self.button("Add a question", self.add_question, disabled=len(qs) >= QUESTIONS_MAX),
@@ -90,6 +94,10 @@ class RecruitWizard(OwnerWizard):
         await self.show(i, self.summary(), *items, embed=self.questions_embed())
 
     async def start(self, i: discord.Interaction) -> None:
+        await self.hub(i)
+
+    async def toggle_apply_first(self, i: discord.Interaction) -> None:
+        self.draft["apply_first"] = not self.draft["apply_first"]
         await self.hub(i)
 
     async def toggle(self, i: discord.Interaction) -> None:

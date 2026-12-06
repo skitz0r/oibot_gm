@@ -13,6 +13,7 @@ import { TestBench } from "../components/TestBench";
 import { AbsencesModal } from "../components/AbsencesModal";
 import { AbsencesTable } from "../components/AbsencesTable";
 import { MemberEdit } from "../components/members/MemberEdit";
+import { AddMember } from "../components/members/AddMember";
 import { ConfirmWalk, PickModal, type Pick, type WalkItem } from "../components/members/PeopleDialogs";
 import { ProfessionLine } from "../components/ProfessionLine";
 import { ProfessionsEditor } from "../components/ProfessionsEditor";
@@ -52,6 +53,14 @@ export function MembersPage({ meta }: { meta: Meta }) {
   const [filter, setFilter] = useState<Filter>(null);
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
+  // Add a member (components/members/AddMember.tsx picks someone with no record): the one picked, edited above the list
+  const [adding, setAdding] = useState<MemberRow | null>(null);
+  const pickNewcomer = (p: { uid: string; name: string }) => {
+    setTab("members");
+    setAdding({ uid: p.uid, display_name: p.name, verification: "", privilege: "member", characters: [], absences: [], asks: [] });
+    setEditing(p.uid);
+  };
+  const endAdd = () => { setAdding(null); setEditing(null); };
   useDirty("members", editing !== null);
   const [prof, setProf] = useState<{ r: MemberRow; c: Character } | null>(null);  // one character's professions edited in place (the editor registers its own useDirty)
   const profRev = useRef<string | undefined>(undefined);  // the rev the professions preview returned: the write goes with it
@@ -275,6 +284,7 @@ export function MembersPage({ meta }: { meta: Meta }) {
         <TextInput w={{ base: "100%", sm: 260 }} type="search" leftSection={<IconSearch size={15} />} placeholder="Find a member or a character" aria-label="Find a member or a character"
           value={q} onChange={(e) => setQ(e.currentTarget.value)} />
         {(data.pending || 0) > 0 && <Button variant="default" leftSection={<IconChecks size={15} />} onClick={startWalk}>Confirm characters…</Button>}
+        <AddMember disabled={editing !== null} onPick={pickNewcomer} />
       </Group>
       <Tabs value={tab} onChange={(v) => { setTab(v); window.history.replaceState(null, "", v === "test" ? "#test-bench" : window.location.pathname + window.location.search); }}>
         <Tabs.List>
@@ -283,6 +293,9 @@ export function MembersPage({ meta }: { meta: Meta }) {
           <Tabs.Tab value="test">Test bench</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="members" pt="md">
+          {adding && (
+            <Card mb="md" p="md"><MemberEdit meta={meta} r={adding} ask={ask} onCancel={endAdd} onSaved={() => { endAdd(); load(); }} /></Card>
+          )}
           <Card p={0}>
             <div className={css.list} style={{ ["--cols" as string]: cols }}>
               <div className={css.head}>
