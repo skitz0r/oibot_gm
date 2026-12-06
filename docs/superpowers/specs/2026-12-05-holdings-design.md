@@ -132,6 +132,18 @@ The JSON body (version 1), the only thing the server accepts:
   from a refused body. One accepted read per member per minute.
 - A malformed or unrecognised file is refused in the browser with a sentence naming the file to pick.
 
+## Reading it again with one press (the owner, 2026-12-05)
+
+Optional, per member, per browser. A website cannot keep a file's path, but Chrome and Edge let a page keep a handle to
+a file the member picked. Where the browser supports it, the first read keeps that handle in the browser's own storage
+(IndexedDB, on that computer only; nothing about it reaches the server), behind a checkbox **Remember this file on this
+computer**, off until ticked. From then on **Read my TSM file** reads the same file again with one press; the browser
+may show its own allow prompt first. A second control, **Pick a different file**, opens the picker and replaces the
+handle; **Remove my holdings** also forgets it. Where the browser has no such support (Firefox, Safari), or the handle
+no longer works (file moved, permission withdrawn), the button opens the picker as before; the checkbox is not shown
+where it could not work. The game writes the file only on logout or an interface reload, so a read shows the state as
+of then.
+
 ## What the server keeps
 
 One file per member per guild under `out/holdings/<guild key>/` (owner-only permissions), replaced whole on each read,
