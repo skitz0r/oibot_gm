@@ -2559,6 +2559,9 @@ class Registry:
             return m
         m.left_at = now() if left else None
         self.save_quiet(m, f"{m.display_name} {'left' if left else 'is back in'} the server")
+        if left:  # what they held goes with them (holdings spec); coming back starts with nothing kept
+            from . import holdings
+            holdings.remove(self, m.discord_id)
         return m
 
     @_member_write
@@ -2580,6 +2583,8 @@ class Registry:
             path.unlink()
         self.members.pop(m.discord_id, None)
         self._snap.pop(m.discord_id, None)
+        from . import holdings
+        holdings.remove(self, m.discord_id)
         self.store.commit(f"{self.key}: record of {m.display_name} removed (left the server; by {by})")
         self._notify("member", [f"{m.display_name}'s record removed (by {by})"])
         return f"{m.display_name}'s record removed"

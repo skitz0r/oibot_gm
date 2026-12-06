@@ -116,7 +116,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        Names only: nothing pings, DMs, tracks a request or reads a website. Game data: profiles/<v>/professions.yaml (GameProfile.professions,
                        profession_rules, ProfessionDef.makes); the confirm words: consequences.profession_consequence (verb "professions")
   prices.py            prices for people (§5.65), PURE (reads discord_auctions, never Blizzard): names(reg) = recipe list → loot items →
-                       out/auctions/items.json (an unnamed id isn't searchable, C6); search(reg, text, limit) → (ItemPrice rows, total), listed first;
+                       out/auctions/items.json (an unnamed id isn't searchable, C6); unnamed(reg, listed, limit) = the hourly name read's ids:
+                       listed ones nothing names, most listed first, then held ones (holdings.held_ids) by id, never the unnameable (gone) set; search(reg, text, limit) → (ItemPrice rows, total), listed first;
                        recipe_cost(reg, recipe) → Cost (a line per reagent, a reagent named twice summed, `missing`, what it makes priced each — C9) |
                        None; THE words: NONE_LISTED, price_words, cost_sentence ("Cost to make: at least … — N reagents have none listed."),
                        made_words, cost_line, status_sentence(reg, owner, stamp=) (off: the owner's OWNER_OFF_WORDS, a member nothing), answer_lines,
@@ -130,17 +131,23 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        under 30 days; NO_HISTORY_YET; [] while hidden — C16), chart(reg, item, span) (BLOCKING: points {t, when (local12; a folded
                        day its UTC day alone), low, high, words, unread (NOT_READ "not read", low/high null)} + the span's low/high and their words + since / until = the span's start and the server's now), SPANS 7 · 30 · 90 days · 1 year,
                        EMPTY_LIST_SITE / EMPTY_LIST_DISCORD (EMPTY_LIST_HIDDEN on both while prices are hidden: no search to point at)
-  holdings.py          a member's holdings (2026-12-05 holdings spec), PURE (no file, network or model; logs nothing): parse(d, read_at=) = THE check
+  holdings.py          a member's holdings (2026-12-05 holdings spec; no network or model; logs, prints and ops-lines no uid, id, count or gold): parse(d, read_at=) = THE check
                        of the body the browser posts after reading the member's TSM file — {v: 1, gold, characters, items [{id, bags, bank, mail,
                        auctions}], buys [{id, qty, price, at}]}, exactly those keys, whole non-negative numbers (a bool isn't one) within MAX_*
                        (MAX_ITEMS 5,000 · MAX_BUYS 20,000 · MAX_BODY 1 MB for the route), ids unique, else RegistryError(BAD_BODY) refused whole,
                        never echoing input; buys for ids not held dropped → Holdings(gold, characters, items: Held (.qty), buys: Buy, read_at);
                        as_json = the stored form {body, read_at}; paid(buys, held) → (bought, paid each) newest purchase first until the held
                        units are covered (TSM's "smart average"), None with none; cut(reg) = integrations.yaml `auctions.cut` (game data) else
-                       DEFAULT_CUT 0.05; rows(reg, h) → [Row] (name = prices.names or UNNAMED; low / listed from discord_auctions.price_of;
+                       DEFAULT_CUT 0.05 (a value not a number in 0 ≤ cut < 1 → DEFAULT_CUT); view(reg, h) → (rows, totals) from ONE prices._shown read
+                       (what routes call); rows(reg, h, shown=None) → [Row] (name = prices.names or UNNAMED; low / listed from discord_auctions.price_of;
                        worth = qty × low before the cut; gain = bought × low after the cut − paid_total, pct of paid_total — units never bought
                        count to worth only; every price field None and listed 0 while prices._shown is false), most worth first, the rest by
-                       name; totals(reg, h, rows) → Totals(gold, characters, items, net = gold + items, gain, pct over the rows with a gain)
+                       name; totals(reg, h, rows, shown=None) → Totals(gold, characters, items, net = gold + items, gain, pct over the rows with a gain).
+                       THE kept file: folder(reg) = out/holdings/<reg.key> (dir 0o700); save(reg, uid, h) = whole file <uid>.json {body, read_at}
+                       (temp + rename, 0o600; BLOCKING), RegistryError(TOO_SOON) inside READ_EVERY 60 s per (guild key, uid) in process (_LAST;
+                       reset() for tests), the kept file untouched; load → Holdings | None (missing or unreadable); remove → bool (Remove my
+                       holdings; Registry.member_left(left=True) and Registry.remove_record call it — coming back does nothing); held_ids(reg) =
+                       every id the guild's members hold, for prices.unnamed, cached by the folder's mtime. Not the data repo: no history, no push
   web/api_armory.py    install_armory_api (called from api.py; armory link §5.2, §5.4, §5.5) = thin callers of the discord_armory / armory_seed
                        verbs: POST /api/me/armory/find|link|unlink|switch|sync (the session's own character by `label`, never a uid) and
                        /api/members/armory/<same> (officers, `uid` | `member`); link names the `armory_id` its find showed (else 400 LOOK_FIRST,

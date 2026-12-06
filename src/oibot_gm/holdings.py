@@ -1,11 +1,19 @@
-"""A member's holdings (spec 2026-12-05-holdings-design.md), PURE: the strict body the browser posts after reading the
-member's TradeSkillMaster file (numbers only — no name, realm or account), what they paid for what they hold, and the
-rows and totals priced from the guild's price table (discord_auctions.price_of). Nothing here reads a file, the network
-or a model, and nothing logs a count, an id or a uid."""
+"""A member's holdings (spec 2026-12-05-holdings-design.md): the strict body the browser posts after reading the
+member's TradeSkillMaster file (numbers only — no name, realm or account), what they paid for what they hold, the rows
+and totals priced from the guild's price table (discord_auctions.price_of), and the one file per member that keeps the
+last read (out/holdings/<guild key>/<uid>.json, owner-only). Nothing here reads the network or a model, and nothing
+logs, prints or writes to an ops line a count, an id, gold or a uid."""
 from __future__ import annotations
 
+import json
+import math
+import os
+import tempfile
+import threading
+import time
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
+from pathlib import Path
 
 from . import discord_auctions, prices
 from .registry import RegistryError
@@ -20,6 +28,8 @@ MAX_COPPER = 10**12
 MAX_CHARACTERS = 200
 MAX_AT = 2**33  # epoch seconds: a purchase time past this is not a real one
 BAD_BODY = "The site couldn't read those holdings. Read your TSM file again from the Prices page."
+READ_EVERY = 60  # seconds between accepted reads per member
+TOO_SOON = "You read your TSM file less than a minute ago. Try again in a minute."
 
 _KEYS = {"v", "gold", "characters", "items", "buys"}
 _PLACES = ("bags", "bank", "mail", "auctions")
@@ -133,7 +143,10 @@ def paid(buys: Iterable[Buy], held: int) -> tuple[int, int] | None:
 def cut(reg) -> float:
     """The auction house's share of a sale (game data: integrations.yaml `auctions.cut`), else DEFAULT_CUT."""
     a = reg.profile.auctions or {}
-    return float(a.get("cut", DEFAULT_CUT))
+    v = a.get("cut", DEFAULT_CUT)
+    if type(v) not in (int, float) or not math.isfinite(v) or not 0 <= v < 1:  # a bool or a string is not a share
+        return DEFAULT_CUT
+    return float(v)
 
 
 @dataclass(frozen=True)
@@ -165,10 +178,18 @@ class Totals:
     pct: int | None
 
 
-def rows(reg, h: Holdings) -> list[Row]:
-    """A row per held item, the most worth first, then the rows without a worth by name. While prices don't show
-    (prices._shown) a row carries quantities and paid only."""
+def view(reg, h: Holdings) -> tuple[list[Row], Totals]:
+    """The rows and their totals from ONE read of whether prices show, so the two never disagree (what a route calls)."""
     shown = prices._shown(reg)
+    rs = rows(reg, h, shown=shown)
+    return rs, totals(reg, h, rs, shown=shown)
+
+
+def rows(reg, h: Holdings, *, shown: bool | None = None) -> list[Row]:
+    """A row per held item, the most worth first, then the rows without a worth by name. While prices don't show
+    (`shown`, else prices._shown) a row carries quantities and paid only."""
+    if shown is None:
+        shown = prices._shown(reg)
     named = prices.names(reg)
     share = 1 - cut(reg)
     by_id: dict[int, list[Buy]] = {}
@@ -193,13 +214,110 @@ def rows(reg, h: Holdings) -> list[Row]:
     return out
 
 
-def totals(reg, h: Holdings, rs: list[Row]) -> Totals:
-    """Net worth = gold + the rows' worth (None while prices are hidden); the return summed over the rows that have one,
-    its percent over what those rows cost."""
-    items = sum(r.worth or 0 for r in rs) if prices._shown(reg) else None
+def totals(reg, h: Holdings, rs: list[Row], *, shown: bool | None = None) -> Totals:
+    """Net worth = gold + the rows' worth (None while prices are hidden: `shown`, else prices._shown — pass the value the
+    rows were made with, or call view); the return summed over the rows that have one, its percent over what those cost."""
+    if shown is None:
+        shown = prices._shown(reg)
+    items = sum(r.worth or 0 for r in rs) if shown else None
     gained = [r for r in rs if r.gain is not None]
     gain = sum(r.gain for r in gained) if gained else None
     cost = sum(r.paid_total for r in gained)
     pct = round(100 * gain / cost) if gained and cost else None
     return Totals(gold=h.gold, characters=h.characters, items=items, net=None if items is None else h.gold + items,
                   gain=gain, pct=pct)
+
+
+# ------------------------------------------------------------------ the kept file (one per member per guild)
+
+_LOCK = threading.Lock()
+_LAST: dict[tuple[str, int], float] = {}  # (guild key, uid) → monotonic time of the last accepted read; tests clear it
+_HELD: dict[Path, tuple[tuple[int, int], frozenset[int]]] = {}  # folder → ((mtime_ns, files), every id held)
+
+
+def reset() -> None:
+    """Forget the in-process rate limit and the held-id cache (tests)."""
+    with _LOCK:
+        _LAST.clear()
+        _HELD.clear()
+
+
+def folder(reg) -> Path:
+    """out/holdings/<guild key>: beside out/auctions, read at call time (tests point discord_auctions.OUT elsewhere)."""
+    return discord_auctions.OUT.parent / "holdings" / reg.key
+
+
+def _path(reg, uid: int) -> Path:
+    return folder(reg) / f"{int(uid)}.json"
+
+
+def save(reg, uid: int, h: Holdings) -> None:
+    """Keep the member's read, replacing the last one whole (a unique temp name, owner-only, then a rename). A second
+    read inside READ_EVERY seconds → RegistryError(TOO_SOON), the kept file untouched. BLOCKS: call it off the loop."""
+    key = (reg.key, int(uid))
+    text = json.dumps(as_json(h), separators=(",", ":"))
+    with _LOCK:
+        last = _LAST.get(key)
+        stamp = time.monotonic()
+        if last is not None and stamp - last < READ_EVERY:
+            raise RegistryError(TOO_SOON)
+        path = _path(reg, uid)
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(path.parent, 0o700)
+        fd, tmp = tempfile.mkstemp(prefix=".holdings-", suffix=".tmp", dir=path.parent)  # mkstemp opens it 0o600
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(text)
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, path)
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)
+            raise
+        _LAST[key] = stamp
+
+
+def load(reg, uid: int) -> Holdings | None:
+    """The member's kept read; None when there is none or the file can't be read back (a damaged or older file)."""
+    try:
+        stored = json.loads(_path(reg, uid).read_text(encoding="utf-8"))
+        return parse(stored["body"], read_at=float(stored["read_at"]))
+    except Exception:  # noqa: BLE001 — nothing kept, or nothing usable: the member reads their file again (logs nothing)
+        return None
+
+
+def remove(reg, uid: int) -> bool:
+    """Delete the member's kept read (Remove my holdings, leaving the server, the record removed). False = none kept."""
+    with _LOCK:
+        try:
+            _path(reg, uid).unlink()
+            return True
+        except FileNotFoundError:
+            return False
+
+
+def held_ids(reg) -> set[int]:
+    """Every item id any member of the guild holds (the hourly name read asks Blizzard for those nothing names; only
+    ids leave, never who holds them). Re-read only when the folder changes (a save or a remove renames or unlinks)."""
+    d = folder(reg)
+    try:
+        st = d.stat()
+        files = sorted(d.glob("*.json"))
+    except OSError:
+        return set()
+    stamp = (st.st_mtime_ns, len(files))
+    with _LOCK:
+        hit = _HELD.get(d)
+    if hit is not None and hit[0] == stamp:
+        return set(hit[1])
+    out: set[int] = set()
+    for p in files:
+        try:
+            uid = int(p.stem)
+        except ValueError:
+            continue
+        h = load(reg, uid)
+        if h is not None:
+            out.update(i.id for i in h.items)
+    with _LOCK:
+        _HELD[d] = (stamp, frozenset(out))
+    return out

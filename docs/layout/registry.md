@@ -98,7 +98,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        timezone_runs), rc.move_runs_with_clock moves only starts_at (same key/sheet/signups), on the loop via _apply_async
                        Setup (§5.46): GuildConfig.error_dm_ids (None = the owner, [] = nobody; set_error_dms / error_dm_targets / error_dm_words) and
                        detached_at (set_detached; Guilds parks it); Member.left_at (member_left) + remove_record (officers only, someone who left, no
-                       live seat — D29: no self-service delete); applications: decide adds the character FIRST, caps the note (DECISION_NOTE_MAX),
+                       live seat — D29: no self-service delete; both delete the member's kept holdings, holdings.remove); applications: decide adds the character FIRST, caps the note (DECISION_NOTE_MAX),
                        decided_refusal ("Already declined by X"), Applicant.history → prior_decision_line, role_note (D31), application_state (own first)
                        Companion tokens (§5.50): GuildConfig.feed_tokens[] FeedToken {id ft-…, hash, label, issued_by, issued_at, sent_to, revoked_at,
                        last_seen} — HASHED, in REV_SKIP; issue_feed_token(label, by, by_id) → (token, record) = the value returned ONCE, never stored;

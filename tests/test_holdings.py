@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 from test_prices import BAR, DREAMFOIL, NOW, clock, priced  # noqa: F401 — clock: the fixture (a fake clock, auction out/ in tmp)
 
-from oibot_gm import holdings, prices
+from oibot_gm import discord_auctions, holdings, prices
 from oibot_gm.auctions import Price
 from oibot_gm.holdings import Buy
 from oibot_gm.registry import RegistryError
@@ -151,3 +151,119 @@ def test_cut_reads_the_profile_and_defaults(reg):
     assert holdings.cut(SimpleNamespace(profile=SimpleNamespace(auctions={"cut": 0.15}))) == 0.15
     assert holdings.cut(SimpleNamespace(profile=SimpleNamespace(auctions={}))) == holdings.DEFAULT_CUT
     assert holdings.cut(SimpleNamespace(profile=SimpleNamespace(auctions=None))) == holdings.DEFAULT_CUT
+
+
+def test_cut_refuses_nonsense_profile_values():
+    for bad in (1, 1.5, -0.1, "0.05", True, None, float("nan"), float("inf")):
+        assert holdings.cut(SimpleNamespace(profile=SimpleNamespace(auctions={"cut": bad}))) == holdings.DEFAULT_CUT, bad
+    assert holdings.cut(SimpleNamespace(profile=SimpleNamespace(auctions={"cut": 0}))) == 0.0
+
+
+def test_rows_and_totals_share_one_decision(reg, clock, monkeypatch):
+    priced(reg, {DREAMFOIL: Price(low=1000, qty=212)})
+    h = holdings.parse(body(), read_at=0)
+    reads = []
+    real = prices._shown
+    monkeypatch.setattr(prices, "_shown", lambda r: (reads.append(1), real(r))[1])
+    rs, t = holdings.view(reg, h)
+    assert len(reads) == 1, "one read of whether prices show"
+    assert rs[0].low == 1000 and t.items == 40000
+    hidden_rows = holdings.rows(reg, h, shown=False)
+    assert holdings.totals(reg, h, hidden_rows, shown=False).items is None
+    assert holdings.totals(reg, h, [], shown=True).items == 0
+    assert holdings.totals(reg, h, holdings.rows(reg, h)).items == 40000, "the plain signatures still work"
+
+
+# ------------------------------------------------------------------ keeping, removing, naming
+
+
+ALICE, BOB = 7001, 7002
+
+
+@pytest.fixture
+def kept(clock):
+    holdings.reset()
+    yield
+    holdings.reset()
+
+
+def held(*ids, read_at=1.0):
+    return holdings.parse(body(items=[item(i, bags=2) for i in ids], buys=[]), read_at=read_at)
+
+
+def test_save_load_round_trip_and_mode(reg, kept):
+    h = holdings.parse(body(), read_at=12.5)
+    assert holdings.load(reg, ALICE) is None
+    holdings.save(reg, ALICE, h)
+    assert holdings.load(reg, ALICE) == h
+    path = holdings.folder(reg) / f"{ALICE}.json"
+    assert holdings.folder(reg) == discord_auctions.OUT.parent / "holdings" / reg.key
+    assert path.stat().st_mode & 0o777 == 0o600
+    assert holdings.folder(reg).stat().st_mode & 0o777 == 0o700
+    assert [p.name for p in holdings.folder(reg).iterdir()] == [path.name], "written whole: no temp file left"
+
+
+def test_a_second_read_inside_a_minute_is_refused(reg, kept):
+    holdings.save(reg, ALICE, held(DREAMFOIL))
+    with pytest.raises(RegistryError) as e:
+        holdings.save(reg, ALICE, held(BAR))
+    assert str(e.value) == holdings.TOO_SOON
+    assert [i.id for i in holdings.load(reg, ALICE).items] == [DREAMFOIL], "the first file stays"
+    holdings.save(reg, BOB, held(BAR))  # another member is not held back
+    holdings._LAST[(reg.key, ALICE)] -= holdings.READ_EVERY + 1  # a minute later
+    holdings.save(reg, ALICE, held(BAR))
+    assert [i.id for i in holdings.load(reg, ALICE).items] == [BAR]
+
+
+def test_remove(reg, kept):
+    holdings.save(reg, ALICE, held(DREAMFOIL))
+    assert holdings.remove(reg, ALICE) is True
+    assert holdings.load(reg, ALICE) is None
+    assert holdings.remove(reg, ALICE) is False
+
+
+def test_a_damaged_file_loads_as_nothing(reg, kept):
+    holdings.folder(reg).mkdir(parents=True)
+    (holdings.folder(reg) / f"{ALICE}.json").write_text("{not json", encoding="utf-8")
+    assert holdings.load(reg, ALICE) is None
+    (holdings.folder(reg) / f"{ALICE}.json").write_text('{"body": {"v": 9}, "read_at": 1}', encoding="utf-8")
+    assert holdings.load(reg, ALICE) is None
+
+
+def test_held_ids_unions_members(reg, kept):
+    assert holdings.held_ids(reg) == set()
+    holdings.save(reg, ALICE, held(DREAMFOIL, 900001))
+    holdings.save(reg, BOB, held(900001, 900002))
+    assert holdings.held_ids(reg) == {DREAMFOIL, 900001, 900002}
+    holdings.remove(reg, BOB)
+    assert holdings.held_ids(reg) == {DREAMFOIL, 900001}
+
+
+def test_unnamed_includes_held_ids_and_skips_gone(reg, kept):
+    priced(reg, {800001: Price(low=5, qty=3)})
+    holdings.save(reg, ALICE, held(DREAMFOIL, 900002, 900001, 900003))
+    prices.remember(reg, {}, {900003})
+    assert prices.unnamed(reg, {800001: Price(low=5, qty=3)}, 10) == [800001, 900001, 900002], \
+        "listed first, then held by id; named (Dreamfoil) and unnameable (900003) skipped"
+    assert prices.unnamed(reg, {800001: Price(low=5, qty=3)}, 2) == [800001, 900001]
+
+
+def test_leaving_removes_their_holdings(reg, kept):
+    m, _c = reg.add_character(9100, "User9100", "Realname", "Mage", "Frost", None, True)
+    holdings.save(reg, m.discord_id, held(DREAMFOIL))
+    reg.member_left(m.discord_id, False)  # not left: nothing happens
+    assert holdings.load(reg, m.discord_id) is not None
+    reg.member_left(m.discord_id)
+    assert holdings.load(reg, m.discord_id) is None
+    holdings._LAST.clear()
+    holdings.save(reg, m.discord_id, held(DREAMFOIL))
+    reg.member_left(m.discord_id, False)  # coming back keeps what is there
+    assert holdings.load(reg, m.discord_id) is not None
+
+
+def test_removing_the_record_removes_their_holdings(reg, kept):
+    m, _c = reg.add_character(9101, "User9101", "Othername", "Mage", "Frost", None, True)
+    reg.member_left(m.discord_id)
+    holdings.save(reg, m.discord_id, held(DREAMFOIL))
+    reg.remove_record(m.discord_id, "Jon")
+    assert holdings.load(reg, m.discord_id) is None
