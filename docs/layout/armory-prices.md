@@ -136,8 +136,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        auctions}], buys [{id, qty, price, at}]}, exactly those keys, whole non-negative numbers (a bool isn't one) within MAX_*
                        (MAX_ITEMS 5,000 · MAX_BUYS 20,000 · MAX_BODY 1 MB for the route), ids unique, else RegistryError(BAD_BODY) refused whole,
                        never echoing input; buys for ids not held dropped → Holdings(gold, characters, items: Held (.qty), buys: Buy, read_at);
-                       as_json = the stored form {body, read_at}; paid(buys, held) → (bought, paid each) newest purchase first until the held
-                       units are covered (TSM's "smart average"), None with none; cut(reg) = integrations.yaml `auctions.cut` (game data) else
+                       as_json = the stored form {body, read_at}; paid_each(bought, copper) = THE paid-each rule (rounded); paid(buys, held) →
+                       (bought, paid each) newest purchase first until the held units are covered (TSM's "smart average"), None with none;
+                       rows use the same walk and paid_each, and a total of 0 copper is no paid figure (paid_each / paid_total None); cut(reg) = integrations.yaml `auctions.cut` (game data) else
                        DEFAULT_CUT 0.05 (a value not a number in 0 ≤ cut < 1 → DEFAULT_CUT); view(reg, h) → (rows, totals) from ONE prices._shown read
                        (what routes call); rows(reg, h, shown=None) → [Row] (name = prices.names or UNNAMED; low / listed from discord_auctions.price_of;
                        worth = qty × low before the cut; gain = bought × low after the cut − paid_total, pct of paid_total — units never bought
@@ -148,11 +149,13 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (accepted or refused) inside READ_EVERY 60 s of that (guild key, uid)'s last attempt → RegistryError(TOO_SOON), else stamped
                        (_LAST, in process; reset() for tests) — the route calls it before reading the body; only(h, ids) = the read cut to those held
                        ids and their buys (the watch list prices only what it shows); load → Holdings | None (missing or unreadable; version
-                       ignored); remove → bool (Remove my holdings; clears their _LAST so they may read again at once, and temp files stranded over a
+                       ignored); remove(reg, uid, forget_limit=False) → bool (Remove my holdings keeps their _LAST — Remove then Read is no way around
+                       the limit —; forget_limit=True, from the registry hooks only, clears it; temp files stranded over a
                        minute; Registry._drop_holdings calls it from member_left(left=True) and remove_record, an OSError never failing either —
                        coming back does nothing); held_ids_for_version(version) = every whole id held in any guild folder whose files carry that
                        version (json + body.items[*].id, no parse; a file without a version skipped), for prices.unnamed, cached per folder by its mtime. Not the data repo: no history, no push
-                       The words: EMPTY (nothing kept), REMOVED, REGISTER_FIRST (no record → no read kept: leaving would not clear it),
+                       The words: TOO_SOON, NOT_KEPT / KEPT_NOT_SHOWN / NOT_SHOWN / NOT_REMOVED / REMOVED_NOT_SHOWN (a route's unexpected
+                       failure, each saying what is true afterwards), EMPTY (nothing kept), REMOVED, REGISTER_FIRST (no record → no read kept: leaving would not clear it),
                        OWN_HOLDINGS (the MCP refusal), read_message(n) "Read 34 items from your TSM file.", read_words(reg, h) "TSM file read
                        Sat 5 Dec 3:25 PM" (Registry.local12), heading(reg) "Return after the 5% cut" (cut, no trailing .0), signed_money
                        ('+42s 50c' / '−26g 90s 4c', U+2212) and pct_words (prices._change_words) — THE return words
@@ -200,8 +203,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        consequences.holdings_remove_sentences; one holdings.view in a thread); POST (the request marker, a registered member;
                        holdings.attempt before the body is read — TOO_SOON 400; _read_capped: Content-Length over holdings.MAX_BODY or not a
                        number → 400 unread, a stream cut at the cap; _accept = json.loads → parse → save in a thread; BAD_BODY 400; anything
-                       else → 500 {error: configops.GENERIC_ERROR}, one log line "holdings read failed" with no exception text, no report_error
+                       else → 500 {error: holdings.NOT_KEPT}; a kept read whose read-back fails → 500 KEPT_NOT_SHOWN; GET failing → 500
+                       NOT_SHOWN; DELETE failing → NOT_REMOVED, its read-back → REMOVED_NOT_SHOWN; each through broke(): one fixed log
+                       line, no exception text, no report_error
                        or owner DM — the body reaches no log) → {message = read_message, …GET}; DELETE → {message = REMOVED, …GET}. watch_rows
                        (the viewer's OWN list) adds `hold` = hold_json {qty, paid_words, worth_words, gain_words, pct_words, up} to a row they
-                       hold, pricing only the watched held items (holdings.only); guild_rows reads no kept file and never carries it
+                       hold, pricing only the watched held items (holdings.only; any failure there → no `hold`, the list still shows); guild_rows reads no kept file and never carries it
 ```

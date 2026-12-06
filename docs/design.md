@@ -5404,20 +5404,24 @@ kept read lives in `out/holdings/`, not the data repo; held ids the bot can't na
   whole non-negative numbers under the caps, ids unique, ≤ 1 MB / 5,000 items / 20,000 buys), refused whole with one
   sentence that never echoes input; `rows` / `totals` through one `view` (one read of whether prices show); `save` =
   one owner-only file per member per guild, replaced whole; `attempt` = one read a minute per member, ANY attempt
-  counting, checked before the body is read; `remove` on Remove my holdings, on leaving the server and on the record's
-  removal. `GET` / `POST` / `DELETE /api/prices/holdings` take the session's own uid only (no route takes a person), 403
-  from MCP, 404 where the watch list is; an unexpected failure is a 500 with the generic sentence, one log line naming
-  nothing, no owner DM. The member's own watch list rows carry `hold` (only the watched held items are priced); the
-  guild's list never does.
+  counting, checked before the body is read; `remove` on Remove my holdings (the limit stays, so Remove then Read is no
+  way around it), on leaving the server and on the record's removal (those two forget the limit too). `GET` / `POST` / `DELETE /api/prices/holdings` take the session's own uid only (no route takes a person), 403
+  from MCP, 404 where the watch list is; an unexpected failure on any of them is a 500 whose sentence says what is true
+  afterwards (`NOT_KEPT`, `KEPT_NOT_SHOWN`, `NOT_SHOWN`, `NOT_REMOVED`, `REMOVED_NOT_SHOWN`), one fixed log line naming
+  nothing, never the global handler's traceback or owner report. The member's own watch list rows carry `hold` (only the
+  watched held items are priced; a failure there drops the lines, never the list); the guild's list never does. A
+  purchase total of 0 copper is no paid figure. The bot's two Claude jobs (`agents.py`) deny Read, Grep and Glob on
+  `out/holdings`. A pytest pins the reader's caps to the server's.
 - **The page** (`pages/Holdings.tsx`, the Prices page's **Market** | **Your holdings** switch): the four totals, a row
-  per item opened in place, the read time, **Read my TSM file** (one press busy from the allow prompt to the post; a
-  second press or a drop meanwhile does nothing; only file drags are taken), **Remember this file on this computer** and
+  per item opened in place, the read time, **Read my TSM file** (busy from the read to the post, and on the remembered
+  file from the allow prompt; the plain picker opens straight from the press and its own change starts the read; a
+  second press or a drop while busy does nothing; only file drags are taken; a crashed reader shows `NOT_TSM`), **Remember this file on this computer** and
   **Pick a different file** where `showOpenFilePicker` exists (the handle in IndexedDB; a failed handle or Remove clears
   the box), **Remove my holdings** behind its confirm (`consequences.holdings_remove_sentences`). Choosing Market stops a
   read in progress. Every figure is the server's words.
 
-**Where the build differs from the spec.** One read a minute counts every attempt, refused ones too (the spec said one
-accepted read). Price now reads the server's lower-case *none listed*. The world picker's label (**Game world**) and the
+**Where the build differs from the spec.** One read a minute counts every attempt, refused ones too, and Remove my
+holdings doesn't reset it (the spec said one accepted read). Price now reads the server's lower-case *none listed*. The world picker's label (**Game world**) and the
 confirm's title (**Remove my holdings?**) are the builder's.
 
 **Not built.** Advice, alerts or targets; realised profit, sales history or a gold chart; a Discord command, a bot answer

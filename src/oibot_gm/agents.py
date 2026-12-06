@@ -38,6 +38,8 @@ MCP = "mcp__oibot_gm__"
 BUILTIN_READ = ("Read", "Grep", "Glob")
 # never available to either job, whatever the settings files say: no web access (the news article is never fetched), no writes but Edit
 ALWAYS_DENY = ("WebFetch", "WebSearch", "Write", "NotebookEdit", "Task", "Agent")
+# members' holdings (out/holdings, the holdings spec) are read by nobody but their member: no job reads them, by any tool
+HOLDINGS_DENY = tuple(f"{t}(/{ROOT / 'out' / 'holdings'}/**)" for t in BUILTIN_READ)  # '//abs/path/**': an absolute path
 REVIEW_MCP = ("list_news", "get_profile", "list_proposals", "guild_overview", "list_raids", "get_raid", "list_auras", "post_proposal")
 APPLY_MCP = ("get_proposal", "get_profile", "list_raids", "get_raid", "list_auras")
 # the apply session may edit and self-check; the runner does commit / push / restart / health / revert itself
@@ -460,7 +462,8 @@ def claude_command(allowed: list[str], builtin: tuple[str, ...], all_mcp: list[s
     pre-approved and everything else denied (dontAsk: an unlisted tool is refused, never prompted). The prompt goes
     on stdin (the tool lists are variadic, so nothing positional may follow them). stream-json (+ --verbose, which
     it requires) records every step."""
-    deny = [f"{MCP}{t}" for t in all_mcp if f"{MCP}{t}" not in allowed] + [t for t in ALWAYS_DENY if t not in allowed]
+    deny = ([f"{MCP}{t}" for t in all_mcp if f"{MCP}{t}" not in allowed] + [t for t in ALWAYS_DENY if t not in allowed]
+            + list(HOLDINGS_DENY))  # a deny wins over an allowed Read
     cmd = ["claude", "-p", "--output-format", "stream-json", "--verbose",
            "--mcp-config", str(ROOT / ".mcp.json"), "--strict-mcp-config",
            "--tools", ",".join(builtin),

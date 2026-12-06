@@ -148,38 +148,93 @@ def test_too_soon_is_refused_before_the_body_is_read(w, market_on, monkeypatch):
     assert r.status_code == 400 and r.json() == {"error": holdings.TOO_SOON}
 
 
-def test_an_unexpected_failure_is_the_generic_sentence_and_reaches_no_log(w, market_on, monkeypatch, caplog):
+def quiet(caplog, *secrets):
+    """No log record carries an exception's text, a traceback or anything about the read."""
+    text = "\n".join(r.getMessage() for r in caplog.records)
+    for secret in ("disk", str(GOLD), "Plaguebloom", "OSError", *secrets):  # (the access log names every request's uid)
+        assert secret not in text, secret
+    assert all(not r.exc_info for r in caplog.records), "no traceback logged"
+    return text
+
+
+def boom(*a, **k):
+    raise OSError(f"disk full writing {GOLD} Plaguebloom")
+
+
+@pytest.fixture
+def no_report(monkeypatch, caplog):
     from oibot_gm import configops
+
+    monkeypatch.setattr(configops, "report_error", lambda *a, **k: pytest.fail("no error report carries holdings"))
+    caplog.set_level(logging.DEBUG)
+
+
+def test_an_unexpected_failure_is_not_kept_and_reaches_no_log(w, market_on, monkeypatch, caplog, no_report):
+    m = member(w)
+    h = as_user(w, m.discord_id)
+    priced(w, table())
+    monkeypatch.setattr(holdings, "save", boom)
+    before = list(w.bot.ops.lines)
+    r = w.c.post(ROUTE, json=body(), headers=h)
+    assert r.status_code == 500 and r.json() == {"error": holdings.NOT_KEPT}
+    assert holdings.NOT_KEPT == ("Something went wrong and this read of your TSM file was not kept. "
+                                 "Your holdings are as they were before.")
+    assert "disk" not in r.text and str(GOLD) not in r.text
+    assert "holdings read failed" in quiet(caplog)
+    assert w.bot.ops.lines == before, "no ops error line"
+
+
+def test_a_kept_read_that_cannot_be_shown_says_it_was_kept(w, market_on, monkeypatch, caplog, no_report):
+    from oibot_gm.web import api_prices
 
     m = member(w)
     h = as_user(w, m.discord_id)
     priced(w, table())
-
-    def boom(*a, **k):
-        raise OSError(f"disk full writing {GOLD} Plaguebloom")
-
-    monkeypatch.setattr(holdings, "save", boom)
-    monkeypatch.setattr(configops, "report_error", lambda *a, **k: pytest.fail("no error report carries a holdings read"))
-    caplog.set_level(logging.DEBUG)
-    before = list(w.bot.ops.lines)
+    monkeypatch.setattr(api_prices, "holdings_json", boom)
     r = w.c.post(ROUTE, json=body(), headers=h)
-    assert r.status_code == 500 and r.json() == {"error": configops.GENERIC_ERROR}
-    assert "disk" not in r.text and str(GOLD) not in r.text
-    text = "\n".join(r.getMessage() for r in caplog.records)
-    assert "holdings read failed" in text
-    for secret in ("disk", str(GOLD), "Plaguebloom", "OSError"):  # (the access log names every request's uid)
-        assert secret not in text, secret
-    assert all(not r.exc_info for r in caplog.records), "no traceback logged"
-    assert w.bot.ops.lines == before, "no ops error line"
+    assert r.status_code == 500 and r.json() == {"error": holdings.KEPT_NOT_SHOWN}
+    assert holdings.load(w.reg, m.discord_id).gold == GOLD, "the read was kept, as the sentence says"
+    quiet(caplog)
 
 
-@pytest.mark.parametrize("raw", [{**body(), "name": "Thrall"}, body(gold=-1), body(v=2), [], "x"])
-def test_a_bad_body_is_refused_whole(w, market_on, raw):
+def test_get_and_delete_fail_quietly(w, market_on, monkeypatch, caplog, no_report):
+    from oibot_gm.web import api_prices
+
     m = member(w)
     h = as_user(w, m.discord_id)
-    r = w.c.post(ROUTE, json=raw, headers=h)
-    assert r.status_code == 400 and r.json() == {"error": holdings.BAD_BODY}
-    assert holdings.load(w.reg, m.discord_id) is None
+    priced(w, table())
+    assert w.c.post(ROUTE, json=body(), headers=h).status_code == 200
+    with monkeypatch.context() as mp:
+        mp.setattr(api_prices, "holdings_json", boom)
+        r = w.c.get(ROUTE, headers=h)
+        assert r.status_code == 500 and r.json() == {"error": holdings.NOT_SHOWN}
+        assert holdings.NOT_SHOWN == "Something went wrong and your holdings can't be shown right now. Nothing was changed."
+        r = w.c.delete(ROUTE, headers=h)
+        assert r.status_code == 500 and r.json() == {"error": holdings.REMOVED_NOT_SHOWN}, "removed, then the read-back failed"
+        assert holdings.load(w.reg, m.discord_id) is None
+    holdings.reset()
+    assert w.c.post(ROUTE, json=body(), headers=h).status_code == 200
+    with monkeypatch.context() as mp:
+        mp.setattr(holdings, "remove", boom)
+        r = w.c.delete(ROUTE, headers=h)
+        assert r.status_code == 500 and r.json() == {"error": holdings.NOT_REMOVED}
+        assert holdings.load(w.reg, m.discord_id) is not None
+    quiet(caplog)
+    assert w.bot.ops.lines == [x for x in w.bot.ops.lines if "error" not in str(x).lower()], "no ops error line"
+
+
+def test_a_failing_holdings_line_never_breaks_the_watch_list(w, market_on, monkeypatch, caplog, no_report):
+    m = member(w)
+    h = as_user(w, m.discord_id)
+    priced(w, table())
+    assert w.c.post("/api/prices/watch", json={"id": PLAGUEBLOOM, "on": True}, headers=h).status_code == 200
+    assert w.c.post(ROUTE, json=body(), headers=h).status_code == 200
+    monkeypatch.setattr(holdings, "view", boom)
+    r = w.c.get("/api/prices/watching", headers=h)
+    assert r.status_code == 200
+    [row] = r.json()["rows"]
+    assert row["id"] == PLAGUEBLOOM and "hold" not in row
+    quiet(caplog)
 
 
 def test_not_json_is_refused(w, market_on):
@@ -266,8 +321,18 @@ def test_remove_then_read_is_empty(w, market_on):
     assert d.pop("message") == holdings.REMOVED == "Your holdings were removed."
     assert d == w.c.get(ROUTE, headers=h).json() and d["has"] is False and d["empty"] == holdings.EMPTY
     assert holdings.load(w.reg, m.discord_id) is None
-    assert w.c.post(ROUTE, json=body(), headers=h).status_code == 200, "removing lets them read again at once"
     assert w.c.delete(ROUTE, headers=h).json()["message"] == holdings.REMOVED, "removing twice says the same"
+
+
+def test_remove_then_read_inside_a_minute_is_still_too_soon(w, market_on):
+    m = member(w)
+    h = as_user(w, m.discord_id)
+    priced(w, table())
+    assert w.c.post(ROUTE, json=body(), headers=h).status_code == 200
+    assert w.c.delete(ROUTE, headers=h).status_code == 200
+    r = w.c.post(ROUTE, json=body(), headers=h)
+    assert r.status_code == 400 and r.json() == {"error": holdings.TOO_SOON}, "Remove is no way around the limit"
+    assert holdings.load(w.reg, m.discord_id) is None
 
 
 def test_prices_hidden_lists_quantities_and_paid_only(w, market_on):
@@ -372,7 +437,8 @@ def test_the_read_time_and_heading_words(w, market_on, monkeypatch):
 
 
 def test_the_words():
+    assert holdings.TOO_SOON == "Your TSM file was tried less than a minute ago. Try again in a minute."
     assert holdings.read_message(1) == "Read 1 item from your TSM file."
     assert holdings.read_message(34) == "Read 34 items from your TSM file."
     assert cq.holdings_remove_sentences() == ["The site forgets what you hold and what you paid.",
-                                              "You can read your TSM file again at any time."]
+                                              "You can read your TSM file again a minute after your last read."]

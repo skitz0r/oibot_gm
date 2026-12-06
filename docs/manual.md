@@ -747,9 +747,11 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
     reach the site: item ids and how many you hold in bags, bank, mail and on the auction house, your purchases of those
     items (how many, the price each and when), your gold added up, and how many characters it covers. No character,
     account, realm or other player's name is sent.
-  - **Once a minute**: you can read your file once a minute. A second try sooner, even after one that was refused, says
-    *"You read your TSM file less than a minute ago. Try again in a minute."* You need to be registered to keep your
-    holdings (*"Register first with /register to keep your holdings."*).
+  - **Once a minute**: you can read your file once a minute. A second try sooner says *"Your TSM file was tried less than
+    a minute ago. Try again in a minute."*, even when the first try was refused and even after **Remove my holdings**.
+    You need to be registered to keep your holdings (*"Register first with /register to keep your holdings."*). If
+    something goes wrong on the site while reading, the page says what is true afterwards, for example *"Something went
+    wrong and this read of your TSM file was not kept. Your holdings are as they were before."*
   - **What it shows**: when the file was last read (*"TSM file read Sat 5 Dec 3:25 PM"*), then four totals: **Net worth**
     (your gold plus your items at today's lowest prices), **Gold on N characters**, **Items at today's prices** and
     **Return on what you bought** (in gold and as a percent of what those items cost). Under them a row per item, the
@@ -757,7 +759,8 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
     (how many you hold times the price now, before the cut) and **Return after the 5% cut** (the game's cut; a gain in
     green with +, a loss in orange with −). Open a row for where the items are (**Bags**, **Bank**, **Mail**, **On the
     auction house**), **Bought** (how many of them have a purchase on record), **Paid in all** and **Listed now** (how
-    many are up on the auction house). A dash means there is no figure: nothing bought on record, or none listed.
+    many are up on the auction house). A dash means there is no figure: no purchase on record (or only ones that cost
+    nothing), none listed, or prices not shown right now.
   - **How Paid each and the return are worked out**: for an item you hold 40 of, the site takes your purchases of it,
     newest first, until 40 are covered; older purchases were sold or used and don't count. Paid each is what those
     purchases cost divided by how many they cover. The return counts only those bought items: each sold at today's
@@ -774,13 +777,14 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   - **Read it again with one press** (Chrome and Edge): tick **Remember this file on this computer** and, after the
     next pick, **Read my TSM file** reads the same file again; the browser may ask your permission first. **Pick a
     different file** chooses another. Only this browser on this computer keeps where the file is; the site never learns it.
-    If the file was moved or the permission withdrawn, the box clears and the button opens the picker. Firefox and Safari
-    can't do this, so there the box isn't shown and the button always opens the picker.
-  - **Who sees it, and what the site keeps**: only you. No officer, not the owner, nobody else, and no tool or Claude
-    reads your holdings. The site keeps your last read only, as numbers, replaced whole by your next read; it is not in
-    the guild's records and never written to a log. **Remove my holdings** deletes it, after a confirm (*"The site
-    forgets what you hold and what you paid. You can read your TSM file again at any time."*), forgets the remembered
-    file, and lets you read again at once. It is also deleted when you leave the server or your record is removed.
+    If the file was moved or the permission withdrawn, the box clears and the button opens the picker, on that press or
+    the next. Firefox and Safari can't do this, so there the box isn't shown and the button always opens the picker.
+  - **Who sees it, and what the site keeps**: only you. No officer, not the owner and nobody else sees your holdings,
+    on the site, in Discord or through the bot's tools, and the bot's background Claude jobs are kept from reading them.
+    The site keeps your last read only, as numbers, replaced whole by your next read; it is not in the guild's records
+    and never written to a log. **Remove my holdings** deletes it, after a confirm (*"The site forgets what you hold and
+    what you paid. You can read your TSM file again a minute after your last read."*), and forgets the remembered file.
+    It is also deleted when you leave the server or your record is removed.
 - **Prep** (an experiment, the Movers card's third tab): materials from levelling zones that end up in high-level
   consumables — plentiful while most people are still levelling, wanted once they raid. A row is a material of item
   level 10 to 45 with at least 20 listed that goes, directly or through something crafted from it, into a consumable

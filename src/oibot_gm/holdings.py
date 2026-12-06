@@ -31,7 +31,13 @@ MAX_CHARACTERS = 200
 MAX_AT = 2**33  # epoch seconds: a purchase time past this is not a real one
 BAD_BODY = "The site couldn't read those holdings. Read your TSM file again from the Prices page."
 READ_EVERY = 60  # seconds between reads per member: any attempt, accepted or refused (attempt)
-TOO_SOON = "You read your TSM file less than a minute ago. Try again in a minute."
+TOO_SOON = "Your TSM file was tried less than a minute ago. Try again in a minute."
+# what a holdings route says when something unexpected breaks (never the exception's text; the read reaches no log or DM)
+NOT_KEPT = "Something went wrong and this read of your TSM file was not kept. Your holdings are as they were before."
+KEPT_NOT_SHOWN = "Your TSM file was read and kept. Your holdings can't be shown right now."
+NOT_SHOWN = "Something went wrong and your holdings can't be shown right now. Nothing was changed."
+NOT_REMOVED = "Something went wrong and your holdings were not removed."
+REMOVED_NOT_SHOWN = "Your holdings were removed. The rest of this page can't be shown right now."
 EMPTY = "No TSM file has been read yet. Drop TradeSkillMaster.lua here to list what you hold."
 REMOVED = "Your holdings were removed."
 REGISTER_FIRST = "Register first with /register to keep your holdings."
@@ -139,11 +145,16 @@ def _walk(buys: Iterable[Buy], held: int) -> tuple[int, int] | None:
     return (bought, copper) if seen and bought else None
 
 
+def paid_each(bought: int, copper: int) -> int:
+    """THE paid-each rule: the copper paid for the bought units ÷ how many, rounded to a copper."""
+    return round(copper / bought)
+
+
 def paid(buys: Iterable[Buy], held: int) -> tuple[int, int] | None:
     """(bought, paid each) for `held` units: the newest purchases first, a part-used last one counting only the units
-    needed; paid each = the copper for those units ÷ bought, rounded. Older purchases were sold or used. None = no buys."""
+    needed (paid_each). Older purchases were sold or used. None = no buys."""
     w = _walk(buys, held)
-    return None if w is None else (w[0], round(w[1] / w[0]))
+    return None if w is None else (w[0], paid_each(*w))
 
 
 def cut(reg) -> float:
@@ -166,7 +177,7 @@ class Row:
     auctions: int
     bought: int  # units covered by purchases (≤ qty); 0 = none on record
     paid_each: int | None
-    paid_total: int | None  # copper paid for the bought units
+    paid_total: int | None  # copper paid for the bought units; None with none on record or a total of 0
     low: int | None  # the lowest price listed; None = none listed or prices hidden
     listed: int
     worth: int | None  # qty × low, before the cut
@@ -212,7 +223,9 @@ def rows(reg, h: Holdings, *, shown: bool | None = None) -> list[Row]:
     for it in h.items:
         w = _walk(by_id.get(it.id, ()), it.qty)
         bought, paid_total = w if w else (0, None)
-        paid_each = round(paid_total / bought) if w else None
+        if not paid_total:  # nothing bought, or bought for nothing: no paid figure (a dash, as the return is)
+            paid_total = None
+        each = paid_each(bought, paid_total) if paid_total else None
         p = discord_auctions.price_of(reg, it.id) if shown else None
         low = p.low if p else None
         worth = it.qty * low if low is not None else None
@@ -221,7 +234,7 @@ def rows(reg, h: Holdings, *, shown: bool | None = None) -> list[Row]:
             gain = round(bought * low * share) - paid_total
             pct = round(100 * gain / paid_total)
         out.append(Row(id=it.id, name=named.get(it.id) or prices.UNNAMED, qty=it.qty, bags=it.bags, bank=it.bank, mail=it.mail,
-                       auctions=it.auctions, bought=bought, paid_each=paid_each, paid_total=paid_total, low=low,
+                       auctions=it.auctions, bought=bought, paid_each=each, paid_total=paid_total, low=low,
                        listed=p.qty if p else 0, worth=worth, gain=gain, pct=pct))
     out.sort(key=lambda r: (r.worth is None, -(r.worth or 0), r.name, r.id))
     return out
@@ -316,7 +329,8 @@ def save(reg, uid: int, h: Holdings) -> None:
 
 def attempt(reg, uid: int) -> None:
     """A read is being attempted: inside READ_EVERY seconds of the member's last attempt, accepted or refused →
-    RegistryError(TOO_SOON); else the attempt is stamped. The route calls it before reading the body; remove forgets it."""
+    RegistryError(TOO_SOON); else the attempt is stamped. The route calls it before reading the body; only
+    remove(forget_limit=True) forgets it."""
     key = (reg.key, int(uid))
     with _LOCK:
         last = _LAST.get(key)
@@ -336,13 +350,14 @@ def load(reg, uid: int) -> Holdings | None:
         return None
 
 
-def remove(reg, uid: int) -> bool:
-    """Delete the member's kept read (Remove my holdings, leaving the server, the record removed) and forget their last
-    read attempt, so they may read again at once; temp files a failed save stranded over a minute ago go too. False = none
-    kept."""
+def remove(reg, uid: int, *, forget_limit: bool = False) -> bool:
+    """Delete the member's kept read (Remove my holdings, leaving the server, the record removed); temp files a failed
+    save stranded over a minute ago go too. The one read a minute stays — Remove then Read is no way around it — unless
+    `forget_limit` (the registry's hooks: the member left, or their record went). False = none kept."""
     d = folder(reg)
     with _LOCK:
-        _LAST.pop((reg.key, int(uid)), None)
+        if forget_limit:
+            _LAST.pop((reg.key, int(uid)), None)
         try:
             for t in d.glob(".holdings-*.tmp"):
                 if time.time() - t.stat().st_mtime > _STRANDED:

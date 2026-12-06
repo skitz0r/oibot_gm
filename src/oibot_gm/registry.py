@@ -2567,7 +2567,7 @@ class Registry:
         """A member's kept holdings go when they leave or their record does; a failed delete never fails that change."""
         from . import holdings  # holdings imports this module
         try:
-            holdings.remove(self, discord_id)
+            holdings.remove(self, discord_id, forget_limit=True)
         except OSError:
             log.warning("holdings file could not be removed")
 

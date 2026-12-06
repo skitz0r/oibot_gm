@@ -18,8 +18,10 @@ Registry — no rule lives here.
   registered, shown, words, empty, read_words, heading, totals {net_words, gold_words, characters, items_words, gain_words,
   pct_words, up} | null, rows [...], remove_confirm}; `POST` the spec's JSON (x-requested-with marker, a registered
   member, one attempt a minute accepted or refused — holdings.attempt before the body is read —, the raw body capped at
-  holdings.MAX_BODY before any parse) → {message, …GET}; `DELETE` → {message: REMOVED, …GET}. A refusal 400 {error}; an
-  unexpected failure 500 {error: GENERIC_ERROR}, logged without its text and never reported to the owner. Own watch list rows carry `hold` (hold_json); the guild's list never does.
+  holdings.MAX_BODY before any parse) → {message, …GET}; `DELETE` → {message: REMOVED, …GET} (the read limit stays). A
+  refusal 400 {error}; an unexpected failure 500 {error: holdings.NOT_KEPT / KEPT_NOT_SHOWN / NOT_SHOWN / NOT_REMOVED /
+  REMOVED_NOT_SHOWN — what is true after it}, one fixed log line, never the global handler's traceback or owner report;
+  a failing holdings line on the watch list leaves the rows without `hold`. Own watch list rows carry `hold` (hold_json); the guild's list never does.
 - `GET /api/admin/market` (officers read) + `POST /api/admin/market` (owner): the guild's auction house.
   `{choices: true}` → the houses the owner may pick (discord_auctions.house_choices: a Blizzard read in a thread;
   `words` = why the list is empty, else "");
@@ -189,9 +191,13 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
             raise RegistryError(prices.NOT_A_WINDOW)
         _groups, group_of = prices.watch_groups(reg)
         watched = prices.watch_list(reg, uid)
-        kept = holdings.load(reg, uid)
-        held = ({r.id: hold_json(r) for r in holdings.view(reg, holdings.only(kept, (p.id for p in watched)))[0]}
-                if kept is not None else {})  # only the watched items are priced
+        try:
+            kept = holdings.load(reg, uid)
+            held = ({r.id: hold_json(r) for r in holdings.view(reg, holdings.only(kept, (p.id for p in watched)))[0]}
+                    if kept is not None else {})  # only the watched items are priced
+        except Exception:  # noqa: BLE001 — the list shows without its holdings lines; nothing about them is logged
+            log.error("holdings line failed")
+            held = {}
         if not shown_now(reg):  # prices hidden (C16): the names alone
             rows = [{"id": p.id, "name": p.name, "low_words": "", "qty": 0, "words": "", "group": group_of(p.id)}
                     for p in watched]
@@ -250,12 +256,21 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
         own_holdings(v)
         return v
 
+    def broke(what: str, sentence: str) -> JSONResponse:
+        """An unexpected failure on a holdings route: a fixed log line (no identifier, no exception text, no traceback)
+        and a fixed sentence — never the global handler, which logs the exception and tells the owner its text."""
+        log.error("holdings %s failed", what)
+        return JSONResponse({"error": sentence}, status_code=500)
+
     @app.get("/api/prices/holdings")
     async def prices_holdings(request: Request):
         """The viewer's own holdings: rows, totals and words (holdings_json); nothing kept → the empty state."""
         v = await who(request)
         own_holdings(v)
-        return await asyncio.to_thread(read_mine, v)
+        try:
+            return await asyncio.to_thread(read_mine, v)
+        except Exception:  # noqa: BLE001 — see broke
+            return broke("show", holdings.NOT_SHOWN)
 
     @app.post("/api/prices/holdings")
     async def prices_holdings_read(request: Request):
@@ -275,20 +290,26 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
             h = await asyncio.to_thread(_accept, v.reg, v.uid, raw)
         except RegistryError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
-        except Exception:  # noqa: BLE001 — never the exception's text or the owner's error DM: the body must reach no log
-            from ..configops import GENERIC_ERROR
-
-            log.error("holdings read failed")
-            return JSONResponse({"error": GENERIC_ERROR}, status_code=500)
-        return {"message": holdings.read_message(len(h.items)), **await asyncio.to_thread(read_mine, v)}
+        except Exception:  # noqa: BLE001 — see broke: the body must reach no log and no DM
+            return broke("read", holdings.NOT_KEPT)
+        try:
+            return {"message": holdings.read_message(len(h.items)), **await asyncio.to_thread(read_mine, v)}
+        except Exception:  # noqa: BLE001 — kept, so the sentence says so
+            return broke("show", holdings.KEPT_NOT_SHOWN)
 
     @app.delete("/api/prices/holdings")
     async def prices_holdings_remove(request: Request):
         """Remove my holdings: the viewer's kept read goes (the page showed `remove_confirm` first). {message, …the empty
         GET payload}; removing when nothing is kept says the same."""
         v = await marked(request)
-        await asyncio.to_thread(holdings.remove, v.reg, v.uid)
-        return {"message": holdings.REMOVED, **await asyncio.to_thread(read_mine, v)}
+        try:
+            await asyncio.to_thread(holdings.remove, v.reg, v.uid)  # the one read a minute stays (remove's default)
+        except Exception:  # noqa: BLE001 — see broke
+            return broke("remove", holdings.NOT_REMOVED)
+        try:
+            return {"message": holdings.REMOVED, **await asyncio.to_thread(read_mine, v)}
+        except Exception:  # noqa: BLE001 — removed, so the sentence says so
+            return broke("show", holdings.REMOVED_NOT_SHOWN)
 
     def guild_rows(reg, window: str) -> list[dict]:
         """The guild's list: watch_rows' row + `watchers` / `watchers_words` — a count, never who, and never anyone's

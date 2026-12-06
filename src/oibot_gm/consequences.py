@@ -2501,7 +2501,7 @@ def market_clear_consequence(reg: Registry) -> list[str]:
 
 def holdings_remove_sentences() -> list[str]:
     """The confirm before Remove my holdings (holdings spec): the member's own kept read goes; nobody else is involved."""
-    return ["The site forgets what you hold and what you paid.", "You can read your TSM file again at any time."]
+    return ["The site forgets what you hold and what you paid.", "You can read your TSM file again a minute after your last read."]
 
 
 

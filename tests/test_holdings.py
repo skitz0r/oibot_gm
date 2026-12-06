@@ -101,6 +101,22 @@ def test_paid_walks_newest_first():
     assert holdings.paid([Buy(1, 2, 1, 2), Buy(1, 1, 2, 1)], 3) == (3, 1), "4 copper over 3 rounds to 1"
 
 
+def test_rows_use_the_one_paid_each_rule(reg, clock, monkeypatch):
+    priced(reg, {DREAMFOIL: Price(low=1000, qty=212)})
+    calls = []
+    real = holdings.paid_each
+    monkeypatch.setattr(holdings, "paid_each", lambda bought, copper: (calls.append((bought, copper)), real(bought, copper))[1])
+    [r] = holdings.rows(reg, holdings.parse(body(), read_at=0))
+    assert calls == [(40, 7000)] and (r.paid_each, r.paid_total) == (175, 7000), "paid_total stays exact"
+
+
+def test_a_purchase_at_no_cost_has_no_paid_figure(reg, clock):
+    priced(reg, {DREAMFOIL: Price(low=1000, qty=212)})
+    [r] = holdings.rows(reg, holdings.parse(body(buys=[{"id": DREAMFOIL, "qty": 10, "price": 0, "at": 1}]), read_at=0))
+    assert (r.bought, r.paid_each, r.paid_total, r.gain, r.pct) == (10, None, None, None, None), "a dash, like the return"
+    assert r.worth == 40000
+
+
 # ------------------------------------------------------------------ rows and totals
 
 
@@ -289,11 +305,14 @@ def test_name_items_reads_the_unnamed_ids_off_the_loop(reg, kept, monkeypatch):
     assert where["unnamed"] is not threading.main_thread() and where["unkinded"] is not threading.main_thread()
 
 
-def test_remove_lets_them_read_again_at_once(reg, kept):
+def test_removing_keeps_the_one_read_a_minute(reg, kept):
     holdings.attempt(reg, ALICE)
     holdings.save(reg, ALICE, held(DREAMFOIL))
     holdings.remove(reg, ALICE)
-    holdings.attempt(reg, ALICE)  # no TOO_SOON
+    with pytest.raises(RegistryError):
+        holdings.attempt(reg, ALICE)  # Remove then Read is not a way around the limit
+    holdings.remove(reg, ALICE, forget_limit=True)  # leaving the server or the record removed
+    holdings.attempt(reg, ALICE)
     holdings.save(reg, ALICE, held(BAR))
     assert [i.id for i in holdings.load(reg, ALICE).items] == [BAR]
 
@@ -311,7 +330,7 @@ def test_remove_clears_stranded_temp_files(reg, kept):
 
 
 def test_a_failed_removal_never_fails_leaving(reg, kept, monkeypatch):
-    def boom(*a):
+    def boom(*a, **k):
         raise OSError("disk")
     monkeypatch.setattr(holdings, "remove", boom)
     m, _c = reg.add_character(9102, "User9102", "Thirdname", "Mage", "Frost", None, True)
@@ -338,6 +357,13 @@ def test_leaving_removes_their_holdings(reg, kept):
     holdings.save(reg, m.discord_id, held(DREAMFOIL))
     reg.member_left(m.discord_id, False)  # coming back keeps what is there
     assert holdings.load(reg, m.discord_id) is not None
+
+
+def test_leaving_forgets_the_one_read_a_minute(reg, kept):
+    m, _c = reg.add_character(9103, "User9103", "Fourthname", "Mage", "Frost", None, True)
+    holdings.attempt(reg, m.discord_id)
+    reg.member_left(m.discord_id)
+    holdings.attempt(reg, m.discord_id)  # their kept read and its limit go together
 
 
 def test_removing_the_record_removes_their_holdings(reg, kept):

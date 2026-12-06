@@ -68,3 +68,18 @@ def test_a_body_at_the_caps_is_small_enough_for_the_server():
     assert len(r.stdout.encode()) <= holdings.MAX_BODY
     h = holdings.parse(json.loads(r.stdout), read_at=1.0)
     assert len(h.items) == holdings.MAX_ITEMS and 0 < len(h.buys) < holdings.MAX_BUYS
+
+
+def test_the_readers_caps_are_the_servers():
+    """The browser's reader keeps the body inside holdings.py's caps: every MAX_* in tsmFile.ts equals the server's."""
+    import re
+
+    text = (ROOT / "frontend" / "src" / "tsm" / "tsmFile.ts").read_text()
+    found = {}
+    for name, expr in re.findall(r"^(?:export )?const (MAX_[A-Z_]+) = ([0-9_ *]+);", text, re.M):
+        found[name] = eval(expr, {"__builtins__": {}})  # digits, _, spaces and * only (the regex lets nothing else in)
+    pairs = {"MAX_ITEMS": "MAX_ITEMS", "MAX_BUYS": "MAX_BUYS", "MAX_ID": "MAX_ID", "MAX_QTY": "MAX_QTY",
+             "MAX_COPPER": "MAX_COPPER", "MAX_CHARACTERS": "MAX_CHARACTERS", "MAX_AT": "MAX_AT", "MAX_BODY_BYTES": "MAX_BODY"}
+    assert set(found) == set(pairs), sorted(found)
+    for ts, py in pairs.items():
+        assert found[ts] == getattr(holdings, py), (ts, found[ts], getattr(holdings, py))
