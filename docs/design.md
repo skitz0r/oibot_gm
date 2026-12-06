@@ -5375,6 +5375,54 @@ officer, owner or tool view of who watches what; a chart image in Discord; histo
 history of anything but the lowest price and quantity listed; sale prices. The history file's real size after a week is
 still to be measured and recorded in the operator notes.
 
+### 5.69 Your holdings on the Prices page (built 2026-12-05)
+
+**Why.** The owner tracks investments with the watch list, but the site didn't know what a member holds or paid, so "am
+I up on this?" was mental work. TradeSkillMaster on the member's gaming computer records every bag, bank and purchase
+but has no prices for this game version; the site has the prices. Spec:
+`docs/superpowers/specs/2026-12-05-holdings-design.md`; plan: `docs/superpowers/plans/2026-12-05-holdings.md`. This
+section is the record as built; where it differs from the spec it says so.
+
+**Decisions.** The owner: no file upload endpoint ("I don't want to open an uploadable attack vector") — the browser
+reads the file and posts numbers only; reading it again with one press where the browser keeps file handles. The
+designer's calls (spec): what you paid = the newest purchases covering the held quantity (TSM's "smart average");
+vendor and auction purchases both count; the return counts only bought units, after the auction cut (game data,
+`profiles/<version>/integrations.yaml` → `auctions.cut`, forever 0.05, `holdings.DEFAULT_CUT` otherwise), deposits
+ignored, worth and net worth before the cut; every character of the chosen game world counts at the guild's house; the
+kept read lives in `out/holdings/`, not the data repo; held ids the bot can't name join the hourly name read.
+
+**What was built.**
+- **The reader** (`frontend/src/tsm/tsmFile.ts`, in a Web Worker `tsmWorker.ts`): walks the `@internalData@` keys with
+  `indexOf` — never a Lua parser or eval — in linear time on any text: the four quantity tables and money per
+  `s@<character> - <world>` key, the `r@<world>@internalData@csvBuys` CSV. Item strings collapse to the base id; pets
+  and anything without a plain id are skipped; a bad entry skips itself; a string or table value ends its quantity table;
+  a repeated key keeps its last value; several worlds → the page asks (**Game world**); no holdings key → `NOT_TSM`. The
+  body keeps the server's caps and is trimmed (oldest buys first) under the megabyte. The page hands the worker the File
+  itself, so the text never enters the page; the worker keeps it only until it answers or a world is picked, and an
+  unreadable file answers `NOT_TSM`, never the browser's words.
+- **The server** (`holdings.py`, three routes in `web/api_prices.py`): `parse` = the strict version-1 body (exact keys,
+  whole non-negative numbers under the caps, ids unique, ≤ 1 MB / 5,000 items / 20,000 buys), refused whole with one
+  sentence that never echoes input; `rows` / `totals` through one `view` (one read of whether prices show); `save` =
+  one owner-only file per member per guild, replaced whole; `attempt` = one read a minute per member, ANY attempt
+  counting, checked before the body is read; `remove` on Remove my holdings, on leaving the server and on the record's
+  removal. `GET` / `POST` / `DELETE /api/prices/holdings` take the session's own uid only (no route takes a person), 403
+  from MCP, 404 where the watch list is; an unexpected failure is a 500 with the generic sentence, one log line naming
+  nothing, no owner DM. The member's own watch list rows carry `hold` (only the watched held items are priced); the
+  guild's list never does.
+- **The page** (`pages/Holdings.tsx`, the Prices page's **Market** | **Your holdings** switch): the four totals, a row
+  per item opened in place, the read time, **Read my TSM file** (one press busy from the allow prompt to the post; a
+  second press or a drop meanwhile does nothing; only file drags are taken), **Remember this file on this computer** and
+  **Pick a different file** where `showOpenFilePicker` exists (the handle in IndexedDB; a failed handle or Remove clears
+  the box), **Remove my holdings** behind its confirm (`consequences.holdings_remove_sentences`). Choosing Market stops a
+  read in progress. Every figure is the server's words.
+
+**Where the build differs from the spec.** One read a minute counts every attempt, refused ones too (the spec said one
+accepted read). Price now reads the server's lower-case *none listed*. The world picker's label (**Game world**) and the
+confirm's title (**Remove my holdings?**) are the builder's.
+
+**Not built.** Advice, alerts or targets; realised profit, sales history or a gold chart; a Discord command, a bot answer
+or an MCP tool; automatic sync from the gaming computer; any view of another member's holdings.
+
 ### 5.67 Raids, events and schedules: schedules stored at guild level (phase 1 built 2026-11-22; phase 2 2026-11-23; phase 3 2026-11-23; phase 4 2026-11-24)
 
 **Why.** The owner's direction (2026-11-22): raids and schedules are distinct things. A schedule says WHEN one or more

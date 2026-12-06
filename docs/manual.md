@@ -275,6 +275,13 @@ understands; it answers in the words below.
 - **Your watch list** — the items you keep an eye on (**Watch** on a price answer puts one there, **Stop watching**
   takes it off), at most 25. It is yours alone: nobody else, officers included, sees it. Nothing pings you when a price
   moves; you open the list when you want to look.
+- **Your holdings** — what you hold, read from your own TradeSkillMaster file on the site's Prices page (§3): every item
+  across your characters' bags, bank, mail and auctions, what you paid and what it is worth at today's lowest price.
+  Yours alone, like your watch list.
+- **Paid each** — what your most recent purchases of an item cost per item, counting only enough purchases to cover what
+  you hold now. Auction house and vendor purchases both count.
+- **Return** — what the items you bought would bring at today's lowest price after the auction house's cut, less what
+  you paid for them. Items you farmed, crafted or looted add to what you hold is worth, never to the return.
 - **Lowest / highest in the last 7 days** — of the hourly lowest prices over those days, the lowest and the highest
   (never the dearest listing). A price that hasn't changed since before the span counts from the span's start; time with
   nothing listed counts for neither. *"The bot has kept prices since …"* is said while the bot's record is younger than 30
@@ -726,6 +733,54 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   one (*"Register first with /register to keep a watch list."*); it holds 100 items, and `/price` shows the newest 25 with a line saying so — the site shows them all. While prices aren't shown (no auction
   house picked, or the last prices more than a day old) there is no search and the list shows the items' names alone, with
   nothing to open; nothing new can be watched then (the answer says why), but **Stop watching** still works. On a phone each item and each search result is a card.
+- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above and **Your holdings** shows
+  what you hold, read from your own TradeSkillMaster file (the TSM addon). The page remembers which one you looked at
+  last. There is nothing about holdings in Discord, and the bot can't answer questions about them.
+  - **Reading your file**: press **Read my TSM file** and pick `TradeSkillMaster.lua`, or drop the file on the view. It is
+    in your game folder, under `WTF`, then `Account`, then your account's folder, then `SavedVariables`. The game writes it
+    only when you log out or reload your interface (`/reload`), so what you see is your bags as of then: log out or reload
+    first for fresh numbers. A file that isn't TradeSkillMaster's is refused with *"That file isn't a TradeSkillMaster
+    file. Pick TradeSkillMaster.lua from the game's SavedVariables folder."* When the file holds more than one game
+    world, the page asks which one (**Game world**) before anything is sent. Every character of that world counts,
+    whatever its faction, and is priced at the guild's auction house; the guild bank doesn't count.
+  - **What leaves your computer**: your browser reads the file itself. The file is never sent anywhere. Only numbers
+    reach the site: item ids and how many you hold in bags, bank, mail and on the auction house, your purchases of those
+    items (how many, the price each and when), your gold added up, and how many characters it covers. No character,
+    account, realm or other player's name is sent.
+  - **Once a minute**: you can read your file once a minute. A second try sooner, even after one that was refused, says
+    *"You read your TSM file less than a minute ago. Try again in a minute."* You need to be registered to keep your
+    holdings (*"Register first with /register to keep your holdings."*).
+  - **What it shows**: when the file was last read (*"TSM file read Sat 5 Dec 3:25 PM"*), then four totals: **Net worth**
+    (your gold plus your items at today's lowest prices), **Gold on N characters**, **Items at today's prices** and
+    **Return on what you bought** (in gold and as a percent of what those items cost). Under them a row per item, the
+    most worth first: **You hold**, **Paid each**, **Price now** (the lowest price listed, or *none listed*), **Worth**
+    (how many you hold times the price now, before the cut) and **Return after the 5% cut** (the game's cut; a gain in
+    green with +, a loss in orange with −). Open a row for where the items are (**Bags**, **Bank**, **Mail**, **On the
+    auction house**), **Bought** (how many of them have a purchase on record), **Paid in all** and **Listed now** (how
+    many are up on the auction house). A dash means there is no figure: nothing bought on record, or none listed.
+  - **How Paid each and the return are worked out**: for an item you hold 40 of, the site takes your purchases of it,
+    newest first, until 40 are covered; older purchases were sold or used and don't count. Paid each is what those
+    purchases cost divided by how many they cover. The return counts only those bought items: each sold at today's
+    lowest price, less the auction house's cut, less what it cost. Deposits aren't counted. If you hold 40 but bought only
+    10, the return is on the 10 and the worth is on all 40.
+  - **Items with no name**: an item the bot hasn't named yet reads *An item the bot can't name yet*. The bot asks
+    Blizzard for names once an hour (only the item's id is sent, never who holds it), so the name usually shows within the
+    hour; a few items Blizzard publishes nothing for keep that line.
+  - **While prices aren't shown** (no auction house picked, or the last prices more than a day old) the view still lists
+    how many you hold and what you paid, with no price, worth, return or net worth, and the page's status line says why.
+  - **On your watch list**: an item on **Yours** that you hold gets a second line: *You hold 40 · Paid each 10s* and the
+    return, or *You hold 2 · Worth 97g 99s 96c* when nothing bought is on record. The guild's list never shows anyone's
+    holdings.
+  - **Read it again with one press** (Chrome and Edge): tick **Remember this file on this computer** and, after the
+    next pick, **Read my TSM file** reads the same file again; the browser may ask your permission first. **Pick a
+    different file** chooses another. Only this browser on this computer keeps where the file is; the site never learns it.
+    If the file was moved or the permission withdrawn, the box clears and the button opens the picker. Firefox and Safari
+    can't do this, so there the box isn't shown and the button always opens the picker.
+  - **Who sees it, and what the site keeps**: only you. No officer, not the owner, nobody else, and no tool or Claude
+    reads your holdings. The site keeps your last read only, as numbers, replaced whole by your next read; it is not in
+    the guild's records and never written to a log. **Remove my holdings** deletes it, after a confirm (*"The site
+    forgets what you hold and what you paid. You can read your TSM file again at any time."*), forgets the remembered
+    file, and lets you read again at once. It is also deleted when you leave the server or your record is removed.
 - **Prep** (an experiment, the Movers card's third tab): materials from levelling zones that end up in high-level
   consumables — plentiful while most people are still levelling, wanted once they raid. A row is a material of item
   level 10 to 45 with at least 20 listed that goes, directly or through something crafted from it, into a consumable
@@ -3489,7 +3544,8 @@ officer role, a member of the server, or outside it; a Discord nick change never
 locked roster, your callouts and your pending asks are tied to your Discord account, not to the name, and the name
 on your record follows your server nick the next time the bot sees you in the server (a command, a button press) —
 a sheet keeps the name you answered under until you answer again. An absence reason is seen by you and
-the officers, nobody else. The bot DMs only when you must act — sheets, nudges, confirmations and fill
+the officers, nobody else. Your holdings (§3, read from your own TradeSkillMaster file) are seen by you alone, kept
+outside the guild's records and written to no log; **Remove my holdings** deletes them. The bot DMs only when you must act — sheets, nudges, confirmations and fill
 asks (a released seat, a cancelled event, an ask that expired, closed at the lock or closed by your own No thanks /
 callout / absence edits the card you already have to say so — no buttons left, nothing to do; everything else you
 should know is a notice on the Me page and in `/me view`); switch DMs off on the **Me** page or with `/me dms off` if you'd rather not
