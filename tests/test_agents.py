@@ -175,8 +175,8 @@ def test_neither_job_may_read_members_holdings():
     where = agents.ROOT / "out" / "holdings"
     for cmd in (agents.review_command(tools), agents.apply_command(tools)):
         denied = cmd[cmd.index("--disallowedTools") + 1:cmd.index("--permission-mode")]
-        for tool in ("Read", "Grep", "Glob"):
-            assert f"{tool}(/{where}/**)" in denied, (tool, denied)
+        assert f"Read(/{where}/**)" in denied, denied  # the CLI holds Grep and Glob to Read rules; it matches no Grep(path) form
+        assert not any(d.startswith(("Grep(", "Glob(")) for d in denied), denied
 
 
 def test_dry_runs_print_the_restricted_command(capsys):

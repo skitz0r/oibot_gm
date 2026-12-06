@@ -283,7 +283,10 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
             holdings.attempt(v.reg, v.uid)  # one read a minute, accepted or refused, before the body is read
         except RegistryError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
-        raw = await _read_capped(request)
+        try:
+            raw = await _read_capped(request)
+        except Exception:  # noqa: BLE001 — a dropped connection mid-read: quiet like every other failure here
+            return broke("read", holdings.NOT_KEPT)
         if raw is None:
             return JSONResponse({"error": holdings.BAD_BODY}, status_code=400)
         try:

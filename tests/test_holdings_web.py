@@ -246,6 +246,17 @@ def test_not_json_is_refused(w, market_on):
         assert r.status_code == 400 and r.json() == {"error": holdings.BAD_BODY}, raw[:10]
 
 
+def test_a_bad_body_is_refused_whole(w, market_on):
+    """Valid JSON in the wrong shape: 400 with the one sentence, and nothing is kept."""
+    m = member(w)
+    h = as_user(w, m.discord_id)
+    for bad in (body(extra=1), body(gold=-1), body(v=2), [1, 2], "x", body(items=[{"id": 13463, "bags": 1, "bank": 0, "mail": 0, "auctions": 0, "name": "x"}])):
+        holdings.reset()  # each its own minute
+        r = w.c.post(ROUTE, json=bad, headers=h)
+        assert r.status_code == 400 and r.json() == {"error": holdings.BAD_BODY}, bad
+        assert holdings.load(w.reg, m.discord_id) is None
+
+
 def test_a_second_read_inside_a_minute_is_refused(w, market_on):
     m = member(w)
     h = as_user(w, m.discord_id)
@@ -441,4 +452,4 @@ def test_the_words():
     assert holdings.read_message(1) == "Read 1 item from your TSM file."
     assert holdings.read_message(34) == "Read 34 items from your TSM file."
     assert cq.holdings_remove_sentences() == ["The site forgets what you hold and what you paid.",
-                                              "You can read your TSM file again a minute after your last read."]
+                                              "You can read your TSM file again once a minute has passed since your last try."]

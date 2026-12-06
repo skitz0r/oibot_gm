@@ -780,10 +780,10 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
     If the file was moved or the permission withdrawn, the box clears and the button opens the picker, on that press or
     the next. Firefox and Safari can't do this, so there the box isn't shown and the button always opens the picker.
   - **Who sees it, and what the site keeps**: only you. No officer, not the owner and nobody else sees your holdings,
-    on the site, in Discord or through the bot's tools, and the bot's background Claude jobs are kept from reading them.
+    on the site, in Discord or through the bot's tools, and the bot's background Claude jobs' file-reading tools are denied them.
     The site keeps your last read only, as numbers, replaced whole by your next read; it is not in the guild's records
     and never written to a log. **Remove my holdings** deletes it, after a confirm (*"The site forgets what you hold and
-    what you paid. You can read your TSM file again a minute after your last read."*), and forgets the remembered file.
+    what you paid. You can read your TSM file again once a minute has passed since your last try."*), and forgets the remembered file.
     It is also deleted when you leave the server or your record is removed.
 - **Prep** (an experiment, the Movers card's third tab): materials from levelling zones that end up in high-level
   consumables — plentiful while most people are still levelling, wanted once they raid. A row is a material of item

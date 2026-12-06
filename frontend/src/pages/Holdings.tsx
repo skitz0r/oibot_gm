@@ -131,6 +131,7 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
       ok(message);
     } catch (e) {
       if (e instanceof ApiError && e.status === 400) setRefusal(e.message);
+      else load();  // a failure after the read was kept: show what the site holds now
       fail(e);
     }
   };
@@ -208,7 +209,7 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
       dropHandle();
       changed();
       ok(message);
-    } catch (e) { fail(e); }
+    } catch (e) { fail(e); load(); }  // removed or not, show what the site holds now
   };
 
   const carriesFiles = (e: React.DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes("Files");

@@ -39,7 +39,8 @@ BUILTIN_READ = ("Read", "Grep", "Glob")
 # never available to either job, whatever the settings files say: no web access (the news article is never fetched), no writes but Edit
 ALWAYS_DENY = ("WebFetch", "WebSearch", "Write", "NotebookEdit", "Task", "Agent")
 # members' holdings (out/holdings, the holdings spec) are read by nobody but their member: no job reads them, by any tool
-HOLDINGS_DENY = tuple(f"{t}(/{ROOT / 'out' / 'holdings'}/**)" for t in BUILTIN_READ)  # '//abs/path/**': an absolute path
+# one Read(path) rule: the CLI checks every file-reading tool (Read, Grep, Glob) against Read rules and matches no other form
+HOLDINGS_DENY = (f"Read(/{ROOT / 'out' / 'holdings'}/**)",)  # '//abs/path/**': an absolute path
 REVIEW_MCP = ("list_news", "get_profile", "list_proposals", "guild_overview", "list_raids", "get_raid", "list_auras", "post_proposal")
 APPLY_MCP = ("get_proposal", "get_profile", "list_raids", "get_raid", "list_auras")
 # the apply session may edit and self-check; the runner does commit / push / restart / health / revert itself

@@ -18,7 +18,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        ProposalButton (DynamicItem; opens flows_news.proposal_decide, never writes)
   flows_news.py        proposal_decide: the decide screen for Approve / Dismiss / Withdraw approval (news.consequence; owner-only game data)
   agents.py            local jobs on the Mac mini: out/agents/<job>.json status + runs/<job>-<stamp>.jsonl transcripts (last 30), stream-json → steps,
-                       launchctl print/kickstart, claude command lines (allow/deny lists, dontAsk; never a permission bypass; HOLDINGS_DENY = Read/Grep/Glob on
+                       launchctl print/kickstart, claude command lines (allow/deny lists, dontAsk; never a permission bypass; HOLDINGS_DENY = one Read(path) rule, which the CLI applies to Read, Grep and Glob, on
                        out/holdings denied to both jobs — members' holdings are read by nobody but their member)
 scripts/agents/        loop EVERY guild (Api().guilds()): review.py (daily 9:00 AM; one tagged run per guild, its own since, a Claude session only for a
                        guild with new news, pinned with OIBOT_MCP_GUILD), apply.py (every 15 min; X-Oibot-Job: apply; recovery of `applying`; every guild
