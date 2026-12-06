@@ -708,6 +708,7 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
     dump.add("armory_guild_consequence", "another faction and ruleset clear the auction house", cq.armory_guild_consequence(reg, hall), house_names)
     dump.add("armory_guild_clear_consequence", "a guild linked with an auction house", cq.armory_guild_clear_consequence(reg), house_names)
     reg.clear_armory_guild("Owner", by_id=OWNER)
+    dump.add("holdings_remove_sentences", "a member removes their holdings", cq.holdings_remove_sentences(), {"TSM"})
 
     # ---- a character's armory link (armory link §5.2): link, unlink, the "keep professions by hand" switch, refusals
     from oibot_gm import discord_armory

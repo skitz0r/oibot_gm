@@ -13,9 +13,11 @@ import threading
 import time
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 
 from . import discord_auctions, prices
+from .auctions import money
 from .registry import RegistryError
 
 DEFAULT_CUT = 0.05  # the auction house's share of a sale when the profile names none (integrations.yaml `auctions.cut`)
@@ -30,6 +32,10 @@ MAX_AT = 2**33  # epoch seconds: a purchase time past this is not a real one
 BAD_BODY = "The site couldn't read those holdings. Read your TSM file again from the Prices page."
 READ_EVERY = 60  # seconds between accepted reads per member
 TOO_SOON = "You read your TSM file less than a minute ago. Try again in a minute."
+EMPTY = "No TSM file has been read yet. Drop TradeSkillMaster.lua here to list what you hold."
+REMOVED = "Your holdings were removed."
+REGISTER_FIRST = "Register first with /register to keep your holdings."
+OWN_HOLDINGS = "A member's holdings are their own."  # every holdings route refuses an MCP caller, as the watch list does
 
 _KEYS = {"v", "gold", "characters", "items", "buys"}
 _PLACES = ("bags", "bank", "mail", "auctions")
@@ -226,6 +232,36 @@ def totals(reg, h: Holdings, rs: list[Row], *, shown: bool | None = None) -> Tot
     pct = round(100 * gain / cost) if gained and cost else None
     return Totals(gold=h.gold, characters=h.characters, items=items, net=None if items is None else h.gold + items,
                   gain=gain, pct=pct)
+
+
+# ------------------------------------------------------------------ the words a page prints
+
+
+def read_message(n: int) -> str:
+    """What an accepted read says: how many held items the file listed."""
+    if n == 0:
+        return "Read no items from your TSM file."
+    return f"Read {n} item{'' if n == 1 else 's'} from your TSM file."
+
+
+def read_words(reg, h: Holdings) -> str:
+    """When the kept read arrived, on the Clock rule's formatter: 'TSM file read Sat 5 Dec 3:25 PM'."""
+    return "TSM file read " + reg.local12(datetime.fromtimestamp(h.read_at, tz=timezone.utc))
+
+
+def heading(reg) -> str:
+    """The return column's heading with the game's cut: 'Return after the 5% cut' (no trailing '.0')."""
+    return f"Return after the {round(cut(reg) * 100, 2):g}% cut"
+
+
+def signed_money(copper: int) -> str:
+    """A return in money words: '+42s 50c' / '−26g 90s 4c' (U+2212) / '0c'."""
+    return f"{'+' if copper > 0 else '−' if copper < 0 else ''}{money(abs(copper))}"
+
+
+def pct_words(pct: int) -> str:
+    """A return's percent: '+42%' / '−22%' / '0%' (the watch list's change words)."""
+    return prices._change_words(pct)
 
 
 # ------------------------------------------------------------------ the kept file (one per member per guild)

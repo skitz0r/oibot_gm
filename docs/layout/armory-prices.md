@@ -150,6 +150,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        minute; Registry._drop_holdings calls it from member_left(left=True) and remove_record, an OSError never failing either —
                        coming back does nothing); held_ids_for_version(version) = every whole id held in any guild folder whose files carry that
                        version (json + body.items[*].id, no parse; a file without a version skipped), for prices.unnamed, cached per folder by its mtime. Not the data repo: no history, no push
+                       The words: EMPTY (nothing kept), REMOVED, REGISTER_FIRST (no record → no read kept: leaving would not clear it),
+                       OWN_HOLDINGS (the MCP refusal), read_message(n) "Read 34 items from your TSM file.", read_words(reg, h) "TSM file read
+                       Sat 5 Dec 3:25 PM" (Registry.local12), heading(reg) "Return after the 5% cut" (cut, no trailing .0), signed_money
+                       ('+42s 50c' / '−26g 90s 4c', U+2212) and pct_words (prices._change_words) — THE return words
   web/api_armory.py    install_armory_api (called from api.py; armory link §5.2, §5.4, §5.5) = thin callers of the discord_armory / armory_seed
                        verbs: POST /api/me/armory/find|link|unlink|switch|sync (the session's own character by `label`, never a uid) and
                        /api/members/armory/<same> (officers, `uid` | `member`); link names the `armory_id` its find showed (else 400 LOOK_FIRST,
@@ -185,4 +189,15 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        GET /api/prices/movers?window=3|6|12|24|168 → prices.movers (members, site only — an experiment: dips / rising against the
                        usual price over the window, one history read in a thread; an unknown window 400; 404 where auctions.available is false); an unknown span 400); the chart's spans = prices.SPANS (24 hours first — the default — then 7 / 30 / 90 days, 1 year; a history younger than the span starts the x axis where the history does); a watch list row carries `spark` = prices.spark (the last 24 hours, with change_words '+12%' and up = the line's colour; before 2026-11-14 the last seven days
                        as [t, low | null] over since..until, None with nothing to draw — the page's Sparkline; read in the routes' thread)
+                       Holdings (2026-12-05 holdings spec; the session's uid only — no route takes a uid, member or query parameter — 403
+                       holdings.OWN_HOLDINGS from MCP, 404 where auctions.available is false; never logged, audited or on an ops line):
+                       GET /api/prices/holdings → holdings_json (THE page payload: has, registered, shown, words = prices.status_sentence,
+                       empty, read_words, heading, totals {net_words, gold_words, characters, items_words, gain_words, pct_words, up} | null,
+                       rows [{id, name, qty, bags, bank, mail, auctions, bought, paid_words, paid_total_words, low_words (NONE_LISTED; null
+                       while hidden), listed, worth_words, gain_words, pct_words, up}] — a missing figure null — and remove_confirm =
+                       consequences.holdings_remove_sentences; one holdings.view in a thread); POST (the request marker, a registered member;
+                       _read_capped: Content-Length over holdings.MAX_BODY or not a number → 400 unread, a stream cut at the cap; _accept =
+                       json.loads → parse → save in a thread; BAD_BODY / TOO_SOON 400) → {message = read_message, …GET}; DELETE → {message =
+                       REMOVED, …GET}. watch_rows (the viewer's OWN list) adds `hold` = hold_json {qty, paid_words, worth_words, gain_words,
+                       pct_words, up} to a row they hold; guild_rows reads no kept file and never carries it
 ```

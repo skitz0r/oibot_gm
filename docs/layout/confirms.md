@@ -23,6 +23,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        The auction house (§5.65): market_consequence(reg, house) (a first pick · the same house: "nothing changes" — set_market then writes
                        nothing · another: "instead of the one picked before", never the old name), market_clear_consequence; PRICES_OFF = the guild
                        link's undo sentence when a relink / unlink clears the market (T2-a: still three sentences)
+                       Your holdings (2026-12-05 holdings spec): holdings_remove_sentences() = Remove my holdings' confirm (the site forgets what
+                       you hold and paid · read again at any time); GET /api/prices/holdings carries it as `remove_confirm`
                        A character's link (§5.2): armory_link_consequence(reg, m, c, found, by_id) (what the armory or the roster shows, the name and the
                        professions it takes — from level 10 when found on the roster), armory_unlink_consequence(reg, m, c, by_id) (kept by hand from now
                        on), profession_sync_consequence(on, label, current=) (on: the hand edits are replaced and can't be brought back; already so → one sentence)

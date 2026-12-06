@@ -2499,6 +2499,11 @@ def market_clear_consequence(reg: Registry) -> list[str]:
     return ["Prices turn off on the Professions page and in Discord.", "You can pick the auction house again at any time."]
 
 
+def holdings_remove_sentences() -> list[str]:
+    """The confirm before Remove my holdings (holdings spec): the member's own kept read goes; nobody else is involved."""
+    return ["The site forgets what you hold and what you paid.", "You can read your TSM file again at any time."]
+
+
 
 # ---- a character's armory link (armory link §5.2): the link, the unlink and the "keep professions by hand" switch
 def _whose(m, by_id, *, start: bool) -> str:

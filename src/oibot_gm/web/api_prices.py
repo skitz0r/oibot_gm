@@ -13,6 +13,12 @@ Registry — no rule lives here.
   rows} (prices.watch / unwatch in a thread: one quiet commit whose SAVE_LISTENERS publish `member`, so the member's
   other tabs reload; a refusal 400); `GET /api/prices/history?id=&span=` → {id, name, spans, **prices.chart, sentences}
   for a watched item only (403 otherwise, C6; an unknown span 400), both history reads in one thread.
+- The viewer's own holdings (holdings spec; the session's uid — no route takes a person — 403 from MCP, 404 where the
+  watch list is; nothing logged, audited or put on an ops line): `GET /api/prices/holdings` → holdings_json {has,
+  registered, shown, words, empty, read_words, heading, totals {net_words, gold_words, characters, items_words, gain_words,
+  pct_words, up} | null, rows [...], remove_confirm}; `POST` the spec's JSON (x-requested-with marker, a registered
+  member, the raw body capped at holdings.MAX_BODY before any parse) → {message, …GET}; `DELETE` → {message: REMOVED,
+  …GET}. A refusal 400 {error}. Own watch list rows carry `hold` (hold_json); the guild's list never does.
 - `GET /api/admin/market` (officers read) + `POST /api/admin/market` (owner): the guild's auction house.
   `{choices: true}` → the houses the owner may pick (discord_auctions.house_choices: a Blizzard read in a thread;
   `words` = why the list is empty, else "");
@@ -27,13 +33,16 @@ Registry — no rule lives here.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import time
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from .. import auctions, discord_auctions, prices
+from .. import auctions, discord_auctions, holdings, prices
 from .. import ops as ops_mod
+from ..consequences import holdings_remove_sentences
 from ..registry import WATCH_MAX, ConfigChanged, RegistryError
 
 log = logging.getLogger(__name__)
@@ -59,6 +68,75 @@ def cost_json(reg, recipe) -> dict | None:
     return {"lines": [{"id": c.id, "name": c.name, "quantity": c.quantity, "unit_words": _low(c.unit),
                        "total_words": auctions.money(c.total) if c.total is not None else None} for c in cost.lines],
             "sentence": prices.cost_sentence(cost), "made_words": prices.made_words(cost)}
+
+
+def _m(copper: int | None) -> str | None:
+    return auctions.money(copper) if copper is not None else None
+
+
+def _gain(gain: int | None, pct: int | None) -> dict:
+    """A return's words: {gain_words, pct_words, up} — null each with no return; up = True gain / False loss / None."""
+    return {"gain_words": holdings.signed_money(gain) if gain is not None else None,
+            "pct_words": holdings.pct_words(pct) if pct is not None else None,
+            "up": None if not gain else gain > 0}
+
+
+def holdings_json(reg, h: holdings.Holdings | None, *, owner: bool, registered: bool) -> dict:
+    """The member's holdings for the Prices page (holdings spec): rows and totals from ONE holdings.view, money as words
+    (a missing figure null — the page prints a bare dash), the status sentence, the read time and the remove confirm.
+    BLOCKING (the price table and names): callers use a thread."""
+    shown = prices._shown(reg)
+    base = {"registered": registered, "words": prices.status_sentence(reg, owner), "heading": holdings.heading(reg),
+            "remove_confirm": holdings_remove_sentences()}
+    if h is None:
+        return {"has": False, "shown": shown, "empty": holdings.EMPTY, "read_words": "", "totals": None, "rows": [], **base}
+    rows, t = holdings.view(reg, h)
+    shown = t.items is not None  # the view's own read of whether prices show
+    return {"has": True, "shown": shown, "empty": "", "read_words": holdings.read_words(reg, h),
+            "totals": {"net_words": _m(t.net), "gold_words": auctions.money(t.gold), "characters": t.characters,
+                       "items_words": _m(t.items), **_gain(t.gain, t.pct)},
+            "rows": [{"id": r.id, "name": r.name, "qty": r.qty, "bags": r.bags, "bank": r.bank, "mail": r.mail,
+                      "auctions": r.auctions, "bought": r.bought, "paid_words": _m(r.paid_each),
+                      "paid_total_words": _m(r.paid_total),
+                      "low_words": (_low(r.low) if shown else None), "listed": r.listed, "worth_words": _m(r.worth),
+                      **_gain(r.gain, r.pct)} for r in rows],
+            **base}
+
+
+def hold_json(r: holdings.Row) -> dict:
+    """A watch list row's position line (the viewer's OWN list only): {qty, paid_words, worth_words, gain_words,
+    pct_words, up}, null where there is no figure."""
+    return {"qty": r.qty, "paid_words": _m(r.paid_each), "worth_words": _m(r.worth), **_gain(r.gain, r.pct)}
+
+
+async def _read_capped(request: Request) -> bytes | None:
+    """The raw body, at most holdings.MAX_BODY bytes: a Content-Length over it (or not a number) refuses unread, and a
+    stream that runs past it stops there. None = refused."""
+    declared = request.headers.get("content-length")
+    if declared is not None:
+        try:
+            if int(declared) > holdings.MAX_BODY:
+                return None
+        except ValueError:
+            return None
+    buf = bytearray()
+    async for chunk in request.stream():
+        buf += chunk
+        if len(buf) > holdings.MAX_BODY:
+            return None
+    return bytes(buf)
+
+
+def _accept(reg, uid: int, raw: bytes) -> holdings.Holdings:
+    """json → holdings.parse → holdings.save (BLOCKING). Not JSON (or nested past the parser) → BAD_BODY; a refusal is a
+    RegistryError carrying its sentence, never the input."""
+    try:
+        d = json.loads(raw)
+    except (ValueError, RecursionError):
+        raise RegistryError(holdings.BAD_BODY) from None
+    h = holdings.parse(d, read_at=time.time())
+    holdings.save(reg, uid, h)
+    return h
 
 
 def prices_meta(reg, owner: bool) -> dict:
@@ -103,18 +181,26 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
         return discord_auctions.state(reg) in ("fresh", "stale")
 
     def watch_rows(reg, uid: int, window: str = "24") -> list[dict]:
-        """`window` = one of Movers' windows: how far back each row's small line and change go (unknown → RegistryError).
-        Each row's `group` = Movers' item group (the list's item-type choice, 2026-11-15)."""
+        """The viewer's OWN list (never the guild's: guild_rows). `window` = one of Movers' windows: how far back each row's
+        small line and change go (unknown → RegistryError). Each row's `group` = Movers' item group (the list's item-type
+        choice, 2026-11-15); a row whose item the viewer holds gains `hold` (hold_json, from their own kept read)."""
         if str(window) not in prices.WINDOWS:
             raise RegistryError(prices.NOT_A_WINDOW)
         _groups, group_of = prices.watch_groups(reg)
+        kept = holdings.load(reg, uid)
+        held = {r.id: hold_json(r) for r in holdings.view(reg, kept)[0]} if kept is not None else {}
         if not shown_now(reg):  # prices hidden (C16): the names alone
-            return [{"id": p.id, "name": p.name, "low_words": "", "qty": 0, "words": "", "group": group_of(p.id)}
+            rows = [{"id": p.id, "name": p.name, "low_words": "", "qty": 0, "words": "", "group": group_of(p.id)}
                     for p in prices.watch_list(reg, uid)]
-        return [{"id": p.id, "name": p.name, "low_words": _low(p.low), "qty": p.qty, "words": prices.price_words(p),
-                 "group": group_of(p.id),
-                 "spark": prices.spark(reg, p.id, window=window)}  # the row's small line (BLOCKING: a history read each — callers use a thread)
-                for p in prices.watch_list(reg, uid)]
+        else:
+            rows = [{"id": p.id, "name": p.name, "low_words": _low(p.low), "qty": p.qty, "words": prices.price_words(p),
+                     "group": group_of(p.id),
+                     "spark": prices.spark(reg, p.id, window=window)}  # the row's small line (BLOCKING: a history read each — callers use a thread)
+                    for p in prices.watch_list(reg, uid)]
+        for row in rows:
+            if row["id"] in held:
+                row["hold"] = held[row["id"]]
+        return rows
 
     @app.get("/api/prices/watching")
     async def prices_watching(request: Request, window: str = "24"):
@@ -138,8 +224,63 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
                 "registered": m is not None and not m.test,
                 "shared": reg.watch_shared(v.uid)}  # the member's own choice: their items count on the guild's list
 
+    # ---- the member's own holdings (holdings spec): the session's uid only — no route takes a person — 403 from MCP and
+    # 404 where the watch list is (own_list); nothing about them is logged, audited or written to an ops line
+    def own_holdings(v) -> None:
+        if not auctions.available(v.reg):
+            raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
+        if v.via == "mcp":
+            raise HTTPException(403, holdings.OWN_HOLDINGS)
+
+    def registered(reg, uid: int) -> bool:
+        m = reg.members.get(uid)
+        return m is not None and not m.test
+
+    def read_mine(v) -> dict:
+        return holdings_json(v.reg, holdings.load(v.reg, v.uid), owner=bool(v.owner), registered=registered(v.reg, v.uid))
+
+    async def marked(request: Request):
+        """body()'s marker and identity check without reading the body (a holdings post reads its own, capped)."""
+        if request.headers.get("x-requested-with") != "oibot":
+            raise HTTPException(403, "Missing request marker.")
+        v = await who(request)
+        own_holdings(v)
+        return v
+
+    @app.get("/api/prices/holdings")
+    async def prices_holdings(request: Request):
+        """The viewer's own holdings: rows, totals and words (holdings_json); nothing kept → the empty state."""
+        v = await who(request)
+        own_holdings(v)
+        return await asyncio.to_thread(read_mine, v)
+
+    @app.post("/api/prices/holdings")
+    async def prices_holdings_read(request: Request):
+        """A read of the viewer's TSM file: the spec's JSON body, at most holdings.MAX_BODY bytes, checked whole and kept
+        in place of the last read. {message, …the GET payload}; any refusal 400 {error} and nothing kept."""
+        v = await marked(request)
+        if not registered(v.reg, v.uid):
+            return JSONResponse({"error": holdings.REGISTER_FIRST}, status_code=400)
+        raw = await _read_capped(request)
+        if raw is None:
+            return JSONResponse({"error": holdings.BAD_BODY}, status_code=400)
+        try:
+            h = await asyncio.to_thread(_accept, v.reg, v.uid, raw)
+        except RegistryError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+        return {"message": holdings.read_message(len(h.items)), **await asyncio.to_thread(read_mine, v)}
+
+    @app.delete("/api/prices/holdings")
+    async def prices_holdings_remove(request: Request):
+        """Remove my holdings: the viewer's kept read goes (the page showed `remove_confirm` first). {message, …the empty
+        GET payload}; removing when nothing is kept says the same."""
+        v = await marked(request)
+        await asyncio.to_thread(holdings.remove, v.reg, v.uid)
+        return {"message": holdings.REMOVED, **await asyncio.to_thread(read_mine, v)}
+
     def guild_rows(reg, window: str) -> list[dict]:
-        """The guild's list: watch_rows' row + `watchers` / `watchers_words` — a count, never who (BLOCKING, as watch_rows)."""
+        """The guild's list: watch_rows' row + `watchers` / `watchers_words` — a count, never who, and never anyone's
+        holdings (no `hold`; it reads no kept file) (BLOCKING, as watch_rows)."""
         if str(window) not in prices.WINDOWS:
             raise RegistryError(prices.NOT_A_WINDOW)
         _groups, group_of = prices.watch_groups(reg)
