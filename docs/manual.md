@@ -761,7 +761,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
     auction house**), **Bought** (how many of them have a purchase on record), **Paid in all** and **Listed now** (how
     many are up on the auction house). Press a column's heading to sort by it (a name A to Z, a number largest first),
     press again for the other way and a third time for the first order again; rows with no figure in that column stay
-    last, and your browser remembers the choice. The box above the table filters the rows by name. A dash means there is no figure: no purchase on record (or only ones that cost
+    last, and your browser remembers the choice. The box above the table filters the rows by name, the choice beside it (**Any worth**, **1g or more**, **10g or more**, **50g or more**) hides the rows worth less, and the chips under it show one kind of item (the watch list's groups). The totals always count everything you hold. While prices show, each row has **Watch** or **Stop watching**, which puts the item on your watch list or takes it off; an item the bot can't name yet has no button. A dash means there is no figure: no purchase on record (or only ones that cost
     nothing), none listed, or prices not shown right now.
   - **How Paid each and the return are worked out**: for an item you hold 40 of, the site takes your purchases of it,
     newest first, until 40 are covered; older purchases were sold or used and don't count. Paid each is what those

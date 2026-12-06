@@ -5382,6 +5382,14 @@ largest first; a second press reverses, a third returns to the server's order; n
 in the browser's `localStorage`), on each row's `by` {paid, low, worth, gain} in copper — sort keys only, never printed
 (the words stay the server's). A name box above the table filters the rows; totals stay over everything held.
 
+**Groups, a smallest worth and Watch (2026-12-05, the owner).** The payload carries `groups` (prices.watch_groups, the
+watch list's own) and each row's `group`: chips under the name box, only the groups the list holds, counts after the
+name and worth filters. `worth_steps` (holdings.worth_steps: Any worth, then WORTH_STEPS as the server's money words)
+is a choice beside the name box that hides rows worth less (a row with no worth is hidden by any step; kept in
+`localStorage`; not offered while prices are hidden). While prices show, a seventh column carries the Prices page's own
+Watch / Stop watching button (POST /api/prices/watch, the watch list's rules and refusals); a row's `named` false (the
+bot can't name it, so a watch would be refused) gets no button.
+
 **Why.** The owner tracks investments with the watch list, but the site didn't know what a member holds or paid, so "am
 I up on this?" was mental work. TradeSkillMaster on the member's gaming computer records every bag, bank and purchase
 but has no prices for this game version; the site has the prices. Spec:

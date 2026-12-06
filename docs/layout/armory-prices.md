@@ -157,7 +157,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        The words: TOO_SOON, NOT_KEPT / KEPT_NOT_SHOWN / NOT_SHOWN / NOT_REMOVED / REMOVED_NOT_SHOWN (a route's unexpected
                        failure, each saying what is true afterwards), EMPTY (nothing kept), REMOVED, REGISTER_FIRST (no record → no read kept: leaving would not clear it),
                        OWN_HOLDINGS (the MCP refusal), read_message(n) "Read 34 items from your TSM file.", read_words(reg, h) "TSM file read
-                       Sat 5 Dec 3:25 PM" (Registry.local12), heading(reg) "Return after the 5% cut" (cut, no trailing .0), signed_money
+                       Sat 5 Dec 3:25 PM" (Registry.local12), heading(reg) "Return after the 5% cut" (cut, no trailing .0), worth_steps() = the page's smallest-worth choices (WORTH_STEPS in copper, labels in money words), signed_money
                        ('+42s 50c' / '−26g 90s 4c', U+2212) and pct_words (prices._change_words) — THE return words
   web/api_armory.py    install_armory_api (called from api.py; armory link §5.2, §5.4, §5.5) = thin callers of the discord_armory / armory_seed
                        verbs: POST /api/me/armory/find|link|unlink|switch|sync (the session's own character by `label`, never a uid) and

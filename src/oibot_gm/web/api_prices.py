@@ -16,7 +16,8 @@ Registry — no rule lives here.
 - The viewer's own holdings (holdings spec; the session's uid — no route takes a person — 403 from MCP, 404 where the
   watch list is; nothing logged, audited or put on an ops line): `GET /api/prices/holdings` → holdings_json {has,
   registered, shown, words, empty, read_words, heading, totals {net_words, gold_words, characters, items_words, gain_words,
-  pct_words, up} | null, rows [...], remove_confirm}; `POST` the spec's JSON (x-requested-with marker, a registered
+  pct_words, up} | null, rows [... each with `by` (copper to sort on), `group` and `named`], groups (prices.watch_groups),
+  worth_steps (holdings.worth_steps), remove_confirm}; `POST` the spec's JSON (x-requested-with marker, a registered
   member, one attempt a minute accepted or refused — holdings.attempt before the body is read —, the raw body capped at
   holdings.MAX_BODY before any parse) → {message, …GET}; `DELETE` → {message: REMOVED, …GET} (the read limit stays). A
   refusal 400 {error}; an unexpected failure 500 {error: holdings.NOT_KEPT / KEPT_NOT_SHOWN / NOT_SHOWN / NOT_REMOVED /
@@ -92,8 +93,10 @@ def holdings_json(reg, h: holdings.Holdings | None, *, owner: bool, registered: 
     base = {"registered": registered, "words": prices.status_sentence(reg, owner), "heading": holdings.heading(reg),
             "remove_confirm": holdings_remove_sentences()}
     if h is None:
-        return {"has": False, "shown": shown, "empty": holdings.EMPTY, "read_words": "", "totals": None, "rows": [], **base}
+        return {"has": False, "shown": shown, "empty": holdings.EMPTY, "read_words": "", "totals": None, "rows": [],
+                "groups": [], "worth_steps": [], **base}
     rows, t = holdings.view(reg, h)
+    groups, group_of = prices.watch_groups(reg)  # the watch list's own groups: the page's chips
     shown = t.items is not None  # the view's own read of whether prices show
     return {"has": True, "shown": shown, "empty": "", "read_words": holdings.read_words(reg, h),
             "totals": {"net_words": _m(t.net), "gold_words": auctions.money(t.gold), "characters": t.characters,
@@ -104,7 +107,10 @@ def holdings_json(reg, h: holdings.Holdings | None, *, owner: bool, registered: 
                       "low_words": (_low(r.low) if shown else None), "listed": r.listed, "worth_words": _m(r.worth),
                       # what the page SORTS by (copper; never printed: the words above are): null = no figure
                       "by": {"paid": r.paid_each, "low": (r.low if shown else None), "worth": r.worth, "gain": r.gain},
+                      # the page's chips and its Watch button (an item the bot can't name can't be watched)
+                      "group": group_of(r.id), "named": r.name != prices.UNNAMED,
                       **_gain(r.gain, r.pct)} for r in rows],
+            "groups": groups, "worth_steps": holdings.worth_steps(),
             **base}
 
 

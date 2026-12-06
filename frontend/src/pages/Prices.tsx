@@ -110,7 +110,6 @@ export function PricesPage({ meta }: { meta: Meta }) {
     if (view.current.open !== null) loadHistory(view.current.open, view.current.span);
     holdings.reload();
   };
-  const holdings = useHoldings(meta, pane === "holdings", () => { loadList(); });
   useEffect(() => { loadList(); loadGuild(); loadMovers(winRef.current); loadBargains(); loadPrep(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   useLive(load, ["prices", "member"], { every: 3000 });
   // most checks find the same prices and publish nothing: ask again a little after the next one, so "Last checked" moves
@@ -165,6 +164,7 @@ export function PricesPage({ meta }: { meta: Meta }) {
   const shown = list?.shown ?? !!meta.prices?.on;  // prices show (fresh or stale): search and history; else names alone
   const ownRows = list?.rows || [];
   const mine = new Set(ownRows.map((r) => r.id));
+  const holdings = useHoldings(meta, pane === "holdings", () => { loadList(); }, { mine, button: watchButton });
   const onGuild = watchTab === "guild";
   const listAt: Where = onGuild ? "guild" : "list";
   const allRows: (PriceRow & { watchers_words?: string })[] = onGuild ? guild?.rows || [] : ownRows;  // the tab's rows: the choices below work on either

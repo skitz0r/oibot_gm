@@ -29,6 +29,7 @@ MAX_QTY = 10_000_000
 MAX_COPPER = 10**12
 MAX_CHARACTERS = 200
 MAX_AT = 2**33  # epoch seconds: a purchase time past this is not a real one
+WORTH_STEPS = (10_000, 100_000, 500_000)  # copper: the page's "worth at least" choices after Any worth
 BAD_BODY = "The site couldn't read those holdings. Read your TSM file again from the Prices page."
 READ_EVERY = 60  # seconds between reads per member: any attempt, accepted or refused (attempt)
 TOO_SOON = "Your TSM file was tried less than a minute ago. Try again in a minute."
@@ -272,6 +273,11 @@ def read_words(reg, h: Holdings) -> str:
 def heading(reg) -> str:
     """The return column's heading with the game's cut: 'Return after the 5% cut' (no trailing '.0')."""
     return f"Return after the {round(cut(reg) * 100, 2):g}% cut"
+
+
+def worth_steps() -> list[dict]:
+    """The page's choices for hiding rows worth little: [{min (copper), label}], Any worth first, then WORTH_STEPS."""
+    return [{"min": 0, "label": "Any worth"}] + [{"min": c, "label": f"{money(c)} or more"} for c in WORTH_STEPS]
 
 
 def signed_money(copper: int) -> str:

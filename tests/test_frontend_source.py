@@ -979,6 +979,8 @@ def test_your_holdings_on_the_prices_page():
     assert "!h.registered && refusal ? refusal : h.empty" in view, "a viewer without a record reads the refusal, as the watch list does"
     assert 'typeof w.showOpenFilePicker !== "function"' in keep and "indexedDB.open" in keep and "pick && (" in view
     assert 'api.del<Holdings & { message: string }>(ROUTE)' in view and "dropHandle();" in view, "Remove also forgets the file"
+    assert "h.worth_steps" in view and "h?.groups" in view and "watch.button(r, watch.mine.has(r.id))" in view
+    assert "{ mine, button: watchButton }" in page, "the holdings rows use the page's own Watch button and list"
     from test_copy import tsx_strings
     reads = " ".join(s for _, s in tsx_strings(SRC / "pages" / "Holdings.tsx"))
     for composed in ("TSM file read", "No TSM file", "None listed", "none listed", "Return after", "The site forgets", "Read 3 items"):

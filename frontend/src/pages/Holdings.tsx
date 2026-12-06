@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { ActionIcon, Button, Card, Checkbox, CloseButton, Group, Select, SimpleGrid, Stack, Table, Text, TextInput, Title, UnstyledButton } from "@mantine/core";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ActionIcon, Button, Card, Checkbox, CloseButton, Group, SegmentedControl, Select, SimpleGrid, Stack, Table, Text, TextInput, Title, UnstyledButton } from "@mantine/core";
 import { IconArrowDown, IconArrowUp, IconChevronDown, IconChevronRight, IconSearch } from "@tabler/icons-react";
 import { api, ApiError, type HoldGain, type HoldLine, type Holdings, type HoldingsRow, type Meta } from "../api";
 import { useConfirm } from "../components/ConfirmModal";
@@ -22,6 +22,12 @@ const keptSort = (): Sort => {
     return d && SORT_KEYS.includes(d.key) ? { key: d.key, down: !!d.down } : null;
   } catch { return null; }
 };
+const LEAST_KEPT = "oibot.holdings.least";
+const keptLeast = (): number => {
+  try { return Math.max(0, Number(localStorage.getItem(LEAST_KEPT)) || 0); } catch { return 0; }
+};
+/** The Prices page's own watch list, for the table's Watch column: the ids on it and the page's Watch / Stop watching button. */
+export type Watching = { mine: Set<number>; button: (r: { id: number }, on: boolean) => ReactNode };
 const sortValue = (r: HoldingsRow, k: SortKey): number | string | null => (k === "name" ? r.name.toLowerCase() : k === "qty" ? r.qty : r.by[k]);
 /** The rows in the chosen order: a row with no figure in that column always last, ties in the server's order. */
 const sorted = (rows: HoldingsRow[], s: Sort): HoldingsRow[] => {
@@ -82,7 +88,7 @@ export function HoldLineRow({ hold }: { hold: HoldLine }) {
  *  confirms with the server's sentences. A hook, so the Prices page puts `right` beside its title and `view`
  *  under it; nothing loads until the view is `active`; `reload` = the page's live reload (a new price table). `changed` =
  *  the watch list reloads (its rows carry `hold`). */
-export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
+export function useHoldings(meta: Meta, active: boolean, changed: () => void, watch: Watching) {
   const [h, setH] = useState<Holdings | null>(null);
   const [busy, setBusy] = useState(false);
   const pressing = useRef(false);  // busy, read without waiting for a render: a second press or drop does nothing
@@ -90,6 +96,13 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
   const [open, setOpen] = useState<number | null>(null);
   const [sort, setSort] = useState<Sort>(keptSort);
   const [q, setQ] = useState("");
+  const [group, setGroup] = useState("all");
+  const [least, setLeast] = useState(keptLeast);  // copper: rows worth less are hidden (kept in this browser)
+  const chooseLeast = (v: string) => {
+    const n = Number(v) || 0;
+    setLeast(n);
+    try { if (n) localStorage.setItem(LEAST_KEPT, String(n)); else localStorage.removeItem(LEAST_KEPT); } catch { /* the choice just isn't kept */ }
+  };
   /** A press on a column: first its natural order (a name A to Z, a number largest first), then the other way, then the server's order again. */
   const sortBy = (key: SortKey) => {
     const first = key !== "name";  // down first for numbers
@@ -98,7 +111,14 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
     try { if (next) localStorage.setItem(SORT_KEPT, JSON.stringify(next)); else localStorage.removeItem(SORT_KEPT); } catch { /* the choice just isn't kept */ }
   };
   const wanted = q.trim().toLowerCase();
-  const listed = sorted(wanted && h ? h.rows.filter((r) => r.name.toLowerCase().includes(wanted)) : h?.rows ?? [], sort);
+  const named = wanted && h ? h.rows.filter((r) => r.name.toLowerCase().includes(wanted)) : h?.rows ?? [];
+  const steps = h?.shown ? h.worth_steps : [];  // no worth while prices are hidden: nothing to choose by
+  const floor = steps.some((s) => s.min === least) ? least : 0;
+  const worthy = floor ? named.filter((r) => r.by.worth !== null && r.by.worth >= floor) : named;
+  const groups = (h?.groups ?? []).filter((g) => g.id === "all" || worthy.some((r) => r.group === g.id));  // only groups the list holds
+  const inGroup = groups.some((g) => g.id === group) ? group : "all";
+  const listed = sorted(inGroup === "all" ? worthy : worthy.filter((r) => r.group === inGroup), sort);
+  const cols = h?.shown ? 7 : 6;  // the Watch column only while prices show (a watch is refused otherwise)
   const head = (key: SortKey, label: string, right = true) => (
     <Table.Th ta={right ? "right" : undefined} aria-sort={sort?.key === key ? (sort.down ? "descending" : "ascending") : "none"}>
       <UnstyledButton className={css.sortHead} onClick={() => sortBy(key)}>
@@ -337,8 +357,22 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
               <TextInput size="xs" style={{ flex: 1 }} leftSection={<IconSearch size={14} />} placeholder="Filter this list by name" value={q}
                 aria-label="Filter this list by name" onChange={(e) => setQ(e.currentTarget.value)}
                 rightSection={q ? <CloseButton size="sm" aria-label="Clear the filter" onClick={() => setQ("")} /> : null} />
+              {steps.length > 0 && (
+                <SegmentedControl size="xs" value={String(floor)} onChange={chooseLeast} aria-label="Worth at least"
+                  data={steps.map((s) => ({ value: String(s.min), label: s.label }))} />
+              )}
             </Group>
-            <Table.ScrollContainer minWidth={760}>
+            {groups.length > 2 && (
+              <Group px="md" pt="xs" gap={6}>
+                {groups.map((g) => (
+                  <Button key={g.id} size="compact-xs" radius="xl" variant={inGroup === g.id ? "filled" : "default"}
+                    aria-pressed={inGroup === g.id} onClick={() => setGroup(g.id)}>
+                    {g.name} · {g.id === "all" ? worthy.length : worthy.filter((r) => r.group === g.id).length}
+                  </Button>
+                ))}
+              </Group>
+            )}
+            <Table.ScrollContainer minWidth={cols === 7 ? 880 : 760}>
               <Table className={css.holdTable} verticalSpacing="sm" highlightOnHover>
                 <Table.Thead>
                   <Table.Tr>
@@ -348,11 +382,14 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
                     {head("low", "Price now")}
                     {head("worth", "Worth")}
                     {head("gain", h.heading)}
+                    {cols === 7 && <Table.Th aria-label="Your watch list" />}
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
                   {listed.length === 0 && (
-                    <Table.Tr><Table.Td colSpan={6}><Text size="sm" c="dimmed">No item you hold matches that name. Clear the filter to see them all.</Text></Table.Td></Table.Tr>
+                    <Table.Tr><Table.Td colSpan={cols}><Text size="sm" c="dimmed">{wanted && !floor && inGroup === "all"
+                      ? "No item you hold matches that name. Clear the filter to see them all."
+                      : "No item you hold matches these choices. Clear the filter or pick a smaller worth to see more."}</Text></Table.Td></Table.Tr>
                   )}
                   {listed.map((r) => {
                     const opened = open === r.id;
@@ -373,10 +410,13 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void) {
                         <Table.Td ta="right" className={css.num}><Figure v={r.low_words} dim={!r.listed} /></Table.Td>
                         <Table.Td ta="right" className={css.num}><Figure v={r.worth_words} /></Table.Td>
                         <Table.Td><Gain g={r} /></Table.Td>
+                        {cols === 7 && (
+                          <Table.Td ta="right" onClick={(e) => e.stopPropagation()}>{r.named || watch.mine.has(r.id) ? watch.button(r, watch.mine.has(r.id)) : null}</Table.Td>
+                        )}
                       </Table.Tr>,
                       opened && (
                         <Table.Tr key={`${r.id}-where`} className={css.openRow}>
-                          <Table.Td colSpan={6}>
+                          <Table.Td colSpan={cols}>
                             <Group gap="xl" className={css.where}>
                               <Pair label="Bags" value={count(r.bags)} />
                               <Pair label="Bank" value={count(r.bank)} />

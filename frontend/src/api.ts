@@ -478,6 +478,8 @@ export interface HoldingsRow extends HoldGain {
   paid_words: string | null; paid_total_words: string | null; low_words: string | null; listed: number; worth_words: string | null;
   /** what the table sorts by (copper), never printed; null = no figure */
   by: { paid: number | null; low: number | null; worth: number | null; gain: number | null };
+  /** the item group (one of Holdings.groups) and whether the bot can name it (an unnamed item can't be watched) */
+  group: string; named: boolean;
 }
 /** GET /api/prices/holdings (holdings spec): the viewer's own last TSM read. `has` false = nothing kept (`empty` says so);
  *  `shown` = prices show (else no price, worth, return or net worth); `read_words` = when it was read; `heading` = the return
@@ -486,6 +488,8 @@ export interface Holdings {
   has: boolean; registered: boolean; shown: boolean; words: string; empty: string; read_words: string; heading: string;
   totals: (HoldGain & { net_words: string | null; gold_words: string; characters: number; items_words: string | null }) | null;
   rows: HoldingsRow[]; remove_confirm: string[];
+  /** the table's choices: the watch list's item groups, and the smallest worth shown (copper + the server's label) */
+  groups: { id: string; name: string }[]; worth_steps: { min: number; label: string }[];
 }
 /** A watch list row's small line (prices.spark): the last 24 hours (less while the history is younger) as [epoch seconds, lowest in copper | null = nothing
  *  listed or not read from then] over `since` .. `until` — positions only; null = nothing to draw. */
