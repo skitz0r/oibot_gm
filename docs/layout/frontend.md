@@ -98,6 +98,12 @@ frontend/              React + Mantine app (Vite). components/board/* (SheetCard
                        Config; deleted in phase 4: pages/Rosters.tsx, pages/Readiness.tsx, components/CompTargets.tsx, ScheduleCard.tsx, RaidHeader.tsx and
                        RaidCard.tsx's other pieces — /rosters (+ #run-<key>) → /events[/<key>] (RostersRedirect; web/app.py sends the old short addresses
                        to /app/rosters so the hash survives), /readiness[?raid=] → the Raids page's Readiness view.
+                       src/tsm/ (holdings, spec 2026-12-05-holdings-design.md): tsmFile.ts = THE TradeSkillMaster.lua reader — no imports, no DOM,
+                       erasable TypeScript only so `node --test` runs it; worldsIn(text) → {ok, worlds} or NOT_TSM, bodyFor(text, world) → the
+                       HoldingsBody holdings.parse accepts (numbers only: no character, world or player name; holdings.py's caps applied); it walks
+                       the `@internalData@` keys with indexOf, never a Lua parser or eval. tsmWorker.ts = the Web Worker the page reads with ({text,
+                       world?} → {read} | {body}); the text never leaves it. Tests: tsmFile.test.ts (node:test, excluded from tsconfig.app.json),
+                       tests/test_tsm_reader.py runs them and feeds the fixture's body to holdings.parse (the contract).
                        Screenshot audit: `uv run python scripts/serve_scratch.py --seed`, then `uv run python scripts/shots.py http://127.0.0.1:8799
                        --guild demo` (Playwright, desktop + phone; list pages shoot their first detail too; the members' Events page: serve_scratch.py --member, then shots.py … --member-cookie <data>/member_cookie.txt) — never the live bot
 ```
