@@ -6,7 +6,11 @@ import { ItemName } from "../components/ItemName";
 import { CardHeader, PageTitle, fail, ok } from "../components/Page";
 import { PriceChart, Sparkline, trendOf } from "../components/PriceChart";
 import { useLive } from "../hooks/useLive";
+import { HoldLineRow, useHoldings } from "./Holdings";
 import css from "./prices.module.css";
+
+const PANE_KEY = "oibot.prices.pane";  // Market or Your holdings, remembered in this browser only
+type Pane = "market" | "holdings";
 
 /** The Prices tab (price watch §4.3; D1, D3, C5, C6, C12, C16), for every member where the version has auction houses:
  *  the search (GET /api/prices/find, the Professions box's search — D2) with Watch / Stop watching per row, then Your
@@ -68,6 +72,9 @@ export function PricesPage({ meta }: { meta: Meta }) {
   want.current = q.trim();
   const view = useRef({ open, span });
   view.current = { open, span };
+  // the switch beside the title (holdings spec): Market (this page as it was) or Your holdings (pages/Holdings.tsx)
+  const [pane, setPane] = useState<Pane>(() => { try { return localStorage.getItem(PANE_KEY) === "holdings" ? "holdings" : "market"; } catch { return "market"; } });
+  const choosePane = (p: string) => { setPane(p as Pane); try { localStorage.setItem(PANE_KEY, p); } catch { /* not remembered */ } };
 
   const search = (text: string) => {
     if (!text) { setFound(null); return; }
@@ -97,7 +104,9 @@ export function PricesPage({ meta }: { meta: Meta }) {
     loadPrep();
     if (want.current) search(want.current);
     if (view.current.open !== null) loadHistory(view.current.open, view.current.span);
+    holdings.reload();
   };
+  const holdings = useHoldings(meta, pane === "holdings", () => { loadList(); });
   useEffect(() => { loadList(); loadGuild(); loadMovers(winRef.current); loadBargains(); loadPrep(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   useLive(load, ["prices", "member"], { every: 3000 });
   // most checks find the same prices and publish nothing: ask again a little after the next one, so "Last checked" moves
@@ -342,8 +351,12 @@ export function PricesPage({ meta }: { meta: Meta }) {
 
   return (
     <Stack gap="lg" className={css.touch}>
-      <PageTitle title="Prices" intro="The lowest price each item is listed for on the guild's auction house, and the items you keep an eye on." />
+      <PageTitle title="Prices" right={holdings.right}
+        beside={<SegmentedControl value={pane} onChange={choosePane} data={[{ value: "market", label: "Market" }, { value: "holdings", label: "Your holdings" }]} />}
+        intro={pane === "market" ? "The lowest price each item is listed for on the guild's auction house, and the items you keep an eye on." : undefined} />
       {words && <Text size="sm" c="dimmed" mt={-8}>{words}{list?.checked ? ` · ${list.checked}` : ""}</Text>}
+
+      {pane === "holdings" ? holdings.view : (<>
 
       {/* two columns on a wide screen (the owner, 2026-11-15): the search and Movers on the left, the watch list on the
           right, staying in view while Movers scrolls; one column below that, the watch list first */}
@@ -507,6 +520,7 @@ export function PricesPage({ meta }: { meta: Meta }) {
                         {r.spark?.change_words && <Text size="xs" fw={700} style={{ color: trendOf(r.spark.up) }}>{r.spark.change_words}</Text>}
                       </div>
                       <Text size="sm" c="dimmed" className={css.listed}>{r.qty ? `${r.qty} listed` : ""}</Text>
+                      {!onGuild && r.hold && <HoldLineRow hold={r.hold} />}
                     </div>
                   ) : (
                     <div className={css.row}>
@@ -514,6 +528,7 @@ export function PricesPage({ meta }: { meta: Meta }) {
                       <Text size="sm" c="dimmed">{onGuild ? r.watchers_words : r.low_words}</Text>
                       <Text size="sm" c="dimmed" />
                       <Group justify="flex-end" className={css.actions}>{mine.has(r.id) ? watchButton(r, true) : null}</Group>
+                      {!onGuild && r.hold && <HoldLineRow hold={r.hold} />}
                     </div>
                   )}
                   {opened && panel(r, mine.has(r.id))}
@@ -524,6 +539,7 @@ export function PricesPage({ meta }: { meta: Meta }) {
         )}
       </Card>
       </div>
+      </>)}
     </Stack>
   );
 }

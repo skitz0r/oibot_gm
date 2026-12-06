@@ -798,7 +798,7 @@ def test_armory_link_pages_preview_and_print_only_the_servers_sentences():
 # a link can't sit inside a button; the button opens the item's tiers)
 ITEM_PAGES = ("pages/Professions.tsx", "pages/LootLog.tsx", "components/loot/Tonight.tsx", "components/loot/History.tsx",
               "components/loot/Items.tsx", "components/loot/Wishlists.tsx", "components/loot/MyLoot.tsx", "components/loot/Appeals.tsx",
-              "components/LootWeightsCard.tsx", "pages/Prices.tsx")
+              "components/LootWeightsCard.tsx", "pages/Prices.tsx", "pages/Holdings.tsx")
 ITEM_NAME_NOT_A_LINK = {"components/loot/Items.tsx": 'onClick={() => setOpen(i.key)}>{i.name}</Button>'}
 # a JSX child printing an item row's name: `{r.item}` anywhere, `{x.name}` on the pages whose `.name` rows are items
 # (never `${…}` inside a template string — a title — nor `={…}` — an attribute)
@@ -952,6 +952,38 @@ def test_the_prices_tab():
     reads = " ".join(s for _, s in tsx_strings(SRC / "pages" / "Prices.tsx"))
     for composed in ("Prices as of", "none listed", "aren't watching", "Register first", "holds 100", "kept prices since", "Lowest in the last"):
         assert composed not in reads, f"the server says {composed!r}"
+
+
+def test_your_holdings_on_the_prices_page():
+    """Holdings spec (2026-12-05): Market / Your holdings beside the title (kept in this browser), the view prints the
+    server's words (money, percents, the read time, the return heading, the empty state, the confirm) and a bare dash for
+    a missing figure; the file is read in the worker, which is terminated once it answers; the remembered file renders
+    only where the browser has showOpenFilePicker; the watch list's second line is the viewer's own list only."""
+    page = _code_only((SRC / "pages" / "Prices.tsx").read_text())
+    view = _code_only((SRC / "pages" / "Holdings.tsx").read_text())
+    keep = _code_only((SRC / "tsm" / "remembered.ts").read_text())
+    assert '{ value: "market", label: "Market" }, { value: "holdings", label: "Your holdings" }' in page and "beside={" in page
+    assert "localStorage.getItem(PANE_KEY)" in page and "try {" in page
+    assert '{pane === "holdings" ? holdings.view : (<>' in page, "Market renders the page as it was"
+    assert page.count("{!onGuild && r.hold && <HoldLineRow hold={r.hold} />}") == 2, "own list only, both row shapes"
+    for label in ("Read my TSM file", "Remove my holdings", "Remember this file on this computer", "Pick a different file", "Net worth",
+                  "Items at today's prices", "Return on what you bought", "You hold", "Paid each", "Price now", "Worth", "Bags", "Bank",
+                  "Mail", "On the auction house", "Bought", "Paid in all", "Listed now"):
+        assert f">{label}<" in view or f'"{label}"' in view, label
+    for field in ("h.read_words", "h.heading", "h.empty", "h.remove_confirm.join", "r.paid_words", "r.low_words", "r.worth_words",
+                  "r.paid_total_words", "t.net_words", "t.gold_words", "t.items_words", "g.gain_words", "g.pct_words"):
+        assert field in view, field
+    assert 'new Worker(new URL("../tsm/tsmWorker.ts", import.meta.url), { type: "module" })' in view
+    assert "worker.current?.terminate()" in view and view.count("stop();") >= 4, "the worker goes once the body or an error is in"
+    assert 'type="file" accept=".lua"' in view and "onDrop={onDrop}" in view
+    assert "!h.registered && refusal ? refusal : h.empty" in view, "a viewer without a record reads the refusal, as the watch list does"
+    assert 'typeof w.showOpenFilePicker !== "function"' in keep and "indexedDB.open" in keep and "pick && (" in view
+    assert 'api.del<Holdings & { message: string }>(ROUTE)' in view and "dropHandle();" in view, "Remove also forgets the file"
+    from test_copy import tsx_strings
+    reads = " ".join(s for _, s in tsx_strings(SRC / "pages" / "Holdings.tsx"))
+    for composed in ("TSM file read", "No TSM file", "None listed", "none listed", "Return after", "The site forgets", "Read 3 items"):
+        assert composed not in reads, f"the server says {composed!r}"
+    assert not re.search(r"\b\d+[gsc]\b|copper|toLocale|new Date\(", view), "money and times arrive as words"
 
 
 def test_raids_and_readiness_have_no_raid_timing_and_one_minimum():

@@ -9,10 +9,15 @@ export const fail = (e: unknown) => {
   notifications.show({ message: m.includes("\n") ? <span style={{ whiteSpace: "pre-line" }}>{m}</span> : m, color: "red" });
 };
 
-export function PageTitle({ title, intro, right }: { title: string; intro?: React.ReactNode; right?: React.ReactNode }) {
+/** `beside`: a control on the title's own line (the Prices page's Market / Your holdings switch). */
+export function PageTitle({ title, intro, right, beside }: { title: string; intro?: React.ReactNode; right?: React.ReactNode; beside?: React.ReactNode }) {
+  const heading = <Title order={1} size="h2">{title}</Title>;
   return (
     <Group justify="space-between" align="flex-start" wrap="wrap">
-      <Box style={{ minWidth: 0, flex: "1 1 320px" }}><Title order={1} size="h2">{title}</Title>{intro && <Text c="dimmed" size="sm" mt={4}>{intro}</Text>}</Box>
+      <Box style={{ minWidth: 0, flex: "1 1 320px" }}>
+        {beside ? <Group gap="lg" wrap="wrap">{heading}{beside}</Group> : heading}
+        {intro && <Text c="dimmed" size="sm" mt={4}>{intro}</Text>}
+      </Box>
       {right}
     </Group>
   );

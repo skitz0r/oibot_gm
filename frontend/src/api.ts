@@ -80,6 +80,7 @@ export const api = {
   get: <T>(path: string) => call<T>("GET", path),
   post: <T>(path: string, body?: unknown) => call<T>("POST", path, body),
   put: <T>(path: string, body?: unknown) => call<T>("PUT", path, body),  // the Policy page's Save draft (PUT /api/policy/{doc})
+  del: <T>(path: string) => call<T>("DELETE", path),  // Remove my holdings (DELETE /api/prices/holdings)
   download: (path: string, body: unknown, fallbackName: string) => download(path, body, fallbackName),
 };
 
@@ -463,7 +464,27 @@ export interface PriceFind {
 /** One item's price (web/api_prices): `low_words` = its lowest price or "none listed", `qty` = how many are listed, `words` =
  *  the whole line; `watching` = on the viewer's own watch list (the search's rows only). While prices are hidden a watch
  *  list row carries its name alone (empty `low_words` and `words`). */
-export interface PriceRow { id: number; name: string; low_words: string; qty: number; words: string; watching?: boolean; spark?: PriceSpark | null; group?: string }
+export interface PriceRow { id: number; name: string; low_words: string; qty: number; words: string; watching?: boolean; spark?: PriceSpark | null; group?: string;
+  /** the viewer's OWN watch list only: what they hold of it from their last TSM read (web/api_prices.hold_json) */
+  hold?: HoldLine }
+/** A return in the server's words (web/api_prices._gain): null each with no return; `up` true gain / false loss / null neither. */
+export interface HoldGain { gain_words: string | null; pct_words: string | null; up: boolean | null }
+/** A watch list row's position line: how many held, paid each and worth (null = no figure). */
+export interface HoldLine extends HoldGain { qty: number; paid_words: string | null; worth_words: string | null }
+/** One held item (web/api_prices.holdings_json): quantities by place, `bought` = units with a purchase on record; every
+ *  money field the server's words or null (a bare dash); `low_words` null while prices are hidden, "None listed" when none is. */
+export interface HoldingsRow extends HoldGain {
+  id: number; name: string; qty: number; bags: number; bank: number; mail: number; auctions: number; bought: number;
+  paid_words: string | null; paid_total_words: string | null; low_words: string | null; listed: number; worth_words: string | null;
+}
+/** GET /api/prices/holdings (holdings spec): the viewer's own last TSM read. `has` false = nothing kept (`empty` says so);
+ *  `shown` = prices show (else no price, worth, return or net worth); `read_words` = when it was read; `heading` = the return
+ *  column's heading with the cut; `remove_confirm` = Remove my holdings' confirm sentences. POST / DELETE answer {message, …this}. */
+export interface Holdings {
+  has: boolean; registered: boolean; shown: boolean; words: string; empty: string; read_words: string; heading: string;
+  totals: (HoldGain & { net_words: string | null; gold_words: string; characters: number; items_words: string | null }) | null;
+  rows: HoldingsRow[]; remove_confirm: string[];
+}
 /** A watch list row's small line (prices.spark): the last 24 hours (less while the history is younger) as [epoch seconds, lowest in copper | null = nothing
  *  listed or not read from then] over `since` .. `until` — positions only; null = nothing to draw. */
 export interface PriceSpark {

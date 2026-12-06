@@ -64,3 +64,31 @@
   .touch :global(.mantine-Input-input),
   .touch :global(.mantine-SegmentedControl-label) { min-height: 44px; display: flex; align-items: center; justify-content: center; }
 }
+
+/* Your holdings (holdings spec): four totals, then the table (it scrolls inside its card below 760 px); a row opens to
+   where the item is held and what was paid. A file dropped anywhere on the view is read. The watch list's second line
+   for an item the viewer holds spans the row. */
+.holdings { min-width: 0; border-radius: 10px; outline: 2px dashed transparent; outline-offset: 6px; }
+.dragging { outline-color: var(--mantine-color-teal-5); }
+.empty { border: 1px dashed var(--mantine-color-slate-3); padding: 32px 24px; }
+.total { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.totalLabel { letter-spacing: .06em; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.itemName { white-space: nowrap; }
+.tabular { font-variant-numeric: tabular-nums; }
+.pct { margin-left: 0.35em; }
+.dim { color: var(--mantine-color-dimmed); }
+.holdTable th { white-space: nowrap; color: var(--mantine-color-dimmed); font-size: var(--mantine-font-size-xs); text-transform: uppercase; letter-spacing: .06em; }
+.openRow, .openRow:hover { background: var(--mantine-color-slate-7); }
+.where { padding-left: 34px; row-gap: 6px; }
+.holdRight { min-width: 0; }
+.hold { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 16px; padding-left: 28px; }
+.check :global(.mantine-Checkbox-body) { align-items: center; }
+@media (max-width: 48em) {
+  .holdRight { align-items: flex-start; }
+  .holdRight > * { justify-content: flex-start; }
+  .check :global(.mantine-Checkbox-body) { min-height: 44px; }
+  .holdTable td { height: 44px; }
+  .where { padding-left: 0; }
+  .hold { padding-left: 0; }
+}
