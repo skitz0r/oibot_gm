@@ -181,6 +181,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        Minimums block (officers), in RaidConfigWizard (officers; no sheet timing; Schedules = the hand-off to flow `schedule`;
                        Review changes = raid_ops (ops_from_fields "raid" + a notes / first opens clear) → decide_box(box 19, refresh) → apply_ops
                        with the config:raids:<id> read with the box last shown + expect; Reset = decide_box(raid_reset_box, raid_all:<id>, built
+                       (Add a raid, §5.70: the raid picker's button → add_form (name typed, size and length picked) → add_review → do_add = one raid_add op, then the hub on the new raid;
+                       an own raid's hub has no First opens and its Reset reads Remove this raid)
                        in a thread); set_raid_overrides only previews) and in CompTargetsWizard = /roster comp; ChannelsWizard
                        (/gm config channels: ChannelSelect / — not set — → draft → Review → apply_ops), ChannelSetWizard (the eight shortcuts' one confirm),
                        OfficersWizard (/gm config officers: RoleSelect, Map <legacy name>…), CompanionsWizard (/gm config companion: the hub → Issue… label

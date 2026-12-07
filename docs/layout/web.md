@@ -87,6 +87,7 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        `when` in local12 words, channel_name); POST /api/admin/plain-permissions (api_ops) takes listen / set_listen into the same plain change
                        §5.67 phase 3: schedule_json carries `raids` (every raid of its lineup), `lineup`, `rev` (config_rev schedule:<id>), no is_default;
                        /api/raids `reset_rev` (raid_all:<rid>); POST /api/admin/raid/schedule {id, fields} / …/remove {id}; ev_json `part`, `event`,
+                       /api/raids rows' `own` + the reply's own_sizes / own_hours / own_name_max (Add a raid, §5.70; the write = /api/ops/change kind `raid_add` {name, size, hours});
                        `occurrence`, `lineup` (rc.run_lineup), `start_local` (the picker's machine value), `cancel_tells_channel`; POST
                        /api/run/{key}/reschedule {start?, timing?, preview?, rev?} and /api/run/{key}/lineup {lineup, preview?, rev?} (officers, the verb
                        decides live; preview → {sentences, rev}; a refusal 400, a stale rev 409 with the fresh rev); /api/raid/{rid}/open (+ /preview)

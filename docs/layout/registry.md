@@ -22,6 +22,11 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        longer read) as an override looked before (raid_def merges it, so schedules_of and every caller are unchanged; never read
                        profile/config raids' schedules directly); revs: raids:<id> = the raid's own changes only, schedule:<id> = one schedule
                        (absent = the id is free), raid_all:<id> = the raid AND its schedules (the reset's alone, clear_raid_override);
+                       a guild's OWN raids (§5.70): an entry of config.raids marked `own` with its name and size — with_own_raids(base, cfg raids) (THE merge: refresh_profile lays
+                       them into reg.profile.raids through GameProfile.with_overrides(raids=); base_profile.raids = the game's alone), own_raid_base / own_raid_id / own_raid_size,
+                       OWN_RAID_SIZES / _HOURS / _NAME_MAX / _MAX, Registry.is_own_raid, add_raid(name, size, hours, by) (THE add), own_raid_blockers (a schedule's lineup or a live
+                       event → one sentence), clear_raid_override on an own raid = REMOVE (_remove_own_raid), raid_set fields name / size on an own raid only (GAME_RAID_FIXED);
+                       minimums / game_minimum give an own raid no game minimum; no first_open = no lockout (rc.saved_this_lockout answers nobody, the solver's _sizes skips the game's);
                        lift_schedules(cfg, raids, refused, emptied) = an older file's raids.<id>.schedules / slots moved at every load (schedules_lifted /
                        schedules_refused / schedules_unread), migrate_schedules() saves it once at start (one commit, FIRST in setup_hook:
                        discord_bot._schedules_save → rc.migrate_at_start, with the live runs' stamps; _schedules_migrate on ready = the ops lines), _lift_raid at every raid write (a raid the

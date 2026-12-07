@@ -196,11 +196,11 @@ def _setup(profile: GameProfile, players: list[Player], raid_id: str, opts: Solv
     """Sizes and minimums: groups per roster from the comp rules, the game's tank/healer minimums scaled to
     `raid_size` with `opts.minimums` laid over them per slot, the signed spec of every player."""
     rules = profile.comp_rules
-    profile.raids[raid_id]  # the raid must exist (KeyError otherwise)
+    own = bool((profile.raids[raid_id] or {}).get("own"))  # the raid must exist (KeyError otherwise)
     gsize = rules["group_size"]
     target = opts.raid_size or rules["raid_size"]
     k = max(1, -(-target // gsize))  # groups per roster
-    game = scaled_role_minimums(rules, target)
+    game = {} if own else scaled_role_minimums(rules, target)  # a guild's own raid: only the minimums the guild set
     minimums = {r: game[r] for r in ("tank", "healer") if game.get(r)}
     minimums.update({slot: int(n) for slot, n in (opts.minimums or {}).items()})
     # the seats are filled from the players the solve MAY seat: counting a kept-off name (force_out — an "out" pin, an

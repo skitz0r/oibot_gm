@@ -1,4 +1,4 @@
-import { Group, Select, Table, Text, Tooltip } from "@mantine/core";
+import { Group, Select, Table, Text, TextInput, Tooltip } from "@mantine/core";
 import { WhenPicker } from "../WhenPicker";
 import type { CompSlot, RaidPage } from "../../api";
 import { Facts, ViewSection } from "../Facts";
@@ -9,7 +9,7 @@ import css from "../../pages/listpage.module.css";
  *  for a row only the game sets (a clear would change nothing; the server says "Nothing to save"). */
 export type MinRow = { slot: string; label: string; min: string; note: string | null; floor: number };
 /** The raid's edit draft (Rules and Priority share it; one Save writes both). Selects hold strings. */
-export type RaidDraft = { lockout_days: string; duration_hours: string; first_open: string; weights: Record<string, string>; mins: MinRow[] };
+export type RaidDraft = { name: string; size: string; lockout_days: string; duration_hours: string; first_open: string; weights: Record<string, string>; mins: MinRow[] };
 
 const LOCKOUT_DAYS = Array.from({ length: 14 }, (_, i) => String(i + 1));
 const HALF_HOURS = Array.from({ length: 16 }, (_, i) => String((i + 1) / 2));
@@ -26,12 +26,14 @@ const firstOpen = (day: string | null, time: string | null, keep: string) => (da
  *  Lockout, the Length (half hours) and First opens become pickers, each minimum a select up to the raid's size, from 0
  *  on a row the guild set (0 takes it away: sent as a clear, never saved) and from the game's value on a row only the
  *  game sets; Add a role or class adds a row.
- *  The size is shown, never edited (the game's). No other time than First opens is a raid's. */
-export function RulesView({ page, size, draft, setDraft, slots }: {
-  page: RaidPage; size: number; draft: RaidDraft | null; setDraft: (d: RaidDraft) => void; slots: CompSlot[] | null;
+ *  The size is shown, never edited (the game's) — except on a raid the guild added itself (`page.own`, design §5.70),
+ *  whose Name and Size are edited too. No other time than First opens is a raid's. */
+export function RulesView({ page, size, draft, setDraft, slots, sizes: ownSizes, nameMax }: {
+  page: RaidPage; size: number; draft: RaidDraft | null; setDraft: (d: RaidDraft) => void; slots: CompSlot[] | null; sizes: number[]; nameMax: number;
 }) {
-  const sizes = Array.from({ length: size + 1 }, (_, i) => String(i));
+  const sizes = Array.from({ length: (draft && page.own ? Number(draft.size) : size) + 1 }, (_, i) => String(i));
   const editValue = draft ? (label: string) => {
+    if (label === "Size" && page.own) return <Select aria-label="Size in players" w={120} data={ownSizes.map(String)} value={draft.size} allowDeselect={false} onChange={(v) => v && setDraft({ ...draft, size: v })} />;
     if (label === "Lockout") return <Select aria-label="Lockout in days" w={120} data={LOCKOUT_DAYS} value={draft.lockout_days} allowDeselect={false} onChange={(v) => v && setDraft({ ...draft, lockout_days: v })} rightSection={<Text size="xs" c="dimmed">days</Text>} />;
     if (label === "Length") return <Select aria-label="Length in hours" w={120} data={HALF_HOURS} value={draft.duration_hours} allowDeselect={false} onChange={(v) => v && setDraft({ ...draft, duration_hours: v })} rightSection={<Text size="xs" c="dimmed">h</Text>} />;
     if (label === "First opens") return (
@@ -46,6 +48,7 @@ export function RulesView({ page, size, draft, setDraft, slots }: {
   return (
     <>
       <ViewSection title="Details">
+        {draft && page.own && <TextInput label="Name" maw={320} mb="sm" value={draft.name} maxLength={nameMax} onChange={(e) => setDraft({ ...draft, name: e.currentTarget.value })} />}
         <Facts items={page.details} show={editValue ? (f) => editValue(f.label) : undefined} />
       </ViewSection>
       <ViewSection title="Group make-up">

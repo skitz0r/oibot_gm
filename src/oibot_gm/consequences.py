@@ -2090,6 +2090,10 @@ def raid_save_box(reg: Registry, rs, rid: str, changed, diff=()) -> dict:
 
 def raid_reset_box(reg: Registry, rid: str, *, unsaved: int = 0) -> dict:
     """A raid's Reset (carried: the server's sentence, checked against `raid_all:<rid>`) — red, the stored changes go."""
+    if reg.is_own_raid(rid):  # the guild's own raid: its Reset is Remove (design §5.70)
+        lines = raid_remove_consequence(reg, rid)
+        return box(f"Remove {_raid(reg, rid)}?", lines, "Remove" if len(lines) > 1 else None, danger=len(lines) > 1,
+                   rev=reg.config_rev(f"raid_all:{rid}"))
     lines = raid_reset_consequence(reg, rid, unsaved=unsaved)
     return box(f"Reset {_raid(reg, rid)}?", lines, "Reset" if len(lines) > 1 else None, danger=len(lines) > 1,
                rev=reg.config_rev(f"raid_all:{rid}"))
@@ -2464,6 +2468,16 @@ def market_consequence(reg: Registry, house) -> list[str]:
 
 
 RESET_WORDS = (("schedules", "schedules"), ("minimums", "minimums"), ("weights", "seat weights"), ("notes", "notes"))
+
+
+def raid_remove_consequence(reg: Registry, raid: str) -> list[str]:
+    """The confirm before a raid the guild added itself is removed: one sentence saying why it can't go while a
+    schedule or a live event plays it (Registry.own_raid_blockers), else what goes."""
+    why = reg.own_raid_blockers(raid)
+    if why:
+        return [why]
+    name = reg.raid_def(raid).get("name", raid)
+    return [f"{name} leaves the guild's raids.", "Its minimums and settings go with it."]
 
 
 def raid_reset_consequence(reg: Registry, raid: str, *, unsaved: int = 0) -> list[str]:

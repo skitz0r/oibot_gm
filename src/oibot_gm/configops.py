@@ -121,13 +121,16 @@ Minimums (officer): comp_target: target=<raid id (barrow_deeps|hyjal_summit_fore
   comp_target_clear (target, field) removes the guild's minimum so the game's minimum applies again.
   comp_groups: target=<raid id or run key>, value=<comma-separated group labels in order, e.g. "tank, healers, melee, casters">
   — the layout the groups are built from (labels may combine: "tank/heal", "melee+ranged"); empty value = default layout.
-Raids (officer): raid_set: target=<raid id: barrow_deeps|hyjal_summit_forever|onyxias_lair>, field=<split_policy (balanced|first|rotation: how a night with more joiners than one run seats is split into groups)
+Raids (officer): raid_set: target=<raid id: barrow_deeps|hyjal_summit_forever|onyxias_lair, or one the guild added itself (every raid id is listed under "Each raid's settings")>, field=<split_policy (balanced|first|rotation: how a night with more joiners than one run seats is split into groups)
   |weight_rank|weight_main|weight_sat_out|weight_signup_order|lockout_days|duration_hours
-  |first_open (ISO datetime, when the instance first opens)|notes>, value. Sheet timing (when the sheet opens, the nudge, the lock,
+  |first_open (ISO datetime, when the instance first opens)|notes|name|size (name and size: only on a raid the guild added itself)>, value. Sheet timing (when the sheet opens, the nudge, the lock,
   the confirm deadline, fill asks, the nudge / autofill / open_dm / confirm switches) is each SCHEDULE's own: set it with
   schedule_set, never raid_set; so are run times (a raid has none of its own). A role's minimum is comp_target, never raid_set.
   Several raid_set ops on one raid in a row are saved together.
-  raid_reset (officer): target=<raid id> — drop the guild's changes to that raid (back to the game's defaults).
+  raid_reset (officer): target=<raid id> — drop the guild's changes to that raid (back to the game's defaults); a raid the
+  guild added itself is REMOVED by it (refused while a schedule or a live event plays it).
+  raid_add (officer): a raid of the guild's own, for anything the game's list doesn't hold (a dungeon, a battleground):
+  target=<its name>, field=<players: 5|10|15|20|25|40>, value=<how long it takes in hours, e.g. 2>. Ask for the size when it isn't said.
 Schedules (officer): WHEN a raid runs and its sheet timing. Each schedule has an id of its own across the guild (ids under "Each
   raid's settings and its schedules" below). schedule_set: target=<schedule id alone, never with the raid>, field=<setting>, value.
   A new schedule id (one no schedule has yet) is created by its ops: field=raid, value=<raid id> names its first raid (first), then
@@ -293,7 +296,7 @@ class ConfigOp(BaseModel):
     # with no field at all (2026-10-30: "remove enchanting from Jonster" → a bare character op), every time.
     # Keep this schema small (≤13 fields): the structured-output compiler rejects it as "too complex" past ~14 fields, and every
     # new schema shape costs a slow first compile. New ops reuse the generic fields (target/field/value/reason) rather than adding their own.
-    op: str = Field(description="one of: set, role_add, role_remove, rank, confirm, set_main, absence, pin, policy_append, comp_target, comp_target_clear, comp_groups, raid_set, raid_reset, aura_set, family_set, aura_reset, schedule_set, schedule_remove, run_open, run_answer, run_lock, run_cancel, run_fill, run_strategy, run_autofill, run_board, run_move, run_assign, run_propose, run_sheet, run_board_post, run_board_remove, confirm_for, run_remind, run_pause, run_withdraw, run_reopen, run_unlock, run_start, run_reschedule, run_lineup, character, absence_clear, dm, regular, test, recruit, application, proposal, job, policy, plain, loot, wishlist, tier, loot_weights")
+    op: str = Field(description="one of: set, role_add, role_remove, rank, confirm, set_main, absence, pin, policy_append, comp_target, comp_target_clear, comp_groups, raid_set, raid_reset, raid_add, aura_set, family_set, aura_reset, schedule_set, schedule_remove, run_open, run_answer, run_lock, run_cancel, run_fill, run_strategy, run_autofill, run_board, run_move, run_assign, run_propose, run_sheet, run_board_post, run_board_remove, confirm_for, run_remind, run_pause, run_withdraw, run_reopen, run_unlock, run_start, run_reschedule, run_lineup, character, absence_clear, dm, regular, test, recruit, application, proposal, job, policy, plain, loot, wishlist, tier, loot_weights")
     member: Optional[str] = Field(default=None, description="member display name, mention <@id>, or one of their character names; empty = the requester; application: the applicant")
     character: Optional[str] = Field(default=None, description="a character name: the one to act on (character, rank, confirm, set_main) or the one they'd play (run_answer); empty on character add = a planned character")
     path: Optional[str] = Field(default=None, description="run_open: the one-off's own channels 'sheet_channel <#id>, officers_channel <#id>, loot_log_channel <#id>, board_channel <#id>'; op=set: timezone|signup_channel|ops_channel|applications_channel|roster_channel|registration_channel|analytics_channel|absences_channel|news_channel|loot_channel|board_channel|loot_log|public|news_keywords|ask_audience|about|error_dms")
@@ -617,7 +620,7 @@ OP_GROUP = {
     "run_reschedule": "runs", "run_lineup": "runs",  # move / re-time a run, change its raids (phase 3; officers live, C17)
     "pin": "runs",  # D16: a pin is a run decision (who the lock seats), not comp policy
     "comp_target": "comp", "comp_target_clear": "comp", "comp_groups": "comp", "policy_append": "comp",
-    "raid_set": "comp", "raid_reset": "comp", "schedule_set": "comp", "schedule_remove": "comp",  # officers edit raids and schedules (D8)
+    "raid_set": "comp", "raid_reset": "comp", "raid_add": "comp", "schedule_set": "comp", "schedule_remove": "comp",  # officers edit raids and schedules (D8)
     "aura_set": "raids", "family_set": "raids", "aura_reset": "raids",  # the group id stays "raids" so stored policies keep working: Auras
     "set": "setup", "role_add": "setup", "role_remove": "setup", "recruit": "setup", "job": "setup", "plain": "setup",
     "loot_weights": "setup",  # the loot scoring weights (Config › Loot scoring, the owner's — phase 4, design §5.48)
@@ -1319,6 +1322,20 @@ def _raid_fields(op: ConfigOp) -> dict:
     if f == "cadence":
         raise RegistryError(TIMING_ON_SCHEDULE)
     return {f: op.value}
+
+
+def _raid_add_values(op: ConfigOp) -> tuple[int, float]:
+    """A raid_add op's (size, hours), checked: field = the size (registry.OWN_RAID_SIZES), value = a run's length in
+    hours (the game's usual length when it isn't given)."""
+    from .registry import RAID_DEFAULTS, own_raid_size
+
+    size = own_raid_size((op.field or "").strip())
+    raw = str(op.value if op.value not in (None, "") else RAID_DEFAULTS["duration_hours"]).strip()
+    try:
+        hours = float(raw)
+    except ValueError:
+        raise RegistryError("A raid's length is a number of hours.")
+    return size, hours
 
 
 PREVIEW_RAID_FIELDS = ("slots", "first_open", "lockout_days")
@@ -3128,6 +3145,14 @@ def describe(reg: Registry, op: ConfigOp, channel=_UNSET, *, strict: bool = Fals
         return f"family {op.target}: {op.field} {cur} → {op.value}"
     if op.op == "aura_reset":
         return f"auras: drop the guild's changes to {op.target or 'every aura'}"
+    if op.op == "raid_add":
+        try:
+            size, hours = _raid_add_values(op)
+        except RegistryError as e:
+            return refused_line(reg, op, e)
+        return f"new raid {' '.join(str(op.target or '').split())}: {size} players, about {_amount(hours, 'hour')}"
+    if op.op == "raid_reset" and reg.is_own_raid(op.target):
+        return f"raid {reg.raid_def(op.target).get('name', op.target)}: removed from the guild's raids"
     if op.op == "raid_reset":
         over = reg.raid_override(op.target or "")  # its schedules too (raid_rows)
         return f"raid {op.target}: " + (f"drop the guild's changes — {_overrides_words(reg, op.target or '', over)} → the game's defaults" if over else "nothing to drop (already the game's defaults)")
@@ -3609,6 +3634,9 @@ def apply(reg: Registry, op: ConfigOp, by: str, is_owner: bool, policy_store=Non
     if op.op == "raid_set":
         _raid_fields(op)  # a run's week preset is a schedule's: refused here, as the registry refuses each timing field
         return raid_line(reg, op.target or "", reg.set_raid_override(op.target or "", op.field or "", op.value, by, rev=rev))
+    if op.op == "raid_add":
+        size, hours = _raid_add_values(op)
+        return reg.add_raid(op.target or "", size, hours, by)
     if op.op == "raid_reset":
         return raid_line(reg, op.target or "", reg.clear_raid_override(op.target or "", by, rev=rev))
     if op.op == "schedule_set":
@@ -4595,10 +4623,11 @@ def _hours_words(h) -> str:
 # coalesce → apply_ops (one write per raid / schedule / buff / family, a batch in one commit, one audit line). Ceremony
 # follows consequence: a batch with a WARN_OPS op or a consequence line is reviewed first; anything else saves directly.
 
-STRUCTURED_KINDS = ("settings", "raid", "raid_reset", "schedule", "schedule_remove", "buff", "family", "aura_reset", "recruitment", "plain", "comp",
+STRUCTURED_KINDS = ("settings", "raid", "raid_reset", "raid_add", "schedule", "schedule_remove", "buff", "family", "aura_reset", "recruitment", "plain", "comp",
                     "loot_weights")
 SETTINGS_FIELDS = ("timezone", "ask_audience", "about", "news_keywords", "loot_log", "public")  # + officer_roles (whole list) + channel:<kind> + error_dm_ids
 RAID_FORM_FIELDS = ("lockout_days", "duration_hours", "notes", "split_policy")
+OWN_RAID_FORM_FIELDS = ("name", "size")  # only on a raid the guild added itself (registry.GAME_RAID_FIXED otherwise)
 AURA_VALUE_WORDS = {"all": "Everyone", "physical": "Physical damage", "spell": "Spell damage", "mana": "Mana users", "melee": "Melee",
                     "ranged": "Ranged", "healer": "Healers", "tank": "Tanks"}
 SETTING_WORDS = {"timezone": "Timezone", "ask_audience": "Who may ask questions", "about": "About", "news_keywords": "News keywords",
@@ -4778,6 +4807,13 @@ def ops_from_fields(reg: Registry, kind: str, target: str | None, fields: dict |
         return _raid_ops(reg, (target or "").strip(), fields)
     if k == "raid_reset":
         return [ConfigOp(op="raid_reset", target=(target or "").strip())]
+    if k == "raid_add":  # {name, size, hours}: a raid of the guild's own (Registry.add_raid)
+        d = dict(fields or {})
+        unknown = [f for f in d if f not in ("name", "size", "hours")]
+        if unknown:
+            raise RegistryError(f"unknown field {unknown[0]} (a new raid takes name, size, hours)")
+        return [ConfigOp(op="raid_add", target=str(d.get("name") or "").strip(), field=str(d.get("size") or "").strip(),
+                         value=(str(d["hours"]).strip() if d.get("hours") not in (None, "") else None))]
     if k == "schedule":
         return _schedule_ops(reg, target, fields, revs)
     if k == "schedule_remove":
@@ -5016,9 +5052,9 @@ def _raid_ops(reg: Registry, inst: str, d: dict) -> list[ConfigOp]:
     for f in list(d):  # flat names (MCP, plain words): weight_<key>
         if f.startswith("weight_"):
             d.setdefault("weights", {})[f[7:]] = d.pop(f)
-    for f in RAID_FORM_FIELDS:
+    for f in RAID_FORM_FIELDS + OWN_RAID_FORM_FIELDS:
         val = d.get(f)
-        if val not in (None, "") and str(val) != str(cur.get(f, "")):
+        if val not in (None, "") and str(val).strip() != str(cur.get(f, "")):
             want[f] = str(val)
     for kk, val in (d.get("weights") or {}).items():
         if kk in RAID_WEIGHT_DEFAULTS and val not in (None, ""):
@@ -5032,7 +5068,7 @@ def _raid_ops(reg: Registry, inst: str, d: dict) -> list[ConfigOp]:
     cur_fo = reg.first_open(inst)
     if fo and (cur_fo is None or str(fo)[:16] != cur_fo.astimezone(reg.tz).strftime("%Y-%m-%dT%H:%M")):
         want["first_open"] = str(fo)
-    unknown = [f for f in d if f not in ("weights", "first_open", "instance") + RAID_FORM_FIELDS]
+    unknown = [f for f in d if f not in ("weights", "first_open", "instance") + RAID_FORM_FIELDS + OWN_RAID_FORM_FIELDS]
     if unknown:
         raise RegistryError(f"unknown raid field {unknown[0]}")
     return [ConfigOp(op="raid_set", target=inst, field=f, value=v) for f, v in want.items()]
@@ -5719,10 +5755,15 @@ def _part(reg: Registry, op: ConfigOp, by_id: int | None = None, *, raid: str | 
             if mine is not None:  # a setting the page names: its words, never the field's (the box prints "Locks: 24 hours before → 12 hours before")
                 before, after = mine
             return label, DescribedPart(label=words, before=before, after=after), notes
+        if op.op == "raid_add":
+            size, hours = _raid_add_values(op)
+            return "New raid", DescribedPart(label=" ".join(str(op.target or "").split()), after=f"{size} players, about {_amount(hours, 'hour')}"), []
         if op.op in ("raid_set", "raid_reset"):
             rid = op.target or ""
             name = reg.raid_def(rid).get("name", rid) if rid in reg.profile.raids else rid
             text = describe(reg, op, PLAIN_WEB)
+            if op.op == "raid_reset" and reg.is_own_raid(rid):
+                return name, DescribedPart(after="Removed from the guild's raids"), []
             if op.op == "raid_reset":
                 over = reg.raid_override(rid)  # its schedules too (raid_rows)
                 return name, DescribedPart(label="The guild's changes", before=_overrides_words(reg, rid, over) if over else "none", after="the game's defaults"), []
@@ -5779,7 +5820,7 @@ def _op_error(sh: Registry, op: ConfigOp) -> str | None:
 
 # the registry-only config writes: applied in a worker thread, in one commit, under config_lock (no Discord side effect;
 # a channel setting with a bot goes through SetupMixin.set_channel on the loop instead)
-PURE_OPS = {"set", "role_add", "role_remove", "raid_set", "raid_reset", "schedule_set", "schedule_remove", "aura_set", "family_set", "aura_reset", "plain", "recruit",
+PURE_OPS = {"set", "role_add", "role_remove", "raid_set", "raid_reset", "raid_add", "schedule_set", "schedule_remove", "aura_set", "family_set", "aura_reset", "plain", "recruit",
             "comp_target", "comp_target_clear", "loot_weights"}
 
 

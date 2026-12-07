@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Button, Group, SegmentedControl, Text, Title } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { api, ApiError, opsApi, type Box, type CompSlot, type Meta, type OpsChange, type RaidRule, type Raids, type Readiness, type ReadinessRaid } from "../api";
@@ -9,6 +9,7 @@ import { useConfirmBox } from "../components/ConfirmBox";
 import { useOpsSave } from "../components/ReviewModal";
 import { RulesView, type RaidDraft } from "../components/raids/RulesView";
 import { PriorityView } from "../components/raids/PriorityView";
+import { AddRaid } from "../components/raids/AddRaid";
 import { ReadinessView } from "../components/raids/ReadinessView";
 import { useDirty } from "../hooks/useDirty";
 import { useRefresh } from "../hooks/usePoll";
@@ -26,6 +27,7 @@ export function RaidsPage({ meta }: { meta: Meta }) {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const phone = useMediaQuery("(max-width: 48em)");
+  const navigate = useNavigate();
   const [data, setData] = useState<Raids | null>(null);
   const editing = useRef(false);  // the open raid's edit mode: a change made elsewhere never reloads under the draft
   const seq = useRef(0);  // the latest GET wins: an older answer never overwrites a newer one
@@ -40,13 +42,18 @@ export function RaidsPage({ meta }: { meta: Meta }) {
   const selected = id ?? (phone ? null : data.raids[0]?.id ?? null);
   const raid = data.raids.find((r) => r.id === selected) || null;
   const size = (r: RaidRule) => r.page?.details.find((f) => f.label === "Size")?.value;
+  const added = async (name: string) => {  // the new raid, found by its name in the fresh list, opens
+    const made = (await load().catch(() => null))?.raids.find((r) => r.own && r.name === name);
+    if (made) navigate(`/raids/${encodeURIComponent(made.id)}`);
+  };
   return (
-    <ListPage title="Raids" selected={raid ? raid.id : null} back="/raids"
+    <ListPage title="Raids" selected={raid ? raid.id : null} back="/raids" action={<AddRaid data={data} onAdded={added} />}
       groups={[{ label: "Raids", items: data.raids.map((r) => ({ id: r.id, title: r.name, subtitle: size(r), to: at(r.id) })) }]}
       empty={<Text size="sm" c="dimmed" px={12}>{meta.page_words.raids_empty}</Text>}>
       {raid && raid.page && (
         <RaidDetail key={raid.id} r={raid} meta={meta} view={view} setView={(v) => setParams(v === "rules" ? {} : { view: v }, { replace: true })}
-          onEditing={(on) => { editing.current = on; }} onSaved={reload}
+          sizes={data.own_sizes} nameMax={data.own_name_max} onEditing={(on) => { editing.current = on; }} onSaved={reload}
+          onRemoved={() => { navigate("/raids"); reload(); }}
           fetchRaid={async () => (await load()).raids.find((r) => r.id === raid.id)!} />
       )}
       {id && !raid && <Text c="dimmed">{meta.page_words.raid_missing}</Text>}
@@ -57,6 +64,7 @@ export function RaidsPage({ meta }: { meta: Meta }) {
 /** The draft from the raid as it stands (the select strings). */
 function toDraft(r: RaidRule): RaidDraft {
   return {
+    name: r.name, size: String(r.size),
     lockout_days: String(r.lockout_days), duration_hours: String(r.duration_hours), first_open: r.first_open_local,
     weights: Object.fromEntries(Object.entries(r.weights).map(([k, v]) => [k, String(v)])),
     mins: (r.page?.make_up || []).map((m) => ({ slot: m.slot, label: m.label, min: String(m.min), note: m.note, floor: m.own ? 0 : m.min })),
@@ -68,6 +76,8 @@ function toDraft(r: RaidRule): RaidDraft {
 function changesOf(r: RaidRule, d: RaidDraft): { changes: OpsChange[]; n: number } {
   const base = toDraft(r);
   const fields: Record<string, unknown> = {};
+  if (r.own && d.name.trim() && d.name.trim() !== base.name) fields.name = d.name.trim();
+  if (r.own && d.size !== base.size) fields.size = Number(d.size);
   if (d.lockout_days !== base.lockout_days) fields.lockout_days = Number(d.lockout_days);
   if (Number(d.duration_hours) !== Number(base.duration_hours)) fields.duration_hours = Number(d.duration_hours);
   if (d.first_open && d.first_open.slice(0, 16) !== (base.first_open || "").slice(0, 16)) fields.first_open = d.first_open;
@@ -88,8 +98,9 @@ function changesOf(r: RaidRule, d: RaidDraft): { changes: OpsChange[]; n: number
   return { changes, n };
 }
 
-function RaidDetail({ r, meta, view, setView, onEditing, onSaved, fetchRaid }: {
-  r: RaidRule; meta: Meta; view: View; setView: (v: View) => void; onEditing: (on: boolean) => void; onSaved: () => void; fetchRaid: () => Promise<RaidRule>;
+function RaidDetail({ r, meta, view, setView, sizes, nameMax, onEditing, onSaved, onRemoved, fetchRaid }: {
+  r: RaidRule; meta: Meta; view: View; setView: (v: View) => void; sizes: number[]; nameMax: number; onEditing: (on: boolean) => void; onSaved: () => void;
+  onRemoved: () => void; fetchRaid: () => Promise<RaidRule>;
 }) {
   const page = r.page!;
   const [ready, setReady] = useState<ReadinessRaid | null>(null);
@@ -135,7 +146,8 @@ function RaidDetail({ r, meta, view, setView, onEditing, onSaved, fetchRaid }: {
           const x = await opsApi.confirm([{ kind: "raid_reset", target: r.id }], shown.rev ? { [`config:raid_all:${r.id}`]: shown.rev } : undefined);
           if (x.refused?.length) fail(new Error(x.refused.join("\n")));
           else ok(x.summary || "saved");
-          onSaved();
+          if (r.own && !x.refused?.length) onRemoved();  // the guild's own raid: its Reset removed it
+          else onSaved();
           return null;
         } catch (e) {
           if (e instanceof ApiError && e.status === 409) return resetBox();
@@ -152,7 +164,7 @@ function RaidDetail({ r, meta, view, setView, onEditing, onSaved, fetchRaid }: {
     </Group>
   ) : (
     <Group gap="xs">
-      {page.boxes.reset.verb && <Button variant="subtle" color="red" size="sm" onClick={onReset}>Reset to defaults</Button>}
+      {(r.own || page.boxes.reset.verb) && <Button variant="subtle" color="red" size="sm" onClick={onReset}>{r.own ? "Remove" : "Reset to defaults"}</Button>}
       <Button variant="default" size="sm" onClick={() => setDraft(toDraft(r))}>Edit</Button>
     </Group>
   );
@@ -168,7 +180,7 @@ function RaidDetail({ r, meta, view, setView, onEditing, onSaved, fetchRaid }: {
           {actions}
         </Group>
       </div>
-      {view === "rules" && <RulesView page={page} size={r.size} draft={draft} setDraft={setDraft} slots={slots} />}
+      {view === "rules" && <RulesView page={page} size={r.size} draft={draft} setDraft={setDraft} slots={slots} sizes={sizes} nameMax={nameMax} />}
       {view === "priority" && <PriorityView page={page} draft={draft} setDraft={setDraft} />}
       {view === "readiness" && <ReadinessView meta={meta} view={ready?.view || null} onEdit={() => { if (!draft) setDraft(toDraft(r)); setView("rules"); }} />}
       {review}

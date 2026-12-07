@@ -1084,7 +1084,7 @@ def test_the_raids_page_carries_the_earlier_reviews():
     assert "always: true" in page and "box: true" in page and "useDirty(`raid:${r.id}`, editing, { n, name: r.name })" in page
     assert 'm.min === "0" ? null' in page, "a minimum of 0 goes as a clear"
     rules = _code_only((SRC / "components" / "raids" / "RulesView.tsx").read_text())
-    assert 'label === "Size"' not in rules, "the size is the game's: shown by the server's Details, never a field"
+    assert rules.count('label === "Size"') == 1 and 'label === "Size" && page.own' in rules, "the size is the game's: a field only on a raid the guild added itself (§5.70)"
     ready = _code_only((SRC / "components" / "raids" / "ReadinessView.tsx").read_text())
     assert "the guild's" not in ready.lower() and len(re.findall(r"<Table\.Th\b", ready)) == 3 and "m.have < m.min" not in ready
     review = (SRC / "components" / "ReviewModal.tsx").read_text()

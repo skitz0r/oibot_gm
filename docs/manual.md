@@ -2631,6 +2631,20 @@ other changes collect in a draft; **Review changes** shows the Raids page's own 
 change as *Rank: 3 → 5*, and when it takes effect) and **Save** writes them as one change. If another officer saved
 the raid meanwhile, the box is shown again under *"This changed while the box was open. Read it again before you press."*, nothing is
 written and your draft is kept; **Save** on that box saves it. **Reset** shows the Raids page's own Reset box (*"Reset Barrow Deeps?"*, what goes back to the game's defaults), red, before it does. The same settings are on the Raids and Schedules pages and in plain text (`raid_set`, `schedule_set`).
+
+**A raid of your own (officers).** The game's list holds its raids; anything else the guild plays — a dungeon like Upper
+Blackrock Spire, a battleground — is added as a raid of the guild's own. On the Raids page press **Add a raid**: a name
+(32 characters or fewer, no other raid's name), a size (5, 10, 15, 20, 25 or 40 players) and how long it takes. In
+Discord, `/gm config raid` › **Add a raid** asks the same and shows *"Add UBRS: 10 players, about 2 hours?"* before
+**Add**; in plain text, "add a 10-player raid called UBRS, 2 hours" (`raid_add`); over MCP, `add_raid`. The new raid
+works like any other: schedules, one-off events, sheets, lineups, minimums and seat weights. Three things differ. It has
+no lockout and no first opening, so a weekly schedule opens it once each calendar week and no character is ever saved
+to it. It has no tank or healer minimum until you set one. And **Edit** also changes its name and size, while **Remove**
+stands where *Reset to defaults* does (*"Remove UBRS?"* — *"UBRS leaves the guild's raids. Its minimums and settings go
+with it."*). Remove is refused while a schedule plays the raid (*"UBRS is played in Raid nights. Remove it from the
+schedule first."*) or an event of it is open (*"UBRS has an open event. Cancel or finish it first."*). Events already
+played keep their record.
+
 **Schedules** in Discord: `/gm config raid` › *Schedules* opens the schedule wizard on that raid's schedules (its
 Back returns to the raid's sections with your draft as it was). The list is grouped **Active** and **Paused**, each
 schedule by its name and when it repeats; an empty one says *"No schedule plays Barrow Deeps yet. Add one with New
@@ -3077,7 +3091,7 @@ included (sheets re-rendered, roster cards, DMs, ops lines). If the bot is not r
 (`uv run oibot-mcp`); `claude mcp list` shows `oibot_gm`. `uv run oibot-mcp --list-tools` prints the tools.
 The bot's address defaults to `http://127.0.0.1:8788` (`OIBOT_MCP_URL` to change it).
 
-**Setup tools take typed values and can preview.** `raid_set`, `schedule_set`, `schedule_remove`, `raid_reset`,
+**Setup tools take typed values and can preview.** `raid_set`, `add_raid`, `schedule_set`, `schedule_remove`, `raid_reset`,
 `aura_set`, `family_set`, `aura_reset`, `set_channel`, `set_config`, `set_recruitment` and `set_plain_permissions` send
 plain values — numbers, booleans, lists, objects (`slots: ["Tue 19:30"]`, `active: false`, `value: {"all": 3}`) — and the
 bot builds the change, the same way the site's Save does. With `preview=true` nothing is written and the tool returns the
@@ -3128,6 +3142,7 @@ news post says can make the review read or write another server.
 | `get_assignments` · `assign` | an event's Assignments per raid and roster (the debuffs someone there can keep up and who does, what each person brings, the totems per shaman, the blessings, the labels) · one assignment, saved at once like a press on the site (`roster` 0 = the first; `field` row / kit / bless / label as `get_assignments` names them; a debuff is taken off with `value` `off`, never by giving it again); returns the line saying what it is now, or why it was refused |
 | `remind_unconfirmed` · `pause_autofill` · `withdraw_ask` · `reopen_run` · `unlock_run` · `start_now` | the Confirm / Can't DM again to the unconfirmed (once an hour per event) · pause (`paused=true`) or resume the fill engine for every raid of one event · close an ask already sent to a member (their card says never mind) · undo an end by mistake within the hour (never a cancelled event) · a locked event back to open signup with its rosters on the board, before its start (nobody is DMed; fill asks withdrawn; Auto Lock off) · a locked event starts this minute, before its start (confirmation deadlines stay; nobody is DMed) |
 | `lock_run` · `fill_seats` · `cancel_run` · `repost_sheet` | lock now (`autofill=false`, the default: exactly the board, and with nobody on a raid's board its roster locks empty; `autofill=true`: fill the empty slots) · preview who would be asked (before lock the suggestions, after lock the seats to fill — `plan.seats` with alternates and a `why`, `plan.lines`, `plan.batch_lines` = exactly what a send DMs, `plan.rev`), then `send=true` with the preview's `rev` sends exactly that batch (`picks` {seat: option} for an alternate; a changed plan is refused; without a `rev` a send is refused before lock, and after lock whenever the batch holds a role swap) · cancel with a reason (nobody is DMed: every open ask card says Cancelled and a fixed line goes to the event's thread on its sheet unless `notify=false`; the reason stays with officers) · post a fresh copy of the sheet (the signup channel, or a channel you name) |
+| `add_raid` | a raid of the guild's own (a dungeon, a battleground): `name`, `size` (5, 10, 15, 20, 25 or 40), `hours`; no lockout, no tank or healer minimum until one is set; `raid_set` changes its name, size and length, `raid_reset` removes it (refused while a schedule or an open event plays it) |
 | `raid_set` · `raid_reset` | a raid's own settings — one, or several as `fields` in one write (slots, weights, lockout and length, split policy, notes, first open; sheet timing is `schedule_set`'s, a minimum `set_minimum`'s) · back to defaults — the raid's schedules go too, so pass the preview's `revs` back: a schedule added or changed since is refused, never removed unseen |
 | `aura_set` · `family_set` · `aura_reset` | what the guild learns about buffs (one field, or several as `fields` in one write; `family_new` = a new family by name) and stacking families (`value` = the whole map as an object, `value:<key>` = one beneficiary; no `family` + a `name` = a new family, its id made from the name) |
 | `add_absence` · `clear_absence` | away dates for someone (sheets answered / re-opened); `preview=true` writes nothing and names the live sheets it would touch and how · someone is back early |

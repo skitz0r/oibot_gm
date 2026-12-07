@@ -5440,6 +5440,41 @@ confirm's title (**Remove my holdings?**) are the builder's.
 **Not built.** Advice, alerts or targets; realised profit, sales history or a gold chart; a Discord command, a bot answer
 or an MCP tool; automatic sync from the gaming computer; any view of another member's holdings.
 
+### 5.70 A guild's own raids (built 2026-12-06)
+
+**Why.** The owner wanted events for things the game's raid list doesn't hold (UBRS, battlegrounds) and found no way to
+add one: a raid came only from `profiles/<game>/raids.yaml`, a guild could change those and nothing else.
+
+**What.** A raid of the guild's own is an entry of `guild.yaml: raids` marked `own: true` that carries its identity
+(`name`, `size`) beside the settings a game raid's override holds (`duration_hours`, minimums, weights, notes). Its id is
+made once from the name (`registry.own_raid_id`: lowercase, `_` for anything else, ≤ 24, `_2` while taken) and never
+changes. `Registry.refresh_profile` lays every own raid into `reg.profile.raids` (`with_own_raids`, through
+`GameProfile.with_overrides(raids=)`), so each of the ~150 readers of the raid list — sheets, schedules, lineups, the
+wizards' options, the solver — sees it as a raid with no change of its own; `base_profile.raids` stays the game's.
+
+**Approaches considered.** (a) Add UBRS and battlegrounds to the game profile: quicker, but every new activity needs a
+code change and a deploy, and every guild sees them. (b) A separate "activity" entity beside raids: every reader of a
+raid would need a second branch. (c) The guild-level entry above — picked: one merge point, no reader changes.
+
+**What differs from a game raid** (each in one place):
+- *No game minimums.* `Registry.minimums` / `game_minimum` and the solver's `_sizes` skip the game's scaled tank /
+  healer minimums when the raid is `own`; only the minimums the guild sets apply (a battleground needs no tank).
+- *No lockout.* No `first_open`, so a weekly schedule's period is the guild week; `rc.saved_this_lockout` answers
+  nobody; the Raids page's Details leave out Lockout and First opens, the Discord hub leaves out First opens.
+- *Name and size are edited* (`raid_set` fields `name`, `size`; `GAME_RAID_FIXED` on a game raid; a size below a stored
+  minimum is refused). Sizes are `OWN_RAID_SIZES` (5, 10, 15, 20, 25, 40), lengths offered are `OWN_RAID_HOURS`.
+- *Reset is Remove.* `clear_raid_override` on an own raid removes it (`_remove_own_raid`), refused with one sentence
+  (`own_raid_blockers`) while any schedule's lineup holds it or a live event plays it; `consequences.raid_reset_box`
+  prints *Remove <name>?* (`raid_remove_consequence`). The op, rev (`raid_all:<id>`) and routes are raid_reset's.
+
+**Adding.** One op, `raid_add` (target = the name, field = the size, value = hours; officers', group `comp`, a pure
+config write with no rev — a new raid has no section to be stale against), `Registry.add_raid`. Surfaces: the Raids
+page's **Add a raid** (structured kind `raid_add` {name, size, hours}), `/gm config raid` › **Add a raid** (a form,
+then a review screen, nothing written before Add), plain text, MCP `add_raid`. At most `OWN_RAID_MAX` (20) per guild.
+
+**Not built.** An icon picker (an own raid gets the generated emblem), loot tables, a lockout for an own raid, and the
+name of a removed raid on its past events (they read the id in title case).
+
 ### 5.67 Raids, events and schedules: schedules stored at guild level (phase 1 built 2026-11-22; phase 2 2026-11-23; phase 3 2026-11-23; phase 4 2026-11-24)
 
 **Why.** The owner's direction (2026-11-22): raids and schedules are distinct things. A schedule says WHEN one or more

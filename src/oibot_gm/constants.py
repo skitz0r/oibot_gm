@@ -154,7 +154,7 @@ PAGE_WORDS = {
     "events_empty": "No event yet. Make one with New event, or add a schedule on the Schedules page.",
     "schedules_empty": "No schedule yet. New schedule makes one, with what it repeats, its lineup and its sheet timing.",
     "raids_empty": "This game has no raids yet, so there is nothing to set up here.",
-    "raid_missing": "That raid isn't in this game. Pick one from the list.",
+    "raid_missing": "That raid isn't one of the guild's raids. Pick one from the list.",
     "new_event_no_lineup": "Add a raid to the lineup to see what this event makes.",
     "new_event_no_time": "Pick the day and the start time to see what this event makes.",
     "schedule_no_lineup": "Add a raid to the lineup to make the schedule.",
@@ -241,7 +241,7 @@ PAGE_WORDS = {
     # the lock box's one choice (issue 14, consequences.lock_box `choice`): unticked, the lock rosters the board as it stands
     "lock_fill": "Auto-fill empty roster slots",
     # a raid's settings by name: the Raids page's Details labels and its Save box's lines
-    "raid_fields": {"lockout_days": "Lockout", "duration_hours": "Length", "first_open": "First opens"},
+    "raid_fields": {"lockout_days": "Lockout", "duration_hours": "Length", "first_open": "First opens", "name": "Name", "size": "Size"},
     # how one night's joiners are split into two rosters (registry.SPLIT_POLICIES)
     "split": {"balanced": "Balanced", "first": "Raid one first", "rotation": "Rotation"},
     "on": "on", "off": "off", "raids_own": "the raid's", "suggested": "the game's suggestion",

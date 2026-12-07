@@ -814,7 +814,8 @@ def raid_set(raid: str, field: str | None = None, value: Any = None, fields: dic
     """Change a raid's own settings for the guild (officers): one `field` + `value`, or several at once as `fields`
     {field: value} — ONE validated write, and a refusal leaves the raid as it was. field = lockout_days, duration_hours, notes, split_policy (how a night with
     more joiners than one run seats is split into groups; a schedule may set its own), first_open ('YYYY-MM-DDTHH:MM'
-    guild time), weight_<key> (see list_raids weight_keys). Run times and sheet timing are each schedule's own: use schedule_set. A
+    guild time), weight_<key> (see list_raids weight_keys), and on a raid the guild added itself (add_raid) name and size
+    (5, 10, 15, 20, 25 or 40). Run times and sheet timing are each schedule's own: use schedule_set. A
     role's minimum is set_minimum. Values are typed (numbers, lists); the bot builds the change. `preview=True`: what
     would change (current → new, consequences), nothing saved."""
     rid = get_raid(raid, guild)["id"]
@@ -862,9 +863,21 @@ def schedule_remove(schedule: str, preview: bool = False, guild: Guild = None) -
 
 
 @mcp.tool()
+def add_raid(name: str, size: int, hours: float | None = None, preview: bool = False, guild: Guild = None) -> str | dict:
+    """Add a raid of the guild's own (officers) — anything the game's list doesn't hold: a dungeon, a battleground.
+    `name` (32 characters or fewer, no other raid's name), `size` = 5, 10, 15, 20, 25 or 40 players, `hours` = how long
+    a run takes (the game's usual 3 when left out). It has no lockout and no tank or healer minimum until one is set
+    (set_minimum); schedules, events and sheets work on it as on any raid, and raid_set changes its name, size and
+    length. raid_reset removes it. `preview=True`: what would be added, nothing saved."""
+    fields = {"name": name, "size": size, **({"hours": hours} if hours is not None else {})}
+    return ops_change(guild, [{"kind": "raid_add", "fields": fields}], preview)
+
+
+@mcp.tool()
 def raid_reset(raid: str, preview: bool = False, revs: dict[str, str] | None = None, guild: Guild = None) -> str | dict:
     """Drop every change the guild made to a raid (officers): its schedules, minimums, weights and notes go back to the
-    game profile's. `preview=True` lists what goes and returns `revs`; pass those `revs` back with the reset so a
+    game profile's. A raid the guild added itself (add_raid) is REMOVED by it, and refused while a schedule or a live
+    event plays it. `preview=True` lists what goes and returns `revs`; pass those `revs` back with the reset so a
     schedule added (or changed) since the preview is refused instead of removed unseen."""
     rid = get_raid(raid, guild)["id"]
     return ops_change(guild, [{"kind": "raid_reset", "target": rid}], preview, revs=revs)

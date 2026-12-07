@@ -60,10 +60,11 @@ def raid_row(reg: Registry, rs: "rc.RaidStore", rid: str) -> dict:
     gsize = int(reg.profile.comp_rules["group_size"])
     fo = reg.first_open(rid)
     now = reg.now_local()
+    own = reg.is_own_raid(rid)  # the guild's own raid (design §5.70): no lockout and no first opening to show
     details = [_fact("Size", f"{size} players"), _fact("Groups", f"{rc.groups_per_roster(reg, size)} of {gsize}"),
-               _fact("Lockout", _plural(int(rd.get("lockout_days") or 7), "day")),
+               *([] if own else [_fact("Lockout", _plural(int(rd.get("lockout_days") or 7), "day"))]),
                _fact("Length", "About " + _plural(float(rd.get("duration_hours") or 0), "hour")),
-               _fact("First opens", reg.local12(fo) if fo is not None and fo > now else PAGE_WORDS["open_now"]),
+               *([] if own else [_fact("First opens", reg.local12(fo) if fo is not None and fo > now else PAGE_WORDS["open_now"])]),
                _played_in(reg, rid)]
     weights = dict(rd.get("weights") or {})
     order = list(PAGE_WORDS["priority"])
@@ -72,7 +73,7 @@ def raid_row(reg: Registry, rs: "rc.RaidStore", rid: str) -> dict:
     rows = minimum_rows(reg, rid)
     return {"details": details, "make_up": rows, "make_up_empty": None if rows else PAGE_WORDS["no_minimums"],
             "priority": priority, "used_when": PAGE_WORDS["used_when"], "one_off_rule": PAGE_WORDS["one_off_rule"],
-            "open_events": cq.open_events_of_raid(reg, rs, rid), "boxes": {"reset": cq.raid_reset_box(reg, rid)}}
+            "open_events": cq.open_events_of_raid(reg, rs, rid), "boxes": {"reset": cq.raid_reset_box(reg, rid)}, "own": own}
 
 
 def readiness_view(reg: Registry, rid: str, r: dict, players=None) -> dict:

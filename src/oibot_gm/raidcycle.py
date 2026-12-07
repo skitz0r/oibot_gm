@@ -3806,7 +3806,7 @@ def saved_this_lockout(reg: Registry, rs: "RaidStore | None", ev: RaidEvent) -> 
     """Characters already rostered on another run of this raid in the same lockout window (locked or done): an alt
     saved there can't come, so the planner never suggests it (the alt-lockout filter — not a general lockout guard).
     Test runs only count for test runs."""
-    if rs is None or not ev.instance:
+    if rs is None or not ev.instance or reg.is_own_raid(ev.instance):  # a guild's own raid has no lockout (design §5.70)
         return set()
     days = int(reg.raid_def(ev.instance).get("lockout_days", 7))
     anchored = reg.first_open(ev.instance) is not None

@@ -74,6 +74,7 @@ SURFACES: dict[str, dict[str, str]] = {
     "policy_append": {"discord": "flow:rule", "web": "POST /api/policy/{doc}/append", "mcp": "policy_append"},  # the one append verb (design §5.45)
     "raid_set": {"discord": "flow:raid_config", "web": "POST /api/admin/raid", "mcp": "raid_set"},
     "raid_reset": {"discord": "flow:raid_config", "web": "POST /api/admin/raid/reset", "mcp": "raid_reset"},
+    "raid_add": {"discord": "flow:raid_config", "web": "POST /api/ops/change", "mcp": "add_raid"},  # a raid of the guild's own (design §5.70)
     "schedule_set": {"discord": "flow:schedule", "web": "POST /api/admin/raid/schedule", "mcp": "schedule_set"},
     "schedule_remove": {"discord": "flow:schedule", "web": "POST /api/admin/raid/schedule/remove", "mcp": "schedule_remove"},
     "aura_set": {"discord": "flow:aura", "web": "POST /api/admin/aura", "mcp": "aura_set"},

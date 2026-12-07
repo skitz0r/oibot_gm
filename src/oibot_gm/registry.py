@@ -1548,6 +1548,55 @@ def schedule_def_of(rd: dict, sid: str | None) -> dict:
     return eff
 
 
+# ---- a guild's own raids (design §5.70): UBRS, a battleground — anything the game's list (profiles/<v>/raids.yaml)
+# doesn't hold. One is an entry of guild.yaml `raids` marked `own: true` that carries its identity (name, size) next to
+# the same settings a game raid's override holds; Registry.refresh_profile lays every one into `reg.profile.raids`
+# (with_own_raids), so every reader of the raid list — sheets, schedules, lineups, the solver — sees it as a raid.
+# The game gives an own raid nothing: no tank / healer minimum until the guild sets one, no first opening.
+OWN_RAID_SIZES = (5, 10, 15, 20, 25, 40)
+OWN_RAID_HOURS = (1, 1.5, 2, 2.5, 3, 4)
+OWN_RAID_NAME_MAX = 32
+OWN_RAID_MAX = 20
+OWN_RAID_IDENTITY = ("own", "name", "size")
+
+
+def own_raid_base(rid: str, over: dict) -> dict:
+    """What an own raid has in place of the game's entry: its id, name and size."""
+    return {"id": rid, "own": True, "name": str(over.get("name") or rid), "size": int(over.get("size") or DEFAULT_RAID_SIZE), "slots": [], "bosses": []}
+
+
+def with_own_raids(base: dict, cfg_raids: dict | None) -> dict:
+    """The game's raids followed by the guild's own (an entry of `cfg_raids` marked own whose id the game doesn't hold)."""
+    own = {rid: own_raid_base(rid, over) for rid, over in (cfg_raids or {}).items() if isinstance(over, dict) and over.get("own") and rid not in base}
+    return {**base, **own} if own else base  # none of its own: the game's dict itself, as before
+
+
+def own_raid_size(value) -> int:
+    """An own raid's size as stored: one of OWN_RAID_SIZES, else RegistryError."""
+    try:
+        n = int(float(value))
+    except (TypeError, ValueError):
+        n = 0
+    if n not in OWN_RAID_SIZES:
+        raise RegistryError(f"A raid's size is one of {', '.join(str(x) for x in OWN_RAID_SIZES)} players.")
+    return n
+
+
+GAME_RAID_FIXED = "Only a raid the guild added itself can change its name or size."
+
+
+def own_raid_id(name: str, taken) -> str:
+    """An id for a new own raid from its name ('Upper Blackrock Spire' → 'upper_blackrock_spire', ≤ 24, '_2' while taken)."""
+    import re as _re
+
+    stem = _re.sub(r"[^a-z0-9]+", "_", str(name or "").lower()).strip("_")[:24].strip("_") or "raid"
+    rid, n = stem, 1
+    while rid in taken:
+        n += 1
+        rid = f"{stem[:22]}_{n}"
+    return rid
+
+
 def effective_raid(base: dict, over: dict) -> dict:
     """The effective raid definition: the profile's raid (`base`) with the guild's override (`over`) on top, then
     RAID_DEFAULTS — minimums merged per slot (each as {min, note?}), weights per key, the reminder derived halfway when
@@ -2684,7 +2733,7 @@ class Registry:
         return f"officer roles = {', '.join(self.officer_role_names()) or '(none; Manage Server only)'}"
 
     def refresh_profile(self) -> None:
-        self.profile = self.base_profile.with_overrides(self.config.buffs, self.config.families)
+        self.profile = self.base_profile.with_overrides(self.config.buffs, self.config.families, with_own_raids(self.base_profile.raids, self.config.raids))
 
     # ---- guild time
     @property
@@ -2928,7 +2977,7 @@ class Registry:
         p = self.store.root / self.key / "guild.yaml"
         raw = yaml.safe_load(p.read_text())
         cfg = GuildConfig(**raw)
-        raids = self.base_profile.raids
+        raids = with_own_raids(self.base_profile.raids, cfg.raids)
         self._ids_first = "schedule_aliases" not in (raw or {})  # phase 3's first start: the file never held the aliases
         self.schedules_refused: list[str] = []  # a raid whose old keys couldn't be lifted: told as a warning, never saved as moved
         emptied: list[str] = []  # raids whose old keys held nothing: dropped, no line, but the file still owes the save
@@ -5439,7 +5488,7 @@ class Registry:
         rd = self.raid_def(instance)
         full = int(rd.get("size") or DEFAULT_RAID_SIZE)
         size = int(size or full)
-        out = {r: n for r, n in scaled_role_minimums(self.profile.comp_rules, size).items() if r in ("tank", "healer")}
+        out = {} if rd.get("own") else {r: n for r, n in scaled_role_minimums(self.profile.comp_rules, size).items() if r in ("tank", "healer")}
         for slot, e in (rd.get("minimums") or {}).items():
             n = min_entry(e)["min"]
             if n <= 0:
@@ -5455,6 +5504,8 @@ class Registry:
         from .roster.solver import scaled_role_minimums
 
         prof = self.profile.raids.get(instance or "") or {}
+        if prof.get("own"):  # the guild's own raid: the game gives it nothing
+            return None
         size = int(self.raid_def(instance).get("size") or DEFAULT_RAID_SIZE)
         e = (prof.get("minimums") or {}).get(slot)
         n = min_entry(e)["min"] if e is not None else int(scaled_role_minimums(self.profile.comp_rules, size).get(slot, 0)) if slot in ("tank", "healer") else 0
@@ -5916,6 +5967,16 @@ class Registry:
             over[field] = int(num) if field == "lockout_days" else num
         elif field == "notes":
             over["notes"] = str(value or "").strip()
+        elif field in ("name", "size"):
+            if not over.get("own"):
+                raise RegistryError(GAME_RAID_FIXED)
+            if field == "name":
+                over["name"] = value = self._own_raid_name(value, but=instance)
+            else:
+                over["size"] = value = own_raid_size(value)
+                big = next((slot_words(sl) for sl, e in (over.get("minimums") or {}).items() if min_entry(e)["min"] > value), None)
+                if big:
+                    raise RegistryError(f"{big} have a minimum above {value}. Lower it first.")
         elif field == "auto":
             over["auto"] = str(value).lower() in ("true", "yes", "on", "1")
         elif field == "first_open":
@@ -6337,10 +6398,70 @@ class Registry:
     def clear_raid_override(self, instance: str, by: str) -> str:
         """Drop the guild's changes to a raid and every schedule whose lineup starts with it. Its rev is `raid_all:<id>`
         (the raid's override AND those schedules), so a reset never removes a schedule added after its preview."""
+        if self.is_own_raid(instance):
+            return self._remove_own_raid(instance, by)
         self.config.raids.pop(instance, None)
         self._set_raid_rows(instance, [])  # its schedules and run times go with it
         self.save_config(f"raid {instance}: the guild's changes cleared (by {by})")
         return f"{instance}: back to profile defaults"
+
+    # ---- the guild's own raids (design §5.70; the helpers at with_own_raids)
+    def is_own_raid(self, instance: str | None) -> bool:
+        """True for a raid the guild added itself (Add a raid), never one of the game's."""
+        return bool((self.profile.raids.get(instance or "") or {}).get("own"))
+
+    def _own_raid_name(self, value, but: str | None = None) -> str:
+        """A name for an own raid: 1 to OWN_RAID_NAME_MAX characters on one line, no other raid's name or id."""
+        name = " ".join(str(value or "").split())
+        if not name:
+            raise RegistryError("A raid needs a name.")
+        if len(name) > OWN_RAID_NAME_MAX:
+            raise RegistryError(f"A raid's name is {OWN_RAID_NAME_MAX} characters or fewer.")
+        low = name.lower()
+        for rid in self.profile.raids:
+            if rid != but and low in (rid.lower(), str(self.raid_def(rid).get("name") or "").lower()):
+                raise RegistryError(f"The guild already has a raid named {self.raid_def(rid).get('name', rid)}.")
+        return name
+
+    def own_raid_blockers(self, instance: str, rs=None) -> str | None:
+        """Why an own raid can't be removed now — a schedule plays it, or a live event does — as one sentence, else None."""
+        name = self.raid_def(instance).get("name", instance)
+        held = [schedule_name(s) for s in self.all_schedules() if any(e.get("raid") == instance for e in row_lineup(s["raid"], s))]
+        if held:
+            return f"{name} is played in {held[0]}{' and ' + str(len(held) - 1) + ' more' if len(held) > 1 else ''}. Remove it from the schedule first."
+        live = [ev for ev in self._live_runs(rs) if ev.instance == instance]
+        if live:
+            return f"{name} has {'an open event' if len(live) == 1 else str(len(live)) + ' open events'}. Cancel or finish {'it' if len(live) == 1 else 'them'} first."
+        return None
+
+    @_member_write  # the config lock; a new raid has no section to be stale against
+    def add_raid(self, name: str, size, hours, by: str) -> str:
+        """A raid of the guild's own: its name, its size (OWN_RAID_SIZES) and how long a run takes. → "<name>: added —
+        10 players, about 2 hours". Its id is made from the name (own_raid_id) and never changes."""
+        name = self._own_raid_name(name)
+        size = own_raid_size(size)
+        try:
+            dur = float(hours if hours not in (None, "") else RAID_DEFAULTS["duration_hours"])
+        except (TypeError, ValueError):
+            raise RegistryError("A raid's length is a number of hours.")
+        if not 0 < dur <= 12:
+            raise RegistryError("A raid's length is between a quarter of an hour and 12 hours.")
+        if sum(1 for o in self.config.raids.values() if isinstance(o, dict) and o.get("own")) >= OWN_RAID_MAX:
+            raise RegistryError(f"A guild holds up to {OWN_RAID_MAX} raids of its own. Remove one first.")
+        taken = {*self.profile.raids, *self.config.raids, *(str(r.get("key")) for r in self.config.rosters), *(s["id"] for s in self.all_schedules())}
+        rid = own_raid_id(name, taken)
+        self.config.raids[rid] = {"own": True, "name": name, "size": size, "duration_hours": int(dur) if dur == int(dur) else dur}
+        self.save_config(f"raid {rid}: added (by {by})")
+        return f"{name}: added — {size} players, about {dur:g} hour{'' if dur == 1 else 's'}"
+
+    def _remove_own_raid(self, instance: str, by: str) -> str:
+        why = self.own_raid_blockers(instance)
+        if why:
+            raise RegistryError(why)
+        name = self.raid_def(instance).get("name", instance)
+        self.config.raids.pop(instance, None)
+        self.save_config(f"raid {instance}: removed (by {by})")
+        return f"{name}: removed from the guild's raids"
 
     def verification(self, discord_id: int) -> str:
         """unregistered | registered (planned/active character) | confirmed (an officer confirmed one)."""

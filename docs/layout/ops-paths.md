@@ -31,6 +31,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        OWNER_OPS — news.owner_setting reads it; plain text's `comp` group "Raids, schedules and policy", `raids` = "Auras"; a schedule's
                        run's-week preset is `schedule_set` field `cadence`); schedule_pause_sentence; the timezone CONSEQUENCE_HOOK
                        §5.67 phase 3: config_section = schedule:<id> for schedule ops, raid_all:<rid> for raid_reset (a schedule added since its
+                       (§5.70: op raid_add — target the name, field the size, value hours; _raid_add_values; structured kind `raid_add` {name, size, hours}; officers', group comp, a pure
+                       write with no rev; raid_reset on a guild's own raid is described and applied as its removal; the raid form takes OWN_RAID_FORM_FIELDS name / size; MCP add_raid)
                        preview is a 409), raids:<rid> otherwise; _schedule_raid / _schedule_write = THE schedule write (Registry.schedule_raid's create
                        rule: ID_TAKEN / SCHEDULE_EXISTS); _schedule_ops: a structured `lineup` naming no raid and no kind on an EXISTING id is an EDIT
                        (one `lineup` field) when it names no CREATE_SHAPED field or carries the schedule's rev; with run times, no rev and its own first

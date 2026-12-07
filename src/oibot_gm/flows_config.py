@@ -470,6 +470,8 @@ class RaidConfigWizard(CompTargetsBlock, OwnerWizard):
             return f"{PAGE_WORDS['split'].get(fv('split_policy'), split[0])}: {split[1]}"
         if key == "notes":
             return self.say("notes", fv("notes"))
+        if self.reg.is_own_raid(self.raid):
+            return "take it off the guild's raids"
         return "drop this guild's changes for the raid" if self.reg.raid_override(self.raid) else "already on the game's defaults"
 
     # ---- screen 1: which raid
@@ -481,9 +483,56 @@ class RaidConfigWizard(CompTargetsBlock, OwnerWizard):
         if self.raid is None:
             from .wizard_opts import raids
 
-            await self.show(i, "Which raid's rules?", self.select("Pick a raid", raids(self.reg), self.raid_picked), self.button("Cancel", self.cancel))
+            await self.show(i, "Which raid's rules?", self.select("Pick a raid", raids(self.reg), self.raid_picked),
+                            self.button("Add a raid", self.add_form), self.button("Cancel", self.cancel))
             return
         await self.go(i, section) if section else await self.hub(i)
+
+    # ---- Add a raid (design §5.70): a raid of the guild's own — the name typed, the size and the length picked, one
+    # raid_add op (the same as the site's Add a raid and plain text) written on Add
+    async def add_form(self, i: discord.Interaction) -> None:
+        from .registry import OWN_RAID_HOURS, OWN_RAID_NAME_MAX, OWN_RAID_SIZES
+
+        a = getattr(self, "adding", None) or {}
+        await self.open_form(i, Form("Add a raid", [
+            Field("name", "Name", default=a.get("name") or None, max_length=OWN_RAID_NAME_MAX),
+            Field("size", "Size", [Opt(str(n), f"{n} players", default=str(n) == str(a.get("size", 10))) for n in OWN_RAID_SIZES]),
+            Field("hours", "Length", [Opt(num(h), length_words(h), default=num(h) == str(a.get("hours", "2"))) for h in OWN_RAID_HOURS]),
+        ], self.add_review))
+
+    def add_op(self):
+        from .configops import ops_from_fields
+
+        return ops_from_fields(self.reg, "raid_add", None, self.adding)[0]
+
+    async def add_review(self, i: discord.Interaction, v: dict[str, str]) -> None:
+        import asyncio
+
+        from .configops import describe_ops
+
+        self.adding = {"name": " ".join(str(v.get("name") or "").split()), "size": v.get("size") or "10", "hours": v.get("hours") or "2"}
+        line = (await asyncio.to_thread(describe_ops, self.reg, [self.add_op()])).lines[0]
+        if line.error:
+            await self.show(i, f"❌ {line.error}", self.button("Fix this", self.add_form, discord.ButtonStyle.primary), self.button("Cancel", self.cancel))
+            return
+        await self.show(i, f"Add **{self.adding['name']}**: {line.parts[0].after}?", self.button("Add", self.do_add, discord.ButtonStyle.primary),
+                        self.button("Back", self.add_form), self.button("Cancel", self.cancel))
+
+    async def do_add(self, i: discord.Interaction) -> None:
+        from . import configops
+
+        await self.working(i)
+        res = await configops.apply_ops(self.reg, [self.add_op()], by=i.user.display_name, by_id=i.user.id, bot=getattr(i, "client", None), via="discord")
+        if not res["applied"]:
+            bad = "; ".join(r["line"] for r in res["results"] if not r["ok"]) or "Nothing was added."
+            await self.show(i, f"❌ {bad}", self.button("Fix this", self.add_form, discord.ButtonStyle.primary), self.button("Cancel", self.cancel))
+            return
+        made = next((rid for rid in self.reg.profile.raids if self.reg.is_own_raid(rid) and self.reg.raid_def(rid).get("name") == self.adding["name"]), None)
+        if made is None:
+            await self.finish(i, f"✅ **{self.adding['name']}** is one of the guild's raids now.")
+            return
+        self.raid, self.draft, self.rev = made, {}, None
+        await self.hub(i, "Added.")
 
     async def raid_picked(self, i: discord.Interaction, values: list[str]) -> None:
         self.raid = values[0]
@@ -495,7 +544,12 @@ class RaidConfigWizard(CompTargetsBlock, OwnerWizard):
         shown = eff or self.reg.raid_def(self.raid)
         rd = self.reg.raid_def(self.raid)
         opts = []
+        own = self.reg.is_own_raid(self.raid)
         for key, label, fields in SECTIONS:
+            if own and key == "first_open":  # the guild's own raid has no lockout to anchor
+                continue
+            if own and key == "reset":
+                label = "Remove this raid"
             changed = any(f in self.draft for f in fields)
             opts.append(Opt(key, f"{label}{' · changed' if changed else ''}", self.summary(key, shown)))
         n = len(self.draft)
@@ -688,6 +742,7 @@ class RaidConfigWizard(CompTargetsBlock, OwnerWizard):
         from .consequences import raid_reset_box
 
         rid, fp, unsaved = self.raid, self._reset_fp, len(self.draft)
+        own = self.reg.is_own_raid(rid)
 
         def same_box() -> bool:  # under config_lock, in the write's step
             return raid_reset_box(self.reg, rid, unsaved=unsaved).get("fp") == fp
@@ -704,7 +759,7 @@ class RaidConfigWizard(CompTargetsBlock, OwnerWizard):
             await self.show(i, f"❌ {bad}", self.button("Back to the sections", self.to_hub, discord.ButtonStyle.primary), self.button("Cancel", self.cancel))
             return
         self.draft = {}
-        await self.finish(i, f"✅ **{name}** is back to the game's defaults.")
+        await self.finish(i, f"✅ **{name}** is removed from the guild's raids." if own else f"✅ **{name}** is back to the game's defaults.")
 
     # ---- Save: the raid's draft as raid_set ops (configops, like the Raids page) on box 19, then ONE write
     def raid_ops(self) -> list:

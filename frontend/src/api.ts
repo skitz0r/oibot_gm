@@ -278,6 +278,8 @@ export interface RaidPage {
   details: Fact[]; make_up: { slot: string; label: string; min: number; note: string | null; own: boolean }[]; make_up_empty: string | null;
   priority: { key: string; label: string; value: number }[]; used_when: string; one_off_rule: string; open_events: number;
   boxes: { reset: Box };
+  /** a raid the guild added itself (Add a raid): its name and size are edited, its Reset is Remove, it shows no lockout */
+  own: boolean;
 }
 /** /api/readiness rows' `view` (raid_page.readiness_view): the Raids page's Readiness — the same make-up rows as the Rules
  *  view with how many mains the guild has for each. */
@@ -762,7 +764,7 @@ export interface Schedule {
 }
 export interface Rosters { raids: RaidRuns[]; orphans: Sheet[]; people?: Person[]; tz: string }
 export interface RaidRule {
-  id: string; name: string; size: number; lockout_days: number; duration_hours: number; notes: string;
+  id: string; name: string; own: boolean; size: number; lockout_days: number; duration_hours: number; notes: string;
   /** sheet timing is each schedule's own (`schedules[].effective`), never the raid's */
   slots: string[]; slot_labels?: string[]; weights: Record<string, number>; split_policy: string;
   /** the guild's own minimums as stored (with their reasons), and what every run reads (Registry.minimums: the game's tank and healer ones included) */
@@ -779,7 +781,9 @@ export interface RaidRule {
   /** the Raids page (phase 4) */
   page?: RaidPage;
 }
-export interface Raids { raids: RaidRule[]; tz: string; owner: boolean; weight_keys: string[]; split_policies: string[]; schedule_kinds: string[]; schedule_cadence: string[]; max_rosters: number }
+export interface Raids { raids: RaidRule[]; tz: string; owner: boolean; weight_keys: string[]; split_policies: string[]; schedule_kinds: string[]; schedule_cadence: string[]; max_rosters: number;
+  /** Add a raid: the sizes and run lengths its selects offer, the longest name */
+  own_sizes: number[]; own_hours: number[]; own_name_max: number }
 export interface SplitPreview { strategy: string; layout: string[][]; board: Board; synergy: number[]; total: number; gap: number; balance?: string | null; reason?: SplitReason | null; reason_text?: string | null }
 export interface FillAskRow { uid?: string; display_name: string; kind: string; character: string; spec: string; cls: string | null; role: string; reason: string; why?: string | null; pair: string | number | null; vacates?: string | null }
 /** One seat the planner covers: `options[0]` the suggestion, then alternates; an option is one ask or a tied swap + backfill. role "" = a plain seat after lock. */
@@ -961,7 +965,7 @@ export interface ItemGrid extends ItemBrief {
 /** A typed draft: `kind` names what it edits, `target` which one, `fields` typed values (never the plain-text grammar).
  *  kinds: settings · raid · raid_reset · schedule (target "<raid>:<schedule>") · schedule_remove · buff · family (target null + name = new) ·
  *  aura_reset (target null = everything) · recruitment · plain. The server builds the ops (configops.ops_from_fields). */
-export interface OpsChange { kind: "settings" | "raid" | "raid_reset" | "schedule" | "schedule_remove" | "buff" | "family" | "aura_reset" | "recruitment" | "plain" | "comp" | "loot_weights"; target?: string | null; fields?: Record<string, unknown> }
+export interface OpsChange { kind: "settings" | "raid" | "raid_reset" | "raid_add" | "schedule" | "schedule_remove" | "buff" | "family" | "aura_reset" | "recruitment" | "plain" | "comp" | "loot_weights"; target?: string | null; fields?: Record<string, unknown> }
 /** One setting of a write, current → new, in words (mentions already rendered as #channel / @Role). `before` null = a new thing. */
 export interface DescribedPart { label: string; before: string | null; after: string | null }
 /** One WRITE (a buff, a family, a raid, a schedule, the guild settings): its parts, the refusal its apply would give, warn, consequences. */

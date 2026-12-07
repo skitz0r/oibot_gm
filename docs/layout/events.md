@@ -479,6 +479,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (config_rev schedule:<id>)}; RegistryError NO_SCHEDULE for an unknown id; schedule_sections(reg) (+ SCHEDULE_RUNS) = the
                        public /schedule page's rows, moved here from web/app.py (re-exported there) so the answer lookups' `schedule` reads it
   raid_page.py         the Raids page's read model (§5.67 phase 4), PURE: raid_row(reg, rs, rid) (/api/raids `page`) → details (Size — shown, never
+                       (an own raid, §5.70: `own` true, Details without Lockout and First opens, boxes.reset = the Remove box — consequences.raid_remove_consequence);
                        edited —, Groups, Lockout, Length, First opens, Played in with each schedule's link), make_up (minimum_rows: Registry.minimums
                        ALONE, `own` = the guild set it), make_up_empty, priority bars, used_when / one_off_rule, open_events, boxes.reset;
                        readiness_view(reg, rid, r, players) (/api/readiness `view`) → who_could_play, the same make-up rows with have + level, level and

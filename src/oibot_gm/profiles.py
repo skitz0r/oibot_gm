@@ -470,12 +470,15 @@ class GameProfile:
                 self.families[fid] = Family(id=fid, name=b.short, value=dict(b.value), status=b.status, note="")
             b._family = self.families[fid]
 
-    def with_overrides(self, buffs: dict[str, dict], families: dict[str, dict]) -> "GameProfile":
+    def with_overrides(self, buffs: dict[str, dict], families: dict[str, dict], raids: dict | None = None) -> "GameProfile":
         """A copy with guild-level aura facts applied: per buff scope/family/strength/status/note; per family
-        name/value/status/note (a family id that doesn't exist yet is created)."""
+        name/value/status/note (a family id that doesn't exist yet is created). `raids` = the copy's raid list (the
+        game's plus the guild's own — registry.with_own_raids)."""
         import copy
 
         out = copy.copy(self)
+        if raids is not None:
+            out.raids = raids
         out.families = {k: copy.deepcopy(f) for k, f in self.families.items()}
         out.buffs = [copy.copy(b) for b in self.buffs]
         for fid, over in (families or {}).items():

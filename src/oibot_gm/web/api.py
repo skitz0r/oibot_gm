@@ -32,7 +32,7 @@ from .. import guild_routing
 from ..consequences import consequences_json, regular_remove as regular_remove_lines
 from ..presets import DURATIONS, PRESETS
 from ..registry import ABSENCE_REASON_MAX, DECISION_NOTE_MAX, MAX_ABSENCE_DAYS, RANKS, CharactersChanged, Member, is_superuser
-from ..registry import CLASS_WORDS, MAX_SCHEDULE_ROSTERS, PLAIN_GROUPS, schedule_class, QUESTIONS_MAX, PLAIN_MODES, PLAIN_WEB, PLAIN_WHO, RAID_BOOL_FIELDS, RAID_HOURS_FIELDS, RAID_WEIGHT_DEFAULTS, SCHEDULE_CADENCE, SCHEDULE_KINDS, SPLIT_POLICIES, RegistryError
+from ..registry import CLASS_WORDS, MAX_SCHEDULE_ROSTERS, PLAIN_GROUPS, schedule_class, QUESTIONS_MAX, PLAIN_MODES, PLAIN_WEB, PLAIN_WHO, RAID_BOOL_FIELDS, RAID_HOURS_FIELDS, OWN_RAID_HOURS, OWN_RAID_NAME_MAX, OWN_RAID_SIZES, RAID_WEIGHT_DEFAULTS, SCHEDULE_CADENCE, SCHEDULE_KINDS, SPLIT_POLICIES, RegistryError
 from ..roster import coverage as cov_mod
 from .api_me import me_sheet_row
 from .api_memory import own_rows
@@ -2529,7 +2529,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         for rid in reg.profile.raids:
             eff, over, fo = reg.raid_def(rid), reg.raid_override(rid), reg.first_open(rid)
             ws, we = reg.lockout_window(rid, now)
-            out.append({"id": rid, "name": eff.get("name", rid), "size": int(eff.get("size") or 20), "lockout_days": eff["lockout_days"], "duration_hours": eff["duration_hours"],
+            out.append({"id": rid, "name": eff.get("name", rid), "own": reg.is_own_raid(rid), "size": int(eff.get("size") or 20), "lockout_days": eff["lockout_days"], "duration_hours": eff["duration_hours"],
                         "slots": list(eff["slots"]), "slot_labels": [reg.slot_label(x) for x in eff["slots"]],
                         # sheet timing is each schedule's own (C7): on `schedules`, never on the raid
                         "weights": dict(eff["weights"]), "split_policy": eff.get("split_policy", "balanced"), "notes": eff.get("notes") or "",
@@ -2546,7 +2546,9 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
                         # the Raids page (phase 4): Rules, Priority and the Reset box, in words (raid_page.raid_row)
                         "page": raid_page.raid_row(reg, rs, rid)})
         return {"raids": out, "tz": reg.config.timezone, "owner": v.owner, "weight_keys": list(RAID_WEIGHT_DEFAULTS), "split_policies": list(SPLIT_POLICIES),
-                "schedule_kinds": list(SCHEDULE_KINDS), "schedule_cadence": list(SCHEDULE_CADENCE), "max_rosters": MAX_SCHEDULE_ROSTERS}
+                "schedule_kinds": list(SCHEDULE_KINDS), "schedule_cadence": list(SCHEDULE_CADENCE), "max_rosters": MAX_SCHEDULE_ROSTERS,
+                # Add a raid (design §5.70): the sizes and run lengths its two selects offer, and the longest name
+                "own_sizes": list(OWN_RAID_SIZES), "own_hours": list(OWN_RAID_HOURS), "own_name_max": OWN_RAID_NAME_MAX}
 
     # ---- auras: the buff matrix with the guild's learned facts (owner edits; officers read)
     @app.get("/api/auras")
