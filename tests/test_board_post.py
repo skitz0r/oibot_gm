@@ -109,6 +109,33 @@ def recorded(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def thread_partials(monkeypatch):
+    """A fake thread edits and deletes by id and keeps the embed it was sent; a partial message starts a thread, as
+    discord.PartialMessage.create_thread does (the board channel reads no history)."""
+    from test_event_threads import Thread
+
+    monkeypatch.setattr(Thread, "edit_error", None, raising=False)
+    monkeypatch.setattr(Thread, "gate", None, raising=False)
+    monkeypatch.setattr(Thread, "get_partial_message", lambda self, mid: Partial(self, mid), raising=False)
+    plain = Thread.send
+
+    async def send(self, content=None, **kw):
+        msg = await plain(self, content, **kw)
+        msg.embed = kw.get("embed")
+        return msg
+
+    async def create_thread(self, name: str):
+        return await self.room.msgs[self.id].create_thread(name)
+
+    async def edit(self, **kw):
+        self.archived = kw.get("archived", self.archived)
+
+    monkeypatch.setattr(Thread, "send", send)
+    monkeypatch.setattr(Thread, "edit", edit, raising=False)
+    monkeypatch.setattr(Partial, "create_thread", create_thread, raising=False)
+
+
+@pytest.fixture(autouse=True)
 def _opened(reg):
     for rid in reg.profile.raids:
         reg.set_raid_overrides(rid, {"first_open": "2026-01-01T00:00"}, "t")
@@ -720,48 +747,58 @@ def _posted_with(bot, reg, rs, ev, *presses):
     return mids
 
 
-def test_post_carries_assignments_after_the_groups(reg, rs):
+def jobs(bot, rs, ev) -> list:
+    """The messages in the roster post's thread (the assignments), in the stored order."""
+    first = rs.events[ev.key]
+    th = bot.rooms.get(first.jobs_thread_id) if first.jobs_thread_id else None
+    return [th.msgs[m] for m in first.jobs_posts] if th else []
+
+
+def test_assignments_go_in_a_thread_on_the_posts_first_card(reg, rs):
     bot = BoardBot(reg, rs)
     ev, ms = one_raid(reg, rs, bot)
     tank = ms[0].display_name  # Warrior, Protection
     mids = _posted_with(bot, reg, rs, ev, ("row:armor", tank), ("label", "", "add", "Main tank"), ("label", tank, "on", "Main tank"))
-    assert len(mids) == 2 and mids == sorted(mids), "the groups' message, then the assignments' one"
-    groups, jobs = (shown(bot.rooms[BOARD].msgs[m]) for m in mids)
-    assert "Group 1" in groups and "Assignments" not in groups and "Sunder" not in groups
-    assert jobs.splitlines() == ["Barrow Deeps · Assignments", "", f"Debuffs: Sunder Armor — **{tank}**", f"Other: Main tank — **{tank}**"]
+    assert len(mids) == 1 and "Assignments" not in shown(bot.rooms[BOARD].msgs[mids[0]]), "the post shows the groups only"
+    first = rs.events[ev.key]
+    th = bot.rooms[first.jobs_thread_id]
+    assert th.id == mids[0] and th.parent_id == BOARD, "a thread started from the post's first message"
+    (msg,) = jobs(bot, rs, ev)
+    assert shown(msg).splitlines() == ["Barrow Deeps · Assignments", "", f"Debuffs: Sunder Armor — **{tank}**", f"Other: Main tank — **{tank}**"]
 
 
-def test_nothing_assigned_means_no_extra_message(reg, rs):
+def test_nothing_assigned_means_no_thread_message(reg, rs):
     bot = BoardBot(reg, rs)
     ev, ms = one_raid(reg, rs, bot)
     # a label nobody is on and a kit with no choice assign nothing: still no embed
     mids = _posted_with(bot, reg, rs, ev, ("label", "", "add", "Interrupts"))
-    assert len(mids) == 1 and live_msgs(bot) == 1 and "Assignments" not in texts(bot, rs, ev)[0]
+    assert len(mids) == 1 and live_msgs(bot) == 1 and not rs.events[ev.key].jobs_posts
 
 
-def test_an_assignment_change_edits_the_posted_messages(reg, rs):
+def test_an_assignment_change_edits_the_thread_message(reg, rs):
     bot = BoardBot(reg, rs)
     ev, ms = one_raid(reg, rs, bot)
     a, b = ms[0].display_name, ms[1].display_name  # two Protection warriors
-    first = _posted_with(bot, reg, rs, ev, ("row:armor", a))
-    n = edits(bot)
-    scenario(bot, lambda: _assign(bot, reg, rs, ev, "row:armor", b))  # a save publishes run:<key>; the post follows it
-    assert ids(rs, ev) == {ev.key: first}, "never a new message"
-    assert edits(bot) > n and f"Sunder Armor — **{b}**" in shown(bot.rooms[BOARD].msgs[first[1]])
-    assert a not in shown(bot.rooms[BOARD].msgs[first[1]])
+    _posted_with(bot, reg, rs, ev, ("row:armor", a))
+    first = list(rs.events[ev.key].jobs_posts)
+    scenario(bot, lambda: _assign(bot, reg, rs, ev, "row:armor", b))  # a save publishes run:<key>; the thread follows it
+    assert rs.events[ev.key].jobs_posts == first, "never a new message"
+    (msg,) = jobs(bot, rs, ev)
+    assert f"Sunder Armor — **{b}**" in shown(msg) and a not in shown(msg)
 
 
-def test_clearing_the_last_assignment_removes_the_extra_message(reg, rs):
+def test_clearing_the_last_assignment_removes_the_thread_message(reg, rs):
     bot = BoardBot(reg, rs)
     ev, ms = one_raid(reg, rs, bot)
     tank = ms[0].display_name
-    first = _posted_with(bot, reg, rs, ev, ("row:thunder_clap", tank))
-    assert len(first) == 2
+    _posted_with(bot, reg, rs, ev, ("row:thunder_clap", tank))
+    first = rs.events[ev.key]
+    th, (gone,) = bot.rooms[first.jobs_thread_id], first.jobs_posts
     scenario(bot, lambda: _assign(bot, reg, rs, ev, "row:thunder_clap", tank, "off"))  # taken off its holder (R7)
-    assert ids(rs, ev) == {ev.key: first[:1]} and first[1] in bot.rooms[BOARD].deleted and live_msgs(bot) == 1
+    assert not rs.events[ev.key].jobs_posts and gone not in th.msgs
     scenario(bot, lambda: _assign(bot, reg, rs, ev, "row:thunder_clap", tank))
-    (again,) = ids(rs, ev).values()
-    assert again[0] == first[0] and len(again) == 2 and "Thunder Clap" in shown(bot.rooms[BOARD].msgs[again[1]])
+    (msg,) = jobs(bot, rs, ev)
+    assert "Thunder Clap" in shown(msg) and len(rs.events[ev.key].board_posts) == 1
 
 
 def test_blessing_line_groups_classes(reg):
@@ -799,9 +836,10 @@ def test_label_markdown_is_escaped(reg, rs):
     ev, ms = one_raid(reg, rs, bot)
     tank = ms[0].display_name
     label = "**Boss** _adds_ `x` ||y|| <@1>"
-    mids = _posted_with(bot, reg, rs, ev, ("label", "", "add", label), ("label", tank, "on", label))
-    jobs = shown(bot.rooms[BOARD].msgs[mids[1]])
-    assert f"Other: \\*\\*Boss\\*\\* \\_adds\\_ \\`x\\` \\|\\|y\\|\\| <@1> — **{tank}**" in jobs.splitlines()
+    _posted_with(bot, reg, rs, ev, ("label", "", "add", label), ("label", tank, "on", label))
+    (msg,) = jobs(bot, rs, ev)
+    text = shown(msg)
+    assert f"Other: \\*\\*Boss\\*\\* \\_adds\\_ \\`x\\` \\|\\|y\\|\\| <@1> — **{tank}**" in text.splitlines()
 
 
 def test_long_sets_overflow_like_the_groups_do(reg, rs):
@@ -819,10 +857,11 @@ def test_long_sets_overflow_like_the_groups_do(reg, rs):
             asg.apply(reg, lead, 0, "label", member=n, value="on", text=t)
     rs.save(lead, "assignments (test)")
     scenario(bot, lambda: bot.post_board(reg, rs, rs.events[lead.key], by="Kara"))
-    mids = ids(rs, lead)[lead.key]
-    assert len(mids) >= 3, "the groups, then the assignments over two messages or more"
-    msgs = [bot.rooms[BOARD].msgs[m].embed for m in mids]
-    for e in msgs:
+    assert len(ids(rs, lead)[lead.key]) == 1, "the post: the groups alone"
+    msgs = [m.embed for m in jobs(bot, rs, lead)]
+    assert len(msgs) >= 2, "the assignments over two messages or more, in the thread"
+    msgs = [None] + msgs  # the checks below read the assignments from index 1
+    for e in msgs[1:]:
         assert len(e.fields) <= EMBED_FIELDS_MAX and len(e.title or "") + sum(len(f.name) + len(f.value) for f in e.fields) <= EMBED_TOTAL_MAX
         assert all(len(f.value) <= EMBED_FIELD_MAX for f in e.fields)
     lines = [ln for e in msgs[1:] for f in e.fields for ln in f.value.splitlines()]
@@ -872,49 +911,40 @@ def _tank_job(bot, reg, rs, lead, ms, value=""):
 
 
 @pytest.mark.parametrize("later_jobs", [False, True], ids=["later-groups", "later-groups-and-jobs"])
-def test_an_earlier_raids_first_assignments_post_above_the_later_raids(reg, rs, later_jobs):
+def test_an_earlier_raids_first_assignments_leave_the_post_and_go_in_lineup_order_in_the_thread(reg, rs, later_jobs):
     bot = BoardBot(reg, rs)
     lead, fev, ms = _two_raids(reg, rs, bot, later_jobs=later_jobs)
     before = ids(rs, lead)
-    assert len(before[lead.key]) == 1 and len(before[fev.key]) == (2 if later_jobs else 1)
+    assert len(before[lead.key]) == 1 and len(before[fev.key]) == 1
     bot.seq.clear()
     scenario(bot, _tank_job(bot, reg, rs, lead, ms))
-    after = ids(rs, lead)
-    order = after[lead.key] + after[fev.key]
-    assert after[lead.key][0] == before[lead.key][0], "the earlier raid's groups stay where they are"
-    assert order == sorted(order) and len(after[lead.key]) == 2 and len(after[fev.key]) == len(before[fev.key])
-    assert set(before[fev.key]).isdisjoint(after[fev.key]) and all(m in bot.rooms[BOARD].deleted for m in before[fev.key])
-    n = 1 + len(before[fev.key])
-    assert bot.seq == [("send", BOARD)] * n + [("delete", BOARD)] * len(before[fev.key]), "post new, then delete old"
-    room = bot.rooms[BOARD]
-    assert sorted(room.msgs) == order, "the channel holds exactly the post, in lineup order"
-    shown_all = [shown(room.msgs[m]) for m in order]
-    assert "Hyjal" in shown_all[0] and "Hyjal Summit · Assignments" in shown_all[1] and "Thunder Clap" in shown_all[1]
-    assert "Barrow" in shown_all[2] and "Group 1" in shown_all[2]
+    assert ids(rs, lead) == before and not bot.rooms[BOARD].deleted, "the post is never re-posted for an assignment"
+    shown_all = [shown(m) for m in jobs(bot, rs, lead)]
+    assert "Hyjal Summit · Assignments" in shown_all[0] and "Thunder Clap" in shown_all[0]
     if later_jobs:
-        assert "Barrow Deeps · Roster 1 · Assignments" in shown_all[3] and "Dispels" in shown_all[3]
+        assert len(shown_all) == 2 and "Barrow Deeps · Roster 1 · Assignments" in shown_all[1] and "Dispels" in shown_all[1]
 
 
-def test_a_failed_send_in_the_repost_leaves_the_old_post_in_place(reg, rs):
+def test_a_failed_send_in_the_thread_keeps_nothing_and_the_next_change_tries_again(reg, rs):
+    from test_event_threads import Thread
+
     bot = BoardBot(reg, rs)
-    lead, fev, ms = _two_raids(reg, rs, bot, later_jobs=True)
-    before, live = ids(rs, lead), set(bot.rooms[BOARD].msgs)
-    room, real = bot.rooms[BOARD], BRoom.send
+    lead, fev, ms = _two_raids(reg, rs, bot)
+    real = Thread.send
     calls = []
 
-    async def flaky(self, content=None, **kw):
+    async def failing(self, content=None, **kw):
         calls.append(1)
-        if len(calls) == 2:  # the second message of the re-post
-            raise http_error(discord.HTTPException, 503)
-        return await real(self, content, **kw)
-    room.send = flaky.__get__(room)
-    scenario(bot, _tank_job(bot, reg, rs, lead, ms))
-    assert ids(rs, lead) == before, "the stored ids are untouched"
-    assert set(room.msgs) == live and not set(before[fev.key]) & set(room.deleted), "the old messages stay, the new one came down"
+        raise http_error(discord.HTTPException, 503)
+    Thread.send = failing
+    try:
+        scenario(bot, _tank_job(bot, reg, rs, lead, ms))
+    finally:
+        Thread.send = real
+    assert calls and not rs.events[lead.key].jobs_posts
     assert rs.events[lead.key].assignments["0"].rows == {"thunder_clap": ms[1].display_name}
-    room.send = real.__get__(room)
-    scenario(bot, _tank_job(bot, reg, rs, lead, ms, "off"))  # takes it off again (R7): nothing to grow, the post as it was
-    assert ids(rs, lead) == before
+    scenario(bot, lambda: bot.board_move(reg, rs, rs.events[lead.key], ms[19].display_name, None, by="Kara"))
+    assert len(jobs(bot, rs, lead)) == 1
 
 
 def test_the_ping_tick_on_an_update_mentions_the_locked_roster_once(reg, rs, site):

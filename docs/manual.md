@@ -1452,17 +1452,17 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    the raid and its start, each roster's groups (one member per line, the spec icon of what they play in that raid,
    a per-raid switch included). Only the board: nobody unplaced, no Bench, no confirmation marks, no buttons, no
    mentions in the board itself; a raid with nobody placed says *Nobody is placed in a group yet.* (*Nobody is on the roster.* once
-   locked). After a raid's groups comes its **Assignments** message, one per roster that has any: *Debuffs* (the spell
-   and who keeps it up, then each curse or judgement and who brings it), *Totems* (a line per shaman with their totems
-   in element order: *Korr — Stoneskin, Mana Spring*), *Blessings* (a line per paladin: which
-   blessing each class gets), then *Other* (your labels and who is on each). Only what is assigned is printed; with
-   nothing assigned there is no such message. `/raid move` with **Roster** posts the whole board post again as the newest
-   message in its channel and deletes the old one. The same **Assignments** messages also go up in the signup sheet's
-   thread on their own, with or without a board post: the first assignment on any raid of the event posts them there,
-   each later change edits them a few seconds after it, and clearing the last one deletes them. When the sheet moves
-   (a new channel, a re-post) they are posted again in the new sheet's thread. Once the event ends or is
-   cancelled they stay as they last were. Nobody gets a DM or a mention. When a raid gets its first assignments on a posted board, the later
-   raids' messages are posted again below it, so the post stays in lineup order. From then on the bot keeps those same messages current, a few seconds after each change — a move,
+   locked). The assignments go in a thread on the post's first card, one **Assignments** message per raid and roster
+   that has any: *Debuffs* (the spell and who keeps it up, then each curse or judgement and who brings it), *Totems* (a
+   line per shaman with their totems in element order: *Korr — Stoneskin, Mana Spring*), *Blessings* (a line per
+   paladin: which blessing each class gets), then *Other* (your labels and who is on each). Only what is assigned is
+   printed; with nothing assigned there is no such message. The thread starts with the first assignment while a post
+   is up, or when the board is posted. Each later change edits its messages a few seconds after it, and clearing the
+   last assignment deletes them. With no board post up nothing is posted, and Remove board post takes them down too.
+   When the post moves (`/raid move` with **Roster**, a new channel) they go up again in the new post's thread. Once
+   the event ends or is cancelled they stay as they last were. The bot also catches up every live event when it
+   starts. Nobody gets a DM or a mention. `/raid move` with **Roster** posts the whole board post again as the newest
+   message in its channel and deletes the old one. From then on the bot keeps those same messages current, a few seconds after each change — a move,
    Auto-fill groups, Clear, a per-raid switch, a lock, an unlock, an officer's edit after the lock, a new start, an assignment — and
    after the lock they show the locked roster. A raid added to the lineup gets its message; a removed raid's is
    deleted. A message someone deleted by hand is posted again at the next change to its raid; a message Discord only
