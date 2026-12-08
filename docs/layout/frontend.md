@@ -33,7 +33,7 @@ frontend/              React + Mantine app (Vite). components/board/* (SheetCard
                        on a chip = move(uid, time, group, index) (the server swaps), on Not placed = move(uid, ""); a time the person didn't tick and a full group with nobody to swap are dimmed and
                        refuse before any request; a chip's Menu (tap / keyboard, no drag needed) = "<when> · Group n" per group of each held time ticked · Not placed · Come as (the
                        person's other characters and specs, spec icon + character: POST …/answer, then a reload) (a Tabler pin marks by_hand); TimesPane's moved() draws a move at once as the server
-                       would and the answer replaces it; Auto-fill (POST …/fill, the only press that spreads people), Another plan (enabled once any_placed) and Clear the plan (useConfirm, POST …/clear)
+                       would and the answer replaces it; Auto-fill (POST …/fill, the only press that spreads people), and Reset Assignments (enabled once any_placed; useConfirm, POST …/clear)
                        sit by the Times heading; Edit plan (head: a Modal with Name, useDirty, POST …/name); Confirm plan first opens a Channels Modal (per held time its `when` + ChannelFields over
                        `channel_section`, each change POST …/channels) when any held time has a section, Continue → the server's box; Table = spec icon + character and a cell per time, a held cell a button that moves there, Not placed;
                        no draft, every press writes and draws the answer's `view`; Confirm plan / Cancel these times = useConfirmBox over boxes.confirm / cancel,

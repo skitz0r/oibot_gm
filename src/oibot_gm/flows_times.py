@@ -1,7 +1,7 @@
 """The officers' wizard for an event with a choice of times (design §5.71): `/raid times`.
 
 Offer new times (a raid, then each time from the day · hour · minutes selects, then when answers close) and the plan
-of an open one: tick the times to hold, Auto-fill, Another plan, Add or Remove a time, Confirm plan (consequences.times_confirm_box)
+of an open one: tick the times to hold, Auto-fill, Add or Remove a time, Confirm plan (consequences.times_confirm_box)
 and Cancel these times. Hand placements are the site's. Every write goes through timechoice / discord_times.
 """
 from __future__ import annotations
@@ -146,7 +146,6 @@ class TimesWizard(Wizard):
         if len(c.times) > 2:
             items.append(self.select("Remove a time", [Opt(t.id, self.reg.local12(t.starts_at)) for t in c.times], self.time_removed))
         items += [self.button("Auto-fill", self.fill, disabled=not held),
-                  self.button("Another plan", self.another, disabled=not c.plan),
                   self.button("Add a time", self.add_time, disabled=len(c.times) >= tc.MAX_TIMES),
                   self.button("Edit plan", self.edit_plan),
                   self.button("Confirm plan", self.confirm, discord.ButtonStyle.success, disabled=not held),
@@ -161,11 +160,11 @@ class TimesWizard(Wizard):
             return tc.GONE
         await self.working(interaction)
         try:
-            out = await asyncio.to_thread(fn, self.reg, self.cs(interaction), c, *args, interaction.user.display_name)
+            await asyncio.to_thread(fn, self.reg, self.cs(interaction), c, *args, interaction.user.display_name)
         except RegistryError as e:
             return f"❌ {e}"
         await dt.refresh_card(interaction.client, self.reg, c)
-        return "❌ No other plan fits these times and answers." if out is False else ""
+        return ""
 
     async def held_picked(self, interaction: discord.Interaction, values: list[str]) -> None:
         await self.plan(interaction, await self._write(interaction, tc.set_held, values))
@@ -175,9 +174,6 @@ class TimesWizard(Wizard):
 
     async def fill(self, interaction: discord.Interaction) -> None:
         await self.plan(interaction, await self._write(interaction, tc.auto_fill))
-
-    async def another(self, interaction: discord.Interaction) -> None:
-        await self.plan(interaction, await self._write(interaction, tc.another_plan))
 
     async def edit_plan(self, interaction: discord.Interaction) -> None:
         c = self.choice(interaction)

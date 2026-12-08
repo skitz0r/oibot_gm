@@ -3,7 +3,7 @@ ticks every time they can make, officers tick the times that are held, and code 
 time they ticked. Confirm turns each held time into an ordinary one-off event with its people already joined.
 
 THE place for: the stored record (`TimeChoice`, `<guild>/choices/<key>.json` through `ChoiceStore`), a member's answer
-(`set_answer`), the officers' edits (`add_time`, `remove_time`, `set_held`, `move`, `another_plan`), the spread
+(`set_answer`), the officers' edits (`add_time`, `remove_time`, `set_held`, `move`, `auto_fill`), the spread
 (`spread`: a small CP-SAT model, no network or model call) and the one read model every surface prints (`view`).
 Nothing here talks to Discord; `discord_times.py` posts the card and `confirm` there opens the events.
 """
@@ -78,7 +78,7 @@ class TimeChoice(BaseModel):
     layout: dict[str, list[list[str]]] = Field(default_factory=dict)  # held time id → its groups of str(uid): THE plan
     name: Optional[str] = None  # the officers' own name for the plan (Edit plan); None = the raid's name
     channels: dict[str, dict[str, str]] = Field(default_factory=dict)  # time id → its event's own channels {field: id}
-    avoided: list[dict[str, str]] = Field(default_factory=list)  # plans Another plan moved away from
+    avoided: list[dict[str, str]] = Field(default_factory=list)  # unused since Another plan went (2026-12-07); kept so stored files read
     events: dict[str, str] = Field(default_factory=dict)  # time id → the event's key, once confirmed
     channel_id: Optional[int] = None
     message_id: Optional[int] = None
@@ -300,7 +300,6 @@ def remove_time(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, by: str
     for a in c.answers.values():
         a.times = [x for x in a.times if x != tid]
     _prune(c)
-    c.avoided = []
     c.log.append(f"{now()} {by}: removed {reg.local12(start_of(t))}")
     cs.save(c, "time removed")
 
@@ -313,7 +312,6 @@ def set_held(reg: Registry, cs: ChoiceStore, c: TimeChoice, held: list[str], by:
         raise RegistryError(GONE)
     c.held = [t.id for t in c.times if t.id in set(held)]
     _prune(c)
-    c.avoided = []
     c.log.append(f"{now()} {by}: holds {len(c.held)} of {len(c.times)} times")
     cs.save(c, "held times")
 
@@ -380,7 +378,6 @@ def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | Non
             g.insert(len(g) if index is None else max(0, min(index, len(g))), u)
         c.moves[u] = tid
     _sync(c)
-    c.avoided = []
     c.log.append(f"{now()} {by}: {'placed' if tid else 'took off'} {a.display_name} by hand")
     cs.save(c, f"moved {a.display_name}")
 
@@ -393,9 +390,9 @@ def _prune(c: TimeChoice) -> None:
 
 
 def clear(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> None:
-    """Clear the plan: everyone goes back to Not placed, hand placements too. The held times stay held."""
+    """Reset Assignments: everyone goes back to Not placed, hand placements too. The held times stay held."""
     _need_open(c)
-    c.layout, c.plan, c.moves, c.avoided = {}, {}, {}, []
+    c.layout, c.plan, c.moves = {}, {}, {}
     c.log.append(f"{now()} {by}: cleared the plan")
     cs.save(c, "cleared")
 
@@ -482,31 +479,12 @@ def auto_fill(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> None:
     _need_open(c)
     if not c.held:
         raise RegistryError(NONE_HELD)
-    c.avoided = []
     spread(reg, c)
     if not c.plan:
         raise RegistryError(NO_FILL)
     _regroup(reg, c)
     c.log.append(f"{now()} {by}: auto-filled {len(c.plan)} people")
     cs.save(c, "auto-fill")
-
-
-def another_plan(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> bool:
-    """A different spread of the same people over the same held times (hand placements stay); False when there is
-    no other one."""
-    _need_open(c)
-    if not c.held:
-        raise RegistryError(NONE_HELD)
-    _prune(c)
-    before = dict(c.plan)
-    c.avoided = [*c.avoided, before][-8:]
-    spread(reg, c)
-    if c.plan == before:
-        c.avoided = c.avoided[:-1]
-        return False
-    _regroup(reg, c)
-    cs.save(c, "another plan")
-    return True
 
 
 def cancel(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> None:
@@ -522,8 +500,8 @@ def spread(reg: Registry, c: TimeChoice) -> dict[str, str]:
     """Who plays which held time (`c.plan`, uid → time id): each person at most one time, only a time they ticked, at
     most the raid's size per time. It fills the most seats first, then fills a time before starting another, then meets
     each time's tank and healer minimums (a time with no tank or no healer at all costs most), then seats earlier
-    answers first. Hand placements (`c.moves`) are kept; plans in `c.avoided` are not given again when another exists.
-    Only Auto-fill and Another plan call it: no other write places anyone."""
+    answers first. Hand placements (`c.moves`) are kept.
+    Only Auto-fill calls it: no other write places anyone."""
     held = [t.id for t in c.times if t.id in set(c.held)]
     people = sorted((a for a in c.answers.values() if any(t in held for t in a.times)), key=lambda a: (a.answered_at, a.discord_id))
     if not held or not people:
@@ -566,10 +544,6 @@ def spread(reg: Registry, c: TimeChoice) -> dict[str, str]:
             none = model.NewBoolVar(f"none_{t}_{role}")  # a time played with no tank at all, or no healer
             model.Add(none >= used - got)
             terms.append(-4_000 * short - 3_000 * none)
-    for old in c.avoided:
-        same = [x[u, t] for u, t in old.items() if (u, t) in x]
-        if same:
-            model.Add(sum(same) <= len(same) - 1)
     model.Maximize(sum(terms))
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = SPREAD_TIME_LIMIT_S

@@ -650,7 +650,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (`<guild>/choices/<key>.json`: times, held, answers, layout = held time id → groups of uid (THE plan; plan = uid → time id is read from it, _sync), moves = hand placements, name, channels = time id → its event's own channels, avoided, events
                        once confirmed) through ChoiceStore (save → LISTENERS, the web's `run:times:<key>` topic); create (2..MAX_TIMES future
                        times, MAX_OPEN open per guild), set_answer (a member's own refused once closed(c); officer=True until Confirm),
-                       add_time / remove_time / set_held / move(uid, tid, group, index: swap on a person, GROUP_FULL) / auto_fill / another_plan / clear / rename / set_channels / cancel — each saves; _regroup = the groups of each time after a spread (roster.solver, hand placements pinned); summary_of = comp.groups_summary of a time's groups (no solve); label = the plan's name else the raid's; only auto_fill and another_plan spread, the others place nobody (_prune drops a place on a time no longer held or ticked; move refuses a full time); spread = THE
+                       add_time / remove_time / set_held / move(uid, tid, group, index: swap on a person, GROUP_FULL) / auto_fill / clear (Reset Assignments) / rename / set_channels / cancel — each saves; _regroup = the groups of each time after a spread (roster.solver, hand placements pinned); summary_of = comp.groups_summary of a time's groups (no solve); label = the plan's name else the raid's; only auto_fill and another_plan spread, the others place nobody (_prune drops a place on a time no longer held or ticked; move refuses a full time); spread = THE
                        assignment (CP-SAT: one held time per person, only a ticked one, size per time; seats, then full times, then minimums,
                        then first answer); view(reg, c, uid) = THE read model every surface prints (times rows: held → placed and
                        `short`, else `could` / `roles` of the people still free; people; left_out; cannot); left_out, state_words,
@@ -664,4 +664,4 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        the placed, "sub" for left_out who ticked it; one `times` notice each; no DM) and cancel — each one audit line.
   web/api_times.py     install_times_api (from api.py): GET /api/times, /api/times-new, /api/times/{key} (view + boxes), /api/me/times;
                        POST /api/times, …/answer (`member` = an officer answering for them), …/held, …/time {add|remove}, …/move,
-                       …/another (each → {view}), …/confirm and …/cancel (preview → box, seen = fp, 409 with the fresh box).
+                       …/fill, …/clear, …/name, …/channels (each → {view}), …/confirm and …/cancel (preview → box, seen = fp, 409 with the fresh box).

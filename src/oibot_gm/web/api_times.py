@@ -1,6 +1,6 @@
 """The site's routes for an event with a choice of times (design §5.71; timechoice.py is the record, discord_times.py
 the card and Confirm). Officers: the list, New, one choice with its plan, the held times, a time added or removed, a
-hand placement, Another plan, Confirm plan and Cancel these times (each behind its box). A member: their own answer
+hand placement, Auto-fill, Reset Assignments, Confirm plan and Cancel these times (each behind its box). A member: their own answer
 (GET /api/me/times, POST …/answer). Every write redraws the Discord card."""
 from __future__ import annotations
 
@@ -19,7 +19,6 @@ from ..wizard import resolve_local
 
 NO_CHOICE = "These times are no longer on the Events list."
 BAD_TIME = "Pick a day and a time for each time offered."
-NO_OTHER_PLAN = "No other plan fits these times and answers."
 
 
 def _when(reg, text) -> datetime:
@@ -142,11 +141,9 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
         if c is None:
             return gone()
         try:
-            out = await asyncio.to_thread(fn, v.reg, dt.store(bot, v.reg), c, *args(v.reg, d), v.name)
+            await asyncio.to_thread(fn, v.reg, dt.store(bot, v.reg), c, *args(v.reg, d), v.name)
         except RegistryError as e:
             return refused(e)
-        if out is False:
-            return JSONResponse({"error": NO_OTHER_PLAN}, status_code=400)
         await dt.refresh_card(bot, v.reg, c)
         return {"view": await asyncio.to_thread(full, v.reg, c, v.uid)}
 
@@ -199,7 +196,7 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
 
     @app.post("/api/times/{key}/clear")
     async def times_clear(request: Request, key: str):
-        """Clear the plan: everyone back to Not placed."""
+        """Reset Assignments: everyone back to Not placed."""
         return await write(request, key, tc.clear, lambda reg, d: ())
 
     @app.post("/api/times/{key}/name")
@@ -226,10 +223,6 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
     async def times_fill(request: Request, key: str):
         """Auto-fill: everyone not placed by hand is spread over the held times."""
         return await write(request, key, tc.auto_fill, lambda reg, d: ())
-
-    @app.post("/api/times/{key}/another")
-    async def times_another(request: Request, key: str):
-        return await write(request, key, tc.another_plan, lambda reg, d: ())
 
     async def boxed(request: Request, key: str, make, act):
         v, d = await body(request, officer=True)

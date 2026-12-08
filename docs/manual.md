@@ -2177,7 +2177,7 @@ once. The plan is on the site under Events › Open and in `/raid times`:
 - **Auto-fill** spreads the people over the held times: each person plays one time they picked, a time takes the
   raid's size at most, the most seats are filled first, a time is filled before another is started, then each time's
   tank and healer minimums are met, and an earlier answer goes ahead of a later one. People placed by hand stay where
-  they are. **Another plan** spreads the same people differently. Each time's people are put into groups the way an
+  they are. Each time's people are put into groups the way an
   event's groups are built, and a group you placed someone in by hand keeps them.
 - **Letters.** Each held time has a letter (A, B, … in time order), on its row and on its block of the board. A
   person's line carries the letter of every held time they picked, the one they play filled in. **Not placed** lists
@@ -2188,7 +2188,7 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   table, press their tick under a held time. A drop on a person swaps the two; from Not placed onto a full group it
   takes their place and they go back to Not placed. **Not placed** takes a person off. A full group or a full time
   takes nobody else. **Come as** in a person's menu changes the character or spec they answered with.
-- **Clear the plan** puts everyone back under Not placed; the held times stay held.
+- **Reset Assignments** puts everyone back under Not placed; the held times stay held.
 - **Edit plan** gives the plan a name of its own (60 characters at most; empty is the raid's name again). The card,
   the Events list and `/raid times` show it.
 - **Add a time** and **Remove** change the offer while the plan is open. A new time starts with nobody ticked, so

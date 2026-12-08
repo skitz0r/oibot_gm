@@ -69,7 +69,7 @@ def test_each_person_plays_one_held_time_they_ticked(reg: Registry, cs):
     assert row2["could"] == 1  # the unheld row counts who is still free
 
 
-def test_a_hand_move_is_kept_and_another_plan_differs(reg: Registry, cs):
+def test_a_hand_move_is_kept_by_auto_fill(reg: Registry, cs):
     c = post(reg, cs)
     t1, t2, _ = (t.id for t in c.times)
     ms = reg.test_members()[:16]
@@ -91,8 +91,7 @@ def test_a_hand_move_is_kept_and_another_plan_differs(reg: Registry, cs):
     before = dict(c.plan)
     tc.move(reg, cs, c, who.discord_id, thin, "t")
     assert c.plan == {**before, str(who.discord_id): thin}  # only that person moved
-    before = dict(c.plan)
-    assert tc.another_plan(reg, cs, c, "t") and c.plan != before
+    tc.auto_fill(reg, cs, c, "t")  # a second Auto-fill keeps both hand placements
     assert c.plan[str(who.discord_id)] == thin and c.plan[str(first.discord_id)] == t2
     tc.move(reg, cs, c, who.discord_id, "", "t")
     assert str(who.discord_id) not in c.plan and str(who.discord_id) not in c.moves
@@ -336,7 +335,6 @@ def test_the_wizard_offers_times_holds_two_and_confirms(reg: Registry, rs, monke
         assert h.text.count("☑") == 2 and c.plan == {} and "Not placed: " in h.text
         await h.press("Auto-fill")
         assert len(c.plan) == 12 and "Not placed: " not in h.text
-        await h.press("Another plan")
         await h.press("Confirm plan")
         assert "**Confirm the plan for Barrow Deeps?**" in h.text
         await h.press("Confirm plan")

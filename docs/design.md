@@ -6508,10 +6508,10 @@ confirmations, fills and loot are the existing ones.
 only one they ticked; a time takes the raid's size at most. The objective, in order: seats filled (10 000 each), a full time over two half-filled ones (2 000 for a
 full time, 5 000 against one started and not full), each time's tank and healer minimums (`Registry.minimums`, 4 000
 per missing one, 3 000 more for a time with none of that role at all), an earlier first answer ahead of a later one. Hand
-placements (`moves`) are constraints; **Another plan** forbids the plans already shown (`avoided`, the last 8) and is
-refused when no other fits.
+placements (`moves`) are constraints. (**Another plan**, a different spread on request, was removed by the owner on
+2026-12-07; the stored `avoided` field is unused.)
 
-**Placing is explicit (the owner, 2026-12-07).** Only **Auto-fill** (`auto_fill`) and Another plan call the spread,
+**Placing is explicit (the owner, 2026-12-07).** Only **Auto-fill** (`auto_fill`) calls the spread,
 as on an event's board. Holding a time, an answer, a removed time and a hand move place nobody else: they only drop
 (`_prune`) a place on a time no longer held or no longer ticked. `plan` is every place, `moves` the ones made by hand
 (always a subset); a hand move onto a full time is refused (`FULL`), and "" / null takes the person off both. The plan
@@ -6521,8 +6521,8 @@ is saved by each write, so a read never solves.
 is THE plan; `plan` (uid → time) is read from it (`_sync`), and a plan stored before groups is poured into groups of
 five at its first read. `move(uid, tid, group, index)`: no group = the first with room; an index on a person swaps the
 two (a mover from Not placed takes the place in a full group and that person goes back; a person swapped onto a time
-they did not tick goes back too); a full group (`GROUP_FULL`) or time with nobody to swap is refused. Auto-fill and
-Another plan spread, then `_regroup`: per held time `roster.solver.solve` over the people the spread gave it (the
+they did not tick goes back too); a full group (`GROUP_FULL`) or time with nobody to swap is refused. Auto-fill
+spreads, then `_regroup`: per held time `roster.solver.solve` over the people the spread gave it (the
 spec each answered with, no offspec switch, everyone forced in, archetype seeds, hand placements pinned to their
 group, 3 s), poured in order when no grouping comes back. `summary_of` = `comp.groups_summary` over Players built from
 the answers and a RosterResult built from the layout (no solve): the event board's own raid-wide buffs and per-group

@@ -18,7 +18,7 @@ import css from "../../pages/listpage.module.css";
 
 
 /** One event with a choice of times on the Events page (design §5.71): the times with Held ticks, who can make which
- *  time with the plan drawn in, Auto-fill (the only press that spreads people), Another plan, Add a time, and Confirm plan / Cancel these times through the server's
+ *  time with the plan drawn in, Auto-fill (the only press that spreads people), Reset Assignments, Add a time, and Confirm plan / Cancel these times through the server's
  *  box. No draft: every control writes at once and draws the view the server answers. */
 export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta: Meta; tick: number; onChanged: () => void }) {
   const navigate = useNavigate();
@@ -137,18 +137,18 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
   const clear = async () => {
-    if (!(await confirm({ title: "Clear the plan?", message: "Everyone on the plan goes back to Not placed. Nobody is told. Auto-fill can place everyone again.",
-      confirmLabel: "Clear the plan", cancelLabel: "Back", color: "red" }))) return;
+    if (!(await confirm({ title: "Reset assignments?", message: "Everyone on the plan goes back to Not placed. Nobody is told. Auto-fill can place everyone again.",
+      confirmLabel: "Reset Assignments", cancelLabel: "Back", color: "red" }))) return;
     write("clear", {});
   };
   const sections = v.times.filter((t) => t.held && t.channel_section);
   const confirmPlan = () => { if (sections.length) setChannels(true); else boxed("confirm"); };
-  const spread = async (verb: "fill" | "another") => {
+  const fill = async () => {
     if (busy) return;
     setBusy(true);
     ++seq.current;
     try {
-      const x = await api.post<{ view: TimesView }>(`${base}/${verb}`, {});
+      const x = await api.post<{ view: TimesView }>(`${base}/fill`, {});
       setV(x.view);
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
@@ -167,9 +167,8 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
         <Group justify="space-between" align="center" wrap="wrap" gap="sm" mb="xs">
           <Title order={3} size="h5">Times</Title>
           <Group gap="xs" wrap="wrap">
-            <Button variant="default" size="xs" disabled={!v.any_held || busy} onClick={() => spread("fill")}>Auto-fill</Button>
-            <Button variant="default" size="xs" disabled={!v.any_placed || busy} onClick={() => spread("another")}>Another plan</Button>
-            <Button variant="subtle" color="red" size="xs" disabled={!v.any_placed || busy} onClick={clear}>Clear the plan</Button>
+            <Button variant="default" size="xs" disabled={!v.any_held || busy} onClick={fill}>Auto-fill</Button>
+            <Button variant="subtle" color="red" size="xs" disabled={!v.any_placed || busy} onClick={clear}>Reset Assignments</Button>
           </Group>
         </Group>
         <div className={css.scroll}>

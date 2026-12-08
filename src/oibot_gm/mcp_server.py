@@ -620,12 +620,11 @@ def times_answer(key: str, member: str, times: list[str], character: str | None 
 
 
 @mcp.tool()
-def times_plan(key: str, held: list[str] | None = None, add: str | None = None, remove: str | None = None, another: bool = False,
+def times_plan(key: str, held: list[str] | None = None, add: str | None = None, remove: str | None = None,
                move: str | None = None, to: str | None = None, fill: bool = False, group: int | None = None, clear: bool = False,
                name: str | None = None, channels_of: str | None = None, channels: dict | None = None, guild: Guild = None) -> dict:
     """Change the plan of a choice of times, one thing per call: `held` = the time ids to hold (nobody is placed by
-    it); `fill` = Auto-fill, everyone not placed by hand is spread over the held times; `another` = a different
-    spread; `add` = a new time 'YYYY-MM-DD HH:MM'; `remove` = a time id; `move` = a member's Discord id placed by hand
+    it); `fill` = Auto-fill, everyone not placed by hand is spread over the held times; `add` = a new time 'YYYY-MM-DD HH:MM'; `remove` = a time id; `move` = a member's Discord id placed by hand
     on held time `to` (omit `to` = not placed) in its group `group` (1-based; omit = the first with room); `clear` =
     everyone back to not placed; `name` = the plan's own name ('' = the raid's again); `channels_of` = a time id whose
     event gets its own `channels` ({sheet_channel, officers_channel, loot_log_channel, board_channel}: channel ids, {} =
@@ -646,7 +645,7 @@ def times_plan(key: str, held: list[str] | None = None, add: str | None = None, 
     elif fill:
         data = a.post(f"/api/times/{key}/fill", {})
     else:
-        data = a.post(f"/api/times/{key}/another", {})
+        raise ToolError("Name one change: held, fill, add, remove, move, clear, name or channels_of.")
     v = data.get("view") or {}
     v.pop("boxes", None)
     return v
