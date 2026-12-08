@@ -50,7 +50,8 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
         from .api_setup import channel_names
 
         names = channel_names(bot, reg)
-        return cq.times_confirm_box(reg, c, lambda cid: event_view.channel_label(names, cid), taken=dt.taken(bot, reg, c) if c.state == "open" else None)
+        _warnings, beside = dt.clash(bot, reg, c) if c.state == "open" else ([], {})
+        return cq.times_confirm_box(reg, c, lambda cid: event_view.channel_label(names, cid), beside=beside)
 
     def full(reg, c, uid) -> dict:
         """The plan's view with its boxes and, per held time, the Channels section of its event (event_view.channel_section:
@@ -63,6 +64,7 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
         for row in v["times"]:
             row["channel_section"] = event_view.channel_section(reg, row["channels"], names) if row["held"] and c.state == "open" else None
         v["boxes"] = {"confirm": confirm_box(reg, c), "cancel": cq.times_cancel_box(reg, c)}
+        v["warnings"] = dt.clash(bot, reg, c)[0] if c.state == "open" else []  # people the plan puts on two events at once
         v["card_posted"] = bool(c.message_id)
         return v
 

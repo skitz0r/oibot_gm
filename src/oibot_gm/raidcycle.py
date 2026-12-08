@@ -1046,6 +1046,12 @@ def live_at(rs: "RaidStore", instance: str, start: datetime, *, test: bool = Fal
     return _newest([e for e in rs.live() if _first_part(e) and e.instance == instance and e.start == start and bool(e.test) == test])
 
 
+def lives_at(rs: "RaidStore", instance: str, start: datetime) -> list["RaidEvent"]:
+    """EVERY live first part of `instance` at exactly `start`, rehearsals aside (a choice of times may open a second
+    event beside one: discord_times.clash)."""
+    return [e for e in rs.live() if _first_part(e) and e.instance == instance and e.start == start and not e.test]
+
+
 def one_off_at(rs: "RaidStore", instance: str, start: datetime) -> "RaidEvent | None":
     """A live ONE-OFF (no schedule stamp, not a rehearsal) whose first raid is `instance` at exactly `start`, among EVERY
     live first part at that minute (live_at hands back only the newest, which may be a schedule's run sitting over it):
@@ -1429,8 +1435,10 @@ def closed_run_refusal(rs: "RaidStore", ev: "RaidEvent | None") -> str | None:
 def open_run(reg: Registry, rs: "RaidStore", instance: str, start: datetime, by: str = "scheduler", cutoffs: dict | None = None,
              schedule: str | None = None, follow: dict | None = None, lineup: list[dict] | None = None,
              lock_hours: float | None = None, first_rosters: int | None = None, auto_lock: bool | None = None,
-             auto_lock_fill: bool | None = None, channels: dict | None = None) -> "RaidEvent":
-    """Open (or find the live) run for `instance` at `start`: a schedule's run is found by its occurrence (live: handed
+             auto_lock_fill: bool | None = None, channels: dict | None = None, beside: bool = False) -> "RaidEvent":
+    """Open (or find the live) run for `instance` at `start` (`beside`: a one-off is always a NEW run, also at a minute
+    a live one-off already holds — a choice of times' Confirm, whose people are on neither; never a schedule's run or a
+    test run): a schedule's run is found by its occurrence (live: handed
     back, its missing later raids completed — complete_parts; closed: RegistryError with closed_run_refusal's sentence,
     nothing written), a one-off or a test run by a live run at that minute (live_at); else a new run (ensure_run, then
     open_event for part 0 and complete_parts for the rest). A rehearsal at that minute that another tester opened is
@@ -1441,6 +1449,8 @@ def open_run(reg: Registry, rs: "RaidStore", instance: str, start: datetime, by:
     if not schedule and not test:  # none named: the schedule that runs at that start, else a one-off (open_schedule)
         schedule = open_schedule(reg, instance, start, None)
     have = find_run(reg, rs, instance, start, schedule, test=test)
+    if beside and not test and schedule_stamp(schedule) is None:
+        have = None
     if have is not None:
         why = closed_run_refusal(rs, have)
         if why:

@@ -2210,8 +2210,9 @@ class RaidMixin(BoardPostMixin):
     # ---- opening and cancelling runs (commands, the web and plain-text ops share these)
     async def open_run_and_post(self, reg, rs, instance: str, start: datetime, by: str, schedule: str | None = None, follow: dict | None = None,
                                 lineup: list[dict] | None = None, lock_hours: float | None = None, first_rosters: int | None = None,
-                                auto_lock: bool | None = None, auto_lock_fill: bool | None = None, channels: dict | None = None) -> rc.RaidEvent:
-        """Open (or find) the run for `instance` at `start` (from `schedule`, None = the schedule with a run at exactly
+                                auto_lock: bool | None = None, auto_lock_fill: bool | None = None, channels: dict | None = None,
+                                beside: bool = False) -> rc.RaidEvent:
+        """Open (or find) the run for `instance` at `start` (`beside`: rc.open_run's — always a new one-off) (from `schedule`, None = the schedule with a run at exactly
         that start, else a one-off — rc.open_run), post its
         sheet in the signup channel when one is set (else the event stays unposted: channel_id None, `/raid sheet` can
         place it), and say so on the ops feed. A start more than a few minutes in the past is refused
@@ -2227,7 +2228,7 @@ class RaidMixin(BoardPostMixin):
         if channels and (why := await self.channel_setting_refusal(reg, channels)):  # the bot can post there (Setup's check)
             raise RegistryError(why)
         ev = rc.open_run(reg, rs, instance, start, by=by, schedule=schedule, follow=follow, lineup=lineup, lock_hours=lock_hours, first_rosters=first_rosters,
-                         auto_lock=auto_lock, auto_lock_fill=auto_lock_fill, channels=channels)
+                         auto_lock=auto_lock, auto_lock_fill=auto_lock_fill, channels=channels, beside=beside)
         channel = self.sheet_channel(reg, ev)
         if channel and not ev.message_id:
             await self.post_sheet(reg, rs, ev, channel)

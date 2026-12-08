@@ -195,7 +195,10 @@ class TimesWizard(Wizard):
         if c is None:
             await self.finish(interaction, tc.GONE)
             return
-        box = lambda: cq.times_confirm_box(self.reg, c, lambda cid: f"<#{cid}>", taken=dt.taken(interaction.client, self.reg, c))  # noqa: E731
+        def box() -> dict:
+            _warnings, beside = dt.clash(interaction.client, self.reg, c)
+            return cq.times_confirm_box(self.reg, c, lambda cid: f"<#{cid}>", beside=beside)
+
         await self.decide_box(interaction, box(), do=self.do_confirm, refresh=box, back=self.plan)
 
     async def do_confirm(self, interaction: discord.Interaction, _values: dict[str, str]) -> None:

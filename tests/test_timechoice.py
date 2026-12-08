@@ -266,19 +266,25 @@ def test_the_site_offers_times_takes_answers_and_confirms_the_plan(reg: Registry
     from oibot_gm.raidcycle import ADHOC_SCHEDULE
     t1_start = next(tc.start_of(t) for t in tc.ChoiceStore(reg.store, GUILD).choices[key].times if t.id == t1)
     mine = rc.open_run(reg, rs, "barrow_deeps", t1_start, "t", schedule=ADHOC_SCHEDULE)  # an event opened another way at a held time
-    r = c.post(f"/api/times/{key}/confirm", json={"preview": True}, headers=h)
-    assert r.status_code == 400 and "is already open. Untick that time first." in r.json()["error"]
-    assert c.post(f"/api/times/{key}/confirm", json={}, headers=h).status_code == 400 and not mine.signups
-    rc.cancel_run(reg, rs, mine, "t") if hasattr(rc, "cancel_run") else setattr(mine, "state", "cancelled")
-    rs.save(mine, "cancelled")
+    live = tc.ChoiceStore(reg.store, GUILD).choices[key]
+    dup = next(u for u, t in live.plan.items() if t == t1)
+    rc.set_signup(reg, rs, mine, reg.members[int(dup)], None, "in", source="officer", by="t")
+    v = c.get(f"/api/times/{key}", headers=h).json()  # a placed person already answered that event: a warning, not a refusal
+    assert v["warnings"] == [f"{reg.members[int(dup)].display_name} already answered Barrow Deeps {v['times'][0]['when']}. Confirm puts them on both events."]
+    assert v["boxes"]["confirm"]["verb"] == "Confirm plan" and v["boxes"]["confirm"]["diff"][0].endswith("· a second event at this time, 1 also on the first")
+    rc.set_signup(reg, rs, mine, reg.members[int(dup)], None, "out", source="officer", by="t")
+    assert c.get(f"/api/times/{key}", headers=h).json()["warnings"] == []
     box = c.post(f"/api/times/{key}/confirm", json={"preview": True}, headers=h).json()["box"]
     assert box["verb"] == "Confirm plan" and box["sentences"][0] == "Barrow Deeps opens as 2 events with 14 people joined."
+    assert [d.endswith("· a second event at this time") for d in box["diff"]] == [True, False]
     r = c.post(f"/api/times/{key}/confirm", json={"seen": "stale"}, headers=h)
     assert r.status_code == 409
     r = c.post(f"/api/times/{key}/confirm", json={"seen": box["fp"]}, headers=h)
     assert r.status_code == 200, r.text
     evs = [rs.events[k] for k in r.json()["events"]]
     assert len(evs) == 2 and all(e.state == "open" and e.kind == "adhoc" for e in evs)
+    assert mine.key not in [e.key for e in evs] and mine.state == "open" and len(rc.lives_at(rs, "barrow_deeps", t1_start)) == 2
+    assert all(sg.status == "out" for sg in mine.signups.values())  # the event beside it is untouched
     for e in evs:  # the plan's groups are the event's board, and a time's channels are its event's
         tid = next(t for t, k in tc.ChoiceStore(reg.store, GUILD).choices[key].events.items() if k == e.key)
         assert rc.event_channel(reg, e, "board_channel") == (424242 if tid == t1 else None)

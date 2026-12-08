@@ -6533,8 +6533,13 @@ event's own channels (`registry.SCHEDULE_CHANNELS`, `channel_clash`; the API run
 Confirm checks every channel before anything opens, passes `channels` to `open_run_and_post`, and after the signups
 writes the groups as the event's board (`save_board`, by signup name; a failure leaves the event open with an empty
 board). The confirm box's fp carries the groups and channels, and its diff names a time's own sheet channel.
-Confirm never joins a plan to an event opened another way: `discord_times.taken` (a live event of the raid at a held
-time's minute, `rc.find_run`) is the confirm box's refusal and Confirm's first check (`TAKEN`).
+Confirm never joins a plan to an event opened another way (`discord_times.clash`, the owner 2026-12-07): a held time
+whose minute a live event of the raid already holds (`rc.lives_at`) opens a SECOND one-off beside it
+(`rc.open_run(beside=True)` — the one place two live events of a raid share a minute; every other open still finds
+the live one, and New event still refuses there). Someone the plan places on that time who has a Join, Bench or
+Tentative answer on the event is a WARNING, never a refusal (the owner: explain the concern and allow it): `ON_BOTH`
+on the plan page (`warnings` in the API's view), the count on the box's line, and they are joined on both. The two events
+carry the same title; their channels and boards tell them apart.
 **Left on the event's board, by decision:** Keep off the roster, Undo my moves, Bench and Tentative lists, proposals
 and Assignments — a plan has no bench answers and no lock; they start on each event after Confirm.
 

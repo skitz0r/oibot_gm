@@ -2653,12 +2653,13 @@ def _times_rev(c) -> str:
     return ":".join([c.state, ",".join(c.held), seats, chans, str(len(c.answers))])
 
 
-def times_confirm_box(reg: Registry, c, channel=None, taken: str | None = None) -> dict:
+def times_confirm_box(reg: Registry, c, channel=None, beside: dict | None = None) -> dict:
     """Confirm plan: how many events open with how many people joined, who goes on the bench, and that each event is
     then an ordinary one. Refused with no time held. Its fp carries the held times, the groups and the channels.
     `channel(id) -> words` names a time's own signup sheet channel on its line ('#alt-signups' on the site, a mention
-    in Discord); a time with none of its own says nothing (the guild's, as any event). `taken` = discord_times.taken's
-    sentence when a held time already has a live event: the box is that refusal."""
+    in Discord); a time with none of its own says nothing (the guild's, as any event). `beside` = discord_times.clash's:
+    the held times that open as a second event beside one already open, each with how many of its people already
+    answered that event — their line says both (a warning: Confirm goes ahead)."""
     from . import timechoice as tc
 
     name = tc.raid_name(reg, c)
@@ -2668,15 +2669,14 @@ def times_confirm_box(reg: Registry, c, channel=None, taken: str | None = None) 
     held = [t for t in c.times if t.id in set(c.held)]
     if not held:
         return refusal_box(title, tc.NONE_HELD)
-    if taken:
-        return refusal_box(title, taken)
     out = tc.left_out(c)
     n, k = len(held), len(c.plan)
     first = f"{name} opens as {n} event{'s' if n != 1 else ''} with {k} {'person' if k == 1 else 'people'} joined."
     bench = (f"{len(out)} {'person has' if len(out) == 1 else 'people have'} no seat and go on the bench." if out else "")
     told = "Everyone who answered sees where they play on their Me page."
     diff = [f"{reg.local12(t.starts_at)} · {sum(1 for x in c.plan.values() if x == t.id)} of {tc.size_of(reg, c)}"
-            + (f" · {channel(sheet)}" if channel and (sheet := (c.channels.get(t.id) or {}).get("sheet_channel")) else "") for t in held]
+            + (f" · {channel(sheet)}" if channel and (sheet := (c.channels.get(t.id) or {}).get("sheet_channel")) else "")
+            + (" · a second event at this time" + (f", {k} also on the first" if (k := (beside or {}).get(t.id)) else "") if t.id in (beside or {}) else "") for t in held]
     return box(title, [first, bench, told], "Confirm plan", diff=diff, rev=_times_rev(c))
 
 

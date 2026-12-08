@@ -660,7 +660,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        post_card (card_channel: the channel offer_times names, else the guild's signup channel) / refresh_card (every write calls it; it edits only when the card reads differently from the one last sent — _drawn / _sig) / close_due (the scheduler's minute:
                        a card whose answers closed loses its buttons, once); TimesButton `times.<gk>:<key>:(pick|none)` and the private
                        picker (character, spec, times, Save — nothing written before Save); answer (set_answer in a thread + the card);
-                       post, taken (a held time a live event already starts at: the box's and Confirm's refusal), confirm (every refusal first, channels included, then per held time open_run_and_post as a one-off with that time's channels + save_board of the plan's groups + rc.set_signup "in" for
+                       post, clash (a held time a live event already starts at: a second event opens beside it — rc.open_run(beside=True), rc.lives_at; a placed person who answered that event is a warning, tc.ON_BOTH, never a refusal), confirm (every refusal first, channels included, then per held time open_run_and_post as a one-off with that time's channels + save_board of the plan's groups + rc.set_signup "in" for
                        the placed, "sub" for left_out who ticked it; one `times` notice each; no DM) and cancel — each one audit line.
   web/api_times.py     install_times_api (from api.py): GET /api/times, /api/times-new, /api/times/{key} (view + boxes), /api/me/times;
                        POST /api/times, …/answer (`member` = an officer answering for them), …/held, …/time {add|remove}, …/move,

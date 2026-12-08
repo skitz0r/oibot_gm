@@ -279,21 +279,39 @@ async def post(bot, reg: Registry, instance: str, starts: list, closes, by: str,
     return c, posted
 
 
-def taken(bot, reg: Registry, c: tc.TimeChoice) -> str | None:
-    """tc.TAKEN for the first held time a live event of that raid already starts at, or None. Confirm never joins a
-    plan's people to an event that was opened another way: its answers and board are that event's own."""
+ANSWERED = ("in", "sub", "maybe")  # a Join, Bench or Tentative answer on an event
+
+
+def answered_at(bot, reg: Registry, c: tc.TimeChoice, t) -> set[str]:
+    """str(uid) of everyone with a Join, Bench or Tentative answer on a live event of the raid at time `t`'s minute."""
     rs = bot.raids.store(reg)
+    return {u for e in rc.lives_at(rs, c.instance, tc.start_of(t)) for u, sg in e.signups.items() if sg.status in ANSWERED}
+
+
+def clash(bot, reg: Registry, c: tc.TimeChoice) -> tuple[list[str], dict[str, int]]:
+    """A held time that already has a live event of the raid (the owner, 2026-12-07): Confirm never joins a plan's
+    people to that event — it opens a SECOND event beside it. People the plan places on that time who already answered
+    the event are a WARNING, never a refusal (the owner: explain the concern and allow it): they end up on both.
+    → (one tc.ON_BOTH sentence per such time; held time id → how many of its people are on the event beside it, for
+    every held time that opens beside one)."""
+    rs = bot.raids.store(reg)
+    warnings: list[str] = []
+    beside: dict[str, int] = {}
     for t in c.times:
-        if t.id in c.held:
-            have = rc.find_run(reg, rs, c.instance, tc.start_of(t), ADHOC_SCHEDULE)
-            if have is not None and have.state not in ("done", "cancelled"):
-                return tc.TAKEN.format(name=tc.raid_name(reg, c), when=reg.local12(t.starts_at))
-    return None
+        if t.id not in c.held or not rc.lives_at(rs, c.instance, tc.start_of(t)):
+            continue
+        both = sorted(c.answers[u].display_name for u in answered_at(bot, reg, c, t) if c.plan.get(u) == t.id and u in c.answers)
+        beside[t.id] = len(both)
+        if both:
+            who = ", ".join(both[:2]) + (f" and {len(both) - 2} more" if len(both) > 2 else "")
+            warnings.append(tc.ON_BOTH.format(who=who, name=tc.raid_name(reg, c), when=reg.local12(t.starts_at)))
+    return warnings, beside
 
 
 async def confirm(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | None = None, via: str = "discord") -> str:
     """Confirm the plan: every held time opens as an ordinary one-off event with the people the plan gives it joined;
-    whoever ticked a held time and plays none goes on that event's bench. Each event posts in its own channels when the
+    whoever ticked a held time and plays none goes on that event's bench. A held time that already has a live event
+    opens a second event beside it (`clash`). Each event posts in its own channels when the
     plan names any (`c.channels`) and starts with the plan's groups on its board. The card is edited to its final state
     and each person who answered gets one notice. Returns the line for the officer."""
     cs, rs = store(bot, reg), bot.raids.store(reg)
@@ -302,8 +320,7 @@ async def confirm(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | No
     held = [t for t in c.times if t.id in set(c.held)]
     if not held:
         raise RegistryError(tc.NONE_HELD)
-    if why := taken(bot, reg, c):
-        raise RegistryError(why)
+    _warnings, beside = clash(bot, reg, c)
     for t in held:  # every refusal before anything is written
         rc.refuse_past_start(reg, tc.start_of(t))
         if (why := rc.open_refusal(reg, rs, c.instance, tc.start_of(t), ADHOC_SCHEDULE)) is not None:
@@ -314,9 +331,11 @@ async def confirm(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | No
     out = tc.left_out(c)
     name = tc.raid_name(reg, c)
     for t in held:
-        ev = await bot.open_run_and_post(reg, rs, c.instance, tc.start_of(t), by, schedule=ADHOC_SCHEDULE, channels=dict(c.channels.get(t.id) or {}) or None)
+        ev = await bot.open_run_and_post(reg, rs, c.instance, tc.start_of(t), by, schedule=ADHOC_SCHEDULE, channels=dict(c.channels.get(t.id) or {}) or None,
+                                         beside=t.id in beside)
         placed = [a for u, a in c.answers.items() if c.plan.get(u) == t.id]
-        bench = [a for a in out if t.id in a.times]
+        there = answered_at(bot, reg, c, t) if t.id in beside else set()  # on the event beside it: not benched here too
+        bench = [a for a in out if t.id in a.times and str(a.discord_id) not in there]
 
         def join(ev=ev, placed=placed, bench=bench) -> None:
             with rs.store.batch(f"{reg.key}: raid {ev.key}: joined from the choice of times"):

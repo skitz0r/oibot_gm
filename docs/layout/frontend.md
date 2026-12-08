@@ -34,7 +34,7 @@ frontend/              React + Mantine app (Vite). components/board/* (SheetCard
                        refuse before any request; a chip's Menu (tap / keyboard, no drag needed) = "<when> · Group n" per group of each held time ticked · Not placed · Come as (the
                        person's other characters and specs, spec icon + character: POST …/answer, then a reload) (a Tabler pin marks by_hand); TimesPane's moved() draws a move at once as the server
                        would and the answer replaces it; Auto-fill (POST …/fill, the only press that spreads people), and Reset Assignments (enabled once any_placed; useConfirm, POST …/clear)
-                       sit by the Times heading; Edit plan (head: a Modal with Name, useDirty, POST …/name); Confirm plan first opens a Channels Modal (per held time its `when` + ChannelFields over
+                       sit by the Times heading; the head prints the confirm box's refusal while a time is held and the view's `warnings` (people the plan puts on two events at one time); Edit plan (head: a Modal with Name, useDirty, POST …/name); Confirm plan first opens a Channels Modal (per held time its `when` + ChannelFields over
                        `channel_section`, each change POST …/channels) when any held time has a section, Continue → the server's box; Table = spec icon + character and a cell per time, a held cell a button that moves there, Not placed;
                        no draft, every press writes and draws the answer's `view`; Confirm plan / Cancel these times = useConfirmBox over boxes.confirm / cancel,
                        then the first opened event / /events), TimesToPick.tsx (Me's Times to pick over /api/me/times: a tick per time, Character / Spec Selects only
