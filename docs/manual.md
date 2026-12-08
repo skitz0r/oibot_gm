@@ -1491,7 +1491,9 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    is a calendar (from the guild's today), **Starts** a list of quarter hours, and **Locks** (*2 hours before*, *24
    hours before* or the event's own) while it is open — a locked event's timing is fixed. Each pick asks the bot
    again: *The event moves to Fri 27 Nov 7:00 PM. All 18 answers stand, and each person gets a notice.* with
-   **Move**, or a refusal with only **Back** (*That time has passed*). A night **coming up** shows *no sheet yet*,
+   **Move**, or a refusal with only **Back** (*That time has passed*). A time another event of the same raid already
+   starts at is not refused: the box's last sentence warns (*Barrow Deeps already has an event at Fri 27 Nov 7:00 PM,
+   so the two events start side by side.*) and **Move** still moves it. A night **coming up** shows *no sheet yet*,
    its details (with *Sheet opens* and *Locks*) and **Open the sheet now**, however far ahead; its box says how early
    it opens and that the sheet stays up until the event, where it posts, when it locks and that the schedule won't
    open that night again, and the event's page follows. A coming-up night has no Reschedule: it is the schedule's (edit the
@@ -1792,9 +1794,9 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    the event moves by the same amount. It works for any locked event, test or not, until its start; it is refused, one
    sentence each, for an event still open (*"This event is still open for signup, so lock it before starting it now."*),
    once it has started (*"This event has already started, so there is nothing to start."*), ended or cancelled, when its
-   first raid has already ended (*"This event's first raid has already ended, so the event has started."*), and when the
-   same raid has another event starting this very minute (*"Barrow Deeps already has another event this minute, so this
-   event can't start now."*).
+   first raid has already ended (*"This event's first raid has already ended, so the event has started."*). When the
+   same raid has another event starting this very minute, the box warns (*"Barrow Deeps already has another event this
+   minute, so the two events start side by side."*) and **Start now** still goes ahead.
    - **Where.** **Start now** in the event's **More** menu on the Events page (once, right under the greyed **End the
      event** whose note says it hasn't started) and beside that greyed **End the event** on the sheet card; on Loot ›
      Tonight beside *"This event hasn't started yet."* for a locked event with no council open; on the Discord lock card's second row (greyed
@@ -2184,8 +2186,10 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   everyone who picked a time and plays none, also before any time is held.
 - **Groups.** On the site's board every held time shows its groups, as an event's board does: the raid-wide buffs,
   and under each group the auras it has and the ones it misses.
-- **By hand.** Drag a person into a group of a held time they picked, or use their menu (**{time} · Group 2**); in the
-  table, press their tick under a held time. A drop on a person of the same group puts the dragged person in that place and shifts the people between (**Move
+- **By hand.** Drag a person into a group of a held time, or use their menu (**{time} · Group 2**); in the
+  table, press their tick under a held time. A time they did not pick is allowed: the plan page warns (*Korr did not
+  pick Fri 11 Dec 7:00 PM, but the plan puts them there.*), the confirm box's line counts them, and Auto-fill keeps
+  them there. If they change their own times later, their answer wins and they go back to Not placed. A drop on a person of the same group puts the dragged person in that place and shifts the people between (**Move
   up** and **Move down** in the menu do it one place at a time); a drop on a person of another group swaps the two; from Not placed onto a full group it
   takes their place and they go back to Not placed. **Not placed** takes a person off. A full group or a full time
   takes nobody else. **Come as** in a person's menu changes the character or spec they answered with.

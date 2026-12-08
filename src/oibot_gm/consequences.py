@@ -796,7 +796,8 @@ def _what_changes(reg: Registry, name: str, first: rc.RaidEvent, start, moves: b
 def reschedule_consequence(reg: Registry, rs, ev: rc.RaidEvent, start, timing: dict | None) -> list[str]:
     """The confirm of moving a run (any raid of it stands for its first) to `start` and / or giving it its own `timing`
     (rc.reschedule's preview — nothing written), at most three sentences: what changes (the move, the run's own
-    settings that actually change, or both), who is told, then the first of: the run locking at once, the schedule's
+    settings that actually change, or both), who is told, then the first of: another event of the raid already at the
+    new minute (rc.move_beside: the move goes ahead beside it), the run locking at once, the schedule's
     not-yet-opened run of that start being this one, people also on another run that night, away answers worked out
     again, or that it can move again. A refusal is rc.reschedule_refusal's own sentence, not this."""
     first = rc.first_part(rs, ev)
@@ -821,7 +822,10 @@ def reschedule_consequence(reg: Registry, rs, ev: rc.RaidEvent, start, timing: d
         out.append("Nobody has answered yet." if n == 0 else "The one answer stands, and that person gets a notice." if n == 1
                    else f"All {n} answers stand, and each person gets a notice.")
     absorbed = rc.absorbed_schedule_run(reg, rs, first, start) if moves else None
-    if mv.locks_now:
+    beside = rc.move_beside(reg, rs, first, start) if moves else None
+    if beside:  # another event of the raid at that minute: a warning, never a refusal (the owner, 2026-12-07)
+        out.append(beside)
+    elif mv.locks_now:
         out.append("It locks within a minute, because its lock time has passed.")
     elif mv.seating is not None:  # the seating switched: what decides a seat now, in its own sentence (SEATING_WORDS)
         out.append(SEATING_WORDS[mv.seating])
@@ -1548,7 +1552,8 @@ def _start_now_told(told: int, asks: int) -> str:
 def start_now_box(reg: Registry, ev: rc.RaidEvent, rs) -> dict:
     """Start a locked event now (issue 14; RaidMixin.start_now): what changes (the start moves to this minute, the later
     raids by the same amount, and when the event now ends by itself — START_NOW_HEAD, start_now_close), who is told (_start_now_told: the moved notice, the confirmation asks that keep their
-    deadline), what can't be undone (START_NOW_FIXED: a started event is never moved or edited). Not red. Refused
+    deadline), what can't be undone (START_NOW_FIXED: a started event is never moved or edited). Another event of the
+    raid this minute is its one diff line (rc.start_now_beside: a warning, the start goes ahead). Not red. Refused
     (rc.start_now_refusal: still open, started, ended, cancelled) → the refusal box, Back alone. Its fp carries
     rc.event_rev and the counts it printed."""
     if (why := rc.start_now_refusal(reg, rs, ev)) is not None:
@@ -1557,7 +1562,8 @@ def start_now_box(reg: Registry, ev: rc.RaidEvent, rs) -> dict:
     head = START_NOW_HEAD[raids > 1]
     title, rest = f"Start the {event_title(reg, ev)} event now?", [_start_now_told(told, asks), START_NOW_FIXED]
     # the fp leaves the end time out: it moves with the clock each minute, which is not a change someone made
-    b = box(title, [head, *rest], START_NOW_VERB, rev=f"{rc.event_rev(reg, rs, ev)}|{told}|{asks}")
+    beside = rc.start_now_beside(reg, rs, ev)  # another event this minute: a warning line, the start goes ahead
+    b = box(title, [head, *rest], START_NOW_VERB, diff=[beside] if beside else (), rev=f"{rc.event_rev(reg, rs, ev)}|{told}|{asks}")
     return {**b, "sentences": [head.format(close=reg.local12(start_now_close(reg, ev, rs))), *rest]}
 
 
@@ -2659,7 +2665,8 @@ def times_confirm_box(reg: Registry, c, channel=None, beside: dict | None = None
     `channel(id) -> words` names a time's own signup sheet channel on its line ('#alt-signups' on the site, a mention
     in Discord); a time with none of its own says nothing (the guild's, as any event). `beside` = discord_times.clash's:
     the held times that open as a second event beside one already open, each with how many of its people already
-    answered that event — their line says both (a warning: Confirm goes ahead)."""
+    answered that event — their line says both (a warning: Confirm goes ahead). People an officer placed on a time they
+    did not pick (timechoice.not_picked, read here) are a warning on that time's line too."""
     from . import timechoice as tc
 
     name = tc.raid_name(reg, c)
@@ -2670,13 +2677,15 @@ def times_confirm_box(reg: Registry, c, channel=None, beside: dict | None = None
     if not held:
         return refusal_box(title, tc.NONE_HELD)
     out = tc.left_out(c)
+    _w, unpicked = tc.not_picked(reg, c)
     n, k = len(held), len(c.plan)
     first = f"{name} opens as {n} event{'s' if n != 1 else ''} with {k} {'person' if k == 1 else 'people'} joined."
     bench = (f"{len(out)} {'person has' if len(out) == 1 else 'people have'} no seat and go on the bench." if out else "")
     told = "Everyone who answered sees where they play on their Me page."
     diff = [f"{reg.local12(t.starts_at)} · {sum(1 for x in c.plan.values() if x == t.id)} of {tc.size_of(reg, c)}"
             + (f" · {channel(sheet)}" if channel and (sheet := (c.channels.get(t.id) or {}).get("sheet_channel")) else "")
-            + (" · a second event at this time" + (f", {k} also on the first" if (k := (beside or {}).get(t.id)) else "") if t.id in (beside or {}) else "") for t in held]
+            + (" · a second event at this time" + (f", {k} also on the first" if (k := (beside or {}).get(t.id)) else "") if t.id in (beside or {}) else "")
+            + (f" · {u} did not pick this time" if (u := unpicked.get(t.id)) else "") for t in held]
     return box(title, [first, bench, told], "Confirm plan", diff=diff, rev=_times_rev(c))
 
 

@@ -428,7 +428,10 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
     dump.add("closed_run_refusal", "cancelled", rc.closed_run_refusal(rs, runs["cancelled"]) or "")
     # Start now (backlog 9): a part-ended event has started; another event of the raid at that minute
     dump.add("start_now_refusal", "first raid ended, a later raid plays", [rc.START_NOW_PART_ENDED])
-    dump.add("start_now_refusal", "another event this minute", [rc.START_NOW_CLASH.format(raid="Barrow Deeps")])
+    dump.add("start_now_beside", "another event this minute", [rc.START_NOW_BESIDE.format(raid="Barrow Deeps")])
+    dump.add("move_beside", "another event at that minute", [rc.MOVE_BESIDE.format(raid="Serpentshrine Cavern", when=reg.local12(runs["three raids, first"].start))])
+    from oibot_gm import timechoice as tc_
+    dump.add("not_picked", "two and more", [tc_.NOT_PICKED.format(who="Ana, Bo and 3 more", when=reg.local12(runs["three raids, first"].start))])
     # C9: an open whose later raid first opens after the run starts (Task 4)
     when = runs["three raids, first"].start
     reg.set_raid_overrides("onyxias_lair", {"first_open": (when + timedelta(days=9)).astimezone(reg.tz).strftime("%Y-%m-%dT%H:%M")}, "t")

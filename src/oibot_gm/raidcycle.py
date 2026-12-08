@@ -1705,7 +1705,10 @@ class Refusal(str):
 MOVE_CLOSED = "This event is finished or cancelled, so it can't move."
 MOVE_STARTED = "This event has started, so it can't move."
 TIMING_SAME = "The event already has that timing."
-MOVE_CLASH = "{raid} already has an event at {when}. Pick another time."
+# a move onto a minute another live event of the raid already starts at is a WARNING, not a refusal (the owner,
+# 2026-12-07: "warn with an explanation of the concern and allow the action anyway"): the move's box says it, and the
+# two events run side by side, as a choice of times' second event does (discord_times.clash)
+MOVE_BESIDE = "{raid} already has an event at {when}, so the two events start side by side."
 MOVE_SAME = "The event already starts then."
 TIMING_LOCKED = "The sheet timing is fixed once the roster locks. Move the start instead."
 CONFIRM_LOCKED = "Asking the rostered to confirm is fixed once the roster locks."
@@ -2060,9 +2063,10 @@ def reschedule_refusal(reg: Registry, rs: "RaidStore", ev: "RaidEvent", start: d
                        now: datetime | None = None) -> str | None:
     """Why `ev`'s run can't move to `start` / take `timing`, in one sentence, else None — in this order: finished or
     cancelled (MOVE_CLOSED), already started (MOVE_STARTED: neither start nor timing), a start more than
-    PAST_GRACE_MINUTES ago (consequences.move_past_sentence), nothing that changes (MOVE_SAME; TIMING_SAME for a timing-only no-op), its
-    first raid already has another live run at that minute (MOVE_CLASH), timing on a locked run (TIMING_LOCKED), a
+    PAST_GRACE_MINUTES ago (consequences.move_past_sentence), nothing that changes (MOVE_SAME; TIMING_SAME for a timing-only no-op),
+    timing on a locked run (TIMING_LOCKED), a
     reminder after the lock or a confirm-by before it (TIMING_ORDER). Any raid of a run answers for its first raid.
+    Another live event of the raid at the new minute is not refused: move_beside's warning, in the move's box.
     The event's own channels (SCHEDULE_CHANNELS) ride along but are not timing: an edit of channels alone answers
     channel_refusal only (until the event ends or is cancelled, the start and the lock past or not); with other
     settings, both refusals apply."""
@@ -2092,10 +2096,6 @@ def reschedule_refusal(reg: Registry, rs: "RaidStore", ev: "RaidEvent", start: d
         return move_past_sentence(reg, start, first.start)
     if (start is None or start == first.start) and not values and not splits and not chans:
         return TIMING_SAME if timing else MOVE_SAME
-    if start is not None and start != first.start:
-        other = live_at(rs, first.instance, start, test=bool(first.test))
-        if other is not None and not same_event(other, first):
-            return Refusal(MOVE_CLASH.format(raid=reg.raid_def(first.instance).get("name", first.instance), when=reg.local12(start)), "clash")
     if first.state != "open" or any(p.state == "locked" for p in splits_parts(rs, splits)):
         from .consequences import STRATEGY_LOCKED
 
@@ -2121,6 +2121,23 @@ def reschedule_refusal(reg: Registry, rs: "RaidStore", ev: "RaidEvent", start: d
         if (reminds and soft < hard) or (confirms and confirm > hard):  # a reminder that is off moves with the lock (reschedule)
             return TIMING_ORDER
     return None
+
+
+def beside_at(rs: "RaidStore", first: "RaidEvent", start: datetime) -> "RaidEvent | None":
+    """Another live event of `first`'s raid (not `first`'s own, a rehearsal only beside a rehearsal) whose first raid
+    starts at exactly `start`: what a move or a Start now of `first` to `start` lands beside. Every live first part at
+    that minute is looked at, not only the newest (a choice of times may already hold two)."""
+    return next((e for e in rs.live() if _first_part(e) and e.instance == first.instance and e.start == start
+                 and bool(e.test) == bool(first.test) and not same_event(e, first)), None)
+
+
+def move_beside(reg: Registry, rs: "RaidStore", ev: "RaidEvent", start: datetime | None) -> str | None:
+    """MOVE_BESIDE when moving `ev`'s event to `start` puts it beside another live event of its first raid, else None:
+    the WARNING a move's box says (reschedule_consequence), never a refusal — the move goes ahead."""
+    first = first_part(rs, ev)
+    if start is None or start == first.start or beside_at(rs, first, start) is None:
+        return None
+    return MOVE_BESIDE.format(raid=reg.raid_def(first.instance).get("name", first.instance), when=reg.local12(start))
 
 
 def splits_parts(rs: "RaidStore", splits: dict[str, str]) -> list["RaidEvent"]:
@@ -2290,7 +2307,7 @@ START_NOW_DONE = "This event has ended, so it can't start again."
 START_NOW_CANCELLED = "A cancelled event can't start."
 START_NOW_STARTED = "This event has already started, so there is nothing to start."
 START_NOW_PART_ENDED = "This event's first raid has already ended, so the event has started."
-START_NOW_CLASH = "{raid} already has another event this minute, so this event can't start now."
+START_NOW_BESIDE = "{raid} already has another event this minute, so the two events start side by side."  # a warning (start_now_beside)
 STARTED_NOTICE = "{raid} has started, at {when} instead of {was}."  # the `moved` notice of a Start now (Me page, /me view)
 
 
@@ -2312,11 +2329,17 @@ def start_now_refusal(reg: Registry, rs: "RaidStore | None", ev: "RaidEvent", at
     t = at or datetime.now(start.tzinfo)
     if t >= start:
         return START_NOW_STARTED
-    if rs is not None:  # the minute it would move to holds another event of the raid (reschedule's MOVE_CLASH)
-        other = live_at(rs, first.instance, t.astimezone(start.tzinfo).replace(second=0, microsecond=0), test=bool(first.test))
-        if other is not None and not same_event(other, first):
-            return START_NOW_CLASH.format(raid=reg.raid_def(first.instance).get("name", first.instance))
     return None
+
+
+def start_now_beside(reg: Registry, rs: "RaidStore", ev: "RaidEvent", at: datetime | None = None) -> str | None:
+    """START_NOW_BESIDE when the minute a Start now moves the event to holds another live event of its first raid, else
+    None: a WARNING on the Start now box (reschedule's move_beside), never a refusal — the event starts beside it."""
+    first = first_part(rs, ev)
+    t = (at or datetime.now(first.start.tzinfo)).astimezone(first.start.tzinfo).replace(second=0, microsecond=0)
+    if beside_at(rs, first, t) is None:
+        return None
+    return START_NOW_BESIDE.format(raid=reg.raid_def(first.instance).get("name", first.instance))
 
 
 def start_now(reg: Registry, rs: "RaidStore", ev: "RaidEvent", by: str, *, save: bool = True) -> Moved:

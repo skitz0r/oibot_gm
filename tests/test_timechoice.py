@@ -99,9 +99,38 @@ def test_a_hand_move_is_kept_by_auto_fill(reg: Registry, cs):
     tc.set_held(reg, cs, c, [t1], "t")  # unticking a time takes its people off, the others stay
     assert set(c.plan) == kept and set(c.moves) <= kept
     tc.set_held(reg, cs, c, [t1, t2], "t")
-    with pytest.raises(RegistryError, match="did not pick"):
-        tc.set_answer(reg, cs, c, ms[1], None, [t1])
-        tc.move(reg, cs, c, ms[1].discord_id, t2, "t")
+
+
+def test_a_hand_move_onto_a_time_not_picked_warns_and_stands(reg: Registry, cs):
+    """The owner (2026-12-07: warn, don't block): an officer may place someone on a held time they did not pick. The
+    plan says so (tc.not_picked: the site's warnings, the confirm box's line), Auto-fill keeps that hand place, and it
+    gives way only when the person's own times change."""
+    from oibot_gm import consequences as cq
+
+    c = post(reg, cs)
+    t1, t2, _ = (t.id for t in c.times)
+    ms = reg.test_members()[:4]
+    for m in ms:
+        tc.set_answer(reg, cs, c, m, None, [t1])
+    tc.set_held(reg, cs, c, [t1, t2], "t")
+    who = ms[1]
+    u = str(who.discord_id)
+    tc.move(reg, cs, c, who.discord_id, t2, "t")  # not refused
+    assert c.plan[u] == t2 and c.moves[u] == t2
+    when = reg.local12(c.time(t2).starts_at)
+    warnings, count = tc.not_picked(reg, c)
+    assert warnings == [tc.NOT_PICKED.format(who=who.display_name, when=when)] and count == {t2: 1}
+    assert len(warnings[0].split()) <= 20
+    row = next(r for r in tc.view(reg, c)["times"] if r["id"] == t2)
+    assert [p["uid"] for p in row["placed"]] == [u] and any(p["uid"] == u for g in row["groups"] for p in g)
+    tc.auto_fill(reg, cs, c, "t")
+    assert c.plan[u] == t2, "Auto-fill keeps the hand place"
+    box = cq.times_confirm_box(reg, c)
+    assert box["verb"] == "Confirm plan" and any(line.endswith("1 did not pick this time") for line in box["diff"])
+    tc.set_answer(reg, cs, c, who, "", [t1], by="t", officer=True)  # the same times (Come as): the hand place stands
+    assert c.plan.get(u) == t2
+    tc.set_answer(reg, cs, c, who, None, [t1, _])  # their own times change: their word wins
+    assert c.plan.get(u) != t2 and u not in c.moves and tc.not_picked(reg, c) == ([], {})
 
 
 def test_times_come_and_go_and_answers_close(reg: Registry, cs):

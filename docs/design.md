@@ -5722,8 +5722,10 @@ later raid first opens (C9, `before_first_open_sentence`).
 
 *Reschedule and a run's own timing (C11, C18).* `RaidMixin.reschedule_event(reg, rs, ev, start=, timing=, …)` over
 `rc.reschedule`: officers, decided live (PRIV_LIVE; `MOVE_OFFICER_ONLY`). Refusals in order (`reschedule_refusal`):
-`MOVE_CLOSED`, `MOVE_STARTED`, `MOVE_PAST`, `MOVE_SAME` / `TIMING_SAME`, `MOVE_CLASH` (its first raid already has a live run
-at that minute), `TIMING_LOCKED`, `TIMING_ORDER`, `TIMING_UNKNOWN`; a wall time the clocks skip or repeat is refused
+`MOVE_CLOSED`, `MOVE_STARTED`, `MOVE_PAST`, `MOVE_SAME` / `TIMING_SAME`, `TIMING_LOCKED`, `TIMING_ORDER`, `TIMING_UNKNOWN`.
+A minute another live event of the raid already starts at is a WARNING, not a refusal (the owner, 2026-12-07: warn with
+the concern and allow it): `rc.move_beside` → `MOVE_BESIDE`, the move box's third sentence, and the two events stand side
+by side (Start now likewise: `rc.start_now_beside` → `START_NOW_BESIDE`, the Start now box's diff line); a wall time the clocks skip or repeat is refused
 (`MOVE_GAP`, `MOVE_TWICE`, `rc.move_start`). Every part moves by the same amount and keeps its offset; `occurrence` and
 `schedule` NEVER change, so a moved run still answers for the night it was opened for. `EVENT_TIMING` = the six settings a
 run may take as its own (reminder time and switch, lock, confirm-by, fill-ask wait, automatic asks), written on part 0's
@@ -6505,7 +6507,7 @@ with several starts: every event reader assumes one start. Confirm turns each he
 confirmations, fills and loot are the existing ones.
 
 **The spread** (`timechoice.spread`, CP-SAT, 3 s, one worker, fixed seed): a person plays at most one held time and
-only one they ticked; a time takes the raid's size at most. The objective, in order: seats filled (10 000 each), a full time over two half-filled ones (2 000 for a
+only one they ticked (or the one an officer placed them on by hand); a time takes the raid's size at most. The objective, in order: seats filled (10 000 each), a full time over two half-filled ones (2 000 for a
 full time, 5 000 against one started and not full), each time's tank and healer minimums (`Registry.minimums`, 4 000
 per missing one, 3 000 more for a time with none of that role at all), an earlier first answer ahead of a later one. Hand
 placements (`moves`) are constraints. (**Another plan**, a different spread on request, was removed by the owner on
@@ -6513,7 +6515,8 @@ placements (`moves`) are constraints. (**Another plan**, a different spread on r
 
 **Placing is explicit (the owner, 2026-12-07).** Only **Auto-fill** (`auto_fill`) calls the spread,
 as on an event's board. Holding a time, an answer, a removed time and a hand move place nobody else: they only drop
-(`_prune`) a place on a time no longer held or no longer ticked. `plan` is every place, `moves` the ones made by hand
+(`_prune`) a place on a time no longer held or no longer ticked (a hand place on a time not ticked stays until the
+person's own times change: `set_answer`). `plan` is every place, `moves` the ones made by hand
 (always a subset); a hand move onto a full time is refused (`FULL`), and "" / null takes the person off both. The plan
 is saved by each write, so a read never solves.
 
@@ -6522,7 +6525,9 @@ is THE plan; `plan` (uid → time) is read from it (`_sync`), and a plan stored 
 five at its first read. `move(uid, tid, group, index)`: no group = the first with room; an index on a person of the mover's own group reorders it (the mover takes that place, the people between shift; a
 group's order is the order its event's board gets), on a person of another group swaps the
 two (a mover from Not placed takes the place in a full group and that person goes back; a person swapped onto a time
-they did not tick goes back too); a full group (`GROUP_FULL`) or time with nobody to swap is refused. Auto-fill
+they did not tick goes back too); a full group (`GROUP_FULL`) or time with nobody to swap is refused. A hand move onto
+a held time the person did not tick is allowed (the owner, 2026-12-07: warn, don't block): `not_picked` →
+`NOT_PICKED` on the plan page (`warnings`) and the count on the confirm box's line. Auto-fill
 spreads, then `_regroup`: per held time `roster.solver.solve` over the people the spread gave it (the
 spec each answered with, no offspec switch, everyone forced in, archetype seeds, hand placements pinned to their
 group, 3 s), poured in order when no grouping comes back. `summary_of` = `comp.groups_summary` over Players built from
