@@ -402,6 +402,13 @@ def test_a_drop_picks_a_group_swaps_and_a_full_group_refuses(reg: Registry, cs):
     cap = tc.group_size(reg)
     full_t = next(t for t, gs in c.layout.items() if sum(len(g) for g in gs) == tc.size_of(reg, c))
     thin_t = t2 if full_t == t1 else t1
+    g0 = list(c.layout[full_t][0])
+    tc.move(reg, cs, c, int(g0[0]), full_t, "t", group=0, index=3)  # onto a person of their own group: reordered, nobody leaves
+    assert c.layout[full_t][0] == [g0[1], g0[2], g0[3], g0[0], g0[4]] and g0[3] not in c.moves
+    tc.move(reg, cs, c, int(g0[4]), full_t, "t", group=0, index=0)
+    assert c.layout[full_t][0] == [g0[4], g0[1], g0[2], g0[3], g0[0]]
+    tc.move(reg, cs, c, int(g0[4]), full_t, "t", group=0)  # no place named in their own group: the last one
+    assert c.layout[full_t][0] == [g0[1], g0[2], g0[3], g0[0], g0[4]]
     a, b = c.layout[full_t][0][0], c.layout[full_t][1][0]
     tc.move(reg, cs, c, int(a), full_t, "t", group=1, index=0)  # onto b: the two change groups
     assert c.layout[full_t][1][0] == a and c.layout[full_t][0][0] == b and c.moves[a] == full_t and c.moves[b] == full_t

@@ -338,7 +338,7 @@ function moved(v: TimesView, uid: string, to: string, group?: number, index?: nu
       const oi = g.indexOf(other!);
       const o = v.people.find((x) => x.uid === other);
       if (!s) { g[oi] = uid; where[other!] = { placed: null, by_hand: false }; }
-      else if (origin === g) { g[s.i] = other!; g[oi] = uid; }
+      else if (origin === g) { g.splice(s.i, 1); g.splice(oi, 0, uid); }
       else if (o && o.times.includes(s.t)) { g[oi] = uid; origin![s.i] = other!; where[other!] = { placed: s.t, by_hand: true }; }
       else { g[oi] = uid; origin!.splice(s.i, 1); where[other!] = { placed: null, by_hand: false }; }
     } else if (!room) {

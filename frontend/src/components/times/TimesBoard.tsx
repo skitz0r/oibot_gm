@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Box, Group, Menu, Text, Tooltip } from "@mantine/core";
-import { IconPin, IconUserOff } from "@tabler/icons-react";
+import { IconArrowDown, IconArrowUp, IconPin, IconUserOff } from "@tabler/icons-react";
 import type { Meta, TimesPerson, TimesSlot, TimesView } from "../../api";
 import { Aura, live, RoleCounts, SeatLine } from "../board/shared";
 import { RaidWide } from "../GroupsBlock";
@@ -49,7 +49,7 @@ export function seatOf(v: TimesView, uid: string): { t: string; g: number; i: nu
  *  raid-wide buffs, its groups with each group's auras — then Not placed: whoever picked any time and plays none (shown
  *  with no time held too: the signups at a glance; a chip carries a letter per held time its person ticked). A drop
  *  on a time the person didn't tick, or on a full group with nobody under the drop, is refused before any request; a drop
- *  on a person swaps the two. Each chip's menu does every move without a drag, and changes what the person comes as. */
+ *  on a person of the same group reorders it, of another group swaps the two; a drop on the group's own empty space puts the person last. Each chip's menu does every move without a drag, and changes what the person comes as. */
 export function TimesBoard({ v, meta, busy, move, comeAs }: { v: TimesView; meta: Meta; busy: boolean; move: TimesMove; comeAs: TimesComeAs }) {
   const held = v.times.filter((t) => t.held);
   const [drag, setDrag] = useState<TimesPerson | null>(null);
@@ -82,7 +82,8 @@ export function TimesBoard({ v, meta, busy, move, comeAs }: { v: TimesView; meta
   const intoGroup = (p: TimesPerson, t: TimesSlot, gi: number) => {
     if (!p.times.includes(t.id)) return false;
     const s = at(p);
-    if ((s && s.t === t.id && s.g === gi) || t.groups[gi].length >= cap) return false;
+    if (s && s.t === t.id && s.g === gi) return s.i < t.groups[gi].length - 1; // their own group: to its last place
+    if (t.groups[gi].length >= cap) return false;
     return (s && s.t === t.id) || filled(t) < t.size;
   };
   /** May `p` be dropped on `o` (a swap, or from Not placed taking their place)? */
@@ -127,6 +128,10 @@ export function TimesBoard({ v, meta, busy, move, comeAs }: { v: TimesView; meta
                 onClick={() => move(p.uid, t.id, gi)}>{`${t.when} · Group ${gi + 1}`}</Menu.Item>
             );
           }))}
+          {where && <>
+            <Menu.Item leftSection={<IconArrowUp size={14} />} disabled={where.i === 0} onClick={() => move(p.uid, where.t.id, where.g, where.i - 1)}>Move up</Menu.Item>
+            <Menu.Item leftSection={<IconArrowDown size={14} />} disabled={where.i >= where.t.groups[where.g].length - 1} onClick={() => move(p.uid, where.t.id, where.g, where.i + 1)}>Move down</Menu.Item>
+          </>}
           <Menu.Item leftSection={<IconUserOff size={14} />} disabled={p.placed === null} onClick={() => move(p.uid, "")}>Not placed</Menu.Item>
           {others.length > 0 && <>
             <Menu.Divider />
@@ -160,7 +165,7 @@ export function TimesBoard({ v, meta, busy, move, comeAs }: { v: TimesView; meta
             const sm = t.summary?.groups[gi];
             const s = drag ? at(drag) : null;
             const own = !!s && s.t === t.id && s.g === gi;
-            const look = !drag || !ticked || own ? "" : intoGroup(drag, t, gi) ? (over === gid ? css.over : css.ok) : g.some((o) => ontoPerson(drag, t, o)) ? "" : css.no;
+            const look = !drag || !ticked || (own && !intoGroup(drag, t, gi)) ? "" : intoGroup(drag, t, gi) ? (over === gid ? css.over : css.ok) : g.some((o) => ontoPerson(drag, t, o)) ? "" : css.no;
             return (
               <div key={gi} className={[css.group, look].join(" ")} data-group={gi} {...zone(gid, (d) => intoGroup(d, t, gi), (d) => move(d.uid, t.id, gi))}>
                 <Group justify="space-between" mb={4} wrap="nowrap"><Text size="sm" fw={700}>Group {gi + 1}</Text><Text size="xs" c="dimmed">{g.length}/{cap}</Text></Group>

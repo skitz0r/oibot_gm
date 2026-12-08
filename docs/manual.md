@@ -2185,7 +2185,8 @@ once. The plan is on the site under Events › Open and in `/raid times`:
 - **Groups.** On the site's board every held time shows its groups, as an event's board does: the raid-wide buffs,
   and under each group the auras it has and the ones it misses.
 - **By hand.** Drag a person into a group of a held time they picked, or use their menu (**{time} · Group 2**); in the
-  table, press their tick under a held time. A drop on a person swaps the two; from Not placed onto a full group it
+  table, press their tick under a held time. A drop on a person of the same group puts the dragged person in that place and shifts the people between (**Move
+  up** and **Move down** in the menu do it one place at a time); a drop on a person of another group swaps the two; from Not placed onto a full group it
   takes their place and they go back to Not placed. **Not placed** takes a person off. A full group or a full time
   takes nobody else. **Come as** in a person's menu changes the character or spec they answered with.
 - **Reset Assignments** puts everyone back under Not placed; the held times stay held.

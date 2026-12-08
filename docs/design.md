@@ -6519,7 +6519,8 @@ is saved by each write, so a read never solves.
 
 **Groups, the board's helpers, channels and a name (the owner, 2026-12-07).** `layout` (held time id → groups of uid)
 is THE plan; `plan` (uid → time) is read from it (`_sync`), and a plan stored before groups is poured into groups of
-five at its first read. `move(uid, tid, group, index)`: no group = the first with room; an index on a person swaps the
+five at its first read. `move(uid, tid, group, index)`: no group = the first with room; an index on a person of the mover's own group reorders it (the mover takes that place, the people between shift; a
+group's order is the order its event's board gets), on a person of another group swaps the
 two (a mover from Not placed takes the place in a full group and that person goes back; a person swapped onto a time
 they did not tick goes back too); a full group (`GROUP_FULL`) or time with nobody to swap is refused. Auto-fill
 spreads, then `_regroup`: per held time `roster.solver.solve` over the people the spread gave it (the

@@ -319,7 +319,8 @@ def set_held(reg: Registry, cs: ChoiceStore, c: TimeChoice, held: list[str], by:
 def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | None, by: str, group: int | None = None, index: int | None = None) -> None:
     """An officer's hand placement: `uid` plays held time `tid` (one they ticked) in its group `group` (0-based; None =
     the first group with room) at place `index` (None = the end); "" or None for `tid` takes them off the plan (Not
-    placed). A drop on a person swaps the two when the mover comes from a group, and takes the other person's place
+    placed). A drop on a person of the mover's own group reorders it (the mover takes that place, the people between
+    shift by one); on a person of another group it swaps the two, and from Not placed it takes the other person's place
     when the group is full (they go back to Not placed); a person swapped onto a time they did not tick goes back to Not
     placed. A full group or a full time with nobody to swap is refused. Nobody else moves."""
     _need_open(c)
@@ -356,20 +357,22 @@ def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | Non
             raise RegistryError(FULL.format(when=reg.local12(c.time(tid).starts_at)))
         if swap:
             oi = g.index(other)
-            c.moves.pop(other, None)
             if origin is None:  # from Not placed onto a full group: the other person goes back there
                 g[oi] = u
+                c.moves.pop(other, None)
             else:
                 ot, ogi, opos = origin
                 og = c.layout[ot][ogi]
-                if og is g:  # one group: they change places
-                    g[opos], g[oi] = other, u
+                if og is g:  # one group: the mover takes that place and the people between shift by one
+                    del g[opos]
+                    g.insert(oi, u)
                 elif ot in c.answers[other].times:
                     g[oi], og[opos] = u, other
                     c.moves[other] = ot
                 else:  # the other person did not tick the mover's time
                     g[oi] = u
                     del og[opos]
+                    c.moves.pop(other, None)
         elif not room:
             raise RegistryError(GROUP_FULL.format(n=group + 1))
         else:
