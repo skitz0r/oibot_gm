@@ -1623,11 +1623,13 @@ CLEAR_LOCKED = "The roster is locked, so Unlock the event first to clear the boa
 CLEAR_EMPTY = "Nobody is placed on the board, so there is nothing to clear."
 BOARD_POST_TO = "Post to"  # the Post board box's one select
 BOARD_POST_VERB = "Post"
+BOARD_PING = "Ping everyone on the roster"  # the Post board box's one tick, unticked: board_post.ping_roster
+BOARD_PING_VERB = "Post and ping"  # Discord's second verb for the same tick (a decide screen has no checkbox)
 
 
 def board_post_box(reg: Registry, rs, ev: rc.RaidEvent, options: list[dict], where: int | None) -> dict:
     """The Post board box (design 2026-11-27-post-board): its title (Post board, or Update board post while a post is
-    up), ONE select 'Post to' and Back · Post — no sentences (the owner, 2026-11-27: "none of this text is needed", an
+    up), ONE select 'Post to', ONE tick `ping` (Ping everyone on the roster, unticked) and Back · Post — no sentences (the owner, 2026-11-27: "none of this text is needed", an
     exception to the Confirm rule registered in tests/test_confirm_readability.py). `channel` = {label, value (where the
     post is now, else where the event's Board posts resolve: the box opens on it), options [{value, label}] (the server's
     text channels; a value the list doesn't hold is added under PAGE_WORDS channel_gone)}. Refused (one sentence, Back
@@ -1646,6 +1648,7 @@ def board_post_box(reg: Registry, rs, ev: rc.RaidEvent, options: list[dict], whe
     if where and all(str(o["value"]) != str(where) for o in opts):
         opts.insert(0, {"value": str(where), "label": PAGE_WORDS["channel_gone"]})
     b["channel"] = {"label": BOARD_POST_TO, "value": str(where) if where else None, "options": opts}
+    b["ping"] = {"label": BOARD_PING, "value": False}  # unticked: a post pings nobody unless the officer ticks it
     return b
 
 

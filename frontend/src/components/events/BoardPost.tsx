@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Group, Select, Button } from "@mantine/core";
+import { Group, Select, Button, Checkbox, Stack } from "@mantine/core";
 import { api, type Box, type EventView } from "../../api";
 import { useConfirmBox } from "../ConfirmBox";
 import { fail, ok } from "../Page";
@@ -17,8 +17,14 @@ function ChannelPick({ channel, onPick }: { channel: Channel; onPick: (value: st
   );
 }
 
+/** The box's one tick (`box.ping` — Ping everyone on the roster), unticked; read at the press like the channel. */
+function PingTick({ ping, onPick }: { ping: NonNullable<Box["ping"]>; onPick: (value: boolean) => void }) {
+  const [on, setOn] = useState(ping.value);
+  return <Checkbox label={ping.label} checked={on} onChange={(e) => { const v = e.currentTarget.checked; setOn(v); onPick(v); }} />;
+}
+
 /** Post board (design 2026-11-27-post-board): the SERVER's box — its title (Post board, or Update board post while a
- *  post is up), the one select and Back · Post, no sentences (the owner's exception to the Confirm rule). The press sends
+ *  post is up), the one select, the one tick and Back · Post, no sentences (the owner's exception to the Confirm rule). The press sends
  *  the box's fp as `seen` and the picked channel: a box that changed comes back fresh (409) and waits again; a refusal
  *  is its one sentence with Back alone. Nothing here composes a word. */
 export function useBoardPost(ev: EventView, onChanged: () => void): [() => Promise<void>, React.ReactNode] {
@@ -30,13 +36,18 @@ export function useBoardPost(ev: EventView, onChanged: () => void): [() => Promi
     };
     let first: Box;
     try { first = await preview(); } catch (e) { fail(e); return; }
-    const pick = { value: first.channel?.value ?? null };
+    const pick = { value: first.channel?.value ?? null, ping: first.ping?.value ?? false };
     const said = { text: "" };
     const done = await ask({
       box: first, refresh: preview,
-      fields: first.channel ? <ChannelPick channel={first.channel} onPick={(v) => { pick.value = v; }} /> : undefined,
+      fields: first.channel ? (
+        <Stack gap="sm">
+          <ChannelPick channel={first.channel} onPick={(v) => { pick.value = v; }} />
+          {first.ping && <PingTick ping={first.ping} onPick={(v) => { pick.ping = v; }} />}
+        </Stack>
+      ) : undefined,
       act: async (fp) => {
-        try { said.text = (await api.post<{ message: string }>(url, { seen: fp, channel: pick.value })).message; return null; }
+        try { said.text = (await api.post<{ message: string }>(url, { seen: fp, channel: pick.value, ping: pick.ping })).message; return null; }
         catch (e) { const b = boxOf(e); if (b) return b; throw e; }
       },
     });

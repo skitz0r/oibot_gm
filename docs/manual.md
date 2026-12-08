@@ -1443,11 +1443,15 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    assignments are its own.
    **Post board** (under the board, open or locked events) posts the event's board to a Discord channel: a box with
    only its title, one select **Post to** — it opens on the event's *Board posts* channel (§2; with none set, the
-   signup sheet's channel) and lists the server's text channels — and **Back** · **Post**. Picking another channel
-   there posts to it and makes it the event's own *Board posts* channel. Every raid gets one message, in lineup order:
+   signup sheet's channel) and lists the server's text channels —, one tick **Ping everyone on the roster** (unticked)
+   and **Back** · **Post** (in Discord, `/raid board`, the tick is a second button, **Post and ping**). Picking another
+   channel there posts to it and makes it the event's own *Board posts* channel. With the tick, the bot posts the board
+   and then one message under it that mentions everyone on the roster: the people placed in a group before the lock, the
+   locked roster after it. The answer says how many were pinged. Only that press pings: the post's later updates, a
+   move and a re-post never mention anyone, and Remove board post leaves the ping message where it is. Every raid gets one message, in lineup order:
    the raid and its start, each roster's groups (one member per line, the spec icon of what they play in that raid,
    a per-raid switch included). Only the board: nobody unplaced, no Bench, no confirmation marks, no buttons, no
-   mentions; a raid with nobody placed says *Nobody is placed in a group yet.* (*Nobody is on the roster.* once
+   mentions in the board itself; a raid with nobody placed says *Nobody is placed in a group yet.* (*Nobody is on the roster.* once
    locked). After a raid's groups comes its **Assignments** message, one per roster that has any: *Debuffs* (the spell
    and who keeps it up, then each curse or judgement and who brings it), *Totems* (a line per shaman with their totems
    in element order: *Korr — Stoneskin, Mana Spring*), *Blessings* (a line per paladin: which
