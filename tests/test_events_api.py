@@ -602,10 +602,11 @@ def test_open_with_a_lineup_and_a_lock_choice(web_bot, reg, rs):
     key = r.json()["key"]
     assert reg.config.team(key)["cutoff_hard_hours"] == 24
     assert [(e["raid"], e["rosters"]) for e in rc.run_lineup(reg, rs, rs.events[key])] == [(HYJAL, 1), (RID, 2)]
-    # the same night again: already open — a refusal box, the run named by its time, never its key
+    # the same minute again: a warning, not a refusal (warn-not-block, PR 22) — the other event a link, never its key
     again = c.post(f"/api/raid/{HYJAL}/open/preview", json=body, headers=h).json()
-    assert again["refusal_box"]["verb"] is None and again["refusal_box"]["title"] == cq.REFUSAL_TITLES["clash"]
-    assert key not in str(again["refusal_box"]) and reg.local12(start) in again["refusal_box"]["sentences"][0]
+    warn = rc.OPEN_BESIDE.format(other="Another Hyjal Summit event")
+    assert again["refusal_box"] is None and again["warnings"] == [warn] and again["beside"] == warn, again
+    assert key not in str(again["warnings"]) and again["links"][0]["to"] == f"/events/{key}"
 
 
 def test_a_new_events_first_step_takes_its_rosters_and_a_custom_start(web_bot, reg, rs):
