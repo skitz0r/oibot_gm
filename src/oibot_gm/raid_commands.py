@@ -1,4 +1,4 @@
-"""The /raid slash commands (open, sheet, health, lock, unlock, start, board, assign, loot, distribute, end, set, cancel, reschedule, edit, lineup, list, out, fill): thin handlers that
+"""The /raid slash commands (open, sheet, move, health, lock, unlock, start, board, assign, loot, distribute, end, set, cancel, reschedule, edit, lineup, list, out, fill): thin handlers that
 resolve the guild + run and call the `RaidMixin` methods on the bot. `register_raid_commands` adds the group to the tree."""
 from __future__ import annotations
 
@@ -45,6 +45,14 @@ def register_raid_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: 
         reg, interaction = await need(interaction)
         if reg:
             await FLOWS["raid_sheet"](interaction, reg, channel=channel)
+
+    @raid.command(name="move", description="Officers: post an event's signup sheet or roster again at the bottom of the channel, or in another")
+    @app_commands.describe(what="the signup sheet or the roster", channel="post it in this channel instead, from now on")
+    @app_commands.choices(what=[app_commands.Choice(name="Signup sheet", value="sheet"), app_commands.Choice(name="Roster", value="roster")])
+    async def raid_move(interaction: discord.Interaction, what: app_commands.Choice[str], channel: discord.TextChannel | None = None):
+        reg, interaction = await need(interaction)
+        if reg:
+            await FLOWS["raid_move"](interaction, reg, what=what.value, channel=channel)
 
     @raid.command(name="health", description="Roster health for an open sheet")
     async def raid_health(interaction: discord.Interaction):

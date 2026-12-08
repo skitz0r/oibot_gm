@@ -10,8 +10,8 @@ import discord
 
 import oibot_gm
 from oibot_gm import appeals, discord_news, discord_policy, discord_pool, discord_registry, discord_times, flows_test
-from oibot_gm.raid_buttons import (RUN_WORDS, BoardDownButton, FillButton, LootButton, LootStartButton, PlaceButton,
-                                   RunButton, SignupButton)
+from oibot_gm.raid_buttons import (RUN_WORDS, FillButton, LootButton, LootStartButton, PlaceButton, RunButton,
+                                   SignupButton)
 
 PY = Path(__file__).resolve().parents[1] / "src" / "oibot_gm"
 ELLIPSIS = ("…", "...")
@@ -75,7 +75,7 @@ def test_every_persistent_button_renders_without_one():
     items += [appeals.AppealButton("demo", k, "0123456789ab") for k in appeals.AppealButton.LABELS]
     items += [discord_registry.ApplicationButton(a, 1, "demo") for a in ("accept", "decline")]  # (action, discord_id, gk)
     items += [discord_registry.RegisterButton(a, "demo") for a in discord_registry.RegisterButton.LABELS]
-    items += [SignupButton("demo", "bd-abcdef", s) for s in SignupButton.STYLES] + [BoardDownButton("demo", "bd-abcdef")]
+    items += [SignupButton("demo", "bd-abcdef", s) for s in SignupButton.STYLES]
     items += [FillButton("demo", "bd-abcdef", 1, a) for a in ("yes", "no")] + [PlaceButton("demo", "r", 1, a) for a in ("yes", "no")]
     items += [discord_policy.CfgApplyButton("demo", "tok12345", a) for a in discord_policy.CfgApplyButton.LABELS]
     items += [discord_news.ProposalButton("demo", "261125-abcd", a) for a in discord_news.ProposalButton.LABELS]

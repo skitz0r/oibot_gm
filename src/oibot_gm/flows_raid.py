@@ -612,6 +612,27 @@ async def open_raid_sheet(interaction: discord.Interaction, reg: Registry, *, ch
     await with_run(interaction, reg, title="Re-post a sheet", then=body)
 
 
+@flow("raid_move")
+async def open_raid_move(interaction: discord.Interaction, reg: Registry, *, what: str = "sheet", channel=None, **_seed) -> None:
+    """/raid move what [channel] (officers; the owner, 2026-12-08 — Raid Helper's /move): the event picked, its signup
+    sheet or its roster (the board post) goes up again as the newest message in its channel and the old one is
+    deleted; with `channel` it moves there instead (RaidMixin.move_event)."""
+    if not await officer_only(interaction, reg):
+        return
+
+    async def body(i: discord.Interaction, wiz: Wizard, rs, ev) -> None:
+        if not ev:
+            await wiz.finish(i, "No live sheet.")
+            return
+        await wiz.working(i, "Moving the signup sheet…" if what == "sheet" else "Moving the roster…")
+        try:
+            lines = await i.client.move_event(reg, rs, ev, what, channel, by=i.user.display_name, by_id=i.user.id)
+        except RegistryError as e:
+            lines = [str(e)]
+        await wiz.finish(i, "\n".join(lines))
+    await with_run(interaction, reg, title="Move an event's posts", then=body)
+
+
 @flow("raid_health")
 async def open_raid_health(interaction: discord.Interaction, reg: Registry, **_seed) -> None:
     from .discord_registry import is_officer

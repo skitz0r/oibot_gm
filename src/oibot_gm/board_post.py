@@ -47,9 +47,7 @@ BOARD_POST = "Post board"
 BOARD_UPDATE = "Update board post"
 BOARD_REMOVE = "Remove board post"
 BOARD_MOVE = "Move board post"
-BOARD_DOWN = "Move down"  # the button on the post's first message (officers; BoardDownButton)
-BOARD_MOVED_DOWN = "The board post is now the newest message in {channel}."
-BOARD_DOWN_OFFICERS = "Only officers can move the board post down."  # plain text's review of a Post board that moves an existing post to another channel
+BOARD_MOVED_DOWN = "The board post is now the newest message in {channel}."  # plain text's review of a Post board that moves an existing post to another channel
 BOARD_OVER = "This event is over, so its board can't be posted."
 BOARD_NONE = "This event has no board post to remove."
 BOARD_NOWHERE = "No channel is set for board posts or the signup sheet, so pick one from the list."
@@ -131,20 +129,9 @@ class BoardPostMixin:
     def _render(self, reg, rs, first) -> dict[str, list[discord.Embed]]:
         return {p.key: board_post_embeds(reg, p, self.ico) for p in rc.event_parts(rs, first)}
 
-    def _board_view(self, reg, first, p, i: int):
-        """The view a board message carries: Move down on the FIRST message of the first raid while the event is live,
-        nothing on any other (one button per post, on its top card)."""
-        if p.key != first.key or i != 0 or all(_closed(q) for q in rc.event_parts(self.raids.store(reg), first)):
-            return None
-        from .raid_buttons import BoardDownButton
-
-        v = discord.ui.View(timeout=None)
-        v.add_item(BoardDownButton(reg.key, first.key))
-        return v
-
-    def _board_send_kw(self, reg, first, p, i: int) -> dict:
-        v = self._board_view(reg, first, p, i)
-        return {"allowed_mentions": discord.AllowedMentions.none(), **({"view": v} if v is not None else {})}
+    @staticmethod
+    def _board_send_kw(reg, first, p, i: int) -> dict:
+        return {"allowed_mentions": discord.AllowedMentions.none()}
 
     def _sent(self) -> dict:
         """(guild, message id) → the fingerprint of what it shows now (an unchanged message is never edited)."""
@@ -347,7 +334,7 @@ class BoardPostMixin:
         return None
 
     async def move_board_down(self, reg, rs, ev) -> str:
-        """Move down (the button on the post's first message, officers; the caller checks who): the whole board post
+        """/raid move's roster (officers; the flow checks who): the whole board post
         posted again in its own channel, so it is the newest there, and the old messages deleted (_repost_board aimed at
         the channel it is in). Under the event's post lock and every raid's board lock, so no redraw, lock or channel
         move interleaves. Refused (RegistryError) with no post up (BOARD_NONE) or once the event is over (BOARD_OVER).
@@ -428,13 +415,12 @@ class BoardPostMixin:
 
         async def keep(p, i, e, got) -> None:
             mid = ids[p.key][i] if i < len(ids[p.key]) else None
-            top = p.key == first.key and i == 0  # Move down's message: the button comes off with the last edit
-            fp = _fp(e) + (":over" if top and closed else "")
+            fp = _fp(e)
             if mid and not verify and sent.get((reg.key, mid)) == fp:
                 got.append(mid)
                 return
             if mid:
-                r = await self._board_edit(ch, mid, e, **({"view": None} if top and closed else {}))
+                r = await self._board_edit(ch, mid, e)
                 if r == "ok":
                     sent[(reg.key, mid)] = fp
                     got.append(mid)
