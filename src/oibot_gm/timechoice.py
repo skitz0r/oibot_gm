@@ -42,6 +42,9 @@ GROUP_FULL = "Group {n} is full. Move someone out of it first."
 ON_BOTH = "{who} already answered {name} {when}. Confirm puts them on both events."
 NAME_LONG = "A plan's name is 60 characters at most."
 MAX_NAME = 60
+# what Confirm plan posts for each held time (the owner, 2026-12-08: asked at Confirm, the site and /raid times alike)
+POSTS = {"sheet": "Signup sheet", "roster": "Roster"}
+POST_UNKNOWN = "Pick Signup sheet or Roster."
 GROUP_TIME_LIMIT_S = 3.0
 NO_FILL = "Nobody who is not placed can make a held time."
 LISTENERS: list = []  # fn(guild_key, choice_key) after every save (the web's live topic)
@@ -78,6 +81,7 @@ class TimeChoice(BaseModel):
     layout: dict[str, list[list[str]]] = Field(default_factory=dict)  # held time id → its groups of str(uid): THE plan
     name: Optional[str] = None  # the officers' own name for the plan (Edit plan); None = the raid's name
     channels: dict[str, dict[str, str]] = Field(default_factory=dict)  # time id → its event's own channels {field: id}
+    post: str = "sheet"  # what Confirm posts for each held time (POSTS): an open signup sheet, or a locked roster
     avoided: list[dict[str, str]] = Field(default_factory=list)  # unused since Another plan went (2026-12-07); kept so stored files read
     events: dict[str, str] = Field(default_factory=dict)  # time id → the event's key, once confirmed
     channel_id: Optional[int] = None
@@ -411,6 +415,17 @@ def rename(reg: Registry, cs: ChoiceStore, c: TimeChoice, name: str | None, by: 
     cs.save(c, "renamed")
 
 
+def set_post(reg: Registry, cs: ChoiceStore, c: TimeChoice, post: str, by: str) -> None:
+    """What Confirm posts for every held time (POSTS): "sheet" = each event opens with its signup sheet and locks on its
+    own clock, "roster" = each event locks at Confirm with the plan's groups and its roster is posted."""
+    _need_open(c)
+    if post not in POSTS:
+        raise RegistryError(POST_UNKNOWN)
+    c.post = post
+    c.log.append(f"{now()} {by}: Confirm posts {POSTS[post].lower()}s")
+    cs.save(c, "post")
+
+
 def set_channels(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, channels: dict, by: str) -> None:
     """The channels the event of time `tid` will use once confirmed ({field: channel id}, registry.SCHEDULE_CHANNELS;
     an empty value = the guild's). The officers' cards may not share the signup sheet's channel (registry.channel_clash)."""
@@ -672,6 +687,7 @@ def view(reg: Registry, c: TimeChoice, uid: int | None = None) -> dict:
             "answered": len(answers), "cannot": [a.display_name for a in answers if not a.times],
             "left_out": [a.display_name for a in out],
             "mine": _person(mine, c.plan.get(str(uid)), False) if mine else None,
+            "post": c.post, "posts": [{"value": k, "label": w} for k, w in POSTS.items()],
             "max_times": MAX_TIMES, "can_remove": len(c.times) > 2 and c.state == "open", "can_add": len(c.times) < MAX_TIMES and c.state == "open"}
 
 

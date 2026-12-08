@@ -2653,7 +2653,7 @@ __all__ = ["BOARD_VERBS", "CONFIRM_DM", "NAME_TOKEN", "NOBODY_DM", "NO_SHEET_CHA
 def _times_rev(c) -> str:
     seats = ";".join(f"{t}:" + "|".join(",".join(g) for g in gs) for t, gs in sorted(c.layout.items()))
     chans = ";".join(f"{t}:" + ",".join(f"{k}={v}" for k, v in sorted(ch.items())) for t, ch in sorted(c.channels.items()))
-    return ":".join([c.state, ",".join(c.held), seats, chans, str(len(c.answers))])
+    return ":".join([c.state, ",".join(c.held), seats, chans, str(len(c.answers)), c.post])
 
 
 def times_confirm_box(reg: Registry, c, channel=None, beside: dict | None = None) -> dict:
@@ -2674,9 +2674,16 @@ def times_confirm_box(reg: Registry, c, channel=None, beside: dict | None = None
         return refusal_box(title, tc.NONE_HELD)
     out = tc.left_out(c)
     n, k = len(held), len(c.plan)
-    first = f"{name} opens as {n} event{'s' if n != 1 else ''} with {k} {'person' if k == 1 else 'people'} joined."
+    who = f"{k} {'person' if k == 1 else 'people'}"
+    roster = c.post == "roster"
+    if roster:  # each event locks at Confirm with the plan's groups, and its roster is posted
+        first = f"{name} opens as {n} locked roster{'s' if n != 1 else ''} with {who} rostered."
+    else:
+        first = f"{name} opens as {n} signup sheet{'s' if n != 1 else ''} with {who} joined."
     bench = (f"{len(out)} {'person has' if len(out) == 1 else 'people have'} no seat and go on the bench." if out else "")
-    told = "Everyone who answered sees where they play on their Me page."
+    confirms = roster and bool(reg.schedule_def(c.instance, rc.ADHOC_SCHEDULE).get("confirm", True))
+    told = ("Everyone rostered gets a DM asking them to confirm." if confirms
+            else "Everyone who answered sees where they play on their Me page.")
     diff = [f"{reg.local12(t.starts_at)} · {sum(1 for x in c.plan.values() if x == t.id)} of {tc.size_of(reg, c)}"
             + (f" · {channel(sheet)}" if channel and (sheet := (c.channels.get(t.id) or {}).get("sheet_channel")) else "")
             + (" · a second event at this time" + (f", {k} also on the first" if (k := (beside or {}).get(t.id)) else "") if t.id in (beside or {}) else "") for t in held]

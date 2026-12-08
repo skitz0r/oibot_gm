@@ -2205,10 +2205,14 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   people press **Pick my times** again; nobody gets a DM. A removed time takes its ticks with it.
 - An officer can answer for a member on the site's API and over MCP (`times_answer`), also after answers close.
 - **Confirm plan** opens one ordinary one-off event per held time, with its people already joined and the plan's
-  groups on its board. It first asks for each event's **Channels**, the same four as a one-off event's
+  groups on its board. It first asks **Post as**: **Signup sheet** (the default) opens each event with its signup
+  sheet, and it locks on its own clock like any one-off. **Roster** locks each event at Confirm with the plan's groups
+  exactly as they are, then posts its roster where board posts go. If the raid asks the rostered to confirm, they get
+  the usual confirm DM. If an event can't lock, it stays open as a signup sheet and the answer says why. Then it asks
+  for each event's **Channels**, the same four as a one-off event's
   (the signup sheet, the officers' cards, the loot log, the board posts); a channel left empty is the guild's. On the
   site each held time has its own fields; in `/raid times` you pick a time, then a place, then Discord's channel picker
-  (**Use the guild's channel** clears it). Each pick is saved at once, and **Continue** shows the confirm box. The
+  (**Use the guild's channel** clears it). Each pick is saved at once; a pick the bot refuses (such as the signup sheet in the officers' channel) is shown under that time, and that event keeps the guild's channel, and **Continue** shows the confirm box. The
   confirm box names each event's own sheet channel. A held time that already has an open event of that raid opens a
   second event beside it (the box's line says *a second event at this time*), and the first event is not touched.
   When someone the plan places on that time already answered the first event, the plan page warns (*Korr, Nyx and 2

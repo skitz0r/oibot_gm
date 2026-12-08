@@ -200,8 +200,9 @@ class TimesWizard(Wizard):
         return [t for t in c.times if t.id in held]
 
     async def channels(self, interaction: discord.Interaction, tid: str | None = None, note: str = "") -> None:
-        """The Channels of each held time's event, the four a one-off has (an empty one is the guild's). Each pick is
-        written at once, as on the site; Continue shows the confirm box."""
+        """What Confirm posts (Signup sheet or Roster, the plan's one choice) and the Channels of each held time's event,
+        the four a one-off has (an empty one is the guild's). Each pick is written at once, as on the site; Continue
+        shows the confirm box."""
         from .flows_event import CHANNELS, channel_mention_words
 
         c = self.choice(interaction)
@@ -221,7 +222,9 @@ class TimesWizard(Wizard):
                 own = c.channels.get(t.id) or {}
                 mine = [f"{F[f]} <#{own[f]}>" for f in CHANNELS if own.get(f)]
                 lines.append(f"<t:{int(tc.start_of(t).timestamp())}:F> · " + (" · ".join(mine) if mine else "the guild's channels"))
-        items: list[discord.ui.Item] = []
+        async def post_picked(i: discord.Interaction, values: list[str]) -> None:
+            await self.channels(i, tid, await self._write(i, tc.set_post, values[0]))
+        items: list[discord.ui.Item] = [self.select("Post as", [Opt(k, w, default=k == c.post) for k, w in tc.POSTS.items()], post_picked)]
         if len(held) > 1:
             async def time_picked(i: discord.Interaction, values: list[str]) -> None:
                 await self.channels(i, values[0])

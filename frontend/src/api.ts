@@ -1048,6 +1048,8 @@ export interface TimesView {
   name: string | null; label: string; max_name: number; n_groups: number; group_size: number;
   any_held: boolean; any_placed: boolean; warnings?: string[]; answered: number; cannot: string[]; left_out: string[]; can_add: boolean; can_remove: boolean; max_times: number;
   card_posted: boolean; times: TimesSlot[]; people: TimesPerson[]; boxes: { confirm: Box; cancel: Box };
+  /** what Confirm posts for every held time: "sheet" (open signup sheets) or "roster" (locked at Confirm, the roster posted) */
+  post: string; posts: { value: string; label: string }[];
 }
 /** GET /api/me/times: every open choice of times a member answers, their own answer and the characters they may answer with. */
 export interface MyTimesRow { key: string; raid_name: string; state_words: string; closed: boolean; times: { id: string; when: string }[];
