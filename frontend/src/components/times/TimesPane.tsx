@@ -73,6 +73,8 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
   if (gone) return <Text c="dimmed">{gone}</Text>;
   if (!v) return <Text c="dimmed">{failed ? "These times didn't load. Press Refresh to try again." : "Loading…"}</Text>;
 
+  // why Confirm plan is greyed while a time is held (the server's refusal: a held time that already has an open event)
+  const blocked = v.state === "open" && v.any_held && !v.boxes.confirm.verb ? v.boxes.confirm.sentences[0] : null;
   const head = (actions?: React.ReactNode) => (
     <div className={css.sect}>
       <Group justify="space-between" align="center" wrap="wrap" gap="sm">
@@ -82,6 +84,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
         </MBox>
         {actions}
       </Group>
+      {blocked && <Text size="sm" c="red.4" mt="xs" ta="right" role="status">{blocked}</Text>}
     </div>
   );
 
