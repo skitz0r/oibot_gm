@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Box, Group, Menu, Text, Tooltip } from "@mantine/core";
-import { IconArrowDown, IconArrowUp, IconPin, IconUserOff } from "@tabler/icons-react";
+import { IconArrowDown, IconArrowUp, IconChecklist, IconPin, IconUserOff } from "@tabler/icons-react";
 import type { Meta, TimesPerson, TimesSlot, TimesView } from "../../api";
 import { Aura, live, RoleCounts, SeatLine } from "../board/shared";
 import { RaidWide } from "../GroupsBlock";
@@ -50,7 +50,8 @@ export function seatOf(v: TimesView, uid: string): { t: string; g: number; i: nu
  *  with no time held too: the signups at a glance; a chip carries a letter per held time its person ticked). A drop
  *  on a time the person didn't tick, or on a full group with nobody under the drop, is refused before any request; a drop
  *  on a person of the same group reorders it, of another group swaps the two; a drop on the group's own empty space puts the person last. Each chip's menu does every move without a drag, and changes what the person comes as. */
-export function TimesBoard({ v, meta, busy, move, comeAs }: { v: TimesView; meta: Meta; busy: boolean; move: TimesMove; comeAs: TimesComeAs }) {
+export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: TimesView; meta: Meta; busy: boolean; move: TimesMove; comeAs: TimesComeAs;
+  answerFor?: (uid: string) => void }) {
   const held = v.times.filter((t) => t.held);
   const [drag, setDrag] = useState<TimesPerson | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -133,6 +134,7 @@ export function TimesBoard({ v, meta, busy, move, comeAs }: { v: TimesView; meta
             <Menu.Item leftSection={<IconArrowDown size={14} />} disabled={where.i >= where.t.groups[where.g].length - 1} onClick={() => move(p.uid, where.t.id, where.g, where.i + 1)}>Move down</Menu.Item>
           </>}
           <Menu.Item leftSection={<IconUserOff size={14} />} disabled={p.placed === null} onClick={() => move(p.uid, "")}>Not placed</Menu.Item>
+          {answerFor && <Menu.Item leftSection={<IconChecklist size={14} />} onClick={() => answerFor(p.uid)}>Answer for them</Menu.Item>}
           {others.length > 0 && <>
             <Menu.Divider />
             <Menu.Label>Come as</Menu.Label>

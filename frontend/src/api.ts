@@ -1048,7 +1048,12 @@ export interface TimesView {
   name: string | null; label: string; max_name: number; n_groups: number; group_size: number;
   any_held: boolean; any_placed: boolean; warnings?: string[]; answered: number; cannot: string[]; left_out: string[]; can_add: boolean; can_remove: boolean; max_times: number;
   card_posted: boolean; times: TimesSlot[]; people: TimesPerson[]; boxes: { confirm: Box; cancel: Box };
+  /** Answer for someone (officers, while open): every registered member, the test bench's puppets last, with what they answered so far */
+  members?: TimesMember[];
 }
+/** One member an officer may answer for on a choice of times: their characters and their answer so far (null = none yet). */
+export interface TimesMember { uid: string; display_name: string; chars: { label: string; cls: string; spec: string; main: boolean; specs: string[] }[];
+  answer: { character: string; spec: string; times: string[] } | null }
 /** GET /api/me/times: every open choice of times a member answers, their own answer and the characters they may answer with. */
 export interface MyTimesRow { key: string; raid_name: string; state_words: string; closed: boolean; times: { id: string; when: string }[];
   mine: { character: string; spec: string; times: string[] } | null }

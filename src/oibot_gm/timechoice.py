@@ -685,3 +685,17 @@ def characters(reg: Registry, m: Member) -> list[dict]:
     """The characters `m` may answer with and the specs each may play, the main first."""
     return [{"label": ch.label, "cls": ch.cls, "spec": ch.spec, "main": ch.is_main, "specs": rc.specs_of(reg, ch)}
             for ch in sorted(m.active(), key=lambda x: (not x.is_main, x.label.lower()))]
+
+
+def answerable(reg: Registry, c: TimeChoice) -> list[dict]:
+    """Answer for someone (officers, while the plan is open): every registered member with a character, the real ones
+    first, then by name — each with the characters they may answer with and their answer so far (None = not yet).
+    Test-bench puppets are listed after everyone else: they can't press the card, so an officer answers for them."""
+    if c.state != "open":
+        return []
+    out = []
+    for m in sorted((m for m in reg.members.values() if m.active()), key=lambda m: (m.test, m.display_name.lower())):
+        a = c.answers.get(str(m.discord_id))
+        out.append({"uid": str(m.discord_id), "display_name": m.display_name, "chars": characters(reg, m),
+                    "answer": {"character": a.character, "spec": a.spec, "times": list(a.times)} if a else None})
+    return out
