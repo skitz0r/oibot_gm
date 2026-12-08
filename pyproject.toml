@@ -47,5 +47,6 @@ filterwarnings = ["ignore:'count' is passed as positional argument:DeprecationWa
 dev = [
     "playwright>=1.63.0",
     "pytest>=9.1.1",
+    "pytest-xdist>=3.8.0",
     "websockets>=17.1",
 ]
