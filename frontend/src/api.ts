@@ -221,7 +221,9 @@ export interface MemberEventView {
  *  cancelled one, Start now on a started one) — useConfirmBox closes the box and the page reloads, no refusal shown. */
 /** `scope` (the Role switches box before the lock, issue 15): where the switch reaches — one raid or the whole event —
  *  its label, the value on screen and the options in the server's words; a change asks the server's box again. */
-export interface Box { title: string; sentences: string[]; verb: string | null; danger: boolean; diff: string[]; fp: string; choice?: { label: string; value: boolean };
+/** A name of another event or schedule in a server sentence (consequences.links_json): its page, its Discord card. */
+export type TextLink = { text: string; to: string; card?: string | null };
+export interface Box { title: string; sentences: string[]; verb: string | null; danger: boolean; diff: string[]; fp: string; links?: TextLink[]; choice?: { label: string; value: boolean };
   scope?: { label: string; value: string; options: { value: string; label: string }[] }; done?: boolean;
   /** Post board's one select (consequences.board_post_box): where it opens and the server's text channels */
   channel?: { label: string; value: string | null; options: { value: string; label: string }[] };

@@ -46,10 +46,19 @@ def box(title: str, sentences: list[str], verb: str | None, *, danger: bool = Fa
     don't print (rc.event_rev for a run, config_rev('schedule:<id>') for a schedule, config_rev('raid_all:<id>'))."""
     import hashlib
 
+    linked = [x for x in [*diff, *sentences] if x and getattr(x, "links", ())]
     sentences, diff = [str(s) for s in sentences if s], [str(x) for x in diff]
     blob = "\n".join([title, *diff, *sentences] + ([rev] if rev else []))
-    return {"title": title, "sentences": sentences, "verb": verb, "danger": bool(danger), "diff": diff,
-            "fp": hashlib.sha1(blob.encode()).hexdigest()[:12]}
+    out = {"title": title, "sentences": sentences, "verb": verb, "danger": bool(danger), "diff": diff,
+           "fp": hashlib.sha1(blob.encode()).hexdigest()[:12]}
+    if linked:  # names of other events or schedules (rc.Linked): links on the site, masked links in Discord
+        out["links"] = links_json(linked)
+    return out
+
+
+def links_json(lines) -> list[dict]:
+    """The rc.Linked names in `lines` as [{text, to, card}]: `to` a page of the site, `card` its Discord card or None."""
+    return [{"text": w, "to": to, "card": card} for x in lines for (w, to, card) in getattr(x, "links", ())]
 
 
 def refusal_box(title: str, sentence: str) -> dict:

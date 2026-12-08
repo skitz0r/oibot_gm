@@ -6078,6 +6078,10 @@ beside a live one when asked (`beside`, `OPEN_BESIDE`); plain text and MCP witho
 run over it); `rc.is_night_of` answers for the schedule named when two share a minute; the sentences name a schedule
 (`registry.schedule_name`), never its id. The scheduler opens an occurrence a live one-off holds beside it and says so
 once on the ops feed, naming both (`RaidSchedulerMixin._note_night_beside`).
+Each of these warnings, and a move's or Start now's `MOVE_BESIDE` / `START_NOW_BESIDE`, names the other event as words
+(*Another Barrow Deeps event*, never its title and time again) that link to it (the owner, 2026-12-08: the warning read
+oddly): `rc.Linked` carries (words, site path, card url); a box lists them as `links`, the site draws them with
+`LinkedText`, Discord as masked links to the card (`wizard.linked`). The event key stays inside the link, never in the words.
 **The way back.** `scripts/lower_schedules.py` is all or nothing: every guild is checked and lowered in memory first,
 nothing is written unless every guild passes (exit 1 otherwise), `guild.yaml` is written last, `--guild KEY` lowers chosen
 guilds and refuses an unknown key; a finished run file that names no raid (old history) is skipped, a live one refuses its

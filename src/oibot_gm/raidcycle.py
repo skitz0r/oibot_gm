@@ -1708,13 +1708,38 @@ class Refusal(str):
         return obj
 
 
+class Linked(str):
+    """A warning sentence that names another event or schedule: `links` holds (words, site path, Discord card url or
+    None) for each name in it. The site renders the words as a link to the page (consequences.box `links`, the
+    LinkedText component); Discord as a masked link to the card (wizard.linked). The words are plain everywhere else."""
+
+    links: tuple = ()
+
+    def __new__(cls, text: str, links=()):
+        obj = super().__new__(cls, text)
+        obj.links = tuple(links)
+        return obj
+
+
+def card_url(reg: Registry, ev: "RaidEvent") -> str | None:
+    """The event's signup card in Discord, when it is posted."""
+    if not (ev.channel_id and ev.message_id):
+        return None
+    return f"https://discord.com/channels/{reg.config.discord_guild_id}/{ev.channel_id}/{ev.message_id}"
+
+
+def event_link(reg: Registry, ev: "RaidEvent", words: str) -> tuple:
+    """A Linked entry naming `ev`: its page on the site, its card in Discord."""
+    return (words, f"/events/{ev.key}", card_url(reg, ev))
+
+
 MOVE_CLOSED = "This event is finished or cancelled, so it can't move."
 MOVE_STARTED = "This event has started, so it can't move."
 TIMING_SAME = "The event already has that timing."
 # a move onto a minute another live event of the raid already starts at is a WARNING, not a refusal (the owner,
 # 2026-12-07: "warn with an explanation of the concern and allow the action anyway"): the move's box says it, and the
 # two events run side by side, as a choice of times' second event does (discord_times.clash)
-MOVE_BESIDE = "{raid} already has an event at {when}, so the two events start side by side."
+MOVE_BESIDE = "{other} already starts at {when}, so the two events start side by side."  # other = "Another <raid> event", linked
 MOVE_SAME = "The event already starts then."
 TIMING_LOCKED = "The sheet timing is fixed once the roster locks. Move the start instead."
 CONFIRM_LOCKED = "Asking the rostered to confirm is fixed once the roster locks."
@@ -2141,9 +2166,10 @@ def move_beside(reg: Registry, rs: "RaidStore", ev: "RaidEvent", start: datetime
     """MOVE_BESIDE when moving `ev`'s event to `start` puts it beside another live event of its first raid, else None:
     the WARNING a move's box says (reschedule_consequence), never a refusal — the move goes ahead."""
     first = first_part(rs, ev)
-    if start is None or start == first.start or beside_at(rs, first, start) is None:
+    if start is None or start == first.start or (other := beside_at(rs, first, start)) is None:
         return None
-    return MOVE_BESIDE.format(raid=reg.raid_def(first.instance).get("name", first.instance), when=reg.local12(start))
+    words = f"Another {reg.raid_def(first.instance).get('name', first.instance)} event"
+    return Linked(MOVE_BESIDE.format(other=words, when=reg.local12(start)), [event_link(reg, other, words)])
 
 
 def splits_parts(rs: "RaidStore", splits: dict[str, str]) -> list["RaidEvent"]:
@@ -2313,7 +2339,7 @@ START_NOW_DONE = "This event has ended, so it can't start again."
 START_NOW_CANCELLED = "A cancelled event can't start."
 START_NOW_STARTED = "This event has already started, so there is nothing to start."
 START_NOW_PART_ENDED = "This event's first raid has already ended, so the event has started."
-START_NOW_BESIDE = "{raid} already has another event this minute, so the two events start side by side."  # a warning (start_now_beside)
+START_NOW_BESIDE = "{other} already starts this minute, so the two events start side by side."  # a warning (start_now_beside)
 STARTED_NOTICE = "{raid} has started, at {when} instead of {was}."  # the `moved` notice of a Start now (Me page, /me view)
 
 
@@ -2343,9 +2369,10 @@ def start_now_beside(reg: Registry, rs: "RaidStore", ev: "RaidEvent", at: dateti
     None: a WARNING on the Start now box (reschedule's move_beside), never a refusal — the event starts beside it."""
     first = first_part(rs, ev)
     t = (at or datetime.now(first.start.tzinfo)).astimezone(first.start.tzinfo).replace(second=0, microsecond=0)
-    if beside_at(rs, first, t) is None:
+    if (other := beside_at(rs, first, t)) is None:
         return None
-    return START_NOW_BESIDE.format(raid=reg.raid_def(first.instance).get("name", first.instance))
+    words = f"Another {reg.raid_def(first.instance).get('name', first.instance)} event"
+    return Linked(START_NOW_BESIDE.format(other=words), [event_link(reg, other, words)])
 
 
 def start_now(reg: Registry, rs: "RaidStore", ev: "RaidEvent", by: str, *, save: bool = True) -> Moved:
@@ -7171,9 +7198,9 @@ def open_row_refusal(reg: Registry, rs: "RaidStore", instance: str, start: datet
 # Two events of a raid at one minute are WARNINGS, never refusals (the owner, 2026-12-08: "convert them too"): a one-off
 # on a schedule's night opens beside that night's event, the schedule's night opens beside a one-off already there, and
 # a one-off asked beside a live one opens a second (open_beside says which; open_run(beside=True) makes it)
-NIGHT_BESIDE_ONE_OFF = "{when} is a night of {name}, so this one-off starts beside that night's event."
-NIGHT_BESIDE = "{title} already starts then, so the {name} event starts beside it."
-OPEN_BESIDE = "{title} already starts then, so the two events start side by side."
+NIGHT_BESIDE_ONE_OFF = "This time is a night of {name}, so this one-off opens beside that night's event."
+NIGHT_BESIDE = "{other} already starts at this time, so the {name} event opens beside it."  # other = "A one-off <raid> event", linked
+OPEN_BESIDE = "{other} already starts at this time, so this one opens beside it."  # other = "Another <raid> event", linked
 
 
 def open_refusal(reg: Registry, rs: "RaidStore", instance: str, start: datetime, schedule: str | None = None,
@@ -7207,24 +7234,30 @@ def open_beside(reg: Registry, rs: "RaidStore", instance: str, start: datetime, 
     preview and the open box say it; the open goes ahead): a one-off, or a pickup template's event, on a schedule's
     night (NIGHT_BESIDE_ONE_OFF), a schedule's night where a live one-off already starts (NIGHT_BESIDE), a one-off asked `beside` a live event of the
     raid at that minute (OPEN_BESIDE: the New event page and /raid open's one-off)."""
-    from .raid_views import run_title
     from .registry import schedule_name
 
     night = open_schedule(reg, instance, start, None)
     asked = schedule or night
     tpl = next((x for x in reg.schedules(instance) if x["id"] == asked), None)
     template = tpl is not None and schedule_class(tpl.get("kind") or "weekly") == "adhoc"  # a pickup template: a one-off of its own
+    raid = reg.raid_def(instance).get("name", instance)
     if night != ADHOC_SCHEDULE and (asked == ADHOC_SCHEDULE or template):
         s = next((x for x in reg.schedules(instance) if x["id"] == night), None) or {"id": night}
-        return NIGHT_BESIDE_ONE_OFF.format(when=reg.local12(start), name=schedule_name(s))
+        name = schedule_name(s)
+        links = [(name, f"/schedules/{night}", None)]
+        if (have := find_run(reg, rs, instance, start, night)) is not None and have.state not in ("done", "cancelled"):
+            links.append(event_link(reg, have, "that night's event"))
+        return Linked(NIGHT_BESIDE_ONE_OFF.format(name=name), links)
     if asked != ADHOC_SCHEDULE and (asked == night or is_night_of(reg, instance, start, asked)):
         have = find_run(reg, rs, instance, start, asked)
         other = one_off_at(rs, instance, start)
         if other is not None and (have is None or have.state in ("done", "cancelled")):
-            return NIGHT_BESIDE.format(title=run_title(reg, other), name=schedule_name(tpl or {"id": asked}))
+            words = f"A one-off {raid} event"
+            return Linked(NIGHT_BESIDE.format(other=words, name=schedule_name(tpl or {"id": asked})), [event_link(reg, other, words)])
         return None
     if beside and asked == ADHOC_SCHEDULE and (other := next(iter(lives_at(rs, instance, start)), None)) is not None:
-        return OPEN_BESIDE.format(title=run_title(reg, other))
+        words = f"Another {raid} event"
+        return Linked(OPEN_BESIDE.format(other=words), [event_link(reg, other, words)])
     return None
 
 

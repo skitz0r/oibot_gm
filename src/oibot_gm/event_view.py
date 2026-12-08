@@ -659,4 +659,5 @@ def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_r
     elif p.get("past"):
         refusal = cq.refusal_box_for(cq.new_event_past_sentence(reg, start))
     return {"facts": facts, "lineup": lineup, "notes": [n for n in notes if n], "warnings": [p["beside"]] if p.get("beside") and not refusal else [],
+            "links": cq.links_json([p["beside"]]) if p.get("beside") and not refusal else [],
             "refusal_box": refusal}

@@ -19,7 +19,6 @@ from test_raid_night import H, web_bot  # noqa: F401 — the routes' fixture
 from oibot_gm import configops
 from oibot_gm import raidcycle as rc
 from oibot_gm.configops import ConfigOp
-from oibot_gm.raid_views import run_title
 from oibot_gm.wizard import FLOWS
 
 RID = "barrow_deeps"
@@ -51,7 +50,7 @@ def test_the_site_opens_a_far_night_as_the_schedules_and_an_ad_hoc_beside_a_sche
     c = web_bot.c
     p = c.post(f"/api/raid/{RID}/open/preview", json={"start": far.isoformat()}, headers=H()).json()
     assert p["schedule"] == sid and p["refusal"] is None, "no horizon: a night weeks ahead opens"
-    warn = rc.NIGHT_BESIDE_ONE_OFF.format(when=reg.local12(near), name="Raid nights")
+    warn = rc.NIGHT_BESIDE_ONE_OFF.format(name="Raid nights")
     p = c.post(f"/api/raid/{RID}/open/preview", json={"start": near.isoformat(), "schedule": "adhoc"}, headers=H()).json()
     assert p["refusal"] is None and p["beside"] == warn and not p["exists"]
     r = c.post(f"/api/raid/{RID}/open", json={"start": (near).isoformat(), "schedule": "adhoc"}, headers=H())
@@ -77,9 +76,10 @@ def test_the_new_event_page_opens_a_one_off_beside_an_event_already_open(reg, rs
     first = rc.open_run(reg, rs, RID, at, by="t", schedule=rc.ADHOC_SCHEDULE)
     c = web_bot.c
     p = c.post(f"/api/raid/{RID}/open/preview", json={"start": at.isoformat(), "schedule": "adhoc", "lineup": []}, headers=H()).json()
-    warn = rc.OPEN_BESIDE.format(title=run_title(reg, first))
+    warn = rc.OPEN_BESIDE.format(other="Another Barrow Deeps event")
     assert p["refusal_box"] is None and p["warnings"] == [warn] and p["beside"] == warn, p
     assert len(warn.split()) <= 20
+    assert p["links"] == [{"text": "Another Barrow Deeps event", "to": f"/events/{first.key}", "card": None}], "the other event is a link to its page"
     plain = c.post(f"/api/raid/{RID}/open", json={"start": at.isoformat(), "schedule": "adhoc"}, headers=H())
     assert plain.json()["key"] == first.key, "without beside, Open still points at the event there (plain text and MCP)"
     r = c.post(f"/api/raid/{RID}/open", json={"start": at.isoformat(), "schedule": "adhoc", "beside": True}, headers=H())
@@ -91,7 +91,7 @@ def test_plain_text_opens_a_far_night_and_an_ad_hoc_beside_a_schedule_night(reg,
     far_op = ConfigOp(op="run_open", target=RID, value=far.strftime("%Y-%m-%d %H:%M"))
     adhoc_op = ConfigOp(op="run_open", target=RID, field="adhoc", value=near.strftime("%Y-%m-%d %H:%M"))
     assert "too far ahead" not in configops.describe(reg, far_op)
-    assert rc.NIGHT_BESIDE_ONE_OFF.format(when=reg.local12(near), name="Raid nights") in configops.describe(reg, adhoc_op)
+    assert rc.NIGHT_BESIDE_ONE_OFF.format(name="Raid nights") in configops.describe(reg, adhoc_op)
     from test_raid_night import NightBot
 
     bot = NightBot(reg, rs)
@@ -112,7 +112,7 @@ def test_discord_warns_on_a_pickup_template_on_a_schedule_night_and_offers_a_far
         await h.press("One-off event")
         await h.press("Pickup — pick a time")
         await h.submit(h.modal, day=near.date().isoformat(), hour=str(near.hour), minute=str(near.minute))
-        assert rc.NIGHT_BESIDE_ONE_OFF.format(when=reg.local12(near), name="Raid nights") in h.text
+        assert rc.NIGHT_BESIDE_ONE_OFF.format(name="Raid nights") in h.text
         assert "Open" in h.buttons(), "a warning: Open stays"
         await h.press("Change")
         await h.press("One-off event")
@@ -140,7 +140,7 @@ def test_the_scheduler_opens_its_night_beside_a_one_off_already_there(reg, rs, m
     monkeypatch.setattr(bot.ops, "emit", emit)
     # before it opens, an open by hand of the night says the same: a warning, never a refusal
     assert rc.open_refusal(reg, rs, RID, far, None) is None
-    assert rc.open_beside(reg, rs, RID, far, None) == rc.NIGHT_BESIDE.format(title=run_title(reg, one_off), name="Raid nights")
+    assert rc.open_beside(reg, rs, RID, far, None) == rc.NIGHT_BESIDE.format(other="A one-off Barrow Deeps event", name="Raid nights")
     lead = float(reg.schedule_def(RID, sid)["signup_lead_hours"])
     due = far - timedelta(hours=lead) + timedelta(minutes=5)
     monkeypatch.setattr(reg, "now_local", lambda: due)
@@ -186,7 +186,7 @@ def test_a_one_off_under_a_newer_schedule_run_at_the_minute_is_still_named(reg, 
     assert rc.live_at(rs, RID, far) is alt, "the premise: the newest hides the one-off"
     assert rc.one_off_at(rs, RID, far) is one_off
     assert rc.open_refusal(reg, rs, RID, far, sid) is None
-    assert rc.open_beside(reg, rs, RID, far, sid) == rc.NIGHT_BESIDE.format(title=run_title(reg, one_off), name="Raid nights")
+    assert rc.open_beside(reg, rs, RID, far, sid) == rc.NIGHT_BESIDE.format(other="A one-off Barrow Deeps event", name="Raid nights")
     bot, opened = _scheduler(reg, rs)
     infos: list[str] = []
 
@@ -207,10 +207,10 @@ def test_a_warning_names_a_schedule_by_its_name_never_its_id(reg, rs):
     near = (reg.now_local() + timedelta(days=8)).replace(hour=19, minute=30, second=0, microsecond=0)
     reg.set_schedule("zq7", {"kind": "weekly", "slots": near.strftime("%a %H:%M")}, "t", raid=RID)
     said = rc.open_beside(reg, rs, RID, near, rc.ADHOC_SCHEDULE)
-    assert said and "zq7" not in said and said.startswith(f"{reg.local12(near)} is a night of "), said
+    assert said and "zq7" not in said and said.startswith("This time is a night of "), said
     rc.open_run(reg, rs, RID, near, by="t", schedule=rc.ADHOC_SCHEDULE)
     said = rc.open_beside(reg, rs, RID, near, None)
-    assert said and "zq7" not in said and "event starts beside it" in said, said
+    assert said and "zq7" not in said and "event opens beside it" in said, said
 
 
 def test_a_night_opened_six_weeks_early_is_never_opened_again_by_the_schedule(reg, rs, monkeypatch):
@@ -233,3 +233,21 @@ def test_a_night_opened_six_weeks_early_is_never_opened_again_by_the_schedule(re
         run(bot.scheduler_tick_guild(reg))
     assert [k for k in opened if k != ev.key] == [] and [e.key for e in rs.live() if e.start == far] == [ev.key], "one run that night"
     assert len(bot.signup.sent) == sheets, "no second sheet"
+
+
+def test_a_beside_warning_links_the_other_event_to_its_card_in_discord(reg, rs):
+    """The warning names the other event once; Discord turns those words into a masked link to its posted card, and a
+    confirm box carries the link for the site."""
+    from oibot_gm import consequences as cq
+    from oibot_gm.wizard import box_text, linked
+
+    reg.set_raid_overrides(RID, OPENED, "t")
+    at = (reg.now_local() + timedelta(days=3)).replace(hour=21, minute=15, second=0, microsecond=0)
+    first = rc.open_run(reg, rs, RID, at, by="t", schedule=rc.ADHOC_SCHEDULE)
+    first.channel_id, first.message_id = 11, 22
+    warn = rc.open_beside(reg, rs, RID, at, rc.ADHOC_SCHEDULE, beside=True)
+    card = f"https://discord.com/channels/{reg.config.discord_guild_id}/11/22"
+    assert linked(warn) == warn.replace("Another Barrow Deeps event", f"[Another Barrow Deeps event]({card})")
+    b = cq.box("Open?", ["It opens."], "Open", diff=[warn])
+    assert b["links"] == [{"text": "Another Barrow Deeps event", "to": f"/events/{first.key}", "card": card}]
+    assert f"]({card})" in box_text(b)

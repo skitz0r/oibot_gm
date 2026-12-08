@@ -304,7 +304,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (Preview lock on a later raid solves the earlier raids through event_board_preview; BLOCKING); open_schedule matches a
                        schedule's night at ANY distance (never a one-off beside the run the schedule opens later); open_refusal(reg, rs, instance,
                        start, schedule) = THE on-demand open refusal (open_run_and_post, open_preview, plain text, /raid open): NO horizon (the
-                       owner, 2026-11-24 — a night weeks ahead opens as its schedule's run; open_row_refusal = a closed night only), two events of a raid at one minute are open_beside's WARNINGS, never refusals
+                       owner, 2026-11-24 — a night weeks ahead opens as its schedule's run; open_row_refusal = a closed night only), two events of a raid at one minute are open_beside's WARNINGS, never refusals — each an rc.Linked (a str with `links`: (words, site path, card_url) per name of the other event or schedule; event_link / card_url build them)
                        (NIGHT_BESIDE_ONE_OFF, NIGHT_BESIDE, OPEN_BESIDE; named by registry.schedule_name, never an id; one_off_on_night =
                        an ADHOC ask on a schedule's night, which open_run and open_preview make a new one-off beside it); one_off_at = a live one-off at the minute among EVERY live
                        first part (live_at answers only the newest); is_night_of(reg, instance, start, sid); board_move_kind (move | roster | swap |

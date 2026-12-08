@@ -41,7 +41,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        run (first_closed: no "whole", no sheet); raid_reset_consequence(reg, raid, unsaved=) = the raid wizard's Reset
                        THE confirmation box (§5.67 phase 4, spec §7b): box(title, sentences, verb, *, danger, diff, rev) → {title, sentences, verb,
                        danger, diff, fp} (fp = sha1 of title + diff + sentences + rev, 12 hex; verb None = a refusal, Back alone; red only when it can't
-                       be undone); refusal_box / refusal_kind (the kind a built refusal carries — rc.Refusal past | clash — or the constant it equals,
+                       be undone); box's `links` (links_json: the rc.Linked names in its lines, [{text, to, card}] — the site's LinkedText, Discord's wizard.linked); refusal_box / refusal_kind (the kind a built refusal carries — rc.Refusal past | clash — or the constant it equals,
                        never words inside it) / refusal_box_for → REFUSAL_TITLES; the twenty boxes: lock_box(reg, ev, rs, fill=False) (1–2; issue 14: lock_choice = any roster of any open raid has an
                        open slot (rc.lock_open_slots; the owner's ruling, fix round 1) → the box carries `choice` {label: PAGE_WORDS["lock_fill"], value: fill} and its fp covers `fill`;
                        lock_fill(reg, ev, rs, fill) = the `fill` a person's lock passes (their choice, else True on a complete board — every

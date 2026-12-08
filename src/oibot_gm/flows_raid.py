@@ -15,6 +15,7 @@ import discord
 from . import configops, event_view
 from . import consequences as cq
 from . import raidcycle as rc
+from .wizard import linked
 from . import wizard_opts as wo
 from .consequences import before_first_open_sentence, later_places_sentence
 from .constants import PAGE_WORDS, switch_words
@@ -423,7 +424,7 @@ class OpenWizard(Wizard, LineupBlock):
             return
         lines = [f"**{WHAT_THIS_MAKES}**"] + [f"{f['label']}: {f['value']}" for f in view["facts"]] + [f"-# {n}" for n in view["notes"]]
         self.draft["warned"] = list(view.get("warnings") or [])  # what this screen said (press_open_one_off compares)
-        lines += [f"⚠️ {w}" for w in self.draft["warned"]]  # a second event at that minute: the open goes ahead
+        lines += [f"⚠️ {linked(w)}" for w in self.draft["warned"]]  # a second event at that minute: the open goes ahead
         lines += [f"{i}. {e['name']} · {e['rosters']} roster{'s' if e['rosters'] != 1 else ''} · {e['time_words']}"
                   for i, e in enumerate(view["lineup"], 1)]
         from .flows_event import CHANNELS, channel_mention_words
@@ -563,7 +564,7 @@ class OpenWizard(Wizard, LineupBlock):
             await self.show(interaction, "\n".join(lines), self.button("Change", self.shortlist), self.button("Cancel", self.cancel))
             return
         if not ev and (warn := rc.open_beside(self.reg, self.rs, self.rid, start, sid)):  # a second event at that minute
-            lines.append(f"⚠️ {warn}")
+            lines.append(f"⚠️ {linked(warn)}")
         fo = self.reg.first_open(self.rid)
         if fo is not None and start < fo:
             lines.append(f"-# This is before the raid's first lockout opens ({self.reg.local12(fo)}).")

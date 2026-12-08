@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { Alert, Box as MBox, Button, Group, Modal, Stack, Text } from "@mantine/core";
 import { guildQuery, type Box, type Meta } from "../api";
 import { fail } from "./Page";
+import { LinkedText } from "./LinkedText";
 import touch from "../pages/listpage.module.css";
 
 /** The confirmation box (design §7b) as the site prints it: the SERVER's box (consequences.box) and nothing composed
@@ -24,11 +25,11 @@ export function BoxBody({ box, fields, changed }: { box: Box; fields?: React.Rea
       {changed && <Alert color="yellow" variant="light" p="xs"><Text size="sm">{meta!.confirm_words.changed}</Text></Alert>}
       {box.diff.length > 0 && (
         <MBox p="xs" style={{ border: "1px solid var(--mantine-color-slate-5)", borderRadius: 8, background: "var(--mantine-color-slate-8)" }}>
-          {box.diff.map((d, i) => <Text key={i} size="sm">{d}</Text>)}
+          {box.diff.map((d, i) => <Text key={i} size="sm"><LinkedText text={d} links={box.links} newTab /></Text>)}
         </MBox>
       )}
       {fields}
-      {box.sentences.map((s, i) => <Text key={i} size="sm">{s}</Text>)}
+      {box.sentences.map((s, i) => <Text key={i} size="sm"><LinkedText text={s} links={box.links} newTab /></Text>)}
     </Stack>
   );
 }

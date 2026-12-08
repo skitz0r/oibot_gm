@@ -128,9 +128,8 @@ def test_a_one_off_at_a_minute_taken_meanwhile_warns_then_opens_beside(reg, rs, 
     start = rc.open_when(reg, RID, f"{day} 20:00", rc.ADHOC_SCHEDULE)[0]
     ev = rc.open_run(reg, rs, RID, start, by="t", schedule=rc.ADHOC_SCHEDULE)  # someone opened that minute meanwhile
     run(h.press("Open the sheet"))
-    from oibot_gm.raid_views import run_title
 
-    assert rc.OPEN_BESIDE.format(title=run_title(reg, ev)) in h.text and "Open the sheet" in h.buttons()
+    assert rc.OPEN_BESIDE.format(other="Another Barrow Deeps event") in h.text and "Open the sheet" in h.buttons()
     assert not bot.calls
     run(h.press("Open the sheet"))
     assert bot.calls[0][0] == "open_run_and_post" and len(rc.lives_at(rs, RID, start)) == 2
