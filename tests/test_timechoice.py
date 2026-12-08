@@ -146,6 +146,61 @@ def test_a_card_goes_to_the_named_channel_of_the_guilds_own_server_else_the_sign
             dt.card_channel(bot, reg, other)
 
 
+def test_the_card_is_edited_only_when_it_reads_differently(reg: Registry, cs):
+    import asyncio
+    from types import SimpleNamespace as NS
+
+    from oibot_gm import discord_times as dt
+
+    edits = []
+
+    class Msg:
+        id = 55
+
+        async def edit(self, **kw):
+            edits.append(kw["embed"].description)
+
+    class Chan:
+        id, guild = 9, NS(id=reg.config.discord_guild_id)
+
+        async def send(self, **kw):
+            return Msg()
+
+        async def fetch_message(self, mid):
+            return Msg()
+
+    bot = NS(get_channel=lambda i: Chan(), ico=lambda k, v: "", _times_cs={reg.key: cs})
+    c = post(reg, cs)
+    t1, t2, _ = (t.id for t in c.times)
+    ms = reg.test_members()[:3]
+
+    async def go():
+        dt.store = lambda b, r: cs
+        reg.config.signup_channel_id = 9
+        assert await dt.post_card(bot, reg, c)
+        await dt.refresh_card(bot, reg, c)
+        assert edits == []  # the card just posted is the card
+        tc.set_answer(reg, cs, c, ms[0], None, [t1, t2])
+        await dt.refresh_card(bot, reg, c)
+        assert len(edits) == 1  # an answer changes its counts
+        tc.set_held(reg, cs, c, [t1], "t")
+        await dt.refresh_card(bot, reg, c)
+        tc.move(reg, cs, c, ms[0].discord_id, t1, "t")
+        await dt.refresh_card(bot, reg, c)
+        tc.auto_fill(reg, cs, c, "t")
+        await dt.refresh_card(bot, reg, c)
+        assert len(edits) == 1  # the plan is not on the card: no Discord call
+        bot._times_drawn = None  # a restart forgets what was sent
+        await dt.refresh_card(bot, reg, c)
+        assert len(edits) == 2
+
+    real = dt.store
+    try:
+        asyncio.run(go())
+    finally:
+        dt.store = real
+
+
 # ---------------------------------------------------------------- the site and Confirm
 def test_the_site_offers_times_takes_answers_and_confirms_the_plan(reg: Registry, rs, monkeypatch):
     from fastapi.testclient import TestClient

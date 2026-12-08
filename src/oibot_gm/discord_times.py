@@ -104,12 +104,26 @@ async def post_card(bot, reg: Registry, c: tc.TimeChoice, channel_id: int | None
     embed, view = card(reg, c, bot.ico)
     msg = await channel.send(embed=embed, view=view)
     c.channel_id, c.message_id = channel.id, msg.id
+    _drawn(bot)[reg.key, c.key] = _sig(c, embed, view)
     store(bot, reg).save(c, "card posted")
     return True
 
 
+def _drawn(bot) -> dict:
+    """(guild key, choice key) → the card as this process last sent it, so a write that changes nothing on the card
+    (a held time, a hand move, Auto-fill) makes no Discord call."""
+    if getattr(bot, "_times_drawn", None) is None:
+        bot._times_drawn = {}
+    return bot._times_drawn
+
+
+def _sig(c: tc.TimeChoice, embed, view) -> tuple:
+    return (c.message_id, repr(embed.to_dict()), view is not None)
+
+
 async def refresh_card(bot, reg: Registry, c: tc.TimeChoice) -> None:
-    """Edit the card to what is true now. A card that is gone is left alone."""
+    """Edit the card to what is true now, only when it reads differently from the one last sent (the first write
+    after a restart always edits). A card that is gone is left alone."""
     if not (c.channel_id and c.message_id):
         return
     try:
@@ -117,8 +131,12 @@ async def refresh_card(bot, reg: Registry, c: tc.TimeChoice) -> None:
         if channel is None:
             return
         embed, view = card(reg, c, bot.ico)
+        sig = _sig(c, embed, view)
+        if _drawn(bot).get((reg.key, c.key)) == sig:
+            return
         msg = await channel.fetch_message(int(c.message_id))
         await msg.edit(embed=embed, view=view)
+        _drawn(bot)[reg.key, c.key] = sig
     except Exception as e:  # noqa: BLE001 — a deleted card just stops following
         log.info("times card not refreshed (%s)", type(e).__name__)
 

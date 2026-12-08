@@ -42,17 +42,21 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
     });
   }, [base, tick]);
 
-  /** One write: the answer's view replaces the one drawn (a GET still in flight is dropped). */
-  async function write(path: string, body: object, after?: () => void): Promise<boolean> {
+  /** One write: the answer's view replaces the one drawn (a GET still in flight is dropped). `guess` is drawn at
+   *  once and taken back when the write is refused. */
+  async function write(path: string, body: object, after?: () => void, guess?: TimesView): Promise<boolean> {
     if (busy) return false;
+    const was = v;
     setBusy(true);
     ++seq.current;
+    if (guess) setV(guess);
     try {
       const x = await api.post<{ view: TimesView }>(`${base}/${path}`, body);
       setV(x.view);
       after?.();
       return true;
     } catch (e) {
+      if (guess) setV(was);
       fail(e);
       return false;
     } finally {
@@ -185,7 +189,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
           <Text size="sm" c="dimmed">{v.card_posted ? "Nobody has answered yet. The card in the signup channel takes answers." : "Nobody has answered yet. No card is posted, so members answer on their Me page."}</Text>
         ) : view === "board" ? (
           <>
-            <TimesBoard v={v} meta={meta} busy={busy} move={(uid, to) => { write("move", { uid, to }); }} />
+            <TimesBoard v={v} meta={meta} busy={busy} move={(uid, to) => { write("move", { uid, to }, undefined, moved(v, uid, to)); }} />
             {v.cannot.length > 0 && <Text size="sm" mt="sm" c="dimmed">Can't make any: {v.cannot.join(", ")}</Text>}
           </>
         ) : (
@@ -261,6 +265,19 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
 }
 
 /** Add a time: a day from a calendar and a quarter hour (never typed); the guild's date bounds the calendar. */
+/** `v` with one person moved to held time `to` ("" / null = not placed), drawn while the write is on its way. */
+function moved(v: TimesView, uid: string, to: string | null): TimesView {
+  const at = to || null;
+  const p = v.people.find((x) => x.uid === uid);
+  if (!p) return v;
+  const next = { ...p, placed: at, by_hand: at !== null };
+  return {
+    ...v,
+    people: v.people.map((x) => (x.uid === uid ? next : x)),
+    times: v.times.map((t) => ({ ...t, placed: [...t.placed.filter((x) => x.uid !== uid), ...(t.id === at ? [next] : [])] })),
+  };
+}
+
 function AddTime({ opened, busy, onClose, onAdd }: { opened: boolean; busy: boolean; onClose: () => void; onAdd: (when: string) => void }) {
   const [day, setDay] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);

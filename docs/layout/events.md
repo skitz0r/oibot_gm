@@ -657,7 +657,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        list_rows, characters. Refusal sentences are its constants (CLOSED, GONE, NONE_HELD, …).
   discord_times.py     its Discord side: store(bot, reg) = THE per-guild ChoiceStore (kept on the bot); card(reg, c, ico) (open: a line
                        per time with role icon + number of who ticked it; closed: no buttons; confirmed: each event and its people; cancelled),
-                       post_card (card_channel: the channel offer_times names, else the guild's signup channel) / refresh_card (every write calls it) / close_due (the scheduler's minute:
+                       post_card (card_channel: the channel offer_times names, else the guild's signup channel) / refresh_card (every write calls it; it edits only when the card reads differently from the one last sent — _drawn / _sig) / close_due (the scheduler's minute:
                        a card whose answers closed loses its buttons, once); TimesButton `times.<gk>:<key>:(pick|none)` and the private
                        picker (character, spec, times, Save — nothing written before Save); answer (set_answer in a thread + the card);
                        post, confirm (every refusal first, then per held time open_run_and_post as a one-off + rc.set_signup "in" for
