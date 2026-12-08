@@ -29,6 +29,43 @@ from oibot_gm.registry import Registry
 os.environ.update({"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "t",
                    "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"})
 
+# the suite reads none of the host's bot setup either: on the machine that runs the bot, the checkout's .env (a model
+# override such as OIBOT_MODEL_HELP, the API key, OIBOT_GUILD_DIR) and the sibling oibot_gm-data checkout (real guild
+# names) would otherwise reach tests that expect the fixtures — cli and mcp_server load .env at import, the answer probe
+# at main(). A .env a test writes itself still loads; this checkout's (and the one above it) never does.
+_HOST_ENVS = {(Path(__file__).resolve().parents[1] / ".env").resolve(), (Path(__file__).resolve().parents[2] / ".env").resolve()}
+
+
+def _guard_dotenv() -> None:
+    import dotenv
+    import dotenv.main
+
+    real = dotenv.main.load_dotenv
+
+    def load_dotenv(dotenv_path=None, *args, **kwargs):
+        if dotenv_path is None or Path(dotenv_path).resolve() in _HOST_ENVS:
+            return False
+        return real(dotenv_path, *args, **kwargs)
+
+    dotenv.load_dotenv = dotenv.main.load_dotenv = load_dotenv
+
+
+_guard_dotenv()
+for _k in [k for k in os.environ if k.startswith("OIBOT_MODEL_") or k in ("OIBOT_GUILD_DIR", "OIBOT_MOCK_GUILD", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")]:
+    del os.environ[_k]
+
+import oibot_gm.store as _store  # noqa: E402
+
+_real_data_root = _store.resolve_data_root
+
+
+def _fixture_data_root(code_root: Path) -> Path:
+    """Never the sibling real data repo: OIBOT_DATA_DIR when a test sets it, else the in-repo fixtures."""
+    return _real_data_root(code_root) if os.environ.get("OIBOT_DATA_DIR") else code_root / "fixtures"
+
+
+_store.resolve_data_root = _fixture_data_root
+
 _tc_init = _testclient.TestClient.__init__
 
 

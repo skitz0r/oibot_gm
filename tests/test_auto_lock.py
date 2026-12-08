@@ -412,7 +412,11 @@ def test_switching_auto_lock_restamps_the_open_prelock_asks(reg, rs):
     run(bot.reschedule_event(reg, rs, ev, timing={"auto_lock": True}, by="o"))
     assert all(a.expires_at == min(hard, ev.start).isoformat() for a in sent), "switched on: they close at the lock"
     assert all("built at lock" in _card(bot, a) and f"<t:{int(hard.timestamp())}:R>" in _card(bot, a) for a in sent)
-    run(bot.reschedule_event(reg, rs, ev, timing={"lock_hours_before": 6}, by="o"))  # a lock-time edit: the live lock time
+    # a lock-time edit: the live lock time. The worked example's reminder and lock are hours from NOW, so the new lock sits
+    # between the old lock and the reminder (a fixed 6 h was refused as a lock after the reminder late in the day)
+    team = rc.run_team(reg, rc.first_part(rs, ev))
+    later = round((float(team["cutoff_soft_hours"]) + float(team["cutoff_hard_hours"])) / 2, 2)
+    run(bot.reschedule_event(reg, rs, ev, timing={"lock_hours_before": later}, by="o"))
     hard6 = _hard(reg, ev)
     assert hard6 != hard and all(a.expires_at == min(hard6, ev.start).isoformat() for a in sent)
     assert all(f"<t:{int(hard6.timestamp())}:R>" in _card(bot, a) for a in sent)
