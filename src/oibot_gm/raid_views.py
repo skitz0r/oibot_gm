@@ -201,7 +201,7 @@ def sheet_message(reg: Registry, ev: rc.RaidEvent, team: dict, ico) -> tuple[dis
         foot = " · ".join(p for p in (failed, "test event" if test else "", pins) if p)  # no legend: the buttons say it (the owner, 2026-11-27)
         if foot:
             e.set_footer(text=foot)
-        return e, sheet_view(reg, ev.key)
+        return e, sheet_view(reg, ev.key, down=True)
     # locked | done: the roster(s) as the board shows them, a group per column
     rosters = ev.all_rosters
     conf = {c["display_name"]: c["answer"] for c in rc.confirmations(reg, ev)} if rosters and rc.run_confirms(reg, ev) else {}
@@ -229,6 +229,7 @@ def sheet_message(reg: Registry, ev: rc.RaidEvent, team: dict, ico) -> tuple[dis
                                                        else "Rostered? you're in — press Can't make it if that changes."))
     v = discord.ui.View(timeout=None)
     v.add_item(SignupButton(reg.key, ev.key, "cant"))
+    v.add_item(SheetDownButton(reg.key, ev.key))
     return e, v
 
 
@@ -1389,4 +1390,4 @@ def why_not_text(p, who: str) -> str:
 
 # the buttons the layouts place; imported last so `raid_buttons` (which imports this module's helpers at its own
 # bottom) always finds every name above bound, whichever module is imported first
-from .raid_buttons import RUN_WORDS, FillButton, LootButton, LootPick, PlaceButton, RunButton, SignupButton, sheet_view  # noqa: E402
+from .raid_buttons import RUN_WORDS, FillButton, LootButton, LootPick, PlaceButton, RunButton, SheetDownButton, SignupButton, sheet_view  # noqa: E402

@@ -2367,7 +2367,11 @@ edits that new family and leaves the one it shared alone.
   message says *Re-posted in #raids*; anyone else posts a **read-only copy** labelled *copy — the live sheet is in
   #signups* that follows the sheet but never moves it (a member's `channel:` is not followed — the copy lands in the
   channel they ran it in, and the reply says so). Channels where the bot keeps quiet (plain-text mode *ignore*)
-  are refused. The site's sheet menu has **Re-post sheet…** with a channel list. `/raid cancel` asks for an optional
+  are refused. The site's sheet menu has **Re-post sheet…** with a channel list. The sheet in its channel also has a
+  **Move down** button, open or locked: an officer's press posts the sheet again as the newest message in that same channel
+  and deletes the old one, so it is never buried under chat. Every answer, ask and DM stays as it was, a locked event's
+  *is locked* line follows into the new sheet's thread, and nobody is told. Anyone else who presses it is told only
+  officers can; the copies of the sheet in DMs never carry it. `/raid cancel` asks for an optional
   reason in a box.
 - Precedents: `/gm precedents` — read the council's precedents and retire one with a reason (§9).
 - Policy: `/gm policy show|edit|reload`, `/gm rule loot|comp` (the bot shows the end of the current document; press
