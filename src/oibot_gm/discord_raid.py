@@ -15,6 +15,7 @@ import discord
 
 from . import assignments, guild_routing, ops as ops_mod, raidcycle as rc
 from .board_post import BoardPostMixin
+from .jobs_post import JobsPostMixin
 from .discord_registry import Guilds
 from .raid_buttons import FillButton, PlaceButton, RunButton, SignupButton, fill_view, place_view, sheet_view
 from .raid_commands import register_raid_commands
@@ -74,7 +75,7 @@ def _cq():
     return consequences
 
 
-class RaidMixin(BoardPostMixin):
+class RaidMixin(BoardPostMixin, JobsPostMixin):
     """Methods the bot needs; mixed into OibotGM."""
 
     async def may_answer_for(self, interaction: discord.Interaction, reg, uid: int) -> bool:
@@ -542,6 +543,12 @@ class RaidMixin(BoardPostMixin):
                 log.warning("sheet post failed (%s → %s): %s", first.key, ch.id, e)
                 return self._send_refusal(ch)
             return None
+        return await self._swap_sheet(reg, rs, first, ch, f"sheet moved to #{getattr(ch, 'name', ch.id)}")
+
+    async def _swap_sheet(self, reg, rs, first, ch, why: str) -> str | None:
+        """THE swap of a posted sheet for a new message in `ch` (move_sheet's channel move, move_sheet_down's Move down):
+        the new message FIRST; only once it is posted are the ids switched, the lock lines and the old message deleted,
+        the old thread archived and the lock line written again. A send that fails: nothing changes, → the sentence why."""
         parts = rc.event_parts(rs, first)
         old, old_thread = (first.channel_id, first.message_id), first.sheet_thread_id
         lines = {p.key: p.lock_line for p in parts if p.lock_line}
@@ -549,7 +556,7 @@ class RaidMixin(BoardPostMixin):
         try:
             msg = await ch.send(embed=embed, **({"view": view} if view else {}))
         except Exception as e:  # noqa: BLE001 — the sheet stays where it is, its ids untouched
-            log.warning("sheet move failed (%s → %s): %s", first.key, ch.id, e)
+            log.warning("sheet swap failed (%s → %s): %s", first.key, ch.id, e)
             return self._send_refusal(ch)
         first.channel_id, first.message_id, first.sheet_thread_id = ch.id, msg.id, None
         for p in parts:
@@ -558,7 +565,7 @@ class RaidMixin(BoardPostMixin):
             if p is not first and p.channel_id and old[0] and int(p.channel_id) == int(old[0]):  # an older file's later raid
                 p.channel_id = ch.id
         for p in sorted(parts, key=lambda e: e is first):  # the first raid last: its save copies its answers onto the later raids
-            await asyncio.to_thread(rs.save, p, f"sheet moved to #{getattr(ch, 'name', ch.id)}")
+            await asyncio.to_thread(rs.save, p, why)
         for line in lines.values():
             await self._delete_message(line[0], line[1], key=first.key)
         await self._delete_message(old[0], old[1], key=first.key)
@@ -571,6 +578,56 @@ class RaidMixin(BoardPostMixin):
                 await self.post_lock_line(reg, rs, p, bool(p.confirm_by) and datetime.fromisoformat(p.confirm_by) > now)
         await self.refresh_sheet(reg, first)  # the members' read-only copies name the new channel
         return None
+
+    SHEET_DOWN_BUSY = "The event is still posting or moving its sheet and cards, so the sheet can't move for a few seconds."
+    SHEET_DOWN_GONE = "The sheet for {title} is not posted in a channel the bot can reach."
+
+    async def move_sheet_down(self, reg, rs, ev) -> str:
+        """Move down (the sheet's officer button): the live sheet posted again in its own channel, so it is the newest
+        message there, and the old one DELETED — _swap_sheet, the very swap a channel move makes, aimed at the channel it
+        is already in. Under every raid's board lock (no answer, lock or move interleaves); refused while a lock is still
+        posting, an unlock tidying or a channel move running (SHEET_DOWN_BUSY). Answers, asks and DMs are untouched;
+        nobody is told. → the reply."""
+        first = rc.first_part(rs, ev)
+        parts = rc.event_parts(rs, first)
+
+        def busy() -> bool:
+            chaining = self.__dict__.get("_parts_locking", set())
+            return self.unlock_finishing(reg, first) is not None or self.move_finishing(reg, first) is not None or any(
+                (reg.key, p.key) in self._lock_posting() or (reg.key, p.key) in chaining for p in parts)
+
+        if busy():
+            raise RegistryError(self.SHEET_DOWN_BUSY)
+        async with contextlib.AsyncExitStack() as stack:
+            for key in sorted(p.key for p in parts):  # one order everywhere: no lock cycle with a lock or a move
+                await stack.enter_async_context(self.board_lock(reg, key))
+            first = rs.events.get(first.key) or first
+            if busy():
+                raise RegistryError(self.SHEET_DOWN_BUSY)
+            if first.state in ("done", "cancelled"):
+                raise RegistryError("This sheet is closed.")
+            ch = (await self._channel(first.channel_id)) if first.channel_id and first.message_id else None
+            if ch is None or not hasattr(ch, "send"):
+                raise RegistryError(self.SHEET_DOWN_GONE.format(title=run_title(reg, first)))
+            why = await self._swap_sheet(reg, rs, first, ch, "sheet moved down")
+        if why:
+            raise RegistryError(why)
+        return f"The sheet for {run_title(reg, first)} is now the newest message in #{getattr(ch, 'name', ch.id)}."
+
+    async def move_event(self, reg, rs, ev, what: str, channel=None, *, by: str, by_id: int | None = None) -> list[str]:
+        """/raid move (officers; the flow checks who; the owner, 2026-12-08 — Raid Helper's /move). `what` "sheet": the
+        live sheet posted again at the bottom of its channel and the old one deleted (move_sheet_down); with `channel`
+        another than the sheet's, the event's own sheet channel becomes it (reschedule_event: post new, verify, delete
+        old). `what` "roster": the board post likewise (move_board_down), or moved to `channel` (post_board's move);
+        none up yet → it is posted now, in `channel` or where Board posts go. Nobody is told. → the reply's lines."""
+        first = rc.first_part(rs, ev)
+        if what == "roster":
+            if not first.board_channel_id or (channel is not None and getattr(channel, "id", None) != first.board_channel_id):
+                return [await self.post_board(reg, rs, first, channel=getattr(channel, "id", None), by=by, by_id=by_id, via="discord")]
+            return [await self.move_board_down(reg, rs, first)]
+        if channel is not None and getattr(channel, "id", None) != first.channel_id:
+            return await self.reschedule_event(reg, rs, first, timing={"sheet_channel": str(int(channel.id))}, by=by, by_id=by_id, via="discord")
+        return [await self.move_sheet_down(reg, rs, first)]
 
     def _card_view(self, reg, rs, ev, key: str, team):
         """The view one officer card of `ev` shows now (refresh_cards' choice), or None when the card has no place any
