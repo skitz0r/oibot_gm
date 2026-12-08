@@ -33,6 +33,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
   const [channels, setChannels] = useState(false);
+  const [refusal, setRefusal] = useState<{ time: string; why: string } | null>(null);  // a channel pick the server refused, shown under its time
   const seq = useRef(0);
   const [ask, dialog] = useConfirmBox([`run:times:${tkey}`]);
   const [confirm, confirmDialog] = useConfirm();
@@ -56,7 +57,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
 
   /** One write: the answer's view replaces the one drawn (a GET still in flight is dropped). `guess` is drawn at
    *  once and taken back when the write is refused. */
-  async function write(path: string, body: object, after?: () => void, guess?: TimesView): Promise<boolean> {
+  async function write(path: string, body: object, after?: () => void, guess?: TimesView, said?: (why: string | null) => void): Promise<boolean> {
     if (busy) return false;
     const was = v;
     setBusy(true);
@@ -65,11 +66,13 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
     try {
       const x = await api.post<{ view: TimesView }>(`${base}/${path}`, body);
       setV(x.view);
+      said?.(null);
       after?.();
       return true;
     } catch (e) {
       if (guess) setV(was);
-      fail(e);
+      if (said) said(e instanceof Error ? e.message : String(e));
+      else fail(e);
       return false;
     } finally {
       setBusy(false);
@@ -155,7 +158,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
     write("clear", {});
   };
   const sections = v.times.filter((t) => t.held && t.channel_section);
-  const confirmPlan = () => { if (sections.length) setChannels(true); else boxed("confirm"); };
+  const confirmPlan = () => { setRefusal(null); if (sections.length) setChannels(true); else boxed("confirm"); };
   const fill = async () => {
     if (busy) return;
     setBusy(true);
@@ -303,13 +306,20 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
         onAdd={async (when) => { if (await write("time", { add: when }, onChanged)) setAdding(false); }} />
       <EditPlan opened={editing} busy={busy} v={v} onClose={() => setEditing(false)}
         onSave={(name) => { write("name", { name }, () => setEditing(false)); }} />
-      <Modal opened={channels} onClose={() => { if (!busy) setChannels(false); }} title="Channels" centered size="lg" classNames={{ content: css.touch }}>
+      <Modal opened={channels} onClose={() => { if (!busy) setChannels(false); }} title="Confirm plan" centered size="lg" classNames={{ content: css.touch }}>
         <Stack gap="md">
           {sections.map((t) => (
             <Stack key={t.id} gap={6}>
               <Title order={4} size="h6">{t.when}</Title>
-              <ChannelFields section={t.channel_section!} values={t.channels} about={meta.page_words.help_about} gone={meta.page_words.channel_gone}
-                onChange={(key, value) => { write("channels", { time: t.id, channels: { ...t.channels, [key]: value ?? "" } }); }} />
+              <SegmentedControl value={t.post} disabled={busy} data={v.posts} onChange={(post) => { write("post", { time: t.id, post }); }} />
+              {t.post === "roster" && <Checkbox label={v.ping_label} checked={t.ping} disabled={busy}
+                onChange={(e) => { write("ping", { time: t.id, on: e.currentTarget.checked }); }} />}
+              <ChannelFields section={t.channel_section!} values={t.channels} about={meta.page_words.help_about} gone={meta.page_words.channel_gone} lead={t.lead}
+                onChange={(key, value) => {
+                  write("channels", { time: t.id, channels: { ...t.channels, [key]: value ?? "" } }, undefined, undefined,
+                    (why) => setRefusal(why ? { time: t.id, why } : null));
+                }} />
+              {refusal?.time === t.id && <Text c="red" size="sm" role="alert">{refusal.why}</Text>}
             </Stack>
           ))}
           <Group justify="flex-end" gap="sm">

@@ -1042,7 +1042,11 @@ export interface TimesSlot { id: string; when: string; held: boolean; ticked: nu
   /** a held time's buffs as an event's board reads them; null when not held */
   summary: GroupSummary | null;
   /** that time's event's own channel ids (absent = the guild's) and, while the plan is open, its Channels section */
-  channels: Record<string, string>; channel_section: ChannelSection | null }
+  channels: Record<string, string>; channel_section: ChannelSection | null;
+  /** what Confirm posts for this time ("sheet" | "roster") and the channel it asks for up front (the rest fold away) */
+  post: string; lead: string;
+  /** a Roster time's post pings everyone on the roster */
+  ping: boolean }
 /** GET /api/times/{key}: one choice of times with its plan and its two boxes. */
 export interface TimesView {
   key: string; raid_name: string; size: number; state: "open" | "confirmed" | "cancelled"; state_words: string; closed: boolean; title: string;
@@ -1050,6 +1054,8 @@ export interface TimesView {
   name: string | null; label: string; max_name: number; n_groups: number; group_size: number;
   any_held: boolean; any_placed: boolean; warnings?: string[]; answered: number; cannot: string[]; left_out: string[]; can_add: boolean; can_remove: boolean; max_times: number;
   card_posted: boolean; times: TimesSlot[]; people: TimesPerson[]; boxes: { confirm: Box; cancel: Box };
+  /** the Post as choices: "sheet" (an open signup sheet) or "roster" (locked at Confirm, only the roster posted) */
+  posts: { value: string; label: string }[]; ping_label: string;
   /** Answer for someone (officers, while open): every registered member, the test bench's puppets last, with what they answered so far */
   members?: TimesMember[];
 }

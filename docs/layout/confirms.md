@@ -117,5 +117,5 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        consequences.ANSWER_KEYS; "tentative" says a placed or rostered person leaves the board / roster) / no_longer_applies + do_member_action(spec=) over rc.member_actions (the SetWizard, the row ⋮ menu, POST /api/admin/action); pin_write / pin_member =
                        THE pin write (every surface; re-renders the sheet's pin footer). Never a DM from here
 ```
-  (consequences.py)    times_confirm_box / times_cancel_box (§5.71): Confirm plan (events, people joined, the bench, the Me page; diff =
-                       a line per held time, with its own sheet channel named by the caller's `channel(id)` words; refused with none held; a `beside` time's line ends "a second event at this time" and how many of its people are also on the first) and Cancel these times; fp carries the held times, the groups and the channels.
+  (consequences.py)    times_confirm_box / times_cancel_box (§5.71): Confirm plan (signup sheets or locked rosters as c.post says, people joined, the bench, the Me page or the confirm DM; diff =
+                       a line per held time, with its own sheet channel named by the caller's `channel(id)` words; refused with none held; a `beside` time's line ends "a second event at this time" and how many of its people are also on the first) and Cancel these times; fp carries the held times, the groups, the channels and the post.

@@ -209,6 +209,16 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
         """Edit plan: {name} (empty = the raid's name again)."""
         return await write(request, key, tc.rename, lambda reg, d: (str(d.get("name") or ""),))
 
+    @app.post("/api/times/{key}/post")
+    async def times_post_as(request: Request, key: str):
+        """{time, post: "sheet" | "roster"}: what Confirm posts for that held time (timechoice.POSTS)."""
+        return await write(request, key, tc.set_post, lambda reg, d: (str(d.get("time") or ""), str(d.get("post") or "")))
+
+    @app.post("/api/times/{key}/ping")
+    async def times_ping(request: Request, key: str):
+        """{time, on}: whether that Roster time's post pings everyone on the roster."""
+        return await write(request, key, tc.set_ping, lambda reg, d: (str(d.get("time") or ""), d.get("on") is True))
+
     @app.post("/api/times/{key}/channels")
     async def times_channels(request: Request, key: str):
         """{time, channels: {sheet_channel, officers_channel, loot_log_channel, board_channel}}: the channels that

@@ -2268,7 +2268,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
     async def open_run_and_post(self, reg, rs, instance: str, start: datetime, by: str, schedule: str | None = None, follow: dict | None = None,
                                 lineup: list[dict] | None = None, lock_hours: float | None = None, first_rosters: int | None = None,
                                 auto_lock: bool | None = None, auto_lock_fill: bool | None = None, channels: dict | None = None,
-                                beside: bool = False) -> rc.RaidEvent:
+                                beside: bool = False, sheet: bool = True) -> rc.RaidEvent:
         """Open (or find) the run for `instance` at `start` (`beside`: rc.open_run's — always a new one-off) (from `schedule`, None = the schedule with a run at exactly
         that start, else a one-off — rc.open_run), post its
         sheet in the signup channel when one is set (else the event stays unposted: channel_id None, `/raid sheet` can
@@ -2279,7 +2279,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
         `lock_hours` / `first_rosters` / `auto_lock` / `auto_lock_fill`: the one-off's open form (the New event page,
         /raid open): its Locks choice, first raid's rosters, Auto Lock and auto-fill (None = the schedule's); `channels`
         its own channels (rc.ensure_run). The sheet posts in the event's sheet channel (sheet_channel: its own, else the
-        guild's)."""
+        guild's); `sheet` False (a choice of times' Roster, which locks at once and posts its board) leaves it unposted."""
         rc.refuse_past_start(reg, start)
         if (why := rc.open_refusal(reg, rs, instance, start, schedule)) is not None:  # a closed night of that schedule
             raise RegistryError(why)
@@ -2287,14 +2287,14 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
             raise RegistryError(why)
         ev = rc.open_run(reg, rs, instance, start, by=by, schedule=schedule, follow=follow, lineup=lineup, lock_hours=lock_hours, first_rosters=first_rosters,
                          auto_lock=auto_lock, auto_lock_fill=auto_lock_fill, channels=channels, beside=beside)
-        channel = self.sheet_channel(reg, ev)
+        channel = self.sheet_channel(reg, ev) if sheet else None
         if channel and not ev.message_id:
             await self.post_sheet(reg, rs, ev, channel)
         if not ev.health_early and not ev.health_posted and rc.early_warning(reg, rs, ev):
             officer_ch = self.officer_channel(reg, ev)
             if officer_ch is not None:
                 await self.post_health(reg, rs, ev, officer_ch, nudge=False, early=True)
-        await self.ops.emit(reg.config, "info", f"{by} opened {run_title(reg, ev)} ({len(ev.signups)} pre-filled out from absences)" + ("" if ev.message_id else " — no signup channel: sheet not posted")
+        await self.ops.emit(reg.config, "info", f"{by} opened {run_title(reg, ev)} ({len(ev.signups)} pre-filled out from absences)" + ("" if ev.message_id or not sheet else " — no signup channel: sheet not posted")
                              + "".join(f" then {run_title(reg, p)}" for p in rc.later_parts(rs, ev)))
         return ev
 

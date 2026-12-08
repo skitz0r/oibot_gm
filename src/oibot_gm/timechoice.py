@@ -44,6 +44,11 @@ GROUP_FULL = "Group {n} is full. Move someone out of it first."
 ON_BOTH = "{who} already answered {name} {when}. Confirm puts them on both events."
 NAME_LONG = "A plan's name is 60 characters at most."
 MAX_NAME = 60
+# what Confirm plan posts for each held time (the owner, 2026-12-08: asked at Confirm, the site and /raid times alike)
+# ("event": the event opens with nothing posted yet; /raid sheet or Post board places it later)
+POSTS = {"sheet": "Signup sheet", "roster": "Roster", "event": "Don't post yet"}
+PING_LABEL = "Ping everyone on the roster"  # the same words as Post board's tick (consequences.BOARD_PING)
+POST_UNKNOWN = "Pick Signup sheet, Roster or Don't post yet."
 GROUP_TIME_LIMIT_S = 3.0
 NO_FILL = "Nobody who is not placed can make a held time."
 LISTENERS: list = []  # fn(guild_key, choice_key) after every save (the web's live topic)
@@ -80,6 +85,8 @@ class TimeChoice(BaseModel):
     layout: dict[str, list[list[str]]] = Field(default_factory=dict)  # held time id → its groups of str(uid): THE plan
     name: Optional[str] = None  # the officers' own name for the plan (Edit plan); None = the raid's name
     channels: dict[str, dict[str, str]] = Field(default_factory=dict)  # time id → its event's own channels {field: id}
+    post_as: dict[str, str] = Field(default_factory=dict)  # time id → what Confirm posts for it (POSTS; absent = "sheet")
+    pings: list[str] = Field(default_factory=list)  # Roster times whose post pings everyone on the roster (board_post.ping_roster)
     avoided: list[dict[str, str]] = Field(default_factory=list)  # unused since Another plan went (2026-12-07); kept so stored files read
     events: dict[str, str] = Field(default_factory=dict)  # time id → the event's key, once confirmed
     channel_id: Optional[int] = None
@@ -416,6 +423,44 @@ def rename(reg: Registry, cs: ChoiceStore, c: TimeChoice, name: str | None, by: 
     cs.save(c, "renamed")
 
 
+def post_of(c: TimeChoice, tid: str) -> str:
+    """What Confirm posts for held time `tid` (POSTS): "sheet" unless an officer picked Roster."""
+    return c.post_as.get(tid) or "sheet"
+
+
+def lead_channel(post: str) -> str:
+    """The one channel a held time's Confirm asks for up front (the rest fold away): the signup sheet's for a sheet,
+    the board posts' for a roster, none for an event posted later (registry.SCHEDULE_CHANNELS)."""
+    return {"roster": "board_channel", "sheet": "sheet_channel"}.get(post, "")
+
+
+def set_post(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, post: str, by: str) -> None:
+    """What Confirm posts for held time `tid` (POSTS): "sheet" = its event opens with its signup sheet and locks on its
+    own clock; "roster" = its event locks at Confirm with the plan's groups and only its roster is posted."""
+    _need_open(c)
+    if c.time(tid) is None:
+        raise RegistryError(GONE)
+    if post not in POSTS:
+        raise RegistryError(POST_UNKNOWN)
+    if post == "sheet":
+        c.post_as.pop(tid, None)
+    else:
+        c.post_as[tid] = post
+    c.log.append(f"{now()} {by}: {reg.local12(c.time(tid).starts_at)} posts as {POSTS[post].lower()}")
+    cs.save(c, "post")
+
+
+def set_ping(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, on: bool, by: str) -> None:
+    """Whether held time `tid`'s roster post pings everyone on the roster (Post board's tick, board_post.ping_roster).
+    Read only when that time posts as Roster."""
+    _need_open(c)
+    if c.time(tid) is None:
+        raise RegistryError(GONE)
+    c.pings = [t for t in c.pings if t != tid] + ([tid] if on else [])
+    c.log.append(f"{now()} {by}: {reg.local12(c.time(tid).starts_at)} {'pings' if on else 'does not ping'} the roster")
+    cs.save(c, "ping")
+
+
 def set_channels(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, channels: dict, by: str) -> None:
     """The channels the event of time `tid` will use once confirmed ({field: channel id}, registry.SCHEDULE_CHANNELS;
     an empty value = the guild's). The officers' cards may not share the signup sheet's channel (registry.channel_clash)."""
@@ -677,7 +722,7 @@ def view(reg: Registry, c: TimeChoice, uid: int | None = None) -> dict:
                "held": is_held, "ticked": len(ticked), "could": len(free), "roles": _roles(free), "size": size,
                "placed": [_person(a, t.id, str(a.discord_id) in c.moves) for a in placed],
                "short": short_words(reg, c, placed) if is_held else "", "event": c.events.get(t.id),
-               "channels": dict(c.channels.get(t.id, {})), "groups": [], "summary": None}
+               "channels": dict(c.channels.get(t.id, {})), "post": post_of(c, t.id), "lead": lead_channel(post_of(c, t.id)), "ping": t.id in c.pings, "groups": [], "summary": None}
         if is_held:
             row["groups"] = [[_person(c.answers[u], t.id, u in c.moves) for u in g if u in c.answers] for g in groups_of(reg, c, t.id)]
             row["summary"] = summary_of(reg, c, t.id)
@@ -694,6 +739,7 @@ def view(reg: Registry, c: TimeChoice, uid: int | None = None) -> dict:
             "answered": len(answers), "cannot": [a.display_name for a in answers if not a.times],
             "left_out": [a.display_name for a in out],
             "mine": _person(mine, c.plan.get(str(uid)), False) if mine else None,
+            "posts": [{"value": k, "label": w} for k, w in POSTS.items()], "ping_label": PING_LABEL,
             "max_times": MAX_TIMES, "can_remove": len(c.times) > 2 and c.state == "open", "can_add": len(c.times) < MAX_TIMES and c.state == "open"}
 
 
