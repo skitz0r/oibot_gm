@@ -401,16 +401,17 @@ async def unlock_decide(interaction: discord.Interaction, bot, reg, rs, ev, wiz=
 
 async def board_post_decide(interaction: discord.Interaction, bot, reg, rs, ev, wiz=None) -> None:
     """THE Post board screen in Discord — /raid board (issue 16; design 2026-11-27-post-board): the site's box
-    (consequences.board_post_box — its title, Post · Back, no sentences: the owner's exception) through
+    (consequences.board_post_box — its title, Post · Post and ping · Back, no sentences: the owner's exception) through
     Wizard.decide_box, with Discord's own channel select above it, open on where the post is or would go
     (BoardPostMixin.board_where). A pick shows the screen again and writes nothing; Post presses
     BoardPostMixin.post_board — the site's press — with the channel the picker SHOWS and the fp of the box on screen as
-    `seen`: a first post, an update in place, or a move. While a post is up Remove board post presses remove_board_post
+    `seen`: a first post, an update in place, or a move. **Post and ping** is the box's `ping` tick as a second verb (a
+    decide screen has no checkbox, as Lock's fill): the same press with ping=True. While a post is up Remove board post presses remove_board_post
     with that fp too. A refusal is the box's one sentence, Back alone. A box that changed meanwhile (decide_box's check,
     or the engine's under its lock) is drawn again from what is true now — the picker on where the post is now, Remove
     only while one is up — under the changed line. Nobody is DMed."""
     from .board_post import BOARD_POST, BOARD_REMOVE
-    from .consequences import BOARD_POST_TO, board_post_box
+    from .consequences import BOARD_PING_VERB, BOARD_POST_TO, board_post_box
     from .flows_config import _text_channel_select
 
     key = rc.first_part(rs, ev).key
@@ -434,7 +435,7 @@ async def board_post_decide(interaction: discord.Interaction, bot, reg, rs, ev, 
         where = pick.get("channel") or bot.board_where(reg, f)
         shown.update(box=b, where=where)
         above = [_text_channel_select(BOARD_POST_TO, picked, current=where)]
-        extra = [wiz.button(BOARD_REMOVE, remove)] if f.board_channel_id else []
+        extra = ([wiz.button(BOARD_PING_VERB, post_ping)] if b["verb"] else []) + ([wiz.button(BOARD_REMOVE, remove)] if f.board_channel_id else [])
         await wiz.decide_box(i, b, do=post, refresh=box, above=above, extra=extra, changed=changed, redraw=redraw)
 
     async def redraw(i: discord.Interaction, _fresh: dict) -> None:
@@ -448,16 +449,23 @@ async def board_post_decide(interaction: discord.Interaction, bot, reg, rs, ev, 
     def fp(f) -> str:
         return box_of(f)["fp"]
 
-    async def post(i: discord.Interaction, _values: dict) -> None:
+    async def post(i: discord.Interaction, _values: dict, *, ping: bool = False) -> None:
         try:
             line = await bot.post_board(reg, rs, first(), channel=shown["where"], by=i.user.display_name, by_id=i.user.id,
-                                        via="discord", seen=shown["box"]["fp"], fp=fp)
+                                        via="discord", seen=shown["box"]["fp"], fp=fp, ping=ping)
         except rc.BoardChanged:
             await show(i, changed=True)
             return
         except RegistryError as e:
             line = str(e)
         await wiz.finish(i, line)
+
+    async def post_ping(i: discord.Interaction) -> None:  # the box's tick as a second verb (a decide screen has no checkbox)
+        if box()["fp"] != shown["box"]["fp"]:  # changed before the press: drawn again, nothing posted
+            await show(i, changed=True)
+            return
+        await wiz.working(i)
+        await post(i, {}, ping=True)
 
     async def remove(i: discord.Interaction) -> None:
         seen = shown["box"]["fp"]

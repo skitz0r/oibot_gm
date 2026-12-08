@@ -847,13 +847,14 @@ def repost_sheet(run: str, channel: str | None = None, guild: Guild = None) -> s
 
 
 @mcp.tool()
-def post_board(run: str, channel: str | None = None, guild: Guild = None) -> str:
+def post_board(run: str, channel: str | None = None, ping: bool = False, guild: Guild = None) -> str:
     """Post an event's board in Discord (the event page's Post board): one message per raid, in lineup order, each
     raid's groups and nothing else, and the bot keeps those messages current as the event changes until it ends.
     `run` = the event's key (any raid's key of it). `channel` (a name like #raid-boards, or an id): post there, and it
     becomes the event's own Board posts channel; omitted = where its Board posts go (the event's, its schedule's, the
     guild's, else the signup sheet's channel). With a post up the same channel checks every message and posts again
-    any that is gone; another channel moves the post. Nobody is DMed or mentioned. Refused once the event has ended or
+    any that is gone; another channel moves the post. Nobody is DMed. `ping` = true (only when the person asked for it):
+    one message under the post mentions everyone on the roster; otherwise nobody is mentioned. Refused once the event has ended or
     is cancelled. Look first (get_run)."""
     a = api(guild)
     url = f"/api/event/{run}/board"
@@ -869,7 +870,7 @@ def post_board(run: str, channel: str | None = None, guild: Guild = None) -> str
             if len(hits) != 1:
                 raise ToolError(f"no channel named {want}" if not hits else f"{want}: several channels match")
             pick = hits[0]
-    return msg(a.post(url, {"seen": box["fp"], "channel": pick}))
+    return msg(a.post(url, {"seen": box["fp"], "channel": pick, "ping": bool(ping)}))
 
 
 @mcp.tool()

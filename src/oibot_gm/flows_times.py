@@ -1,8 +1,8 @@
 """The officers' wizard for an event with a choice of times (design §5.71): `/raid times`.
 
 Offer new times (a raid, then each time from the day · hour · minutes selects, then when answers close) and the plan
-of an open one: tick the times to hold, Auto-fill, Add or Remove a time, Confirm plan (consequences.times_confirm_box)
-and Cancel these times. Hand placements are the site's. Every write goes through timechoice / discord_times.
+of an open one: tick the times to hold, Auto-fill, Add or Remove a time, Confirm plan (first each held time's Channels,
+as the site's Confirm asks, then consequences.times_confirm_box) and Cancel these times. Hand placements are the site's. Every write goes through timechoice / discord_times.
 """
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from . import consequences as cq
 from . import discord_times as dt
 from . import timechoice as tc
 from . import wizard_opts as wo
+from .constants import PAGE_WORDS
 from .flows_raid import officer_guard, officer_only
 from .registry import Registry, RegistryError
 from .wizard import Field, Form, Opt, Wizard, combine_when, flow, when_fields
@@ -191,6 +192,89 @@ class TimesWizard(Wizard):
         await self.plan(interaction, await self._write(interaction, tc.add_time, start))
 
     async def confirm(self, interaction: discord.Interaction) -> None:
+        """Confirm plan: each held time's Channels first (the site's Confirm asks the same), then the box."""
+        await self.channels(interaction)
+
+    def held_times(self, c: tc.TimeChoice) -> list:
+        held = set(c.held)
+        return [t for t in c.times if t.id in held]
+
+    async def channels(self, interaction: discord.Interaction, tid: str | None = None, note: str = "") -> None:
+        """The Channels of each held time's event, the four a one-off has (an empty one is the guild's). Each pick is
+        written at once, as on the site; Continue shows the confirm box."""
+        from .flows_event import CHANNELS, channel_mention_words
+
+        c = self.choice(interaction)
+        if c is None:
+            await self.finish(interaction, tc.GONE)
+            return
+        held = self.held_times(c)
+        if not held:
+            await self.plan(interaction, f"❌ {tc.NONE_HELD}")
+            return
+        if tid not in {t.id for t in held}:
+            tid = held[0].id if len(held) == 1 else None
+        F = PAGE_WORDS["schedule_fields"]
+        lines = [f"**{tc.label(self.reg, c)}** · {PAGE_WORDS['channels']}"] + ([note] if note else [])
+        if len(held) > 1:
+            for t in held:
+                own = c.channels.get(t.id) or {}
+                mine = [f"{F[f]} <#{own[f]}>" for f in CHANNELS if own.get(f)]
+                lines.append(f"<t:{int(tc.start_of(t).timestamp())}:F> · " + (" · ".join(mine) if mine else "the guild's channels"))
+        items: list[discord.ui.Item] = []
+        if len(held) > 1:
+            async def time_picked(i: discord.Interaction, values: list[str]) -> None:
+                await self.channels(i, values[0])
+            items.append(self.select("Pick a time", [Opt(t.id, self.reg.local12(t.starts_at), default=t.id == tid) for t in held], time_picked))
+        if tid is not None:
+            own = c.channels.get(tid) or {}
+            if len(held) > 1:
+                lines += ["", f"**{self.reg.local12(c.time(tid).starts_at)}**"]
+            lines += [f"{F[f]}: {channel_mention_words(self.reg, f, own.get(f))}" for f in CHANNELS]
+
+            async def field_picked(i: discord.Interaction, values: list[str]) -> None:
+                await self.channel_screen(i, tid, values[0])
+            items.append(self.select(PAGE_WORDS["channels"], [Opt(f, F[f]) for f in CHANNELS], field_picked))
+        items += [self.button("Continue", self.confirm_box, discord.ButtonStyle.success), self.button("Back", self.plan)]
+        await self.show(interaction, "\n".join(lines), *items)
+
+    async def channel_screen(self, interaction: discord.Interaction, tid: str, f: str) -> None:
+        """One channel of a held time's event: Discord's own channel picker (a widget, never typed), or the guild's."""
+        from .flows_config import _text_channel_select
+        from .flows_event import channel_mention_words, channel_pick_note
+
+        c = self.choice(interaction)
+        if c is None or c.time(tid) is None:
+            await self.channels(interaction)
+            return
+        F = PAGE_WORDS["schedule_fields"]
+        cur = (c.channels.get(tid) or {}).get(f)
+
+        async def put(i: discord.Interaction, cid: str) -> None:
+            c2 = self.choice(i)
+            own = {**((c2.channels.get(tid) if c2 else None) or {}), f: cid}
+            own = {k: v for k, v in own.items() if v}
+            check = getattr(i.client, "channel_setting_refusal", None)
+            if own and check is not None and (why := await check(self.reg, own)):
+                await self.channels(i, tid, f"❌ {why}")
+                return
+            note = await self._write(i, tc.set_channels, tid, own)
+            await self.channels(i, tid, note or channel_pick_note(i.client, f, cid))
+
+        async def picked(i: discord.Interaction, chans: list) -> None:
+            await put(i, str(chans[0].id) if chans else "")
+
+        async def cleared(i: discord.Interaction) -> None:
+            await put(i, "")
+
+        async def back(i: discord.Interaction) -> None:
+            await self.channels(i, tid)
+        await self.show(interaction, f"**{self.reg.local12(c.time(tid).starts_at)}**\n{F[f]}: {channel_mention_words(self.reg, f, cur)}\n"
+                                     f"-# {PAGE_WORDS['schedule_field_help'][f]}",
+                        _text_channel_select("Pick the channel", picked), self.button("Use the guild's channel", cleared, disabled=not cur),
+                        self.button("Back", back))
+
+    async def confirm_box(self, interaction: discord.Interaction) -> None:
         c = self.choice(interaction)
         if c is None:
             await self.finish(interaction, tc.GONE)
@@ -199,7 +283,7 @@ class TimesWizard(Wizard):
             _warnings, beside = dt.clash(interaction.client, self.reg, c)
             return cq.times_confirm_box(self.reg, c, lambda cid: f"<#{cid}>", beside=beside)
 
-        await self.decide_box(interaction, box(), do=self.do_confirm, refresh=box, back=self.plan)
+        await self.decide_box(interaction, box(), do=self.do_confirm, refresh=box, back=self.channels)
 
     async def do_confirm(self, interaction: discord.Interaction, _values: dict[str, str]) -> None:
         c = self.choice(interaction)

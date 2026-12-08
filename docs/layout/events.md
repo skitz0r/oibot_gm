@@ -570,6 +570,12 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        read it. remove_board_post(seen=, fp=) checks the box under the post lock as post_board does (rc.BoardChanged).
                        BOARD_MOVE "Move board post" = plain text's review of a press that moves a post up elsewhere. /raid move's roster (the owner, 2026-12-08): move_board_down(reg, rs, ev) = under the post lock and every board lock, _repost_board (THE re-post of the whole post: move_board shares it) aimed at the channel the post is in → BOARD_MOVED_DOWN; refused BOARD_NONE / BOARD_OVER. Callers: POST /api/event/{key}/board[/remove], raid_buttons.board_post_decide (/raid board), configops
                        run_board_post / run_board_remove, MCP post_board / remove_board_post (through the routes).
+                       PING (2026-12-08): post_board(ping=True) = the box's `ping` tick (cq.BOARD_PING, unticked; Discord's second verb
+                       cq.BOARD_PING_VERB "Post and ping"; MCP post_board(ping=)) → after the post / update / move, ping_roster(reg, rs, first,
+                       cid) sends ONE plain message of user mentions (roster_ids: the placed people before the lock, the locked roster after,
+                       once each, a cancelled raid none; chunked under 2000 characters; never @everyone or a role) + one ops line; the answer
+                       gains BOARD_PINGED / _ONE / BOARD_PING_NOBODY / BOARD_PING_FAILED. The ping message is NOT in board_posts: redraws, moves
+                       and Remove board post leave it, and nothing else in this module ever mentions anyone. Plain text's run_board_post has no ping.
   raid_views.py        pure rendering: sheet_message (the signup sheet is an EMBED: inline fields are the only columns Discord has — a class per column open, a group per column locked, one member per line) / health_layout / lock_layout / confirm_layout / fill_layout / closed_layout (Discord layout components:
                        container/section/thumbnail/text/separators/buttons, real icons as app emojis via discord_bot.ensure_icon_emojis → ico()),
                        event_url(reg, ev) = THE address of an event on the site ({web}/app/events/<first raid's key>?g=<guild>, None off http(s)):
@@ -596,7 +602,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        or the refusal; then start_now — end_decide's "hasn't started" refusal keeps a Start now button that opens it) / board_post_decide
                        (issue 16: cq.board_post_box through decide_box with `above` = flows_config._text_channel_select(BOARD_POST_TO,
                        current=board_where) — a pick shows the screen again, nothing written; Post → post_board(channel = the channel the
-                       picker SHOWS, seen = the fp of the box on screen, fp=); Remove board post (BOARD_REMOVE) in `extra` while a post is up →
+                       picker SHOWS, seen = the fp of the box on screen, fp=); Post and ping (cq.BOARD_PING_VERB, in `extra` while the box has a
+                       verb) = the same press with ping=True; Remove board post (BOARD_REMOVE) in `extra` while a post is up →
                        remove_board_post(seen, fp); a changed box — decide_box's check through `redraw`, or rc.BoardChanged from the engine — is
                        drawn again from what is true now: the pick dropped, the picker on where the post is, Remove only while one is up) / end_decide = THE lock, cancel, remind, unlock, start and end screens: the server's
                        box through Wizard.decide_box — cq.lock_box (a complete board: Lock · Preview lock; with the fill choice two verbs, RUN_WORDS
