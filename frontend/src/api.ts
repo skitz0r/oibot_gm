@@ -224,7 +224,9 @@ export interface MemberEventView {
 export interface Box { title: string; sentences: string[]; verb: string | null; danger: boolean; diff: string[]; fp: string; choice?: { label: string; value: boolean };
   scope?: { label: string; value: string; options: { value: string; label: string }[] }; done?: boolean;
   /** Post board's one select (consequences.board_post_box): where it opens and the server's text channels */
-  channel?: { label: string; value: string | null; options: { value: string; label: string }[] } }
+  channel?: { label: string; value: string | null; options: { value: string; label: string }[] };
+  /** Post board's one tick (consequences.board_post_box): ping everyone on the roster, unticked */
+  ping?: { label: string; value: boolean } }
 /** A Details line (event_view): the label, its value in words, and where it links (a site path or a Discord jump link).
  *  `links` = several places at once (the Raids page's Played in: each schedule with its href); `level` = a chip's level. */
 /** a Details row; `help` = the editors' (?) for the setting it names (constants.field_help: key, the sentence, its screen-reader name) */
