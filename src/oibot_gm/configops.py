@@ -3237,7 +3237,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         rid = op.target or ""
         start, sid = _open_time(reg, rid, op.value, op.field)
         rs = rc.RaidStore(reg.store, reg.key)
-        have = rc.find_run(reg, rs, rid, start, sid)
+        have = None if rc.one_off_on_night(reg, rid, start, sid) else rc.find_run(reg, rs, rid, start, sid)  # a one-off there is a new one
         posts = rc.schedule_sheet_channel(reg, rid, sid) if sid != rc.ADHOC_SCHEDULE else cfg.signup_channel_id  # the schedule's own, else the guild's
         where = f"<#{posts}>" if posts else "nowhere (no signup channel set — /raid sheet can place it)"
         sname = next((f" · {s['name']}" for s in reg.schedules(rid) if s["id"] == sid and len(reg.schedules(rid)) > 1), "")
@@ -3255,14 +3255,16 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
             return f"{head}: already {have.state} — nothing new is posted"
         if have is not None:  # that time's run is closed: open_run refuses it
             raise RegistryError(rc.closed_run_refusal(rs, have) or "That time's event can't be opened again. Pick another time.")
-        why = rc.open_refusal(reg, rs, rid, start, sid)  # a schedule's night: refused here as the open itself refuses it
+        why = rc.open_refusal(reg, rs, rid, start, sid)  # a closed night: refused here as the open itself refuses it
         if why is not None:
             raise RegistryError(why)
+        beside = rc.open_beside(reg, rs, rid, start, sid)  # a second event at that minute: said, and the open goes ahead
         chans = _open_channels(op.path) if sid == rc.ADHOC_SCHEDULE else {}
         if chans.get("sheet_channel"):
             where = f"<#{chans['sheet_channel']}>"
         own = "".join(f", its {f.replace('_channel', '').replace('_', ' ')} in <#{v}>" for f, v in chans.items() if f != "sheet_channel")
-        return f"open {reg.raid_def(rid).get('name', rid)}{sname} {reg.local12(start)}{then} now: sheet posted in {where}{own}, absences pre-filled"
+        return (f"open {reg.raid_def(rid).get('name', rid)}{sname} {reg.local12(start)}{then} now: sheet posted in {where}{own}, absences pre-filled"
+                + (f". {beside}" if beside else ""))
     if op.op == "test":
         kind, arg = _test_op(op.value)
         n = len(reg.test_members())

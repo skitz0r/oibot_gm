@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "@mantine/hooks";
 import { Anchor, Box as MBox, Button, Group, MultiSelect, SegmentedControl, Select, Stack, Text, Title } from "@mantine/core";
-import { api, ApiError, type Box, type ChannelSection, type Fact, type Meta, type ScheduleEditorOptions, type ScheduleList, type ScheduleView } from "../api";
+import { api, ApiError, type Box, type ChannelSection, type Fact, type Meta, type ScheduleEditorOptions, type ScheduleList, type ScheduleView, type TextLink } from "../api";
 import { fail, ok } from "../components/Page";
 import { Facts, ViewSection } from "../components/Facts";
+import { LinkedText } from "../components/LinkedText";
 import { BoxBody, BoxButtons, useConfirmBox } from "../components/ConfirmBox";
 import { guardNav } from "../components/LeaveGuard";
 import { QUARTER_HOURS, WhenPicker, wallTime } from "../components/WhenPicker";
@@ -33,6 +34,8 @@ type Options = {
  *  schedule's night, the Open the sheet box. */
 type Preview = OpenPreview & {
   facts: Fact[]; lineup: (PictureStep & { raid: string; starts: number })[]; notes: string[]; refusal_box: Box | null; box: Box | null;
+  /** another event of the raid at that minute (rc.open_beside): the open goes ahead beside it */
+  beside?: string | null; warnings?: string[]; links?: TextLink[];
 };
 type Opened = { message: string; key: string };
 
@@ -140,7 +143,7 @@ function NewEvent({ meta }: { meta: Meta }) {
     }
     setBusy(true);
     try {
-      opened(await api.post<Opened>(url, { ...sent, rosters: lineup[0].rosters, lineup: later, timing, channels }));
+      opened(await api.post<Opened>(url, { ...sent, rosters: lineup[0].rosters, lineup: later, timing, channels, ...(p.beside ? { beside: true } : {}) }));
     } catch (e) {
       const b = boxOf(e);
       if (b) await ask({ box: b }); else fail(e);
@@ -204,6 +207,7 @@ function NewEvent({ meta }: { meta: Meta }) {
             )}
             {p && !refusal && <Facts items={p.facts} />}
             {p && !refusal && p.notes.map((s) => <Text key={s} size="sm" c="dimmed">{s}</Text>)}
+            {p && !refusal && (p.warnings || []).map((s) => <Text key={s} size="sm" c="yellow.5" role="status"><LinkedText text={s} links={p.links} /></Text>)}
             <Group justify="flex-end" gap="sm" mt="xs">
               <Button variant="default" onClick={() => guardNav(EVENTS)}>Back</Button>
               {!refusal && <Button disabled={!ready} loading={busy} onClick={open}>Open the sheet</Button>}

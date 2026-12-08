@@ -116,7 +116,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        confirm_plan, unasked_seats and RaidMixin.confirm_one; prune_board keeps a played_as seat whose member signs up for
                        that very spec (same character) and drops the mark; recover_lock runs inside _lock_posting (an unlock is refused
                        during a recovery too); confirm_open_layout draws the played_as spec.
-                       Start now (issue 14, Task 6): start_now_refusal(reg, rs, ev, at=None) (START_NOW_OPEN/DONE/CANCELLED/STARTED, START_NOW_PART_ENDED for a first raid ended while a later raid plays, START_NOW_CLASH for another live event of the raid at that minute; the first
+                       Start now (issue 14, Task 6): start_now_refusal(reg, rs, ev, at=None) (START_NOW_OPEN/DONE/CANCELLED/STARTED, START_NOW_PART_ENDED for a first raid ended while a later raid plays; another live event of the raid at that minute is start_now_beside's START_NOW_BESIDE warning, not a refusal; the first
                        raid decides; rs None = the card renderer, `ev` answers for itself) and start_now(reg, rs, ev, by, save=True) → Moved:
                        the start becomes this minute through reschedule(…, keep_confirm=True) — every confirm-by stays (the owner's ruling:
                        no unanswered confirmation expires, no seat is freed); END_NOT_STARTED = end_refusal's "hasn't started" sentence,
@@ -174,7 +174,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        so a part-ended event (first raid done, a later one live) cancels from either key on every surface;
                        LATER_PART_LOCK. run_strategy(reg, ev) = THE split-strategy chain (run → roster → raid → balanced) the lock and Preview lock share.
                        Reschedule (§5.67 phase 3, C11): reschedule_refusal (MOVE_CLOSED, MOVE_STARTED, MOVE_PAST, MOVE_SAME / TIMING_SAME,
-                       MOVE_CLASH via live_at, TIMING_LOCKED, TIMING_ORDER, TIMING_UNKNOWN), reschedule(reg, rs, ev, start=, timing=, by, save=) →
+                       TIMING_LOCKED, TIMING_ORDER, TIMING_UNKNOWN; another live event at the new minute = move_beside's MOVE_BESIDE warning via
+                       beside_at, the box's third sentence, never a refusal), reschedule(reg, rs, ev, start=, timing=, by, save=) →
                        Moved = every part keeps its offset (after_minutes), `occurrence` / `schedule` NEVER change, confirm_by moves by the delta (or
                        within MOVE_CONFIRM_GRACE when past — late_confirm_by(at, start, now, lock=), THE rule every lock shares — a lock at or after the start gets now + grace, Reschedule passes no `lock`), EVENT_TIMING = the settings an event takes as its own (the owner's tweaks B, 2026-11-24:
                        the sheet timing, confirm, first_come, weights, split_policy — named_split / split_changes, a raid's run FILE split_strategy;
@@ -303,8 +304,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (Preview lock on a later raid solves the earlier raids through event_board_preview; BLOCKING); open_schedule matches a
                        schedule's night at ANY distance (never a one-off beside the run the schedule opens later); open_refusal(reg, rs, instance,
                        start, schedule) = THE on-demand open refusal (open_run_and_post, open_preview, plain text, /raid open): NO horizon (the
-                       owner, 2026-11-24 — a night weeks ahead opens as its schedule's run; open_row_refusal = a closed night only), a one-off / pickup template on a schedule's night = SCHEDULE_NIGHT, a live one-off already on
-                       it = NIGHT_TAKEN (named by registry.schedule_name, never an id); one_off_at = a live one-off at the minute among EVERY live
+                       owner, 2026-11-24 — a night weeks ahead opens as its schedule's run; open_row_refusal = a closed night only), two events of a raid at one minute are open_beside's WARNINGS, never refusals — each an rc.Linked (a str with `links`: (words, site path, card_url) per name of the other event or schedule; event_link / card_url build them)
+                       (NIGHT_BESIDE_ONE_OFF, NIGHT_BESIDE, OPEN_BESIDE; named by registry.schedule_name, never an id; one_off_on_night =
+                       an ADHOC ask on a schedule's night, which open_run and open_preview make a new one-off beside it); one_off_at = a live one-off at the minute among EVERY live
                        first part (live_at answers only the newest); is_night_of(reg, instance, start, sid); board_move_kind (move | roster | swap |
                        substitute | release on the board as it stands); lock_failure_kind (a stored lock_error in old words = the same failure,
                        no second run-update line); open_run holds config_lock for the whole open (a token's apply re-describes under it)
@@ -627,7 +629,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        keyed by (guild, schedule id, occurrence); _warn_gone_raids = one ops warn per (guild, schedule) per hour for a schedule naming a
                        raid the game lacks ("… opens no events: … Change its raids on the Schedules page, or remove it there."); a later raid gets no
                        health card or lock of its own while a raid before it is open; an occurrence whose minute a live ONE-OFF holds
-                       (rc.one_off_at) is skipped with one ops warn naming both (_warn_night_taken) — another schedule's run there never blocks it
+                       (rc.one_off_at) opens beside it, with one ops info line naming both (_note_night_beside)
   raid_commands.py     register_raid_commands: /raid open|sheet|health|lock|unlock|start|board|loot|distribute|end|set|cancel|reschedule|edit|lineup|list|out|fill
                        (reschedule / edit → flows_event, no arguments; unlock → flows_raid's raid_unlock: the locked-event picker, first raids only,
                        then unlock_decide; start → flows_raid's raid_start, the same picker, then start_decide; board → flows_raid's
@@ -667,8 +669,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (`<guild>/choices/<key>.json`: times, held, answers, layout = held time id → groups of uid (THE plan; plan = uid → time id is read from it, _sync), moves = hand placements, name, channels = time id → its event's own channels, avoided, events
                        once confirmed) through ChoiceStore (save → LISTENERS, the web's `run:times:<key>` topic); create (2..MAX_TIMES future
                        times, MAX_OPEN open per guild), set_answer (a member's own refused once closed(c); officer=True until Confirm),
-                       add_time / remove_time / set_held / move(uid, tid, group, index: swap on a person, GROUP_FULL) / auto_fill / clear (Reset Assignments) / rename / set_channels / cancel — each saves; _regroup = the groups of each time after a spread (roster.solver, hand placements pinned); summary_of = comp.groups_summary of a time's groups (no solve); label = the plan's name else the raid's; only auto_fill and another_plan spread, the others place nobody (_prune drops a place on a time no longer held or ticked; move refuses a full time); spread = THE
-                       assignment (CP-SAT: one held time per person, only a ticked one, size per time; seats, then full times, then minimums,
+                       add_time / remove_time / set_held / move(uid, tid, group, index: swap on a person, GROUP_FULL) / auto_fill / clear (Reset Assignments) / rename / set_channels / cancel — each saves; _regroup = the groups of each time after a spread (roster.solver, hand placements pinned); summary_of = comp.groups_summary of a time's groups (no solve); label = the plan's name else the raid's; only auto_fill and another_plan spread, the others place nobody (_prune drops a place on a time no longer held or ticked, a hand place on an unticked time aside until set_answer changes their times; move refuses a full time, never a time not picked: not_picked = its NOT_PICKED warnings + per-time count); spread = THE
+                       assignment (CP-SAT: one held time per person, only a ticked one or their hand place, size per time; seats, then full times, then minimums,
                        then first answer); view(reg, c, uid) = THE read model every surface prints (times rows: held → placed and
                        `short`, else `could` / `roles` of the people still free; people; left_out; cannot); left_out, state_words,
                        list_rows, characters, answerable (Answer for someone: every registered member, puppets last, with their answer so far; [] once not open). Refusal sentences are its constants (CLOSED, GONE, NONE_HELD, …).

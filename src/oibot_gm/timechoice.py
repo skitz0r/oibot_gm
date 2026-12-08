@@ -31,7 +31,9 @@ SPREAD_TIME_LIMIT_S = 3.0
 CLOSED = "Answers are closed for these times."
 GONE = "These times are no longer offered."
 NO_TIMES = "Pick at least one time, or press Can't make any."
-NOT_TICKED = "{name} did not pick that time."
+# an officer may place someone on a held time they did not pick: a WARNING on the plan and in the confirm box, never a
+# refusal (the owner, 2026-12-07: "warn with an explanation of the concern and allow the action anyway")
+NOT_PICKED = "{who} did not pick {when}, but the plan puts them there."
 ONE_TIME = "An event with a choice of times needs at least two times."
 TOO_MANY = f"An event can offer {MAX_TIMES} times at most."
 TOO_MANY_OPEN = f"The guild already has {MAX_OPEN} choices of times open. Confirm or cancel one first."
@@ -265,8 +267,11 @@ def set_answer(reg: Registry, cs: ChoiceStore, c: TimeChoice, m: Member, charact
         raise RegistryError(GONE)
     a = Answer(discord_id=m.discord_id, display_name=m.display_name, character=ch.label, cls=ch.cls, spec=spec, role=role, times=picked,
                source="officer" if officer else "member", answered_at=old.answered_at if old else now())
-    c.answers[str(m.discord_id)] = a
-    _prune(c)  # a place on a time they no longer tick is dropped
+    u = str(m.discord_id)
+    if old is not None and set(old.times) != set(picked) and c.moves.get(u) not in picked:
+        c.moves.pop(u, None)  # their times changed: a hand place on a time they don't pick now gives way to their word
+    c.answers[u] = a
+    _prune(c)  # a place on a time they no longer tick is dropped (a hand place there is kept while their times stand)
     c.log.append(f"{now()} {by or m.display_name}: {m.display_name} picked {len(picked)} of {len(c.times)} times")
     cs.save(c, f"answer {m.display_name}")
     return a
@@ -317,7 +322,8 @@ def set_held(reg: Registry, cs: ChoiceStore, c: TimeChoice, held: list[str], by:
 
 
 def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | None, by: str, group: int | None = None, index: int | None = None) -> None:
-    """An officer's hand placement: `uid` plays held time `tid` (one they ticked) in its group `group` (0-based; None =
+    """An officer's hand placement: `uid` plays held time `tid` (one they did not tick too: not_picked's warning, never a
+    refusal) in its group `group` (0-based; None =
     the first group with room) at place `index` (None = the end); "" or None for `tid` takes them off the plan (Not
     placed). A drop on a person of the mover's own group reorders it (the mover takes that place, the people between
     shift by one); on a person of another group it swaps the two, and from Not placed it takes the other person's place
@@ -336,8 +342,6 @@ def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | Non
     else:
         if tid not in c.held:
             raise RegistryError(NONE_HELD)
-        if tid not in a.times:
-            raise RegistryError(NOT_TICKED.format(name=a.display_name))
         gs, cap = groups_of(reg, c, tid), group_size(reg)
         if group is None:
             if origin and origin[0] == tid:
@@ -386,8 +390,9 @@ def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | Non
 
 
 def _prune(c: TimeChoice) -> None:
-    """Drop every place on a time that is no longer held, or that its person no longer ticks."""
-    ok = lambda u, t: t in c.held and u in c.answers and t in c.answers[u].times  # noqa: E731
+    """Drop every place on a time that is no longer held, or that its person no longer ticks unless an officer placed
+    them there by hand (set_answer lets go of that hand place when the person's own times change)."""
+    ok = lambda u, t: t in c.held and u in c.answers and (t in c.answers[u].times or c.moves.get(u) == t)  # noqa: E731
     c.layout = {t: [[u for u in g if ok(u, t)] for g in gs] for t, gs in c.layout.items() if t in c.held}
     _sync(c)
 
@@ -500,13 +505,14 @@ def cancel(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> None:
 # ---------------------------------------------------------------- the spread
 
 def spread(reg: Registry, c: TimeChoice) -> dict[str, str]:
-    """Who plays which held time (`c.plan`, uid → time id): each person at most one time, only a time they ticked, at
-    most the raid's size per time. It fills the most seats first, then fills a time before starting another, then meets
+    """Who plays which held time (`c.plan`, uid → time id): each person at most one time, only a time they ticked (or
+    the one an officer placed them on by hand), at most the raid's size per time. It fills the most seats first, then fills a time before starting another, then meets
     each time's tank and healer minimums (a time with no tank or no healer at all costs most), then seats earlier
     answers first. Hand placements (`c.moves`) are kept.
     Only Auto-fill calls it: no other write places anyone."""
     held = [t.id for t in c.times if t.id in set(c.held)]
-    people = sorted((a for a in c.answers.values() if any(t in held for t in a.times)), key=lambda a: (a.answered_at, a.discord_id))
+    people = sorted((a for u, a in c.answers.items() if any(t in held for t in a.times) or c.moves.get(u) in held),
+                    key=lambda a: (a.answered_at, a.discord_id))
     if not held or not people:
         c.plan = {}
         c.moves = {}
@@ -518,7 +524,7 @@ def spread(reg: Registry, c: TimeChoice) -> dict[str, str]:
     for a in people:
         u = str(a.discord_id)
         for t in held:
-            if t in a.times:
+            if t in a.times or c.moves.get(u) == t:
                 x[u, t] = model.NewBoolVar(f"x_{u}_{t}")
         mine = [x[u, t] for t in held if (u, t) in x]
         model.Add(sum(mine) <= 1)
@@ -618,6 +624,22 @@ def summary_of(reg: Registry, c: TimeChoice, tid: str) -> dict:
         return comp.groups_summary(reg, players, None, None)
 
 
+def not_picked(reg: Registry, c: TimeChoice) -> tuple[list[str], dict[str, int]]:
+    """People an officer placed on a held time they did not pick: (one NOT_PICKED sentence per such time, the plan page's
+    and the plan screen's warnings; held time id → how many, the confirm box's line). Never a refusal."""
+    warnings: list[str] = []
+    count: dict[str, int] = {}
+    for t in c.times:
+        if t.id not in c.held:
+            continue
+        who = sorted(c.answers[u].display_name for u, x in c.plan.items() if x == t.id and u in c.answers and t.id not in c.answers[u].times)
+        if who:
+            count[t.id] = len(who)
+            names = ", ".join(who[:2]) + (f" and {len(who) - 2} more" if len(who) > 2 else "")
+            warnings.append(NOT_PICKED.format(who=names, when=reg.local12(t.starts_at)))
+    return warnings, count
+
+
 def left_out(c: TimeChoice) -> list[Answer]:
     """Who ticked a held time and plays none, earliest answer first."""
     held = set(c.held)
@@ -649,7 +671,7 @@ def view(reg: Registry, c: TimeChoice, uid: int | None = None) -> dict:
     for t in c.times:
         ticked = [a for a in answers if t.id in a.times]
         is_held = t.id in held
-        placed = [a for a in ticked if c.plan.get(str(a.discord_id)) == t.id]
+        placed = [a for a in answers if c.plan.get(str(a.discord_id)) == t.id]  # a hand place on a time not picked too
         free = placed if is_held else [a for a in ticked if str(a.discord_id) not in c.plan]
         row = {"id": t.id, "when": reg.local12(t.starts_at), "unix": int(start_of(t).timestamp()), "starts_local": start_of(t).astimezone(reg.tz).strftime("%Y-%m-%d %H:%M"),
                "held": is_held, "ticked": len(ticked), "could": len(free), "roles": _roles(free), "size": size,

@@ -292,7 +292,7 @@ def test_lockout_and_conflicts_read_the_moved_start(reg, rs):
 # ---------------------------------------------------------------- refusals
 
 @pytest.mark.parametrize("case, sentence", [("past", "in the past"), ("closed", "finished or cancelled"),
-                                            ("clash", "already has an event at"), ("same", "already starts then")])
+                                            ("same", "already starts then")])
 def test_refusals_are_one_sentence(reg, rs, case, sentence):
     bot = NightBot(reg, rs)
     ev = open_one_off(reg, rs, days=3)
@@ -302,12 +302,10 @@ def test_refusals_are_one_sentence(reg, rs, case, sentence):
     elif case == "closed":
         ev.state = "cancelled"
         rs.save(ev, "harness")
-    elif case == "clash":
-        rc.open_run(reg, rs, RID, start, schedule=rc.ADHOC_SCHEDULE)
     else:
         start = ev.start
     why = rc.reschedule_refusal(reg, rs, ev, start, None)
-    assert why in (cq.move_past_sentence(reg, start, ev.start), rc.MOVE_CLOSED, rc.MOVE_SAME, rc.MOVE_CLASH.format(raid="Barrow Deeps", when=reg.local12(start)))
+    assert why in (cq.move_past_sentence(reg, start, ev.start), rc.MOVE_CLOSED, rc.MOVE_SAME)
     assert sentence in why
     raw = (reg.store.root / ev.rel_path(reg.key)).read_text()
     n0 = commit_count(reg.store)
@@ -315,6 +313,23 @@ def test_refusals_are_one_sentence(reg, rs, case, sentence):
         run(bot.reschedule_event(reg, rs, ev, start=start, by="o", by_id=OFFICER_ID))
     reg.store.flush()
     assert (reg.store.root / ev.rel_path(reg.key)).read_text() == raw and commit_count(reg.store) == n0, "nothing written"
+
+
+def test_a_move_beside_another_event_warns_and_goes_ahead(reg, rs):
+    """The owner (2026-12-07: warn, don't block): a minute another live event of the raid already starts at is no
+    refusal. The move's box says so as its third sentence (rc.move_beside), and the move goes through beside it."""
+    bot = NightBot(reg, rs)
+    ev = open_one_off(reg, rs, days=3)
+    start = ev.start + timedelta(days=1)
+    other = rc.open_run(reg, rs, RID, start, schedule=rc.ADHOC_SCHEDULE)
+    assert rc.reschedule_refusal(reg, rs, ev, start, None) is None
+    warn = rc.MOVE_BESIDE.format(other="Another Barrow Deeps event", when=reg.local12(start))
+    assert rc.move_beside(reg, rs, ev, start) == warn and len(warn.split()) <= 20
+    b = cq.reschedule_box(reg, rs, ev, start)
+    assert b["verb"] == "Move" and b["sentences"][-1] == warn and len(b["sentences"]) <= 3
+    run(bot.reschedule_event(reg, rs, ev, start=start, by="o", by_id=OFFICER_ID))
+    assert rs.events[ev.key].start == start and rs.events[other.key].start == start, "both events stand at that minute"
+    assert rc.move_beside(reg, rs, rs.events[ev.key], start) is None, "the same minute is no move"
 
 
 def test_a_member_is_refused(reg, rs):

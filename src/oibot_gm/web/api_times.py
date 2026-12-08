@@ -64,7 +64,8 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
         for row in v["times"]:
             row["channel_section"] = event_view.channel_section(reg, row["channels"], names) if row["held"] and c.state == "open" else None
         v["boxes"] = {"confirm": confirm_box(reg, c), "cancel": cq.times_cancel_box(reg, c)}
-        v["warnings"] = dt.clash(bot, reg, c)[0] if c.state == "open" else []  # people the plan puts on two events at once
+        # people the plan puts on two events at once, then people placed on a time they did not pick
+        v["warnings"] = (dt.clash(bot, reg, c)[0] + tc.not_picked(reg, c)[0]) if c.state == "open" else []
         v["card_posted"] = bool(c.message_id)
         v["members"] = tc.answerable(reg, c)  # Answer for someone
         return v

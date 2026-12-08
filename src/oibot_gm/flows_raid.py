@@ -15,6 +15,7 @@ import discord
 from . import configops, event_view
 from . import consequences as cq
 from . import raidcycle as rc
+from .wizard import linked
 from . import wizard_opts as wo
 from .consequences import before_first_open_sentence, later_places_sentence
 from .constants import PAGE_WORDS, switch_words
@@ -341,9 +342,11 @@ class OpenWizard(Wizard, LineupBlock):
         self.draft["start"], self.draft["note"], self.draft["matched"] = start, note, None
         if self.draft.get("schedule") == ADHOC_SCHEDULE:
             # a one-off at exactly an upcoming recurring run's minute IS that run (rc.which_run — the site's preview says
-            # the same): opened as scheduled, with its regulars and confirmations, never a second "ad hoc" run beside it
+            # the same): opened as scheduled, with its regulars and confirmations; once that night is open, a one-off
+            # opens beside it instead (rc.open_beside's warning on its screen)
             w = rc.which_run(self.reg, self.rid, start, None)
-            if w["kind"] == "scheduled":
+            have = rc.find_run(self.reg, self.rs, self.rid, start, w["schedule"]) if w["kind"] == "scheduled" else None
+            if w["kind"] == "scheduled" and (have is None or have.state in ("done", "cancelled")):
                 self.draft["schedule"], self.draft["matched"] = w["schedule"], w["schedule_name"]
                 await self.night(interaction)
                 return
@@ -402,7 +405,8 @@ class OpenWizard(Wizard, LineupBlock):
         """event_view.new_event_view over rc.open_preview for the drafted one-off (nothing written, no solve)."""
         later = [dict(e) for e in self.lineup[1:]]
         n = int(self.lineup[0].get("rosters") or 1)
-        p = rc.open_preview(self.reg, self.rs, self.rid, self.draft["start"].isoformat(), ADHOC_SCHEDULE, lineup=later, first_rosters=n)
+        p = rc.open_preview(self.reg, self.rs, self.rid, self.draft["start"].isoformat(), ADHOC_SCHEDULE, lineup=later, first_rosters=n,
+                            beside=True)  # a one-off built here is always a new event: beside one already there, with a warning
         if self.draft["channels"].get("sheet_channel"):  # its own sheet channel: it posts there
             p["channel"] = int(self.draft["channels"]["sheet_channel"])
         p["posts"] = "" if p.get("channel") else cq.no_channel_sentence(self.draft["here"])
@@ -419,6 +423,8 @@ class OpenWizard(Wizard, LineupBlock):
             await self.decide_box(interaction, view["refusal_box"], do=self.open_one_off, back=self.shortlist)
             return
         lines = [f"**{WHAT_THIS_MAKES}**"] + [f"{f['label']}: {f['value']}" for f in view["facts"]] + [f"-# {n}" for n in view["notes"]]
+        self.draft["warned"] = list(view.get("warnings") or [])  # what this screen said (press_open_one_off compares)
+        lines += [f"⚠️ {linked(w)}" for w in self.draft["warned"]]  # a second event at that minute: the open goes ahead
         lines += [f"{i}. {e['name']} · {e['rosters']} roster{'s' if e['rosters'] != 1 else ''} · {e['time_words']}"
                   for i, e in enumerate(view["lineup"], 1)]
         from .flows_event import CHANNELS, channel_mention_words
@@ -490,6 +496,9 @@ class OpenWizard(Wizard, LineupBlock):
         if view["refusal_box"] is not None:  # something changed since the screen: its refusal, nothing written
             await self.decide_box(interaction, view["refusal_box"], do=self.open_one_off, back=self.shortlist)
             return
+        if list(view.get("warnings") or []) != self.draft.get("warned", []):  # an event opened at that minute meanwhile:
+            await self.one_off(interaction)  # the screen again with its warning, and Open waits for a second press
+            return
         await self.working(interaction, "Opening…")
         await self.open_one_off(interaction, {})
 
@@ -500,7 +509,7 @@ class OpenWizard(Wizard, LineupBlock):
                                                             schedule=ADHOC_SCHEDULE, lineup=later or None, lock_hours=float(self.draft["lock"]),
                                                             first_rosters=int(self.lineup[0].get("rosters") or 1),
                                                             auto_lock=self.draft["auto_lock"], auto_lock_fill=self.draft["auto_lock_fill"],
-                                                            channels={k: v for k, v in self.draft["channels"].items() if v} or None)
+                                                            channels={k: v for k, v in self.draft["channels"].items() if v} or None, beside=True)
         except RegistryError as e:
             await self.finish(interaction, str(e))
             return
@@ -549,11 +558,13 @@ class OpenWizard(Wizard, LineupBlock):
         if ev:
             lines.append(f"-# An event for that time already exists and is {sheet_state(ev)}. Open points you at it instead of making a second.")
         closed = (rc.closed_run_refusal(self.rs, rc.find_run(self.reg, self.rs, self.rid, start, self.draft.get("schedule")))
-                  or rc.open_refusal(self.reg, self.rs, self.rid, start, sid))  # a schedule's night from a template, or a one-off holds it
+                  or rc.open_refusal(self.reg, self.rs, self.rid, start, sid))  # a closed night of that schedule
         if closed:  # open_run_and_post refuses it: the screen says so instead of offering an Open that would fail
             lines.append(f"-# {closed}")
             await self.show(interaction, "\n".join(lines), self.button("Change", self.shortlist), self.button("Cancel", self.cancel))
             return
+        if not ev and (warn := rc.open_beside(self.reg, self.rs, self.rid, start, sid)):  # a second event at that minute
+            lines.append(f"⚠️ {linked(warn)}")
         fo = self.reg.first_open(self.rid)
         if fo is not None and start < fo:
             lines.append(f"-# This is before the raid's first lockout opens ({self.reg.local12(fo)}).")

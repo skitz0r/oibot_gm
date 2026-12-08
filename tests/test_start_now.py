@@ -470,17 +470,20 @@ def test_a_later_raid_ends_once_the_first_raid_has_started(reg, rs):
     assert rc.start_now_refusal(reg, None, fev) == rc.START_NOW_STARTED, "the card renderer agrees"
 
 
-def test_start_now_is_refused_when_the_raid_has_another_event_this_minute(reg, rs):
-    """Backlog 9: Start now checks for another live event of the same raid at the minute it would move to, as Reschedule
-    does (MOVE_CLASH)."""
+def test_start_now_beside_another_event_this_minute_warns_and_goes_ahead(reg, rs):
+    """Backlog 9, then the owner (2026-12-07: warn, don't block): another live event of the same raid at the minute a
+    Start now moves to is a WARNING on the box (rc.start_now_beside, its diff line), never a refusal — the event starts
+    beside it."""
     bot, ev, ms = locked_event(reg, rs)
     when = this_minute(reg)
     other = rc.open_run(reg, rs, ev.instance, when, by="t")
     assert other.key != ev.key
-    why = rc.start_now_refusal(reg, rs, ev, at=when)
+    assert rc.start_now_refusal(reg, rs, ev, at=when) is None
     name = reg.raid_def(ev.instance)["name"]
-    assert why == rc.START_NOW_CLASH.format(raid=name), why
-    assert len(why.split()) <= 20 and why.endswith(".")
+    warn = rc.start_now_beside(reg, rs, ev, at=when)
+    assert warn == rc.START_NOW_BESIDE.format(other=f"Another {name} event"), warn
+    assert len(warn.split()) <= 20 and warn.endswith(".")
+    assert rc.start_now_beside(reg, rs, other, at=when) is None, "an event is never beside itself"
 
 
 def test_start_now_on_an_event_whose_first_raid_ended_says_it_has_started(reg, rs):

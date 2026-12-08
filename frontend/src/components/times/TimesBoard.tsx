@@ -48,7 +48,8 @@ export function seatOf(v: TimesView, uid: string): { t: string; g: number; i: nu
 /** The Board view (the event board's look and its native drag and drop): a roster block per held time — its counts, the
  *  raid-wide buffs, its groups with each group's auras — then Not placed: whoever picked any time and plays none (shown
  *  with no time held too: the signups at a glance; a chip carries a letter per held time its person ticked). A drop
- *  on a time the person didn't tick, or on a full group with nobody under the drop, is refused before any request; a drop
+ *  on a time the person didn't tick goes ahead (the server's warning says so: the owner, 2026-12-07); a drop on a full
+ *  group with nobody under the drop is refused before any request; a drop
  *  on a person of the same group reorders it, of another group swaps the two; a drop on the group's own empty space puts the person last. Each chip's menu does every move without a drag, and changes what the person comes as. */
 export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: TimesView; meta: Meta; busy: boolean; move: TimesMove; comeAs: TimesComeAs;
   answerFor?: (uid: string) => void }) {
@@ -65,7 +66,7 @@ export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: Time
    *  its column), then the hand-placement pin. */
   const marks = (p: TimesPerson, pinned: React.ReactNode) => (
     <Group gap={3} wrap="nowrap" ml="auto" style={{ flex: "none" }}>
-      {held.map((t) => (p.times.includes(t.id)
+      {held.map((t) => (p.times.includes(t.id) || p.placed === t.id
         ? <TimeLetter key={t.id} letter={letters[t.id]} when={t.when} on={p.placed === t.id}
             words={p.placed === t.id ? `${p.character} plays ${t.when}` : `${p.character} can make ${t.when}`} />
         : <span key={t.id} className={css.letterGap} aria-hidden />))}
@@ -78,17 +79,16 @@ export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: Time
 
   const at = (p: TimesPerson) => seatOf(v, p.uid);
   const filled = (t: TimesSlot) => t.groups.reduce((n, g) => n + g.length, 0);
-  /** May `p` be dropped on group `gi` of time `t` with nobody under the drop? A time they ticked, a group with room (or
-   *  their own), and a time with room (or theirs already). */
+  /** May `p` be dropped on group `gi` of time `t` with nobody under the drop? A group with room (or their own), and a
+   *  time with room (or theirs already) — a time they did not tick too. */
   const intoGroup = (p: TimesPerson, t: TimesSlot, gi: number) => {
-    if (!p.times.includes(t.id)) return false;
     const s = at(p);
     if (s && s.t === t.id && s.g === gi) return s.i < t.groups[gi].length - 1; // their own group: to its last place
     if (t.groups[gi].length >= cap) return false;
     return (s && s.t === t.id) || filled(t) < t.size;
   };
   /** May `p` be dropped on `o` (a swap, or from Not placed taking their place)? */
-  const ontoPerson = (p: TimesPerson, t: TimesSlot, o: TimesPerson) => p.uid !== o.uid && p.times.includes(t.id);
+  const ontoPerson = (p: TimesPerson, _t: TimesSlot, o: TimesPerson) => p.uid !== o.uid;
   const toBank = (p: TimesPerson) => p.placed !== null;
 
   const zone = (id: string, ok: (p: TimesPerson) => boolean, go: (p: TimesPerson) => void) => ({
@@ -121,7 +121,7 @@ export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: Time
           </button>
         </Menu.Target>
         <Menu.Dropdown>
-          {held.filter((t) => p.times.includes(t.id)).flatMap((t) => t.groups.map((g, gi) => {
+          {held.flatMap((t) => t.groups.map((g, gi) => {
             const own = !!s && s.t === t.id && s.g === gi;
             return (
               <Menu.Item key={`${t.id}:${gi}`} leftSection={<TimeLetter letter={letters[t.id]} when={t.when} />} disabled={own}
@@ -150,10 +150,9 @@ export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: Time
   };
 
   const block = (t: TimesSlot) => {
-    const ticked = !drag || drag.times.includes(t.id);
     const people = t.groups.flat();
     return (
-      <div key={t.id} className={[css.time, ticked ? "" : css.no].join(" ")} data-time={t.id}>
+      <div key={t.id} className={css.time} data-time={t.id}>
         <Group gap={6} wrap="nowrap"><TimeLetter letter={letters[t.id]} when={t.when} on /><Text size="sm" fw={700}>{t.when}</Text></Group>
         <Group justify="space-between" gap="xs" mt={4} wrap="wrap">
           <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>{`${people.length} of ${t.size}`}</Text>
@@ -167,7 +166,7 @@ export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: Time
             const sm = t.summary?.groups[gi];
             const s = drag ? at(drag) : null;
             const own = !!s && s.t === t.id && s.g === gi;
-            const look = !drag || !ticked || (own && !intoGroup(drag, t, gi)) ? "" : intoGroup(drag, t, gi) ? (over === gid ? css.over : css.ok) : g.some((o) => ontoPerson(drag, t, o)) ? "" : css.no;
+            const look = !drag || (own && !intoGroup(drag, t, gi)) ? "" : intoGroup(drag, t, gi) ? (over === gid ? css.over : css.ok) : g.some((o) => ontoPerson(drag, t, o)) ? "" : css.no;
             return (
               <div key={gi} className={[css.group, look].join(" ")} data-group={gi} {...zone(gid, (d) => intoGroup(d, t, gi), (d) => move(d.uid, t.id, gi))}>
                 <Group justify="space-between" mb={4} wrap="nowrap"><Text size="sm" fw={700}>Group {gi + 1}</Text><Text size="xs" c="dimmed">{g.length}/{cap}</Text></Group>
