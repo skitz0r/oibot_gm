@@ -1027,13 +1027,23 @@ export interface TimesRow { key: string; title: string; subtitle: string; state_
 export interface TimesNew { today: string; max_times: number; raids: { id: string; name: string; size: number }[] }
 /** One person who answered: the character they answer with, the time ids they ticked, the held time they play (null =
  *  none) and whether an officer put them there by hand. */
-export interface TimesPerson { uid: string; name: string; character: string; cls: string; spec: string; role: string; times: string[]; placed: string | null; by_hand: boolean }
+export interface TimesPerson { uid: string; name: string; character: string; cls: string; spec: string; role: string; times: string[]; placed: string | null; by_hand: boolean;
+  /** (people[] only, while the plan is open) the characters they could come as, the main first, and each one's playable specs */
+  chars?: { label: string; cls: string; spec: string; main: boolean; specs: string[] }[] }
 /** One offered time: `when` in the server's words; `could` / `roles` = who could still play it while it is not held. */
 export interface TimesSlot { id: string; when: string; held: boolean; ticked: number; could: number; roles: Record<string, number>; size: number;
-  short: string; event: string | null; placed: TimesPerson[] }
+  short: string; event: string | null; placed: TimesPerson[];
+  /** a held time's groups (exactly n_groups lists, seat order); [] when not held */
+  groups: TimesPerson[][];
+  /** a held time's buffs as an event's board reads them; null when not held */
+  summary: GroupSummary | null;
+  /** that time's event's own channel ids (absent = the guild's) and, while the plan is open, its Channels section */
+  channels: Record<string, string>; channel_section: ChannelSection | null }
 /** GET /api/times/{key}: one choice of times with its plan and its two boxes. */
 export interface TimesView {
   key: string; raid_name: string; size: number; state: "open" | "confirmed" | "cancelled"; state_words: string; closed: boolean; title: string;
+  /** the plan's own name (null = the raid's), `label` = name or raid name */
+  name: string | null; label: string; max_name: number; n_groups: number; group_size: number;
   any_held: boolean; any_placed: boolean; answered: number; cannot: string[]; left_out: string[]; can_add: boolean; can_remove: boolean; max_times: number;
   card_posted: boolean; times: TimesSlot[]; people: TimesPerson[]; boxes: { confirm: Box; cancel: Box };
 }

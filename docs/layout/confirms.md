@@ -118,4 +118,4 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        THE pin write (every surface; re-renders the sheet's pin footer). Never a DM from here
 ```
   (consequences.py)    times_confirm_box / times_cancel_box (§5.71): Confirm plan (events, people joined, the bench, the Me page; diff =
-                       a line per held time; refused with none held) and Cancel these times; fp carries the held times and the plan.
+                       a line per held time, with its own sheet channel named by the caller's `channel(id)` words; refused with none held) and Cancel these times; fp carries the held times, the groups and the channels.

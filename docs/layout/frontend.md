@@ -26,10 +26,15 @@ frontend/              React + Mantine app (Vite). components/board/* (SheetCard
                        the Events ListPage, list item `times:<key>` at the top of Open: Held ticks post the full `held` list, a row's RoleCounts = the PLACED people
                        (held) or who ticked and is unplaced (not held) counted from `people` — the server's `roles` counts dps, the profile's roles are melee/ranged —,
                        Who can make which time = a SegmentedControl "Which view" Board | Table (?view=table, Board when absent): TimesBoard.tsx + times.module.css = the
-                       Board (the event board's native HTML5 drag and drop and its SeatLine chip, `live.dragging` holds live reloads): a column per held time (when, N of size,
-                       RoleCounts of the placed, needs …) then Not placed (unplaced people who ticked a held time; one column below sm, Not placed last); a drop on a
-                       time the person didn't tick is dimmed and refused before any request; a chip's Menu (tap / keyboard, no drag needed) = Move to <when> per held
-                       time ticked · Not placed (a Tabler pin marks by_hand); Auto-fill (POST …/fill, the only press that spreads people) and Another plan (enabled once any_placed) sit by the Times heading; Table = spec icon + character and a cell per time, a held cell a button that moves there, Not placed;
+                       Board (the event board's native HTML5 drag and drop and its SeatLine chip, `live.dragging` holds live reloads): a block per held time (when, N of size,
+                       RoleCounts of the placed, needs …, GroupsBlock's RaidWide over `summary`, then its `groups` as the event board's group boxes: Group N, n/size, a chip per
+                       person, empty seats dashed, the group's aura row — board/shared's Aura over summary.groups[i].present / missing) then Not placed; a drop on a group = move(uid, time, group),
+                       on a chip = move(uid, time, group, index) (the server swaps), on Not placed = move(uid, ""); a time the person didn't tick and a full group with nobody to swap are dimmed and
+                       refuse before any request; a chip's Menu (tap / keyboard, no drag needed) = "<when> · Group n" per group of each held time ticked · Not placed · Come as (the
+                       person's other characters and specs, spec icon + character: POST …/answer, then a reload) (a Tabler pin marks by_hand); TimesPane's moved() draws a move at once as the server
+                       would and the answer replaces it; Auto-fill (POST …/fill, the only press that spreads people), Another plan (enabled once any_placed) and Clear the plan (useConfirm, POST …/clear)
+                       sit by the Times heading; Edit plan (head: a Modal with Name, useDirty, POST …/name); Confirm plan first opens a Channels Modal (per held time its `when` + ChannelFields over
+                       `channel_section`, each change POST …/channels) when any held time has a section, Continue → the server's box; Table = spec icon + character and a cell per time, a held cell a button that moves there, Not placed;
                        no draft, every press writes and draws the answer's `view`; Confirm plan / Cancel these times = useConfirmBox over boxes.confirm / cancel,
                        then the first opened event / /events), TimesToPick.tsx (Me's Times to pick over /api/me/times: a tick per time, Character / Spec Selects only
                        when there is a choice, Save, Can't make any; drawn only with rows),

@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Box, Group, Menu, Text, Tooltip } from "@mantine/core";
 import { IconArrowsMove, IconPin, IconUserOff } from "@tabler/icons-react";
 import type { Meta, TimesPerson, TimesSlot, TimesView } from "../../api";
-import { live, RoleCounts, SeatLine } from "../board/shared";
+import { Aura, live, RoleCounts, SeatLine } from "../board/shared";
+import { RaidWide } from "../GroupsBlock";
+import { GameIcon } from "../Icons";
 import css from "./times.module.css";
 
 /** Role → count of `people`: the column's RoleCounts. */
@@ -14,11 +16,28 @@ export function countsOf(people: TimesPerson[]): Record<string, number> {
 
 const seat = (p: TimesPerson) => ({ display_name: p.name, character: p.character, cls: p.cls, spec: p.spec, role: p.role, uid: p.uid });
 
-/** The Board view (the event board's look and its native drag and drop): a column per held time with the people the plan
- *  puts there, then Not placed — whoever ticked a held time and plays none. A drop on a time the person didn't tick is
- *  refused before any request; each chip's menu does every move without a drag. `move(uid, to)`: a time id, "" = no seat,
- *  null = hand back to the plan. */
-export function TimesBoard({ v, meta, busy, move }: { v: TimesView; meta: Meta; busy: boolean; move: (uid: string, to: string | null) => void }) {
+/** A move: a held time id ("" = Not placed), its group (0-based; undefined = the first with room) and the place in it
+ *  (undefined = the end; a person there is swapped with). */
+export type TimesMove = (uid: string, to: string, group?: number, index?: number) => void;
+/** An officer's change of what a person comes as: POST /answer with that character and spec. */
+export type TimesComeAs = (p: TimesPerson, character: string, spec: string) => void;
+
+/** Where `uid` sits in `v`: the held time, its group and the place in it; null = Not placed. */
+export function seatOf(v: TimesView, uid: string): { t: string; g: number; i: number } | null {
+  for (const t of v.times) {
+    for (let g = 0; g < t.groups.length; g++) {
+      const i = t.groups[g].findIndex((x) => x.uid === uid);
+      if (i >= 0) return { t: t.id, g, i };
+    }
+  }
+  return null;
+}
+
+/** The Board view (the event board's look and its native drag and drop): a roster block per held time — its counts, the
+ *  raid-wide buffs, its groups with each group's auras — then Not placed: whoever ticked a held time and plays none. A drop
+ *  on a time the person didn't tick, or on a full group with nobody under the drop, is refused before any request; a drop
+ *  on a person swaps the two. Each chip's menu does every move without a drag, and changes what the person comes as. */
+export function TimesBoard({ v, meta, busy, move, comeAs }: { v: TimesView; meta: Meta; busy: boolean; move: TimesMove; comeAs: TimesComeAs }) {
   const held = v.times.filter((t) => t.held);
   const [drag, setDrag] = useState<TimesPerson | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -30,61 +49,123 @@ export function TimesBoard({ v, meta, busy, move }: { v: TimesView; meta: Meta; 
   if (!held.length) return <Text size="sm" c="dimmed">No time is held. Tick a time above to build the plan.</Text>;
   const heldIds = held.map((t) => t.id);
   const bank = v.people.filter((p) => p.placed === null && p.times.some((id) => heldIds.includes(id)));
+  const cap = v.group_size;
 
-  /** May `p` be dropped on `to` ("" = Not placed)? Only a held time they ticked, or Not placed. */
-  const allowed = (p: TimesPerson, to: string) => to === "" ? p.placed !== null : p.times.includes(to) && p.placed !== to;
-  const zone = (to: string) => ({
-    onDragOver: (ev: React.DragEvent) => { if (!drag || !allowed(drag, to)) return; ev.preventDefault(); ev.dataTransfer.dropEffect = "move"; if (over !== to) setOver(to); },
-    onDragLeave: () => setOver((o) => (o === to ? null : o)),
+  const at = (p: TimesPerson) => seatOf(v, p.uid);
+  const filled = (t: TimesSlot) => t.groups.reduce((n, g) => n + g.length, 0);
+  /** May `p` be dropped on group `gi` of time `t` with nobody under the drop? A time they ticked, a group with room (or
+   *  their own), and a time with room (or theirs already). */
+  const intoGroup = (p: TimesPerson, t: TimesSlot, gi: number) => {
+    if (!p.times.includes(t.id)) return false;
+    const s = at(p);
+    if ((s && s.t === t.id && s.g === gi) || t.groups[gi].length >= cap) return false;
+    return (s && s.t === t.id) || filled(t) < t.size;
+  };
+  /** May `p` be dropped on `o` (a swap, or from Not placed taking their place)? */
+  const ontoPerson = (p: TimesPerson, t: TimesSlot, o: TimesPerson) => p.uid !== o.uid && p.times.includes(t.id);
+  const toBank = (p: TimesPerson) => p.placed !== null;
+
+  const zone = (id: string, ok: (p: TimesPerson) => boolean, go: (p: TimesPerson) => void) => ({
+    onDragOver: (ev: React.DragEvent) => { ev.stopPropagation(); if (!drag || !ok(drag)) return; ev.preventDefault(); ev.dataTransfer.dropEffect = "move"; if (over !== id) setOver(id); },
+    onDragLeave: () => setOver((o) => (o === id ? null : o)),
     onDrop: (ev: React.DragEvent) => {
-      ev.preventDefault();
+      ev.preventDefault(); ev.stopPropagation();
       const p = drag;
       live.dragging = false; setDrag(null); setOver(null);
-      if (p && allowed(p, to)) move(p.uid, to);
+      if (p && ok(p)) go(p);
     },
   });
-  const home = (p: TimesPerson, to: string) => (p.placed ?? "") === to;
-  const look = (to: string) => [css.col, to === "" ? css.bank : "", !drag || home(drag, to) ? "" : allowed(drag, to) ? (over === to ? css.over : css.ok) : css.no].join(" ");
 
-  const chip = (p: TimesPerson) => (
-    <Menu key={p.uid} shadow="md" width={240} position="bottom-start" disabled={busy} classNames={{ item: css.menuItem }}>
-      <Menu.Target>
-        <button type="button" className={css.chip} disabled={busy} draggable={!busy} aria-label={`${p.character}: move`}
-          onDragStart={(ev) => { ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", p.uid); live.dragging = true; setDrag(p); }}>
-          <SeatLine meta={meta} s={seat(p)} right={p.by_hand ? (
-            <Tooltip label="Placed by hand"><Box component="span" aria-label="Placed by hand" style={{ display: "inline-flex", color: "var(--mantine-color-teal-4)" }}><IconPin size={14} /></Box></Tooltip>
-          ) : undefined} />
-        </button>
-      </Menu.Target>
-      <Menu.Dropdown>
-        {held.filter((t) => p.times.includes(t.id)).map((t) => (
-          <Menu.Item key={t.id} leftSection={<IconArrowsMove size={14} />} disabled={p.placed === t.id} onClick={() => move(p.uid, t.id)}>Move to {t.when}</Menu.Item>
-        ))}
-        <Menu.Item leftSection={<IconUserOff size={14} />} disabled={p.placed === null} onClick={() => move(p.uid, "")}>Not placed</Menu.Item>
-      </Menu.Dropdown>
-    </Menu>
-  );
+  const pin = <Tooltip label="Placed by hand"><Box component="span" aria-label="Placed by hand" style={{ display: "inline-flex", color: "var(--mantine-color-teal-4)" }}><IconPin size={14} /></Box></Tooltip>;
 
-  const column = (t: TimesSlot) => (
-    <div key={t.id} className={look(t.id)} {...zone(t.id)} data-time={t.id}>
-      <Text size="sm" fw={700}>{t.when}</Text>
-      <Group justify="space-between" gap="xs" mt={4} wrap="wrap">
-        <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>{`${t.placed.length} of ${t.size}`}</Text>
-        <RoleCounts meta={meta} counts={countsOf(t.placed)} size={14} />
-      </Group>
-      {t.short && <Text size="xs" c="red.4" mt={2}>{`needs ${t.short}`}</Text>}
-      <div className={css.list}>{t.placed.map(chip)}</div>
-    </div>
-  );
+  /** One person's chip: drag it, or open its menu (every move, then what they come as). `where` = their seat on the board
+   *  (a drop on them swaps), null in Not placed. */
+  const chip = (p: TimesPerson, where: { t: TimesSlot; g: number; i: number } | null) => {
+    const s = at(p);
+    const others = (v.people.find((x) => x.uid === p.uid)?.chars || []).flatMap((ch) => ch.specs
+      .filter((sp) => !(ch.label === p.character && sp === p.spec)).map((sp) => ({ ch, sp })));
+    const id = where ? `p:${where.t.id}:${where.g}:${where.i}` : "";
+    const drop = where ? zone(id, (d) => ontoPerson(d, where.t, p), (d) => move(d.uid, where.t.id, where.g, where.i)) : {};
+    return (
+      <Menu key={p.uid} shadow="md" width={300} position="bottom-start" disabled={busy} classNames={{ item: css.menuItem }}>
+        <Menu.Target>
+          <button type="button" className={[css.chip, where ? css.seated : "", over === id && id ? css.chipOver : ""].join(" ")} disabled={busy} draggable={!busy} aria-label={`${p.character}: move`}
+            onDragStart={(ev) => { ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", p.uid); live.dragging = true; setDrag(p); }} {...drop}>
+            <SeatLine meta={meta} s={seat(p)} right={p.by_hand ? pin : undefined} />
+          </button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          {held.filter((t) => p.times.includes(t.id)).flatMap((t) => t.groups.map((g, gi) => {
+            const own = !!s && s.t === t.id && s.g === gi;
+            return (
+              <Menu.Item key={`${t.id}:${gi}`} leftSection={<IconArrowsMove size={14} />} disabled={own}
+                rightSection={<Text size="xs" c="dimmed" style={{ fontVariantNumeric: "tabular-nums" }}>{`${g.length}/${cap}`}</Text>}
+                onClick={() => move(p.uid, t.id, gi)}>{`${t.when} · Group ${gi + 1}`}</Menu.Item>
+            );
+          }))}
+          <Menu.Item leftSection={<IconUserOff size={14} />} disabled={p.placed === null} onClick={() => move(p.uid, "")}>Not placed</Menu.Item>
+          {others.length > 0 && <>
+            <Menu.Divider />
+            <Menu.Label>Come as</Menu.Label>
+            {others.map(({ ch, sp }) => (
+              <Menu.Item key={`${ch.label}:${sp}`} aria-label={`Come as ${ch.label}, ${sp}`} title={`${ch.label} · ${sp}`}
+                leftSection={<GameIcon meta={meta} kind="spec" id={`${ch.cls}:${sp}`} size={18} title={`${ch.cls} ${sp}`} />}
+                onClick={() => comeAs(p, ch.label, sp)}>{ch.label}</Menu.Item>
+            ))}
+          </>}
+        </Menu.Dropdown>
+      </Menu>
+    );
+  };
 
+  const block = (t: TimesSlot) => {
+    const ticked = !drag || drag.times.includes(t.id);
+    const people = t.groups.flat();
+    return (
+      <div key={t.id} className={[css.time, ticked ? "" : css.no].join(" ")} data-time={t.id}>
+        <Text size="sm" fw={700}>{t.when}</Text>
+        <Group justify="space-between" gap="xs" mt={4} wrap="wrap">
+          <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>{`${people.length} of ${t.size}`}</Text>
+          <RoleCounts meta={meta} counts={countsOf(people)} size={14} />
+        </Group>
+        {t.short && <Text size="xs" c="red.4" mt={2}>{`needs ${t.short}`}</Text>}
+        {t.summary && t.summary.raid.length > 0 && <RaidWide sm={t.summary} />}
+        <div className={css.groups}>
+          {t.groups.map((g, gi) => {
+            const gid = `g:${t.id}:${gi}`;
+            const sm = t.summary?.groups[gi];
+            const s = drag ? at(drag) : null;
+            const own = !!s && s.t === t.id && s.g === gi;
+            const look = !drag || !ticked || own ? "" : intoGroup(drag, t, gi) ? (over === gid ? css.over : css.ok) : g.some((o) => ontoPerson(drag, t, o)) ? "" : css.no;
+            return (
+              <div key={gi} className={[css.group, look].join(" ")} data-group={gi} {...zone(gid, (d) => intoGroup(d, t, gi), (d) => move(d.uid, t.id, gi))}>
+                <Group justify="space-between" mb={4} wrap="nowrap"><Text size="sm" fw={700}>Group {gi + 1}</Text><Text size="xs" c="dimmed">{g.length}/{cap}</Text></Group>
+                {Array.from({ length: cap }, (_, i) => g[i]
+                  ? <div key={g[i].uid} className={css.slot}>{chip(g[i], { t, g: gi, i })}</div>
+                  : <div key={`e${i}`} className={[css.slot, css.open].join(" ")} aria-hidden />)}
+                {sm && (sm.present.length > 0 || sm.missing.length > 0) && (
+                  <Group gap={4} mt={8}>
+                    {sm.present.map((a) => <Aura key={a.abbr} a={a} who={a.who} />)}
+                    {sm.missing.map((a) => <Aura key={`m${a.abbr}`} a={a} missing />)}
+                  </Group>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  const bankLook = !drag || drag.placed === null ? "" : over === "bank" ? css.over : css.ok;
   return (
-    <div className={css.cols}>
-      {held.map(column)}
-      <div className={look("")} {...zone("")} data-time="">
+    <div className={css.board}>
+      <div className={css.times}>{held.map(block)}</div>
+      <div className={[css.bank, bankLook].join(" ")} {...zone("bank", toBank, (d) => move(d.uid, ""))} data-time="">
         <Text size="sm" fw={700}>{`Not placed · ${bank.length}`}</Text>
-        <div className={css.list}>
+        <div className={css.bankList}>
           {bank.length === 0 && <Text size="xs" c="dimmed">Everyone who can make a held time is placed.</Text>}
-          {bank.map(chip)}
+          {bank.map((p) => chip(p, null))}
         </div>
       </div>
     </div>

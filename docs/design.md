@@ -6517,6 +6517,24 @@ as on an event's board. Holding a time, an answer, a removed time and a hand mov
 (always a subset); a hand move onto a full time is refused (`FULL`), and "" / null takes the person off both. The plan
 is saved by each write, so a read never solves.
 
+**Groups, the board's helpers, channels and a name (the owner, 2026-12-07).** `layout` (held time id → groups of uid)
+is THE plan; `plan` (uid → time) is read from it (`_sync`), and a plan stored before groups is poured into groups of
+five at its first read. `move(uid, tid, group, index)`: no group = the first with room; an index on a person swaps the
+two (a mover from Not placed takes the place in a full group and that person goes back; a person swapped onto a time
+they did not tick goes back too); a full group (`GROUP_FULL`) or time with nobody to swap is refused. Auto-fill and
+Another plan spread, then `_regroup`: per held time `roster.solver.solve` over the people the spread gave it (the
+spec each answered with, no offspec switch, everyone forced in, archetype seeds, hand placements pinned to their
+group, 3 s), poured in order when no grouping comes back. `summary_of` = `comp.groups_summary` over Players built from
+the answers and a RosterResult built from the layout (no solve): the event board's own raid-wide buffs and per-group
+auras. `clear` empties the plan; `rename` sets `name` (60 characters, `label` = name else the raid's, used where the
+plan is listed and headed; sentences about what opens keep the raid's name); `set_channels(tid, …)` stores a time's
+event's own channels (`registry.SCHEDULE_CHANNELS`, `channel_clash`; the API runs `channel_setting_refusal` first).
+Confirm checks every channel before anything opens, passes `channels` to `open_run_and_post`, and after the signups
+writes the groups as the event's board (`save_board`, by signup name; a failure leaves the event open with an empty
+board). The confirm box's fp carries the groups and channels, and its diff names a time's own sheet channel.
+**Left on the event's board, by decision:** Keep off the roster, Undo my moves, Bench and Tentative lists, proposals
+and Assignments — a plan has no bench answers and no lock; they start on each event after Confirm.
+
 **Members.** One answer per person: a character, the spec it plays, the time ids. Closed once `closes_at` passes;
 an officer's answer for a member stands until Confirm. No DM anywhere in the flow (the DM rule): the card is edited,
 and Confirm leaves one notice (kind `times`) for each person placed or left without a seat.

@@ -2177,19 +2177,30 @@ once. The plan is on the site under Events › Open and in `/raid times`:
 - **Auto-fill** spreads the people over the held times: each person plays one time they picked, a time takes the
   raid's size at most, the most seats are filled first, a time is filled before another is started, then each time's
   tank and healer minimums are met, and an earlier answer goes ahead of a later one. People placed by hand stay where
-  they are. **Another plan** spreads the same people differently.
-- **By hand.** On the site's board, drag a person onto a held time they picked, or use their menu; in the table, press
-  their tick under a held time. **Not placed** takes them off. A full time takes nobody else.
+  they are. **Another plan** spreads the same people differently. Each time's people are put into groups the way an
+  event's groups are built, and a group you placed someone in by hand keeps them.
+- **Groups.** On the site's board every held time shows its groups, as an event's board does: the raid-wide buffs,
+  and under each group the auras it has and the ones it misses.
+- **By hand.** Drag a person into a group of a held time they picked, or use their menu (**{time} · Group 2**); in the
+  table, press their tick under a held time. A drop on a person swaps the two; from Not placed onto a full group it
+  takes their place and they go back to Not placed. **Not placed** takes a person off. A full group or a full time
+  takes nobody else. **Come as** in a person's menu changes the character or spec they answered with.
+- **Clear the plan** puts everyone back under Not placed; the held times stay held.
+- **Edit plan** gives the plan a name of its own (60 characters at most; empty is the raid's name again). The card,
+  the Events list and `/raid times` show it.
 - **Add a time** and **Remove** change the offer while the plan is open. A new time starts with nobody ticked, so
   people press **Pick my times** again; nobody gets a DM. A removed time takes its ticks with it.
 - An officer can answer for a member on the site's API and over MCP (`times_answer`), also after answers close.
-- **Confirm plan** opens one ordinary one-off event per held time, with its people already joined. Anyone who picked
+- **Confirm plan** opens one ordinary one-off event per held time, with its people already joined and the plan's
+  groups on its board. On the site it first asks for each event's **Channels**, the same four as a one-off event's
+  (the signup sheet, the officers' cards, the loot log, the board posts); a channel left empty is the guild's. The
+  confirm box names each event's own sheet channel. Anyone who picked
   a held time and has no seat goes on that event's bench. The card is edited to show each event and who has no seat,
   and everyone placed or left out gets a notice on their Me page. From then on each event is locked, moved or
   cancelled like any other.
 - **Cancel these times** drops the times and answers; no event opens.
 
-Over MCP: `offer_times`, `get_times`, `times_answer`, `times_plan`, `times_confirm`. `times_plan` with `fill` is Auto-fill. `offer_times` can name another
+Over MCP: `offer_times`, `get_times`, `times_answer`, `times_plan`, `times_confirm`. `times_plan` with `fill` is Auto-fill, and it also takes `group` with a move, `clear`, `name` and a time's `channels`. `offer_times` can name another
 channel of the guild's server for the card. Plain text does not offer or confirm a choice of times.
 
 ## 5. How groups are built

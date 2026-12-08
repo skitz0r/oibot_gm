@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ActionIcon, Anchor, Box as MBox, Button, Checkbox, Group, Modal, SegmentedControl, Stack, Table, Text, Title, Tooltip } from "@mantine/core";
+import { ActionIcon, Anchor, Box as MBox, Button, Checkbox, Group, Modal, SegmentedControl, Stack, Table, Text, TextInput, Title, Tooltip } from "@mantine/core";
 import { IconCheck } from "@tabler/icons-react";
-import { api, ApiError, type Box, type Meta, type TimesNew, type TimesView } from "../../api";
+import { api, ApiError, type Box, type Meta, type TimesNew, type TimesPerson, type TimesView } from "../../api";
 import { fail, ok } from "../Page";
 import { useConfirmBox } from "../ConfirmBox";
+import { useConfirm } from "../ConfirmModal";
+import { ChannelFields } from "../ChannelFields";
+import { useDirty } from "../../hooks/useDirty";
 import { boxOf } from "../events/shared";
 import { RoleCounts } from "../board/shared";
-import { countsOf, TimesBoard } from "./TimesBoard";
+import { countsOf, seatOf, TimesBoard } from "./TimesBoard";
 import { GameIcon } from "../Icons";
 import { WhenPicker, wallTime } from "../WhenPicker";
 import { classColour } from "../../theme";
@@ -27,8 +30,11 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [channels, setChannels] = useState(false);
   const seq = useRef(0);
   const [ask, dialog] = useConfirmBox([`run:times:${tkey}`]);
+  const [confirm, confirmDialog] = useConfirm();
 
   useEffect(() => {
     const n = ++seq.current;
@@ -71,7 +77,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
     <div className={css.sect}>
       <Group justify="space-between" align="center" wrap="wrap" gap="sm">
         <MBox style={{ minWidth: 0 }}>
-          <Title order={2} size="h3">{v.raid_name}</Title>
+          <Title order={2} size="h3">{v.label}</Title>
           <Text size="sm" c="dimmed" mt={4}>{v.state_words}</Text>
         </MBox>
         {actions}
@@ -119,6 +125,24 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
 
   const held = v.times.filter((t) => t.held).map((t) => t.id);
   const toggle = (id: string, on: boolean) => write("held", { held: on ? [...held, id] : held.filter((x) => x !== id) });
+  /** An officer changes what `p` comes as: their ticks stay, the answer's character and spec change; the page is read again. */
+  const comeAs = async (p: TimesPerson, character: string, spec: string) => {
+    if (busy) return;
+    setBusy(true);
+    const n = ++seq.current;
+    try {
+      await api.post(`${base}/answer`, { member: p.uid, times: p.times, character, spec });
+      const x = await api.get<TimesView>(base);
+      if (n === seq.current) setV(x);
+    } catch (e) { fail(e); } finally { setBusy(false); }
+  };
+  const clear = async () => {
+    if (!(await confirm({ title: "Clear the plan?", message: "Everyone on the plan goes back to Not placed. Nobody is told. Auto-fill can place everyone again.",
+      confirmLabel: "Clear the plan", cancelLabel: "Back", color: "red" }))) return;
+    write("clear", {});
+  };
+  const sections = v.times.filter((t) => t.held && t.channel_section);
+  const confirmPlan = () => { if (sections.length) setChannels(true); else boxed("confirm"); };
   const spread = async (verb: "fill" | "another") => {
     if (busy) return;
     setBusy(true);
@@ -133,17 +157,19 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
     <section className={css.view} aria-label={v.title}>
       {head(
         <Group gap="xs" wrap="wrap">
+          <Button variant="default" disabled={busy} onClick={() => setEditing(true)}>Edit plan</Button>
           <Button variant="default" disabled={!v.can_add || busy} onClick={() => setAdding(true)}>Add a time</Button>
-          <Button disabled={!v.any_held || busy || !v.boxes.confirm.verb} onClick={() => boxed("confirm")}>Confirm plan</Button>
+          <Button disabled={!v.any_held || busy || !v.boxes.confirm.verb} onClick={confirmPlan}>Confirm plan</Button>
         </Group>,
       )}
 
       <div className={css.sect}>
         <Group justify="space-between" align="center" wrap="wrap" gap="sm" mb="xs">
           <Title order={3} size="h5">Times</Title>
-          <Group gap="xs" wrap="nowrap">
+          <Group gap="xs" wrap="wrap">
             <Button variant="default" size="xs" disabled={!v.any_held || busy} onClick={() => spread("fill")}>Auto-fill</Button>
             <Button variant="default" size="xs" disabled={!v.any_placed || busy} onClick={() => spread("another")}>Another plan</Button>
+            <Button variant="subtle" color="red" size="xs" disabled={!v.any_placed || busy} onClick={clear}>Clear the plan</Button>
           </Group>
         </Group>
         <div className={css.scroll}>
@@ -189,7 +215,8 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
           <Text size="sm" c="dimmed">{v.card_posted ? "Nobody has answered yet. The card in the signup channel takes answers." : "Nobody has answered yet. No card is posted, so members answer on their Me page."}</Text>
         ) : view === "board" ? (
           <>
-            <TimesBoard v={v} meta={meta} busy={busy} move={(uid, to) => { write("move", { uid, to }, undefined, moved(v, uid, to)); }} />
+            <TimesBoard v={v} meta={meta} busy={busy} comeAs={comeAs}
+              move={(uid, to, group, index) => { write("move", { uid, to, ...(group === undefined ? {} : { group }), ...(index === undefined ? {} : { index }) }, undefined, moved(v, uid, to, group, index)); }} />
             {v.cannot.length > 0 && <Text size="sm" mt="sm" c="dimmed">Can't make any: {v.cannot.join(", ")}</Text>}
           </>
         ) : (
@@ -259,25 +286,101 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
 
       <AddTime opened={adding} busy={busy} onClose={() => setAdding(false)}
         onAdd={async (when) => { if (await write("time", { add: when }, onChanged)) setAdding(false); }} />
+      <EditPlan opened={editing} busy={busy} v={v} onClose={() => setEditing(false)}
+        onSave={(name) => { write("name", { name }, () => setEditing(false)); }} />
+      <Modal opened={channels} onClose={() => { if (!busy) setChannels(false); }} title="Channels" centered size="lg" classNames={{ content: css.touch }}>
+        <Stack gap="md">
+          {sections.map((t) => (
+            <Stack key={t.id} gap={6}>
+              <Title order={4} size="h6">{t.when}</Title>
+              <ChannelFields section={t.channel_section!} values={t.channels} about={meta.page_words.help_about} gone={meta.page_words.channel_gone}
+                onChange={(key, value) => { write("channels", { time: t.id, channels: { ...t.channels, [key]: value ?? "" } }); }} />
+            </Stack>
+          ))}
+          <Group justify="flex-end" gap="sm">
+            <Button variant="default" size="sm" disabled={busy} onClick={() => setChannels(false)}>Back</Button>
+            <Button size="sm" disabled={busy} onClick={() => { setChannels(false); boxed("confirm"); }}>Continue</Button>
+          </Group>
+        </Stack>
+      </Modal>
+      {confirmDialog}
       {dialog}
     </section>
   );
 }
 
-/** Add a time: a day from a calendar and a quarter hour (never typed); the guild's date bounds the calendar. */
-/** `v` with one person moved to held time `to` ("" / null = not placed), drawn while the write is on its way. */
-function moved(v: TimesView, uid: string, to: string | null): TimesView {
-  const at = to || null;
+/** `v` with one person moved — to held time `to` ("" = Not placed), its group `group` (undefined = theirs on that time, else
+ *  the first with room) at place `index` (undefined = the end; a person there is swapped with, as the server does) —
+ *  drawn while the write is on its way. The counts' words and the buffs stay as they were until the answer. A move the
+ *  server will refuse (a full group, a full time) draws nothing. */
+function moved(v: TimesView, uid: string, to: string, group?: number, index?: number): TimesView {
   const p = v.people.find((x) => x.uid === uid);
   if (!p) return v;
-  const next = { ...p, placed: at, by_hand: at !== null };
+  const lay: Record<string, string[][]> = Object.fromEntries(v.times.map((t) => [t.id, t.groups.map((g) => g.map((x) => x.uid))]));
+  const where: Record<string, { placed: string | null; by_hand: boolean }> = { [uid]: { placed: to || null, by_hand: !!to } };
+  const s = seatOf(v, uid);
+  const origin = s ? lay[s.t][s.g] : null;
+  if (!to) {
+    if (origin) origin.splice(s!.i, 1);
+  } else {
+    const t = v.times.find((x) => x.id === to);
+    const gs = lay[to];
+    if (!t || !gs || !gs.length) return v;
+    const cap = v.group_size;
+    const gi = group ?? (s && s.t === to ? s.g : gs.findIndex((g) => g.length < cap));
+    if (gi < 0 || gi >= gs.length) return v;
+    const g = gs[gi];
+    const other = index !== undefined && index >= 0 && index < g.length && g[index] !== uid ? g[index] : undefined;
+    const here = !!s && s.t === to;
+    const room = g.length < cap || (here && s!.g === gi);
+    const swap = !!other && (!!s || !room);
+    if (!here && !swap && gs.reduce((n, x) => n + x.length, 0) >= t.size) return v;
+    if (swap) {
+      const oi = g.indexOf(other!);
+      const o = v.people.find((x) => x.uid === other);
+      if (!s) { g[oi] = uid; where[other!] = { placed: null, by_hand: false }; }
+      else if (origin === g) { g[s.i] = other!; g[oi] = uid; }
+      else if (o && o.times.includes(s.t)) { g[oi] = uid; origin![s.i] = other!; where[other!] = { placed: s.t, by_hand: true }; }
+      else { g[oi] = uid; origin!.splice(s.i, 1); where[other!] = { placed: null, by_hand: false }; }
+    } else if (!room) {
+      return v;
+    } else {
+      if (origin) origin.splice(s!.i, 1);
+      g.splice(index === undefined ? g.length : Math.max(0, Math.min(index, g.length)), 0, uid);
+    }
+  }
+  const people = v.people.map((x) => (where[x.uid] ? { ...x, ...where[x.uid] } : x));
+  const byUid = Object.fromEntries(people.map((x) => [x.uid, x]));
   return {
     ...v,
-    people: v.people.map((x) => (x.uid === uid ? next : x)),
-    times: v.times.map((t) => ({ ...t, placed: [...t.placed.filter((x) => x.uid !== uid), ...(t.id === at ? [next] : [])] })),
+    people,
+    times: v.times.map((t) => {
+      if (!t.held) return t;
+      const groups = lay[t.id].map((g) => g.map((u) => byUid[u]).filter(Boolean));
+      return { ...t, groups, placed: groups.flat() };
+    }),
   };
 }
 
+/** Edit plan: the plan's own name (empty = the raid's name again). */
+function EditPlan({ opened, busy, v, onClose, onSave }: { opened: boolean; busy: boolean; v: TimesView; onClose: () => void; onSave: (name: string) => void }) {
+  const [name, setName] = useState("");
+  useEffect(() => { if (opened) setName(v.name ?? ""); }, [opened]);  // eslint-disable-line react-hooks/exhaustive-deps
+  useDirty(`times-name:${v.key}`, opened && name.trim() !== (v.name ?? ""));
+  return (
+    <Modal opened={opened} onClose={() => { if (!busy) onClose(); }} title="Edit plan" centered classNames={{ content: css.touch }}>
+      <Stack gap="md">
+        <TextInput label="Name" value={name} maxLength={v.max_name} placeholder={v.raid_name} onChange={(e) => setName(e.currentTarget.value)} data-autofocus />
+        <Group justify="flex-end" gap="sm">
+          <Button variant="default" size="sm" disabled={busy} onClick={onClose}>Back</Button>
+          <Button size="sm" loading={busy} onClick={() => onSave(name.trim())}>Save</Button>
+        </Group>
+      </Stack>
+    </Modal>
+  );
+}
+
+/** Add a time: a day from a calendar and a quarter hour (never typed); the guild's date bounds the calendar. */
 function AddTime({ opened, busy, onClose, onAdd }: { opened: boolean; busy: boolean; onClose: () => void; onAdd: (when: string) => void }) {
   const [day, setDay] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);

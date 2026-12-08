@@ -1,17 +1,33 @@
-/* The Board view of a choice of times: a column per held time, then Not placed; one column below sm, Not placed last. */
-.cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; min-width: 0; }
-.col { padding: 10px; background: var(--mantine-color-slate-6); border: 1px solid var(--mantine-color-slate-5); border-radius: 8px; min-width: 0; transition: opacity .12s; }
-.bank { background: var(--mantine-color-slate-7); border-style: dashed; }
-.col.ok { border-color: var(--mantine-color-teal-4); }
-.col.over { border-color: var(--mantine-color-teal-4); box-shadow: 0 0 0 1px var(--mantine-color-teal-4) inset; }
-.col.no { opacity: .35; }
-.list { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; min-height: 60px; }
+/* The Board view of a choice of times: a roster block per held time (side by side when they fit, one per row below sm)
+   with its groups laid out as the event board's, then Not placed across the width. */
+.board { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.times { display: flex; flex-wrap: wrap; gap: 12px; min-width: 0; }
+.time { flex: 1 1 460px; min-width: 0; padding: 10px; background: var(--mantine-color-slate-7); border: 1px solid var(--mantine-color-slate-5);
+  border-radius: 8px; transition: opacity .12s; }
+.groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-top: 10px; min-width: 0; }
+.group { padding: var(--mantine-spacing-sm); background: var(--mantine-color-slate-6); border: 1px solid var(--mantine-color-slate-5); border-radius: 8px;
+  min-width: 0; transition: opacity .12s; }
+.slot { min-height: 30px; margin: 2px 0; border-radius: 6px; display: flex; align-items: center; min-width: 0; }
+.open { border: 1px dashed var(--mantine-color-slate-5); }
+.bank { padding: 10px; background: var(--mantine-color-slate-7); border: 1px dashed var(--mantine-color-slate-5); border-radius: 8px; min-width: 0; }
+.bankList { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px; margin-top: 8px; min-height: 44px; align-content: start; }
+.ok { border-color: var(--mantine-color-teal-4); }
+.over { border-color: var(--mantine-color-teal-4); box-shadow: 0 0 0 1px var(--mantine-color-teal-4) inset; }
+.no { opacity: .35; }
 .chip { display: block; width: 100%; text-align: left; font: inherit; color: inherit; padding: 2px 6px; border-radius: 6px; cursor: grab;
   background: var(--mantine-color-slate-7); border: 1px solid var(--mantine-color-slate-5); min-width: 0; }
+.seated { background: transparent; border-color: transparent; }
+.seated:hover { border-color: var(--mantine-color-slate-5); }
+.chipOver { border-color: var(--mantine-color-teal-4); box-shadow: 0 0 0 1px var(--mantine-color-teal-4) inset; }
 .chip:focus-visible { outline: 2px solid var(--mantine-color-teal-5); outline-offset: 1px; }
 .chip[disabled] { cursor: default; opacity: .6; }
 @media (max-width: 48em) {
-  .cols { grid-template-columns: minmax(0, 1fr); }
+  .time { flex-basis: 100%; }
   .chip { min-height: 44px; }
+  .slot { min-height: 44px; }
   .menuItem { min-height: 44px; }
+}
+@media (max-width: 30em) {
+  .groups { grid-template-columns: minmax(0, 1fr); }
+  .bankList { grid-template-columns: minmax(0, 1fr); }
 }

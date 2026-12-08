@@ -3,6 +3,7 @@ from datetime import timedelta
 
 import pytest
 
+from oibot_gm import raidcycle as rc
 from oibot_gm import timechoice as tc
 from oibot_gm.registry import Registry, RegistryError
 
@@ -260,6 +261,9 @@ def test_the_site_offers_times_takes_answers_and_confirms_the_plan(reg: Registry
     assert v.status_code in (200, 400)  # the second group has room, or says it is full
     r = c.post(f"/api/times/{key}/channels", json={"time": "nope", "channels": {}}, headers=h)
     assert r.status_code == 400
+    r = c.post(f"/api/times/{key}/channels", json={"time": t1, "channels": {"board_channel": "424242", "sheet_channel": ""}}, headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json()["view"]["times"][0]["channels"] == {"board_channel": "424242"}
     box = c.post(f"/api/times/{key}/confirm", json={"preview": True}, headers=h).json()["box"]
     assert box["verb"] == "Confirm plan" and box["sentences"][0] == "Barrow Deeps opens as 2 events with 14 people joined."
     r = c.post(f"/api/times/{key}/confirm", json={"seen": "stale"}, headers=h)
@@ -268,8 +272,9 @@ def test_the_site_offers_times_takes_answers_and_confirms_the_plan(reg: Registry
     assert r.status_code == 200, r.text
     evs = [rs.events[k] for k in r.json()["events"]]
     assert len(evs) == 2 and all(e.state == "open" and e.kind == "adhoc" for e in evs)
-    for e in evs:  # the plan's groups are the event's board
+    for e in evs:  # the plan's groups are the event's board, and a time's channels are its event's
         tid = next(t for t, k in tc.ChoiceStore(reg.store, GUILD).choices[key].events.items() if k == e.key)
+        assert rc.event_channel(reg, e, "board_channel") == (424242 if tid == t1 else None)
         want = [[reg.members[int(u)].display_name for u in g] for g in tc.ChoiceStore(reg.store, GUILD).choices[key].layout[tid]]
         assert [g for g in (e.layout or []) if g] == [g for g in want if g]
     joined = [uid for e in evs for uid, sg in e.signups.items() if sg.status == "in"]
