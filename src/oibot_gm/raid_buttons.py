@@ -577,13 +577,15 @@ class SignupButton(discord.ui.DynamicItem[discord.ui.Button], template=r"raid(?:
         await bot.apply_signup(interaction, reg, rs, ev, m, None, self.status)
 
 
-class SheetDownButton(discord.ui.DynamicItem[discord.ui.Button], template=r"raiddown(?:\.(?P<g>[a-z0-9_-]{1,16}))?:(?P<key>[A-Za-z0-9_\-]+)"):
-    """Move down on the sheet, open or locked (the owner's backlog, 2026-12-08): an officer posts the sheet again as the
-    newest message in its channel and the old one is deleted (RaidMixin.move_sheet_down). Anyone else is refused."""
-    LABEL = "Move down"
+class BoardDownButton(discord.ui.DynamicItem[discord.ui.Button], template=r"boarddown(?:\.(?P<g>[a-z0-9_-]{1,16}))?:(?P<key>[A-Za-z0-9_\-]+)"):
+    """Move down on the board post's first message (the owner, 2026-12-08): an officer posts the whole board post again
+    as the newest message in its channel and the old one is deleted (BoardPostMixin.move_board_down). Anyone else is
+    refused; the signup sheet never carries it."""
 
     def __init__(self, gk: str | None, key: str):
-        super().__init__(discord.ui.Button(label=self.LABEL, style=discord.ButtonStyle.secondary, custom_id=f"raiddown{_g(gk)}:{key}"))
+        from .board_post import BOARD_DOWN
+
+        super().__init__(discord.ui.Button(label=BOARD_DOWN, style=discord.ButtonStyle.secondary, custom_id=f"boarddown{_g(gk)}:{key}"))
         self.gk, self.key = gk, key
 
     @classmethod
@@ -591,23 +593,25 @@ class SheetDownButton(discord.ui.DynamicItem[discord.ui.Button], template=r"raid
         return cls(match["g"], match["key"])
 
     async def callback(self, interaction: discord.Interaction):
+        from .board_post import BOARD_DOWN_OFFICERS
+
         bot = interaction.client
         reg, interaction = await resolve_button(interaction, self.gk, lambda r: _live(bot, r, self.key))
         if not reg:
             if not interaction.response.is_done():
-                await interaction.response.send_message("This sheet is closed." if not interaction.guild_id else "This server isn't set up with the bot, so this button does nothing here.", ephemeral=True)
+                await interaction.response.send_message("This server isn't set up with the bot, so this button does nothing here.", ephemeral=True)
             return
         if not await bot.is_officer_anywhere(reg, interaction.user.id):
-            await interaction.response.send_message("Only officers can move the sheet down.", ephemeral=True)
+            await interaction.response.send_message(BOARD_DOWN_OFFICERS, ephemeral=True)
             return
         rs = bot.raids.store(reg)
         ev = rs.events.get(self.key)
-        if not ev or sheet_state(ev) in ("done", "cancelled"):
-            await interaction.response.send_message("This sheet is closed.", ephemeral=True)
+        if ev is None:
+            await interaction.response.send_message("This event is over, so its board post stays where it is.", ephemeral=True)
             return
         await interaction.response.defer(ephemeral=True, thinking=True)
         try:
-            line = await bot.move_sheet_down(reg, rs, ev)
+            line = await bot.move_board_down(reg, rs, ev)
         except RegistryError as e:
             line = str(e)
         await interaction.followup.send(line, ephemeral=True)
@@ -813,14 +817,10 @@ def fill_view(reg, key: str, uid: int) -> discord.ui.View:
     return v
 
 
-def sheet_view(reg, key: str, *, down: bool = False) -> discord.ui.View:
-    """The four answers (the open sheet and the opening / reminder DMs); `down` adds the officers' Move down — the
-    channel's sheet only, never a DM."""
+def sheet_view(reg, key: str) -> discord.ui.View:
     v = discord.ui.View(timeout=None)
     for s in rc.STATUSES:
         v.add_item(SignupButton(reg.key, key, s))
-    if down:
-        v.add_item(SheetDownButton(reg.key, key))
     return v
 
 

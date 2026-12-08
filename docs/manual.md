@@ -1452,10 +1452,13 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    and who keeps it up, then each curse or judgement and who brings it), *Totems* (a line per shaman with their totems
    in element order: *Korr — Stoneskin, Mana Spring*), *Blessings* (a line per paladin: which
    blessing each class gets), then *Other* (your labels and who is on each). Only what is assigned is printed; with
-   nothing assigned there is no such message. The same **Assignments** messages also go up in the signup sheet's
+   nothing assigned there is no such message. The post's first message carries one button, **Move down**: an
+   officer's press posts the whole board post again as the newest message in its channel and deletes the old one,
+   so chat never buries it. Anyone else who presses it is told only officers can. The button comes off with the
+   post's last edit once the event is over. The same **Assignments** messages also go up in the signup sheet's
    thread on their own, with or without a board post: the first assignment on any raid of the event posts them there,
    each later change edits them a few seconds after it, and clearing the last one deletes them. When the sheet moves
-   (**Move down**, a new channel) they are posted again in the new sheet's thread. Once the event ends or is
+   (a new channel, a re-post) they are posted again in the new sheet's thread. Once the event ends or is
    cancelled they stay as they last were. Nobody gets a DM or a mention. When a raid gets its first assignments on a posted board, the later
    raids' messages are posted again below it, so the post stays in lineup order. From then on the bot keeps those same messages current, a few seconds after each change — a move,
    Auto-fill groups, Clear, a per-raid switch, a lock, an unlock, an officer's edit after the lock, a new start, an assignment — and
@@ -2371,11 +2374,7 @@ edits that new family and leaves the one it shared alone.
   message says *Re-posted in #raids*; anyone else posts a **read-only copy** labelled *copy — the live sheet is in
   #signups* that follows the sheet but never moves it (a member's `channel:` is not followed — the copy lands in the
   channel they ran it in, and the reply says so). Channels where the bot keeps quiet (plain-text mode *ignore*)
-  are refused. The site's sheet menu has **Re-post sheet…** with a channel list. The sheet in its channel also has a
-  **Move down** button, open or locked: an officer's press posts the sheet again as the newest message in that same channel
-  and deletes the old one, so it is never buried under chat. Every answer, ask and DM stays as it was, a locked event's
-  *is locked* line follows into the new sheet's thread, and nobody is told. Anyone else who presses it is told only
-  officers can; the copies of the sheet in DMs never carry it. `/raid cancel` asks for an optional
+  are refused. The site's sheet menu has **Re-post sheet…** with a channel list. `/raid cancel` asks for an optional
   reason in a box.
 - Precedents: `/gm precedents` — read the council's precedents and retire one with a reason (§9).
 - Policy: `/gm policy show|edit|reload`, `/gm rule loot|comp` (the bot shows the end of the current document; press

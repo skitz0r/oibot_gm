@@ -56,12 +56,12 @@ def test_sheet_is_an_embed_with_class_then_group_columns(reg, rs):
     assert len(cols) == len(classes) and all(f.name.startswith("<class:") and f.name.endswith(")") for f in cols)
     assert sum(len(f.value.split("\n")) for f in cols) == 12 and all(ln.startswith("<spec:") for f in cols for ln in f.value.split("\n"))
     assert [f.name for f in e.fields if not f.inline] == ["Bench (2)"]
-    assert [b.item.label for b in view.children] == ["Join", "Tentative", "Bench", "No thanks", "Move down"] and "<role:tank> " in e.description
+    assert [b.item.label for b in view.children] == ["Join", "Tentative", "Bench", "No thanks"] and "<role:tank> " in e.description
     lock_with_board(reg, rs, ev, [m.display_name for m in members[:10]])
     e, view = views.sheet_message(reg, ev, team, tag)
     groups = [f for f in e.fields if f.inline]
     assert [f.name for f in groups] == ["Group 1", "Group 2"] and all(len(f.value.split("\n")) == 5 for f in groups)
-    assert [b.item.label for b in view.children] == ["Can't make it", "Move down"] and "Not rostered (2)" in [f.name for f in e.fields]
+    assert [b.item.label for b in view.children] == ["Can't make it"] and "Not rostered (2)" in [f.name for f in e.fields]
     ev.state = "cancelled"
     e, view = views.sheet_message(reg, ev, team, tag)
     assert e.title.startswith("🧪 Cancelled") and view is None and not e.fields

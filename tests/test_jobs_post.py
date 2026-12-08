@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 from test_board_post import BoardBot, Partial, edits, one_raid, recorded, scenario, shown  # noqa: F401 — fixtures
 from test_board_post import _opened  # noqa: F401 — every raid open for signup in the test year
-from test_event_channels import threads_archive  # noqa: F401
+from test_event_channels import ALT_SHEET, threads_archive  # noqa: F401
 from test_event_threads import SIGNUP, Thread
 
 from oibot_gm import raidcycle as rc
@@ -87,14 +87,22 @@ def test_a_message_deleted_by_hand_is_posted_again(reg, rs):
     assert now != gone and f"**{b}**" in shown(th.msgs[now])
 
 
-def test_move_down_posts_them_again_in_the_new_sheets_thread(reg, rs):
+def test_a_moved_sheet_gets_them_again_in_its_new_thread(reg, rs):
     bot, ev, ms = setup(reg, rs)
-    scenario(bot, lambda: _assign(bot, reg, rs, ev, "row:armor", ms[0].display_name))
-    old_thread = thread_of(bot, rs, ev)
-    scenario(bot, lambda: bot.move_sheet_down(reg, rs, rs.events[ev.key]))
+    seen = {}
+
+    async def work():  # one loop: the move's board locks are this loop's
+        await _assign(bot, reg, rs, ev, "row:armor", ms[0].display_name)
+        await bot.board_settle()
+        seen["old"] = rs.events[ev.key].jobs_thread_id
+        await bot.reschedule_event(reg, rs, rs.events[ev.key], timing={"sheet_channel": str(ALT_SHEET)}, by="Kara")
+        if (task := bot.move_finishing(reg, rs.events[ev.key])) is not None:
+            await task
+    scenario(bot, work)
     ev = rs.events[ev.key]
     th = thread_of(bot, rs, ev)
-    assert th is not old_thread and th.id == ev.message_id and len(ev.jobs_posts) == 1
+    assert ev.channel_id == ALT_SHEET and seen["old"] and th.id != seen["old"]
+    assert th.parent_id == ALT_SHEET and th.id == ev.message_id and len(ev.jobs_posts) == 1
     assert "Sunder Armor" in shown(th.msgs[ev.jobs_posts[0]])
 
 
