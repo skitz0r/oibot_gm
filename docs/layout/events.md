@@ -493,7 +493,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        reader's count (writes nothing: view / candidates / people / apply cut the board by it) · stamp_groups(reg, ev) = writers only ·
                        candidates(reg, ev, r, row_id) → {name, cls, spell, art, abbr, on} (profiles.option_for) · people(reg, ev, r, providers)
                        → {name, cls} (profiles.provides) (both take plays= when the caller read the roster) · post_sections(reg, ev, r) =
-                       THE board post's lines (raid_views.assignment_embeds draws them for the board post and jobs_post) [(heading, lines)]: Debuffs (a held row by the SPELL its holder brings, then each ungrouped kit choice
+                       THE board post's lines (raid_views.assignment_embeds draws them for jobs_post, the roster post's thread) [(heading, lines)]: Debuffs (a held row by the SPELL its holder brings, then each ungrouped kit choice
                        with who brings it), each group of kits under its profile name (a line per person with a pick: "**Korr** — Stoneskin, Mana
                        Spring", choices' `short` in kit order), Blessings (a line per paladin giving any: classes grouped by blessing in classes.yaml order,
                        profile `plurals`, "everyone" / "everyone else" for the largest later group when every class is covered), Other (a
@@ -532,14 +532,16 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        refuses a finished / cancelled event (assignments.ENDED, the wizard's last screen too), apply, its line on ev.log "(by <officer>)", one RaidStore.save (publishes
                        run:<key>); no DM, notice or ops line; AssignError propagates. Imports raidcycle lazily (raidcycle imports
                        the module and RosterAssignments from here). The game's lists: profiles/<version>/assignments.yaml (GameProfile.assignments)
-  jobs_post.py         JobsPostMixin (the owner, 2026-12-08; RaidMixin's base beside BoardPostMixin) = THE assignments in the signup sheet's
-                       thread: refresh_jobs_post(reg, rs, key) posts raid_views.assignment_embeds of every raid (lineup order) in
-                       RaidMixin.sheet_thread as soon as any exists, edits in place (BoardPostMixin._sent fingerprints), posts a
-                       hand-deleted one again, deletes surplus / all once nothing is assigned; ids RaidEvent.jobs_posts + jobs_thread_id
-                       on the first raid — a thread that is not the sheet's any more (a channel move, a re-post) is left and the
-                       messages go up afresh in the new one; an ended or cancelled event is left as it was. Rides the board post's
-                       listener: BoardPostMixin._board_schedule fires when has_jobs(rs, first), _board_redraw calls it after
-                       refresh_board_post. Nobody DMed, told or mentioned; no log or ops line.
+  jobs_post.py         JobsPostMixin (the owner, 2026-12-08; RaidMixin's base beside BoardPostMixin) = THE assignments in a thread on the
+                       ROSTER (board) post: roster_thread(reg, first) = the thread started from the first raid's first board message
+                       (PartialMessage.create_thread; found again by its id), None with no post up; refresh_jobs_post(reg, rs, key)
+                       posts raid_views.assignment_embeds of every raid (lineup order) there, edits in place (BoardPostMixin._sent
+                       fingerprints), posts a hand-deleted one again, deletes surplus / all once nothing is assigned; ids
+                       RaidEvent.jobs_posts + jobs_thread_id on the first raid — messages in any other thread (a moved post's, a
+                       signup sheet's from the first version) are deleted and posted afresh; no post up → deleted, nothing posted;
+                       an ended or cancelled event is left as it was. Rides the board post's listener (_board_schedule fires when
+                       has_jobs, _board_redraw calls it after refresh_board_post) and boards_restore (every live event at startup).
+                       board_post_embeds draws the groups only. Nobody DMed, told or mentioned; no log or ops line.
   board_post.py        BoardPostMixin (design 2026-11-27-post-board; RaidMixin's base, so every client and test bot has it) = THE event's board post:
                        post_board(reg, rs, ev, channel=, by, by_id, via) = the box's Post (first post: every raid's board_post_embeds sent, a picked channel
                        that is not the resolved one written as the event's own by rc.set_own_channel once posted; a post up there → redrawn now; up
@@ -670,7 +672,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        assignment (CP-SAT: one held time per person, only a ticked one or their hand place, size per time; seats, then full times, then minimums,
                        then first answer); view(reg, c, uid) = THE read model every surface prints (times rows: held → placed and
                        `short`, else `could` / `roles` of the people still free; people; left_out; cannot); left_out, state_words,
-                       list_rows, characters. Refusal sentences are its constants (CLOSED, GONE, NONE_HELD, …).
+                       list_rows, characters, answerable (Answer for someone: every registered member, puppets last, with their answer so far; [] once not open). Refusal sentences are its constants (CLOSED, GONE, NONE_HELD, …).
   discord_times.py     its Discord side: store(bot, reg) = THE per-guild ChoiceStore (kept on the bot); card(reg, c, ico) (open: a line
                        per time with role icon + number of who ticked it; closed: no buttons; confirmed: each event and its people; cancelled),
                        post_card (card_channel: the channel offer_times names, else the guild's signup channel) / refresh_card (every write calls it; it edits only when the card reads differently from the one last sent — _drawn / _sig) / close_due (the scheduler's minute:
@@ -680,4 +682,4 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        the placed, "sub" for left_out who ticked it; one `times` notice each; no DM) and cancel — each one audit line.
   web/api_times.py     install_times_api (from api.py): GET /api/times, /api/times-new, /api/times/{key} (view + boxes), /api/me/times;
                        POST /api/times, …/answer (`member` = an officer answering for them), …/held, …/time {add|remove}, …/move,
-                       …/fill, …/clear, …/name, …/channels (each → {view}), …/confirm and …/cancel (preview → box, seen = fp, 409 with the fresh box).
+                       …/fill, …/clear, …/name, …/channels (each → {view}; GET's view also carries `members` = tc.answerable for Answer for someone), …/confirm and …/cancel (preview → box, seen = fp, 409 with the fresh box).

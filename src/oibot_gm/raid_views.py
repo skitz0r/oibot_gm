@@ -295,13 +295,12 @@ def board_post_embeds(reg: Registry, ev: rc.RaidEvent, ico) -> list[discord.Embe
     if thumb:
         e.set_thumbnail(url=thumb)
     e.url = event_url(reg, ev)
-    return _packed(e, rows, colour) + assignment_embeds(reg, ev, ico, rosters=len(rosters))  # after the groups
+    return _packed(e, rows, colour)  # the assignments go in the post's thread (jobs_post), not under the groups
 
 
 def assignment_embeds(reg: Registry, ev: rc.RaidEvent, ico, *, rosters: int | None = None) -> list[discord.Embed]:
     """THE assignments of one raid as embeds, one roster after another (assignments.post_sections), titled
-    '<raid> · [Roster N · ]Assignments' and linking the event: the board post's tail and the sheet thread's assignments
-    post (JobsPostMixin) alike. A roster with nothing assigned gives none; [] when nothing is. `rosters` = how many the
+    '<raid> · [Roster N · ]Assignments' and linking the event: the messages in the roster post's thread (JobsPostMixin). A roster with nothing assigned gives none; [] when nothing is. `rosters` = how many the
     caller drew (board_post_embeds), else counted here."""
     if not ev.assignments or sheet_state(ev) == "cancelled":
         return []
