@@ -492,7 +492,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        reader's count (writes nothing: view / candidates / people / apply cut the board by it) · stamp_groups(reg, ev) = writers only ·
                        candidates(reg, ev, r, row_id) → {name, cls, spell, art, abbr, on} (profiles.option_for) · people(reg, ev, r, providers)
                        → {name, cls} (profiles.provides) (both take plays= when the caller read the roster) · post_sections(reg, ev, r) =
-                       THE board post's lines [(heading, lines)]: Debuffs (a held row by the SPELL its holder brings, then each ungrouped kit choice
+                       THE board post's lines (raid_views.assignment_embeds draws them for the board post and jobs_post) [(heading, lines)]: Debuffs (a held row by the SPELL its holder brings, then each ungrouped kit choice
                        with who brings it), each group of kits under its profile name (a line per person with a pick: "**Korr** — Stoneskin, Mana
                        Spring", choices' `short` in kit order), Blessings (a line per paladin giving any: classes grouped by blessing in classes.yaml order,
                        profile `plurals`, "everyone" / "everyone else" for the largest later group when every class is covered), Other (a
@@ -531,6 +531,14 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        refuses a finished / cancelled event (assignments.ENDED, the wizard's last screen too), apply, its line on ev.log "(by <officer>)", one RaidStore.save (publishes
                        run:<key>); no DM, notice or ops line; AssignError propagates. Imports raidcycle lazily (raidcycle imports
                        the module and RosterAssignments from here). The game's lists: profiles/<version>/assignments.yaml (GameProfile.assignments)
+  jobs_post.py         JobsPostMixin (the owner, 2026-12-08; RaidMixin's base beside BoardPostMixin) = THE assignments in the signup sheet's
+                       thread: refresh_jobs_post(reg, rs, key) posts raid_views.assignment_embeds of every raid (lineup order) in
+                       RaidMixin.sheet_thread as soon as any exists, edits in place (BoardPostMixin._sent fingerprints), posts a
+                       hand-deleted one again, deletes surplus / all once nothing is assigned; ids RaidEvent.jobs_posts + jobs_thread_id
+                       on the first raid — a thread that is not the sheet's any more (Move down, a channel move) is left and the
+                       messages go up afresh in the new one; an ended or cancelled event is left as it was. Rides the board post's
+                       listener: BoardPostMixin._board_schedule fires when has_jobs(rs, first), _board_redraw calls it after
+                       refresh_board_post. Nobody DMed, told or mentioned; no log or ops line.
   board_post.py        BoardPostMixin (design 2026-11-27-post-board; RaidMixin's base, so every client and test bot has it) = THE event's board post:
                        post_board(reg, rs, ev, channel=, by, by_id, via) = the box's Post (first post: every raid's board_post_embeds sent, a picked channel
                        that is not the resolved one written as the event's own by rc.set_own_channel once posted; a post up there → redrawn now; up

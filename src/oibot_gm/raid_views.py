@@ -296,18 +296,33 @@ def board_post_embeds(reg: Registry, ev: rc.RaidEvent, ico) -> list[discord.Embe
     if thumb:
         e.set_thumbnail(url=thumb)
     e.url = event_url(reg, ev)
-    out = _packed(e, rows, colour)
-    for r in sorted(int(k) for k in ev.assignments):  # after the groups: a roster's assignments, if any
+    return _packed(e, rows, colour) + assignment_embeds(reg, ev, ico, rosters=len(rosters))  # after the groups
+
+
+def assignment_embeds(reg: Registry, ev: rc.RaidEvent, ico, *, rosters: int | None = None) -> list[discord.Embed]:
+    """THE assignments of one raid as embeds, one roster after another (assignments.post_sections), titled
+    '<raid> · [Roster N · ]Assignments' and linking the event: the board post's tail and the sheet thread's assignments
+    post (JobsPostMixin) alike. A roster with nothing assigned gives none; [] when nothing is. `rosters` = how many the
+    caller drew (board_post_embeds), else counted here."""
+    if not ev.assignments or sheet_state(ev) == "cancelled":
+        return []
+    if rosters is None:
+        rosters = len(rc.board_rosters(reg, ev, rc.board_layout(reg, ev), rc.run_size(reg, ev)) if sheet_state(ev) == "open" else ev.all_rosters)
+    test = rc.is_test_run(reg, ev)
+    colour = 0x8C97A8 if test else 0x98A3B5 if sheet_state(ev) == "done" else TEAL
+    name = raid_name(reg, ev)
+    out: list[discord.Embed] = []
+    for r in sorted(int(k) for k in ev.assignments):
         sections = assignments.post_sections(reg, ev, r)
         if not sections:
             continue
-        head = f"{name} · " + (f"Roster {r + 1} · " if len(rosters) > 1 else "") + PAGE_WORDS["assignments"]["title"]
+        head = f"{name} · " + (f"Roster {r + 1} · " if rosters > 1 else "") + PAGE_WORDS["assignments"]["title"]
         jobs = _Fields()
         for heading, lines in sections:  # a section continued in another field says its heading again
             for chunk in _chunks(lines):
                 jobs.add_field(name=heading, value=chunk, inline=False)
         a = discord.Embed(title=head, colour=colour)
-        a.url = e.url
+        a.url = event_url(reg, ev)
         out += _packed(a, jobs, colour, again=True)  # a continued message carries the same title: whose it is
     return out
 

@@ -15,6 +15,7 @@ import discord
 
 from . import assignments, guild_routing, ops as ops_mod, raidcycle as rc
 from .board_post import BoardPostMixin
+from .jobs_post import JobsPostMixin
 from .discord_registry import Guilds
 from .raid_buttons import FillButton, PlaceButton, RunButton, SignupButton, fill_view, place_view, sheet_view
 from .raid_commands import register_raid_commands
@@ -74,7 +75,7 @@ def _cq():
     return consequences
 
 
-class RaidMixin(BoardPostMixin):
+class RaidMixin(BoardPostMixin, JobsPostMixin):
     """Methods the bot needs; mixed into OibotGM."""
 
     async def may_answer_for(self, interaction: discord.Interaction, reg, uid: int) -> bool:

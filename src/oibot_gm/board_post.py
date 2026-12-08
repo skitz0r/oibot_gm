@@ -34,6 +34,7 @@ import logging
 import discord
 
 from . import ops as ops_mod, raidcycle as rc
+from .jobs_post import has_jobs
 from .raid_views import board_post_embeds, run_title
 from .registry import RegistryError
 
@@ -523,7 +524,12 @@ class BoardPostMixin:
         if ev is None:
             return
         first = rs.events.get(rc.event_id(ev)) if ev.dropped else rc.first_part(rs, ev)
-        if first is None or not first.board_channel_id or (first.board_done and all(_closed(p) for p in rc.event_parts(rs, first))):
+        if first is None:
+            return
+        closed = all(_closed(p) for p in rc.event_parts(rs, first))
+        board = bool(first.board_channel_id) and not (first.board_done and closed)
+        jobs = not closed and hasattr(self, "refresh_jobs_post") and has_jobs(rs, first)  # the sheet thread's assignments
+        if not board and not jobs:
             return
         loop = self.__dict__["_board_loop"]
         timers: dict = self.__dict__.setdefault("_board_timers", {})
@@ -547,6 +553,11 @@ class BoardPostMixin:
             await self.refresh_board_post(reg, rs, key)
         except Exception:  # noqa: BLE001 — the next change tries again
             log.warning("board post of %s/%s not redrawn", reg.key, key, exc_info=True)
+        if hasattr(self, "refresh_jobs_post"):  # JobsPostMixin (RaidMixin's): the assignments in the sheet thread
+            try:
+                await self.refresh_jobs_post(reg, rs, key)
+            except Exception:  # noqa: BLE001 — the next change tries again
+                log.warning("assignments in the sheet thread of %s/%s not redrawn", reg.key, key, exc_info=True)
 
     async def board_settle(self, rounds: int = 20) -> None:
         """Wait for every scheduled redraw and the ones they schedule (tests, and a shutdown that wants them out)."""
