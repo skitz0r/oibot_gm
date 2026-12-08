@@ -1273,7 +1273,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    or, when the event is gone, the bot's sentence that it is no longer on the list. On the left the list: **Open** (every live event, soonest first, its start and
    the raids it plays or the schedule it comes from), **Coming up** (each active schedule's next three nights with no
    sheet yet) and **History** (finished and cancelled events, newest first, 20 at a time; **Show older** adds the next
-   20). On a desktop the first open event is shown (else the first night coming up); on a phone the list comes first
+   20). Each part's heading has its count and a line across the list; History's events are drawn dimmer, and a cancelled
+   one's date is struck through. On a desktop the first open event is shown (else the first night coming up); on a phone the list comes first
    and an event opens under *Back to Events*. An event reads in sections. The header has its start, its state
    (*open for signup*, *locked — the roster stands*), **Reschedule**, **Edit lineup**, **Edit event** (the event's own settings, see
    *Moving an event, and its own sheet timing* below) and **Lock now** (open only) and **More** (below). **Details** has
