@@ -629,7 +629,7 @@ class BoardPostMixin:
             return
         closed = all(_closed(p) for p in rc.event_parts(rs, first))
         board = bool(first.board_channel_id) and not (first.board_done and closed)
-        jobs = not closed and hasattr(self, "refresh_jobs_post") and has_jobs(rs, first)  # the sheet thread's assignments
+        jobs = not closed and hasattr(self, "refresh_jobs_post") and has_jobs(rs, first)  # the assignments in the roster post's thread
         if not board and not jobs:
             return
         loop = self.__dict__["_board_loop"]
@@ -675,7 +675,8 @@ class BoardPostMixin:
 
     async def boards_restore(self, reg) -> int:
         """The first ready: every event with a board post not yet done redrawn as this version draws it (an event that
-        ended while the bot was down gets its last edit). → events touched."""
+        ended while the bot was down gets its last edit), and every live event's assignments in the roster post's thread
+        brought up to date (refresh_jobs_post). → board posts touched."""
         rs = self.raids.store(reg)
         n = 0
         for ev in list(rs.events.values()):
@@ -685,4 +686,9 @@ class BoardPostMixin:
                     n += 1
                 except Exception as e:  # noqa: BLE001
                     log.warning("board post restore failed (%s %s): %s", reg.key, ev.key, e)
+            if hasattr(self, "refresh_jobs_post") and not rc.is_follow(ev) and not all(_closed(p) for p in rc.event_parts(rs, ev)) and has_jobs(rs, ev):
+                try:  # the assignments in the roster post's thread catch up (an event from before a deploy)
+                    await self.refresh_jobs_post(reg, rs, ev.key)
+                except Exception as e:  # noqa: BLE001
+                    log.warning("assignments restore failed (%s %s): %s", reg.key, ev.key, e)
         return n

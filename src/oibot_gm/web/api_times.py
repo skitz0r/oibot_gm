@@ -67,6 +67,7 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
         # people the plan puts on two events at once, then people placed on a time they did not pick
         v["warnings"] = (dt.clash(bot, reg, c)[0] + tc.not_picked(reg, c)[0]) if c.state == "open" else []
         v["card_posted"] = bool(c.message_id)
+        v["members"] = tc.answerable(reg, c)  # Answer for someone
         return v
 
     @app.get("/api/times")
@@ -136,7 +137,8 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
         except RegistryError as e:
             return refused(e)
         n = len(a.times)
-        return {"message": f"{a.character}: {n} of {len(c.times)} times." if n else f"{a.character}: none of the times."}
+        who_ = f"{m.display_name} as {a.character}" if officer and m.display_name != a.character else a.character
+        return {"message": f"{who_}: {n} of {len(c.times)} times." if n else f"{who_}: none of the times."}
 
     async def write(request: Request, key: str, fn, args):
         v, d = await body(request, officer=True)
