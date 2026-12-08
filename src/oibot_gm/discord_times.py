@@ -85,7 +85,7 @@ def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.u
     for row in v["times"]:
         ticked = [p for p in v["people"] if row["id"] in p["times"]]
         roles = {r: sum(1 for p in ticked if tc.kind(p["role"]) == r) for r in tc.ROLES}
-        lines += [time_row(reg, row["unix"]), role_icons(ico, roles, NBSP, EMSP * 2), ""]
+        lines += [time_row(reg, row["unix"]), role_icons(ico, roles, NBSP, EMSP), ""]
     e.description = "\n".join(lines).strip()
     e.set_footer(text=f"{v['answered']} answered · {v['state_words']}")
     if v["closed"]:
