@@ -186,7 +186,7 @@ def test_layouts_carry_the_guild_key(duo):
 
     ev_a, ev_b = same_run(duo.a, duo.rs_a, duo.b, duo.rs_b)
     _, view = raid_views.sheet_message(duo.b, ev_b, rc.run_team(duo.b, ev_b), lambda k, v: "")
-    assert {c.custom_id.split(":")[0] for c in view.children} == {"raid.duo"} and not lint(view)
+    assert {c.custom_id.split(":")[0] for c in view.children} == {"raid.duo", "raiddown.duo"} and not lint(view)
     health = raid_views.health_layout(duo.b, duo.rs_b, ev_b, rc.run_team(duo.b, ev_b), lambda k, v: "")
     ids = [c.custom_id for c in health.walk_children() if getattr(c, "custom_id", None)]
     assert ids and all(i.startswith("runact.duo:") for i in ids) and not lint(health)
@@ -562,7 +562,7 @@ def test_every_persistent_custom_id_in_the_source_carries_the_guild():
 
     src = Path(__file__).resolve().parents[1] / "src" / "oibot_gm"
     templates = re.findall(r'DynamicItem\[[^\]]+\], template=r"([^"]+)"', "\n".join(p.read_text() for p in src.glob("*.py")))
-    assert len(templates) == 17 and all(r"(?:\.(?P<g>[a-z0-9_-]{1,16}))?" in t for t in templates), templates  # + cfgapply (the diff Apply/Cancel) + loot, lootpick, lootstart (the council), lootwish (the loot log), testans (the puppet digest), appeal (the loot question card, §5.49), times (the choice-of-times card, §5.71)
+    assert len(templates) == 18 and all(r"(?:\.(?P<g>[a-z0-9_-]{1,16}))?" in t for t in templates), templates  # + cfgapply (the diff Apply/Cancel) + loot, lootpick, lootstart (the council), lootwish (the loot log), testans (the puppet digest), appeal (the loot question card, §5.49), times (the choice-of-times card, §5.71), raiddown (the sheet's Move down)
 
 
 def test_help_in_a_dm_when_the_picker_runs_out_answers_once(duo, monkeypatch):
