@@ -121,9 +121,13 @@ class GitStore:
     def _commit_now(self, message: str) -> bool:
         with self.lock:
             self._git("add", "-A")
-            if not self._git("diff", "--cached", "--quiet", check=False).returncode:
-                return False  # nothing staged
-            self._git("commit", "-q", "-m", message)
+            # two git calls on the usual path (a change to commit): the diff check runs only when the commit fails, to
+            # tell "nothing staged" (not an error) from a real failure (raised as before)
+            r = self._git("commit", "-q", "-m", message, check=False)
+            if r.returncode:
+                if not self._git("diff", "--cached", "--quiet", check=False).returncode:
+                    return False  # nothing staged
+                raise subprocess.CalledProcessError(r.returncode, r.args, r.stdout, r.stderr)
             self._unpushed = True
             self._schedule_push()
             return True

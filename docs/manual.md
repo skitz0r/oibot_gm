@@ -1501,7 +1501,9 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    is a calendar (from the guild's today), **Starts** a list of quarter hours, and **Locks** (*2 hours before*, *24
    hours before* or the event's own) while it is open — a locked event's timing is fixed. Each pick asks the bot
    again: *The event moves to Fri 27 Nov 7:00 PM. All 18 answers stand, and each person gets a notice.* with
-   **Move**, or a refusal with only **Back** (*That time has passed*). A night **coming up** shows *no sheet yet*,
+   **Move**, or a refusal with only **Back** (*That time has passed*). A time another event of the same raid already
+   starts at is not refused: the box's last sentence warns (*Another Barrow Deeps event already starts at Fri 27 Nov
+   7:00 PM, so the two events start side by side.*), with *Another Barrow Deeps event* a link to that event, and **Move** still moves it. A night **coming up** shows *no sheet yet*,
    its details (with *Sheet opens* and *Locks*) and **Open the sheet now**, however far ahead; its box says how early
    it opens and that the sheet stays up until the event, where it posts, when it locks and that the schedule won't
    open that night again, and the event's page follows. A coming-up night has no Reschedule: it is the schedule's (edit the
@@ -1524,15 +1526,19 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    sheet** (the whole lineup), **Seats** (*20, then 10 + 10*), **Priority** (*First to join* for a one-off),
    **Lock Confirmation** (*No*), and any note — the daylight-saving line, a raid that first opens after the event
    starts, no signup channel. That section is the confirmation: **Open the sheet** opens the event at once and takes
-   you to the event on the Events page. A time that already has an open event of that first raid says *That time is
-   taken* and Open waits — the facts and the steps' times stay hidden until you pick another time; a time in the past
-   says so too. A time that **is** one of a schedule's nights shows that
+   you to the event on the Events page. A time that already has an open event of that first raid is not refused: the
+   page warns (*Another Barrow Deeps event already starts at this time, so this one opens beside it.*) and
+   **Open the sheet** opens a second, one-off event beside it. A time in the past is refused. A time that **is** one of a schedule's nights shows that
    schedule's lineup (*Schedule* names it) and opens that schedule's event — not the builder's lineup, rosters or lock —
    asking first with the *Open the sheet for …?* box, however far ahead the night is, so it never becomes a one-off
    beside the event the schedule would open later. Asked for as a one-off or from a
-   schedule opened by an officer — in Discord, in plain text or through MCP — a schedule's night is refused too: *… is a night of
-   Raid nights, so a one-off can't start then.* A one-off made on such a night before this check keeps the night: the
-   schedule opens nothing at that minute and the ops feed says so once, naming both. **Back** and *Back to Events* (and a rail link) ask *Leave
+   schedule opened by an officer — in Discord, in plain text or through MCP — a schedule's night still opens, as a
+   one-off beside that night's event, with a warning: *This time is a night of Raid nights, so this one-off opens beside that
+   night's event.* When a one-off already starts at a schedule's night, the schedule still opens its own event at
+   that minute; its box warns (*A one-off Barrow Deeps event already starts at this time, so the Raid nights event opens
+   beside it.*) and the ops feed says once that the two start side by side. In every one of these warnings the other
+   event's words (and the schedule's name) are a link: on the site to its page, in Discord to its signup card once
+   it is posted. **Back** and *Back to Events* (and a rail link) ask *Leave
    without saving?* with how many edits you made. With **no signup channel set** the scheduler opens nothing: each event that was due
    gets one warning on the ops feed ("Barrow Deeps Tue 7:30 PM did not open: no signup channel is set") and its
    row in *When it runs* says *needs a signup channel* in red. A raid with no night to open offers *Add a schedule*, which opens the schedule wizard on that raid. An event opened closer
@@ -1802,9 +1808,9 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    the event moves by the same amount. It works for any locked event, test or not, until its start; it is refused, one
    sentence each, for an event still open (*"This event is still open for signup, so lock it before starting it now."*),
    once it has started (*"This event has already started, so there is nothing to start."*), ended or cancelled, when its
-   first raid has already ended (*"This event's first raid has already ended, so the event has started."*), and when the
-   same raid has another event starting this very minute (*"Barrow Deeps already has another event this minute, so this
-   event can't start now."*).
+   first raid has already ended (*"This event's first raid has already ended, so the event has started."*). When the
+   same raid has another event starting this very minute, the box warns (*"Another Barrow Deeps event already starts this
+   minute, so the two events start side by side."*, the first words a link to that event) and **Start now** still goes ahead.
    - **Where.** **Start now** in the event's **More** menu on the Events page (once, right under the greyed **End the
      event** whose note says it hasn't started) and beside that greyed **End the event** on the sheet card; on Loot ›
      Tonight beside *"This event hasn't started yet."* for a locked event with no council open; on the Discord lock card's second row (greyed
@@ -2194,8 +2200,10 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   everyone who picked a time and plays none, also before any time is held.
 - **Groups.** On the site's board every held time shows its groups, as an event's board does: the raid-wide buffs,
   and under each group the auras it has and the ones it misses.
-- **By hand.** Drag a person into a group of a held time they picked, or use their menu (**{time} · Group 2**); in the
-  table, press their tick under a held time. A drop on a person of the same group puts the dragged person in that place and shifts the people between (**Move
+- **By hand.** Drag a person into a group of a held time, or use their menu (**{time} · Group 2**); in the
+  table, press their tick under a held time. A time they did not pick is allowed: the plan page warns (*Korr did not
+  pick Fri 11 Dec 7:00 PM, but the plan puts them there.*), the confirm box's line counts them, and Auto-fill keeps
+  them there. If they change their own times later, their answer wins and they go back to Not placed. A drop on a person of the same group puts the dragged person in that place and shifts the people between (**Move
   up** and **Move down** in the menu do it one place at a time); a drop on a person of another group swaps the two; from Not placed onto a full group it
   takes their place and they go back to Not placed. **Not placed** takes a person off. A full group or a full time
   takes nobody else. **Come as** in a person's menu changes the character or spec they answered with.

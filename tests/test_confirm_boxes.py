@@ -460,7 +460,8 @@ def test_refusal_kinds_come_from_the_refusal_not_its_words(reg, rs):
     assert cq.refusal_kind(rc.reschedule_refusal(reg, rs, ev, past, None)) == "past"
     assert cq.refusal_kind(str(cq.move_past_sentence(reg, past, ev.start))) == "other", "a plain string is matched only by constant"
     other = rc.open_run(reg, rs, HYJAL, ev.start + timedelta(days=1), by="t")
-    assert cq.refusal_kind(rc.reschedule_refusal(reg, rs, ev, other.start, None)) == "clash"
+    assert rc.reschedule_refusal(reg, rs, ev, other.start, None) is None, "a move beside another event warns (rc.move_beside)"
+    assert cq.refusal_kind(cq.already_open_sentence(reg, other)) == "clash"
     assert (cq.refusal_kind(rc.LINEUP_LOCKED), cq.refusal_kind(rc.MOVE_CLOSED)) == ("locked", "closed")
 
 

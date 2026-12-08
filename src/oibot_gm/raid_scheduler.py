@@ -133,20 +133,13 @@ class RaidSchedulerMixin:
         inst = sched["raid"]
         await self.ops.emit(reg.config, "warn", f"{reg.raid_def(inst).get('name', inst)} {reg.local12(start)} did not open: {err}")
 
-    async def _warn_night_taken(self, reg, sched: dict, start, other) -> None:
-        """A schedule's night whose minute a live run of the same raid already holds (a one-off made on that night before
-        open_schedule looked past the open horizon): the schedule opens nothing — never a second sheet at that minute —
-        and ONE ops warn per (guild, schedule id, occurrence) names both, so an officer can keep the one-off or cancel it."""
+    async def _note_night_beside(self, reg, sched: dict, start, other) -> None:
+        """A schedule's night whose minute a live ONE-OFF already holds opens anyway, beside it (the owner, 2026-12-08:
+        warn, don't block): one info line on the ops feed names both, so an officer sees the two events of that minute."""
         from .registry import schedule_name
 
-        warned: set = self.__dict__.setdefault("_night_taken_warned", set())
-        key = (reg.key, sched["id"], rc.occurrence_stamp(reg, start))
-        if key in warned:
-            return
-        warned.add(key)
-        await self.ops.emit(reg.config, "warn", f"{schedule_name(sched)} did not open its night of {reg.local12(start)}: "
-                            f"{run_title(reg, other)} already starts then. That event stands for the night. Cancel it if the "
-                            "schedule's own sheet should open instead.")
+        await self.ops.emit(reg.config, "info", f"{schedule_name(sched)} opened its night of {reg.local12(start)} beside "
+                            f"{run_title(reg, other)}, so the two events start side by side.")
 
     async def _warn_gone_raids(self, reg, now) -> None:
         """An active schedule whose lineup names a raid the game profile no longer has opens nothing (rc.gone_raids: the
@@ -219,13 +212,13 @@ class RaidSchedulerMixin:
                 await self._warn_unopened(reg, sched, start)
                 continue
             other = rc.one_off_at(rs, sched["raid"], start)  # every live run at that minute, not only the newest
-            if other is not None:  # a ONE-OFF already holds that minute (another schedule's run there is never in the way)
-                await self._warn_night_taken(reg, sched, start, other)
-                continue
             try:
                 await self.open_run_and_post(reg, rs, sched["raid"], start, by="scheduler", schedule=sched["id"])
             except RegistryError as e:  # a refused open (a follow-on raid gone — design §5.62)
                 await self._warn_open_refused(reg, sched, start, e)
+                continue
+            if other is not None:  # a ONE-OFF already held that minute: the night opened beside it, and ops hears so once
+                await self._note_night_beside(reg, sched, start, other)
         try:  # a channel move a restart cut off (or one that stopped part way) finishes before any lock this minute
             await self.finish_channel_moves(reg)
         except Exception:  # noqa: BLE001 — never stops the guild's minute

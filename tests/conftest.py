@@ -23,6 +23,12 @@ from oibot_gm import raidcycle as rc
 from oibot_gm.profiles import GameProfile
 from oibot_gm.registry import Registry
 
+# git in the suite reads none of the host's git config: a machine that signs every commit (commit.gpgsign, an ssh or
+# gpg signer) or runs filters would pay that on each of the ~75 commits a test's data repo takes, and a signer that
+# fails under load fails the test. Every test commit is by "t" <t@t>, unsigned.
+os.environ.update({"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "t",
+                   "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"})
+
 _tc_init = _testclient.TestClient.__init__
 
 

@@ -83,7 +83,8 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
   if (!v) return <Text c="dimmed">{failed ? "These times didn't load. Press Refresh to try again." : "Loading…"}</Text>;
 
   // why Confirm plan is greyed while a time is held (the server's refusal), then the server's warnings (people the
-  // plan puts on a second event at a time whose event they already answered): Confirm stays open for those
+  // plan puts on a second event at a time whose event they already answered, people placed on a time they did not
+  // pick): Confirm stays open for those
   const blocked = v.state === "open" && v.any_held && !v.boxes.confirm.verb ? v.boxes.confirm.sentences[0] : null;
   const warnings = v.state === "open" ? v.warnings || [] : [];
   const head = (actions?: React.ReactNode) => (
@@ -261,7 +262,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
                         </Table.Td>
                         {v.times.map((t) => {
                           const ticked = p.times.includes(t.id);
-                          if (!ticked) return <Table.Td key={t.id} />;
+                          if (!ticked && p.placed !== t.id) return <Table.Td key={t.id} />;  // placed by hand on a time they didn't pick: shown
                           if (!t.held) return <Table.Td key={t.id} style={{ textAlign: "center" }}><IconCheck size={16} color="var(--mantine-color-dimmed)" aria-label={`${p.character} can make ${t.when}`} /></Table.Td>;
                           const here = p.placed === t.id;
                           return (

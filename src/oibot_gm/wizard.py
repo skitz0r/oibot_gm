@@ -69,7 +69,17 @@ def box_text(box: dict, *, changed: bool = False) -> str:
     """A server box (consequences.box) as a Discord screen: CONFIRM_WORDS["changed"] first when it changed while open,
     then the bold title, each diff line, each sentence on its own line. Nothing is added or reworded."""
     lines = ([CONFIRM_WORDS["changed"]] if changed else []) + [f"**{box['title']}**"]
-    return "\n".join(lines + [str(x) for x in box.get("diff") or ()] + [str(x) for x in box.get("sentences") or ()])
+    return linked("\n".join(lines + [str(x) for x in box.get("diff") or ()] + [str(x) for x in box.get("sentences") or ()]),
+                  box.get("links") or ())
+
+
+def linked(text: str, links=None) -> str:
+    """`text` with each name of another event (rc.Linked, a box's `links`) as a masked link to its Discord card; a
+    name whose card isn't posted stays plain."""
+    for x in (links if links is not None else [{"text": w, "card": c} for (w, _, c) in getattr(text, "links", ())]):
+        if x.get("card") and x["text"] in text:
+            text = text.replace(x["text"], f"[{x['text']}]({x['card']})", 1)
+    return str(text)
 
 
 @dataclass
