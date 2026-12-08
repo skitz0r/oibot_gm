@@ -2194,7 +2194,8 @@ once. The plan is on the site under Events › Open and in `/raid times`:
 - **Confirm plan** opens one ordinary one-off event per held time, with its people already joined and the plan's
   groups on its board. On the site it first asks for each event's **Channels**, the same four as a one-off event's
   (the signup sheet, the officers' cards, the loot log, the board posts); a channel left empty is the guild's. The
-  confirm box names each event's own sheet channel. Anyone who picked
+  confirm box names each event's own sheet channel. A held time that already has an open event of that raid is
+  refused before anything opens (*Barrow Deeps Fri 11 Dec 7:00 PM is already open. Untick that time first.*). Anyone who picked
   a held time and has no seat goes on that event's bench. The card is edited to show each event and who has no seat,
   and everyone placed or left out gets a notice on their Me page. From then on each event is locked, moved or
   cancelled like any other.

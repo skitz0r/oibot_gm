@@ -39,6 +39,7 @@ SAME_TIME = "That time is already offered."
 NONE_HELD = "Tick at least one time to hold first."
 FULL = "{when} is full. Move someone out of it first."
 GROUP_FULL = "Group {n} is full. Move someone out of it first."
+TAKEN = "{name} {when} is already open. Untick that time first."
 NAME_LONG = "A plan's name is 60 characters at most."
 MAX_NAME = 60
 GROUP_TIME_LIMIT_S = 3.0

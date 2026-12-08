@@ -264,6 +264,14 @@ def test_the_site_offers_times_takes_answers_and_confirms_the_plan(reg: Registry
     r = c.post(f"/api/times/{key}/channels", json={"time": t1, "channels": {"board_channel": "424242", "sheet_channel": ""}}, headers=h)
     assert r.status_code == 200, r.text
     assert r.json()["view"]["times"][0]["channels"] == {"board_channel": "424242"}
+    from oibot_gm.raidcycle import ADHOC_SCHEDULE
+    t1_start = next(tc.start_of(t) for t in tc.ChoiceStore(reg.store, GUILD).choices[key].times if t.id == t1)
+    mine = rc.open_run(reg, rs, "barrow_deeps", t1_start, "t", schedule=ADHOC_SCHEDULE)  # an event opened another way at a held time
+    r = c.post(f"/api/times/{key}/confirm", json={"preview": True}, headers=h)
+    assert r.status_code == 400 and "is already open. Untick that time first." in r.json()["error"]
+    assert c.post(f"/api/times/{key}/confirm", json={}, headers=h).status_code == 400 and not mine.signups
+    rc.cancel_run(reg, rs, mine, "t") if hasattr(rc, "cancel_run") else setattr(mine, "state", "cancelled")
+    rs.save(mine, "cancelled")
     box = c.post(f"/api/times/{key}/confirm", json={"preview": True}, headers=h).json()["box"]
     assert box["verb"] == "Confirm plan" and box["sentences"][0] == "Barrow Deeps opens as 2 events with 14 people joined."
     r = c.post(f"/api/times/{key}/confirm", json={"seen": "stale"}, headers=h)

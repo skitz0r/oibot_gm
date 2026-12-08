@@ -2653,11 +2653,12 @@ def _times_rev(c) -> str:
     return ":".join([c.state, ",".join(c.held), seats, chans, str(len(c.answers))])
 
 
-def times_confirm_box(reg: Registry, c, channel=None) -> dict:
+def times_confirm_box(reg: Registry, c, channel=None, taken: str | None = None) -> dict:
     """Confirm plan: how many events open with how many people joined, who goes on the bench, and that each event is
     then an ordinary one. Refused with no time held. Its fp carries the held times, the groups and the channels.
     `channel(id) -> words` names a time's own signup sheet channel on its line ('#alt-signups' on the site, a mention
-    in Discord); a time with none of its own says nothing (the guild's, as any event)."""
+    in Discord); a time with none of its own says nothing (the guild's, as any event). `taken` = discord_times.taken's
+    sentence when a held time already has a live event: the box is that refusal."""
     from . import timechoice as tc
 
     name = tc.raid_name(reg, c)
@@ -2667,6 +2668,8 @@ def times_confirm_box(reg: Registry, c, channel=None) -> dict:
     held = [t for t in c.times if t.id in set(c.held)]
     if not held:
         return refusal_box(title, tc.NONE_HELD)
+    if taken:
+        return refusal_box(title, taken)
     out = tc.left_out(c)
     n, k = len(held), len(c.plan)
     first = f"{name} opens as {n} event{'s' if n != 1 else ''} with {k} {'person' if k == 1 else 'people'} joined."

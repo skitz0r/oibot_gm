@@ -6532,6 +6532,8 @@ event's own channels (`registry.SCHEDULE_CHANNELS`, `channel_clash`; the API run
 Confirm checks every channel before anything opens, passes `channels` to `open_run_and_post`, and after the signups
 writes the groups as the event's board (`save_board`, by signup name; a failure leaves the event open with an empty
 board). The confirm box's fp carries the groups and channels, and its diff names a time's own sheet channel.
+Confirm never joins a plan to an event opened another way: `discord_times.taken` (a live event of the raid at a held
+time's minute, `rc.find_run`) is the confirm box's refusal and Confirm's first check (`TAKEN`).
 **Left on the event's board, by decision:** Keep off the roster, Undo my moves, Bench and Tentative lists, proposals
 and Assignments — a plan has no bench answers and no lock; they start on each event after Confirm.
 

@@ -51,7 +51,7 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
         from .api_setup import channel_names
 
         names = channel_names(bot, reg)
-        return cq.times_confirm_box(reg, c, lambda cid: event_view.channel_label(names, cid))
+        return cq.times_confirm_box(reg, c, lambda cid: event_view.channel_label(names, cid), taken=dt.taken(bot, reg, c) if c.state == "open" else None)
 
     def full(reg, c, uid) -> dict:
         """The plan's view with its boxes and, per held time, the Channels section of its event (event_view.channel_section:

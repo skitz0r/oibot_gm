@@ -279,6 +279,18 @@ async def post(bot, reg: Registry, instance: str, starts: list, closes, by: str,
     return c, posted
 
 
+def taken(bot, reg: Registry, c: tc.TimeChoice) -> str | None:
+    """tc.TAKEN for the first held time a live event of that raid already starts at, or None. Confirm never joins a
+    plan's people to an event that was opened another way: its answers and board are that event's own."""
+    rs = bot.raids.store(reg)
+    for t in c.times:
+        if t.id in c.held:
+            have = rc.find_run(reg, rs, c.instance, tc.start_of(t), ADHOC_SCHEDULE)
+            if have is not None and have.state not in ("done", "cancelled"):
+                return tc.TAKEN.format(name=tc.raid_name(reg, c), when=reg.local12(t.starts_at))
+    return None
+
+
 async def confirm(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | None = None, via: str = "discord") -> str:
     """Confirm the plan: every held time opens as an ordinary one-off event with the people the plan gives it joined;
     whoever ticked a held time and plays none goes on that event's bench. Each event posts in its own channels when the
@@ -290,6 +302,8 @@ async def confirm(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | No
     held = [t for t in c.times if t.id in set(c.held)]
     if not held:
         raise RegistryError(tc.NONE_HELD)
+    if why := taken(bot, reg, c):
+        raise RegistryError(why)
     for t in held:  # every refusal before anything is written
         rc.refuse_past_start(reg, tc.start_of(t))
         if (why := rc.open_refusal(reg, rs, c.instance, tc.start_of(t), ADHOC_SCHEDULE)) is not None:
