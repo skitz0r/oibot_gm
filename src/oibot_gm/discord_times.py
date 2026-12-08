@@ -39,9 +39,24 @@ def _g(gk: str | None) -> str:
     return f".{gk}" if gk else ""
 
 
-def role_icons(ico, roles: dict[str, int]) -> str:
+def role_icons(ico, roles: dict[str, int], sep: str = " ", gap: str = "  ") -> str:
+    """Role icon + number per role, `gap` between roles. `sep` joins an icon to its number: a no-break space keeps
+    them on one line when the row wraps."""
     dps = ico("role", "melee") + ico("role", "ranged")
-    return f"{ico('role', 'tank')} {roles.get('tank', 0)}  {ico('role', 'healer')} {roles.get('healer', 0)}  {dps} {roles.get('dps', 0)}"
+    return gap.join(f"{icon}{sep}{roles.get(r, 0)}" for icon, r in ((ico("role", "tank"), "tank"), (ico("role", "healer"), "healer"), (dps, "dps")))
+
+
+NBSP = "\u00a0"
+EMSP = "\u2003"  # an em space: Discord keeps it where it may fold plain spaces
+
+
+def time_row(reg: Registry, unix: int) -> str:
+    """One offered time as the open card prints it: the day in bold ('Thu 10 Dec', the guild's day) and the native
+    short time beside it; its counts go on the line under it."""
+    from datetime import datetime, timezone
+
+    day = reg.day_label(datetime.fromtimestamp(unix, timezone.utc).astimezone(reg.tz).date().isoformat())
+    return f"**{day.replace(' ', NBSP)}**{NBSP}<t:{unix}:t>"
 
 
 def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.ui.View | None]:
@@ -65,14 +80,14 @@ def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.u
             lines.append("No seat: " + " · ".join(v["left_out"]))
         e.description = "\n".join(lines).strip()[:4000]
         return e, None
-    e.title = f"{v['label']} · pick every time you can make"
-    lines = [*([v["raid_name"]] if c.name else []), v["state_words"], ""]
+    e.title = v["label"]
+    lines = [*([v["raid_name"]] if c.name else []), "Pick every time you can make", ""]
     for row in v["times"]:
         ticked = [p for p in v["people"] if row["id"] in p["times"]]
         roles = {r: sum(1 for p in ticked if tc.kind(p["role"]) == r) for r in tc.ROLES}
-        lines.append(f"<t:{row['unix']}:F>\n{role_icons(ico, roles)}")
-    lines += ["", f"{v['answered']} answered"]
-    e.description = "\n".join(lines)
+        lines += [time_row(reg, row["unix"]), role_icons(ico, roles, NBSP, EMSP), ""]
+    e.description = "\n".join(lines).strip()
+    e.set_footer(text=f"{v['answered']} answered · {v['state_words']}")
     if v["closed"]:
         return e, None
     view = discord.ui.View(timeout=None)

@@ -674,8 +674,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        then first answer); view(reg, c, uid) = THE read model every surface prints (times rows: held → placed and
                        `short`, else `could` / `roles` of the people still free; people; left_out; cannot); left_out, state_words,
                        list_rows, characters, answerable (Answer for someone: every registered member, puppets last, with their answer so far; [] once not open). Refusal sentences are its constants (CLOSED, GONE, NONE_HELD, …).
-  discord_times.py     its Discord side: store(bot, reg) = THE per-guild ChoiceStore (kept on the bot); card(reg, c, ico) (open: a line
-                       per time with role icon + number of who ticked it; closed: no buttons; confirmed: each event and its people; cancelled),
+  discord_times.py     its Discord side: store(bot, reg) = THE per-guild ChoiceStore (kept on the bot); card(reg, c, ico) (open: one row
+                       per time, time_row = the guild's day in bold + the native short time, the role icon + number of who ticked
+                       it on the line under it, a blank line between times; the answered count and state in the footer; closed: no buttons; confirmed: each event and its people; cancelled),
                        post_card (card_channel: the channel offer_times names, else the guild's signup channel) / refresh_card (every write calls it; it edits only when the card reads differently from the one last sent — _drawn / _sig) / close_due (the scheduler's minute:
                        a card whose answers closed loses its buttons, once); TimesButton `times.<gk>:<key>:(pick|none)` and the private
                        picker (character, spec, times, Save — nothing written before Save); answer (set_answer in a thread + the card);
