@@ -1170,8 +1170,9 @@ def box_cases(reg, rs, runs, ms, dump):
 
     def add(generator, case, b):
         # the ONE box with a select and no sentences: Post board (the owner, 2026-11-27: "none of this text is needed" —
-        # its title, the select "Post to", Back · Post); its refusal still says its one sentence
-        own = {"channel"} if generator == "board_post_box" else set()
+        # its title, the select "Post to", the tick "Ping everyone on the roster", Back · Post); its refusal still says its
+        # one sentence
+        own = {"channel", "ping"} if generator == "board_post_box" else set()
         assert set(b) - {"choice"} - own == {"title", "sentences", "verb", "danger", "diff", "fp"}, generator
         assert "choice" not in b or (generator == "lock_box" and set(b["choice"]) == {"label", "value"}), generator
         assert b["verb"] is not None or len(b["sentences"]) == 1, f"{generator} · {case}: a refusal is one sentence"

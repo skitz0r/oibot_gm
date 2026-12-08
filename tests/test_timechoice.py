@@ -335,8 +335,13 @@ def test_the_wizard_offers_times_holds_two_and_confirms(reg: Registry, rs, monke
 
     from oibot_gm import discord_registry
     from oibot_gm import discord_times as dt
+    from types import SimpleNamespace
+
+    import discord
+
     from oibot_gm import flows_times  # noqa: F401 — registers the flow
     from oibot_gm.wizard import FLOWS
+    from test_setup import pick_widget
     from test_member_inbox_web import WebNightBot
     from wizard_harness import Harness
 
@@ -371,11 +376,25 @@ def test_the_wizard_offers_times_holds_two_and_confirms(reg: Registry, rs, monke
         await h.press("Auto-fill")
         assert len(c.plan) == 12 and "Not placed: " not in h.text
         await h.press("Confirm plan")
+        assert "**Barrow Deeps** · Channels" in h.text and h.text.count("the guild's channels") == 2  # the site's Channels step first
+        assert "Pick a time" in h.selects() and "Channels" not in h.selects()
+        await h.pick("Pick a time", t1)
+        await h.pick("Channels", "loot_log_channel")
+        await pick_widget(h, discord.ui.ChannelSelect, "Pick the channel", SimpleNamespace(id=62004, name="alt-loot"))
+        assert "Loot log: <#62004>" in h.text and "Loot log <#62004>" in h.text
+        assert c.channels == {t1: {"loot_log_channel": "62004"}}
+        await h.pick("Channels", "loot_log_channel")
+        await h.press("Use the guild's channel")
+        assert c.channels == {} and h.text.count("the guild's channels") == 2
+        await h.pick("Channels", "board_channel")
+        await pick_widget(h, discord.ui.ChannelSelect, "Pick the channel", SimpleNamespace(id=62005, name="alt-board"))
+        await h.press("Continue")
         assert "**Confirm the plan for Barrow Deeps?**" in h.text
         await h.press("Confirm plan")
         assert "2 events opened, 12 joined" in h.text
     asyncio.run(go())
-    assert len([e for e in rs.live() if e.instance == "barrow_deeps"]) == 2
+    evs = [e for e in rs.live() if e.instance == "barrow_deeps"]
+    assert len(evs) == 2 and sorted(rc.event_channel(reg, e, "board_channel") or 0 for e in evs) == [0, 62005]
     embed = bot.signup.sent[0]["embed"]
     assert embed.title.endswith("pick every time you can make")
 

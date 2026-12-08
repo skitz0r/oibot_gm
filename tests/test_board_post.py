@@ -448,12 +448,13 @@ def test_the_box_opens_on_the_resolved_channel_posts_and_a_stale_box_is_409(reg,
     b = site.c.post(url, json={"preview": True}, headers=H()).json()["box"]
     assert b["title"] == "Post board" and b["verb"] == "Post" and b["sentences"] == [] and b["diff"] == []
     assert b["channel"]["label"] == "Post to" and b["channel"]["value"] == str(BOARD)
+    assert b["ping"] == {"label": "Ping everyone on the roster", "value": False}, "unticked"
     assert {"value": str(ALT_BOARD), "label": "#alt-board"} in b["channel"]["options"]
     stale = site.c.post(url, json={"seen": "0" * 12, "channel": str(BOARD)}, headers=H())
     assert stale.status_code == 409 and stale.json()["box"]["fp"] == b["fp"] and not site.bot.rooms[BOARD].sent
     ok = site.c.post(url, json={"seen": b["fp"], "channel": str(BOARD)}, headers=H())
     assert ok.status_code == 200 and "posted in #board" in ok.json()["message"], ok.text
-    assert rs.events[ev.key].board_posts and len(site.bot.rooms[BOARD].sent) == 1
+    assert rs.events[ev.key].board_posts and len(site.bot.rooms[BOARD].sent) == 1, "unticked: nobody is mentioned"
     j = site.c.get(f"/api/event/{ev.key}", headers=H()).json()
     assert j["board_post"] == {"button": "Update board post", "remove": "Remove board post"}
     b2 = site.c.post(url, json={"preview": True}, headers=H()).json()["box"]
@@ -914,3 +915,36 @@ def test_a_failed_send_in_the_repost_leaves_the_old_post_in_place(reg, rs):
     room.send = real.__get__(room)
     scenario(bot, _tank_job(bot, reg, rs, lead, ms, "off"))  # takes it off again (R7): nothing to grow, the post as it was
     assert ids(rs, lead) == before
+
+
+def test_the_ping_tick_on_an_update_mentions_the_locked_roster_once(reg, rs, site):
+    """Update board post with the tick: the messages are checked in place, then one message mentions everyone on the
+    roster. A live update after it mentions nobody."""
+    from test_raid_night import H
+
+    ev, ms = one_raid(reg, rs, site.bot)
+    url = f"/api/event/{ev.key}/board"
+    b = site.c.post(url, json={"preview": True}, headers=H()).json()["box"]
+    assert site.c.post(url, json={"seen": b["fp"], "channel": str(BOARD)}, headers=H()).status_code == 200
+    b = site.c.post(url, json={"preview": True}, headers=H()).json()["box"]
+    r = site.c.post(url, json={"seen": b["fp"], "channel": str(BOARD), "ping": True}, headers=H())
+    assert r.status_code == 200 and "up to date" in r.json()["message"] and "8 people on the roster are pinged" in r.json()["message"]
+    sent = site.bot.rooms[BOARD].sent
+    assert len(sent) == 2 and sent[-1]["content"].split() == [f"<@{m.discord_id}>" for m in ms[:8]]
+
+
+def test_ping_with_nobody_placed_sends_nothing_and_says_so(reg, rs):
+    from oibot_gm.board_post import BOARD_PING_NOBODY
+
+    bot = BoardBot(reg, rs)
+    ev, ms = live(reg, rs, bot)
+    said = scenario(bot, lambda: bot.post_board(reg, rs, ev, by="Kara", ping=True))
+    assert said.endswith(BOARD_PING_NOBODY) and len(bot.rooms[BOARD].sent) == 1
+
+
+def test_roster_ids_before_the_lock_are_the_people_placed(reg, rs):
+    from oibot_gm.board_post import roster_ids
+
+    bot = BoardBot(reg, rs)
+    ev, ms = one_raid(reg, rs, bot)
+    assert roster_ids(reg, rs, ev) == [m.discord_id for m in ms[:8]]

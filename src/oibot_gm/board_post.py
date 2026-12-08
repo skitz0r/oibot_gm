@@ -21,7 +21,7 @@ true as the event changes, until the event ends or is cancelled.
 Discipline: the event's own post lock (one writer of its messages at a time), and each raid's board lock only around a
 render and around writing the ids — never across Discord calls — so a lock, an unlock, a move or a board drag never
 waits on Discord here. A redraw that finds the post moved or removed while it was editing takes back what it posted.
-Nobody is DMed, told or mentioned by any of it; the first post, a move and a removal write one line in the event's log
+Nobody is DMed, told or mentioned by any of it, except the one ping an officer ticks (post_board's `ping`); the first post, a move and a removal write one line in the event's log
 and the ops feed (a live update writes none)."""
 from __future__ import annotations
 
@@ -56,6 +56,11 @@ BOARD_STAYS = "This event is over, so its board post stays as it ended."
 BOARD_REPOSTED_ONE = "A message of the board post was gone, so it is posted again in {channel}."
 BOARD_REPOSTED = "{n} messages of the board post were gone, so they are posted again in {channel}."
 BOARD_FAILED = "The bot couldn't edit the board post in {channel}, so it tries again at the next change."
+# Post and ping (the box's `ping` tick, Discord's Post and ping): ONE message under the post mentioning everyone on the roster
+BOARD_PINGED = "{n} people on the roster are pinged in {channel}."
+BOARD_PINGED_ONE = "1 person on the roster is pinged in {channel}."
+BOARD_PING_NOBODY = "Nobody is on the roster, so nobody is pinged."
+BOARD_PING_FAILED = "The bot couldn't ping the roster in {channel}."
 # the ops line when the post's own channel was deleted (or closed to the bot) and it went up again where Board posts go now
 BOARD_GONE = "{title}: the board post's channel is gone, so it is posted again in {channel}."
 
@@ -78,6 +83,34 @@ def remove_refusal(rs, first) -> str | None:
     if all(_closed(p) for p in rc.event_parts(rs, first)):
         return BOARD_STAYS
     return None
+
+
+def roster_ids(reg, rs, first) -> list[int]:
+    """Everyone on the roster of `first`'s event, once each, in lineup and group order: what the board post shows — the
+    officers' groups before the lock (rc.board_rosters), the locked roster after it; a cancelled raid holds nobody. The
+    people Post and ping mentions."""
+    out: list[int] = []
+    for p in rc.event_parts(rs, first):
+        if p.state == "cancelled":
+            continue
+        rosters = rc.board_rosters(reg, p, rc.board_layout(reg, p), rc.run_size(reg, p)) if p.state == "open" else list(p.all_rosters)
+        for r in rosters:
+            for x in r.selected:
+                if x.discord_id and int(x.discord_id) not in out:
+                    out.append(int(x.discord_id))
+    return out
+
+
+def _mention_chunks(uids: list[int], limit: int = 1900) -> list[str]:
+    out, cur = [], ""
+    for u in uids:
+        m = f"<@{u}>"
+        if cur and len(cur) + len(m) + 1 > limit:
+            out.append(cur)
+            cur = m
+        else:
+            cur = f"{cur} {m}" if cur else m
+    return [*out, cur] if cur else out
 
 
 def _fp(embed: discord.Embed) -> str:
@@ -165,7 +198,41 @@ class BoardPostMixin:
 
     # ---- the press
     async def post_board(self, reg, rs, ev, *, channel: int | None = None, by: str, by_id: int | None = None, via: str = "web",
-                         seen: str | None = None, fp=None) -> str:
+                         seen: str | None = None, fp=None, ping: bool = False) -> str:
+        """The box's Post (_post_board: the first post, an update in place, or a move). `ping` (the box's tick, unticked by
+        default; Discord's Post and ping): then ONE message under the post mentions everyone on the roster (ping_roster),
+        and the answer says how many. Only the press pings: a live update, a move or a repost never mentions anyone."""
+        line = await self._post_board(reg, rs, ev, channel=channel, by=by, by_id=by_id, via=via, seen=seen, fp=fp)
+        if ping:
+            first = rc.first_part(rs, ev)
+            cid = int(channel) if channel else (rs.events.get(first.key) or first).board_channel_id
+            line += " " + await self.ping_roster(reg, rs, first, cid, by=by, by_id=by_id, via=via)
+        return line
+
+    async def ping_roster(self, reg, rs, first, cid: int | None, *, by: str, by_id: int | None = None, via: str = "web") -> str:
+        """Post and ping: one message in `cid` (the board post's channel) that is only the mentions of everyone on the
+        roster (roster_ids), users only — never @everyone or a role. Not remembered with the post: it is an announcement,
+        not part of the board, so a redraw, a move or Remove board post leaves it. → the sentence for the answer."""
+        from .discord_pool import channel_name
+
+        uids = roster_ids(reg, rs, rs.events.get(first.key) or first)
+        if not uids:
+            return BOARD_PING_NOBODY
+        where = channel_name(self, cid)
+        ch = await self._board_channel_obj(cid)
+        if ch is None:
+            return BOARD_PING_FAILED.format(channel=where)
+        try:
+            for text in _mention_chunks(uids):
+                await ch.send(text, allowed_mentions=discord.AllowedMentions(everyone=False, roles=False, users=True))
+        except Exception as e:  # noqa: BLE001 — the board is up; only the ping failed, and the answer says so
+            log.warning("board ping failed (%s → %s): %s", first.key, cid, e)
+            return BOARD_PING_FAILED.format(channel=where)
+        await ops_mod.audited(self.ops, reg, by, f"pinged {len(uids)} on the roster of {run_title(reg, first)} in {where}", via=via, by_id=by_id)
+        return (BOARD_PINGED_ONE if len(uids) == 1 else BOARD_PINGED).format(n=len(uids), channel=where)
+
+    async def _post_board(self, reg, rs, ev, *, channel: int | None = None, by: str, by_id: int | None = None, via: str = "web",
+                          seen: str | None = None, fp=None) -> str:
         """The box's Post (officers; the route checks who), under the event's post lock: `seen` = the fp of the box
         pressed, checked against `fp(first)` (the box as it is now) once the lock is held — a press another officer's
         got ahead of raises rc.BoardChanged and writes nothing. No post yet → every raid's board posted in `channel` (the
