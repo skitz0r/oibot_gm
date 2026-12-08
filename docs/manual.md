@@ -2203,7 +2203,11 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   the Events list and `/raid times` show it.
 - **Add a time** and **Remove** change the offer while the plan is open. A new time starts with nobody ticked, so
   people press **Pick my times** again; nobody gets a DM. A removed time takes its ticks with it.
-- An officer can answer for a member on the site's API and over MCP (`times_answer`), also after answers close.
+- **Answer for someone** (officers): beside *Who can make which time* on the site, and on the plan in `/raid times`. Pick
+  a member (everyone registered, the test bench's puppets last), tick the times they can make, and their character and
+  spec when they have a choice, then **Save** or **Can't make any**. Their answer so far is filled in, so it also
+  changes one. **Answer for them** in a person's menu on the board opens it for that person. Nothing is written before
+  Save, the member is not told, and it works after answers close too. MCP does the same with `times_answer`.
 - **Confirm plan** opens one ordinary one-off event per held time, with its people already joined and the plan's
   groups on its board. It first asks for each event's **Channels**, the same four as a one-off event's
   (the signup sheet, the officers' cards, the loot log, the board posts); a channel left empty is the guild's. On the

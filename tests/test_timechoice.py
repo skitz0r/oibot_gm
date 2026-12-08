@@ -496,3 +496,84 @@ def test_a_plan_stored_before_groups_is_poured_into_groups(reg: Registry, cs, st
     again = tc.TimeChoice.model_validate(old)
     assert again.plan == c.plan and all(len(g) <= 5 for gs in again.layout.values() for g in gs)
     assert sorted(u for gs in again.layout.values() for g in gs for u in g) == sorted(c.plan)
+
+
+# ---------------------------------------------------------------- Answer for someone (officers, the site and /raid times)
+def test_answer_for_someone_lists_every_registered_member_with_their_answer(reg: Registry, cs):
+    c = post(reg, cs, 2)
+    t1, t2 = (t.id for t in c.times)
+    m = reg.test_members()[0]
+    tc.set_answer(reg, cs, c, m, None, [t2], officer=True, by="t")
+    rows = tc.answerable(reg, c)
+    assert {r["uid"] for r in rows} == {str(x.discord_id) for x in reg.members.values() if x.active()}
+    assert [r["display_name"] for r in rows if not reg.members[int(r["uid"])].test] == sorted(
+        (x.display_name for x in reg.members.values() if x.active() and not x.test), key=str.lower)  # the real ones first, by name
+    mine = next(r for r in rows if r["uid"] == str(m.discord_id))
+    assert mine["answer"]["times"] == [t2] and mine["chars"][0]["label"] == mine["answer"]["character"]
+    assert all(r["answer"] is None for r in rows if r["uid"] != str(m.discord_id))
+    assert c.answers[str(m.discord_id)].source == "officer"
+    tc.cancel(reg, cs, c, "t")
+    assert tc.answerable(reg, c) == []
+
+
+def test_the_wizard_answers_for_someone(reg: Registry, rs, monkeypatch):
+    import asyncio
+
+    from oibot_gm import discord_registry
+    from oibot_gm import discord_times as dt
+    from oibot_gm import flows_times  # noqa: F401 — registers the flow
+    from oibot_gm.wizard import FLOWS
+    from test_member_inbox_web import WebNightBot
+    from wizard_harness import Harness
+
+    monkeypatch.setattr(discord_registry, "is_officer", lambda i, r: True)
+    bot = WebNightBot(reg, rs)
+    h = Harness(reg, rs, client=bot)
+    c = post(reg, dt.store(bot, reg), 3)
+    t1, t2, t3 = (t.id for t in c.times)
+    m = reg.test_members()[0]
+
+    async def go():
+        await FLOWS["raid_times"](h.command(), reg)
+        await h.pick("Open a plan", c.key)
+        await h.press("Answer for someone")
+        assert "Answer for someone" in h.text
+        await h.pick(h.selects()[0], str(m.discord_id))
+        assert f"Answer for {m.display_name}" in h.text and "No time is ticked" in h.text
+        assert "Times they can make" in h.selects()
+        await h.pick("Times they can make", t1, t3)
+        assert str(m.discord_id) not in c.answers  # nothing is written before Save
+        await h.press("Save")
+        assert "✅ " in h.text and "2 of 3 times" in h.text and "1 answered" in h.text
+        a = c.answers[str(m.discord_id)]
+        assert a.times == [t1, t3] and a.source == "officer"
+        await h.press("Answer for someone")
+        await h.pick(h.selects()[0], str(m.discord_id))
+        assert h.text.count("<t:") == 2  # their answer so far is drawn
+        await h.press("Can't make any")
+        assert "none of the times" in h.text and c.answers[str(m.discord_id)].times == []
+    asyncio.run(go())
+
+
+def test_the_site_answers_for_someone_officers_only(reg: Registry, rs, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from oibot_gm.web import app as web
+    from test_member_inbox_web import WebNightBot
+    from test_mcp import TOKEN, bearer
+
+    monkeypatch.setenv(web.MCP_TOKEN_ENV, TOKEN)
+    monkeypatch.delenv("OIBOT_WEB_DEV", raising=False)
+    bot = WebNightBot(reg, rs)
+    c = TestClient(web.create_app(bot))
+    h = bearer()
+    when = [s.strftime("%Y-%m-%d %H:%M") for s in starts(reg, 2)]
+    key = c.post("/api/times", json={"raid": "barrow_deeps", "starts": when}, headers=h).json()["key"]
+    v = c.get(f"/api/times/{key}", headers=h).json()
+    m = reg.test_members()[0]
+    row = next(x for x in v["members"] if x["uid"] == str(m.discord_id))
+    assert row["answer"] is None and row["chars"]
+    r = c.post(f"/api/times/{key}/answer", json={"member": str(m.discord_id), "times": [v["times"][0]["id"]]}, headers=h)
+    assert r.status_code == 200 and r.json()["message"].endswith(": 1 of 2 times.") and m.display_name in r.json()["message"]
+    v = c.get(f"/api/times/{key}", headers=h).json()
+    assert next(x for x in v["members"] if x["uid"] == str(m.discord_id))["answer"]["times"] == [v["times"][0]["id"]]

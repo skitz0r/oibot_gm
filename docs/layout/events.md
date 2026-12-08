@@ -669,7 +669,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        assignment (CP-SAT: one held time per person, only a ticked one, size per time; seats, then full times, then minimums,
                        then first answer); view(reg, c, uid) = THE read model every surface prints (times rows: held → placed and
                        `short`, else `could` / `roles` of the people still free; people; left_out; cannot); left_out, state_words,
-                       list_rows, characters. Refusal sentences are its constants (CLOSED, GONE, NONE_HELD, …).
+                       list_rows, characters, answerable (Answer for someone: every registered member, puppets last, with their answer so far; [] once not open). Refusal sentences are its constants (CLOSED, GONE, NONE_HELD, …).
   discord_times.py     its Discord side: store(bot, reg) = THE per-guild ChoiceStore (kept on the bot); card(reg, c, ico) (open: a line
                        per time with role icon + number of who ticked it; closed: no buttons; confirmed: each event and its people; cancelled),
                        post_card (card_channel: the channel offer_times names, else the guild's signup channel) / refresh_card (every write calls it; it edits only when the card reads differently from the one last sent — _drawn / _sig) / close_due (the scheduler's minute:
@@ -679,4 +679,4 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        the placed, "sub" for left_out who ticked it; one `times` notice each; no DM) and cancel — each one audit line.
   web/api_times.py     install_times_api (from api.py): GET /api/times, /api/times-new, /api/times/{key} (view + boxes), /api/me/times;
                        POST /api/times, …/answer (`member` = an officer answering for them), …/held, …/time {add|remove}, …/move,
-                       …/fill, …/clear, …/name, …/channels (each → {view}), …/confirm and …/cancel (preview → box, seen = fp, 409 with the fresh box).
+                       …/fill, …/clear, …/name, …/channels (each → {view}; GET's view also carries `members` = tc.answerable for Answer for someone), …/confirm and …/cancel (preview → box, seen = fp, 409 with the fresh box).
