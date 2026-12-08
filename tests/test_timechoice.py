@@ -256,7 +256,7 @@ def test_the_site_offers_times_takes_answers_and_confirms_the_plan(reg: Registry
     assert r.status_code == 200, r.text
     key = r.json()["key"]
     card = bot.signup.sent[-1]
-    assert "pick every time you can make" in card["embed"].title and len(card["view"].children) == 2
+    assert "Pick every time you can make" in card["embed"].description and len(card["view"].children) == 2
     assert [x["key"] for x in c.get("/api/times", headers=h).json()["rows"]] == [key]
     v = c.get(f"/api/times/{key}", headers=h).json()
     t1, t2, t3 = (t["id"] for t in v["times"])
@@ -451,7 +451,7 @@ def test_the_wizard_offers_times_holds_two_and_confirms(reg: Registry, rs, monke
     evs = [e for e in rs.live() if e.instance == "barrow_deeps"]
     assert len(evs) == 2 and sorted(rc.event_channel(reg, e, "board_channel") or 0 for e in evs) == [0, 62005]
     embed = bot.signup.sent[0]["embed"]
-    assert embed.title.endswith("pick every time you can make")
+    assert embed.title == "Barrow Deeps" and "Pick every time you can make" in embed.description
 
 
 def test_the_card_counts_roles_per_time_and_ends_as_its_final_state(reg: Registry, cs):
@@ -462,12 +462,14 @@ def test_the_card_counts_roles_per_time_and_ends_as_its_final_state(reg: Registr
     for m in reg.test_members()[:5]:
         tc.set_answer(reg, cs, c, m, None, [t1])
     e, view = dt.card(reg, c, lambda kind, key: f"[{key}]")
-    assert "5 answered" in e.description
+    assert e.footer.text == "5 answered · Answers are open" or e.footer.text.startswith("5 answered · Answers close")
     roles = by_role(reg, reg.test_members()[:5])
-    assert f"[melee][ranged] {len(roles['melee']) + len(roles['ranged'])}" in e.description  # damage dealers are counted
+    assert f"[melee][ranged]\u00a0{len(roles['melee']) + len(roles['ranged'])}" in e.description  # damage dealers are counted
+    first = e.description.splitlines()[2]  # each time and its counts share one row: the day in bold, the native short time
+    assert first.startswith(f"**{reg.day_label(c.times[0].starts_at[:10]).replace(' ', '\u00a0')}**") and ":t>" in first and "[tank]" in first
     assert [b.item.label for b in view.children] == ["Pick my times", "Can't make any"]
     c.closes_at = (reg.now_local() - timedelta(minutes=1)).isoformat()
-    assert dt.card(reg, c, lambda kind, key: "")[1] is None and "Answers closed" in dt.card(reg, c, lambda k, x: "")[0].description
+    assert dt.card(reg, c, lambda kind, key: "")[1] is None and "Answers closed" in dt.card(reg, c, lambda k, x: "")[0].footer.text
     tc.cancel(reg, cs, c, "t")
     e, view = dt.card(reg, c, lambda kind, key: "")
     assert e.description == "Cancelled" and view is None
