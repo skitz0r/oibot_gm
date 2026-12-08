@@ -115,7 +115,9 @@ def test_a_one_off_on_a_schedules_night_is_that_night_and_its_box(reg, rs, offic
     assert bot.calls[0][:3] == ("open_run_and_post", RID, nxt) and bot.calls[0][4:] == (sched(reg),)
 
 
-def test_a_one_off_refused_shows_its_box_and_back(reg, rs, officer, channel, monkeypatch):  # noqa: F811
+def test_a_one_off_at_a_minute_taken_meanwhile_warns_then_opens_beside(reg, rs, officer, channel, monkeypatch):  # noqa: F811
+    """The owner's warn-don't-block decision (2026-12-08): an event opened at that minute while the screen was up is no
+    refusal. The screen comes back with rc.OPEN_BESIDE's warning, and a second press opens a second event beside it."""
     h, bot = harness(reg, rs)
     day = (reg.now_local() + timedelta(days=3)).date().isoformat()
     run(FLOWS["raid_open"](h.command(), reg))
@@ -126,8 +128,12 @@ def test_a_one_off_refused_shows_its_box_and_back(reg, rs, officer, channel, mon
     start = rc.open_when(reg, RID, f"{day} 20:00", rc.ADHOC_SCHEDULE)[0]
     ev = rc.open_run(reg, rs, RID, start, by="t", schedule=rc.ADHOC_SCHEDULE)  # someone opened that minute meanwhile
     run(h.press("Open the sheet"))
-    assert str(cq.already_open_sentence(reg, ev)) in h.text and h.buttons() == ["Back"]
+    from oibot_gm.raid_views import run_title
+
+    assert rc.OPEN_BESIDE.format(title=run_title(reg, ev)) in h.text and "Open the sheet" in h.buttons()
     assert not bot.calls
+    run(h.press("Open the sheet"))
+    assert bot.calls[0][0] == "open_run_and_post" and len(rc.lives_at(rs, RID, start)) == 2
 
 
 def test_the_open_box_is_one_function_for_both_surfaces(reg, rs, web_bot):  # noqa: F811

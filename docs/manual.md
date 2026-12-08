@@ -1516,15 +1516,17 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    sheet** (the whole lineup), **Seats** (*20, then 10 + 10*), **Priority** (*First to join* for a one-off),
    **Lock Confirmation** (*No*), and any note — the daylight-saving line, a raid that first opens after the event
    starts, no signup channel. That section is the confirmation: **Open the sheet** opens the event at once and takes
-   you to the event on the Events page. A time that already has an open event of that first raid says *That time is
-   taken* and Open waits — the facts and the steps' times stay hidden until you pick another time; a time in the past
-   says so too. A time that **is** one of a schedule's nights shows that
+   you to the event on the Events page. A time that already has an open event of that first raid is not refused: the
+   page warns (*Barrow Deeps Tue 8 Dec 10:00 PM already starts then, so the two events start side by side.*) and
+   **Open the sheet** opens a second, one-off event beside it. A time in the past is refused. A time that **is** one of a schedule's nights shows that
    schedule's lineup (*Schedule* names it) and opens that schedule's event — not the builder's lineup, rosters or lock —
    asking first with the *Open the sheet for …?* box, however far ahead the night is, so it never becomes a one-off
    beside the event the schedule would open later. Asked for as a one-off or from a
-   schedule opened by an officer — in Discord, in plain text or through MCP — a schedule's night is refused too: *… is a night of
-   Raid nights, so a one-off can't start then.* A one-off made on such a night before this check keeps the night: the
-   schedule opens nothing at that minute and the ops feed says so once, naming both. **Back** and *Back to Events* (and a rail link) ask *Leave
+   schedule opened by an officer — in Discord, in plain text or through MCP — a schedule's night still opens, as a
+   one-off beside that night's event, with a warning: *… is a night of Raid nights, so this one-off starts beside that
+   night's event.* When a one-off already starts at a schedule's night, the schedule still opens its own event at
+   that minute; its box warns (*… already starts then, so the Raid nights event starts beside it.*) and the ops feed
+   says once that the two start side by side. **Back** and *Back to Events* (and a rail link) ask *Leave
    without saving?* with how many edits you made. With **no signup channel set** the scheduler opens nothing: each event that was due
    gets one warning on the ops feed ("Barrow Deeps Tue 7:30 PM did not open: no signup channel is set") and its
    row in *When it runs* says *needs a signup channel* in red. A raid with no night to open offers *Add a schedule*, which opens the schedule wizard on that raid. An event opened closer

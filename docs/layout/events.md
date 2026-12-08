@@ -304,8 +304,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (Preview lock on a later raid solves the earlier raids through event_board_preview; BLOCKING); open_schedule matches a
                        schedule's night at ANY distance (never a one-off beside the run the schedule opens later); open_refusal(reg, rs, instance,
                        start, schedule) = THE on-demand open refusal (open_run_and_post, open_preview, plain text, /raid open): NO horizon (the
-                       owner, 2026-11-24 — a night weeks ahead opens as its schedule's run; open_row_refusal = a closed night only), a one-off / pickup template on a schedule's night = SCHEDULE_NIGHT, a live one-off already on
-                       it = NIGHT_TAKEN (named by registry.schedule_name, never an id); one_off_at = a live one-off at the minute among EVERY live
+                       owner, 2026-11-24 — a night weeks ahead opens as its schedule's run; open_row_refusal = a closed night only), two events of a raid at one minute are open_beside's WARNINGS, never refusals
+                       (NIGHT_BESIDE_ONE_OFF, NIGHT_BESIDE, OPEN_BESIDE; named by registry.schedule_name, never an id; one_off_on_night =
+                       an ADHOC ask on a schedule's night, which open_run and open_preview make a new one-off beside it); one_off_at = a live one-off at the minute among EVERY live
                        first part (live_at answers only the newest); is_night_of(reg, instance, start, sid); board_move_kind (move | roster | swap |
                        substitute | release on the board as it stands); lock_failure_kind (a stored lock_error in old words = the same failure,
                        no second run-update line); open_run holds config_lock for the whole open (a token's apply re-describes under it)
@@ -611,7 +612,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        keyed by (guild, schedule id, occurrence); _warn_gone_raids = one ops warn per (guild, schedule) per hour for a schedule naming a
                        raid the game lacks ("… opens no events: … Change its raids on the Schedules page, or remove it there."); a later raid gets no
                        health card or lock of its own while a raid before it is open; an occurrence whose minute a live ONE-OFF holds
-                       (rc.one_off_at) is skipped with one ops warn naming both (_warn_night_taken) — another schedule's run there never blocks it
+                       (rc.one_off_at) opens beside it, with one ops info line naming both (_note_night_beside)
   raid_commands.py     register_raid_commands: /raid open|sheet|health|lock|unlock|start|board|loot|distribute|end|set|cancel|reschedule|edit|lineup|list|out|fill
                        (reschedule / edit → flows_event, no arguments; unlock → flows_raid's raid_unlock: the locked-event picker, first raids only,
                        then unlock_decide; start → flows_raid's raid_start, the same picker, then start_decide; board → flows_raid's

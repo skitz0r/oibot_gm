@@ -626,8 +626,9 @@ def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_r
     """The New event page's "What this makes" from rc.open_preview's answer `p` (nothing written): {facts [One signup
     sheet, Schedule (a schedule's night), Seats, Priority, Lock Confirmation], lineup [{raid, name, rosters, starts,
     time_words, seats}] (each step as the open would make it — a schedule's night: ITS lineup), notes (the DST line, the
-    schedule's night, a raid that first opens later, no signup channel — sentences), refusal_box (a closed run at that
-    time, an event already open then, a past time — else None)}."""
+    schedule's night, a raid that first opens later, no signup channel — sentences), warnings (rc.open_beside's: a second
+    event of the raid at that minute — the open goes ahead), refusal_box (a closed run at that time, an event already
+    open then that no one-off was asked beside, a past time — else None)}."""
     scheduled = p.get("kind") == "scheduled" or (p.get("schedule") not in (None, rc.ADHOC_SCHEDULE))
     sd = reg.schedule_def(rid, p.get("schedule") if scheduled else None)
     start = datetime.fromisoformat(p["start"])
@@ -657,4 +658,5 @@ def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_r
         refusal = cq.refusal_box_for(cq.already_open_sentence(reg, live))
     elif p.get("past"):
         refusal = cq.refusal_box_for(cq.new_event_past_sentence(reg, start))
-    return {"facts": facts, "lineup": lineup, "notes": [n for n in notes if n], "refusal_box": refusal}
+    return {"facts": facts, "lineup": lineup, "notes": [n for n in notes if n], "warnings": [p["beside"]] if p.get("beside") and not refusal else [],
+            "refusal_box": refusal}

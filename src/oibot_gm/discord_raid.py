@@ -2217,13 +2217,14 @@ class RaidMixin(BoardPostMixin):
         sheet in the signup channel when one is set (else the event stays unposted: channel_id None, `/raid sheet` can
         place it), and say so on the ops feed. A start more than a few minutes in the past is refused
         (rc.refuse_past_start) — every on-demand open comes through here; the scheduler only opens future starts. A
-        schedule's night asked as a one-off, or one a live one-off holds, is refused (rc.open_refusal); however far ahead, it opens.
+        one-off on a schedule's night, or a night a live one-off holds, opens beside it (rc.open_beside's warning, never a
+        refusal); however far ahead, it opens.
         `lock_hours` / `first_rosters` / `auto_lock` / `auto_lock_fill`: the one-off's open form (the New event page,
         /raid open): its Locks choice, first raid's rosters, Auto Lock and auto-fill (None = the schedule's); `channels`
         its own channels (rc.ensure_run). The sheet posts in the event's sheet channel (sheet_channel: its own, else the
         guild's)."""
         rc.refuse_past_start(reg, start)
-        if (why := rc.open_refusal(reg, rs, instance, start, schedule)) is not None:  # a schedule's night: never a one-off beside it
+        if (why := rc.open_refusal(reg, rs, instance, start, schedule)) is not None:  # a closed night of that schedule
             raise RegistryError(why)
         if channels and (why := await self.channel_setting_refusal(reg, channels)):  # the bot can post there (Setup's check)
             raise RegistryError(why)

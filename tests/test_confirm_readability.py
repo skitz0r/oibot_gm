@@ -429,6 +429,10 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
     # Start now (backlog 9): a part-ended event has started; another event of the raid at that minute
     dump.add("start_now_refusal", "first raid ended, a later raid plays", [rc.START_NOW_PART_ENDED])
     dump.add("start_now_beside", "another event this minute", [rc.START_NOW_BESIDE.format(raid="Barrow Deeps")])
+    t3 = runs["three raids, first"]
+    dump.add("open_beside", "a one-off on a schedule's night", [rc.NIGHT_BESIDE_ONE_OFF.format(when=reg.local12(t3.start), name="Tuesday raid night")])
+    dump.add("open_beside", "a night beside a one-off", [rc.NIGHT_BESIDE.format(title=f"Serpentshrine Cavern {reg.local12(t3.start)}", name="Tuesday raid night")])
+    dump.add("open_beside", "a one-off beside an event", [rc.OPEN_BESIDE.format(title=f"Serpentshrine Cavern {reg.local12(t3.start)}")])
     dump.add("move_beside", "another event at that minute", [rc.MOVE_BESIDE.format(raid="Serpentshrine Cavern", when=reg.local12(runs["three raids, first"].start))])
     from oibot_gm import timechoice as tc_
     dump.add("not_picked", "two and more", [tc_.NOT_PICKED.format(who="Ana, Bo and 3 more", when=reg.local12(runs["three raids, first"].start))])
