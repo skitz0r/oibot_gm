@@ -51,7 +51,7 @@ NBSP = "\u00a0"
 
 def time_row(reg: Registry, unix: int) -> str:
     """One offered time as the open card prints it: the day in bold ('Thu 10 Dec', the guild's day) and the native
-    short time beside it, so a time and its counts fit one line on a phone."""
+    short time beside it; its counts go on the line under it."""
     from datetime import datetime, timezone
 
     day = reg.day_label(datetime.fromtimestamp(unix, timezone.utc).astimezone(reg.tz).date().isoformat())
@@ -84,8 +84,8 @@ def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.u
     for row in v["times"]:
         ticked = [p for p in v["people"] if row["id"] in p["times"]]
         roles = {r: sum(1 for p in ticked if tc.kind(p["role"]) == r) for r in tc.ROLES}
-        lines.append(f"{time_row(reg, row['unix'])}  {role_icons(ico, roles, NBSP, ' ')}")
-    e.description = "\n".join(lines)
+        lines += [time_row(reg, row["unix"]), role_icons(ico, roles, NBSP, " "), ""]
+    e.description = "\n".join(lines).strip()
     e.set_footer(text=f"{v['answered']} answered · {v['state_words']}")
     if v["closed"]:
         return e, None
