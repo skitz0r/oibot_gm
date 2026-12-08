@@ -108,6 +108,24 @@ def test_times_come_and_go_and_answers_close(reg: Registry, cs):
         tc.set_held(reg, cs, c, [], "t")
 
 
+# ---------------------------------------------------------------- the card's channel
+def test_a_card_goes_to_the_named_channel_of_the_guilds_own_server_else_the_signup_channel(reg: Registry):
+    from types import SimpleNamespace as NS
+
+    from oibot_gm import discord_times as dt
+
+    ours, theirs = NS(id=7, guild=NS(id=reg.config.discord_guild_id)), NS(id=8, guild=NS(id=reg.config.discord_guild_id + 1))
+    signup = NS(id=9, guild=ours.guild)
+    bot = NS(get_channel=lambda i: {7: ours, 8: theirs, 9: signup}.get(i))
+    reg.config.signup_channel_id = None
+    assert dt.card_channel(bot, reg, None) is None
+    reg.config.signup_channel_id = 9
+    assert dt.card_channel(bot, reg, None) is signup and dt.card_channel(bot, reg, 7) is ours
+    for other in (8, 12345):
+        with pytest.raises(RegistryError):
+            dt.card_channel(bot, reg, other)
+
+
 # ---------------------------------------------------------------- the site and Confirm
 def test_the_site_offers_times_takes_answers_and_confirms_the_plan(reg: Registry, rs, monkeypatch):
     from fastapi.testclient import TestClient
@@ -127,6 +145,9 @@ def test_the_site_offers_times_takes_answers_and_confirms_the_plan(reg: Registry
     when = [s.strftime("%Y-%m-%d %H:%M") for s in starts(reg, 3)]
     r = c.post("/api/times", json={"raid": "barrow_deeps", "starts": when[:1]}, headers=h)
     assert r.status_code == 400 and "at least two" in r.json()["error"]
+    r = c.post("/api/times", json={"raid": "barrow_deeps", "starts": when, "channel": "999000999"}, headers=h)
+    assert r.status_code == 400 and "isn't in this guild's Discord server" in r.json()["error"]
+    assert c.get("/api/times", headers=h).json()["rows"] == []
     r = c.post("/api/times", json={"raid": "barrow_deeps", "starts": when}, headers=h)
     assert r.status_code == 200, r.text
     key = r.json()["key"]

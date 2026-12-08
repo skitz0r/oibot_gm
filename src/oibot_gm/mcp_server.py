@@ -592,11 +592,12 @@ def set_layout(run: str, groups: list[list[str]], rev: str | None = None, guild:
 
 
 @mcp.tool()
-def offer_times(raid: str, starts: list[str], closes: str | None = None, guild: Guild = None) -> dict:
+def offer_times(raid: str, starts: list[str], closes: str | None = None, channel: str | None = None, guild: Guild = None) -> dict:
     """Offer a choice of times for one raid (design §5.71): members tick every time they can make on the card in the
     signup channel. `raid` = a raid id (list_raids); `starts` = two to ten guild-local times 'YYYY-MM-DD HH:MM';
-    `closes` = when members' answers close, the same form (omit: open until the plan is confirmed). Returns the key."""
-    data = api(guild).post("/api/times", {"raid": raid, "starts": starts, "closes": closes})
+    `closes` = when members' answers close, the same form (omit: open until the plan is confirmed); `channel` = a channel id of the guild's server for the card (omit: the
+    signup channel). Returns the key."""
+    data = api(guild).post("/api/times", {"raid": raid, "starts": starts, "closes": closes, "channel": channel})
     return {"key": data.get("key"), "message": data.get("message")}
 
 

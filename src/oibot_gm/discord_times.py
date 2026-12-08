@@ -81,10 +81,24 @@ def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.u
     return e, view
 
 
-async def post_card(bot, reg: Registry, c: tc.TimeChoice) -> bool:
-    """Post the card in the guild's signup channel; False when none is set (the times stay on the site)."""
+NOT_OUR_CHANNEL = "That channel isn't in this guild's Discord server. Pick one of its channels."
+
+
+def card_channel(bot, reg: Registry, channel_id: int | None):
+    """The channel a card goes to: `channel_id` when given (refused unless it is in this guild's server), else the
+    signup channel; None when there is none."""
+    if channel_id:
+        ch = bot.get_channel(int(channel_id))
+        if ch is None or getattr(getattr(ch, "guild", None), "id", None) != reg.config.discord_guild_id:
+            raise RegistryError(NOT_OUR_CHANNEL)
+        return ch
     cid = reg.config.signup_channel_id
-    channel = bot.get_channel(int(cid)) if cid else None
+    return bot.get_channel(int(cid)) if cid else None
+
+
+async def post_card(bot, reg: Registry, c: tc.TimeChoice, channel_id: int | None = None) -> bool:
+    """Post the card in `channel_id`, else the guild's signup channel; False when none is set (the times stay on the site)."""
+    channel = card_channel(bot, reg, channel_id)
     if channel is None:
         return False
     embed, view = card(reg, c, bot.ico)
@@ -236,10 +250,13 @@ class TimesButton(discord.ui.DynamicItem[discord.ui.Button], template=r"times(?:
         await interaction.response.send_message(f"**{tc.raid_name(reg, c)}**", view=picker(bot, reg, c, m, interaction), ephemeral=True)
 
 
-async def post(bot, reg: Registry, instance: str, starts: list, closes, by: str, by_id: int | None = None, via: str = "discord") -> tuple[tc.TimeChoice, bool]:
-    """Create the choice of times and post its card: (the choice, whether a card went up)."""
+async def post(bot, reg: Registry, instance: str, starts: list, closes, by: str, by_id: int | None = None, via: str = "discord",
+               channel_id: int | None = None) -> tuple[tc.TimeChoice, bool]:
+    """Create the choice of times and post its card (in `channel_id` when given, else the signup channel): (the
+    choice, whether a card went up). A channel outside the guild's server is refused before anything is written."""
+    card_channel(bot, reg, channel_id)
     c = await asyncio.to_thread(tc.create, reg, store(bot, reg), instance, starts, closes, by)
-    posted = await post_card(bot, reg, c)
+    posted = await post_card(bot, reg, c, channel_id)
     await ops_mod.audited(bot.ops, reg, by, f"offered {len(c.times)} times for {tc.raid_name(reg, c)}" + ("" if posted else " (no signup channel: not posted)"), via=via, by_id=by_id)
     return c, posted
 

@@ -66,12 +66,16 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
 
     @app.post("/api/times")
     async def times_post(request: Request):
-        """Offer times: {raid, starts: ['YYYY-MM-DD HH:MM', …], closes: the same or null} → {key, message}."""
+        """Offer times: {raid, starts: ['YYYY-MM-DD HH:MM', …], closes: the same or null, channel: a channel id for
+        the card or null = the signup channel} → {key, message}."""
         v, d = await body(request, officer=True)
         try:
             starts = [_when(v.reg, s) for s in (d.get("starts") or [])]
             closes = _when(v.reg, d["closes"]) if d.get("closes") else None
-            c, posted = await dt.post(bot, v.reg, str(d.get("raid") or ""), starts, closes, v.name, v.uid, via=v.via)
+            ch = str(d.get("channel") or "")
+            if ch and not ch.isdigit():
+                raise RegistryError(dt.NOT_OUR_CHANNEL)
+            c, posted = await dt.post(bot, v.reg, str(d.get("raid") or ""), starts, closes, v.name, v.uid, via=v.via, channel_id=int(ch) if ch else None)
         except RegistryError as e:
             return refused(e)
         return {"key": c.key, "message": f"{tc.raid_name(v.reg, c)}: {len(c.times)} times are offered." + ("" if posted else f" {dt.NO_CHANNEL}")}

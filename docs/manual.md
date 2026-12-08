@@ -2186,8 +2186,8 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   cancelled like any other.
 - **Cancel these times** drops the times and answers; no event opens.
 
-Over MCP: `offer_times`, `get_times`, `times_answer`, `times_plan`, `times_confirm`. Plain text does not offer or
-confirm a choice of times.
+Over MCP: `offer_times`, `get_times`, `times_answer`, `times_plan`, `times_confirm`. `offer_times` can name another
+channel of the guild's server for the card. Plain text does not offer or confirm a choice of times.
 
 ## 5. How groups are built
 
