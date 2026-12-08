@@ -2001,3 +2001,14 @@ def test_assignments_names_no_spell_or_class():
     text = _code_only(ASSIGN.read_text())
     hits = sorted(n for n in names if re.search(r"(?<![\w.])" + re.escape(n) + r"(?![\w])", text))
     assert not hits, f"profile vocabulary in the Assignments section: {hits}"
+
+
+def test_list_sections_stand_apart():
+    """Events list sections (Jon, 2026-12-08, option B): a group header carries its count and a rule; History is a quiet
+    group and a cancelled event's title is struck through."""
+    lp = (SRC / "components" / "ListPage.tsx").read_text()
+    assert "css.groupCount" in lp and "{g.items.length}" in lp and "g.quiet ? css.quiet" in lp and "it.struck ? css.struck" in lp
+    ev = (SRC / "pages" / "Events.tsx").read_text()
+    assert '"cancelled", to: `/events/${encodeURIComponent(r.key)}` })), quiet: true }' in ev and 'struck: r.state === "cancelled"' in ev
+    css = (SRC / "pages" / "listpage.module.css").read_text()
+    assert ".group::after" in css and ".item.quiet" in css and ".struck" in css

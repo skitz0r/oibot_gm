@@ -4,8 +4,13 @@
 .list { flex: 0 0 auto; width: 290px; max-width: 290px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .detail { flex: 1 1 auto; min-width: 0; }
 .back { display: none; }
-.group { font-size: 11px; letter-spacing: .08em; font-weight: 700; color: var(--mantine-color-dimmed); text-transform: uppercase; padding: 14px 12px 4px; }
-.group:first-child { padding-top: 0; }
+/* a group's header: its label, its count and a rule across the list, with room above (Jon, 2026-12-08: option B) */
+.group { display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .08em; font-weight: 700;
+  color: var(--mantine-color-slate-2); text-transform: uppercase; padding: 26px 12px 8px; }
+.group::after { content: ""; flex: 1; height: 1px; background: var(--mantine-color-slate-4); }
+.group.top { padding-top: 0; }
+.groupCount { font-size: 11px; letter-spacing: 0; padding: 1px 7px; border-radius: 99px; background: var(--mantine-color-slate-6);
+  color: var(--mantine-color-slate-1); }
 .item { display: block; width: 100%; text-align: left; font: inherit; padding: 10px 12px; min-height: 44px; border-radius: 9px;
   border: 1px solid transparent; background: transparent; color: var(--mantine-color-dimmed); cursor: pointer; text-decoration: none; }
 .item:hover { background: var(--mantine-color-slate-7); }
@@ -17,6 +22,11 @@
 /* one sentence above the list (an event the members' page doesn't list) */
 .notice { margin-top: 12px; padding: 10px 12px; border-radius: 9px; background: var(--mantine-color-slate-7); border: 1px solid var(--mantine-color-slate-5); }
 .itemTitle { display: block; color: var(--mantine-color-text); font-weight: 600; }
+/* a quiet group (the Events page's History): dimmer and tighter, full strength on hover or when chosen */
+.item.quiet { padding-top: 6px; padding-bottom: 6px; min-height: 0; opacity: .62; }
+.item.quiet:hover, .item.quiet.on { opacity: 1; }
+.item.quiet .itemTitle { font-weight: 500; }
+.struck { text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 50%, transparent); }
 .view { background: var(--mantine-color-slate-7); border: 1px solid var(--mantine-color-slate-5); border-radius: 12px; min-width: 0; }
 .sect { padding: 18px 20px; border-top: 1px solid var(--mantine-color-slate-5); min-width: 0; }
 .sect:first-child { border-top: 0; }
@@ -42,6 +52,7 @@
   .list { width: auto; max-width: none; }
   .split.chosen .list { display: none; }
   .split:not(.chosen) .detail { display: none; }
+  .item.quiet { min-height: 44px; }
   .back { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 4px; }
   .sect { padding: 14px 14px; }
   .bar { grid-template-columns: 110px minmax(0, 1fr) 28px; }

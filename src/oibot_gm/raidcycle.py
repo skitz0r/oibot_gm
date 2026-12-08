@@ -286,6 +286,10 @@ class RaidEvent(BaseModel):
     # the event's public thread on its signup sheet (RaidMixin.sheet_thread: the "is locked" and cancel lines), kept on
     # the first raid; a thread started from the sheet has the sheet's id, so one the sheet moved away from is not reused
     sheet_thread_id: Optional[int] = None
+    # the assignments posted in that thread (jobs_post.JobsPostMixin): the messages in order and the thread they are in,
+    # on the first raid only; a thread that is not the sheet's any more (the sheet moved) is left as it was
+    jobs_posts: list[int] = Field(default_factory=list)
+    jobs_thread_id: Optional[int] = None
     health_posted: bool = False
     health_early: bool = False  # the early-warning health card went up when the sheet opened (the regulars can't cover a minimum)
     nudged: list[int] = Field(default_factory=list)

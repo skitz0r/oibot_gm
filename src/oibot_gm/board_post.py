@@ -34,6 +34,7 @@ import logging
 import discord
 
 from . import ops as ops_mod, raidcycle as rc
+from .jobs_post import has_jobs
 from .raid_views import board_post_embeds, run_title
 from .registry import RegistryError
 
@@ -45,7 +46,8 @@ BOARD_DEBOUNCE_S = 3.0  # a burst of changes (a drag, Auto-fill groups, a lock's
 BOARD_POST = "Post board"
 BOARD_UPDATE = "Update board post"
 BOARD_REMOVE = "Remove board post"
-BOARD_MOVE = "Move board post"  # plain text's review of a Post board that moves an existing post to another channel
+BOARD_MOVE = "Move board post"
+BOARD_MOVED_DOWN = "The board post is now the newest message in {channel}."  # plain text's review of a Post board that moves an existing post to another channel
 BOARD_OVER = "This event is over, so its board can't be posted."
 BOARD_NONE = "This event has no board post to remove."
 BOARD_NOWHERE = "No channel is set for board posts or the signup sheet, so pick one from the list."
@@ -160,6 +162,10 @@ class BoardPostMixin:
     def _render(self, reg, rs, first) -> dict[str, list[discord.Embed]]:
         return {p.key: board_post_embeds(reg, p, self.ico) for p in rc.event_parts(rs, first)}
 
+    @staticmethod
+    def _board_send_kw(reg, first, p, i: int) -> dict:
+        return {"allowed_mentions": discord.AllowedMentions.none()}
+
     def _sent(self) -> dict:
         """(guild, message id) → the fingerprint of what it shows now (an unchanged message is never edited)."""
         return self.__dict__.setdefault("_board_sent", {})
@@ -171,12 +177,12 @@ class BoardPostMixin:
                 ch = await self.fetch_channel(int(cid))
         return ch
 
-    async def _board_edit(self, ch, mid: int, embed) -> str:
+    async def _board_edit(self, ch, mid: int, embed, **view) -> str:
         """One board message edited through a partial message (no history read: the "board" kind needs only View, Send
         and Embed) → "ok", "gone" (ONLY discord.NotFound: deleted by hand, posted again by the caller) or "failed" (any
         other error — Forbidden, a 5xx, a timeout: the id is kept, nothing new is posted, the next change tries again)."""
         try:
-            await ch.get_partial_message(int(mid)).edit(embed=embed)
+            await ch.get_partial_message(int(mid)).edit(embed=embed, **view)
             return "ok"
         except discord.NotFound:
             return "gone"
@@ -285,7 +291,7 @@ class BoardPostMixin:
                         await m.delete()
             try:
                 for p in parts:
-                    posted[p.key] = [await ch.send(embed=e, allowed_mentions=discord.AllowedMentions.none()) for e in drawn[p.key]]
+                    posted[p.key] = [await ch.send(embed=e, **self._board_send_kw(reg, first, p, i)) for i, e in enumerate(drawn[p.key])]
             except Exception as e:  # noqa: BLE001 — nothing is kept: every message just posted comes down again
                 log.warning("board post failed (%s → %s): %s", first.key, getattr(ch, "id", None), e)
                 await take_back()
@@ -360,12 +366,19 @@ class BoardPostMixin:
         ch = self.board_channel(reg, first)
         if ch is None or int(first.board_channel_id) == ch.id:
             return None
+        return await self._repost_board(reg, rs, first, ch, f"board post moved to #{getattr(ch, 'name', ch.id)}")
+
+    async def _repost_board(self, reg, rs, first, ch, why: str) -> str | None:
+        """THE re-post of the whole board post into `ch` (move_board's channel move, move_board_down's Move down; the
+        caller holds every raid's board lock): every raid's messages posted first, one send failing takes the new ones
+        down and leaves the old post and ids as they were (→ the sentence why); then the ids and channel written, the old
+        messages deleted."""
         parts = rc.event_parts(rs, first)
         drawn = self._render(reg, rs, first)
         posted: dict[str, list] = {}
         try:
             for p in parts:
-                posted[p.key] = [await ch.send(embed=e, allowed_mentions=discord.AllowedMentions.none()) for e in drawn[p.key]]
+                posted[p.key] = [await ch.send(embed=e, **self._board_send_kw(reg, first, p, i)) for i, e in enumerate(drawn[p.key])]
         except Exception as e:  # noqa: BLE001 — every new message comes down again; the old post stands
             log.warning("board move failed (%s → %s): %s", first.key, ch.id, e)
             for m in [m for ms in posted.values() for m in ms]:
@@ -381,11 +394,33 @@ class BoardPostMixin:
             p.board_posts = [m.id for m in posted.get(p.key, [])]
             if p.key == first.key:
                 p.board_channel_id = ch.id
-            await asyncio.to_thread(rs.save, p, f"board post moved to #{getattr(ch, 'name', ch.id)}")
+            await asyncio.to_thread(rs.save, p, why)
         for mid in old:
             await self._board_delete(old_cid, mid, first.key)
             self._sent().pop((reg.key, mid), None)
         return None
+
+    async def move_board_down(self, reg, rs, ev) -> str:
+        """/raid move's roster (officers; the flow checks who): the whole board post
+        posted again in its own channel, so it is the newest there, and the old messages deleted (_repost_board aimed at
+        the channel it is in). Under the event's post lock and every raid's board lock, so no redraw, lock or channel
+        move interleaves. Refused (RegistryError) with no post up (BOARD_NONE) or once the event is over (BOARD_OVER).
+        Nobody is told. → the answer."""
+        first = rc.first_part(rs, ev)
+        async with self._board_post_lock(reg, first.key):
+            async with self._boards_held(reg, rs, first):
+                first = rs.events.get(first.key) or first
+                if not first.board_channel_id:
+                    raise RegistryError(BOARD_NONE)
+                if all(_closed(p) for p in rc.event_parts(rs, first)):
+                    raise RegistryError(BOARD_OVER)
+                ch = await self._board_channel_obj(first.board_channel_id)
+                if ch is None:
+                    raise RegistryError(BOARD_NOWHERE)
+                why = await self._repost_board(reg, rs, first, ch, "board post moved down")
+        if why:
+            raise RegistryError(why)
+        return BOARD_MOVED_DOWN.format(channel=f"#{getattr(ch, 'name', ch.id)}")
 
     # ---- live
     async def refresh_board_post(self, reg, rs, key: str) -> dict:
@@ -465,7 +500,7 @@ class BoardPostMixin:
                     return
                 sent.pop((reg.key, mid), None)  # gone: posted again
             try:
-                m = await ch.send(embed=e, allowed_mentions=discord.AllowedMentions.none())
+                m = await ch.send(embed=e, **self._board_send_kw(reg, first, p, i))
             except Exception as ex:  # noqa: BLE001 — the next change tries again
                 log.warning("board post of %s not posted again (%s): %s", p.key, getattr(ch, "id", None), ex)
                 out["failed"] += 1
@@ -590,7 +625,12 @@ class BoardPostMixin:
         if ev is None:
             return
         first = rs.events.get(rc.event_id(ev)) if ev.dropped else rc.first_part(rs, ev)
-        if first is None or not first.board_channel_id or (first.board_done and all(_closed(p) for p in rc.event_parts(rs, first))):
+        if first is None:
+            return
+        closed = all(_closed(p) for p in rc.event_parts(rs, first))
+        board = bool(first.board_channel_id) and not (first.board_done and closed)
+        jobs = not closed and hasattr(self, "refresh_jobs_post") and has_jobs(rs, first)  # the sheet thread's assignments
+        if not board and not jobs:
             return
         loop = self.__dict__["_board_loop"]
         timers: dict = self.__dict__.setdefault("_board_timers", {})
@@ -614,6 +654,11 @@ class BoardPostMixin:
             await self.refresh_board_post(reg, rs, key)
         except Exception:  # noqa: BLE001 — the next change tries again
             log.warning("board post of %s/%s not redrawn", reg.key, key, exc_info=True)
+        if hasattr(self, "refresh_jobs_post"):  # JobsPostMixin (RaidMixin's): the assignments in the sheet thread
+            try:
+                await self.refresh_jobs_post(reg, rs, key)
+            except Exception:  # noqa: BLE001 — the next change tries again
+                log.warning("assignments in the sheet thread of %s/%s not redrawn", reg.key, key, exc_info=True)
 
     async def board_settle(self, rounds: int = 20) -> None:
         """Wait for every scheduled redraw and the ones they schedule (tests, and a shutdown that wants them out)."""

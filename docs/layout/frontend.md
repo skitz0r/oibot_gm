@@ -16,7 +16,7 @@ frontend/              React + Mantine app (Vite). components/board/* (SheetCard
                        on the Events, Schedules, Raids and New event pages but for the Signups row menu's callouts and pins), components/LeaveGuard.tsx
                        (box 20: guardNav / guardClick — the rail, every list pick and in-page Back ask "Leave without saving?" with /api/meta.leave's
                        sentence; beforeunload for the tab; browser Back is not guarded), components/ListPage.tsx (the list pages: a grouped list beside
-                       the detail, list-then-detail by URL below sm; `intro`, `more`, `empty`, `notice` = one sentence above the list; an item without `to` is a plain row, never a link), components/Facts.tsx (Facts = the server's Details as a
+                       the detail, list-then-detail by URL below sm; `intro`, `more`, `empty`, `notice` = one sentence above the list; an item without `to` is a plain row, never a link; a group's header = label + count + a rule, `group.quiet` = dimmer, tighter rows (Events' History), `item.struck` = the title struck through (a cancelled event)), components/Facts.tsx (Facts = the server's Details as a
                        label / value grid with links — a Fact's `help` draws FieldHelp after its label, the last word and the (?) kept on one line —,
                        ViewSection — `fold` makes the heading the fold button), components/FieldHelp.tsx (THE (?): the server's sentence on a setting — hover, focus, tap, 44 px; the editors'
                        switches (schedules/SettingsFields) and the view pages' Details rows (Facts, `inline`) share it — issue #13), components/WhenPicker.tsx (clock12, QUARTER_HOURS, wallTime: a day from a calendar,
