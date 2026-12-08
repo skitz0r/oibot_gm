@@ -12,6 +12,7 @@ import { boxOf } from "../events/shared";
 import { RoleCounts } from "../board/shared";
 import { countsOf, lettersOf, seatOf, TimeLetter, TimesBoard } from "./TimesBoard";
 import { GameIcon } from "../Icons";
+import { useAnswerFor } from "./AnswerFor";
 import { WhenPicker, wallTime } from "../WhenPicker";
 import { classColour } from "../../theme";
 import css from "../../pages/listpage.module.css";
@@ -36,6 +37,11 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
   const seq = useRef(0);
   const [ask, dialog] = useConfirmBox([`run:times:${tkey}`]);
   const [confirm, confirmDialog] = useConfirm();
+  const reload = async () => {
+    const n = ++seq.current;
+    try { const x = await api.get<TimesView>(base); if (n === seq.current) setV(x); } catch (e) { fail(e); }
+  };
+  const [answerFor, answerDialog] = useAnswerFor(v, reload);
 
   useEffect(() => {
     const n = ++seq.current;
@@ -216,14 +222,17 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
       <div className={css.sect}>
         <Group justify="space-between" align="center" wrap="wrap" gap="sm" mb="sm">
           <Title order={3} size="h5">Who can make which time</Title>
+          <Group gap="xs" wrap="wrap">
+          <Button variant="default" size="xs" disabled={busy || !(v.members || []).length} onClick={() => answerFor()}>Answer for someone</Button>
           <SegmentedControl aria-label="Which view" size="xs" value={view} onChange={(x) => setParams(x === "table" ? { view: "table" } : {}, { replace: true })}
             data={[{ value: "board", label: "Board" }, { value: "table", label: "Table" }]} />
+          </Group>
         </Group>
         {v.answered === 0 ? (
           <Text size="sm" c="dimmed">{v.card_posted ? "Nobody has answered yet. The card in the signup channel takes answers." : "Nobody has answered yet. No card is posted, so members answer on their Me page."}</Text>
         ) : view === "board" ? (
           <>
-            <TimesBoard v={v} meta={meta} busy={busy} comeAs={comeAs}
+            <TimesBoard v={v} meta={meta} busy={busy} comeAs={comeAs} answerFor={answerFor}
               move={(uid, to, group, index) => { write("move", { uid, to, ...(group === undefined ? {} : { group }), ...(index === undefined ? {} : { index }) }, undefined, moved(v, uid, to, group, index)); }} />
             {v.cannot.length > 0 && <Text size="sm" mt="sm" c="dimmed">Can't make any: {v.cannot.join(", ")}</Text>}
           </>
@@ -319,6 +328,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
         </Stack>
       </Modal>
       {confirmDialog}
+      {answerDialog}
       {dialog}
     </section>
   );

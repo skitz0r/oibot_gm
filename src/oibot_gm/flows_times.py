@@ -2,7 +2,9 @@
 
 Offer new times (a raid, then each time from the day · hour · minutes selects, then when answers close) and the plan
 of an open one: tick the times to hold, Auto-fill, Add or Remove a time, Confirm plan (first each held time's Channels,
-as the site's Confirm asks, then consequences.times_confirm_box) and Cancel these times. Hand placements are the site's. Every write goes through timechoice / discord_times.
+as the site's Confirm asks, then consequences.times_confirm_box), Cancel these times and Answer for someone (a member, then
+their character, spec and times — the site's Answer for someone; nothing written before Save). Hand placements are the
+site's. Every write goes through timechoice / discord_times.
 """
 from __future__ import annotations
 
@@ -23,6 +25,8 @@ from .wizard import Field, Form, Opt, Wizard, combine_when, flow, when_fields
 CLOSE_CHOICES = (("", "Open until the plan is confirmed"), ("12", "12 hours before the first time"), ("24", "24 hours before the first time"),
                  ("48", "48 hours before the first time"))
 NO_OPEN = "No choice of times is open. Press Offer new times to post one."
+NOBODY_TO_ANSWER = "Nobody has registered a character yet, so there is nobody to answer for."
+NOT_ANSWERABLE = "That member has no registered character any more, so nothing was answered."
 
 
 def plan_text(reg: Registry, c: tc.TimeChoice, ico) -> str:
@@ -49,6 +53,8 @@ class TimesWizard(Wizard):
         super().__init__(reg, owner_id, title="Choice of times", guard=officer_guard(reg))
         self.draft = {"raid": None, "starts": [], "close": ""}
         self.key: str | None = None
+        self.page = 0
+        self.answer_draft: dict = {}
 
     def cs(self, interaction: discord.Interaction) -> tc.ChoiceStore:
         return dt.store(interaction.client, self.reg)
@@ -149,6 +155,7 @@ class TimesWizard(Wizard):
         items += [self.button("Auto-fill", self.fill, disabled=not held),
                   self.button("Add a time", self.add_time, disabled=len(c.times) >= tc.MAX_TIMES),
                   self.button("Edit plan", self.edit_plan),
+                  self.button("Answer for someone", self.answer_who),
                   self.button("Confirm plan", self.confirm, discord.ButtonStyle.success, disabled=not held),
                   self.button("Cancel these times", self.cancel_times, discord.ButtonStyle.danger),
                   self.button("Close", self.close)]
@@ -190,6 +197,113 @@ class TimesWizard(Wizard):
     async def time_added(self, interaction: discord.Interaction, v: dict[str, str]) -> None:
         start, _note = combine_when(self.reg, v)
         await self.plan(interaction, await self._write(interaction, tc.add_time, start))
+
+    # ---- Answer for someone (the site's button of that name): a member, then what they answer
+    async def answer_who(self, interaction: discord.Interaction) -> None:
+        from .flows_roster import OfficerWizard
+
+        c = self.choice(interaction)
+        if c is None:
+            await self.finish(interaction, tc.GONE)
+            return
+        rows = tc.answerable(self.reg, c)
+        if not rows:
+            await self.plan(interaction, f"❌ {NOBODY_TO_ANSWER}")
+            return
+        ico = getattr(interaction.client, "ico", None)
+        n = len(c.times)
+
+        def opt(r: dict) -> Opt:
+            a, main = r["answer"], r["chars"][0]
+            said = (f"{len(a['times'])} of {n} times as {a['character']}" if a["times"] else f"none of the times as {a['character']}") if a else "no answer yet"
+            return Opt(r["uid"], r["display_name"][:100], said[:100], emoji=ico("class", main["cls"]) if ico else None)
+
+        def to_page(page: int):
+            async def go(i: discord.Interaction) -> None:
+                self.page = page
+                await self.answer_who(i)
+            return go
+        items = OfficerWizard.paged(self, "Pick the member", [opt(r) for r in rows], self.page, self.answer_member, to_page)  # type: ignore[arg-type]
+        await self.show(interaction, f"**{tc.label(self.reg, c)}** · Answer for someone", *items, self.button("Back", self.plan))
+
+    async def answer_member(self, interaction: discord.Interaction, values: list[str]) -> None:
+        c = self.choice(interaction)
+        m = self.reg.members.get(int(values[0]))
+        if c is None or m is None or not m.active():
+            await self.plan(interaction, f"❌ {tc.GONE}" if c is None else f"❌ {NOT_ANSWERABLE}")
+            return
+        old = c.answers.get(str(m.discord_id))
+        chars = tc.characters(self.reg, m)
+        ch = old.character if old and any(x["label"] == old.character for x in chars) else chars[0]["label"]
+        self.answer_draft = {"uid": m.discord_id, "character": ch, "spec": old.spec if old else None, "times": list(old.times) if old else []}
+        await self.answer_screen(interaction)
+
+    async def answer_screen(self, interaction: discord.Interaction, note: str = "") -> None:
+        """What the member answers: the character (when they have several), its spec (when it plays several), the
+        times; Save or Can't make any writes it."""
+        c = self.choice(interaction)
+        d = self.answer_draft
+        m = self.reg.members.get(d.get("uid") or 0)
+        if c is None or m is None or not m.active():
+            await self.plan(interaction, f"❌ {tc.GONE}" if c is None else f"❌ {NOT_ANSWERABLE}")
+            return
+        chars = tc.characters(self.reg, m)
+        cur = next((x for x in chars if x["label"] == d["character"]), chars[0])
+        d["character"] = cur["label"]
+        if d["spec"] not in cur["specs"]:
+            d["spec"] = cur["spec"]
+        d["times"] = [t for t in d["times"] if c.time(t) is not None]
+        lines = [f"**{tc.label(self.reg, c)}** · Answer for {m.display_name}", f"{cur['label']} · {d['spec']}"]
+        lines += [f"<t:{int(tc.start_of(t).timestamp())}:F>" for t in c.times if t.id in d["times"]] or ["No time is ticked. Pick the times they can make."]
+        if note:
+            lines += ["", note]
+        items: list[discord.ui.Item] = []
+        if len(chars) > 1:
+            async def char_picked(i: discord.Interaction, values: list[str]) -> None:
+                d["character"], d["spec"] = values[0], None
+                await self.answer_screen(i)
+            items.append(self.select("Character", [Opt(x["label"][:100], f"{x['label']} · {x['cls']}"[:100], default=x["label"] == cur["label"]) for x in chars], char_picked))
+        if len(cur["specs"]) > 1:
+            async def spec_picked(i: discord.Interaction, values: list[str]) -> None:
+                d["spec"] = values[0]
+                await self.answer_screen(i)
+            items.append(self.select("Spec", [Opt(sp[:100], sp[:100], default=sp == d["spec"]) for sp in cur["specs"]], spec_picked))
+
+        async def times_picked(i: discord.Interaction, values: list[str]) -> None:
+            d["times"] = list(values)
+            await self.answer_screen(i)
+        items.append(self.select("Times they can make", [Opt(t.id, self.reg.local12(t.starts_at), default=t.id in d["times"]) for t in c.times],
+                                 times_picked, min_values=0, max_values=len(c.times)))
+
+        async def save(i: discord.Interaction) -> None:
+            await self.answer_save(i, d["times"])
+
+        async def none(i: discord.Interaction) -> None:
+            await self.answer_save(i, [])
+
+        async def back(i: discord.Interaction) -> None:
+            await self.answer_who(i)
+        items += [self.button("Save", save, discord.ButtonStyle.success, disabled=not d["times"]), self.button("Can't make any", none),
+                  self.button("Back", back)]
+        await self.show(interaction, "\n".join(lines), *items)
+
+    async def answer_save(self, interaction: discord.Interaction, times: list[str]) -> None:
+        c = self.choice(interaction)
+        d = self.answer_draft
+        m = self.reg.members.get(d.get("uid") or 0)
+        if c is None or m is None:
+            await self.plan(interaction, f"❌ {tc.GONE}" if c is None else f"❌ {NOT_ANSWERABLE}")
+            return
+        await self.working(interaction)
+        try:
+            a = await dt.answer(interaction.client, self.reg, c, m, d["character"], times, spec=d["spec"], by=interaction.user.display_name, officer=True)
+        except RegistryError as e:
+            await self.answer_screen(interaction, f"❌ {e}")
+            return
+        self.answer_draft = {}
+        n = len(a.times)
+        who = f"{m.display_name} as {a.character}" if m.display_name != a.character else a.character
+        await self.plan(interaction, f"✅ {who}: " + (f"{n} of {len(c.times)} times." if n else "none of the times."))
 
     async def confirm(self, interaction: discord.Interaction) -> None:
         """Confirm plan: each held time's Channels first (the site's Confirm asks the same), then the box."""

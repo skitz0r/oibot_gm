@@ -231,5 +231,6 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        from when_fields, Answers close presets, Post) and one plan (plan_text; Times to hold multi-select, Remove a
                        time, Auto-fill, Add a time, Edit plan (a Form with the plan's name), Confirm plan — first `channels` (per time: Post as — Signup sheet, Roster, Don't post yet, tc.set_post — and for a Roster the ping select, tc.set_ping; the post's lead channel listed first; Pick a time when more than one is held, then a
                        place, then channel_screen: _text_channel_select or Use the guild's channel; each pick written at once through
-                       tc.set_channels after channel_setting_refusal, as the site's …/channels) and Continue → confirm_box — and Cancel these times behind consequences.times_*_box). Hand
+                       tc.set_channels after channel_setting_refusal, as the site's …/channels) and Continue → confirm_box — and Cancel these times behind consequences.times_*_box), Answer for someone (tc.answerable paged as
+                       OfficerWizard.paged, then Character / Spec / Times they can make, Save or Can't make any → dt.answer(officer=True); the site's twin). Hand
                        placements are the site's.
