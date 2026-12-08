@@ -481,7 +481,7 @@ def test_start_now_beside_another_event_this_minute_warns_and_goes_ahead(reg, rs
     assert rc.start_now_refusal(reg, rs, ev, at=when) is None
     name = reg.raid_def(ev.instance)["name"]
     warn = rc.start_now_beside(reg, rs, ev, at=when)
-    assert warn == rc.START_NOW_BESIDE.format(raid=name), warn
+    assert warn == rc.START_NOW_BESIDE.format(other=f"Another {name} event"), warn
     assert len(warn.split()) <= 20 and warn.endswith(".")
     assert rc.start_now_beside(reg, rs, other, at=when) is None, "an event is never beside itself"
 

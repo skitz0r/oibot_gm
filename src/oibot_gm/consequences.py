@@ -46,10 +46,19 @@ def box(title: str, sentences: list[str], verb: str | None, *, danger: bool = Fa
     don't print (rc.event_rev for a run, config_rev('schedule:<id>') for a schedule, config_rev('raid_all:<id>'))."""
     import hashlib
 
+    linked = [x for x in [*diff, *sentences] if x and getattr(x, "links", ())]
     sentences, diff = [str(s) for s in sentences if s], [str(x) for x in diff]
     blob = "\n".join([title, *diff, *sentences] + ([rev] if rev else []))
-    return {"title": title, "sentences": sentences, "verb": verb, "danger": bool(danger), "diff": diff,
-            "fp": hashlib.sha1(blob.encode()).hexdigest()[:12]}
+    out = {"title": title, "sentences": sentences, "verb": verb, "danger": bool(danger), "diff": diff,
+           "fp": hashlib.sha1(blob.encode()).hexdigest()[:12]}
+    if linked:  # names of other events or schedules (rc.Linked): links on the site, masked links in Discord
+        out["links"] = links_json(linked)
+    return out
+
+
+def links_json(lines) -> list[dict]:
+    """The rc.Linked names in `lines` as [{text, to, card}]: `to` a page of the site, `card` its Discord card or None."""
+    return [{"text": w, "to": to, "card": card} for x in lines for (w, to, card) in getattr(x, "links", ())]
 
 
 def refusal_box(title: str, sentence: str) -> dict:
@@ -1842,7 +1851,7 @@ def no_channel_sentence(here: bool) -> str:
             else "No signup channel is set, so the sheet waits until one is.")
 
 
-def open_now_box(reg: Registry, start, opens, lock_at, *, lineup: list[dict] | None = None, channel: bool = True, rev: str = "",
+def open_now_box(reg: Registry, start, opens, lock_at, *, lineup: list[dict] | None = None, channel: bool = True, rev: str = "", beside: str | None = None,
                  here: bool = False) -> dict:
     """Box 11: Open the sheet now, on a coming-up event, however far ahead (no horizon since the owner's tweaks,
     2026-11-24): how early and that the sheet stays up until the event, where it posts (or C9's line when a raid of the
@@ -1861,7 +1870,8 @@ def open_now_box(reg: Registry, start, opens, lock_at, *, lineup: list[dict] | N
     where = (before_first_open_sentence(reg, lineup, start) if lineup else None) or (
         "It posts in the signup channel." if channel else no_channel_sentence(here))
     last = f"It locks {reg.local12(lock_at)}, and the schedule won't open that night again." if hours >= 1 else f"It still locks {reg.local12(lock_at)}."
-    return box(f"Open the sheet for {reg.local12(start, '%a %d %b')}?", [head, where, last], "Open the sheet", rev=rev)
+    # a second event at that minute (rc.open_beside): its warning is the box's one diff line, and the open goes ahead
+    return box(f"Open the sheet for {reg.local12(start, '%a %d %b')}?", [head, where, last], "Open the sheet", diff=[beside] if beside else (), rev=rev)
 
 
 OPEN_UNREAD = "The bot couldn't read when this sheet opens and locks, so nothing was opened and the event stays coming up."
@@ -1881,7 +1891,7 @@ def open_box_for(reg: Registry, rid: str, p: dict, *, here: bool = False) -> dic
         for e in p.get("later") or []]
     lead, lock = float(sd["signup_lead_hours"]), float(sd["lock_hours_before"])
     return open_now_box(reg, start, start - timedelta(hours=lead), start - timedelta(hours=lock), lineup=lineup,
-                        channel=bool(p.get("channel")), rev=p.get("occurrence") or "", here=here)
+                        channel=bool(p.get("channel")), rev=p.get("occurrence") or "", here=here, beside=p.get("beside"))
 
 
 def already_open_sentence(reg: Registry, ev) -> "rc.Refusal":

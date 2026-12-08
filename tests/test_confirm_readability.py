@@ -428,8 +428,12 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
     dump.add("closed_run_refusal", "cancelled", rc.closed_run_refusal(rs, runs["cancelled"]) or "")
     # Start now (backlog 9): a part-ended event has started; another event of the raid at that minute
     dump.add("start_now_refusal", "first raid ended, a later raid plays", [rc.START_NOW_PART_ENDED])
-    dump.add("start_now_beside", "another event this minute", [rc.START_NOW_BESIDE.format(raid="Barrow Deeps")])
-    dump.add("move_beside", "another event at that minute", [rc.MOVE_BESIDE.format(raid="Serpentshrine Cavern", when=reg.local12(runs["three raids, first"].start))])
+    dump.add("start_now_beside", "another event this minute", [rc.START_NOW_BESIDE.format(other="Another Barrow Deeps event")])
+    t3 = runs["three raids, first"]
+    dump.add("open_beside", "a one-off on a schedule's night", [rc.NIGHT_BESIDE_ONE_OFF.format(name="Tuesday raid night")])
+    dump.add("open_beside", "a night beside a one-off", [rc.NIGHT_BESIDE.format(other="A one-off Serpentshrine Cavern event", name="Tuesday raid night")])
+    dump.add("open_beside", "a one-off beside an event", [rc.OPEN_BESIDE.format(other="Another Serpentshrine Cavern event")])
+    dump.add("move_beside", "another event at that minute", [rc.MOVE_BESIDE.format(other="Another Serpentshrine Cavern event", when=reg.local12(runs["three raids, first"].start))])
     from oibot_gm import timechoice as tc_
     dump.add("not_picked", "two and more", [tc_.NOT_PICKED.format(who="Ana, Bo and 3 more", when=reg.local12(runs["three raids, first"].start))])
     # C9: an open whose later raid first opens after the run starts (Task 4)

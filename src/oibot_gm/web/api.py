@@ -2123,7 +2123,8 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         time), when_note (the DST line), exists, channel, rules, past, follow, follow_line} + the New event page's "What this
         makes" (event_view.new_event_view: facts, lineup, notes, refusal_box — only when `lineup` was sent). Body as Open's: {when? | start?, schedule?,
         follow?, lineup?, rosters?, timing?}. A time that is a schedule's night answers with THAT schedule's lineup when
-        `lineup` was sent (the New event page's builder is not used for it). A refusal answers with its box (400)."""
+        `lineup` was sent (the New event page's builder is not used for it); a time an event already holds answers, for the
+        New event page, as a one-off beside it (`beside` = the warning; Open sends beside: true). A refusal answers with its box (400)."""
         v, d = await body(request, officer=True)
         if rid not in v.reg.profile.raids:
             return JSONResponse({"error": "unknown raid"}, status_code=400)
@@ -2134,7 +2135,9 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             later = lineup_arg(v.reg, rid, d)
             _lock, first_n = one_off_args(d)
             p = rc.open_preview(v.reg, rs, rid, when, sid, follow=fw, lineup=later, first_rosters=first_n)
-            if "lineup" in d and p.get("schedule") not in (None, rc.ADHOC_SCHEDULE):  # a schedule's night: its own lineup
+            if "lineup" in d and p.get("exists"):  # New event at a minute an event already holds: a one-off beside it (a warning)
+                p = rc.open_preview(v.reg, rs, rid, p["start"], rc.ADHOC_SCHEDULE, lineup=later, first_rosters=first_n, beside=True)
+            elif "lineup" in d and p.get("schedule") not in (None, rc.ADHOC_SCHEDULE):  # a schedule's night: its own lineup
                 p = rc.open_preview(v.reg, rs, rid, p["start"], p["schedule"])
         except RegistryError as e:
             return box_refused(e)
@@ -2164,7 +2167,8 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         preview when the time now resolves to another. `rosters` / `timing.lock_hours_before` / `timing.auto_lock` /
         `timing.auto_lock_fill` (the New event page): the first raid's rosters, the lock, Auto Lock and its auto-fill of a
         ONE-OFF, and `channels` {sheet_channel, officers_channel, loot_log_channel, board_channel} its own channels; a schedule's night
-        keeps its schedule's own. A refusal answers with its
+        keeps its schedule's own. `beside` (a one-off only): a new one-off even where a live event already starts (the
+        preview's warning said so). A refusal answers with its
         box (400)."""
         v, d = await body(request, officer=True)
         reg = v.reg
@@ -2205,8 +2209,10 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             if (r := box_stale(d, fresh)) is not None:
                 return r
         try:  # what /raid open does: open (or find) the run, post the sheet, write the ops line
+            beside = bool(d.get("beside")) and sid == rc.ADHOC_SCHEDULE
             ev = await maybe_await(bot.open_run_and_post(reg, rs, rid, start, v.name, follow=later[0] if later and len(later) == 1 else (None if later else fw),
-                                                         schedule=sid, **({"lineup": later} if later and len(later) > 1 else {}), **one_off))
+                                                         schedule=sid, **({"lineup": later} if later and len(later) > 1 else {}), **one_off,
+                                                         **({"beside": True} if beside else {})))
         except (RegistryError, ValueError) as e:
             return box_refused(e)
         return {"message": f"Opened {dr.run_title(reg, ev)}" + ("" if ev.message_id else " (no signup channel set — sheet not posted)")

@@ -6068,13 +6068,20 @@ on a later raid** whose first raid is still open reads the earlier raids: `rc.ea
 half a minute). **A schedule's night is its own at any distance.** `rc.open_schedule` matches a schedule's starts however
 far ahead (it looked 21 days ahead, so a night further out opened as an unstamped one-off and the scheduler later opened
 a second run and sheet at that minute). `rc.open_refusal`, read by every on-demand open (`RaidMixin.open_run_and_post`,
-`open_preview`'s refusal, plain text's diff, the /raid open confirm screen), refuses in one of three sentences: a schedule
-night too far ahead to open says its Coming up row's sentence (`open_row_refusal`); asked as a one-off or from a pickup
-template it is `SCHEDULE_NIGHT`; a live one-off already on the night refuses the schedule's run beside it (`NIGHT_TAKEN`).
+`open_preview`'s refusal, plain text's diff, the /raid open confirm screen), refuses only a closed night
+(`open_row_refusal`). Since the owner's warn-don't-block decision (2026-12-08) two events of a raid at one minute are
+WARNINGS (`rc.open_beside`): a one-off or a pickup template's event on a schedule's night opens beside it
+(`NIGHT_BESIDE_ONE_OFF`; `open_run` makes an ADHOC ask there a new one-off, `one_off_on_night`), the schedule's run
+opens beside a live one-off (`NIGHT_BESIDE`), and the New event page and /raid open's one-off open a second event
+beside a live one when asked (`beside`, `OPEN_BESIDE`); plain text and MCP without `beside` still find the live one.
 `rc.one_off_at` reads every live first part at the minute (`live_at` answers only the newest, which may be a schedule's
 run over it); `rc.is_night_of` answers for the schedule named when two share a minute; the sentences name a schedule
-(`registry.schedule_name`), never its id. The scheduler skips an occurrence a live one-off holds and warns ops once,
-naming both (`RaidSchedulerMixin._warn_night_taken`); another schedule's run at the same minute never blocks it.
+(`registry.schedule_name`), never its id. The scheduler opens an occurrence a live one-off holds beside it and says so
+once on the ops feed, naming both (`RaidSchedulerMixin._note_night_beside`).
+Each of these warnings, and a move's or Start now's `MOVE_BESIDE` / `START_NOW_BESIDE`, names the other event as words
+(*Another Barrow Deeps event*, never its title and time again) that link to it (the owner, 2026-12-08: the warning read
+oddly): `rc.Linked` carries (words, site path, card url); a box lists them as `links`, the site draws them with
+`LinkedText`, Discord as masked links to the card (`wizard.linked`). The event key stays inside the link, never in the words.
 **The way back.** `scripts/lower_schedules.py` is all or nothing: every guild is checked and lowered in memory first,
 nothing is written unless every guild passes (exit 1 otherwise), `guild.yaml` is written last, `--guild KEY` lowers chosen
 guilds and refuses an unknown key; a finished run file that names no raid (old history) is skipped, a live one refuses its
@@ -6121,8 +6128,8 @@ pages' Apply N changes are phase 6. Tests: `tests/test_confirm_boxes.py`, `tests
 
 **After the first look (2026-11-24, the owner's tweaks).** *No horizon on opening a schedule's night (A).* The
 21-day limit is gone: `rc.open_row_refusal` refuses only a closed night (a cancelled or finished occurrence is never
-reopened) and `rc.open_refusal` keeps `SCHEDULE_NIGHT` (a one-off or a pickup template asked at a schedule's night) and
-`NIGHT_TAKEN` (a live one-off holds the night); nights before a raid's first opening are no schedule nights at all
+reopened) and `rc.open_refusal` refuses nothing else (the schedule-night clashes became `rc.open_beside`'s warnings
+on 2026-12-08); nights before a raid's first opening are no schedule nights at all
 (`schedule_starts`, C8), and a missing signup channel still only makes the sheet wait. Every listed coming-up night opens
 from the Events page, the Schedules page's Open this run early, `/raid open` (its list adds each schedule's next three
 nights however far ahead), plain text and MCP. A night opened early is found by its occurrence, so the scheduler never
@@ -6540,8 +6547,7 @@ writes the groups as the event's board (`save_board`, by signup name; a failure 
 board). The confirm box's fp carries the groups and channels, and its diff names a time's own sheet channel.
 Confirm never joins a plan to an event opened another way (`discord_times.clash`, the owner 2026-12-07): a held time
 whose minute a live event of the raid already holds (`rc.lives_at`) opens a SECOND one-off beside it
-(`rc.open_run(beside=True)` — the one place two live events of a raid share a minute; every other open still finds
-the live one, and New event still refuses there). Someone the plan places on that time who has a Join, Bench or
+(`rc.open_run(beside=True)`, as New event and /raid open's one-off do since 2026-12-08: `rc.open_beside`). Someone the plan places on that time who has a Join, Bench or
 Tentative answer on the event is a WARNING, never a refusal (the owner: explain the concern and allow it): `ON_BOTH`
 on the plan page (`warnings` in the API's view), the count on the box's line, and they are joined on both. The two events
 carry the same title; their channels and boards tell them apart.

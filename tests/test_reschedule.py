@@ -323,7 +323,7 @@ def test_a_move_beside_another_event_warns_and_goes_ahead(reg, rs):
     start = ev.start + timedelta(days=1)
     other = rc.open_run(reg, rs, RID, start, schedule=rc.ADHOC_SCHEDULE)
     assert rc.reschedule_refusal(reg, rs, ev, start, None) is None
-    warn = rc.MOVE_BESIDE.format(raid="Barrow Deeps", when=reg.local12(start))
+    warn = rc.MOVE_BESIDE.format(other="Another Barrow Deeps event", when=reg.local12(start))
     assert rc.move_beside(reg, rs, ev, start) == warn and len(warn.split()) <= 20
     b = cq.reschedule_box(reg, rs, ev, start)
     assert b["verb"] == "Move" and b["sentences"][-1] == warn and len(b["sentences"]) <= 3

@@ -1441,8 +1441,8 @@ def open_run(reg: Registry, rs: "RaidStore", instance: str, start: datetime, by:
              lock_hours: float | None = None, first_rosters: int | None = None, auto_lock: bool | None = None,
              auto_lock_fill: bool | None = None, channels: dict | None = None, beside: bool = False) -> "RaidEvent":
     """Open (or find the live) run for `instance` at `start` (`beside`: a one-off is always a NEW run, also at a minute
-    a live one-off already holds — a choice of times' Confirm, whose people are on neither; never a schedule's run or a
-    test run): a schedule's run is found by its occurrence (live: handed
+    a live one-off already holds — a choice of times' Confirm, the New event page's one-off beside one; a one-off asked
+    on a schedule's night is always beside; never a schedule's run or a test run): a schedule's run is found by its occurrence (live: handed
     back, its missing later raids completed — complete_parts; closed: RegistryError with closed_run_refusal's sentence,
     nothing written), a one-off or a test run by a live run at that minute (live_at); else a new run (ensure_run, then
     open_event for part 0 and complete_parts for the rest). A rehearsal at that minute that another tester opened is
@@ -1452,6 +1452,8 @@ def open_run(reg: Registry, rs: "RaidStore", instance: str, start: datetime, by:
     test = bool(cutoffs)
     if not schedule and not test:  # none named: the schedule that runs at that start, else a one-off (open_schedule)
         schedule = open_schedule(reg, instance, start, None)
+    if not test and one_off_on_night(reg, instance, start, schedule):
+        beside = True  # a one-off asked on a schedule's night: a new one-off beside that night's event (open_beside)
     have = find_run(reg, rs, instance, start, schedule, test=test)
     if beside and not test and schedule_stamp(schedule) is None:
         have = None
@@ -1706,13 +1708,38 @@ class Refusal(str):
         return obj
 
 
+class Linked(str):
+    """A warning sentence that names another event or schedule: `links` holds (words, site path, Discord card url or
+    None) for each name in it. The site renders the words as a link to the page (consequences.box `links`, the
+    LinkedText component); Discord as a masked link to the card (wizard.linked). The words are plain everywhere else."""
+
+    links: tuple = ()
+
+    def __new__(cls, text: str, links=()):
+        obj = super().__new__(cls, text)
+        obj.links = tuple(links)
+        return obj
+
+
+def card_url(reg: Registry, ev: "RaidEvent") -> str | None:
+    """The event's signup card in Discord, when it is posted."""
+    if not (ev.channel_id and ev.message_id):
+        return None
+    return f"https://discord.com/channels/{reg.config.discord_guild_id}/{ev.channel_id}/{ev.message_id}"
+
+
+def event_link(reg: Registry, ev: "RaidEvent", words: str) -> tuple:
+    """A Linked entry naming `ev`: its page on the site, its card in Discord."""
+    return (words, f"/events/{ev.key}", card_url(reg, ev))
+
+
 MOVE_CLOSED = "This event is finished or cancelled, so it can't move."
 MOVE_STARTED = "This event has started, so it can't move."
 TIMING_SAME = "The event already has that timing."
 # a move onto a minute another live event of the raid already starts at is a WARNING, not a refusal (the owner,
 # 2026-12-07: "warn with an explanation of the concern and allow the action anyway"): the move's box says it, and the
 # two events run side by side, as a choice of times' second event does (discord_times.clash)
-MOVE_BESIDE = "{raid} already has an event at {when}, so the two events start side by side."
+MOVE_BESIDE = "{other} already starts at {when}, so the two events start side by side."  # other = "Another <raid> event", linked
 MOVE_SAME = "The event already starts then."
 TIMING_LOCKED = "The sheet timing is fixed once the roster locks. Move the start instead."
 CONFIRM_LOCKED = "Asking the rostered to confirm is fixed once the roster locks."
@@ -2139,9 +2166,10 @@ def move_beside(reg: Registry, rs: "RaidStore", ev: "RaidEvent", start: datetime
     """MOVE_BESIDE when moving `ev`'s event to `start` puts it beside another live event of its first raid, else None:
     the WARNING a move's box says (reschedule_consequence), never a refusal — the move goes ahead."""
     first = first_part(rs, ev)
-    if start is None or start == first.start or beside_at(rs, first, start) is None:
+    if start is None or start == first.start or (other := beside_at(rs, first, start)) is None:
         return None
-    return MOVE_BESIDE.format(raid=reg.raid_def(first.instance).get("name", first.instance), when=reg.local12(start))
+    words = f"Another {reg.raid_def(first.instance).get('name', first.instance)} event"
+    return Linked(MOVE_BESIDE.format(other=words, when=reg.local12(start)), [event_link(reg, other, words)])
 
 
 def splits_parts(rs: "RaidStore", splits: dict[str, str]) -> list["RaidEvent"]:
@@ -2311,7 +2339,7 @@ START_NOW_DONE = "This event has ended, so it can't start again."
 START_NOW_CANCELLED = "A cancelled event can't start."
 START_NOW_STARTED = "This event has already started, so there is nothing to start."
 START_NOW_PART_ENDED = "This event's first raid has already ended, so the event has started."
-START_NOW_BESIDE = "{raid} already has another event this minute, so the two events start side by side."  # a warning (start_now_beside)
+START_NOW_BESIDE = "{other} already starts this minute, so the two events start side by side."  # a warning (start_now_beside)
 STARTED_NOTICE = "{raid} has started, at {when} instead of {was}."  # the `moved` notice of a Start now (Me page, /me view)
 
 
@@ -2341,9 +2369,10 @@ def start_now_beside(reg: Registry, rs: "RaidStore", ev: "RaidEvent", at: dateti
     None: a WARNING on the Start now box (reschedule's move_beside), never a refusal — the event starts beside it."""
     first = first_part(rs, ev)
     t = (at or datetime.now(first.start.tzinfo)).astimezone(first.start.tzinfo).replace(second=0, microsecond=0)
-    if beside_at(rs, first, t) is None:
+    if (other := beside_at(rs, first, t)) is None:
         return None
-    return START_NOW_BESIDE.format(raid=reg.raid_def(first.instance).get("name", first.instance))
+    words = f"Another {reg.raid_def(first.instance).get('name', first.instance)} event"
+    return Linked(START_NOW_BESIDE.format(other=words), [event_link(reg, other, words)])
 
 
 def start_now(reg: Registry, rs: "RaidStore", ev: "RaidEvent", by: str, *, save: bool = True) -> Moved:
@@ -7105,7 +7134,7 @@ OPEN_FOLLOW_REFUSAL = "A later raid can't be added to an event that is already o
 
 
 def open_preview(reg: Registry, rs: "RaidStore", instance: str, value: str | None = None, schedule: str | None = None, follow: dict | None = None,
-                 lineup: list[dict] | None = None, first_rosters: int | None = None) -> dict:
+                 lineup: list[dict] | None = None, first_rosters: int | None = None, beside: bool = False) -> dict:
     """What Open would do, before anything is written (POST /api/raid/{rid}/open/preview; the wizard's confirm shows
     the same facts): {kind, schedule, schedule_name, occurrence, start (ISO — the exact instant Open must carry back), label
     (12-hour guild time), when_note (the DST line or ""), exists (the live run's state at that key, or None), channel
@@ -7116,12 +7145,15 @@ def open_preview(reg: Registry, rs: "RaidStore", instance: str, value: str | Non
     prints: "Then Barrow Deeps ×2 at 9:30 PM, from the same signup.", OPEN_FOLLOW_REFUSAL when later raids were asked of
     a run already open, or "") and before_open (consequences.before_first_open_sentence: a raid of the lineup that
     first opens after its start, or None — C9)}. Each `later` entry also carries `starts` (minutes after the first raid)
-    and `time` (its clock alone, '9:30 PM'). `first_rosters`: the first raid's rosters a one-off asks for."""
+    and `time` (its clock alone, '9:30 PM'). `first_rosters`: the first raid's rosters a one-off asks for. `beside`
+    (a one-off only): a NEW one-off even where a live one already starts (open_run(beside=True)); `beside` in the answer
+    = open_beside's warning sentence, or None."""
     from .consequences import before_first_open_sentence
 
     start, sid, note = open_when(reg, instance, value, schedule)
     w = which_run(reg, instance, start, sid)
-    ev = find_run(reg, rs, instance, start, w["schedule"])
+    new = w["schedule"] == ADHOC_SCHEDULE and (beside or one_off_on_night(reg, instance, start, w["schedule"]))
+    ev = None if new else find_run(reg, rs, instance, start, w["schedule"])  # a one-off beside: always a new one
     live = ev if ev is not None and ev.state not in ("done", "cancelled") else None
     refusal = closed_run_refusal(rs, ev) or (None if live is not None else open_refusal(reg, rs, instance, start, w["schedule"]))
     rules = " ".join(open_rules(reg, instance, w["schedule"], w["kind"]))
@@ -7147,7 +7179,8 @@ def open_preview(reg: Registry, rs: "RaidStore", instance: str, value: str | Non
     before = None if live is not None else before_first_open_sentence(reg, [{"raid": instance, "rosters": 1}, *asked], start)
     return {**w, "later": ljson, "follow": ljson[0] if ljson else None, "follow_line": follow_line, "before_open": before,
             "start": start.isoformat(), "label": reg.local12(start), "when_note": dst_words(reg, note, start), "exists": live.state if live else None,
-            "closed": ev.state if ev is not None and closed_run_refusal(rs, ev) else None, "refusal": refusal, "channel": (event_channel(reg, live, "sheet_channel") if live is not None else None) or schedule_sheet_channel(reg, instance, w["schedule"]), "rules": rules, "past": start < reg.now_local() - timedelta(minutes=PAST_GRACE_MINUTES)}
+            "closed": ev.state if ev is not None and closed_run_refusal(rs, ev) else None, "refusal": refusal,
+            "beside": None if live is not None else open_beside(reg, rs, instance, start, w["schedule"], beside=new), "channel": (event_channel(reg, live, "sheet_channel") if live is not None else None) or schedule_sheet_channel(reg, instance, w["schedule"]), "rules": rules, "past": start < reg.now_local() - timedelta(minutes=PAST_GRACE_MINUTES)}
 
 
 UPCOMING_PER_SCHEDULE = 3  # the Events page's Coming up lists each active schedule's next three nights, whatever the horizon
@@ -7162,21 +7195,21 @@ def open_row_refusal(reg: Registry, rs: "RaidStore", instance: str, start: datet
     return closed_run_refusal(rs, event_of_occurrence(rs, sid, occurrence_stamp(reg, start), reg=reg))
 
 
-SCHEDULE_NIGHT = ("{when} is a night of {name}, so a one-off can't start then. Open that night from its schedule instead, "
-                  "or pick another time.")
-NIGHT_TAKEN = ("{title} already starts then, so {name} can't open that night beside it. Keep that event for the night, "
-               "or cancel it first.")
+# Two events of a raid at one minute are WARNINGS, never refusals (the owner, 2026-12-08: "convert them too"): a one-off
+# on a schedule's night opens beside that night's event, the schedule's night opens beside a one-off already there, and
+# a one-off asked beside a live one opens a second (open_beside says which; open_run(beside=True) makes it)
+NIGHT_BESIDE_ONE_OFF = "This time is a night of {name}, so this one-off opens beside that night's event."
+NIGHT_BESIDE = "{other} already starts at this time, so the {name} event opens beside it."  # other = "A one-off <raid> event", linked
+OPEN_BESIDE = "{other} already starts at this time, so this one opens beside it."  # other = "Another <raid> event", linked
 
 
 def open_refusal(reg: Registry, rs: "RaidStore", instance: str, start: datetime, schedule: str | None = None,
                  now: datetime | None = None) -> str | None:
     """Why an on-demand open of `instance` at `start` is refused before anything is written (every open surface goes
     through RaidMixin.open_run_and_post; open_preview's `refusal` says it first), or None. A live run at that minute is
-    never refused: Open points at it. A night of a recurring schedule, at any distance (open_schedule), opens only as
-    that schedule's run: asked as a one-off or from a pickup template it is refused (SCHEDULE_NIGHT) — never silently a
-    one-off beside the run the schedule then opens —, and as the schedule's run while a live ONE-OFF already holds that
-    minute (one made there before this check; NIGHT_TAKEN — the scheduler skips that night the same way). However far
-    ahead the night is, it opens (no horizon since the owner's tweaks, 2026-11-24); a closed one says so (open_row_refusal)."""
+    never refused: Open points at it (or opens beside it when asked: open_beside). A schedule's night, at any distance,
+    is never refused either: a one-off there, or the night beside a one-off, opens with open_beside's warning. Only a
+    closed run of the night asked is refused (open_row_refusal)."""
     have = find_run(reg, rs, instance, start, schedule)
     if have is not None and have.state not in ("done", "cancelled"):
         return None
@@ -7184,21 +7217,48 @@ def open_refusal(reg: Registry, rs: "RaidStore", instance: str, start: datetime,
     if night == ADHOC_SCHEDULE:
         return None
     asked = schedule or night
-    tpl = next((s for s in reg.schedules(instance) if s["id"] == asked), None)
-    if asked == ADHOC_SCHEDULE or (tpl is not None and schedule_class(tpl.get("kind") or "weekly") == "adhoc"):
-        from .registry import schedule_name
-
-        s = next((x for x in reg.schedules(instance) if x["id"] == night), None) or {"id": night}
-        return SCHEDULE_NIGHT.format(when=reg.local12(start), name=schedule_name(s))
-    if asked != night and not is_night_of(reg, instance, start, asked):
-        return None  # a recurring schedule named at a time that isn't its night: open_run's own rules
-    other = one_off_at(rs, instance, start)
-    if other is not None:  # a one-off on the night: never a second run beside it
-        from .raid_views import run_title
-        from .registry import schedule_name
-
-        return NIGHT_TAKEN.format(title=run_title(reg, other), name=schedule_name(tpl or {"id": night}))
+    if asked == ADHOC_SCHEDULE or (asked != night and not is_night_of(reg, instance, start, asked)):
+        return None  # a one-off, or a schedule named at a time that isn't its night: open_run's own rules
     return open_row_refusal(reg, rs, instance, start, asked)
+
+
+def one_off_on_night(reg: Registry, instance: str, start: datetime, schedule: str | None) -> bool:
+    """A ONE-OFF asked (ADHOC_SCHEDULE) at a minute that is a recurring schedule's night: it opens as a new one-off
+    beside that night's event (open_run makes it so), never as that night's run."""
+    return schedule == ADHOC_SCHEDULE and open_schedule(reg, instance, start, None) != ADHOC_SCHEDULE
+
+
+def open_beside(reg: Registry, rs: "RaidStore", instance: str, start: datetime, schedule: str | None = None,
+                beside: bool = False) -> str | None:
+    """The WARNING an open at `start` carries when it puts a second event of the raid at that minute, else None (the
+    preview and the open box say it; the open goes ahead): a one-off, or a pickup template's event, on a schedule's
+    night (NIGHT_BESIDE_ONE_OFF), a schedule's night where a live one-off already starts (NIGHT_BESIDE), a one-off asked `beside` a live event of the
+    raid at that minute (OPEN_BESIDE: the New event page and /raid open's one-off)."""
+    from .registry import schedule_name
+
+    night = open_schedule(reg, instance, start, None)
+    asked = schedule or night
+    tpl = next((x for x in reg.schedules(instance) if x["id"] == asked), None)
+    template = tpl is not None and schedule_class(tpl.get("kind") or "weekly") == "adhoc"  # a pickup template: a one-off of its own
+    raid = reg.raid_def(instance).get("name", instance)
+    if night != ADHOC_SCHEDULE and (asked == ADHOC_SCHEDULE or template):
+        s = next((x for x in reg.schedules(instance) if x["id"] == night), None) or {"id": night}
+        name = schedule_name(s)
+        links = [(name, f"/schedules/{night}", None)]
+        if (have := find_run(reg, rs, instance, start, night)) is not None and have.state not in ("done", "cancelled"):
+            links.append(event_link(reg, have, "that night's event"))
+        return Linked(NIGHT_BESIDE_ONE_OFF.format(name=name), links)
+    if asked != ADHOC_SCHEDULE and (asked == night or is_night_of(reg, instance, start, asked)):
+        have = find_run(reg, rs, instance, start, asked)
+        other = one_off_at(rs, instance, start)
+        if other is not None and (have is None or have.state in ("done", "cancelled")):
+            words = f"A one-off {raid} event"
+            return Linked(NIGHT_BESIDE.format(other=words, name=schedule_name(tpl or {"id": asked})), [event_link(reg, other, words)])
+        return None
+    if beside and asked == ADHOC_SCHEDULE and (other := next(iter(lives_at(rs, instance, start)), None)) is not None:
+        words = f"Another {raid} event"
+        return Linked(OPEN_BESIDE.format(other=words), [event_link(reg, other, words)])
+    return None
 
 
 def is_night_of(reg: Registry, instance: str, start: datetime, sid: str) -> bool:
