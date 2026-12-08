@@ -37,6 +37,8 @@ TOO_MANY = f"An event can offer {MAX_TIMES} times at most."
 TOO_MANY_OPEN = f"The guild already has {MAX_OPEN} choices of times open. Confirm or cancel one first."
 SAME_TIME = "That time is already offered."
 NONE_HELD = "Tick at least one time to hold first."
+FULL = "{when} is full. Move someone out of it first."
+NO_FILL = "Nobody who is not placed can make a held time."
 LISTENERS: list = []  # fn(guild_key, choice_key) after every save (the web's live topic)
 
 
@@ -66,8 +68,8 @@ class TimeChoice(BaseModel):
     closes_at: Optional[str] = None  # ISO with offset; None = answers stay open until Confirm
     state: str = "open"
     answers: dict[str, Answer] = Field(default_factory=dict)  # str(uid) → Answer
-    moves: dict[str, str] = Field(default_factory=dict)  # str(uid) → a held time id, or "" = left out by hand
-    plan: dict[str, str] = Field(default_factory=dict)  # str(uid) → the held time they play (spread's answer)
+    moves: dict[str, str] = Field(default_factory=dict)  # str(uid) → the held time an officer placed them on by hand
+    plan: dict[str, str] = Field(default_factory=dict)  # str(uid) → the held time they play (by hand or by Auto-fill)
     avoided: list[dict[str, str]] = Field(default_factory=list)  # plans Another plan moved away from
     events: dict[str, str] = Field(default_factory=dict)  # time id → the event's key, once confirmed
     channel_id: Optional[int] = None
@@ -210,10 +212,8 @@ def set_answer(reg: Registry, cs: ChoiceStore, c: TimeChoice, m: Member, charact
     a = Answer(discord_id=m.discord_id, display_name=m.display_name, character=ch.label, cls=ch.cls, spec=spec, role=role, times=picked,
                source="officer" if officer else "member", answered_at=old.answered_at if old else now())
     c.answers[str(m.discord_id)] = a
-    if c.moves.get(str(m.discord_id)) and c.moves[str(m.discord_id)] not in picked:
-        c.moves.pop(str(m.discord_id), None)  # a hand placement on a time they no longer tick is dropped
+    _prune(c)  # a place on a time they no longer tick is dropped
     c.log.append(f"{now()} {by or m.display_name}: {m.display_name} picked {len(picked)} of {len(c.times)} times")
-    spread(reg, c)
     cs.save(c, f"answer {m.display_name}")
     return a
 
@@ -244,54 +244,76 @@ def remove_time(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, by: str
     c.held = [x for x in c.held if x != tid]
     for a in c.answers.values():
         a.times = [x for x in a.times if x != tid]
-    c.moves = {u: x for u, x in c.moves.items() if x != tid}
+    _prune(c)
     c.avoided = []
     c.log.append(f"{now()} {by}: removed {reg.local12(start_of(t))}")
-    spread(reg, c)
     cs.save(c, "time removed")
 
 
 def set_held(reg: Registry, cs: ChoiceStore, c: TimeChoice, held: list[str], by: str) -> None:
-    """The times the officers hold (any of the offered ones, none allowed): the plan is spread again."""
+    """The times the officers hold (any of the offered ones, none allowed). Nobody is placed by it: whoever played a
+    time that is no longer held goes back to Not placed, everyone else stays where they are."""
     _need_open(c)
     if set(held) - {t.id for t in c.times}:
         raise RegistryError(GONE)
     c.held = [t.id for t in c.times if t.id in set(held)]
-    c.moves = {u: x for u, x in c.moves.items() if x == "" or x in c.held}
+    _prune(c)
     c.avoided = []
     c.log.append(f"{now()} {by}: holds {len(c.held)} of {len(c.times)} times")
-    spread(reg, c)
     cs.save(c, "held times")
 
 
 def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | None, by: str) -> None:
-    """An officer's hand placement: `uid` plays held time `tid` (one they ticked), "" leaves them out, None hands them
-    back to the spread."""
+    """An officer's hand placement: `uid` plays held time `tid` (one they ticked, refused when it is full); "" or None
+    takes them off the plan (Not placed). Nobody else moves."""
     _need_open(c)
-    a = c.answers.get(str(uid))
+    u = str(uid)
+    a = c.answers.get(u)
     if a is None:
         raise RegistryError("That person has not answered.")
-    if tid is None:
-        c.moves.pop(str(uid), None)
-    elif tid == "":
-        c.moves[str(uid)] = ""
+    if not tid:
+        c.moves.pop(u, None)
+        c.plan.pop(u, None)
     else:
         if tid not in c.held:
             raise RegistryError(NONE_HELD)
         if tid not in a.times:
             raise RegistryError(NOT_TICKED.format(name=a.display_name))
-        c.moves[str(uid)] = tid
+        if sum(1 for x, t in c.plan.items() if t == tid and x != u) >= size_of(reg, c):
+            raise RegistryError(FULL.format(when=reg.local12(c.time(tid).starts_at)))
+        c.moves[u] = c.plan[u] = tid
     c.avoided = []
-    c.log.append(f"{now()} {by}: placed {a.display_name} by hand")
-    spread(reg, c)
+    c.log.append(f"{now()} {by}: {'placed' if tid else 'took off'} {a.display_name} by hand")
     cs.save(c, f"moved {a.display_name}")
 
 
-def another_plan(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> bool:
-    """A different spread of the same people over the same held times; False when there is no other one."""
+def _prune(c: TimeChoice) -> None:
+    """Drop every place on a time that is no longer held, or that its person no longer ticks."""
+    ok = lambda u, t: t in c.held and u in c.answers and t in c.answers[u].times  # noqa: E731
+    c.plan = {u: t for u, t in c.plan.items() if ok(u, t)}
+    c.moves = {u: t for u, t in c.moves.items() if ok(u, t) and c.plan.get(u) == t}
+
+
+def auto_fill(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> None:
+    """Auto-fill: spread everyone not placed by hand over the held times (`spread`). Hand placements stay."""
     _need_open(c)
     if not c.held:
         raise RegistryError(NONE_HELD)
+    c.avoided = []
+    spread(reg, c)
+    if not c.plan:
+        raise RegistryError(NO_FILL)
+    c.log.append(f"{now()} {by}: auto-filled {len(c.plan)} people")
+    cs.save(c, "auto-fill")
+
+
+def another_plan(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> bool:
+    """A different spread of the same people over the same held times (hand placements stay); False when there is
+    no other one."""
+    _need_open(c)
+    if not c.held:
+        raise RegistryError(NONE_HELD)
+    _prune(c)
     before = dict(c.plan)
     c.avoided = [*c.avoided, before][-8:]
     spread(reg, c)
@@ -315,12 +337,13 @@ def spread(reg: Registry, c: TimeChoice) -> dict[str, str]:
     """Who plays which held time (`c.plan`, uid → time id): each person at most one time, only a time they ticked, at
     most the raid's size per time. It fills the most seats first, then fills a time before starting another, then meets
     each time's tank and healer minimums (a time with no tank or no healer at all costs most), then seats earlier
-    answers first. Hand placements (`c.moves`) are kept;
-    plans in `c.avoided` are not given again when another exists."""
+    answers first. Hand placements (`c.moves`) are kept; plans in `c.avoided` are not given again when another exists.
+    Only Auto-fill and Another plan call it: no other write places anyone."""
     held = [t.id for t in c.times if t.id in set(c.held)]
     people = sorted((a for a in c.answers.values() if any(t in held for t in a.times)), key=lambda a: (a.answered_at, a.discord_id))
     if not held or not people:
         c.plan = {}
+        c.moves = {}
         return c.plan
     size = size_of(reg, c)
     mins = {r: int(n) for r, n in reg.minimums(c.instance, size).items() if r in ("tank", "healer") and int(n) > 0}
@@ -334,9 +357,7 @@ def spread(reg: Registry, c: TimeChoice) -> dict[str, str]:
         mine = [x[u, t] for t in held if (u, t) in x]
         model.Add(sum(mine) <= 1)
         forced = c.moves.get(u)
-        if forced == "":
-            model.Add(sum(mine) == 0)
-        elif forced and (u, forced) in x:
+        if forced and (u, forced) in x:
             model.Add(x[u, forced] == 1)
     terms = []
     n = len(people)
@@ -370,10 +391,7 @@ def spread(reg: Registry, c: TimeChoice) -> dict[str, str]:
     solver.parameters.num_workers = 1
     solver.parameters.random_seed = 1
     status = solver.Solve(model)
-    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        if c.avoided:  # nothing else fits: the plan stays as it is
-            return c.plan
-        c.plan = {}
+    if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):  # nothing (else) fits: the plan stays as it is
         return c.plan
     c.plan = {u: t for (u, t), v in x.items() if solver.Value(v)}
     return c.plan
@@ -450,7 +468,7 @@ def view(reg: Registry, c: TimeChoice, uid: int | None = None) -> dict:
     return {"key": c.key, "raid": c.instance, "raid_name": raid_name(reg, c), "size": size, "state": c.state, "state_words": state_words(reg, c),
             "closed": closed(c), "closes_local": datetime.fromisoformat(c.closes_at).astimezone(reg.tz).strftime("%Y-%m-%d %H:%M") if c.closes_at else None,
             "title": f"{raid_name(reg, c)} · {len(c.times)} times",
-            "times": rows, "any_held": bool(held),
+            "times": rows, "any_held": bool(held), "any_placed": bool(c.plan),
             "people": [_person(a, c.plan.get(str(a.discord_id)), str(a.discord_id) in c.moves) for a in answers],
             "answered": len(answers), "cannot": [a.display_name for a in answers if not a.times],
             "left_out": [a.display_name for a in out],

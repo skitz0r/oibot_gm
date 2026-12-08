@@ -1034,7 +1034,7 @@ export interface TimesSlot { id: string; when: string; held: boolean; ticked: nu
 /** GET /api/times/{key}: one choice of times with its plan and its two boxes. */
 export interface TimesView {
   key: string; raid_name: string; size: number; state: "open" | "confirmed" | "cancelled"; state_words: string; closed: boolean; title: string;
-  any_held: boolean; answered: number; cannot: string[]; left_out: string[]; can_add: boolean; can_remove: boolean; max_times: number;
+  any_held: boolean; any_placed: boolean; answered: number; cannot: string[]; left_out: string[]; can_add: boolean; can_remove: boolean; max_times: number;
   card_posted: boolean; times: TimesSlot[]; people: TimesPerson[]; boxes: { confirm: Box; cancel: Box };
 }
 /** GET /api/me/times: every open choice of times a member answers, their own answer and the characters they may answer with. */

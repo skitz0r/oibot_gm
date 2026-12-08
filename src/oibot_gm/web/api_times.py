@@ -158,11 +158,16 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
 
     @app.post("/api/times/{key}/move")
     async def times_move(request: Request, key: str):
-        """{uid, to}: `to` a held time id, "" = no seat, null = back to the plan."""
+        """{uid, to}: `to` a held time id, "" or null = not placed."""
         def args(reg, d):
             to = d.get("to")
             return (int(d.get("uid") or 0), None if to is None else str(to))
         return await write(request, key, tc.move, args)
+
+    @app.post("/api/times/{key}/fill")
+    async def times_fill(request: Request, key: str):
+        """Auto-fill: everyone not placed by hand is spread over the held times."""
+        return await write(request, key, tc.auto_fill, lambda reg, d: ())
 
     @app.post("/api/times/{key}/another")
     async def times_another(request: Request, key: str):

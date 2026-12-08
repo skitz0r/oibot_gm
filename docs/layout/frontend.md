@@ -29,7 +29,7 @@ frontend/              React + Mantine app (Vite). components/board/* (SheetCard
                        Board (the event board's native HTML5 drag and drop and its SeatLine chip, `live.dragging` holds live reloads): a column per held time (when, N of size,
                        RoleCounts of the placed, needs …) then Not placed (unplaced people who ticked a held time; one column below sm, Not placed last); a drop on a
                        time the person didn't tick is dimmed and refused before any request; a chip's Menu (tap / keyboard, no drag needed) = Move to <when> per held
-                       time ticked · No seat · Hand back to the plan when by_hand (a Tabler pin marks by_hand); Table = spec icon + character and a cell per time, a held cell a button that moves there, No seat / Hand back to the plan;
+                       time ticked · Not placed (a Tabler pin marks by_hand); Auto-fill (POST …/fill, the only press that spreads people) and Another plan (enabled once any_placed) sit by the Times heading; Table = spec icon + character and a cell per time, a held cell a button that moves there, Not placed;
                        no draft, every press writes and draws the answer's `view`; Confirm plan / Cancel these times = useConfirmBox over boxes.confirm / cancel,
                        then the first opened event / /events), TimesToPick.tsx (Me's Times to pick over /api/me/times: a tick per time, Character / Spec Selects only
                        when there is a choice, Save, Can't make any; drawn only with rows),

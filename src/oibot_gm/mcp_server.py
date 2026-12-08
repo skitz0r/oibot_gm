@@ -621,11 +621,11 @@ def times_answer(key: str, member: str, times: list[str], character: str | None 
 
 @mcp.tool()
 def times_plan(key: str, held: list[str] | None = None, add: str | None = None, remove: str | None = None, another: bool = False,
-               move: str | None = None, to: str | None = None, guild: Guild = None) -> dict:
-    """Change the plan of a choice of times, one thing per call: `held` = the time ids to hold (the people are spread
-    over them again); `add` = a new time 'YYYY-MM-DD HH:MM'; `remove` = a time id; `another` = a different spread;
-    `move` = a member's Discord id placed by hand on held time `to` ('' = no seat, omit `to` = back to the plan).
-    Returns the plan as get_times does. Nothing opens before times_confirm."""
+               move: str | None = None, to: str | None = None, fill: bool = False, guild: Guild = None) -> dict:
+    """Change the plan of a choice of times, one thing per call: `held` = the time ids to hold (nobody is placed by
+    it); `fill` = Auto-fill, everyone not placed by hand is spread over the held times; `another` = a different
+    spread; `add` = a new time 'YYYY-MM-DD HH:MM'; `remove` = a time id; `move` = a member's Discord id placed by hand
+    on held time `to` (omit `to` = not placed). Returns the plan as get_times does. Nothing opens before times_confirm."""
     a = api(guild)
     if held is not None:
         data = a.post(f"/api/times/{key}/held", {"held": held})
@@ -633,6 +633,8 @@ def times_plan(key: str, held: list[str] | None = None, add: str | None = None, 
         data = a.post(f"/api/times/{key}/time", {"add": add, "remove": remove})
     elif move:
         data = a.post(f"/api/times/{key}/move", {"uid": move, "to": to})
+    elif fill:
+        data = a.post(f"/api/times/{key}/fill", {})
     else:
         data = a.post(f"/api/times/{key}/another", {})
     v = data.get("view") or {}

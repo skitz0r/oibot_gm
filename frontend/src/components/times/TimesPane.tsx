@@ -15,7 +15,7 @@ import css from "../../pages/listpage.module.css";
 
 
 /** One event with a choice of times on the Events page (design §5.71): the times with Held ticks, who can make which
- *  time with the plan drawn in, Another plan, Add a time, and Confirm plan / Cancel these times through the server's
+ *  time with the plan drawn in, Auto-fill (the only press that spreads people), Another plan, Add a time, and Confirm plan / Cancel these times through the server's
  *  box. No draft: every control writes at once and draws the view the server answers. */
 export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta: Meta; tick: number; onChanged: () => void }) {
   const navigate = useNavigate();
@@ -115,12 +115,12 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
 
   const held = v.times.filter((t) => t.held).map((t) => t.id);
   const toggle = (id: string, on: boolean) => write("held", { held: on ? [...held, id] : held.filter((x) => x !== id) });
-  const another = async () => {
+  const spread = async (verb: "fill" | "another") => {
     if (busy) return;
     setBusy(true);
     ++seq.current;
     try {
-      const x = await api.post<{ view: TimesView }>(`${base}/another`, {});
+      const x = await api.post<{ view: TimesView }>(`${base}/${verb}`, {});
       setV(x.view);
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
@@ -137,7 +137,10 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
       <div className={css.sect}>
         <Group justify="space-between" align="center" wrap="wrap" gap="sm" mb="xs">
           <Title order={3} size="h5">Times</Title>
-          <Button variant="default" size="xs" disabled={!v.any_held || busy} onClick={another}>Another plan</Button>
+          <Group gap="xs" wrap="nowrap">
+            <Button variant="default" size="xs" disabled={!v.any_held || busy} onClick={() => spread("fill")}>Auto-fill</Button>
+            <Button variant="default" size="xs" disabled={!v.any_placed || busy} onClick={() => spread("another")}>Another plan</Button>
+          </Group>
         </Group>
         <div className={css.scroll}>
           <Table verticalSpacing={6} horizontalSpacing="sm" style={{ minWidth: 820 }}>
@@ -227,11 +230,8 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
                         })}
                         <Table.Td style={{ whiteSpace: "nowrap" }}>
                           <Group gap={4} wrap="nowrap">
-                            {canHeld && !(p.by_hand && p.placed === null) && (
-                              <Button variant="subtle" color="gray" size="xs" disabled={busy} onClick={() => write("move", { uid: p.uid, to: "" })}>No seat</Button>
-                            )}
-                            {p.by_hand && (
-                              <Button variant="subtle" size="xs" disabled={busy} onClick={() => write("move", { uid: p.uid, to: null })}>Hand back to the plan</Button>
+                            {canHeld && p.placed !== null && (
+                              <Button variant="subtle" color="gray" size="xs" disabled={busy} onClick={() => write("move", { uid: p.uid, to: "" })}>Not placed</Button>
                             )}
                           </Group>
                         </Table.Td>
@@ -241,7 +241,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
                 </Table.Tbody>
               </Table>
             </div>
-            {v.left_out.length > 0 && <Text size="sm" mt="sm">No seat: {v.left_out.join(", ")}</Text>}
+            {v.left_out.length > 0 && <Text size="sm" mt="sm">Not placed: {v.left_out.join(", ")}</Text>}
             {v.cannot.length > 0 && <Text size="sm" mt={4} c="dimmed">Can't make any: {v.cannot.join(", ")}</Text>}
           </>
         )}

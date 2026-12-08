@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Box, Group, Menu, Text, Tooltip } from "@mantine/core";
-import { IconArrowsMove, IconPin, IconRotate, IconUserOff } from "@tabler/icons-react";
+import { IconArrowsMove, IconPin, IconUserOff } from "@tabler/icons-react";
 import type { Meta, TimesPerson, TimesSlot, TimesView } from "../../api";
 import { live, RoleCounts, SeatLine } from "../board/shared";
 import css from "./times.module.css";
@@ -60,8 +60,7 @@ export function TimesBoard({ v, meta, busy, move }: { v: TimesView; meta: Meta; 
         {held.filter((t) => p.times.includes(t.id)).map((t) => (
           <Menu.Item key={t.id} leftSection={<IconArrowsMove size={14} />} disabled={p.placed === t.id} onClick={() => move(p.uid, t.id)}>Move to {t.when}</Menu.Item>
         ))}
-        <Menu.Item leftSection={<IconUserOff size={14} />} disabled={p.by_hand && p.placed === null} onClick={() => move(p.uid, "")}>No seat</Menu.Item>
-        {p.by_hand && <Menu.Item leftSection={<IconRotate size={14} />} onClick={() => move(p.uid, null)}>Hand back to the plan</Menu.Item>}
+        <Menu.Item leftSection={<IconUserOff size={14} />} disabled={p.placed === null} onClick={() => move(p.uid, "")}>Not placed</Menu.Item>
       </Menu.Dropdown>
     </Menu>
   );

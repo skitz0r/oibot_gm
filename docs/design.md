@@ -6509,8 +6509,13 @@ only one they ticked; a time takes the raid's size at most. The objective, in or
 full time, 5 000 against one started and not full), each time's tank and healer minimums (`Registry.minimums`, 4 000
 per missing one, 3 000 more for a time with none of that role at all), an earlier first answer ahead of a later one. Hand
 placements (`moves`) are constraints; **Another plan** forbids the plans already shown (`avoided`, the last 8) and is
-refused when no other fits. Every write that changes the inputs spreads again and saves the plan, so a read never
-solves.
+refused when no other fits.
+
+**Placing is explicit (the owner, 2026-12-07).** Only **Auto-fill** (`auto_fill`) and Another plan call the spread,
+as on an event's board. Holding a time, an answer, a removed time and a hand move place nobody else: they only drop
+(`_prune`) a place on a time no longer held or no longer ticked. `plan` is every place, `moves` the ones made by hand
+(always a subset); a hand move onto a full time is refused (`FULL`), and "" / null takes the person off both. The plan
+is saved by each write, so a read never solves.
 
 **Members.** One answer per person: a character, the spec it plays, the time ids. Closed once `closes_at` passes;
 an officer's answer for a member stands until Confirm. No DM anywhere in the flow (the DM rule): the card is edited,

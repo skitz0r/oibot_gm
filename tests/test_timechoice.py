@@ -46,8 +46,12 @@ def test_each_person_plays_one_held_time_they_ticked(reg: Registry, cs):
     for m in both:
         tc.set_answer(reg, cs, c, m, None, [t1, t3])
     tc.set_answer(reg, cs, c, only2, None, [t2])
-    assert c.plan == {}  # nothing is held yet
+    with pytest.raises(RegistryError, match="hold first"):
+        tc.auto_fill(reg, cs, c, "t")
     tc.set_held(reg, cs, c, [t1, t3], "t")
+    assert c.plan == {}  # holding a time places nobody
+    assert len(tc.view(reg, c)["left_out"]) == len(both) and not tc.view(reg, c)["any_placed"]
+    tc.auto_fill(reg, cs, c, "t")
     size = tc.size_of(reg, c)
     per = {t: [u for u, x in c.plan.items() if x == t] for t in (t1, t3)}
     seats = min(2 * size, len(both))
@@ -71,15 +75,30 @@ def test_a_hand_move_is_kept_and_another_plan_differs(reg: Registry, cs):
     for m in ms:
         tc.set_answer(reg, cs, c, m, None, [t1, t2])
     tc.set_held(reg, cs, c, [t1, t2], "t")
-    who = ms[0]
-    other = t2 if c.plan[str(who.discord_id)] == t1 else t1
-    tc.move(reg, cs, c, who.discord_id, other, "t")
-    assert c.plan[str(who.discord_id)] == other
+    first = ms[0]
+    tc.move(reg, cs, c, first.discord_id, t2, "t")  # by hand before any Auto-fill: nobody else moves
+    assert c.plan == c.moves == {str(first.discord_id): t2}
+    tc.auto_fill(reg, cs, c, "t")
+    assert len(c.plan) == 16 and c.plan[str(first.discord_id)] == t2
+    count = lambda t: sum(1 for x in c.plan.values() if x == t)  # noqa: E731
+    full, thin = (t1, t2) if count(t1) > count(t2) else (t2, t1)
+    assert count(full) == tc.size_of(reg, c)
+    who = next(m for m in ms[1:] if c.plan[str(m.discord_id)] == full)
+    outsider = next(m for m in ms[1:] if c.plan[str(m.discord_id)] == thin)
+    with pytest.raises(RegistryError, match="is full"):
+        tc.move(reg, cs, c, outsider.discord_id, full, "t")
+    before = dict(c.plan)
+    tc.move(reg, cs, c, who.discord_id, thin, "t")
+    assert c.plan == {**before, str(who.discord_id): thin}  # only that person moved
     before = dict(c.plan)
     assert tc.another_plan(reg, cs, c, "t") and c.plan != before
-    assert c.plan[str(who.discord_id)] == other
+    assert c.plan[str(who.discord_id)] == thin and c.plan[str(first.discord_id)] == t2
     tc.move(reg, cs, c, who.discord_id, "", "t")
-    assert str(who.discord_id) not in c.plan
+    assert str(who.discord_id) not in c.plan and str(who.discord_id) not in c.moves
+    kept = {u for u, t in c.plan.items() if t == t1}
+    tc.set_held(reg, cs, c, [t1], "t")  # unticking a time takes its people off, the others stay
+    assert set(c.plan) == kept and set(c.moves) <= kept
+    tc.set_held(reg, cs, c, [t1, t2], "t")
     with pytest.raises(RegistryError, match="did not pick"):
         tc.set_answer(reg, cs, c, ms[1], None, [t1])
         tc.move(reg, cs, c, ms[1].discord_id, t2, "t")
@@ -95,6 +114,7 @@ def test_times_come_and_go_and_answers_close(reg: Registry, cs):
         tc.add_time(reg, cs, c, starts(reg, 5)[4], "t")
     tc.set_answer(reg, cs, c, m, None, [new.id, c.times[0].id])
     tc.set_held(reg, cs, c, [new.id], "t")
+    tc.auto_fill(reg, cs, c, "t")
     assert c.plan == {str(m.discord_id): new.id}
     tc.remove_time(reg, cs, c, new.id, "t")
     assert c.plan == {} and c.held == [] and c.answers[str(m.discord_id)].times == [c.times[0].id]
@@ -162,10 +182,14 @@ def test_the_site_offers_times_takes_answers_and_confirms_the_plan(reg: Registry
         r = c.post(f"/api/times/{key}/answer", json={"member": str(m.discord_id), "times": [t1, t3] if i < 14 else [t2]}, headers=h)
         assert r.status_code == 200, r.text
     v = c.post(f"/api/times/{key}/held", json={"held": [t1, t3]}, headers=h).json()["view"]
+    assert not v["any_placed"] and len(v["left_out"]) == 14 and all(not row["placed"] for row in v["times"])
+    v = c.post(f"/api/times/{key}/fill", json={}, headers=h).json()["view"]
     placed = {p["uid"]: row["id"] for row in v["times"] for p in row["placed"]}
-    assert len(placed) == 14 and set(placed.values()) == {t1, t3} and not v["left_out"]
-    someone = next(iter(placed))
-    other = t3 if placed[someone] == t1 else t1
+    assert v["any_placed"] and len(placed) == 14 and set(placed.values()) == {t1, t3} and not v["left_out"]
+    fuller = max((t1, t3), key=lambda t: sum(1 for x in placed.values() if x == t))
+    someone = next(u for u, t in placed.items() if t == fuller)
+    other = t3 if fuller == t1 else t1
+    placed[someone] = other
     v = c.post(f"/api/times/{key}/move", json={"uid": someone, "to": other}, headers=h).json()["view"]
     assert next(p for p in v["people"] if p["uid"] == someone)["placed"] == other
     r = c.post(f"/api/times/{key}/time", json={"add": (starts(reg, 6)[5]).strftime("%Y-%m-%d %H:%M")}, headers=h)
@@ -228,7 +252,9 @@ def test_the_wizard_offers_times_holds_two_and_confirms(reg: Registry, rs, monke
         await h.pick("Open a plan", c.key)
         assert "☐" in h.text and "could play" in h.text
         await h.pick("Times to hold", t1, t2)
-        assert h.text.count("☑") == 2 and len(c.plan) == 12
+        assert h.text.count("☑") == 2 and c.plan == {} and "Not placed: " in h.text
+        await h.press("Auto-fill")
+        assert len(c.plan) == 12 and "Not placed: " not in h.text
         await h.press("Another plan")
         await h.press("Confirm plan")
         assert "**Confirm the plan for Barrow Deeps?**" in h.text

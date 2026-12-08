@@ -229,5 +229,5 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
 ```
   flows_times.py       /raid times (flow `raid_times`, officers; §5.71): TimesWizard — the open choices, Offer new times (raid, Add a time
                        from when_fields, Answers close presets, Post) and one plan (plan_text; Times to hold multi-select, Remove a
-                       time, Another plan, Add a time, Confirm plan and Cancel these times behind consequences.times_*_box). Hand
+                       time, Auto-fill, Another plan, Add a time, Confirm plan and Cancel these times behind consequences.times_*_box). Hand
                        placements are the site's.

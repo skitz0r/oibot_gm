@@ -1,7 +1,7 @@
 """The officers' wizard for an event with a choice of times (design §5.71): `/raid times`.
 
 Offer new times (a raid, then each time from the day · hour · minutes selects, then when answers close) and the plan
-of an open one: tick the times to hold, Another plan, Add or Remove a time, Confirm plan (consequences.times_confirm_box)
+of an open one: tick the times to hold, Auto-fill, Another plan, Add or Remove a time, Confirm plan (consequences.times_confirm_box)
 and Cancel these times. Hand placements are the site's. Every write goes through timechoice / discord_times.
 """
 from __future__ import annotations
@@ -39,7 +39,7 @@ def plan_text(reg: Registry, c: tc.TimeChoice, ico) -> str:
             line = f"☐ <t:{row['unix']}:F> · {row['could']} could play · {dt.role_icons(ico, row['roles'])}"
         lines.append(line)
     if v["left_out"]:
-        lines += ["", "No seat: " + " · ".join(v["left_out"])]
+        lines += ["", "Not placed: " + " · ".join(v["left_out"])]
     return "\n".join(lines)
 
 
@@ -145,7 +145,8 @@ class TimesWizard(Wizard):
         items = [self.select("Times to hold", [Opt(t.id, self.reg.local12(t.starts_at), default=t.id in held) for t in c.times], self.held_picked, min_values=0, max_values=len(c.times))]
         if len(c.times) > 2:
             items.append(self.select("Remove a time", [Opt(t.id, self.reg.local12(t.starts_at)) for t in c.times], self.time_removed))
-        items += [self.button("Another plan", self.another, disabled=not held),
+        items += [self.button("Auto-fill", self.fill, disabled=not held),
+                  self.button("Another plan", self.another, disabled=not c.plan),
                   self.button("Add a time", self.add_time, disabled=len(c.times) >= tc.MAX_TIMES),
                   self.button("Confirm plan", self.confirm, discord.ButtonStyle.success, disabled=not held),
                   self.button("Cancel these times", self.cancel_times, discord.ButtonStyle.danger),
@@ -170,6 +171,9 @@ class TimesWizard(Wizard):
 
     async def time_removed(self, interaction: discord.Interaction, values: list[str]) -> None:
         await self.plan(interaction, await self._write(interaction, tc.remove_time, values[0]))
+
+    async def fill(self, interaction: discord.Interaction) -> None:
+        await self.plan(interaction, await self._write(interaction, tc.auto_fill))
 
     async def another(self, interaction: discord.Interaction) -> None:
         await self.plan(interaction, await self._write(interaction, tc.another_plan))

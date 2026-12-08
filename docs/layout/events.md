@@ -650,7 +650,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (`<guild>/choices/<key>.json`: times, held, answers, moves = hand placements, plan = uid → time id, avoided, events
                        once confirmed) through ChoiceStore (save → LISTENERS, the web's `run:times:<key>` topic); create (2..MAX_TIMES future
                        times, MAX_OPEN open per guild), set_answer (a member's own refused once closed(c); officer=True until Confirm),
-                       add_time / remove_time / set_held / move / another_plan / cancel — each spreads again and saves; spread = THE
+                       add_time / remove_time / set_held / move / auto_fill / another_plan / cancel — each saves; only auto_fill and another_plan spread, the others place nobody (_prune drops a place on a time no longer held or ticked; move refuses a full time); spread = THE
                        assignment (CP-SAT: one held time per person, only a ticked one, size per time; seats, then full times, then minimums,
                        then first answer); view(reg, c, uid) = THE read model every surface prints (times rows: held → placed and
                        `short`, else `could` / `roles` of the people still free; people; left_out; cannot); left_out, state_words,

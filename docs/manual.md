@@ -2171,12 +2171,15 @@ press it again to change your answer. **Can't make any** says so. The Me page on
 answers close), or **Choice of times** on the Events page. Up to 10 times, at least 2, and up to 5 choices open at
 once. The plan is on the site under Events › Open and in `/raid times`:
 
-- **Tick the times to hold.** The bot spreads the people who picked them over the held times: each person plays one
-  time they picked, a time takes the raid's size at most, the most seats are filled first, a time is filled before
-  another is started, then each time's tank and healer minimums are met, and an earlier answer goes ahead of a later one. A
-  held time says what it still needs; a time not held counts the people who are still free.
-- **Another plan** spreads the same people differently. On the site, press a person's tick under a held time to place
-  them there by hand, **No seat** to leave them out, and **Hand back to the plan** to undo that.
+- **Tick the times to hold.** Nobody is placed by it: everyone who picked a held time is listed under **Not placed**.
+  A held time says what it still needs; a time not held counts the people who are still free. Unticking a time puts
+  its people back under Not placed.
+- **Auto-fill** spreads the people over the held times: each person plays one time they picked, a time takes the
+  raid's size at most, the most seats are filled first, a time is filled before another is started, then each time's
+  tank and healer minimums are met, and an earlier answer goes ahead of a later one. People placed by hand stay where
+  they are. **Another plan** spreads the same people differently.
+- **By hand.** On the site's board, drag a person onto a held time they picked, or use their menu; in the table, press
+  their tick under a held time. **Not placed** takes them off. A full time takes nobody else.
 - **Add a time** and **Remove** change the offer while the plan is open. A new time starts with nobody ticked, so
   people press **Pick my times** again; nobody gets a DM. A removed time takes its ticks with it.
 - An officer can answer for a member on the site's API and over MCP (`times_answer`), also after answers close.
@@ -2186,7 +2189,7 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   cancelled like any other.
 - **Cancel these times** drops the times and answers; no event opens.
 
-Over MCP: `offer_times`, `get_times`, `times_answer`, `times_plan`, `times_confirm`. `offer_times` can name another
+Over MCP: `offer_times`, `get_times`, `times_answer`, `times_plan`, `times_confirm`. `times_plan` with `fill` is Auto-fill. `offer_times` can name another
 channel of the guild's server for the card. Plain text does not offer or confirm a choice of times.
 
 ## 5. How groups are built
