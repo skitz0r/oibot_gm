@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Box, Group, Menu, Text, Tooltip } from "@mantine/core";
-import { IconArrowsMove, IconPin, IconUserOff } from "@tabler/icons-react";
+import { IconPin, IconUserOff } from "@tabler/icons-react";
 import type { Meta, TimesPerson, TimesSlot, TimesView } from "../../api";
 import { Aura, live, RoleCounts, SeatLine } from "../board/shared";
 import { RaidWide } from "../GroupsBlock";
@@ -12,6 +12,18 @@ export function countsOf(people: TimesPerson[]): Record<string, number> {
   const out: Record<string, number> = {};
   people.forEach((p) => { out[p.role] = (out[p.role] || 0) + 1; });
   return out;
+}
+
+/** Held time id → its letter (A, B, … in time order): the short name a chip prints for each held time its person ticked. */
+export function lettersOf(v: TimesView): Record<string, string> {
+  const out: Record<string, string> = {};
+  v.times.filter((t) => t.held).forEach((t, i) => { out[t.id] = String.fromCharCode(65 + (i % 26)); });
+  return out;
+}
+
+/** A held time's letter as a small tile: filled when `on` (the time that person plays, or a heading). */
+export function TimeLetter({ letter, when, on, words }: { letter: string; when: string; on?: boolean; words?: string }) {
+  return <span className={[css.letter, on ? css.letterOn : ""].join(" ")} title={words || when} aria-label={words || when}>{letter}</span>;
 }
 
 const seat = (p: TimesPerson) => ({ display_name: p.name, character: p.character, cls: p.cls, spec: p.spec, role: p.role, uid: p.uid });
@@ -34,7 +46,8 @@ export function seatOf(v: TimesView, uid: string): { t: string; g: number; i: nu
 }
 
 /** The Board view (the event board's look and its native drag and drop): a roster block per held time — its counts, the
- *  raid-wide buffs, its groups with each group's auras — then Not placed: whoever ticked a held time and plays none. A drop
+ *  raid-wide buffs, its groups with each group's auras — then Not placed: whoever picked any time and plays none (shown
+ *  with no time held too: the signups at a glance; a chip carries a letter per held time its person ticked). A drop
  *  on a time the person didn't tick, or on a full group with nobody under the drop, is refused before any request; a drop
  *  on a person swaps the two. Each chip's menu does every move without a drag, and changes what the person comes as. */
 export function TimesBoard({ v, meta, busy, move, comeAs }: { v: TimesView; meta: Meta; busy: boolean; move: TimesMove; comeAs: TimesComeAs }) {
@@ -46,9 +59,20 @@ export function TimesBoard({ v, meta, busy, move, comeAs }: { v: TimesView; meta
     window.addEventListener("dragend", end);
     return () => window.removeEventListener("dragend", end);
   }, []);
-  if (!held.length) return <Text size="sm" c="dimmed">No time is held. Tick a time above to build the plan.</Text>;
-  const heldIds = held.map((t) => t.id);
-  const bank = v.people.filter((p) => p.placed === null && p.times.some((id) => heldIds.includes(id)));
+  const letters = lettersOf(v);
+  /** The held times `p` ticked, as letters (the one they play filled; a gap for one they did not tick, so a letter keeps
+   *  its column), then the hand-placement pin. */
+  const marks = (p: TimesPerson, pinned: React.ReactNode) => (
+    <Group gap={3} wrap="nowrap" ml="auto" style={{ flex: "none" }}>
+      {held.map((t) => (p.times.includes(t.id)
+        ? <TimeLetter key={t.id} letter={letters[t.id]} when={t.when} on={p.placed === t.id}
+            words={p.placed === t.id ? `${p.character} plays ${t.when}` : `${p.character} can make ${t.when}`} />
+        : <span key={t.id} className={css.letterGap} aria-hidden />))}
+      {pinned}
+    </Group>
+  );
+  // everyone who picked a time and plays none, held or not: the signups at a glance before any time is held
+  const bank = v.people.filter((p) => p.placed === null && p.times.length > 0);
   const cap = v.group_size;
 
   const at = (p: TimesPerson) => seatOf(v, p.uid);
@@ -91,14 +115,14 @@ export function TimesBoard({ v, meta, busy, move, comeAs }: { v: TimesView; meta
         <Menu.Target>
           <button type="button" className={[css.chip, where ? css.seated : "", over === id && id ? css.chipOver : ""].join(" ")} disabled={busy} draggable={!busy} aria-label={`${p.character}: move`}
             onDragStart={(ev) => { ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", p.uid); live.dragging = true; setDrag(p); }} {...drop}>
-            <SeatLine meta={meta} s={seat(p)} right={p.by_hand ? pin : undefined} />
+            <SeatLine meta={meta} s={seat(p)} right={marks(p, p.by_hand ? pin : null)} />
           </button>
         </Menu.Target>
         <Menu.Dropdown>
           {held.filter((t) => p.times.includes(t.id)).flatMap((t) => t.groups.map((g, gi) => {
             const own = !!s && s.t === t.id && s.g === gi;
             return (
-              <Menu.Item key={`${t.id}:${gi}`} leftSection={<IconArrowsMove size={14} />} disabled={own}
+              <Menu.Item key={`${t.id}:${gi}`} leftSection={<TimeLetter letter={letters[t.id]} when={t.when} />} disabled={own}
                 rightSection={<Text size="xs" c="dimmed" style={{ fontVariantNumeric: "tabular-nums" }}>{`${g.length}/${cap}`}</Text>}
                 onClick={() => move(p.uid, t.id, gi)}>{`${t.when} · Group ${gi + 1}`}</Menu.Item>
             );
@@ -123,7 +147,7 @@ export function TimesBoard({ v, meta, busy, move, comeAs }: { v: TimesView; meta
     const people = t.groups.flat();
     return (
       <div key={t.id} className={[css.time, ticked ? "" : css.no].join(" ")} data-time={t.id}>
-        <Text size="sm" fw={700}>{t.when}</Text>
+        <Group gap={6} wrap="nowrap"><TimeLetter letter={letters[t.id]} when={t.when} on /><Text size="sm" fw={700}>{t.when}</Text></Group>
         <Group justify="space-between" gap="xs" mt={4} wrap="wrap">
           <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>{`${people.length} of ${t.size}`}</Text>
           <RoleCounts meta={meta} counts={countsOf(people)} size={14} />
@@ -160,11 +184,12 @@ export function TimesBoard({ v, meta, busy, move, comeAs }: { v: TimesView; meta
   const bankLook = !drag || drag.placed === null ? "" : over === "bank" ? css.over : css.ok;
   return (
     <div className={css.board}>
-      <div className={css.times}>{held.map(block)}</div>
+      {held.length === 0 && <Text size="sm" c="dimmed">No time is held. Tick a time above to build the plan.</Text>}
+      {held.length > 0 && <div className={css.times}>{held.map(block)}</div>}
       <div className={[css.bank, bankLook].join(" ")} {...zone("bank", toBank, (d) => move(d.uid, ""))} data-time="">
         <Text size="sm" fw={700}>{`Not placed · ${bank.length}`}</Text>
         <div className={css.bankList}>
-          {bank.length === 0 && <Text size="xs" c="dimmed">Everyone who can make a held time is placed.</Text>}
+          {bank.length === 0 && <Text size="xs" c="dimmed">{v.people.some((p) => p.times.length > 0) ? "Everyone who picked a time is placed." : "Nobody has picked a time yet. Members answer on the card or on their Me page."}</Text>}
           {bank.map((p) => chip(p, null))}
         </div>
       </div>

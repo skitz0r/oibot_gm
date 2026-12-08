@@ -2179,6 +2179,9 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   tank and healer minimums are met, and an earlier answer goes ahead of a later one. People placed by hand stay where
   they are. **Another plan** spreads the same people differently. Each time's people are put into groups the way an
   event's groups are built, and a group you placed someone in by hand keeps them.
+- **Letters.** Each held time has a letter (A, B, … in time order), on its row and on its block of the board. A
+  person's line carries the letter of every held time they picked, the one they play filled in. **Not placed** lists
+  everyone who picked a time and plays none, also before any time is held.
 - **Groups.** On the site's board every held time shows its groups, as an event's board does: the raid-wide buffs,
   and under each group the auras it has and the ones it misses.
 - **By hand.** Drag a person into a group of a held time they picked, or use their menu (**{time} · Group 2**); in the

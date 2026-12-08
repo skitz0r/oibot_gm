@@ -10,7 +10,7 @@ import { ChannelFields } from "../ChannelFields";
 import { useDirty } from "../../hooks/useDirty";
 import { boxOf } from "../events/shared";
 import { RoleCounts } from "../board/shared";
-import { countsOf, seatOf, TimesBoard } from "./TimesBoard";
+import { countsOf, lettersOf, seatOf, TimeLetter, TimesBoard } from "./TimesBoard";
 import { GameIcon } from "../Icons";
 import { WhenPicker, wallTime } from "../WhenPicker";
 import { classColour } from "../../theme";
@@ -190,9 +190,9 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
                 return (
                   <Table.Tr key={t.id}>
                     <Table.Td><Checkbox aria-label={`Hold ${t.when}`} checked={t.held} disabled={busy} onChange={(e) => toggle(t.id, e.currentTarget.checked)} /></Table.Td>
-                    <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm" fw={600}>{t.when}</Text></Table.Td>
+                    <Table.Td style={{ whiteSpace: "nowrap" }}><Group gap={6} wrap="nowrap">{t.held && <TimeLetter letter={lettersOf(v)[t.id]} when={t.when} on />}<Text size="sm" fw={600}>{t.when}</Text></Group></Table.Td>
                     <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{t.held ? `${t.placed.length} of ${t.size}` : `${t.could} could play`}</Text></Table.Td>
-                    <Table.Td style={{ minWidth: 270 }}><RoleCounts meta={meta} counts={countsOf(t.held ? t.placed : free)} /></Table.Td>
+                    <Table.Td style={{ minWidth: 236 }}><RoleCounts meta={meta} counts={countsOf(t.held ? t.placed : free)} /></Table.Td>
                     <Table.Td style={{ minWidth: 170 }}><Text size="sm" c={t.short ? "red" : "dimmed"}>{t.short ? `needs ${t.short}` : "—"}</Text></Table.Td>
                     {v.can_remove && (
                       <Table.Td><Button variant="subtle" color="gray" size="xs" disabled={busy} onClick={() => write("time", { remove: t.id }, onChanged)}>Remove</Button></Table.Td>

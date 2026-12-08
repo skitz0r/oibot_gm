@@ -31,3 +31,9 @@
   .groups { grid-template-columns: minmax(0, 1fr); }
   .bankList { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* a held time's letter: on a block's heading and the Times row (filled), and on a chip for each held time its person ticked */
+.letter { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; height: 16px; border-radius: 4px; font-size: 10px; font-weight: 700; line-height: 1;
+  color: var(--mantine-color-dimmed); border: 1px solid var(--mantine-color-default-border); }
+.letterOn { color: var(--mantine-color-dark-9); background: var(--mantine-color-teal-4); border-color: var(--mantine-color-teal-4); }
+.letterGap { display: inline-block; flex: none; width: 16px; height: 16px; }
