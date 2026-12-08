@@ -2648,12 +2648,16 @@ __all__ = ["BOARD_VERBS", "CONFIRM_DM", "NAME_TOKEN", "NOBODY_DM", "NO_SHEET_CHA
 # ---------------------------------------------------------------- an event with a choice of times (timechoice.py, design §5.71)
 
 def _times_rev(c) -> str:
-    return ":".join([c.state, ",".join(c.held), ",".join(f"{u}={t}" for u, t in sorted(c.plan.items())), str(len(c.answers))])
+    seats = ";".join(f"{t}:" + "|".join(",".join(g) for g in gs) for t, gs in sorted(c.layout.items()))
+    chans = ";".join(f"{t}:" + ",".join(f"{k}={v}" for k, v in sorted(ch.items())) for t, ch in sorted(c.channels.items()))
+    return ":".join([c.state, ",".join(c.held), seats, chans, str(len(c.answers))])
 
 
-def times_confirm_box(reg: Registry, c) -> dict:
+def times_confirm_box(reg: Registry, c, channel=None) -> dict:
     """Confirm plan: how many events open with how many people joined, who goes on the bench, and that each event is
-    then an ordinary one. Refused with no time held. Its fp carries the held times and the plan."""
+    then an ordinary one. Refused with no time held. Its fp carries the held times, the groups and the channels.
+    `channel(id) -> words` names a time's own signup sheet channel on its line ('#alt-signups' on the site, a mention
+    in Discord); a time with none of its own says nothing (the guild's, as any event)."""
     from . import timechoice as tc
 
     name = tc.raid_name(reg, c)
@@ -2668,7 +2672,8 @@ def times_confirm_box(reg: Registry, c) -> dict:
     first = f"{name} opens as {n} event{'s' if n != 1 else ''} with {k} {'person' if k == 1 else 'people'} joined."
     bench = (f"{len(out)} {'person has' if len(out) == 1 else 'people have'} no seat and go on the bench." if out else "")
     told = "Everyone who answered sees where they play on their Me page."
-    diff = [f"{reg.local12(t.starts_at)} · {sum(1 for x in c.plan.values() if x == t.id)} of {tc.size_of(reg, c)}" for t in held]
+    diff = [f"{reg.local12(t.starts_at)} · {sum(1 for x in c.plan.values() if x == t.id)} of {tc.size_of(reg, c)}"
+            + (f" · {channel(sheet)}" if channel and (sheet := (c.channels.get(t.id) or {}).get("sheet_channel")) else "") for t in held]
     return box(title, [first, bench, told], "Confirm plan", diff=diff, rev=_times_rev(c))
 
 

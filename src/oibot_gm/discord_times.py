@@ -50,11 +50,11 @@ def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.u
     v = tc.view(reg, c)
     e = discord.Embed(colour=TEAL if c.state == "open" else 0x98A3B5)
     if c.state == "cancelled":
-        e.title = v["raid_name"]
+        e.title = v["label"]
         e.description = "Cancelled"
         return e, None
     if c.state == "confirmed":
-        e.title = v["raid_name"]
+        e.title = v["label"]
         lines = []
         for row in v["times"]:
             if row["event"]:
@@ -65,8 +65,8 @@ def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.u
             lines.append("No seat: " + " · ".join(v["left_out"]))
         e.description = "\n".join(lines).strip()[:4000]
         return e, None
-    e.title = f"{v['raid_name']} · pick every time you can make"
-    lines = [v["state_words"], ""]
+    e.title = f"{v['label']} · pick every time you can make"
+    lines = [*([v["raid_name"]] if c.name else []), v["state_words"], ""]
     for row in v["times"]:
         ticked = [p for p in v["people"] if row["id"] in p["times"]]
         roles = {r: sum(1 for p in ticked if tc.kind(p["role"]) == r) for r in tc.ROLES}
@@ -265,7 +265,7 @@ class TimesButton(discord.ui.DynamicItem[discord.ui.Button], template=r"times(?:
                 text = f"❌ {e}"
             await interaction.followup.send(text, ephemeral=True)
             return
-        await interaction.response.send_message(f"**{tc.raid_name(reg, c)}**", view=picker(bot, reg, c, m, interaction), ephemeral=True)
+        await interaction.response.send_message(f"**{tc.label(reg, c)}**", view=picker(bot, reg, c, m, interaction), ephemeral=True)
 
 
 async def post(bot, reg: Registry, instance: str, starts: list, closes, by: str, by_id: int | None = None, via: str = "discord",
@@ -281,8 +281,9 @@ async def post(bot, reg: Registry, instance: str, starts: list, closes, by: str,
 
 async def confirm(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | None = None, via: str = "discord") -> str:
     """Confirm the plan: every held time opens as an ordinary one-off event with the people the plan gives it joined;
-    whoever ticked a held time and plays none goes on that event's bench. The card is edited to its final state and
-    each person who answered gets one notice. Returns the line for the officer."""
+    whoever ticked a held time and plays none goes on that event's bench. Each event posts in its own channels when the
+    plan names any (`c.channels`) and starts with the plan's groups on its board. The card is edited to its final state
+    and each person who answered gets one notice. Returns the line for the officer."""
     cs, rs = store(bot, reg), bot.raids.store(reg)
     if c.state != "open":
         raise RegistryError(tc.GONE)
@@ -293,10 +294,13 @@ async def confirm(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | No
         rc.refuse_past_start(reg, tc.start_of(t))
         if (why := rc.open_refusal(reg, rs, c.instance, tc.start_of(t), ADHOC_SCHEDULE)) is not None:
             raise RegistryError(why)
+        check = getattr(bot, "channel_setting_refusal", None)
+        if c.channels.get(t.id) and check is not None and (why := await check(reg, c.channels[t.id])):
+            raise RegistryError(why)
     out = tc.left_out(c)
     name = tc.raid_name(reg, c)
     for t in held:
-        ev = await bot.open_run_and_post(reg, rs, c.instance, tc.start_of(t), by, schedule=ADHOC_SCHEDULE)
+        ev = await bot.open_run_and_post(reg, rs, c.instance, tc.start_of(t), by, schedule=ADHOC_SCHEDULE, channels=dict(c.channels.get(t.id) or {}) or None)
         placed = [a for u, a in c.answers.items() if c.plan.get(u) == t.id]
         bench = [a for a in out if t.id in a.times]
 
@@ -311,6 +315,12 @@ async def confirm(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | No
                     except (RegistryError, ValueError) as e:  # a character retired since they answered: the officers place them by hand
                         log.info("times %s: %s not joined (%s)", c.key, a.display_name, type(e).__name__)
         await asyncio.to_thread(join)
+        try:  # the plan's groups become the event's board, by each person's signup name
+            groups = [[ev.signups[u].display_name for u in g if u in ev.signups and ev.signups[u].status == "in"] for g in c.layout.get(t.id, [])]
+            if any(groups):
+                await bot.save_board(reg, rs, ev, groups, by=by, via=via, undo_id=by_id)
+        except Exception as e:  # noqa: BLE001 — the event is open and joined; its board is the officers' to build
+            log.info("times %s: groups not carried to %s (%s)", c.key, ev.key, type(e).__name__)
         await bot.refresh_sheet(reg, ev)
         c.events[t.id] = ev.key
         when = reg.local12(t.starts_at)

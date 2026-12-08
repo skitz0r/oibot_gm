@@ -251,6 +251,15 @@ def test_the_site_offers_times_takes_answers_and_confirms_the_plan(reg: Registry
     assert r.status_code == 200 and len(r.json()["view"]["times"]) == 4
     r = c.post(f"/api/times/{key}/time", json={"remove": r.json()["view"]["times"][3]["id"]}, headers=h)
     assert len(r.json()["view"]["times"]) == 3
+    v = c.post(f"/api/times/{key}/name", json={"name": "Split week"}, headers=h).json()["view"]
+    assert v["name"] == "Split week" and v["title"] == "Split week · 3 times"
+    held_rows = [row for row in v["times"] if row["held"]]
+    assert all(row["channel_section"]["fields"] and row["summary"]["groups"] for row in held_rows)
+    mover = v["times"][0]["groups"][0][0]["uid"]
+    v = c.post(f"/api/times/{key}/move", json={"uid": mover, "to": t1, "group": 1}, headers=h)
+    assert v.status_code in (200, 400)  # the second group has room, or says it is full
+    r = c.post(f"/api/times/{key}/channels", json={"time": "nope", "channels": {}}, headers=h)
+    assert r.status_code == 400
     box = c.post(f"/api/times/{key}/confirm", json={"preview": True}, headers=h).json()["box"]
     assert box["verb"] == "Confirm plan" and box["sentences"][0] == "Barrow Deeps opens as 2 events with 14 people joined."
     r = c.post(f"/api/times/{key}/confirm", json={"seen": "stale"}, headers=h)
@@ -259,6 +268,10 @@ def test_the_site_offers_times_takes_answers_and_confirms_the_plan(reg: Registry
     assert r.status_code == 200, r.text
     evs = [rs.events[k] for k in r.json()["events"]]
     assert len(evs) == 2 and all(e.state == "open" and e.kind == "adhoc" for e in evs)
+    for e in evs:  # the plan's groups are the event's board
+        tid = next(t for t, k in tc.ChoiceStore(reg.store, GUILD).choices[key].events.items() if k == e.key)
+        want = [[reg.members[int(u)].display_name for u in g] for g in tc.ChoiceStore(reg.store, GUILD).choices[key].layout[tid]]
+        assert [g for g in (e.layout or []) if g] == [g for g in want if g]
     joined = [uid for e in evs for uid, sg in e.signups.items() if sg.status == "in"]
     assert sorted(joined) == sorted(placed) and len(set(joined)) == 14  # each person in exactly one event
     ch = tc.ChoiceStore(reg.store, GUILD).choices[key]
@@ -338,3 +351,105 @@ def test_the_card_counts_roles_per_time_and_ends_as_its_final_state(reg: Registr
     tc.cancel(reg, cs, c, "t")
     e, view = dt.card(reg, c, lambda kind, key: "")
     assert e.description == "Cancelled" and view is None
+
+
+# ---------------------------------------------------------------- groups, the plan's name, its events' channels
+def _filled(reg, cs, n=16):
+    c = post(reg, cs)
+    t1, t2, _ = (t.id for t in c.times)
+    ms = reg.test_members()[:n]
+    for m in ms:
+        tc.set_answer(reg, cs, c, m, None, [t1, t2])
+    tc.set_held(reg, cs, c, [t1, t2], "t")
+    tc.auto_fill(reg, cs, c, "t")
+    return c, t1, t2, ms
+
+
+def test_auto_fill_builds_groups_and_the_board_reads_their_auras(reg: Registry, cs):
+    c, t1, t2, ms = _filled(reg, cs)
+    cap, n = tc.group_size(reg), tc.n_groups(reg, c)
+    assert set(c.layout) == {t1, t2}
+    for t, gs in c.layout.items():
+        assert len(gs) <= n and all(len(g) <= cap for g in gs)
+    assert c.plan == {u: t for t, gs in c.layout.items() for g in gs for u in g} and len(c.plan) == 16
+    v = tc.view(reg, c)
+    assert v["n_groups"] == n and v["group_size"] == cap
+    for row in v["times"]:
+        if not row["held"]:
+            assert row["groups"] == [] and row["summary"] is None
+            continue
+        assert len(row["groups"]) == n and sum(len(g) for g in row["groups"]) == len(row["placed"])
+        sm = row["summary"]
+        assert len(sm["groups"]) == n and sm["raid"] and set(sm["roles"]) == {"tank", "healer", "melee", "ranged"}
+        assert [m["member"] for m in sm["groups"][0]["members"]] == [p["name"] for p in row["groups"][0]]
+    assert all("chars" in p and p["chars"] for p in v["people"])
+    assert c.layout == {t: gs for t, gs in c.layout.items() if any(gs)}  # a read stores no padding
+
+
+def test_a_drop_picks_a_group_swaps_and_a_full_group_refuses(reg: Registry, cs):
+    c, t1, t2, ms = _filled(reg, cs)
+    cap = tc.group_size(reg)
+    full_t = next(t for t, gs in c.layout.items() if sum(len(g) for g in gs) == tc.size_of(reg, c))
+    thin_t = t2 if full_t == t1 else t1
+    a, b = c.layout[full_t][0][0], c.layout[full_t][1][0]
+    tc.move(reg, cs, c, int(a), full_t, "t", group=1, index=0)  # onto b: the two change groups
+    assert c.layout[full_t][1][0] == a and c.layout[full_t][0][0] == b and c.moves[a] == full_t and c.moves[b] == full_t
+    out = c.layout[thin_t][0][0]
+    with pytest.raises(RegistryError, match="is full"):
+        tc.move(reg, cs, c, int(out), full_t, "t", group=0)  # the time is full and nobody is swapped
+    with pytest.raises(RegistryError, match="Group 1 is full"):
+        tc.move(reg, cs, c, int(a), full_t, "t", group=0)  # inside the time: the group is full
+    other = c.layout[full_t][0][1]
+    tc.move(reg, cs, c, int(out), full_t, "t", group=0, index=1)  # onto a person of a full group, from the other time
+    assert c.plan[out] == full_t and c.plan[other] == thin_t and c.layout[thin_t][0][0] == other
+    assert len([u for u in c.plan.values() if u == full_t]) == 10
+    tc.move(reg, cs, c, int(out), "", "t")
+    assert out not in c.plan
+    tc.move(reg, cs, c, int(out), full_t, "t")  # no group named: the first with room
+    assert c.plan[out] == full_t and all(len(g) <= cap for g in c.layout[full_t])
+    tc.clear(reg, cs, c, "t")
+    assert c.plan == {} and c.layout == {} and c.moves == {} and c.held == [t1, t2]
+
+
+def test_a_hand_placed_group_survives_auto_fill(reg: Registry, cs):
+    c = post(reg, cs)
+    t1, t2, _ = (t.id for t in c.times)
+    ms = reg.test_members()[:10]
+    for m in ms:
+        tc.set_answer(reg, cs, c, m, None, [t1])
+    tc.set_held(reg, cs, c, [t1], "t")
+    u = str(ms[0].discord_id)
+    tc.move(reg, cs, c, ms[0].discord_id, t1, "t", group=1)
+    assert c.layout[t1] == [[], [u]]
+    tc.auto_fill(reg, cs, c, "t")
+    assert u in c.layout[t1][1] and len(c.plan) == 10
+
+
+def test_a_plan_is_named_and_its_times_take_channels(reg: Registry, cs):
+    c = post(reg, cs)
+    t1 = c.times[0].id
+    tc.rename(reg, cs, c, "  Split   week ", "t")
+    assert c.name == "Split week" and tc.view(reg, c)["title"].startswith("Split week · ") and tc.list_rows(reg, cs)[0]["title"] == "Split week"
+    assert "Barrow Deeps" in tc.list_rows(reg, cs)[0]["subtitle"]
+    with pytest.raises(RegistryError, match="60 characters"):
+        tc.rename(reg, cs, c, "x" * 61, "t")
+    tc.rename(reg, cs, c, "", "t")
+    assert c.name is None and tc.view(reg, c)["title"].startswith("Barrow Deeps")
+    tc.set_channels(reg, cs, c, t1, {"sheet_channel": "4242", "nope": "1"}, "t")
+    assert c.channels == {t1: {"sheet_channel": "4242"}} and tc.view(reg, c)["times"][0]["channels"] == {"sheet_channel": "4242"}
+    from oibot_gm import consequences as cq
+    tc.set_held(reg, cs, c, [t1], "t")
+    box = cq.times_confirm_box(reg, c, lambda cid: f"#chan-{cid}")
+    assert box["diff"][0].endswith("· #chan-4242")
+    fp = box["fp"]
+    tc.set_channels(reg, cs, c, t1, {}, "t")
+    assert c.channels == {} and cq.times_confirm_box(reg, c)["fp"] != fp
+
+
+def test_a_plan_stored_before_groups_is_poured_into_groups(reg: Registry, cs, store):
+    c, t1, t2, ms = _filled(reg, cs, 12)
+    old = c.model_dump()
+    old.pop("layout")
+    again = tc.TimeChoice.model_validate(old)
+    assert again.plan == c.plan and all(len(g) <= 5 for gs in again.layout.values() for g in gs)
+    assert sorted(u for gs in again.layout.values() for g in gs for u in g) == sorted(c.plan)

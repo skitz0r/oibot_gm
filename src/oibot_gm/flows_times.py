@@ -17,7 +17,7 @@ from . import timechoice as tc
 from . import wizard_opts as wo
 from .flows_raid import officer_guard, officer_only
 from .registry import Registry, RegistryError
-from .wizard import Form, Opt, Wizard, combine_when, flow, when_fields
+from .wizard import Field, Form, Opt, Wizard, combine_when, flow, when_fields
 
 CLOSE_CHOICES = (("", "Open until the plan is confirmed"), ("12", "12 hours before the first time"), ("24", "24 hours before the first time"),
                  ("48", "48 hours before the first time"))
@@ -55,7 +55,7 @@ class TimesWizard(Wizard):
     # ---- the list
     async def start(self, interaction: discord.Interaction) -> None:
         live = self.cs(interaction).live()
-        opts = [Opt(c.key, f"{tc.raid_name(self.reg, c)} · {self.reg.local12(tc.first_start(c))}"[:100], f"{len(c.times)} times · {len(c.answers)} answered") for c in live]
+        opts = [Opt(c.key, f"{tc.label(self.reg, c)} · {self.reg.local12(tc.first_start(c))}"[:100], f"{len(c.times)} times · {len(c.answers)} answered") for c in live]
         items = [self.select("Open a plan", opts, self.picked)] if opts else []
         await self.show(interaction, "" if opts else NO_OPEN, *items, self.button("Offer new times", self.new_raid, discord.ButtonStyle.primary), self.button("Close", self.close))
 
@@ -141,13 +141,14 @@ class TimesWizard(Wizard):
             await self.finish(interaction, tc.GONE)
             return
         held = set(c.held)
-        text = f"**{tc.raid_name(self.reg, c)}**\n" + plan_text(self.reg, c, interaction.client.ico) + (f"\n\n{note}" if note else "")
+        text = f"**{tc.label(self.reg, c)}**\n" + plan_text(self.reg, c, interaction.client.ico) + (f"\n\n{note}" if note else "")
         items = [self.select("Times to hold", [Opt(t.id, self.reg.local12(t.starts_at), default=t.id in held) for t in c.times], self.held_picked, min_values=0, max_values=len(c.times))]
         if len(c.times) > 2:
             items.append(self.select("Remove a time", [Opt(t.id, self.reg.local12(t.starts_at)) for t in c.times], self.time_removed))
         items += [self.button("Auto-fill", self.fill, disabled=not held),
                   self.button("Another plan", self.another, disabled=not c.plan),
                   self.button("Add a time", self.add_time, disabled=len(c.times) >= tc.MAX_TIMES),
+                  self.button("Edit plan", self.edit_plan),
                   self.button("Confirm plan", self.confirm, discord.ButtonStyle.success, disabled=not held),
                   self.button("Cancel these times", self.cancel_times, discord.ButtonStyle.danger),
                   self.button("Close", self.close)]
@@ -178,6 +179,14 @@ class TimesWizard(Wizard):
     async def another(self, interaction: discord.Interaction) -> None:
         await self.plan(interaction, await self._write(interaction, tc.another_plan))
 
+    async def edit_plan(self, interaction: discord.Interaction) -> None:
+        c = self.choice(interaction)
+        fields = [Field("name", "Name", required=False, default=(c.name if c else None), max_length=tc.MAX_NAME)]
+        await self.open_form(interaction, Form("Edit plan", fields, self.plan_edited))
+
+    async def plan_edited(self, interaction: discord.Interaction, v: dict[str, str]) -> None:
+        await self.plan(interaction, await self._write(interaction, tc.rename, v.get("name") or ""))
+
     async def add_time(self, interaction: discord.Interaction) -> None:
         await self.open_form(interaction, self.when_form(self.time_added))
 
@@ -190,7 +199,8 @@ class TimesWizard(Wizard):
         if c is None:
             await self.finish(interaction, tc.GONE)
             return
-        await self.decide_box(interaction, cq.times_confirm_box(self.reg, c), do=self.do_confirm, refresh=lambda: cq.times_confirm_box(self.reg, c), back=self.plan)
+        box = lambda: cq.times_confirm_box(self.reg, c, lambda cid: f"<#{cid}>")  # noqa: E731
+        await self.decide_box(interaction, box(), do=self.do_confirm, refresh=box, back=self.plan)
 
     async def do_confirm(self, interaction: discord.Interaction, _values: dict[str, str]) -> None:
         c = self.choice(interaction)

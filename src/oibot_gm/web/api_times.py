@@ -46,9 +46,24 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
     def refused(e: Exception) -> JSONResponse:
         return JSONResponse({"error": str(e.args[0] if e.args else e)}, status_code=400)
 
+    def confirm_box(reg, c) -> dict:
+        from .. import event_view
+        from .api_setup import channel_names
+
+        names = channel_names(bot, reg)
+        return cq.times_confirm_box(reg, c, lambda cid: event_view.channel_label(names, cid))
+
     def full(reg, c, uid) -> dict:
+        """The plan's view with its boxes and, per held time, the Channels section of its event (event_view.channel_section:
+        the same fields and options as New event's)."""
+        from .. import event_view
+        from .api_setup import channel_names
+
         v = tc.view(reg, c, uid)
-        v["boxes"] = {"confirm": cq.times_confirm_box(reg, c), "cancel": cq.times_cancel_box(reg, c)}
+        names = channel_names(bot, reg)
+        for row in v["times"]:
+            row["channel_section"] = event_view.channel_section(reg, row["channels"], names) if row["held"] and c.state == "open" else None
+        v["boxes"] = {"confirm": confirm_box(reg, c), "cancel": cq.times_cancel_box(reg, c)}
         v["card_posted"] = bool(c.message_id)
         return v
 
@@ -135,6 +150,19 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
         await dt.refresh_card(bot, v.reg, c)
         return {"view": await asyncio.to_thread(full, v.reg, c, v.uid)}
 
+    async def plain(request: Request, key: str, do):
+        """One write whose arguments need the request (`do(v, c, d)`), answered as `write` answers."""
+        v, d = await body(request, officer=True)
+        c = find(v.reg, key)
+        if c is None:
+            return gone()
+        try:
+            await do(v, c, d)
+        except RegistryError as e:
+            return refused(e)
+        await dt.refresh_card(bot, v.reg, c)
+        return {"view": await asyncio.to_thread(full, v.reg, c, v.uid)}
+
     @app.post("/api/times/{key}/held")
     async def times_held(request: Request, key: str):
         return await write(request, key, tc.set_held, lambda reg, d: ([str(x) for x in (d.get("held") or [])],))
@@ -158,11 +186,41 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
 
     @app.post("/api/times/{key}/move")
     async def times_move(request: Request, key: str):
-        """{uid, to}: `to` a held time id, "" or null = not placed."""
-        def args(reg, d):
+        """{uid, to, group, index}: `to` a held time id ("" or null = not placed), `group` its group (0-based; absent =
+        the first with room), `index` the place in it (absent = the end; a person there is swapped with)."""
+        def num(x):
+            return int(x) if isinstance(x, int) and not isinstance(x, bool) else None
+
+        async def placed(v, c, d):
             to = d.get("to")
-            return (int(d.get("uid") or 0), None if to is None else str(to))
-        return await write(request, key, tc.move, args)
+            await asyncio.to_thread(lambda: tc.move(v.reg, dt.store(bot, v.reg), c, int(d.get("uid") or 0), None if to is None else str(to), v.name,
+                                                    group=num(d.get("group")), index=num(d.get("index"))))
+        return await plain(request, key, placed)
+
+    @app.post("/api/times/{key}/clear")
+    async def times_clear(request: Request, key: str):
+        """Clear the plan: everyone back to Not placed."""
+        return await write(request, key, tc.clear, lambda reg, d: ())
+
+    @app.post("/api/times/{key}/name")
+    async def times_name(request: Request, key: str):
+        """Edit plan: {name} (empty = the raid's name again)."""
+        return await write(request, key, tc.rename, lambda reg, d: (str(d.get("name") or ""),))
+
+    @app.post("/api/times/{key}/channels")
+    async def times_channels(request: Request, key: str):
+        """{time, channels: {sheet_channel, officers_channel, loot_log_channel, board_channel}}: the channels that
+        time's event will use (an empty value = the guild's). Refused as an event's own channels are."""
+        from ..registry import SCHEDULE_CHANNELS, channel_value
+
+        async def saved(v, c, d):
+            t = d.get("channels") if isinstance(d.get("channels"), dict) else {}
+            own = {k: x for k in SCHEDULE_CHANNELS if (x := channel_value(t.get(k)))}
+            check = getattr(bot, "channel_setting_refusal", None)
+            if own and check is not None and (why := await check(v.reg, own)):
+                raise RegistryError(why)
+            await asyncio.to_thread(tc.set_channels, v.reg, dt.store(bot, v.reg), c, str(d.get("time") or ""), own, v.name)
+        return await plain(request, key, saved)
 
     @app.post("/api/times/{key}/fill")
     async def times_fill(request: Request, key: str):
@@ -191,7 +249,7 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
 
     @app.post("/api/times/{key}/confirm")
     async def times_confirm(request: Request, key: str):
-        return await boxed(request, key, cq.times_confirm_box, dt.confirm)
+        return await boxed(request, key, confirm_box, dt.confirm)
 
     @app.post("/api/times/{key}/cancel")
     async def times_cancel(request: Request, key: str):

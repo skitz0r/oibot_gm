@@ -621,18 +621,28 @@ def times_answer(key: str, member: str, times: list[str], character: str | None 
 
 @mcp.tool()
 def times_plan(key: str, held: list[str] | None = None, add: str | None = None, remove: str | None = None, another: bool = False,
-               move: str | None = None, to: str | None = None, fill: bool = False, guild: Guild = None) -> dict:
+               move: str | None = None, to: str | None = None, fill: bool = False, group: int | None = None, clear: bool = False,
+               name: str | None = None, channels_of: str | None = None, channels: dict | None = None, guild: Guild = None) -> dict:
     """Change the plan of a choice of times, one thing per call: `held` = the time ids to hold (nobody is placed by
     it); `fill` = Auto-fill, everyone not placed by hand is spread over the held times; `another` = a different
     spread; `add` = a new time 'YYYY-MM-DD HH:MM'; `remove` = a time id; `move` = a member's Discord id placed by hand
-    on held time `to` (omit `to` = not placed). Returns the plan as get_times does. Nothing opens before times_confirm."""
+    on held time `to` (omit `to` = not placed) in its group `group` (1-based; omit = the first with room); `clear` =
+    everyone back to not placed; `name` = the plan's own name ('' = the raid's again); `channels_of` = a time id whose
+    event gets its own `channels` ({sheet_channel, officers_channel, loot_log_channel, board_channel}: channel ids, {} =
+    the guild's). Returns the plan as get_times does. Nothing opens before times_confirm."""
     a = api(guild)
     if held is not None:
         data = a.post(f"/api/times/{key}/held", {"held": held})
     elif add or remove:
         data = a.post(f"/api/times/{key}/time", {"add": add, "remove": remove})
     elif move:
-        data = a.post(f"/api/times/{key}/move", {"uid": move, "to": to})
+        data = a.post(f"/api/times/{key}/move", {"uid": move, "to": to, "group": group - 1 if group else None})
+    elif clear:
+        data = a.post(f"/api/times/{key}/clear", {})
+    elif name is not None:
+        data = a.post(f"/api/times/{key}/name", {"name": name})
+    elif channels_of:
+        data = a.post(f"/api/times/{key}/channels", {"time": channels_of, "channels": channels or {}})
     elif fill:
         data = a.post(f"/api/times/{key}/fill", {})
     else:

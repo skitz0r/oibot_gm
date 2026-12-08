@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Optional
 
 from ortools.sat.python import cp_model
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from . import raidcycle as rc
 from .registry import DEFAULT_RAID_SIZE, Member, Registry, RegistryError, now
@@ -38,6 +38,10 @@ TOO_MANY_OPEN = f"The guild already has {MAX_OPEN} choices of times open. Confir
 SAME_TIME = "That time is already offered."
 NONE_HELD = "Tick at least one time to hold first."
 FULL = "{when} is full. Move someone out of it first."
+GROUP_FULL = "Group {n} is full. Move someone out of it first."
+NAME_LONG = "A plan's name is 60 characters at most."
+MAX_NAME = 60
+GROUP_TIME_LIMIT_S = 3.0
 NO_FILL = "Nobody who is not placed can make a held time."
 LISTENERS: list = []  # fn(guild_key, choice_key) after every save (the web's live topic)
 
@@ -69,7 +73,10 @@ class TimeChoice(BaseModel):
     state: str = "open"
     answers: dict[str, Answer] = Field(default_factory=dict)  # str(uid) → Answer
     moves: dict[str, str] = Field(default_factory=dict)  # str(uid) → the held time an officer placed them on by hand
-    plan: dict[str, str] = Field(default_factory=dict)  # str(uid) → the held time they play (by hand or by Auto-fill)
+    plan: dict[str, str] = Field(default_factory=dict)  # str(uid) → the held time they play: `layout`, read by person
+    layout: dict[str, list[list[str]]] = Field(default_factory=dict)  # held time id → its groups of str(uid): THE plan
+    name: Optional[str] = None  # the officers' own name for the plan (Edit plan); None = the raid's name
+    channels: dict[str, dict[str, str]] = Field(default_factory=dict)  # time id → its event's own channels {field: id}
     avoided: list[dict[str, str]] = Field(default_factory=list)  # plans Another plan moved away from
     events: dict[str, str] = Field(default_factory=dict)  # time id → the event's key, once confirmed
     channel_id: Optional[int] = None
@@ -77,6 +84,17 @@ class TimeChoice(BaseModel):
     created_by: str = ""
     created_at: str = Field(default_factory=now)
     log: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _groups_from_plan(self) -> "TimeChoice":
+        """A plan stored before groups (2026-12-07) had people per time only: they are poured into groups of 5 in the
+        order stored, once, at the first read."""
+        if self.plan and not self.layout:
+            per: dict[str, list[str]] = {}
+            for u, t in self.plan.items():
+                per.setdefault(t, []).append(u)
+            self.layout = {t: [us[i:i + 5] for i in range(0, len(us), 5)] for t, us in per.items()}
+        return self
 
     def time(self, tid: str) -> Optional[OfferedTime]:
         return next((t for t in self.times if t.id == tid), None)
@@ -119,6 +137,41 @@ def start_of(t: OfferedTime) -> datetime:
 
 def first_start(c: TimeChoice) -> datetime:
     return min((start_of(t) for t in c.times), default=datetime.max.replace(tzinfo=timezone.utc))
+
+
+def label(reg: Registry, c: TimeChoice) -> str:
+    """What the plan is called where it is listed and headed: its own name, else the raid's."""
+    return c.name or raid_name(reg, c)
+
+
+def group_size(reg: Registry) -> int:
+    return int(reg.profile.comp_rules["group_size"])
+
+
+def n_groups(reg: Registry, c: TimeChoice) -> int:
+    return rc.groups_per_roster(reg, size_of(reg, c))
+
+
+def groups_of(reg: Registry, c: TimeChoice, tid: str) -> list[list[str]]:
+    """Time `tid`'s groups, padded to the raid's number of groups (the stored list itself: a write may change it)."""
+    gs = c.layout.setdefault(tid, [])
+    while len(gs) < n_groups(reg, c):
+        gs.append([])
+    return gs
+
+
+def _sync(c: TimeChoice) -> None:
+    c.layout = {t: gs for t, gs in c.layout.items() if any(gs)}
+    c.plan = {u: t for t, gs in c.layout.items() for g in gs for u in g}
+    c.moves = {u: t for u, t in c.moves.items() if c.plan.get(u) == t}
+
+
+def _seat(c: TimeChoice, u: str) -> tuple[str, int, int] | None:
+    for t, gs in c.layout.items():
+        for gi, g in enumerate(gs):
+            if u in g:
+                return t, gi, g.index(u)
+    return None
 
 
 def raid_name(reg: Registry, c: TimeChoice) -> str:
@@ -242,6 +295,7 @@ def remove_time(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, by: str
         raise RegistryError(ONE_TIME)
     c.times = [x for x in c.times if x.id != tid]
     c.held = [x for x in c.held if x != tid]
+    c.channels.pop(tid, None)
     for a in c.answers.values():
         a.times = [x for x in a.times if x != tid]
     _prune(c)
@@ -263,25 +317,68 @@ def set_held(reg: Registry, cs: ChoiceStore, c: TimeChoice, held: list[str], by:
     cs.save(c, "held times")
 
 
-def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | None, by: str) -> None:
-    """An officer's hand placement: `uid` plays held time `tid` (one they ticked, refused when it is full); "" or None
-    takes them off the plan (Not placed). Nobody else moves."""
+def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | None, by: str, group: int | None = None, index: int | None = None) -> None:
+    """An officer's hand placement: `uid` plays held time `tid` (one they ticked) in its group `group` (0-based; None =
+    the first group with room) at place `index` (None = the end); "" or None for `tid` takes them off the plan (Not
+    placed). A drop on a person swaps the two when the mover comes from a group, and takes the other person's place
+    when the group is full (they go back to Not placed); a person swapped onto a time they did not tick goes back to Not
+    placed. A full group or a full time with nobody to swap is refused. Nobody else moves."""
     _need_open(c)
     u = str(uid)
     a = c.answers.get(u)
     if a is None:
         raise RegistryError("That person has not answered.")
+    origin = _seat(c, u)
     if not tid:
+        if origin:
+            c.layout[origin[0]][origin[1]].remove(u)
         c.moves.pop(u, None)
-        c.plan.pop(u, None)
     else:
         if tid not in c.held:
             raise RegistryError(NONE_HELD)
         if tid not in a.times:
             raise RegistryError(NOT_TICKED.format(name=a.display_name))
-        if sum(1 for x, t in c.plan.items() if t == tid and x != u) >= size_of(reg, c):
+        gs, cap = groups_of(reg, c, tid), group_size(reg)
+        if group is None:
+            if origin and origin[0] == tid:
+                group = origin[1]
+            else:
+                group = next((i for i, g in enumerate(gs) if len(g) < cap), None)
+                if group is None:
+                    raise RegistryError(FULL.format(when=reg.local12(c.time(tid).starts_at)))
+        if not 0 <= group < len(gs):
+            raise RegistryError(GONE)
+        g = gs[group]
+        other = g[index] if index is not None and 0 <= index < len(g) and g[index] != u else None
+        here = origin is not None and origin[0] == tid
+        room = len(g) < cap or (here and origin[1] == group)
+        swap = other is not None and (origin is not None or not room)
+        if not here and not swap and sum(len(x) for x in gs) >= size_of(reg, c):
             raise RegistryError(FULL.format(when=reg.local12(c.time(tid).starts_at)))
-        c.moves[u] = c.plan[u] = tid
+        if swap:
+            oi = g.index(other)
+            c.moves.pop(other, None)
+            if origin is None:  # from Not placed onto a full group: the other person goes back there
+                g[oi] = u
+            else:
+                ot, ogi, opos = origin
+                og = c.layout[ot][ogi]
+                if og is g:  # one group: they change places
+                    g[opos], g[oi] = other, u
+                elif ot in c.answers[other].times:
+                    g[oi], og[opos] = u, other
+                    c.moves[other] = ot
+                else:  # the other person did not tick the mover's time
+                    g[oi] = u
+                    del og[opos]
+        elif not room:
+            raise RegistryError(GROUP_FULL.format(n=group + 1))
+        else:
+            if origin is not None:
+                del c.layout[origin[0]][origin[1]][origin[2]]
+            g.insert(len(g) if index is None else max(0, min(index, len(g))), u)
+        c.moves[u] = tid
+    _sync(c)
     c.avoided = []
     c.log.append(f"{now()} {by}: {'placed' if tid else 'took off'} {a.display_name} by hand")
     cs.save(c, f"moved {a.display_name}")
@@ -290,8 +387,93 @@ def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | Non
 def _prune(c: TimeChoice) -> None:
     """Drop every place on a time that is no longer held, or that its person no longer ticks."""
     ok = lambda u, t: t in c.held and u in c.answers and t in c.answers[u].times  # noqa: E731
-    c.plan = {u: t for u, t in c.plan.items() if ok(u, t)}
-    c.moves = {u: t for u, t in c.moves.items() if ok(u, t) and c.plan.get(u) == t}
+    c.layout = {t: [[u for u in g if ok(u, t)] for g in gs] for t, gs in c.layout.items() if t in c.held}
+    _sync(c)
+
+
+def clear(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> None:
+    """Clear the plan: everyone goes back to Not placed, hand placements too. The held times stay held."""
+    _need_open(c)
+    c.layout, c.plan, c.moves, c.avoided = {}, {}, {}, []
+    c.log.append(f"{now()} {by}: cleared the plan")
+    cs.save(c, "cleared")
+
+
+def rename(reg: Registry, cs: ChoiceStore, c: TimeChoice, name: str | None, by: str) -> None:
+    """Edit plan: the plan's own name (empty = the raid's name again)."""
+    _need_open(c)
+    name = " ".join((name or "").split())
+    if len(name) > MAX_NAME:
+        raise RegistryError(NAME_LONG)
+    c.name = name or None
+    c.log.append(f"{now()} {by}: named the plan")
+    cs.save(c, "renamed")
+
+
+def set_channels(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, channels: dict, by: str) -> None:
+    """The channels the event of time `tid` will use once confirmed ({field: channel id}, registry.SCHEDULE_CHANNELS;
+    an empty value = the guild's). The officers' cards may not share the signup sheet's channel (registry.channel_clash)."""
+    from .registry import SCHEDULE_CHANNELS, channel_clash, channel_value
+
+    _need_open(c)
+    if c.time(tid) is None:
+        raise RegistryError(GONE)
+    own = {f: v for f in SCHEDULE_CHANNELS if (v := channel_value((channels or {}).get(f)))}
+    if why := channel_clash(reg.config, own.get("sheet_channel"), own.get("officers_channel")):
+        raise RegistryError(why)
+    if own:
+        c.channels[tid] = own
+    else:
+        c.channels.pop(tid, None)
+    c.log.append(f"{now()} {by}: set the channels of {reg.local12(c.time(tid).starts_at)}")
+    cs.save(c, "channels")
+
+
+def _regroup(reg: Registry, c: TimeChoice) -> None:
+    """Write `c.plan` (who plays which time, the spread's answer) into groups: a hand placement keeps its group, the
+    others are grouped the way an event's groups are (roster.solver, archetype seeds, 3 s a time); when no grouping
+    comes back they fill the groups in order."""
+    from . import comp
+    from .roster import solver
+
+    cap, n = group_size(reg), n_groups(reg, c)
+    out: dict[str, list[list[str]]] = {}
+    for t in c.held:
+        us = [u for u, x in c.plan.items() if x == t and u in c.answers]
+        if not us:
+            continue
+        old = c.layout.get(t, [])
+        pins = {u: gi for gi, g in enumerate(old) for u in g if u in us and c.moves.get(u) == t and gi < n}
+        groups: list[list[str]] | None = None
+        try:
+            seats = [{"discord_id": c.answers[u].discord_id, "display_name": u, "character": c.answers[u].character, "cls": c.answers[u].cls,
+                      "spec": c.answers[u].spec, "role": c.answers[u].role} for u in us]
+            players = comp.players_from_seats(reg, seats)
+            for p in players:
+                p.offspec = None  # they come as the spec they answered with
+            size = size_of(reg, c)
+            bounds = reg.role_bounds(c.instance, size)
+            have = {r: sum(1 for p in players if p.role == r) for r in ("tank", "healer")}
+            labels = comp.archetype_groups(n, None)
+            opts = solver.SolveOptions(raid_size=size, minimums={r: min(bounds[r]["min"], have[r]) for r in ("tank", "healer")},
+                                       prefer_group=comp.seed_preferences(reg.profile, players, labels), prefer_weight=12, pins=pins or None,
+                                       force_in=tuple(us), allow_offspec=False, time_limit_s=GROUP_TIME_LIMIT_S, workers=4)
+            res = solver.solve(reg.profile, players, c.instance, opts)
+            got = [[u for u in g if u in us] for g in res.groups][:n]
+            if sorted(u for g in got for u in g) == sorted(us) and all(len(g) <= cap for g in got):
+                groups = got
+        except Exception:  # noqa: BLE001 — a plan never fails over its grouping
+            log.info("times %s: groups of %s poured in order", c.key, t, exc_info=True)
+        if groups is None:
+            groups = [[] for _ in range(n)]
+            for u, gi in pins.items():
+                groups[gi].append(u)
+            for u in us:
+                if u not in pins:
+                    next(g for g in groups if len(g) < cap).append(u)
+        out[t] = groups
+    c.layout = out
+    _sync(c)
 
 
 def auto_fill(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> None:
@@ -303,6 +485,7 @@ def auto_fill(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> None:
     spread(reg, c)
     if not c.plan:
         raise RegistryError(NO_FILL)
+    _regroup(reg, c)
     c.log.append(f"{now()} {by}: auto-filled {len(c.plan)} people")
     cs.save(c, "auto-fill")
 
@@ -320,6 +503,7 @@ def another_plan(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> bool
     if c.plan == before:
         c.avoided = c.avoided[:-1]
         return False
+    _regroup(reg, c)
     cs.save(c, "another plan")
     return True
 
@@ -431,6 +615,31 @@ def short_words(reg: Registry, c: TimeChoice, placed: list[Answer]) -> str:
     return ", ".join(parts)
 
 
+def summary_of(reg: Registry, c: TimeChoice, tid: str) -> dict:
+    """Time `tid`'s groups as an event's board reads them (comp.groups_summary: role counts, the raid-wide buffs, each
+    group's auras present and missing) — the same helpers, with no solve."""
+    from . import comp
+    from .models import Player, RosterResult
+    from .roster import coverage
+
+    names: dict[str, str] = {}
+    players = []
+    for g in groups_of(reg, c, tid):
+        for u in g:
+            a = c.answers[u]
+            name = a.display_name if a.display_name not in names.values() else f"{a.display_name} ({a.character})"
+            names[u] = name
+            players.append(Player(signup_name=name, pos=len(players) + 1, discord_id=a.discord_id, status="signed", cls=a.cls, spec=a.spec, role=a.role, character=a.character))
+    groups = [[names[u] for u in g] for g in groups_of(reg, c, tid)]
+    res = RosterResult(selected=players, benched=[], groups=groups, group_reports=[], objective=0, synergy_value=0,
+                       role_counts={r: sum(1 for p in players if p.role == r) for r in comp.ROLES}, advisories=[])
+    try:
+        return comp.groups_summary(reg, players, res, coverage.compute(reg.profile, players, res))
+    except Exception:  # noqa: BLE001 — the board still draws without its auras
+        log.info("times %s: no aura summary for %s", c.key, tid, exc_info=True)
+        return comp.groups_summary(reg, players, None, None)
+
+
 def left_out(c: TimeChoice) -> list[Answer]:
     """Who ticked a held time and plays none, earliest answer first."""
     held = set(c.held)
@@ -454,22 +663,34 @@ def view(reg: Registry, c: TimeChoice, uid: int | None = None) -> dict:
     answers = sorted(c.answers.values(), key=lambda a: a.display_name.lower())
     held = set(c.held)
     rows = []
+    chars: dict[str, list[dict]] = {}
+    if c.state == "open":  # what each person could come as instead (the chip's menu)
+        for a in answers:
+            m = reg.members.get(a.discord_id)
+            chars[str(a.discord_id)] = characters(reg, m) if m else []
     for t in c.times:
         ticked = [a for a in answers if t.id in a.times]
         is_held = t.id in held
         placed = [a for a in ticked if c.plan.get(str(a.discord_id)) == t.id]
         free = placed if is_held else [a for a in ticked if str(a.discord_id) not in c.plan]
-        rows.append({"id": t.id, "when": reg.local12(t.starts_at), "unix": int(start_of(t).timestamp()), "starts_local": start_of(t).astimezone(reg.tz).strftime("%Y-%m-%d %H:%M"),
-                     "held": is_held, "ticked": len(ticked), "could": len(free), "roles": _roles(free), "size": size,
-                     "placed": [_person(a, t.id, str(a.discord_id) in c.moves) for a in placed],
-                     "short": short_words(reg, c, placed) if is_held else "", "event": c.events.get(t.id)})
+        row = {"id": t.id, "when": reg.local12(t.starts_at), "unix": int(start_of(t).timestamp()), "starts_local": start_of(t).astimezone(reg.tz).strftime("%Y-%m-%d %H:%M"),
+               "held": is_held, "ticked": len(ticked), "could": len(free), "roles": _roles(free), "size": size,
+               "placed": [_person(a, t.id, str(a.discord_id) in c.moves) for a in placed],
+               "short": short_words(reg, c, placed) if is_held else "", "event": c.events.get(t.id),
+               "channels": dict(c.channels.get(t.id, {})), "groups": [], "summary": None}
+        if is_held:
+            row["groups"] = [[_person(c.answers[u], t.id, u in c.moves) for u in g if u in c.answers] for g in groups_of(reg, c, t.id)]
+            row["summary"] = summary_of(reg, c, t.id)
+        rows.append(row)
+    c.layout = {t: gs for t, gs in c.layout.items() if any(gs)}  # groups_of's padding is not stored
     mine = c.answers.get(str(uid)) if uid is not None else None
     out = left_out(c)
-    return {"key": c.key, "raid": c.instance, "raid_name": raid_name(reg, c), "size": size, "state": c.state, "state_words": state_words(reg, c),
+    return {"key": c.key, "raid": c.instance, "raid_name": raid_name(reg, c), "label": label(reg, c), "size": size, "state": c.state, "state_words": state_words(reg, c),
             "closed": closed(c), "closes_local": datetime.fromisoformat(c.closes_at).astimezone(reg.tz).strftime("%Y-%m-%d %H:%M") if c.closes_at else None,
-            "title": f"{raid_name(reg, c)} · {len(c.times)} times",
+            "title": f"{label(reg, c)} · {len(c.times)} times", "name": c.name, "max_name": MAX_NAME,
+            "n_groups": n_groups(reg, c), "group_size": group_size(reg),
             "times": rows, "any_held": bool(held), "any_placed": bool(c.plan),
-            "people": [_person(a, c.plan.get(str(a.discord_id)), str(a.discord_id) in c.moves) for a in answers],
+            "people": [{**_person(a, c.plan.get(str(a.discord_id)), str(a.discord_id) in c.moves), "chars": chars.get(str(a.discord_id), [])} for a in answers],
             "answered": len(answers), "cannot": [a.display_name for a in answers if not a.times],
             "left_out": [a.display_name for a in out],
             "mine": _person(mine, c.plan.get(str(uid)), False) if mine else None,
@@ -478,7 +699,7 @@ def view(reg: Registry, c: TimeChoice, uid: int | None = None) -> dict:
 
 def list_rows(reg: Registry, cs: ChoiceStore) -> list[dict]:
     """The open choices of times, soonest first, as list items."""
-    return [{"key": c.key, "title": raid_name(reg, c), "subtitle": f"{len(c.times)} times · {len(c.answers)} answered", "state_words": state_words(reg, c)}
+    return [{"key": c.key, "title": label(reg, c), "subtitle": (f"{raid_name(reg, c)} · " if c.name else "") + f"{len(c.times)} times · {len(c.answers)} answered", "state_words": state_words(reg, c)}
             for c in cs.live()]
 
 
