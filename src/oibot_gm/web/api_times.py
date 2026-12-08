@@ -1,0 +1,189 @@
+"""The site's routes for an event with a choice of times (design §5.71; timechoice.py is the record, discord_times.py
+the card and Confirm). Officers: the list, New, one choice with its plan, the held times, a time added or removed, a
+hand placement, Another plan, Confirm plan and Cancel these times (each behind its box). A member: their own answer
+(GET /api/me/times, POST …/answer). Every write redraws the Discord card."""
+from __future__ import annotations
+
+import asyncio
+from datetime import datetime
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from .. import consequences as cq
+from .. import discord_times as dt
+from .. import timechoice as tc
+from ..constants import CONFIRM_WORDS
+from ..registry import RegistryError
+from ..wizard import resolve_local
+
+NO_CHOICE = "These times are no longer on the Events list."
+BAD_TIME = "Pick a day and a time for each time offered."
+NO_OTHER_PLAN = "No other plan fits these times and answers."
+
+
+def _when(reg, text) -> datetime:
+    """'YYYY-MM-DD HH:MM' guild time from the picker → the real instant (DST-safe)."""
+    try:
+        naive = datetime.strptime(str(text or "").strip()[:16], "%Y-%m-%d %H:%M")
+    except ValueError:
+        raise RegistryError(BAD_TIME) from None
+    return resolve_local(naive, reg.tz)[0]
+
+
+def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) -> None:
+    def heard(guild_key: str, key: str) -> None:
+        publish(f"run:times:{key}", guild_key)  # the Events page listens to "run:" already
+
+    tc.LISTENERS[:] = [f for f in tc.LISTENERS if getattr(f, "__name__", "") != "heard"] + [heard]
+
+    def find(reg, key: str):
+        return dt.store(bot, reg).choices.get(key)
+
+    def gone() -> JSONResponse:
+        return JSONResponse({"error": NO_CHOICE}, status_code=404)
+
+    def refused(e: Exception) -> JSONResponse:
+        return JSONResponse({"error": str(e.args[0] if e.args else e)}, status_code=400)
+
+    def full(reg, c, uid) -> dict:
+        v = tc.view(reg, c, uid)
+        v["boxes"] = {"confirm": cq.times_confirm_box(reg, c), "cancel": cq.times_cancel_box(reg, c)}
+        v["card_posted"] = bool(c.message_id)
+        return v
+
+    @app.get("/api/times")
+    async def times_list(request: Request):
+        v = await who(request, officer=True)
+        return {"rows": tc.list_rows(v.reg, dt.store(bot, v.reg))}
+
+    @app.get("/api/times-new")
+    async def times_new(request: Request):
+        v = await who(request, officer=True)
+        reg = v.reg
+        return {"today": reg.now_local().strftime("%Y-%m-%d"), "max_times": tc.MAX_TIMES,
+                "raids": [{"id": rid, "name": reg.raid_def(rid).get("name", rid), "size": int(reg.raid_def(rid).get("size") or 0)} for rid in reg.profile.raids]}
+
+    @app.post("/api/times")
+    async def times_post(request: Request):
+        """Offer times: {raid, starts: ['YYYY-MM-DD HH:MM', …], closes: the same or null} → {key, message}."""
+        v, d = await body(request, officer=True)
+        try:
+            starts = [_when(v.reg, s) for s in (d.get("starts") or [])]
+            closes = _when(v.reg, d["closes"]) if d.get("closes") else None
+            c, posted = await dt.post(bot, v.reg, str(d.get("raid") or ""), starts, closes, v.name, v.uid, via=v.via)
+        except RegistryError as e:
+            return refused(e)
+        return {"key": c.key, "message": f"{tc.raid_name(v.reg, c)}: {len(c.times)} times are offered." + ("" if posted else f" {dt.NO_CHANNEL}")}
+
+    @app.get("/api/times/{key}")
+    async def times_one(request: Request, key: str):
+        v = await who(request, officer=True)
+        c = find(v.reg, key)
+        if c is None:
+            return gone()
+        return await asyncio.to_thread(full, v.reg, c, v.uid)
+
+    @app.get("/api/me/times")
+    async def my_times(request: Request):
+        """What a member answers: every open choice of times with its times, their own answer and their characters."""
+        v = await who(request)
+        m = v.reg.members.get(v.uid) if v.uid else None
+        out = []
+        for c in dt.store(bot, v.reg).live():
+            mine = c.answers.get(str(v.uid))
+            out.append({"key": c.key, "raid_name": tc.raid_name(v.reg, c), "state_words": tc.state_words(v.reg, c), "closed": tc.closed(c),
+                        "times": [{"id": t.id, "when": v.reg.local12(t.starts_at)} for t in c.times],
+                        "mine": {"character": mine.character, "spec": mine.spec, "times": mine.times} if mine else None})
+        return {"rows": out, "characters": tc.characters(v.reg, m) if m else []}
+
+    @app.post("/api/times/{key}/answer")
+    async def times_answer(request: Request, key: str):
+        """An answer: {times: [id…], character?, spec?}; with `member` (an officer only) it is that member's answer."""
+        v, d = await body(request)
+        c = find(v.reg, key)
+        if c is None:
+            return gone()
+        officer = bool(d.get("member"))
+        if officer and not v.officer:
+            return JSONResponse({"error": "Officers only."}, status_code=403)
+        m = resolve_member(v.reg, d["member"]) if officer else v.reg.members.get(v.uid)
+        if m is None:
+            return JSONResponse({"error": dt.NOT_REGISTERED}, status_code=400)
+        try:
+            a = await dt.answer(bot, v.reg, c, m, d.get("character") or None, [str(x) for x in (d.get("times") or [])], spec=d.get("spec") or None, by=v.name, officer=officer)
+        except RegistryError as e:
+            return refused(e)
+        n = len(a.times)
+        return {"message": f"{a.character}: {n} of {len(c.times)} times." if n else f"{a.character}: none of the times."}
+
+    async def write(request: Request, key: str, fn, args):
+        v, d = await body(request, officer=True)
+        c = find(v.reg, key)
+        if c is None:
+            return gone()
+        try:
+            out = await asyncio.to_thread(fn, v.reg, dt.store(bot, v.reg), c, *args(v.reg, d), v.name)
+        except RegistryError as e:
+            return refused(e)
+        if out is False:
+            return JSONResponse({"error": NO_OTHER_PLAN}, status_code=400)
+        await dt.refresh_card(bot, v.reg, c)
+        return {"view": await asyncio.to_thread(full, v.reg, c, v.uid)}
+
+    @app.post("/api/times/{key}/held")
+    async def times_held(request: Request, key: str):
+        return await write(request, key, tc.set_held, lambda reg, d: ([str(x) for x in (d.get("held") or [])],))
+
+    @app.post("/api/times/{key}/time")
+    async def times_time(request: Request, key: str):
+        """{add: 'YYYY-MM-DD HH:MM'} or {remove: id}."""
+        v, d = await body(request, officer=True)
+        c = find(v.reg, key)
+        if c is None:
+            return gone()
+        try:
+            if d.get("remove"):
+                await asyncio.to_thread(tc.remove_time, v.reg, dt.store(bot, v.reg), c, str(d["remove"]), v.name)
+            else:
+                await asyncio.to_thread(tc.add_time, v.reg, dt.store(bot, v.reg), c, _when(v.reg, d.get("add")), v.name)
+        except RegistryError as e:
+            return refused(e)
+        await dt.refresh_card(bot, v.reg, c)
+        return {"view": await asyncio.to_thread(full, v.reg, c, v.uid)}
+
+    @app.post("/api/times/{key}/move")
+    async def times_move(request: Request, key: str):
+        """{uid, to}: `to` a held time id, "" = no seat, null = back to the plan."""
+        def args(reg, d):
+            to = d.get("to")
+            return (int(d.get("uid") or 0), None if to is None else str(to))
+        return await write(request, key, tc.move, args)
+
+    @app.post("/api/times/{key}/another")
+    async def times_another(request: Request, key: str):
+        return await write(request, key, tc.another_plan, lambda reg, d: ())
+
+    async def boxed(request: Request, key: str, make, act):
+        v, d = await body(request, officer=True)
+        c = find(v.reg, key)
+        if c is None:
+            return gone()
+        fresh = make(v.reg, c)
+        if d.get("preview") or fresh["verb"] is None:
+            return {"box": fresh} if fresh["verb"] else JSONResponse({"error": fresh["sentences"][0], "box": fresh}, status_code=400)
+        if d.get("seen") and str(d["seen"]) != fresh["fp"]:
+            return JSONResponse({"error": CONFIRM_WORDS["changed"], "box": fresh}, status_code=409)
+        try:
+            line = await act(bot, v.reg, c, v.name, v.uid, via=v.via)
+        except RegistryError as e:
+            return JSONResponse({"error": str(e), "box": cq.refusal_box(fresh["title"], str(e))}, status_code=400)
+        return {"message": f"{line}.", "events": list(c.events.values())}
+
+    @app.post("/api/times/{key}/confirm")
+    async def times_confirm(request: Request, key: str):
+        return await boxed(request, key, cq.times_confirm_box, dt.confirm)
+
+    @app.post("/api/times/{key}/cancel")
+    async def times_cancel(request: Request, key: str):
+        return await boxed(request, key, cq.times_cancel_box, dt.cancel)

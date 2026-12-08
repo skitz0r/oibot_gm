@@ -2643,3 +2643,42 @@ __all__ = ["BOARD_VERBS", "CONFIRM_DM", "NAME_TOKEN", "NOBODY_DM", "NO_SHEET_CHA
            "VERBS", "absence_consequence", "armory_created_words", "armory_give_consequence", "armory_seed_consequence", "armory_sync_sentence", "armory_link_consequence", "armory_unlink_consequence", "armory_guild_clear_consequence", "armory_guild_consequence", "back_consequence", "confirm_consequence", "consequence", "consequences_json", "delete_consequence", "dm_consequence", "ended_line",
            "flex_consequence", "forget_consequence", "main_consequence", "memory_off_consequence", "memory_shared_consequence", "move_consequence", "people_consequence", "profession_consequence", "profession_sync_consequence", "rank_consequence", "regular_remove", "reopen_sentence",
            "retire_consequence", "save_consequence", "series_words", "spec_consequence", "board_post_box"]
+
+
+# ---------------------------------------------------------------- an event with a choice of times (timechoice.py, design §5.71)
+
+def _times_rev(c) -> str:
+    return ":".join([c.state, ",".join(c.held), ",".join(f"{u}={t}" for u, t in sorted(c.plan.items())), str(len(c.answers))])
+
+
+def times_confirm_box(reg: Registry, c) -> dict:
+    """Confirm plan: how many events open with how many people joined, who goes on the bench, and that each event is
+    then an ordinary one. Refused with no time held. Its fp carries the held times and the plan."""
+    from . import timechoice as tc
+
+    name = tc.raid_name(reg, c)
+    title = f"Confirm the plan for {name}?"
+    if c.state != "open":
+        return refusal_box(title, tc.GONE)
+    held = [t for t in c.times if t.id in set(c.held)]
+    if not held:
+        return refusal_box(title, tc.NONE_HELD)
+    out = tc.left_out(c)
+    n, k = len(held), len(c.plan)
+    first = f"{name} opens as {n} event{'s' if n != 1 else ''} with {k} {'person' if k == 1 else 'people'} joined."
+    bench = (f"{len(out)} {'person has' if len(out) == 1 else 'people have'} no seat and go on the bench." if out else "")
+    told = "Everyone who answered sees where they play on their Me page."
+    diff = [f"{reg.local12(t.starts_at)} · {sum(1 for x in c.plan.values() if x == t.id)} of {tc.size_of(reg, c)}" for t in held]
+    return box(title, [first, bench, told], "Confirm plan", diff=diff, rev=_times_rev(c))
+
+
+def times_cancel_box(reg: Registry, c) -> dict:
+    """Cancel these times: the times and answers are dropped, the card says so, and no event was opened."""
+    from . import timechoice as tc
+
+    title = f"Cancel the choice of times for {tc.raid_name(reg, c)}?"
+    if c.state != "open":
+        return refusal_box(title, tc.GONE)
+    n, k = len(c.times), len(c.answers)
+    return box(title, [f"The {n} times and {k} answer{'s' if k != 1 else ''} are dropped.", "The card in the channel says it is cancelled.", "No event is opened."],
+               "Cancel these times", danger=True, rev=_times_rev(c))

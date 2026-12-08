@@ -33,6 +33,12 @@ def register_raid_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: 
         if reg:
             await FLOWS["raid_open"](interaction, reg)
 
+    @raid.command(name="times", description="Officer: offer a choice of times for a raid, then pick the times to hold and confirm the plan")
+    async def raid_times(interaction: discord.Interaction):
+        reg, interaction = await officer(interaction)
+        if reg:
+            await FLOWS["raid_times"](interaction, reg)
+
     @raid.command(name="sheet", description="Officers move the live sheet here (or to a channel); anyone else posts a read-only copy here")
     @app_commands.describe(channel="officers: move the live sheet to this channel instead of this one")
     async def raid_sheet(interaction: discord.Interaction, channel: discord.TextChannel | None = None):

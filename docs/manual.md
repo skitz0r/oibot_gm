@@ -2159,6 +2159,36 @@ roster is being built is told the groups are already being built. A move made wh
 building them waits, then is refused as *"the board changed since you looked"* instead of being lost; check the board and
 move again.
 
+### A choice of times
+
+When the officers don't know which night works, they offer several times for one raid and let people say which they
+can make. The card in the signup channel lists every time with how many tanks, healers and damage dealers could play
+it. Press **Pick my times**, choose your character and its spec, tick every time you can make and press **Save**;
+press it again to change your answer. **Can't make any** says so. The Me page on the site has the same picker under
+**Times to pick**. You are placed in at most one of the times, even with several characters.
+
+**Officers.** `/raid times` › **Offer new times** (a raid, each time from the day, hour and minutes selects, and when
+answers close), or **Choice of times** on the Events page. Up to 10 times, at least 2, and up to 5 choices open at
+once. The plan is on the site under Events › Open and in `/raid times`:
+
+- **Tick the times to hold.** The bot spreads the people who picked them over the held times: each person plays one
+  time they picked, a time takes the raid's size at most, the most seats are filled first, a time is filled before
+  another is started, then each time's tank and healer minimums are met, and an earlier answer goes ahead of a later one. A
+  held time says what it still needs; a time not held counts the people who are still free.
+- **Another plan** spreads the same people differently. On the site, press a person's tick under a held time to place
+  them there by hand, **No seat** to leave them out, and **Hand back to the plan** to undo that.
+- **Add a time** and **Remove** change the offer while the plan is open. A new time starts with nobody ticked, so
+  people press **Pick my times** again; nobody gets a DM. A removed time takes its ticks with it.
+- An officer can answer for a member on the site's API and over MCP (`times_answer`), also after answers close.
+- **Confirm plan** opens one ordinary one-off event per held time, with its people already joined. Anyone who picked
+  a held time and has no seat goes on that event's bench. The card is edited to show each event and who has no seat,
+  and everyone placed or left out gets a notice on their Me page. From then on each event is locked, moved or
+  cancelled like any other.
+- **Cancel these times** drops the times and answers; no event opens.
+
+Over MCP: `offer_times`, `get_times`, `times_answer`, `times_plan`, `times_confirm`. Plain text does not offer or
+confirm a choice of times.
+
 ## 5. How groups are built
 
 The bot builds groups in code (no AI), maximising party-buff synergy: totems, auras and shouts
@@ -3142,6 +3172,7 @@ news post says can make the review read or write another server.
 | `get_assignments` · `assign` | an event's Assignments per raid and roster (the debuffs someone there can keep up and who does, what each person brings, the totems per shaman, the blessings, the labels) · one assignment, saved at once like a press on the site (`roster` 0 = the first; `field` row / kit / bless / label as `get_assignments` names them; a debuff is taken off with `value` `off`, never by giving it again); returns the line saying what it is now, or why it was refused |
 | `remind_unconfirmed` · `pause_autofill` · `withdraw_ask` · `reopen_run` · `unlock_run` · `start_now` | the Confirm / Can't DM again to the unconfirmed (once an hour per event) · pause (`paused=true`) or resume the fill engine for every raid of one event · close an ask already sent to a member (their card says never mind) · undo an end by mistake within the hour (never a cancelled event) · a locked event back to open signup with its rosters on the board, before its start (nobody is DMed; fill asks withdrawn; Auto Lock off) · a locked event starts this minute, before its start (confirmation deadlines stay; nobody is DMed) |
 | `lock_run` · `fill_seats` · `cancel_run` · `repost_sheet` | lock now (`autofill=false`, the default: exactly the board, and with nobody on a raid's board its roster locks empty; `autofill=true`: fill the empty slots) · preview who would be asked (before lock the suggestions, after lock the seats to fill — `plan.seats` with alternates and a `why`, `plan.lines`, `plan.batch_lines` = exactly what a send DMs, `plan.rev`), then `send=true` with the preview's `rev` sends exactly that batch (`picks` {seat: option} for an alternate; a changed plan is refused; without a `rev` a send is refused before lock, and after lock whenever the batch holds a role swap) · cancel with a reason (nobody is DMed: every open ask card says Cancelled and a fixed line goes to the event's thread on its sheet unless `notify=false`; the reason stays with officers) · post a fresh copy of the sheet (the signup channel, or a channel you name) |
+| `offer_times` · `get_times` · `times_answer` · `times_plan` · `times_confirm` | an event with a choice of times (§4 *A choice of times*): offer two to ten times for a raid, read the plan, answer for a member, hold times / add or remove one / another spread / place someone by hand, then confirm (one event per held time) or cancel |
 | `add_raid` | a raid of the guild's own (a dungeon, a battleground): `name`, `size` (5, 10, 15, 20, 25 or 40), `hours`; no lockout, no tank or healer minimum until one is set; `raid_set` changes its name, size and length, `raid_reset` removes it (refused while a schedule or an open event plays it) |
 | `raid_set` · `raid_reset` | a raid's own settings — one, or several as `fields` in one write (slots, weights, lockout and length, split policy, notes, first open; sheet timing is `schedule_set`'s, a minimum `set_minimum`'s) · back to defaults — the raid's schedules go too, so pass the preview's `revs` back: a schedule added or changed since is refused, never removed unseen |
 | `aura_set` · `family_set` · `aura_reset` | what the guild learns about buffs (one field, or several as `fields` in one write; `family_new` = a new family by name) and stacking families (`value` = the whole map as an object, `value:<key>` = one beneficiary; no `family` + a `name` = a new family, its id made from the name) |

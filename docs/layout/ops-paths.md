@@ -121,3 +121,5 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        fill_seats(seats=) (one ask, as the Events page's Switch); set_strategy is refused after the lock (STRATEGY_LOCKED); no tool
                        sends `seen` (MCP writes go ahead as before the boxes)
 ```
+  (mcp_server.py)      a choice of times (§5.71): offer_times, get_times, times_answer, times_plan (held | add | remove | another | move),
+                       times_confirm (preview / cancel) — thin callers of web/api_times.py. Not a configops op: plain text has none.

@@ -25,6 +25,7 @@ import { SchedulesPage } from "./pages/Schedules";
 import { LineupPage } from "./pages/LineupPage";
 import { EventsPage } from "./pages/Events";
 import { EditEvent } from "./components/events/EditEvent";
+import { NewTimes } from "./components/times/NewTimes";
 import { MemberEventsPage } from "./pages/MemberEvents";
 import { TellTheBot } from "./components/TellTheBot";
 import { PolicyPage } from "./pages/Policy";
@@ -235,6 +236,9 @@ export default function App() {
             <Route path="/readiness" element={<ReadinessRedirect />} />
             {/* New event and Edit lineup: the lineup builder (pages/LineupPage); the Events page lists and shows events */}
             <Route path="/events/new" element={officer(<LineupPage meta={meta} mode="new-event" />)} />
+            {/* an event with a choice of times: New, then one choice inside the Events page */}
+            <Route path="/events/times/new" element={officer(<NewTimes />)} />
+            <Route path="/events/times/:tkey" element={officer(<EventsPage meta={meta} />)} />
             <Route path="/events/:key/lineup" element={officer(<EditLineupRoute meta={meta} />)} />
             <Route path="/events/:key/edit" element={officer(<EditEventRoute meta={meta} />)} />
             <Route path="/events" element={<EventRoute meta={meta} />} />

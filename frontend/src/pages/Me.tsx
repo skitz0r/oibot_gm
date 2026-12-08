@@ -19,6 +19,7 @@ import { GuideTools } from "../components/GuideTools";
 import { GuideLibrary } from "../components/GuideLibrary";
 import { MyMemories } from "../components/MyMemories";
 import { MyAnswer } from "../components/MyAnswer";
+import { TimesToPick } from "../components/times/TimesToPick";
 
 
 /** Me: the member's own record and inbox, and — when the game version has the tool (meta.guides, §5.55) — a second tab,
@@ -105,6 +106,7 @@ export function MePage({ meta }: { meta: Meta }) {
       {/* the inbox (design B2 / D26): every open ask wherever it waits, then the notices — outcomes are told here, never by DM */}
       {me.asks.map((a) => <AskCard key={`${a.kind}:${a.id}`} a={a} meta={meta} onDone={load} />)}
       <NoticesCard notices={me.notices || []} onDone={load} />
+      {!me.must_apply && <TimesToPick />}
 
       <div className={css.layout}>
         <Stack gap="lg" style={{ minWidth: 0 }}>

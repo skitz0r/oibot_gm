@@ -69,13 +69,13 @@ a new module also gets its name in the list below.
 - **`docs/layout/registry.md`** — Members, characters, GuildConfig, schedules as stored, migrations and the way back, the Discord command groups, guild routing and the identity check.
   `registry.py` · `discord_registry.py` · `guild_routing.py` · `discord_people.py`
 - **`docs/layout/events.md`** — Raids, events, schedules: the solver, the signup cycle, lock / fill, the Events / Schedules / Raids read models and their routes, the Discord raid cards and buttons.
-  `roster/` · `raidcycle.py` · `assignments.py` · `discord_raid.py` · `board_post.py` · `event_view.py` · `event_activity.py` · `event_board.py` · `schedule_view.py` · `raid_page.py` · `raid_views.py` · `raid_buttons.py` · `raid_scheduler.py` · `raid_commands.py` · `web/api_me.py` · `web/api_events.py` · `web/api_schedules.py`
+  `roster/` · `raidcycle.py` · `assignments.py` · `discord_raid.py` · `board_post.py` · `event_view.py` · `event_activity.py` · `event_board.py` · `schedule_view.py` · `raid_page.py` · `raid_views.py` · `raid_buttons.py` · `raid_scheduler.py` · `raid_commands.py` · `web/api_me.py` · `web/api_events.py` · `web/api_schedules.py` · `timechoice.py` · `discord_times.py` · `web/api_times.py`
 - **`docs/layout/loot.md`** — The loot council, appeals, the ledger context, the companion feed.
   `loot/` · `discord_loot.py` · `discord_loot_surface.py` · `flows_loot.py` · `appeals.py` · `flows_appeal.py` · `lootctx.py` · `loot_ops.py` · `feed.py` · `discord_feed.py` · `companion/` · `web/api_loot.py`
 - **`docs/layout/armory-prices.md`** — The armory link, professions, auction prices and the price watch.
   `battlenet.py` · `armory.py` · `discord_armory.py` · `auctions.py` · `discord_auctions.py` · `price_history.py` · `price_reference.py` · `holdings.py` · `armory_seed.py` · `professions.py` · `prices.py` · `web/api_armory.py` · `web/api_professions.py` · `web/api_prices.py`
 - **`docs/layout/discord.md`** — The Discord client, the wizard core and every flows_* file, the kept-current channels, the test bench, help, policy.
-  `discord_bot.py` · `policy.py` · `discord_pool.py` · `testfeed.py` · `help.py` · `discord_help.py` · `wizard.py` · `wizard_opts.py` · `wizard_flows.py` · `flows_event.py` · `flows_lineup.py` · `flows_schedule.py` · `flows_assign.py` · `discord_policy.py` · `pending_views.py`
+  `discord_bot.py` · `policy.py` · `discord_pool.py` · `testfeed.py` · `help.py` · `discord_help.py` · `wizard.py` · `wizard_opts.py` · `wizard_flows.py` · `flows_event.py` · `flows_lineup.py` · `flows_schedule.py` · `flows_assign.py` · `flows_times.py` · `discord_policy.py` · `pending_views.py`
 - **`docs/layout/ops-paths.md`** — Plain-text changes and the structured ops path (configops), the MCP server and its tools.
   `configops.py` · `mcp_server.py`
 - **`docs/layout/agents-news.md`** — News review, proposals, the local jobs.

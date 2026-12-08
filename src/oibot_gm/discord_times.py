@@ -1,0 +1,301 @@
+"""The Discord side of an event with a choice of times (design §5.71; timechoice.py is the record and the spread).
+
+THE place for: the card in the signup channel (`card`, `post_card`, `refresh_card`), its two persistent buttons
+(`TimesButton`: Pick my times, Can't make any), the member's private picker (`picker`), the per-guild stores
+(`store`) and `confirm`, which opens one ordinary one-off event per held time with its people joined.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import re
+
+import discord
+
+from . import ops as ops_mod
+from . import raidcycle as rc
+from . import timechoice as tc
+from .constants import TEAL
+from .guild_routing import resolve_button
+from .registry import ADHOC_SCHEDULE, Registry, RegistryError
+from .wizard import fade
+
+log = logging.getLogger(__name__)
+
+NOT_REGISTERED = "You're not registered yet. Register a character first, then press Pick my times."
+_CLOSED_DRAWN: set[tuple[str, str]] = set()  # (guild key, choice key): cards redrawn once after their answers closed
+NO_CHANNEL = "No signup channel is set, so no card was posted. Members answer on their Me page."
+
+
+def store(bot, reg: Registry) -> tc.ChoiceStore:
+    """The guild's ChoiceStore, one per guild key for the process (kept on the bot beside its event stores)."""
+    stores = bot.__dict__.setdefault("_time_choices", {})
+    if reg.key not in stores:
+        stores[reg.key] = tc.ChoiceStore(reg.store, reg.key)
+    return stores[reg.key]
+
+
+def _g(gk: str | None) -> str:
+    return f".{gk}" if gk else ""
+
+
+def role_icons(ico, roles: dict[str, int]) -> str:
+    dps = ico("role", "melee") + ico("role", "ranged")
+    return f"{ico('role', 'tank')} {roles.get('tank', 0)}  {ico('role', 'healer')} {roles.get('healer', 0)}  {dps} {roles.get('dps', 0)}"
+
+
+def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.ui.View | None]:
+    """The card as an embed and its buttons: one line per time with who could play it (role icon + number) while
+    answers are open; once confirmed, one line per event held and who has no seat; cancelled, the one word."""
+    v = tc.view(reg, c)
+    e = discord.Embed(colour=TEAL if c.state == "open" else 0x98A3B5)
+    if c.state == "cancelled":
+        e.title = v["raid_name"]
+        e.description = "Cancelled"
+        return e, None
+    if c.state == "confirmed":
+        e.title = v["raid_name"]
+        lines = []
+        for row in v["times"]:
+            if row["event"]:
+                lines.append(f"<t:{row['unix']}:F> · {len(row['placed'])} of {row['size']}")
+                lines.extend(f"{ico('spec', p['cls'] + ':' + p['spec'])} {p['character']}" for p in row["placed"])
+                lines.append("")
+        if v["left_out"]:
+            lines.append("No seat: " + " · ".join(v["left_out"]))
+        e.description = "\n".join(lines).strip()[:4000]
+        return e, None
+    e.title = f"{v['raid_name']} · pick every time you can make"
+    lines = [v["state_words"], ""]
+    for row in v["times"]:
+        ticked = [p for p in v["people"] if row["id"] in p["times"]]
+        roles = {r: sum(1 for p in ticked if tc.kind(p["role"]) == r) for r in tc.ROLES}
+        lines.append(f"<t:{row['unix']}:F>\n{role_icons(ico, roles)}")
+    lines += ["", f"{v['answered']} answered"]
+    e.description = "\n".join(lines)
+    if v["closed"]:
+        return e, None
+    view = discord.ui.View(timeout=None)
+    view.add_item(TimesButton(reg.key, c.key, "pick"))
+    view.add_item(TimesButton(reg.key, c.key, "none"))
+    return e, view
+
+
+async def post_card(bot, reg: Registry, c: tc.TimeChoice) -> bool:
+    """Post the card in the guild's signup channel; False when none is set (the times stay on the site)."""
+    cid = reg.config.signup_channel_id
+    channel = bot.get_channel(int(cid)) if cid else None
+    if channel is None:
+        return False
+    embed, view = card(reg, c, bot.ico)
+    msg = await channel.send(embed=embed, view=view)
+    c.channel_id, c.message_id = channel.id, msg.id
+    store(bot, reg).save(c, "card posted")
+    return True
+
+
+async def refresh_card(bot, reg: Registry, c: tc.TimeChoice) -> None:
+    """Edit the card to what is true now. A card that is gone is left alone."""
+    if not (c.channel_id and c.message_id):
+        return
+    try:
+        channel = bot.get_channel(int(c.channel_id))
+        if channel is None:
+            return
+        embed, view = card(reg, c, bot.ico)
+        msg = await channel.fetch_message(int(c.message_id))
+        await msg.edit(embed=embed, view=view)
+    except Exception as e:  # noqa: BLE001 — a deleted card just stops following
+        log.info("times card not refreshed (%s)", type(e).__name__)
+
+
+async def close_due(bot, reg: Registry) -> None:
+    """The scheduler's pass: a card whose answers closed since it was last drawn loses its buttons."""
+    for c in store(bot, reg).live():
+        if c.closes_at and tc.closed(c) and c.message_id and (reg.key, c.key) not in _CLOSED_DRAWN:
+            _CLOSED_DRAWN.add((reg.key, c.key))
+            await refresh_card(bot, reg, c)
+
+
+def receipt(reg: Registry, c: tc.TimeChoice, a: tc.Answer) -> str:
+    if not a.times:
+        return f"✅ {a.character}: none of the times."
+    whens = [f"<t:{int(tc.start_of(t).timestamp())}:F>" for t in c.times if t.id in a.times]
+    return f"✅ {a.character} · {a.spec}\n" + "\n".join(whens)
+
+
+async def answer(bot, reg: Registry, c: tc.TimeChoice, m, character: str | None, times: list[str], *, spec: str | None = None,
+                 by: str | None = None, officer: bool = False) -> tc.Answer:
+    """One answer written (in a thread: the spread runs) and the card redrawn."""
+    a = await asyncio.to_thread(tc.set_answer, reg, store(bot, reg), c, m, character, times, spec=spec, by=by, officer=officer)
+    await refresh_card(bot, reg, c)
+    return a
+
+
+def picker(bot, reg: Registry, c: tc.TimeChoice, m, interaction: discord.Interaction) -> discord.ui.View:
+    """The member's private picker: their character (when they have several), the spec it plays, every time they can
+    make, then Save. Nothing is written before Save."""
+    chars = tc.characters(reg, m)
+    old = c.answers.get(str(m.discord_id))
+    state = {"character": old.character if old and any(x["label"] == old.character for x in chars) else chars[0]["label"],
+             "spec": old.spec if old else None, "times": list(old.times) if old else []}
+    view = discord.ui.View(timeout=300)
+
+    def build() -> None:
+        view.clear_items()
+        cur = next(x for x in chars if x["label"] == state["character"])
+        if state["spec"] not in cur["specs"]:
+            state["spec"] = cur["spec"]
+        if len(chars) > 1:
+            sel = discord.ui.Select(placeholder="Character", options=[
+                discord.SelectOption(label=f"{x['label']} · {x['cls']}"[:100], value=x["label"][:100], default=x["label"] == state["character"]) for x in chars[:25]])
+
+            async def on_char(i: discord.Interaction) -> None:
+                state["character"], state["spec"] = sel.values[0], None
+                build()
+                await i.response.edit_message(view=view)
+            sel.callback = on_char
+            view.add_item(sel)
+        if len(cur["specs"]) > 1:
+            sp = discord.ui.Select(placeholder="Spec", options=[discord.SelectOption(label=s[:100], value=s[:100], default=s == state["spec"]) for s in cur["specs"][:25]])
+
+            async def on_spec(i: discord.Interaction) -> None:
+                state["spec"] = sp.values[0]
+                await i.response.defer()
+            sp.callback = on_spec
+            view.add_item(sp)
+        ts = discord.ui.Select(placeholder="Times", min_values=1, max_values=len(c.times), options=[
+            discord.SelectOption(label=reg.local12(t.starts_at)[:100], value=t.id, default=t.id in state["times"]) for t in c.times])
+
+        async def on_times(i: discord.Interaction) -> None:
+            state["times"] = list(ts.values)
+            await i.response.defer()
+        ts.callback = on_times
+        view.add_item(ts)
+        save = discord.ui.Button(label="Save", style=discord.ButtonStyle.success)
+
+        async def on_save(i: discord.Interaction) -> None:
+            if not state["times"]:
+                await i.response.send_message(tc.NO_TIMES, ephemeral=True)
+                return
+            await i.response.defer()
+            try:
+                a = await answer(bot, reg, c, m, state["character"], state["times"], spec=state["spec"])
+                text = receipt(reg, c, a)
+            except RegistryError as e:
+                text = f"❌ {e}"
+            view.stop()
+            await i.edit_original_response(content=text, view=None)
+        save.callback = on_save
+        view.add_item(save)
+
+    build()
+    return fade(view, interaction)
+
+
+class TimesButton(discord.ui.DynamicItem[discord.ui.Button], template=r"times(?:\.(?P<g>[a-z0-9_-]{1,16}))?:(?P<key>[A-Za-z0-9_\-]+):(?P<what>pick|none)"):
+    """The card's member buttons: Pick my times (the private picker) and Can't make any (an answer with no time)."""
+
+    def __init__(self, gk: str | None, key: str, what: str):
+        super().__init__(discord.ui.Button(label="Pick my times" if what == "pick" else "Can't make any",
+                                           style=discord.ButtonStyle.success if what == "pick" else discord.ButtonStyle.secondary, custom_id=f"times{_g(gk)}:{key}:{what}"))
+        self.gk, self.key, self.what = gk, key, what
+
+    @classmethod
+    async def from_custom_id(cls, interaction: discord.Interaction, item: discord.ui.Button, match: re.Match[str], /):
+        return cls(match["g"], match["key"], match["what"])
+
+    async def callback(self, interaction: discord.Interaction):
+        bot = interaction.client
+        reg, interaction = await resolve_button(interaction, self.gk)
+        if reg is None:
+            if not interaction.response.is_done():
+                await interaction.response.send_message("This server isn't set up with the bot, so this button does nothing here.", ephemeral=True)
+            return
+        c = store(bot, reg).choices.get(self.key)
+        if c is None or c.state != "open":
+            await interaction.response.send_message(tc.GONE, ephemeral=True)
+            return
+        if tc.closed(c):
+            await interaction.response.send_message(tc.CLOSED, ephemeral=True)
+            await refresh_card(bot, reg, c)
+            return
+        m = reg.members.get(interaction.user.id)
+        if not m or not m.active():
+            await interaction.response.send_message(NOT_REGISTERED, ephemeral=True)
+            return
+        if self.what == "none":
+            await interaction.response.defer(ephemeral=True, thinking=True)
+            try:
+                a = await answer(bot, reg, c, m, None, [])
+                text = receipt(reg, c, a)
+            except RegistryError as e:
+                text = f"❌ {e}"
+            await interaction.followup.send(text, ephemeral=True)
+            return
+        await interaction.response.send_message(f"**{tc.raid_name(reg, c)}**", view=picker(bot, reg, c, m, interaction), ephemeral=True)
+
+
+async def post(bot, reg: Registry, instance: str, starts: list, closes, by: str, by_id: int | None = None, via: str = "discord") -> tuple[tc.TimeChoice, bool]:
+    """Create the choice of times and post its card: (the choice, whether a card went up)."""
+    c = await asyncio.to_thread(tc.create, reg, store(bot, reg), instance, starts, closes, by)
+    posted = await post_card(bot, reg, c)
+    await ops_mod.audited(bot.ops, reg, by, f"offered {len(c.times)} times for {tc.raid_name(reg, c)}" + ("" if posted else " (no signup channel: not posted)"), via=via, by_id=by_id)
+    return c, posted
+
+
+async def confirm(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | None = None, via: str = "discord") -> str:
+    """Confirm the plan: every held time opens as an ordinary one-off event with the people the plan gives it joined;
+    whoever ticked a held time and plays none goes on that event's bench. The card is edited to its final state and
+    each person who answered gets one notice. Returns the line for the officer."""
+    cs, rs = store(bot, reg), bot.raids.store(reg)
+    if c.state != "open":
+        raise RegistryError(tc.GONE)
+    held = [t for t in c.times if t.id in set(c.held)]
+    if not held:
+        raise RegistryError(tc.NONE_HELD)
+    for t in held:  # every refusal before anything is written
+        rc.refuse_past_start(reg, tc.start_of(t))
+        if (why := rc.open_refusal(reg, rs, c.instance, tc.start_of(t), ADHOC_SCHEDULE)) is not None:
+            raise RegistryError(why)
+    out = tc.left_out(c)
+    name = tc.raid_name(reg, c)
+    for t in held:
+        ev = await bot.open_run_and_post(reg, rs, c.instance, tc.start_of(t), by, schedule=ADHOC_SCHEDULE)
+        placed = [a for u, a in c.answers.items() if c.plan.get(u) == t.id]
+        bench = [a for a in out if t.id in a.times]
+
+        def join(ev=ev, placed=placed, bench=bench) -> None:
+            with rs.store.batch(f"{reg.key}: raid {ev.key}: joined from the choice of times"):
+                for a, status in [*((a, "in") for a in sorted(placed, key=lambda a: a.answered_at)), *((a, "sub") for a in bench)]:
+                    m = reg.members.get(a.discord_id)
+                    if m is None:
+                        continue
+                    try:
+                        rc.set_signup(reg, rs, ev, m, a.character, status, source="officer", spec=a.spec, by=by)
+                    except (RegistryError, ValueError) as e:  # a character retired since they answered: the officers place them by hand
+                        log.info("times %s: %s not joined (%s)", c.key, a.display_name, type(e).__name__)
+        await asyncio.to_thread(join)
+        await bot.refresh_sheet(reg, ev)
+        c.events[t.id] = ev.key
+        when = reg.local12(t.starts_at)
+        for a in placed:
+            reg.notify(a.discord_id, "times", f"{name}: you play {when}.", run=ev.team)
+    whens = " and ".join(reg.local12(t.starts_at) for t in held)
+    for a in out:
+        reg.notify(a.discord_id, "times", f"{name} is held {whens}. You have no seat and are on the bench.")
+    c.state = "confirmed"
+    c.log.append(f"{tc.now()} {by}: confirmed {len(held)} times")
+    cs.save(c, "confirmed")
+    await refresh_card(bot, reg, c)
+    line = f"{name}: {len(held)} event{'s' if len(held) != 1 else ''} opened, {len(c.plan)} joined" + (f", {len(out)} on the bench" if out else "")
+    await ops_mod.audited(bot.ops, reg, by, line, via=via, by_id=by_id)
+    return line
+
+
+async def cancel(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | None = None, via: str = "discord") -> str:
+    await asyncio.to_thread(tc.cancel, reg, store(bot, reg), c, by)
+    await refresh_card(bot, reg, c)
+    line = f"{tc.raid_name(reg, c)}: the choice of times is cancelled"
+    await ops_mod.audited(bot.ops, reg, by, line, via=via, by_id=by_id)
+    return line

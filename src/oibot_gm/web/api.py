@@ -3157,6 +3157,10 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
 
     install_events_api(app, bot, who=who, body=body, ev_json=ev_json)
 
+    from .api_times import install_times_api  # an event with a choice of times (design §5.71)
+
+    install_times_api(app, bot, who=who, body=body, publish=publish, resolve_member=resolve_member)
+
     from .api_member_events import install_member_events_api  # the members' Events page: what the signup sheet shows everyone
 
     install_member_events_api(app, bot, who=who)

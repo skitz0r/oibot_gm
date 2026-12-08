@@ -1019,3 +1019,25 @@ export interface ConfigSummary { audience: "owner" | "officer"; sections: { key:
 export interface AskReply { answer: string | null; act?: boolean; guide?: boolean; message?: string; officer_view?: boolean }
 /** POST /api/ops/change {text}: Claude's reading as ops, the Discord diff's lines (`described`), refusals with who may and where, a token. */
 export interface TextPreview extends OpsReply { reply?: string; questions?: string[]; ops?: Record<string, unknown>[] }
+
+// ---- an event with a choice of times (timechoice.view, web/api_times.py)
+/** GET /api/times: the open choices of times, soonest first, as Events list rows. */
+export interface TimesRow { key: string; title: string; subtitle: string; state_words: string }
+/** GET /api/times-new: what the New page picks from; `today` = the GUILD's date. */
+export interface TimesNew { today: string; max_times: number; raids: { id: string; name: string; size: number }[] }
+/** One person who answered: the character they answer with, the time ids they ticked, the held time they play (null =
+ *  none) and whether an officer put them there by hand. */
+export interface TimesPerson { uid: string; name: string; character: string; cls: string; spec: string; role: string; times: string[]; placed: string | null; by_hand: boolean }
+/** One offered time: `when` in the server's words; `could` / `roles` = who could still play it while it is not held. */
+export interface TimesSlot { id: string; when: string; held: boolean; ticked: number; could: number; roles: Record<string, number>; size: number;
+  short: string; event: string | null; placed: TimesPerson[] }
+/** GET /api/times/{key}: one choice of times with its plan and its two boxes. */
+export interface TimesView {
+  key: string; raid_name: string; size: number; state: "open" | "confirmed" | "cancelled"; state_words: string; closed: boolean; title: string;
+  any_held: boolean; answered: number; cannot: string[]; left_out: string[]; can_add: boolean; can_remove: boolean; max_times: number;
+  card_posted: boolean; times: TimesSlot[]; people: TimesPerson[]; boxes: { confirm: Box; cancel: Box };
+}
+/** GET /api/me/times: every open choice of times a member answers, their own answer and the characters they may answer with. */
+export interface MyTimesRow { key: string; raid_name: string; state_words: string; closed: boolean; times: { id: string; when: string }[];
+  mine: { character: string; spec: string; times: string[] } | null }
+export interface MyTimes { rows: MyTimesRow[]; characters: { label: string; cls: string; spec: string; main: boolean; specs: string[] }[] }

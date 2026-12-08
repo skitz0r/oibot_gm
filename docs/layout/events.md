@@ -646,3 +646,22 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        /api/schedules/{id} → schedule_json (404 NO_SCHEDULE_HERE). Writes stay elsewhere: POST /api/ops/change (kinds schedule /
                        schedule_remove, the box first) and POST /api/admin/raid/regulars by the schedule's id
 ```
+  timechoice.py        THE record and rules of an event with a choice of times (§5.71; no Discord, no network, no model): TimeChoice
+                       (`<guild>/choices/<key>.json`: times, held, answers, moves = hand placements, plan = uid → time id, avoided, events
+                       once confirmed) through ChoiceStore (save → LISTENERS, the web's `run:times:<key>` topic); create (2..MAX_TIMES future
+                       times, MAX_OPEN open per guild), set_answer (a member's own refused once closed(c); officer=True until Confirm),
+                       add_time / remove_time / set_held / move / another_plan / cancel — each spreads again and saves; spread = THE
+                       assignment (CP-SAT: one held time per person, only a ticked one, size per time; seats, then full times, then minimums,
+                       then first answer); view(reg, c, uid) = THE read model every surface prints (times rows: held → placed and
+                       `short`, else `could` / `roles` of the people still free; people; left_out; cannot); left_out, state_words,
+                       list_rows, characters. Refusal sentences are its constants (CLOSED, GONE, NONE_HELD, …).
+  discord_times.py     its Discord side: store(bot, reg) = THE per-guild ChoiceStore (kept on the bot); card(reg, c, ico) (open: a line
+                       per time with role icon + number of who ticked it; closed: no buttons; confirmed: each event and its people; cancelled),
+                       post_card (the guild's signup channel) / refresh_card (every write calls it) / close_due (the scheduler's minute:
+                       a card whose answers closed loses its buttons, once); TimesButton `times.<gk>:<key>:(pick|none)` and the private
+                       picker (character, spec, times, Save — nothing written before Save); answer (set_answer in a thread + the card);
+                       post, confirm (every refusal first, then per held time open_run_and_post as a one-off + rc.set_signup "in" for
+                       the placed, "sub" for left_out who ticked it; one `times` notice each; no DM) and cancel — each one audit line.
+  web/api_times.py     install_times_api (from api.py): GET /api/times, /api/times-new, /api/times/{key} (view + boxes), /api/me/times;
+                       POST /api/times, …/answer (`member` = an officer answering for them), …/held, …/time {add|remove}, …/move,
+                       …/another (each → {view}), …/confirm and …/cancel (preview → box, seen = fp, 409 with the fresh box).

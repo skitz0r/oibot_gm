@@ -1,0 +1,225 @@
+"""The officers' wizard for an event with a choice of times (design §5.71): `/raid times`.
+
+Offer new times (a raid, then each time from the day · hour · minutes selects, then when answers close) and the plan
+of an open one: tick the times to hold, Another plan, Add or Remove a time, Confirm plan (consequences.times_confirm_box)
+and Cancel these times. Hand placements are the site's. Every write goes through timechoice / discord_times.
+"""
+from __future__ import annotations
+
+import asyncio
+from datetime import datetime, timedelta
+
+import discord
+
+from . import consequences as cq
+from . import discord_times as dt
+from . import timechoice as tc
+from . import wizard_opts as wo
+from .flows_raid import officer_guard, officer_only
+from .registry import Registry, RegistryError
+from .wizard import Form, Opt, Wizard, combine_when, flow, when_fields
+
+CLOSE_CHOICES = (("", "Open until the plan is confirmed"), ("12", "12 hours before the first time"), ("24", "24 hours before the first time"),
+                 ("48", "48 hours before the first time"))
+NO_OPEN = "No choice of times is open. Press Offer new times to post one."
+
+
+def plan_text(reg: Registry, c: tc.TimeChoice, ico) -> str:
+    """The plan as the wizard prints it: one line per time (held: how many of the raid's size play and what is
+    missing; else how many of the people still free could play), then who has no seat."""
+    v = tc.view(reg, c)
+    lines = [v["state_words"], f"{v['answered']} answered", ""]
+    for row in v["times"]:
+        if row["held"]:
+            got = {r: sum(1 for p in row["placed"] if tc.kind(p["role"]) == r) for r in tc.ROLES}
+            line = f"☑ <t:{row['unix']}:F> · {len(row['placed'])} of {row['size']} · {dt.role_icons(ico, got)}"
+            if row["short"]:
+                line += f" · needs {row['short']}"
+        else:
+            line = f"☐ <t:{row['unix']}:F> · {row['could']} could play · {dt.role_icons(ico, row['roles'])}"
+        lines.append(line)
+    if v["left_out"]:
+        lines += ["", "No seat: " + " · ".join(v["left_out"])]
+    return "\n".join(lines)
+
+
+class TimesWizard(Wizard):
+    def __init__(self, reg: Registry, owner_id: int):
+        super().__init__(reg, owner_id, title="Choice of times", guard=officer_guard(reg))
+        self.draft = {"raid": None, "starts": [], "close": ""}
+        self.key: str | None = None
+
+    def cs(self, interaction: discord.Interaction) -> tc.ChoiceStore:
+        return dt.store(interaction.client, self.reg)
+
+    # ---- the list
+    async def start(self, interaction: discord.Interaction) -> None:
+        live = self.cs(interaction).live()
+        opts = [Opt(c.key, f"{tc.raid_name(self.reg, c)} · {self.reg.local12(tc.first_start(c))}"[:100], f"{len(c.times)} times · {len(c.answers)} answered") for c in live]
+        items = [self.select("Open a plan", opts, self.picked)] if opts else []
+        await self.show(interaction, "" if opts else NO_OPEN, *items, self.button("Offer new times", self.new_raid, discord.ButtonStyle.primary), self.button("Close", self.close))
+
+    async def close(self, interaction: discord.Interaction) -> None:
+        await self.finish(interaction, "Closed. Nothing was changed.")
+
+    async def picked(self, interaction: discord.Interaction, values: list[str]) -> None:
+        self.key = values[0]
+        await self.plan(interaction)
+
+    # ---- offer new times
+    async def new_raid(self, interaction: discord.Interaction) -> None:
+        await self.show(interaction, "Which raid?", self.select("Raid", wo.raids(self.reg), self.raid_picked), self.button("Back", self.start))
+
+    async def raid_picked(self, interaction: discord.Interaction, values: list[str]) -> None:
+        self.draft.update(raid=values[0], starts=[], close="")
+        await self.new_hub(interaction)
+
+    async def new_hub(self, interaction: discord.Interaction, note: str = "") -> None:
+        d = self.draft
+        starts: list[datetime] = d["starts"]
+        name = self.reg.raid_def(d["raid"]).get("name", d["raid"])
+        lines = [name, *(f"<t:{int(s.timestamp())}:F>" for s in starts)]
+        if not starts:
+            lines.append("No time is added. Press Add a time.")
+        lines.append("Answers: " + dict(CLOSE_CHOICES)[d["close"]].lower())
+        if note:
+            lines.append(note)
+        items = [self.select("Answers close", [Opt(v, label, default=v == d["close"]) for v, label in CLOSE_CHOICES], self.close_picked)]
+        if starts:
+            items.append(self.select("Remove a time", [Opt(str(i), self.reg.local12(s)) for i, s in enumerate(starts)], self.start_removed))
+        items += [self.button("Add a time", self.add_start, discord.ButtonStyle.primary, disabled=len(starts) >= tc.MAX_TIMES),
+                  self.button("Post", self.post, discord.ButtonStyle.success, disabled=len(starts) < 2), self.button("Back", self.start)]
+        await self.show(interaction, "\n".join(lines), *items)
+
+    async def close_picked(self, interaction: discord.Interaction, values: list[str]) -> None:
+        self.draft["close"] = values[0]
+        await self.new_hub(interaction)
+
+    async def start_removed(self, interaction: discord.Interaction, values: list[str]) -> None:
+        self.draft["starts"].pop(int(values[0]))
+        await self.new_hub(interaction)
+
+    def when_form(self, on_submit) -> Form:
+        starts = self.draft["starts"]
+        usual = (starts[-1] + timedelta(days=1)) if starts else None
+        return Form("Add a time", when_fields(self.reg, day0=self.reg.now_local().date(), default=usual, later=False, step=15), on_submit)
+
+    async def add_start(self, interaction: discord.Interaction) -> None:
+        await self.open_form(interaction, self.when_form(self.start_added))
+
+    async def start_added(self, interaction: discord.Interaction, v: dict[str, str]) -> None:
+        start, _note = combine_when(self.reg, v)
+        note = ""
+        if start <= self.reg.now_local():
+            note = f"❌ {self.reg.local12(start)} has already passed. Pick a later time."
+        elif start in self.draft["starts"]:
+            note = f"❌ {tc.SAME_TIME}"
+        else:
+            self.draft["starts"] = sorted([*self.draft["starts"], start])
+        await self.new_hub(interaction, note)
+
+    async def post(self, interaction: discord.Interaction) -> None:
+        d = self.draft
+        await self.working(interaction, "Posting…")
+        closes = min(d["starts"]) - timedelta(hours=int(d["close"])) if d["close"] else None
+        try:
+            c, posted = await dt.post(interaction.client, self.reg, d["raid"], d["starts"], closes, interaction.user.display_name, interaction.user.id)
+        except RegistryError as e:
+            await self.finish(interaction, f"❌ {e}")
+            return
+        where = f"The card is in <#{c.channel_id}>." if posted else dt.NO_CHANNEL
+        await self.finish(interaction, f"✅ {tc.raid_name(self.reg, c)}: {len(c.times)} times are offered. {where}")
+
+    # ---- the plan of an open one
+    def choice(self, interaction: discord.Interaction) -> tc.TimeChoice | None:
+        c = self.cs(interaction).choices.get(self.key or "")
+        return c if c is not None and c.state == "open" else None
+
+    async def plan(self, interaction: discord.Interaction, note: str = "") -> None:
+        c = self.choice(interaction)
+        if c is None:
+            await self.finish(interaction, tc.GONE)
+            return
+        held = set(c.held)
+        text = f"**{tc.raid_name(self.reg, c)}**\n" + plan_text(self.reg, c, interaction.client.ico) + (f"\n\n{note}" if note else "")
+        items = [self.select("Times to hold", [Opt(t.id, self.reg.local12(t.starts_at), default=t.id in held) for t in c.times], self.held_picked, min_values=0, max_values=len(c.times))]
+        if len(c.times) > 2:
+            items.append(self.select("Remove a time", [Opt(t.id, self.reg.local12(t.starts_at)) for t in c.times], self.time_removed))
+        items += [self.button("Another plan", self.another, disabled=not held),
+                  self.button("Add a time", self.add_time, disabled=len(c.times) >= tc.MAX_TIMES),
+                  self.button("Confirm plan", self.confirm, discord.ButtonStyle.success, disabled=not held),
+                  self.button("Cancel these times", self.cancel_times, discord.ButtonStyle.danger),
+                  self.button("Close", self.close)]
+        await self.show(interaction, text, *items)
+
+    async def _write(self, interaction: discord.Interaction, fn, *args) -> str:
+        """One timechoice write in a thread, the card redrawn; the refusal as a note, else ''."""
+        c = self.choice(interaction)
+        if c is None:
+            return tc.GONE
+        await self.working(interaction)
+        try:
+            out = await asyncio.to_thread(fn, self.reg, self.cs(interaction), c, *args, interaction.user.display_name)
+        except RegistryError as e:
+            return f"❌ {e}"
+        await dt.refresh_card(interaction.client, self.reg, c)
+        return "❌ No other plan fits these times and answers." if out is False else ""
+
+    async def held_picked(self, interaction: discord.Interaction, values: list[str]) -> None:
+        await self.plan(interaction, await self._write(interaction, tc.set_held, values))
+
+    async def time_removed(self, interaction: discord.Interaction, values: list[str]) -> None:
+        await self.plan(interaction, await self._write(interaction, tc.remove_time, values[0]))
+
+    async def another(self, interaction: discord.Interaction) -> None:
+        await self.plan(interaction, await self._write(interaction, tc.another_plan))
+
+    async def add_time(self, interaction: discord.Interaction) -> None:
+        await self.open_form(interaction, self.when_form(self.time_added))
+
+    async def time_added(self, interaction: discord.Interaction, v: dict[str, str]) -> None:
+        start, _note = combine_when(self.reg, v)
+        await self.plan(interaction, await self._write(interaction, tc.add_time, start))
+
+    async def confirm(self, interaction: discord.Interaction) -> None:
+        c = self.choice(interaction)
+        if c is None:
+            await self.finish(interaction, tc.GONE)
+            return
+        await self.decide_box(interaction, cq.times_confirm_box(self.reg, c), do=self.do_confirm, refresh=lambda: cq.times_confirm_box(self.reg, c), back=self.plan)
+
+    async def do_confirm(self, interaction: discord.Interaction, _values: dict[str, str]) -> None:
+        c = self.choice(interaction)
+        try:
+            if c is None:
+                raise RegistryError(tc.GONE)
+            line = await dt.confirm(interaction.client, self.reg, c, interaction.user.display_name, interaction.user.id)
+        except RegistryError as e:
+            await self.finish(interaction, f"❌ {e}")
+            return
+        await self.finish(interaction, f"✅ {line}.")
+
+    async def cancel_times(self, interaction: discord.Interaction) -> None:
+        c = self.choice(interaction)
+        if c is None:
+            await self.finish(interaction, tc.GONE)
+            return
+        await self.decide_box(interaction, cq.times_cancel_box(self.reg, c), do=self.do_cancel, refresh=lambda: cq.times_cancel_box(self.reg, c), back=self.plan)
+
+    async def do_cancel(self, interaction: discord.Interaction, _values: dict[str, str]) -> None:
+        c = self.choice(interaction)
+        try:
+            if c is None:
+                raise RegistryError(tc.GONE)
+            line = await dt.cancel(interaction.client, self.reg, c, interaction.user.display_name, interaction.user.id)
+        except RegistryError as e:
+            await self.finish(interaction, f"❌ {e}")
+            return
+        await self.finish(interaction, f"✅ {line}.")
+
+
+@flow("raid_times")
+async def open_raid_times(interaction: discord.Interaction, reg: Registry, **_seed) -> None:
+    if not await officer_only(interaction, reg):
+        return
+    await TimesWizard(reg, interaction.user.id).start(interaction)

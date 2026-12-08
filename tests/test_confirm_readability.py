@@ -1445,6 +1445,31 @@ def box_cases(reg, rs, runs, ms, dump):
         quiet.signups.pop(str(m_.discord_id), None)
     rs.save(quiet, "back to nobody joined")
     add("clear_board_box", "locked", cq.clear_board_box(reg, rs, lk))
+    # an event with a choice of times (design §5.71): Confirm plan and Cancel these times
+    from datetime import timedelta as _td
+
+    from oibot_gm import timechoice as tc
+
+    tcs = tc.ChoiceStore(reg.store, reg.key)
+    base = (reg.now_local() + _td(days=5)).replace(hour=19, minute=30, second=0, microsecond=0)
+    ch = tc.create(reg, tcs, "barrow_deeps", [base, base + _td(days=1)], None, "t")
+    add("times_confirm_box", "nothing held", cq.times_confirm_box(reg, ch))
+    add("times_cancel_box", "no answers", cq.times_cancel_box(reg, ch))
+    people = [m for m in ms if m.active()][:12]
+    for m in people[:1]:
+        tc.set_answer(reg, tcs, ch, m, None, [ch.times[0].id])
+    tc.set_held(reg, tcs, ch, [ch.times[0].id], "t")
+    add("times_confirm_box", "one event, one person", cq.times_confirm_box(reg, ch))
+    add("times_cancel_box", "one answer", cq.times_cancel_box(reg, ch))
+    for m in people[1:]:
+        tc.set_answer(reg, tcs, ch, m, None, [ch.times[0].id])
+    add("times_confirm_box", "one event, people on the bench", cq.times_confirm_box(reg, ch))
+    tc.set_held(reg, tcs, ch, [t.id for t in ch.times], "t")
+    add("times_confirm_box", "two events", cq.times_confirm_box(reg, ch))
+    add("times_cancel_box", "many answers", cq.times_cancel_box(reg, ch))
+    tc.cancel(reg, tcs, ch, "t")
+    add("times_confirm_box", "gone", cq.times_confirm_box(reg, ch))
+    add("times_cancel_box", "gone", cq.times_cancel_box(reg, ch))
     final_review_boxes(reg, rs, lk, add)
     start = reg.now_local() + timedelta(days=6)
     for case, opens, kw in (("three days early", reg.now_local() + timedelta(days=3, minutes=5), {}),

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Alert, Button, Group, Text } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
-import { api, ApiError, type Box, type EventList, type EventView, type Meta } from "../api";
+import { api, ApiError, type Box, type EventList, type EventView, type Meta, type TimesRow } from "../api";
 import { ListPage, type ListGroup } from "../components/ListPage";
 import { fail, ok } from "../components/Page";
 import { useAnyBoxOpen, useConfirmBox } from "../components/ConfirmBox";
@@ -22,6 +22,7 @@ import { boxOf, EventHead } from "../components/events/shared";
 import { EventMore } from "../components/events/EventMore";
 import { EventTabs } from "../components/events/BotActivity";
 import { guardNav } from "../components/LeaveGuard";
+import { TimesPane } from "../components/times/TimesPane";
 import type { NightSheet } from "../components/board/types";
 import { useLive } from "../hooks/useLive";
 import { usePoll } from "../hooks/usePoll";
@@ -29,6 +30,7 @@ import css from "./listpage.module.css";
 
 const PAGE = 20;  // history rows per page (event_view.HISTORY_PAGE)
 const comingId = (sid: string, occ: string) => `coming:${sid}:${occ}`;
+const timesId = (key: string) => `times:${key}`;
 const comingTo = (sid: string, occ: string) => `/events/coming/${encodeURIComponent(sid)}/${encodeURIComponent(occ)}`;
 
 /** The Events page (design §7a, Main.dc.html): the list — Open · Coming up · History (Show older pages history) — beside
@@ -37,15 +39,20 @@ const comingTo = (sid: string, occ: string) => `/events/coming/${encodeURICompon
  *  Every word and every box is the server's (/api/event-list, /api/event/…); the page lives on run: / member / config and
  *  a reload keeps the list's scroll, the selection and any box that is open. */
 export function EventsPage({ meta }: { meta: Meta }) {
-  const { key, sid, occurrence } = useParams();
+  const { key, sid, occurrence, tkey } = useParams();
   const phone = useMediaQuery("(max-width: 48em)");
   const [list, setList] = useState<EventList | null>(null);
+  const [times, setTimes] = useState<TimesRow[]>([]);
   const [pages, setPages] = useState(1);
   const [tick, setTick] = useState(0);
   const [failed, setFailed] = useState(false);  // the first load failed: say so (never "Loading…" until the next refresh)
   const loadList = async (n: number) => {
     try {
-      const all = await Promise.all(Array.from({ length: n }, (_, i) => api.get<EventList>(`/api/event-list?history_offset=${i * PAGE}`)));
+      const [all, choices] = await Promise.all([
+        Promise.all(Array.from({ length: n }, (_, i) => api.get<EventList>(`/api/event-list?history_offset=${i * PAGE}`))),
+        api.get<{ rows: TimesRow[] }>("/api/times").then((x) => x.rows).catch(() => [] as TimesRow[]),
+      ]);
+      setTimes(choices);
       setList({ ...all[0], history: all.flatMap((x) => x.history), history_more: all[all.length - 1].history_more });
       setFailed(false);
     } catch (e) {
@@ -62,21 +69,25 @@ export function EventsPage({ meta }: { meta: Meta }) {
   if (!list) return <Text c="dimmed">{failed ? meta.page_words.events_failed : "Loading…"}</Text>;
 
   const groups: ListGroup[] = [
-    { label: "Open", items: list.open.map((r) => ({ id: r.key, title: r.title, subtitle: r.subtitle, to: `/events/${encodeURIComponent(r.key)}` })) },
+    { label: "Open", items: [
+      ...times.map((t) => ({ id: timesId(t.key), title: t.title, subtitle: t.subtitle, to: `/events/times/${encodeURIComponent(t.key)}` })),
+      ...list.open.map((r) => ({ id: r.key, title: r.title, subtitle: r.subtitle, to: `/events/${encodeURIComponent(r.key)}` })),
+    ] },
     { label: "Coming up", items: list.coming.map((c) => ({ id: comingId(c.schedule, c.occurrence), title: c.title, subtitle: c.subtitle, to: comingTo(c.schedule, c.occurrence) })) },
     { label: "History", items: list.history.map((r) => ({ id: r.key, title: r.title, subtitle: r.subtitle, to: `/events/${encodeURIComponent(r.key)}` })) },
   ];
   // the detail: the route's, else (desktop) the first open event, else the first coming-up night
-  const pick = key ? { key } : sid && occurrence ? { sid, occurrence } : phone ? null
+  const pick = tkey ? { tkey } : key ? { key } : sid && occurrence ? { sid, occurrence } : phone ? null
     : list.open[0] ? { key: list.open[0].key } : list.coming[0] ? { sid: list.coming[0].schedule, occurrence: list.coming[0].occurrence } : null;
-  const selected = !pick ? null : "key" in pick ? pick.key! : comingId(pick.sid!, pick.occurrence!);
+  const selected = !pick ? null : "tkey" in pick ? timesId(pick.tkey!) : "key" in pick ? pick.key! : comingId(pick.sid!, pick.occurrence!);
   const more = list.history_more ? (
     <Button variant="subtle" size="sm" mt={4} onClick={() => { const n = pages + 1; setPages(n); loadList(n).catch(fail); }}>Show older</Button>
   ) : null;
   return (
     <ListPage title="Events" selected={selected} back="/events" groups={groups} more={more} intro={list.tz_words}
-      action={<Button component={Link} to="/events/new">New event</Button>}
+      action={<Group gap="xs"><Button component={Link} to="/events/new">New event</Button><Button component={Link} to="/events/times/new" variant="default">Choice of times</Button></Group>}
       empty={<Text size="sm" c="dimmed">{meta.page_words.events_empty}</Text>}>
+      {pick && "tkey" in pick && <TimesPane key={pick.tkey} tkey={pick.tkey!} meta={meta} tick={tick} onChanged={load} />}
       {pick && "key" in pick && <EventPane key={pick.key} evKey={pick.key!} meta={meta} tick={tick} onChanged={load} />}
       {pick && "sid" in pick && <ComingUpView key={selected!} sid={pick.sid!} occurrence={pick.occurrence!} tick={tick} />}
     </ListPage>

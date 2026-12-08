@@ -195,6 +195,12 @@ class RaidSchedulerMixin:
             await discord_auctions.auctions_tick(self, reg)
         except Exception:  # noqa: BLE001 — prices never stop a guild's minute
             log.exception("auctions tick failed for %s", reg.key)
+        try:  # a choice of times whose answers closed: its card loses its buttons (design §5.71)
+            from . import discord_times
+
+            await discord_times.close_due(self, reg)
+        except Exception:  # noqa: BLE001 — a card never stops a guild's minute
+            log.exception("times cards failed for %s", reg.key)
         # (guild key, run key) whose "nobody left to ask" line went out: two guilds can hold runs with the same key
         exhausted_posted: set[tuple[str, str]] = self.__dict__.setdefault("_fill_exhausted_posted", set())
         cfg = reg.config

@@ -30,6 +30,7 @@ from .discord_policy import CfgApplyButton, PolicyContext, handle_change, left_s
 from .discord_help import ACT as HELP_ACT, GuideSelect, HelpMixin, apply_view as help_apply_view, guide_intro, guide_view, register_help_commands
 from .discord_pool import PoolMixin
 from .appeals import AppealButton
+from .discord_times import TimesButton
 from .discord_pool import AbsenceButton, AbsencesMixin, LootLogMixin, LootWishButton, SetupMixin
 from .flows_test import TestAnswerButton
 from .discord_news import NewsMixin, ProposalButton
@@ -846,7 +847,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
         if bad:
             raise SystemExit("command descriptions over 100 chars: " + ", ".join(bad))
         self.add_dynamic_items(SignupButton, FillButton, PlaceButton, RunButton, RegisterButton, ApplicationButton, GuideSelect, AbsenceButton, ProposalButton, CfgApplyButton,
-                               LootButton, LootPick, LootStartButton, LootWishButton, TestAnswerButton, AppealButton)
+                               LootButton, LootPick, LootStartButton, LootWishButton, TestAnswerButton, AppealButton, TimesButton)
         self.tree.on_error = self._on_command_error
 
     async def _on_command_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):

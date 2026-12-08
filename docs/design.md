@@ -6489,3 +6489,39 @@ both paths, so a guild still on today's path gets Sonnet 5.5 too. Not applied ye
 (`help.answer`, the section gates) once the bench and a week of live answers hold; the change parser's prompt still lists
 every member with no size cap; `help.mentioned_members` stops at five before puppets are dropped; the Ops page could read
 `out/answers.jsonl`.
+
+### 5.71 An event with a choice of times (built 2026-12-07)
+
+**Why.** The officers of a 10-player guild polled their members with reactions for the nights they could raid, then
+built two groups by hand from the answers. The bot now holds that flow: several possible times for one raid, each
+member's ticks, the officers' choice of which times are held, and a spread that gives each person one time.
+
+**The owner's decisions (2026-12-07).** The officers choose which times are held (their hosting preferences decide,
+never the bot); the ticks are toggles and times can be added or removed for as long as the plan is unconfirmed.
+
+**Shape.** A choice of times is its own record (`timechoice.TimeChoice`, `<guild>/choices/<key>.json`), not an event
+with several starts: every event reader assumes one start. Confirm turns each held time into an ordinary one-off event
+(`open_run_and_post`, `ADHOC_SCHEDULE`) and joins its people with `rc.set_signup` (source `officer`), so the lock,
+confirmations, fills and loot are the existing ones.
+
+**The spread** (`timechoice.spread`, CP-SAT, 3 s, one worker, fixed seed): a person plays at most one held time and
+only one they ticked; a time takes the raid's size at most. The objective, in order: seats filled (10 000 each), a full time over two half-filled ones (2 000 for a
+full time, 5 000 against one started and not full), each time's tank and healer minimums (`Registry.minimums`, 4 000
+per missing one, 3 000 more for a time with none of that role at all), an earlier first answer ahead of a later one. Hand
+placements (`moves`) are constraints; **Another plan** forbids the plans already shown (`avoided`, the last 8) and is
+refused when no other fits. Every write that changes the inputs spreads again and saves the plan, so a read never
+solves.
+
+**Members.** One answer per person: a character, the spec it plays, the time ids. Closed once `closes_at` passes;
+an officer's answer for a member stands until Confirm. No DM anywhere in the flow (the DM rule): the card is edited,
+and Confirm leaves one notice (kind `times`) for each person placed or left without a seat.
+
+**Surfaces.** Discord: the card with **Pick my times** / **Can't make any** (`discord_times.TimesButton`, a private
+picker), `/raid times` (`flows_times.TimesWizard`). Site: Events › Open lists them, `/events/times/new`,
+`/events/times/<key>` (the plan, hand placements), the Me page's **Times to pick**. MCP: `offer_times`, `get_times`,
+`times_answer`, `times_plan`, `times_confirm`. Not in plain text: offering takes several picked times and the plan is
+a table.
+
+**Known limits.** The plan shows who plays each time, not their groups; the board is the event's after Confirm. The
+spread seats by first answer, not by the raid's priority weights. A person left out of every held time is benched on
+each held time they ticked.

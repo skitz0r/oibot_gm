@@ -216,6 +216,8 @@ PY_FILES = ["raid_views.py", "wizard.py", "inbox.py", "consequences.py", "discor
             # refusals and run-log lines a person reads come from these too
             "registry.py", "raidcycle.py", "discord_loot_surface.py", "discord_people.py", "appeals.py", "discord_policy.py",
             "discord_help.py",
+            # an event with a choice of times (design §5.71): its refusals, card, wizard and routes
+            "timechoice.py", "discord_times.py", "flows_times.py", "web/api_times.py",
             # the leveling-guide tool's refusals (§5.55) and its routes' sentences
             "guides/build.py", "guides/rxp_decode.py", "web/api_guides.py",
             # the guild guide library: its refusals and the /guide commands (design §5.63)

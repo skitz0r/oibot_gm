@@ -592,6 +592,67 @@ def set_layout(run: str, groups: list[list[str]], rev: str | None = None, guild:
 
 
 @mcp.tool()
+def offer_times(raid: str, starts: list[str], closes: str | None = None, guild: Guild = None) -> dict:
+    """Offer a choice of times for one raid (design §5.71): members tick every time they can make on the card in the
+    signup channel. `raid` = a raid id (list_raids); `starts` = two to ten guild-local times 'YYYY-MM-DD HH:MM';
+    `closes` = when members' answers close, the same form (omit: open until the plan is confirmed). Returns the key."""
+    data = api(guild).post("/api/times", {"raid": raid, "starts": starts, "closes": closes})
+    return {"key": data.get("key"), "message": data.get("message")}
+
+
+@mcp.tool()
+def get_times(key: str | None = None, guild: Guild = None) -> dict:
+    """The open choices of times (no `key`), or one with its plan: every time (held or not, who plays it, what it is
+    missing), every answer and who has no seat."""
+    if not key:
+        return api(guild).get("/api/times")
+    v = api(guild).get(f"/api/times/{key}")
+    v.pop("boxes", None)
+    return v
+
+
+@mcp.tool()
+def times_answer(key: str, member: str, times: list[str], character: str | None = None, spec: str | None = None, guild: Guild = None) -> str:
+    """Answer a choice of times FOR a member (the officers' entry): `times` = the time ids they can make (get_times;
+    an empty list = none of them), `character` / `spec` = what they play (omit: their main, its own spec)."""
+    return msg(api(guild).post(f"/api/times/{key}/answer", {"member": member, "times": times, "character": character, "spec": spec}))
+
+
+@mcp.tool()
+def times_plan(key: str, held: list[str] | None = None, add: str | None = None, remove: str | None = None, another: bool = False,
+               move: str | None = None, to: str | None = None, guild: Guild = None) -> dict:
+    """Change the plan of a choice of times, one thing per call: `held` = the time ids to hold (the people are spread
+    over them again); `add` = a new time 'YYYY-MM-DD HH:MM'; `remove` = a time id; `another` = a different spread;
+    `move` = a member's Discord id placed by hand on held time `to` ('' = no seat, omit `to` = back to the plan).
+    Returns the plan as get_times does. Nothing opens before times_confirm."""
+    a = api(guild)
+    if held is not None:
+        data = a.post(f"/api/times/{key}/held", {"held": held})
+    elif add or remove:
+        data = a.post(f"/api/times/{key}/time", {"add": add, "remove": remove})
+    elif move:
+        data = a.post(f"/api/times/{key}/move", {"uid": move, "to": to})
+    else:
+        data = a.post(f"/api/times/{key}/another", {})
+    v = data.get("view") or {}
+    v.pop("boxes", None)
+    return v
+
+
+@mcp.tool()
+def times_confirm(key: str, preview: bool = False, cancel: bool = False, guild: Guild = None) -> dict:
+    """Confirm the plan: each held time opens as an ordinary one-off event with its people joined; whoever picked a
+    held time and has no seat goes on that event's bench. `preview` = only the confirm box (what would happen).
+    `cancel` = cancel the choice of times instead (no event opens). Returns the message and the events' keys."""
+    path = f"/api/times/{key}/{'cancel' if cancel else 'confirm'}"
+    box = api(guild).post(path, {"preview": True}).get("box") or {}
+    if preview:
+        return {"box": box}
+    data = api(guild).post(path, {"seen": box.get("fp")})
+    return {"message": data.get("message"), "events": data.get("events")}
+
+
+@mcp.tool()
 def propose_split(run: str, strategy: str | None = None, avoid: list[list[list[str]]] | None = None, guild: Guild = None) -> dict:
     """PREVIEW only (nothing saved): a fresh layout for an open run — one roster, or several under `strategy`
     (balanced | first | rotation; see list_raids split_policies). `avoid` = layouts already shown, to get a different one.

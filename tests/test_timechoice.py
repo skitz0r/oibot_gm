@@ -1,0 +1,238 @@
+"""An event with a choice of times (design §5.71): the record, answers, the spread."""
+from datetime import timedelta
+
+import pytest
+
+from oibot_gm import timechoice as tc
+from oibot_gm.registry import Registry, RegistryError
+
+from conftest import GUILD, by_role  # noqa: I001
+
+
+@pytest.fixture
+def cs(store) -> tc.ChoiceStore:
+    return tc.ChoiceStore(store, GUILD)
+
+
+def starts(reg: Registry, n: int = 3):
+    base = (reg.now_local() + timedelta(days=3)).replace(hour=19, minute=30, second=0, microsecond=0)
+    return [base + timedelta(days=i) for i in range(n)]
+
+
+def post(reg, cs, n=3):
+    return tc.create(reg, cs, "barrow_deeps", starts(reg, n), None, "t")
+
+
+def test_post_needs_two_future_times_and_reads_back(reg: Registry, cs, store):
+    with pytest.raises(RegistryError, match="at least two"):
+        tc.create(reg, cs, "barrow_deeps", starts(reg, 1), None, "t")
+    with pytest.raises(RegistryError):
+        tc.create(reg, cs, "nope", starts(reg, 2), None, "t")
+    c = post(reg, cs)
+    assert len(c.times) == 3 and c.state == "open" and not c.held
+    again = tc.ChoiceStore(store, GUILD)
+    assert again.choices[c.key].times == c.times
+    v = tc.view(reg, c)
+    assert v["state_words"] == "Answers are open" and [r["could"] for r in v["times"]] == [0, 0, 0]
+
+
+def test_each_person_plays_one_held_time_they_ticked(reg: Registry, cs):
+    c = post(reg, cs)
+    t1, t2, t3 = (t.id for t in c.times)
+    roles = by_role(reg)
+    alld = roles["melee"] + roles["ranged"]
+    tanks, healers, dps, only2 = roles["tank"], roles["healer"], alld[:-1], alld[-1]
+    both = tanks + healers + dps
+    for m in both:
+        tc.set_answer(reg, cs, c, m, None, [t1, t3])
+    tc.set_answer(reg, cs, c, only2, None, [t2])
+    assert c.plan == {}  # nothing is held yet
+    tc.set_held(reg, cs, c, [t1, t3], "t")
+    size = tc.size_of(reg, c)
+    per = {t: [u for u, x in c.plan.items() if x == t] for t in (t1, t3)}
+    seats = min(2 * size, len(both))
+    assert len(per[t1]) + len(per[t3]) == len(c.plan) == seats and max(len(per[t1]), len(per[t3])) <= size
+    v = tc.view(reg, c)
+    for row in v["times"]:  # 2 tanks and 5 healers over two times: the roles are spread evenly
+        if row["held"]:
+            got = {r: sum(1 for p in row["placed"] if p["role"] == r) for r in ("tank", "healer")}
+            assert got["tank"] == 1 and got["healer"] in (2, 3)
+            assert "1 tank" in row["short"]
+    assert only2.display_name not in v["left_out"]  # they ticked no held time
+    assert len(v["left_out"]) == len(both) - seats
+    row2 = next(r for r in v["times"] if r["id"] == t2)
+    assert row2["could"] == 1  # the unheld row counts who is still free
+
+
+def test_a_hand_move_is_kept_and_another_plan_differs(reg: Registry, cs):
+    c = post(reg, cs)
+    t1, t2, _ = (t.id for t in c.times)
+    ms = reg.test_members()[:16]
+    for m in ms:
+        tc.set_answer(reg, cs, c, m, None, [t1, t2])
+    tc.set_held(reg, cs, c, [t1, t2], "t")
+    who = ms[0]
+    other = t2 if c.plan[str(who.discord_id)] == t1 else t1
+    tc.move(reg, cs, c, who.discord_id, other, "t")
+    assert c.plan[str(who.discord_id)] == other
+    before = dict(c.plan)
+    assert tc.another_plan(reg, cs, c, "t") and c.plan != before
+    assert c.plan[str(who.discord_id)] == other
+    tc.move(reg, cs, c, who.discord_id, "", "t")
+    assert str(who.discord_id) not in c.plan
+    with pytest.raises(RegistryError, match="did not pick"):
+        tc.set_answer(reg, cs, c, ms[1], None, [t1])
+        tc.move(reg, cs, c, ms[1].discord_id, t2, "t")
+
+
+def test_times_come_and_go_and_answers_close(reg: Registry, cs):
+    c = post(reg, cs, 2)
+    m = reg.test_members()[0]
+    with pytest.raises(RegistryError, match="at least two"):
+        tc.remove_time(reg, cs, c, c.times[0].id, "t")
+    new = tc.add_time(reg, cs, c, starts(reg, 5)[4], "t")
+    with pytest.raises(RegistryError, match="already offered"):
+        tc.add_time(reg, cs, c, starts(reg, 5)[4], "t")
+    tc.set_answer(reg, cs, c, m, None, [new.id, c.times[0].id])
+    tc.set_held(reg, cs, c, [new.id], "t")
+    assert c.plan == {str(m.discord_id): new.id}
+    tc.remove_time(reg, cs, c, new.id, "t")
+    assert c.plan == {} and c.held == [] and c.answers[str(m.discord_id)].times == [c.times[0].id]
+    c.closes_at = (reg.now_local() - timedelta(minutes=1)).isoformat()
+    with pytest.raises(RegistryError, match="closed"):
+        tc.set_answer(reg, cs, c, m, None, [])
+    tc.set_answer(reg, cs, c, m, None, [], officer=True, by="t")
+    assert tc.view(reg, c)["cannot"] == [m.display_name]
+    tc.cancel(reg, cs, c, "t")
+    with pytest.raises(RegistryError):
+        tc.set_held(reg, cs, c, [], "t")
+
+
+# ---------------------------------------------------------------- the site and Confirm
+def test_the_site_offers_times_takes_answers_and_confirms_the_plan(reg: Registry, rs, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from oibot_gm.web import app as web
+    from test_member_inbox_web import WebNightBot
+    from test_mcp import TOKEN, bearer
+
+    monkeypatch.setenv(web.MCP_TOKEN_ENV, TOKEN)
+    monkeypatch.delenv("OIBOT_WEB_DEV", raising=False)
+    bot = WebNightBot(reg, rs)
+    reg.config.signup_channel_id = bot.signup.id
+    c = TestClient(web.create_app(bot))
+    h = bearer()
+    new = c.get("/api/times-new", headers=h).json()
+    assert any(r["id"] == "barrow_deeps" for r in new["raids"]) and new["max_times"] == 10
+    when = [s.strftime("%Y-%m-%d %H:%M") for s in starts(reg, 3)]
+    r = c.post("/api/times", json={"raid": "barrow_deeps", "starts": when[:1]}, headers=h)
+    assert r.status_code == 400 and "at least two" in r.json()["error"]
+    r = c.post("/api/times", json={"raid": "barrow_deeps", "starts": when}, headers=h)
+    assert r.status_code == 200, r.text
+    key = r.json()["key"]
+    card = bot.signup.sent[-1]
+    assert "pick every time you can make" in card["embed"].title and len(card["view"].children) == 2
+    assert [x["key"] for x in c.get("/api/times", headers=h).json()["rows"]] == [key]
+    v = c.get(f"/api/times/{key}", headers=h).json()
+    t1, t2, t3 = (t["id"] for t in v["times"])
+    assert v["boxes"]["confirm"]["verb"] is None  # nothing is held
+    ms = reg.test_members()
+    for i, m in enumerate(ms):
+        r = c.post(f"/api/times/{key}/answer", json={"member": str(m.discord_id), "times": [t1, t3] if i < 14 else [t2]}, headers=h)
+        assert r.status_code == 200, r.text
+    v = c.post(f"/api/times/{key}/held", json={"held": [t1, t3]}, headers=h).json()["view"]
+    placed = {p["uid"]: row["id"] for row in v["times"] for p in row["placed"]}
+    assert len(placed) == 14 and set(placed.values()) == {t1, t3} and not v["left_out"]
+    someone = next(iter(placed))
+    other = t3 if placed[someone] == t1 else t1
+    v = c.post(f"/api/times/{key}/move", json={"uid": someone, "to": other}, headers=h).json()["view"]
+    assert next(p for p in v["people"] if p["uid"] == someone)["placed"] == other
+    r = c.post(f"/api/times/{key}/time", json={"add": (starts(reg, 6)[5]).strftime("%Y-%m-%d %H:%M")}, headers=h)
+    assert r.status_code == 200 and len(r.json()["view"]["times"]) == 4
+    r = c.post(f"/api/times/{key}/time", json={"remove": r.json()["view"]["times"][3]["id"]}, headers=h)
+    assert len(r.json()["view"]["times"]) == 3
+    box = c.post(f"/api/times/{key}/confirm", json={"preview": True}, headers=h).json()["box"]
+    assert box["verb"] == "Confirm plan" and box["sentences"][0] == "Barrow Deeps opens as 2 events with 14 people joined."
+    r = c.post(f"/api/times/{key}/confirm", json={"seen": "stale"}, headers=h)
+    assert r.status_code == 409
+    r = c.post(f"/api/times/{key}/confirm", json={"seen": box["fp"]}, headers=h)
+    assert r.status_code == 200, r.text
+    evs = [rs.events[k] for k in r.json()["events"]]
+    assert len(evs) == 2 and all(e.state == "open" and e.kind == "adhoc" for e in evs)
+    joined = [uid for e in evs for uid, sg in e.signups.items() if sg.status == "in"]
+    assert sorted(joined) == sorted(placed) and len(set(joined)) == 14  # each person in exactly one event
+    ch = tc.ChoiceStore(reg.store, GUILD).choices[key]
+    assert ch.state == "confirmed" and len(ch.events) == 2
+    m0 = reg.members[int(someone)]
+    assert any(n["kind"] == "times" and "you play" in n["text"] for n in m0.notices)
+    assert c.get("/api/times", headers=h).json()["rows"] == []
+    assert c.post(f"/api/times/{key}/held", json={"held": []}, headers=h).status_code == 400
+
+
+# ---------------------------------------------------------------- Discord: /raid times and the card's buttons
+def test_the_wizard_offers_times_holds_two_and_confirms(reg: Registry, rs, monkeypatch):
+    import asyncio
+
+    from oibot_gm import discord_registry
+    from oibot_gm import discord_times as dt
+    from oibot_gm import flows_times  # noqa: F401 — registers the flow
+    from oibot_gm.wizard import FLOWS
+    from test_member_inbox_web import WebNightBot
+    from wizard_harness import Harness
+
+    monkeypatch.setattr(discord_registry, "is_officer", lambda i, r: True)
+    bot = WebNightBot(reg, rs)
+    reg.config.signup_channel_id = bot.signup.id
+    h = Harness(reg, rs, client=bot)
+    day = (reg.now_local() + timedelta(days=3)).date()
+
+    async def go():
+        await FLOWS["raid_times"](h.command(), reg)
+        assert h.buttons() == ["Offer new times", "Close"] and "No choice of times is open" in h.text
+        await h.press("Offer new times")
+        await h.pick("Raid", "barrow_deeps")
+        assert "No time is added" in h.text
+        for i in range(3):
+            await h.press("Add a time")
+            await h.submit(day=(day + timedelta(days=i)).isoformat(), hour="19", minute="30")
+        await h.pick("Remove a time", "2")
+        assert h.text.count("<t:") == 2
+        await h.press("Post")
+        assert "2 times are offered" in h.text
+        c = dt.store(bot, reg).live()[0]
+        t1, t2 = (t.id for t in c.times)
+        for i, m in enumerate(reg.test_members()[:12]):
+            await dt.answer(bot, reg, c, m, None, [t1, t2] if i < 8 else [t1])
+        await FLOWS["raid_times"](h.command(), reg)
+        await h.pick("Open a plan", c.key)
+        assert "☐" in h.text and "could play" in h.text
+        await h.pick("Times to hold", t1, t2)
+        assert h.text.count("☑") == 2 and len(c.plan) == 12
+        await h.press("Another plan")
+        await h.press("Confirm plan")
+        assert "**Confirm the plan for Barrow Deeps?**" in h.text
+        await h.press("Confirm plan")
+        assert "2 events opened, 12 joined" in h.text
+    asyncio.run(go())
+    assert len([e for e in rs.live() if e.instance == "barrow_deeps"]) == 2
+    embed = bot.signup.sent[0]["embed"]
+    assert embed.title.endswith("pick every time you can make")
+
+
+def test_the_card_counts_roles_per_time_and_ends_as_its_final_state(reg: Registry, cs):
+    from oibot_gm import discord_times as dt
+
+    c = post(reg, cs, 2)
+    t1, _t2 = (t.id for t in c.times)
+    for m in reg.test_members()[:5]:
+        tc.set_answer(reg, cs, c, m, None, [t1])
+    e, view = dt.card(reg, c, lambda kind, key: f"[{key}]")
+    assert "5 answered" in e.description
+    roles = by_role(reg, reg.test_members()[:5])
+    assert f"[melee][ranged] {len(roles['melee']) + len(roles['ranged'])}" in e.description  # damage dealers are counted
+    assert [b.item.label for b in view.children] == ["Pick my times", "Can't make any"]
+    c.closes_at = (reg.now_local() - timedelta(minutes=1)).isoformat()
+    assert dt.card(reg, c, lambda kind, key: "")[1] is None and "Answers closed" in dt.card(reg, c, lambda k, x: "")[0].description
+    tc.cancel(reg, cs, c, "t")
+    e, view = dt.card(reg, c, lambda kind, key: "")
+    assert e.description == "Cancelled" and view is None

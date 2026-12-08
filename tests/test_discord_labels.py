@@ -9,7 +9,7 @@ from pathlib import Path
 import discord
 
 import oibot_gm
-from oibot_gm import appeals, discord_news, discord_policy, discord_pool, discord_registry, flows_test
+from oibot_gm import appeals, discord_news, discord_policy, discord_pool, discord_registry, discord_times, flows_test
 from oibot_gm.raid_buttons import (RUN_WORDS, FillButton, LootButton, LootStartButton, PlaceButton, RunButton,
                                    SignupButton)
 
@@ -81,6 +81,7 @@ def test_every_persistent_button_renders_without_one():
     items += [discord_news.ProposalButton("demo", "261125-abcd", a) for a in discord_news.ProposalButton.LABELS]
     items += [discord_pool.AbsenceButton(a, "demo") for a in (*discord_pool.AbsenceButton.LABELS, "clear")]
     items += [discord_pool.LootWishButton("demo", "an-item")]
+    items += [discord_times.TimesButton("demo", "bd-t123456", w) for w in ("pick", "none")]
     assert seen <= {type(i) for i in items}, f"a persistent button this test doesn't render: {seen - {type(i) for i in items}}"
     assert not [i.item.label for i in items if (i.item.label or "").endswith(ELLIPSIS)]
 

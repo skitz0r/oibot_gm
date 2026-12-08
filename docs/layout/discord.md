@@ -227,3 +227,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
   pending_views.py     out/pending_views.jsonl: open wizards and plain-text diffs mirrored while they wait; restore_pending_views on ready edits the
                        last process's leftovers ("The bot restarted; nothing was changed"); live_count for /api/agents/quiet
 ```
+  flows_times.py       /raid times (flow `raid_times`, officers; §5.71): TimesWizard — the open choices, Offer new times (raid, Add a time
+                       from when_fields, Answers close presets, Post) and one plan (plan_text; Times to hold multi-select, Remove a
+                       time, Another plan, Add a time, Confirm plan and Cancel these times behind consequences.times_*_box). Hand
+                       placements are the site's.

@@ -117,3 +117,5 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        consequences.ANSWER_KEYS; "tentative" says a placed or rostered person leaves the board / roster) / no_longer_applies + do_member_action(spec=) over rc.member_actions (the SetWizard, the row ⋮ menu, POST /api/admin/action); pin_write / pin_member =
                        THE pin write (every surface; re-renders the sheet's pin footer). Never a DM from here
 ```
+  (consequences.py)    times_confirm_box / times_cancel_box (§5.71): Confirm plan (events, people joined, the bench, the Me page; diff =
+                       a line per held time; refused with none held) and Cancel these times; fp carries the held times and the plan.
