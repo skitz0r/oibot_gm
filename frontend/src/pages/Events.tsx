@@ -74,7 +74,7 @@ export function EventsPage({ meta }: { meta: Meta }) {
       ...list.open.map((r) => ({ id: r.key, title: r.title, subtitle: r.subtitle, to: `/events/${encodeURIComponent(r.key)}` })),
     ] },
     { label: "Coming up", items: list.coming.map((c) => ({ id: comingId(c.schedule, c.occurrence), title: c.title, subtitle: c.subtitle, to: comingTo(c.schedule, c.occurrence) })) },
-    { label: "History", items: list.history.map((r) => ({ id: r.key, title: r.title, subtitle: r.subtitle, to: `/events/${encodeURIComponent(r.key)}` })) },
+    { label: "History", items: list.history.map((r) => ({ id: r.key, title: r.title, subtitle: r.subtitle, struck: r.state === "cancelled", to: `/events/${encodeURIComponent(r.key)}` })), quiet: true },
   ];
   // the detail: the route's, else (desktop) the first open event, else the first coming-up night
   const pick = tkey ? { tkey } : key ? { key } : sid && occurrence ? { sid, occurrence } : phone ? null
