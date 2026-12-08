@@ -298,14 +298,13 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
         onSave={(name) => { write("name", { name }, () => setEditing(false)); }} />
       <Modal opened={channels} onClose={() => { if (!busy) setChannels(false); }} title="Confirm plan" centered size="lg" classNames={{ content: css.touch }}>
         <Stack gap="md">
-          <Stack gap={6}>
-            <Title order={4} size="h6">Post as</Title>
-            <SegmentedControl value={v.post} disabled={busy} data={v.posts} onChange={(post) => { write("post", { post }); }} />
-          </Stack>
           {sections.map((t) => (
             <Stack key={t.id} gap={6}>
               <Title order={4} size="h6">{t.when}</Title>
-              <ChannelFields section={t.channel_section!} values={t.channels} about={meta.page_words.help_about} gone={meta.page_words.channel_gone}
+              <SegmentedControl value={t.post} disabled={busy} data={v.posts} onChange={(post) => { write("post", { time: t.id, post }); }} />
+              {t.post === "roster" && <Checkbox label={v.ping_label} checked={t.ping} disabled={busy}
+                onChange={(e) => { write("ping", { time: t.id, on: e.currentTarget.checked }); }} />}
+              <ChannelFields section={t.channel_section!} values={t.channels} about={meta.page_words.help_about} gone={meta.page_words.channel_gone} lead={t.lead}
                 onChange={(key, value) => {
                   write("channels", { time: t.id, channels: { ...t.channels, [key]: value ?? "" } }, undefined, undefined,
                     (why) => setRefusal(why ? { time: t.id, why } : null));

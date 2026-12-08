@@ -334,8 +334,9 @@ async def confirm(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | No
     name = tc.raid_name(reg, c)
     trouble: list[str] = []  # a roster that could not lock or post: the event is open, the officer is told why
     for t in held:
+        roster = tc.post_of(c, t.id) == "roster"
         ev = await bot.open_run_and_post(reg, rs, c.instance, tc.start_of(t), by, schedule=ADHOC_SCHEDULE, channels=dict(c.channels.get(t.id) or {}) or None,
-                                         beside=t.id in beside)
+                                         beside=t.id in beside, sheet=tc.post_of(c, t.id) == "sheet")
         placed = [a for u, a in c.answers.items() if c.plan.get(u) == t.id]
         there = answered_at(bot, reg, c, t) if t.id in beside else set()  # on the event beside it: not benched here too
         bench = [a for a in out if t.id in a.times and str(a.discord_id) not in there]
@@ -359,8 +360,8 @@ async def confirm(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | No
             log.info("times %s: groups not carried to %s (%s)", c.key, ev.key, type(e).__name__)
         await bot.refresh_sheet(reg, ev)
         c.events[t.id] = ev.key
-        if c.post == "roster":
-            if (why := await post_roster(bot, reg, rs, ev, by, by_id, via)) is not None:
+        if roster:
+            if (why := await post_roster(bot, reg, rs, ev, by, by_id, via, ping=t.id in c.pings)) is not None:
                 trouble.append(why)
         when = reg.local12(t.starts_at)
         for a in placed:
@@ -372,27 +373,40 @@ async def confirm(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | No
     c.log.append(f"{tc.now()} {by}: confirmed {len(held)} times")
     cs.save(c, "confirmed")
     await refresh_card(bot, reg, c)
-    what = ("locked roster" if c.post == "roster" else "signup sheet") + ("s" if len(held) != 1 else "")
-    line = f"{name}: {len(held)} {what} opened, {len(c.plan)} joined" + (f", {len(out)} on the bench" if out else "")
+    words = {"roster": ("locked roster", "locked rosters"), "sheet": ("signup sheet", "signup sheets"), "event": ("unposted event", "unposted events")}
+    count = {p: sum(1 for t in held if tc.post_of(c, t.id) == p) for p in tc.POSTS}
+    what = " and ".join(f"{k} {words[p][k != 1]}" for p, k in count.items() if k)
+    line = f"{name}: {what} opened, {len(c.plan)} placed" + (f", {len(out)} on the bench" if out else "")
     await ops_mod.audited(bot.ops, reg, by, line, via=via, by_id=by_id)
     return ". ".join([line, *(w.rstrip(".") for w in trouble)])
 
 
-async def post_roster(bot, reg: Registry, rs, ev, by: str, by_id: int | None, via: str) -> str | None:
+async def _sheet_after_all(bot, reg: Registry, rs, ev) -> None:
+    """A Roster time that could not lock: its sheet posts where it would have, so people can answer it."""
+    ev = rs.events.get(ev.key) or ev
+    channel = bot.sheet_channel(reg, ev)
+    if channel is not None and not ev.message_id and ev.state == "open":
+        await bot.post_sheet(reg, rs, ev, channel)
+
+
+async def post_roster(bot, reg: Registry, rs, ev, by: str, by_id: int | None, via: str, *, ping: bool = False) -> str | None:
     """Confirm plan's Roster (TimeChoice.post): the event locks now with the plan's groups as they stand (lock_run with
     fill=False: nobody added, the Bench decided by nobody), then its board is posted where Board posts go (post_board:
     the event's own channel, else the guild's, else its sheet's). A plan time with no groups lets the lock fill the
-    seats. A lock or post that fails leaves the event open as a signup sheet; the sentence why is returned."""
+    seats. Its sheet was never posted (open_run_and_post sheet=False). A lock that fails posts the sheet after all, so the
+    event is an ordinary open one; a post that fails leaves the locked event for Post board; the sentence why is returned."""
     when = reg.local12(ev.start)
     try:
         said = await bot.lock_run(reg, rs, ev, by=by, fill=not any(ev.layout or []), by_person=True)
     except RegistryError as e:  # rc.SolverBusy, rc.BoardChanged and every refusal of the lock
         log.info("times: %s not locked at confirm (%s)", ev.key, type(e).__name__)
+        await _sheet_after_all(bot, reg, rs, ev)
         return ROSTER_NOT_LOCKED.format(when=when, why=str(e).rstrip(".") or "the board changed")
     if (rs.events.get(ev.key) or ev).state != "locked":
+        await _sheet_after_all(bot, reg, rs, ev)
         return ROSTER_NOT_LOCKED.format(when=when, why=str(said).rstrip(".") or "the lock did not finish")
     try:
-        await bot.post_board(reg, rs, rs.events.get(ev.key) or ev, by=by, by_id=by_id, via=via)
+        await bot.post_board(reg, rs, rs.events.get(ev.key) or ev, by=by, by_id=by_id, via=via, ping=ping)
     except RegistryError as e:
         return ROSTER_NOT_POSTED.format(when=when, why=str(e).rstrip("."))
     return None

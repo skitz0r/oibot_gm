@@ -275,7 +275,7 @@ def test_the_site_offers_times_takes_answers_and_confirms_the_plan(reg: Registry
     rc.set_signup(reg, rs, mine, reg.members[int(dup)], None, "out", source="officer", by="t")
     assert c.get(f"/api/times/{key}", headers=h).json()["warnings"] == []
     box = c.post(f"/api/times/{key}/confirm", json={"preview": True}, headers=h).json()["box"]
-    assert box["verb"] == "Confirm plan" and box["sentences"][0] == "Barrow Deeps opens as 2 signup sheets with 14 people joined."
+    assert box["verb"] == "Confirm plan" and box["sentences"][0] == "Barrow Deeps opens as 2 signup sheets with 14 people placed."
     assert [d.endswith("· a second event at this time") for d in box["diff"]] == [True, False]
     r = c.post(f"/api/times/{key}/confirm", json={"seen": "stale"}, headers=h)
     assert r.status_code == 409
@@ -301,9 +301,9 @@ def test_the_site_offers_times_takes_answers_and_confirms_the_plan(reg: Registry
 
 
 # ---------------------------------------------------------------- Discord: /raid times and the card's buttons
-def test_confirm_as_roster_locks_each_event_with_the_plans_groups_and_posts_it(reg: Registry, rs, monkeypatch):
-    """Post as Roster (the owner, 2026-12-08): each held time's event locks at Confirm with the plan's groups as they
-    stand and its board is posted; a refused channel pick is the server's 400 and the plan keeps the guild's."""
+def test_confirm_posts_each_time_as_its_own_choice(reg: Registry, rs, monkeypatch):
+    """Post as per held time (the owner, 2026-12-08): a Roster time locks at Confirm with the plan's groups as they stand,
+    posts only its roster (no sheet) and pings the roster when ticked; a Don't post yet time opens with nothing posted."""
     from fastapi.testclient import TestClient
 
     from oibot_gm.web import app as web
@@ -319,27 +319,34 @@ def test_confirm_as_roster_locks_each_event_with_the_plans_groups_and_posts_it(r
     when = [s.strftime("%Y-%m-%d %H:%M") for s in starts(reg, 2)]
     key = c.post("/api/times", json={"raid": "barrow_deeps", "starts": when}, headers=h).json()["key"]
     v = c.get(f"/api/times/{key}", headers=h).json()
-    assert v["post"] == "sheet" and [p["value"] for p in v["posts"]] == ["sheet", "roster"]
+    assert [p["value"] for p in v["posts"]] == ["sheet", "roster", "event"]
     t1, t2 = (t["id"] for t in v["times"])
+    assert v["times"][0]["post"] == "sheet" and v["times"][0]["lead"] == "sheet_channel"
     for i, m in enumerate(reg.test_members()):
         c.post(f"/api/times/{key}/answer", json={"member": str(m.discord_id), "times": [t1, t2]}, headers=h)
     c.post(f"/api/times/{key}/held", json={"held": [t1, t2]}, headers=h)
     c.post(f"/api/times/{key}/fill", json={}, headers=h)
-    assert c.post(f"/api/times/{key}/post", json={"post": "nope"}, headers=h).status_code == 400
-    v = c.post(f"/api/times/{key}/post", json={"post": "roster"}, headers=h).json()["view"]
-    assert v["post"] == "roster"
+    assert c.post(f"/api/times/{key}/post", json={"time": t1, "post": "nope"}, headers=h).status_code == 400
+    v = c.post(f"/api/times/{key}/post", json={"time": t1, "post": "roster"}, headers=h).json()["view"]
+    assert v["times"][0]["post"] == "roster" and v["times"][0]["lead"] == "board_channel"
+    v = c.post(f"/api/times/{key}/ping", json={"time": t1, "on": True}, headers=h).json()["view"]
+    assert v["times"][0]["ping"] is True
+    v = c.post(f"/api/times/{key}/post", json={"time": t2, "post": "event"}, headers=h).json()["view"]
+    assert v["times"][1]["lead"] == ""
     box = c.post(f"/api/times/{key}/confirm", json={"preview": True}, headers=h).json()["box"]
-    assert box["sentences"][0].startswith("Barrow Deeps opens as 2 locked rosters with ")
+    assert box["sentences"][0].startswith("Barrow Deeps opens as 1 locked roster and 1 unposted event with ")
+    assert box["diff"][0].endswith("· Roster · ping") and box["diff"][1].endswith("· Don't post yet")
+    sent = len(bot.signup.sent)
     r = c.post(f"/api/times/{key}/confirm", json={"seen": box["fp"]}, headers=h)
     assert r.status_code == 200, r.text
-    assert "2 locked rosters opened" in r.json()["message"]
+    assert "1 locked roster and 1 unposted event opened" in r.json()["message"]
     ch = tc.ChoiceStore(reg.store, GUILD).choices[key]
-    for tid, k in ch.events.items():
-        e = rs.events[k]
-        assert e.state == "locked", (k, e.state)
-        rostered = sorted(int(x.discord_id) for r in e.all_rosters for x in r.selected)
-        assert rostered == sorted(int(u) for g in ch.layout[tid] for u in g), "exactly the plan's people, nobody added"
-        assert e.board_channel_id, "the roster is posted"
+    roster, unposted = rs.events[ch.events[t1]], rs.events[ch.events[t2]]
+    assert roster.state == "locked" and roster.board_channel_id and not roster.message_id, "only the roster is posted"
+    rostered = sorted(int(x.discord_id) for r_ in roster.all_rosters for x in r_.selected)
+    assert rostered == sorted(int(u) for g in ch.layout[t1] for u in g), "exactly the plan's people, nobody added"
+    assert any("<@" in str(m.get("content")) for m in bot.signup.sent[sent:]), "the roster is pinged under its post"
+    assert unposted.state == "open" and not unposted.message_id and not unposted.board_channel_id, "nothing posted yet"
 
 
 def test_the_wizard_offers_times_holds_two_and_confirms(reg: Registry, rs, monkeypatch):
@@ -389,11 +396,14 @@ def test_the_wizard_offers_times_holds_two_and_confirms(reg: Registry, rs, monke
         assert len(c.plan) == 12 and "Not placed: " not in h.text
         await h.press("Confirm plan")
         assert "**Barrow Deeps** · Channels" in h.text and h.text.count("the guild's channels") == 2  # the site's Channels step first
-        assert "Pick a time" in h.selects() and "Channels" not in h.selects() and "Post as" in h.selects()
+        assert "Pick a time" in h.selects() and "Channels" not in h.selects() and "Post as" not in h.selects()
+        await h.pick("Pick a time", t2)
         await h.pick("Post as", "roster")
-        assert c.post == "roster"
+        assert c.post_as == {t2: "roster"} and "Ping everyone on the roster" in h.selects()
+        await h.pick("Ping everyone on the roster", "yes")
+        assert c.pings == [t2]
         await h.pick("Post as", "sheet")
-        assert c.post == "sheet"
+        assert c.post_as == {} and "Ping everyone on the roster" not in h.selects()
         await h.pick("Pick a time", t1)
         await h.pick("Channels", "loot_log_channel")
         await pick_widget(h, discord.ui.ChannelSelect, "Pick the channel", SimpleNamespace(id=62004, name="alt-loot"))
@@ -407,7 +417,7 @@ def test_the_wizard_offers_times_holds_two_and_confirms(reg: Registry, rs, monke
         await h.press("Continue")
         assert "**Confirm the plan for Barrow Deeps?**" in h.text
         await h.press("Confirm plan")
-        assert "2 signup sheets opened, 12 joined" in h.text
+        assert "2 signup sheets opened, 12 placed" in h.text
     asyncio.run(go())
     evs = [e for e in rs.live() if e.instance == "barrow_deeps"]
     assert len(evs) == 2 and sorted(rc.event_channel(reg, e, "board_channel") or 0 for e in evs) == [0, 62005]

@@ -200,8 +200,8 @@ class TimesWizard(Wizard):
         return [t for t in c.times if t.id in held]
 
     async def channels(self, interaction: discord.Interaction, tid: str | None = None, note: str = "") -> None:
-        """What Confirm posts (Signup sheet or Roster, the plan's one choice) and the Channels of each held time's event,
-        the four a one-off has (an empty one is the guild's). Each pick is written at once, as on the site; Continue
+        """Per held time: what Confirm posts (Post as: Signup sheet or Roster) and the Channels of its event, the four a
+        one-off has, its post's own channel first (tc.lead_channel; an empty one is the guild's). Each pick is written at once, as on the site; Continue
         shows the confirm box."""
         from .flows_event import CHANNELS, channel_mention_words
 
@@ -221,10 +221,8 @@ class TimesWizard(Wizard):
             for t in held:
                 own = c.channels.get(t.id) or {}
                 mine = [f"{F[f]} <#{own[f]}>" for f in CHANNELS if own.get(f)]
-                lines.append(f"<t:{int(tc.start_of(t).timestamp())}:F> · " + (" · ".join(mine) if mine else "the guild's channels"))
-        async def post_picked(i: discord.Interaction, values: list[str]) -> None:
-            await self.channels(i, tid, await self._write(i, tc.set_post, values[0]))
-        items: list[discord.ui.Item] = [self.select("Post as", [Opt(k, w, default=k == c.post) for k, w in tc.POSTS.items()], post_picked)]
+                lines.append(f"<t:{int(tc.start_of(t).timestamp())}:F> · {tc.POSTS[tc.post_of(c, t.id)]} · " + (" · ".join(mine) if mine else "the guild's channels"))
+        items: list[discord.ui.Item] = []
         if len(held) > 1:
             async def time_picked(i: discord.Interaction, values: list[str]) -> None:
                 await self.channels(i, values[0])
@@ -233,11 +231,23 @@ class TimesWizard(Wizard):
             own = c.channels.get(tid) or {}
             if len(held) > 1:
                 lines += ["", f"**{self.reg.local12(c.time(tid).starts_at)}**"]
-            lines += [f"{F[f]}: {channel_mention_words(self.reg, f, own.get(f))}" for f in CHANNELS]
+            post = tc.post_of(c, tid)
+            lead = tc.lead_channel(post)
+            order = [*([lead] if lead else []), *(x for x in CHANNELS if x != lead)]
+            ping = post == "roster" and tid in c.pings
+            lines += [f"Post as: {tc.POSTS[post]}" + (f" · {tc.PING_LABEL}" if ping else "")] + [f"{F[f]}: {channel_mention_words(self.reg, f, own.get(f))}" for f in order]
+
+            async def post_picked(i: discord.Interaction, values: list[str]) -> None:
+                await self.channels(i, tid, await self._write(i, tc.set_post, tid, values[0]))
+            items.append(self.select("Post as", [Opt(k, w, default=k == post) for k, w in tc.POSTS.items()], post_picked))
+            if post == "roster":
+                async def ping_picked(i: discord.Interaction, values: list[str]) -> None:
+                    await self.channels(i, tid, await self._write(i, tc.set_ping, tid, values[0] == "yes"))
+                items.append(self.select(tc.PING_LABEL, [Opt("yes", f"{tc.PING_LABEL}: Yes", default=ping), Opt("no", f"{tc.PING_LABEL}: No", default=not ping)], ping_picked))
 
             async def field_picked(i: discord.Interaction, values: list[str]) -> None:
                 await self.channel_screen(i, tid, values[0])
-            items.append(self.select(PAGE_WORDS["channels"], [Opt(f, F[f]) for f in CHANNELS], field_picked))
+            items.append(self.select(PAGE_WORDS["channels"], [Opt(f, F[f]) for f in order], field_picked))
         items += [self.button("Continue", self.confirm_box, discord.ButtonStyle.success), self.button("Back", self.plan)]
         await self.show(interaction, "\n".join(lines), *items)
 

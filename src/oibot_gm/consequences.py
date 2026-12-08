@@ -2653,7 +2653,8 @@ __all__ = ["BOARD_VERBS", "CONFIRM_DM", "NAME_TOKEN", "NOBODY_DM", "NO_SHEET_CHA
 def _times_rev(c) -> str:
     seats = ";".join(f"{t}:" + "|".join(",".join(g) for g in gs) for t, gs in sorted(c.layout.items()))
     chans = ";".join(f"{t}:" + ",".join(f"{k}={v}" for k, v in sorted(ch.items())) for t, ch in sorted(c.channels.items()))
-    return ":".join([c.state, ",".join(c.held), seats, chans, str(len(c.answers)), c.post])
+    return ":".join([c.state, ",".join(c.held), seats, chans, str(len(c.answers)),
+                     ",".join(f"{t}={p}" for t, p in sorted(c.post_as.items())), ",".join(sorted(c.pings))])
 
 
 def times_confirm_box(reg: Registry, c, channel=None, beside: dict | None = None) -> dict:
@@ -2675,18 +2676,27 @@ def times_confirm_box(reg: Registry, c, channel=None, beside: dict | None = None
     out = tc.left_out(c)
     n, k = len(held), len(c.plan)
     who = f"{k} {'person' if k == 1 else 'people'}"
-    roster = c.post == "roster"
-    if roster:  # each event locks at Confirm with the plan's groups, and its roster is posted
-        first = f"{name} opens as {n} locked roster{'s' if n != 1 else ''} with {who} rostered."
-    else:
-        first = f"{name} opens as {n} signup sheet{'s' if n != 1 else ''} with {who} joined."
+    count = {p: sum(1 for t in held if tc.post_of(c, t.id) == p) for p in tc.POSTS}
+    rosters = count["roster"]  # each locks at Confirm, only its roster posted
+    words = {"roster": ("locked roster", "locked rosters"), "sheet": ("signup sheet", "signup sheets"), "event": ("unposted event", "unposted events")}
+    kinds = [f"{k} {words[p][k != 1]}" for p, k in count.items() if k]
+    first = f"{name} opens as {' and '.join(kinds)} with {who} placed."
+    pinged = any(tc.post_of(c, t.id) == "roster" and t.id in c.pings for t in held)
     bench = (f"{len(out)} {'person has' if len(out) == 1 else 'people have'} no seat and go on the bench." if out else "")
-    confirms = roster and bool(reg.schedule_def(c.instance, rc.ADHOC_SCHEDULE).get("confirm", True))
-    told = ("Everyone rostered gets a DM asking them to confirm." if confirms
+    confirms = bool(rosters) and bool(reg.schedule_def(c.instance, rc.ADHOC_SCHEDULE).get("confirm", True))
+    told = ("Everyone rostered is pinged and gets a DM asking them to confirm." if confirms and pinged
+            else "Everyone rostered gets a DM asking them to confirm." if confirms
+            else "Everyone on a pinged roster is mentioned under its post." if pinged
             else "Everyone who answered sees where they play on their Me page.")
-    diff = [f"{reg.local12(t.starts_at)} · {sum(1 for x in c.plan.values() if x == t.id)} of {tc.size_of(reg, c)}"
-            + (f" · {channel(sheet)}" if channel and (sheet := (c.channels.get(t.id) or {}).get("sheet_channel")) else "")
-            + (" · a second event at this time" + (f", {k} also on the first" if (k := (beside or {}).get(t.id)) else "") if t.id in (beside or {}) else "") for t in held]
+
+    def line(t) -> str:
+        post = tc.post_of(c, t.id)
+        lead = (c.channels.get(t.id) or {}).get(tc.lead_channel(post)) if tc.lead_channel(post) else None
+        return (f"{reg.local12(t.starts_at)} · {sum(1 for x in c.plan.values() if x == t.id)} of {tc.size_of(reg, c)} · {tc.POSTS[post]}"
+                + (f" · {channel(lead)}" if channel and lead else "")
+                + (" · ping" if post == "roster" and t.id in c.pings else "")
+                + (" · a second event at this time" + (f", {k} also on the first" if (k := (beside or {}).get(t.id)) else "") if t.id in (beside or {}) else ""))
+    diff = [line(t) for t in held]
     return box(title, [first, bench, told], "Confirm plan", diff=diff, rev=_times_rev(c))
 
 

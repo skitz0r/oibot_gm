@@ -208,8 +208,13 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
 
     @app.post("/api/times/{key}/post")
     async def times_post_as(request: Request, key: str):
-        """{post: "sheet" | "roster"}: what Confirm posts for every held time (timechoice.POSTS)."""
-        return await write(request, key, tc.set_post, lambda reg, d: (str(d.get("post") or ""),))
+        """{time, post: "sheet" | "roster"}: what Confirm posts for that held time (timechoice.POSTS)."""
+        return await write(request, key, tc.set_post, lambda reg, d: (str(d.get("time") or ""), str(d.get("post") or "")))
+
+    @app.post("/api/times/{key}/ping")
+    async def times_ping(request: Request, key: str):
+        """{time, on}: whether that Roster time's post pings everyone on the roster."""
+        return await write(request, key, tc.set_ping, lambda reg, d: (str(d.get("time") or ""), d.get("on") is True))
 
     @app.post("/api/times/{key}/channels")
     async def times_channels(request: Request, key: str):
