@@ -428,7 +428,7 @@ async def open_register(interaction: discord.Interaction, reg: Registry, *, slot
         mode, plan_only, lead = "apply", False, NEWCOMER
     if mode == "apply":
         m = reg.members.get(interaction.user.id)
-        if m and m.active():
+        if m and m.active() and not m.pug:  # a pug applies like anyone new; their record carries over on Accept
             await interaction.response.send_message("You're already a member — add characters with `/register` or `/me char` → Add an alt.", ephemeral=True)
             return
         a = reg.applicants.get(interaction.user.id)  # their OWN application first (design §3.3 D): pending is never "not taking applications"

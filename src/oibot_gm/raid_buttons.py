@@ -18,7 +18,8 @@ import re
 import discord
 
 from . import raidcycle as rc
-from .wizard import button_label, fade
+from . import wizard_opts as opts
+from .wizard import Wizard, button_label, fade
 from .consequences import ended_line
 from .guild_routing import resolve_button
 from .registry import RegistryError
@@ -563,6 +564,15 @@ class SignupButton(discord.ui.DynamicItem[discord.ui.Button], template=r"raid(?:
         if team.get("test") and not (m and getattr(m, "test", False)) and str(interaction.user.id) != str(team.get("test_by") or ""):
             await interaction.response.send_message("This is a rehearsal sheet.", ephemeral=True)
             return
+        if not m and pug_may_join(interaction, reg):  # someone from outside the guild (Jon, 2026-12-08): no record, no member role
+            if self.status == "out":
+                await interaction.response.send_message("You haven't answered this sheet, so there is nothing to change.", ephemeral=True)
+                return
+            if self.status == "cant" or sheet_state(ev) != "open":
+                await interaction.response.send_message(rc.LOCKED_JOIN, ephemeral=True)
+                return
+            await PugWizard(bot, reg, rs, ev, interaction.user.id, self.status).start(interaction)
+            return
         if not m or not m.active():
             where = f"in <#{reg.config.registration_channel_id}>" if reg.config.registration_channel_id else "with `/register`"
             await interaction.response.send_message(f"You're not registered yet — register a character {where} first, then press again.", ephemeral=True)
@@ -583,6 +593,88 @@ class SignupButton(discord.ui.DynamicItem[discord.ui.Button], template=r"raid(?:
             await interaction.response.send_message(f"**{rc.LABELS[self.status]}** as which character?", view=fade(character_picker(bot, reg, rs, ev, m, self.status), interaction), ephemeral=True)
             return
         await bot.apply_signup(interaction, reg, rs, ev, m, None, self.status)
+
+
+def pug_may_join(interaction: discord.Interaction, reg) -> bool:
+    """A press on a sheet from someone with no record who is no officer and holds no member role: they answer as a pug."""
+    from .discord_registry import is_officer
+
+    role_ids = [r.id for r in (getattr(interaction.user, "roles", None) or []) if getattr(r, "id", None) is not None]
+    return reg.may_join_as_pug(interaction.user.id, officer=is_officer(interaction, reg), role_ids=role_ids)
+
+
+class PugWizard(Wizard):
+    """A pug's first answer on a sheet (Jon, 2026-12-08): class · spec · optional offspec on one screen, then the confirm
+    (consequences.pug_join_consequence), then Registry.add_pug and the answer itself. Nothing is written before Confirm."""
+
+    def __init__(self, bot, reg, rs, ev: rc.RaidEvent, owner_id: int, status: str):
+        self.pick_title = f"{rc.LABELS[status]} · {run_title(reg, ev)}"
+        super().__init__(reg, owner_id, title=self.pick_title)
+        self.bot, self.rs, self.ev, self.status = bot, rs, ev, status
+        self.draft = {"cls": None, "spec": None, "offspec": None}
+
+    def _ico(self, interaction: discord.Interaction):
+        return getattr(interaction.client, "ico", None)
+
+    def picks(self, interaction: discord.Interaction) -> list[discord.ui.Item]:
+        d, ico = self.draft, self._ico(interaction)
+        specs = opts.specs_of(self.reg, d["cls"], ico, current=d["spec"]) if d["cls"] else []
+        offs = [o for o in opts.specs_of(self.reg, d["cls"], ico, current=d["offspec"], none_label="none") if o.value != d["spec"]] if d["cls"] else []
+        items: list[discord.ui.Item] = [self.select("Class", opts.classes(self.reg, ico, current=d["cls"]), self.on_class)]
+        if specs:
+            items.append(self.select("Spec", specs, self.on_spec))
+        if offs and d["spec"]:
+            items.append(self.select("Offspec (optional)", offs, self.on_offspec))
+        items += [self.button("Continue", self.review, discord.ButtonStyle.primary, disabled=not d["spec"]),
+                  self.button("Cancel", self.cancel)]
+        return items
+
+    async def start(self, interaction: discord.Interaction) -> None:
+        self.title = self.pick_title
+        await self.show(interaction, "Pick the class and spec you'd bring.", *self.picks(interaction))
+
+    async def on_class(self, interaction: discord.Interaction, values: list[str]) -> None:
+        if values[0] != self.draft["cls"]:
+            self.draft.update(cls=values[0], spec=None, offspec=None)
+        await self.start(interaction)
+
+    async def on_spec(self, interaction: discord.Interaction, values: list[str]) -> None:
+        self.draft["spec"] = values[0]
+        if self.draft["offspec"] == values[0]:
+            self.draft["offspec"] = None
+        await self.start(interaction)
+
+    async def on_offspec(self, interaction: discord.Interaction, values: list[str]) -> None:
+        self.draft["offspec"] = None if values[0] == "-" else values[0]
+        await self.start(interaction)
+
+    async def review(self, interaction: discord.Interaction) -> None:
+        from .consequences import pug_join_consequence
+
+        d = self.draft
+        self.title = "Confirm"
+        text = "\n".join(pug_join_consequence(self.reg, self.ev, d["cls"], d["spec"], self.status))
+        await self.show(interaction, text, self.button(rc.LABELS[self.status], self.save, discord.ButtonStyle.success),
+                        self.button("Back", lambda i: self.start(i)))
+
+    async def save(self, interaction: discord.Interaction) -> None:
+        d, user = self.draft, interaction.user
+        if sheet_state(self.ev) != "open":
+            await self.finish(interaction, rc.LOCKED_JOIN)
+            return
+        await self.working(interaction, "Saving…")
+        try:
+            m, _c = self.reg.add_pug(user.id, user.display_name, d["cls"], d["spec"], d["offspec"])
+        except RegistryError as e:
+            await self.refuse(interaction, str(e), self.start, "Change")
+            return
+        self.mark_saved()
+        try:
+            line = await self.bot.set_answer(self.reg, self.rs, self.ev, m, self.status, None, by=m.display_name, by_id=m.discord_id, said_from="sheet")
+            line = "✅ " + rc.answer_receipt(self.reg, self.ev, m) if sheet_state(self.ev) == "open" else line
+        except (RegistryError, ValueError) as e:
+            line = f"❌ {e}"
+        await self.finish(interaction, line)
 
 
 PICKER_BUTTONS = 4  # up to this many characters are one button each; more become one select (design B1)

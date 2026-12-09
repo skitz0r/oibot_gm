@@ -4,7 +4,7 @@ here without checking every site that renders them."""
 from __future__ import annotations
 
 ROLES = ("tank", "healer", "melee", "ranged")
-RANK_ORDER = {"core": 0, "raider": 1, "trial": 2, "social": 3, "alt": 4}  # lower = seated first
+RANK_ORDER = {"core": 0, "raider": 1, "trial": 2, "social": 3, "alt": 4, "pug": 5}  # lower = seated first; a pug is last (Jon, 2026-12-08)
 
 # confirmation / fill-ask answer marks (None = still waiting)
 MARK = {"yes": "✅", "no": "❌", "expired": "⌛", None: "⏳"}

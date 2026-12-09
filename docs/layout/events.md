@@ -599,7 +599,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        loot_closed_layout / loot_stub_layout, loot_status_text + presence_line (the companion chip), why_not_text;
                        boss_lines = the lock card's "☠ Bosses 3 / 6" + "All bosses down — End the event?" (night_actions_row's End reads "End the event")
   raid_buttons.py      RUN_WORDS = THE label of every run verb (RunButton.LABELS is built from it; /api/meta.run_labels — design §5.56 phase 2);
-                       persistent DynamicItem buttons: SignupButton (Join/Bench/No thanks/Can't make it + character picker; spec_select / spec_button = the member's "Play another spec", ANY spec of the class for this event — rc.set_signup(any_spec=), rc.class_spec_role, rc.other_specs), FillButton, PlaceButton,
+                       persistent DynamicItem buttons: SignupButton (Join/Bench/No thanks/Can't make it + character picker; a press from someone may_join_as_pug opens PugWizard — class, spec, offspec, the pug_join_consequence confirm, then add_pug and the answer; spec_select / spec_button = the member's "Play another spec", ANY spec of the class for this event — rc.set_signup(any_spec=), rc.class_spec_role, rc.other_specs), FillButton, PlaceButton,
                        RunButton (officer Lock/Fill/Loot/Cancel on the cards; the lock card's second row Remind/Pause/Start now/Unlock/End — Start
                        now greyed unless rc.start_now_refusal(reg, None, ev) is None, Start now and Unlock greyed exactly when rc.start_now_refusal / rc.unlock_refusal refuse the event (night_actions_row(reg, ev, rs): a later raid's card reads its first raid), Unlock also while boss_progress finds a loot council on that raid; the closed card's Reopen; lock_decide / cancel_decide / remind_decide /
                        unlock_decide (cq.unlock_box: Unlock · Back, or the refusal; then unlock_run) / start_decide (cq.start_now_box: Start now · Back,
@@ -634,7 +634,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (reschedule / edit → flows_event, no arguments; unlock → flows_raid's raid_unlock: the locked-event picker, first raids only,
                        then unlock_decide; start → flows_raid's raid_start, the same picker, then start_decide; board → flows_raid's
                        raid_board: the live-event picker, first raids only, then board_post_decide — no argument, the channel is picked inside)
-  web/api_me.py        install_me_api (called from api.py): the inbox routes — asks/notices on GET /api/me (api.py), POST /api/me/run/{key}/answer|out,
+  web/api_me.py        install_me_api (called from api.py): the inbox routes — asks/notices on GET /api/me (api.py), POST /api/me/run/{key}/answer|out|pug (pug: a first answer with class and spec, preview → the confirm sentences; role_ids_of from api.py),
                        /api/me/fill/{key}, /api/me/ask/{id}, /api/me/notices/read (a member's own answers through the RaidMixin verbs, by_id = me);
                        officers: GET /api/admin/inbox|actions, POST /api/admin/action (rev → 409; `spec`; §5.67 phase 4: `preview` → {box} =
                        consequences.member_action_box for every action (fp over rc.member_state_rev; phase 5 Task 7), `seen` → 409 with
@@ -656,7 +656,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        alone (consequences.raid_switch_box; refusal → 400 box; PICK_A_SPEC). POST /api/event/{key}/board (Post board:
                        consequences.board_post_box preview / seen + `channel` → BoardPostMixin.post_board; refusal → 400 box) and
                        POST /api/event/{key}/board/remove (More › Remove board post). The page reloads on run:, member and config
-  web/api_member_events.py  install_member_events_api(app, bot, *, who) (called from api.py; 2026-11-25 §2), ANY member of the selected guild
+  web/api_member_events.py  install_member_events_api(app, bot, *, who, role_ids_of) (+ pug_ok on an event: the viewer may answer as a pug) (called from api.py; 2026-11-25 §2), ANY member of the selected guild
                        (an officer gets the same member view), in a thread: GET /api/me/events → member_event_view.member_event_list; GET
                        /api/me/event/{key} (any raid's key) → member_event_json + `answers` (api_me.me_sheet_row per live raid, the first
                        first), `asks` (inbox.asks_of on this event's raids), `characters` [{label, is_main}] (main first); NotListed → 404

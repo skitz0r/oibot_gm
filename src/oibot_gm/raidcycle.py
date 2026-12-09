@@ -4995,11 +4995,16 @@ def players_for(reg: Registry, ev: RaidEvent, *, tentative: bool = False) -> lis
         if uid not in seen:
             seen[uid] = reg.attendance(uid)
         return seen[uid]
-    for i, s in enumerate(sorted(ev.signups.values(), key=lambda s: s.order_at)):  # first come = when the Join began
+    def is_pug(s) -> bool:
+        m = reg.members.get(s.discord_id)
+        return bool(m is not None and m.pug)
+    # first come = when the Join began; every pug after every member (Jon, 2026-12-08), so a first-to-join event never
+    # gives a pug's early Join a seat over a member's
+    for i, s in enumerate(sorted(ev.signups.values(), key=lambda s: (is_pug(s), s.order_at))):
         if s.status == "out" or (s.status == "maybe" and not tentative and not tentative_kept(ev, s)):
             continue
         s = plays_in(reg, ev, s)  # what they play in THIS raid (a per-raid switch, an unlocked offspec seat)
-        c = reg.find(s.character)
+        c = reg.character_of(s.discord_id, s.character)
         rank = c[1].rank if c else "unknown"
         tank_alt = None
         if s.offspec and reg.profile.spec(s.cls, s.offspec).role == "tank" and s.role != "tank":
@@ -5144,7 +5149,7 @@ def seat_bonus(reg: Registry, rs: RaidStore, ev: RaidEvent, players: list[Player
         uid = player_uid(ev, p)
         sg = ev.signups.get(str(uid)) if uid is not None else None
         asked = sg is not None and sg.source == "fill"  # agreed to an officer's ask: what they were asked to bring counts as theirs
-        found = reg.find(p.character) if p.character else None
+        found = reg.character_of(uid, p.character) if p.character else None
         if (found and found[1].is_main) or asked:
             b += int(w.get("main", 0))
         if uid in sat:
@@ -6506,7 +6511,7 @@ def seat_player(reg: Registry, ev: RaidEvent, sg: Signup, *, held_ok: bool = Fal
         order += [i for i, r in enumerate(ev.all_rosters) if i not in order and len(r.selected) < size]
     if not order:
         return None
-    found = reg.find(sg.character)
+    found = reg.character_of(sg.discord_id, sg.character)
     p = Player(signup_name=sg.display_name, discord_id=sg.discord_id, pos=len(ev.signups), status="signed", cls=sg.cls, spec=sg.spec, role=sg.role, offspec=sg.offspec, character=sg.character, rank=found[1].rank if found else "unknown")
     for i in order:
         r = ev.all_rosters[i]
