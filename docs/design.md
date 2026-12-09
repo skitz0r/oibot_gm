@@ -6534,7 +6534,8 @@ group's order is the order its event's board gets), on a person of another group
 two (a mover from Not placed takes the place in a full group and that person goes back; a person swapped onto a time
 they did not tick goes back too); a full group (`GROUP_FULL`) or time with nobody to swap is refused. A hand move onto
 a held time the person did not tick is allowed (the owner, 2026-12-07: warn, don't block): `not_picked` →
-`NOT_PICKED` on the plan page (`warnings`) and the count on the confirm box's line. Auto-fill
+`NOT_PICKED` on the plan page (`warnings`), on that held time's board block (`not_picked_on` → the row's `not_picked`;
+the chip's letter amber, a drag over that time amber) and the count on the confirm box's line. Auto-fill
 spreads, then `_regroup`: per held time `roster.solver.solve` over the people the spread gave it (the
 spec each answered with, no offspec switch, everyone forced in, archetype seeds, hand placements pinned to their
 group, 3 s), poured in order when no grouping comes back. `summary_of` = `comp.groups_summary` over Players built from

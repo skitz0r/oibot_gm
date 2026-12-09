@@ -669,19 +669,29 @@ def summary_of(reg: Registry, c: TimeChoice, tid: str) -> dict:
         return comp.groups_summary(reg, players, None, None)
 
 
+def not_picked_on(reg: Registry, c: TimeChoice, tid: str) -> tuple[str, int]:
+    """Held time `tid`'s NOT_PICKED sentence and how many it names ("" and 0 when everyone there picked it): the line
+    under that time's block on the plan board, and one of not_picked's."""
+    t = next((x for x in c.times if x.id == tid), None)
+    if t is None or tid not in c.held:
+        return "", 0
+    who = sorted(c.answers[u].display_name for u, x in c.plan.items() if x == tid and u in c.answers and tid not in c.answers[u].times)
+    if not who:
+        return "", 0
+    names = ", ".join(who[:2]) + (f" and {len(who) - 2} more" if len(who) > 2 else "")
+    return NOT_PICKED.format(who=names, when=reg.local12(t.starts_at)), len(who)
+
+
 def not_picked(reg: Registry, c: TimeChoice) -> tuple[list[str], dict[str, int]]:
     """People an officer placed on a held time they did not pick: (one NOT_PICKED sentence per such time, the plan page's
     and the plan screen's warnings; held time id → how many, the confirm box's line). Never a refusal."""
     warnings: list[str] = []
     count: dict[str, int] = {}
     for t in c.times:
-        if t.id not in c.held:
-            continue
-        who = sorted(c.answers[u].display_name for u, x in c.plan.items() if x == t.id and u in c.answers and t.id not in c.answers[u].times)
-        if who:
-            count[t.id] = len(who)
-            names = ", ".join(who[:2]) + (f" and {len(who) - 2} more" if len(who) > 2 else "")
-            warnings.append(NOT_PICKED.format(who=names, when=reg.local12(t.starts_at)))
+        words, n = not_picked_on(reg, c, t.id)
+        if n:
+            count[t.id] = n
+            warnings.append(words)
     return warnings, count
 
 
@@ -721,7 +731,7 @@ def view(reg: Registry, c: TimeChoice, uid: int | None = None) -> dict:
         row = {"id": t.id, "when": reg.local12(t.starts_at), "unix": int(start_of(t).timestamp()), "starts_local": start_of(t).astimezone(reg.tz).strftime("%Y-%m-%d %H:%M"),
                "held": is_held, "ticked": len(ticked), "could": len(free), "roles": _roles(free), "size": size,
                "placed": [_person(a, t.id, str(a.discord_id) in c.moves) for a in placed],
-               "short": short_words(reg, c, placed) if is_held else "", "event": c.events.get(t.id),
+               "short": short_words(reg, c, placed) if is_held else "", "not_picked": not_picked_on(reg, c, t.id)[0], "event": c.events.get(t.id),
                "channels": dict(c.channels.get(t.id, {})), "post": post_of(c, t.id), "lead": lead_channel(post_of(c, t.id)), "ping": t.id in c.pings, "groups": [], "summary": None}
         if is_held:
             row["groups"] = [[_person(c.answers[u], t.id, u in c.moves) for u in g if u in c.answers] for g in groups_of(reg, c, t.id)]

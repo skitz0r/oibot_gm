@@ -123,6 +123,8 @@ def test_a_hand_move_onto_a_time_not_picked_warns_and_stands(reg: Registry, cs):
     assert len(warnings[0].split()) <= 20
     row = next(r for r in tc.view(reg, c)["times"] if r["id"] == t2)
     assert [p["uid"] for p in row["placed"]] == [u] and any(p["uid"] == u for g in row["groups"] for p in g)
+    assert row["not_picked"] == warnings[0], "the board's block for that time says so beside the people"
+    assert all(r["not_picked"] == "" for r in tc.view(reg, c)["times"] if r["id"] != t2)
     tc.auto_fill(reg, cs, c, "t")
     assert c.plan[u] == t2, "Auto-fill keeps the hand place"
     box = cq.times_confirm_box(reg, c)
