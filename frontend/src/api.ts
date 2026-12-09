@@ -582,14 +582,15 @@ export interface WritRow {
   writ_low: number | null; writ_words: string; writ_qty: number;
   item_low: number | null; item_words: string; item_qty: number;
   total: number | null; total_words: string;
-  zone: string; customer: string; at: string;  // where it is turned in (unverified game data); "" = none on record
+  zone: string; place: string; customer: string; at: string;  // where it is turned in; "" = none on record
+  verified: boolean;  // the place was confirmed in game (the rest come from a fan guide)
   tier: string; tier_rank: number | null;  // the order's level (Journeyman, Expert, Artisan) and its place lowest first; "" / null = not on record
   quest: number | null; check: string;  // the writ's quest and the /run line that asks the game whether it is done ("" = no quest on record)
 }
 /** `places` = the version knows turn-in places (the column shows), `places_words` = its unverified mark's words. */
 export interface Writs {
   ready: boolean; rows: WritRow[]; none_words: string;
-  places: boolean; places_words: string; places_url: string; no_zone_words: string; check_words: string;
+  places: boolean; places_words: string; places_url: string; no_zone_words: string; check_words: string; verified_words: string;
   tiers: string[]; no_tier_words: string;  // the levels lowest first ([] = none on record: no Level column)
 }
 /** GET /api/admin/market: the guild's auction house (officers read, the owner picks). `words` = the choice in words (or what

@@ -2,6 +2,7 @@
 #   quest / writ / item ids from `ids_source` (a WoW Forever database, 150 writs); tier = the order's level, read from
 #   the same database's reputation reward (Journeyman 75, Expert 125, Artisan 200 — 45 / 60 / 45, the guide's counts);
 #   zone / customer / at (map coordinates) from `places_source` (a guide; it places most writs, some customers missing).
+#   verified: true = the owner confirmed the turn-in in game (2026-12-09 on); `place` = the spot inside the zone he named.
 # Read by profiles.load_writs → GameProfile.writs (by the asked-for item's name, case-folded). The site marks the turn-in
 # column unverified and copies a /run line that asks the game whether the writ's quest is done.
 ids_source:
@@ -27,18 +28,18 @@ writs:
   - {item: "Catseye Draught", item_id: 10592, writ_id: 264060, quest: 94260, tier: Expert, zone: "Feralas", customer: "Scout Raroul"}
   - {item: "Catseye Ultra Goggles", item_id: 10501, writ_id: 264084, quest: 94284, tier: Expert, zone: "Feralas", customer: "Scout Raroul"}
   - {item: "Cenarion Herb Bag", item_id: 22251, writ_id: 264157, quest: 94357, tier: Artisan}
-  - {item: "Chimeric Vest", item_id: 15075, writ_id: 264148, quest: 94348, tier: Artisan}
+  - {item: "Chimeric Vest", item_id: 15075, writ_id: 264148, quest: 94348, tier: Artisan, zone: "Winterspring", place: "Darkwhisper Gorge", verified: true}
   - {item: "Cindercloth Robe", item_id: 10042, writ_id: 264114, quest: 94314, tier: Expert, zone: "The Hinterlands", customer: "Atal'ai Exile"}
   - {item: "Colorful Kilt", item_id: 10048, writ_id: 264053, quest: 94253, tier: Journeyman, zone: "Stranglethorn Vale", customer: "Hekshi"}
   - {item: "Comfortable Leather Hat", item_id: 8174, writ_id: 264092, quest: 94292, tier: Expert, zone: "Badlands", customer: "Garek"}
   - {item: "Crafted Solid Shot", item_id: 8069, writ_id: 264037, quest: 94237, tier: Journeyman, zone: "Wetlands", customer: "Kixxle", at: "50.2, 37.8"}
   - {item: "Craftsman's Monocle", item_id: 4393, writ_id: 264082, quest: 94282, tier: Expert, zone: "Dustwallow Marsh", customer: "The Ravenous"}
   - {item: "Crimson Silk Robe", item_id: 7063, writ_id: 264106, quest: 94306, tier: Expert, zone: "Dustwallow Marsh", customer: "Tabetha"}
-  - {item: "Dark Iron Bomb", item_id: 16005, writ_id: 264091, quest: 94291, tier: Expert}
+  - {item: "Dark Iron Bomb", item_id: 16005, writ_id: 264091, quest: 94291, tier: Expert, zone: "Un'Goro Crater", place: "Marshal's Refuge", verified: true}
   - {item: "Dark Leather Shoulders", item_id: 4252, writ_id: 264044, quest: 94244, tier: Journeyman, zone: "Stranglethorn Vale", customer: "Narkk"}
   - {item: "Dark Leather Tunic", item_id: 2317, writ_id: 264041, quest: 94241, tier: Journeyman, zone: "Duskwood", customer: "Kzixx", at: "81.8, 19.8"}
   - {item: "Darkrune Gauntlets", item_id: 20549, writ_id: 264130, quest: 94330, tier: Artisan}
-  - {item: "Distilled Firewater", item_id: 246948, writ_id: 264124, quest: 94324, tier: Artisan}
+  - {item: "Distilled Firewater", item_id: 246948, writ_id: 264124, quest: 94324, tier: Artisan, zone: "Winterspring", place: "Everlook", verified: true}
   - {item: "Draught of Detect Demon", item_id: 9233, writ_id: 264119, quest: 94319, tier: Artisan, zone: "Deadwind Pass", customer: "Hastings"}
   - {item: "Draught of Water Breathing", item_id: 5996, writ_id: 264019, quest: 94219, tier: Journeyman, zone: "Wetlands", customer: "Kixxle", at: "50.2, 37.8"}
   - {item: "Dreamless Sleep Potion", item_id: 12190, writ_id: 264117, quest: 94317, tier: Artisan, zone: "Blasted Lands", customer: "Kum'isha the Collector"}
@@ -61,7 +62,7 @@ writs:
   - {item: "Flask of Chromatic Resistance", item_id: 13513, writ_id: 264121, quest: 94321, tier: Artisan}
   - {item: "Free Action Potion", item_id: 5634, writ_id: 264015, quest: 94215, tier: Journeyman, zone: "Hillsbrad Foothills", customer: "Webbed Mudsnout Gnoll", at: "62.2, 69.2"}
   - {item: "Frost Protection Potion", item_id: 6050, writ_id: 264056, quest: 94256, tier: Expert, zone: "Badlands", customer: "Lotwil Veriatus"}
-  - {item: "Frostsaber Boots", item_id: 15071, writ_id: 264151, quest: 94351, tier: Artisan}
+  - {item: "Frostsaber Boots", item_id: 15071, writ_id: 264151, quest: 94351, tier: Artisan, zone: "Winterspring", place: "Everlook", verified: true}
   - {item: "Ghostweave Vest", item_id: 14141, writ_id: 264159, quest: 94359, tier: Artisan}
   - {item: "Gift of Arthas", item_id: 9088, writ_id: 264120, quest: 94320, tier: Artisan, zone: "Eastern Plaguelands", customer: "Adon"}
   - {item: "Gnomish Alarm-O-Bot", item_id: 18645, writ_id: 264137, quest: 94337, tier: Artisan}
@@ -75,10 +76,10 @@ writs:
   - {item: "Gordok Ogre Suit", item_id: 18258, writ_id: 264144, quest: 94344, tier: Artisan}
   - {item: "Great Rage Potion", item_id: 5633, writ_id: 264061, quest: 94261, tier: Expert, zone: "Moonglade", customer: "Dendrite Starblaze"}
   - {item: "Greater Adept's Robe", item_id: 6264, writ_id: 264054, quest: 94254, tier: Journeyman, zone: "Thousand Needles", customer: "Magus Tirth"}
-  - {item: "Greater Fire Protection Potion", item_id: 13457, writ_id: 264118, quest: 94318, tier: Artisan}
+  - {item: "Greater Fire Protection Potion", item_id: 13457, writ_id: 264118, quest: 94318, tier: Artisan, zone: "Burning Steppes", verified: true}
   - {item: "Green Iron Boots", item_id: 3484, writ_id: 264028, quest: 94228, tier: Journeyman, zone: "Wetlands", customer: "Kixxle", at: "50.2, 37.8"}
   - {item: "Green Iron Gauntlets", item_id: 3485, writ_id: 264026, quest: 94226, tier: Journeyman, zone: "Stranglethorn Vale", customer: "\"Sea Wolf\" MacKinley"}
-  - {item: "Green Lens", item_id: 10504, writ_id: 264135, quest: 94335, tier: Artisan}
+  - {item: "Green Lens", item_id: 10504, writ_id: 264135, quest: 94335, tier: Artisan, zone: "Blasted Lands", verified: true}
   - {item: "Guardian Cloak", item_id: 5965, writ_id: 264093, quest: 94293, tier: Expert, zone: "Desolace", customer: "Azore Aldamort"}
   - {item: "Gyromatic Micro-Adjuster", item_id: 10498, writ_id: 264089, quest: 94289, tier: Expert, zone: "Tanaris", customer: "Jhordy Lapforge"}
   - {item: "Heavy Bronze Mace", item_id: 3491, writ_id: 264024, quest: 94224, tier: Journeyman, zone: "Hillsbrad Foothills", customer: "Gorgrash", at: "80.0, 48.2"}
@@ -112,7 +113,7 @@ writs:
   - {item: "Nature Protection Potion", item_id: 6052, writ_id: 264059, quest: 94259, tier: Expert, zone: "Felwood", customer: "Greta Mosshoof"}
   - {item: "Nightscape Shoulders", item_id: 8192, writ_id: 264099, quest: 94299, tier: Expert, zone: "Searing Gorge", customer: "Evonice Sootsmoker"}
   - {item: "Orange Martial Shirt", item_id: 10052, writ_id: 264112, quest: 94312, tier: Expert, zone: "Swamp of Sorrows", customer: "Bullets Bigblast"}
-  - {item: "Orcish War Leggings", item_id: 7929, writ_id: 264127, quest: 94327, tier: Artisan}
+  - {item: "Orcish War Leggings", item_id: 7929, writ_id: 264127, quest: 94327, tier: Artisan, zone: "Burning Steppes", verified: true}
   - {item: "Ornate Mithril Shoulders", item_id: 7928, writ_id: 264071, quest: 94271, tier: Expert, zone: "Felwood", customer: "Taronn Redfeather"}
   - {item: "Ornate Spyglass", item_id: 5507, writ_id: 264029, quest: 94229, tier: Journeyman, zone: "Alterac Mountains", customer: "Alan Sneeks", at: "30.6, 61.0"}
   - {item: "Pearl-Handled Dagger", item_id: 5540, writ_id: 264020, quest: 94220, tier: Journeyman, zone: "Alterac Mountains", customer: "Alan Sneeks", at: "30.6, 61.0"}
@@ -139,7 +140,7 @@ writs:
   - {item: "Shadoweave Robe", item_id: 10004, writ_id: 264107, quest: 94307, tier: Expert, zone: "Felwood", customer: "Eridan Bluewind"}
   - {item: "Silver Skeleton Key", item_id: 15869, writ_id: 264023, quest: 94223, tier: Journeyman, zone: "Duskwood", customer: "Battered Trunk"}
   - {item: "Small Silk Pack", item_id: 4245, writ_id: 264050, quest: 94250, tier: Journeyman, zone: "Duskwood", customer: "Kzixx", at: "81.8, 19.8"}
-  - {item: "Sniper Scope", item_id: 10548, writ_id: 264141, quest: 94341, tier: Artisan}
+  - {item: "Sniper Scope", item_id: 10548, writ_id: 264141, quest: 94341, tier: Artisan, zone: "Western Plaguelands", place: "Caer Darrow", verified: true}
   - {item: "Solid Sharpening Stone", item_id: 7964, writ_id: 264075, quest: 94275, tier: Expert, zone: "Searing Gorge", customer: "Master Smith Burninate"}
   - {item: "Soul Pouch", item_id: 21340, writ_id: 264160, quest: 94360, tier: Artisan, zone: "Winterspring"}
   - {item: "Spider Silk Slippers", item_id: 4321, writ_id: 264055, quest: 94255, tier: Journeyman, zone: "Wetlands", customer: "Kixxle", at: "50.2, 37.8"}
@@ -162,4 +163,4 @@ writs:
   - {item: "Wild Leather Helmet", item_id: 8214, writ_id: 264095, quest: 94295, tier: Expert, zone: "Felwood", customer: "Ivy Leafrunner"}
   - {item: "Wild Leather Shoulders", item_id: 8210, writ_id: 264096, quest: 94296, tier: Expert, zone: "Feralas"}
   - {item: "Wildvine Potion", item_id: 9144, writ_id: 264067, quest: 94267, tier: Expert, zone: "Un'Goro Crater", customer: "Spark Nilminer"}
-  - {item: "Wizardweave Turban", item_id: 14130, writ_id: 264152, quest: 94352, tier: Artisan}
+  - {item: "Wizardweave Turban", item_id: 14130, writ_id: 264152, quest: 94352, tier: Artisan, zone: "Azshara", verified: true}

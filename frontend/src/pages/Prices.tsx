@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { ActionIcon, Button, Card, Group, CloseButton, SegmentedControl, Stack, Text, TextInput, Tooltip } from "@mantine/core";
 import { IconChevronDown, IconChevronRight, IconSearch } from "@tabler/icons-react";
 import { api, ApiError, type Bargains, type Meta, type Prep, type MoverRow, type Movers, type PriceFind, type PriceHistory, type PriceRow, type GuildWatch, type WatchList } from "../api";
@@ -75,11 +76,19 @@ export function PricesPage({ meta }: { meta: Meta }) {
   const view = useRef({ open, span });
   view.current = { open, span };
   // the switch beside the title (holdings spec): Market (this page as it was) or Your holdings (pages/Holdings.tsx)
-  const [pane, setPane] = useState<Pane>(() => { try { const p = localStorage.getItem(PANE_KEY) as Pane; return PANES.includes(p) ? p : "market"; } catch { return "market"; } });
+  // the address names the pane (2026-12-09): /prices/writs and /prices/holdings open theirs; plain /prices opens the one kept
+  const { pane: linked } = useParams();
+  const navigate = useNavigate();
+  const [pane, setPane] = useState<Pane>(() => {
+    if (PANES.includes(linked as Pane)) return linked as Pane;
+    try { const p = localStorage.getItem(PANE_KEY) as Pane; return PANES.includes(p) ? p : "market"; } catch { return "market"; }
+  });
+  useEffect(() => { if (PANES.includes(linked as Pane) && linked !== pane) setPane(linked as Pane); }, [linked]);  // eslint-disable-line react-hooks/exhaustive-deps
   const choosePane = (p: string) => {
     if (p !== "holdings") holdings.stop();  // a read in progress stops, a world still to pick with it
     setPane(p as Pane);
     try { localStorage.setItem(PANE_KEY, p); } catch { /* not remembered */ }
+    navigate(`/prices${p === "market" ? "" : `/${p}`}${window.location.search}`, { replace: true });
   };
 
   const search = (text: string) => {

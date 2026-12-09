@@ -749,14 +749,14 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   one (*"Register first with /register to keep a watch list."*); it holds 100 items, and `/price` shows the newest 25 with a line saying so — the site shows them all. While prices aren't shown (no auction
   house picked, or the last prices more than a day old) there is no search and the list shows the items' names alone, with
   nothing to open; nothing new can be watched then (the answer says why), but **Stop watching** still works. On a phone each item and each search result is a card.
-- **Writs, on the site**: beside the Prices page's title, **Writs** lists every *Craftsman's Writ* (the 150 on record,
+- **Writs, on the site** (`/app/prices/writs` opens it): beside the Prices page's title, **Writs** lists every *Craftsman's Writ* (the 150 on record,
   listed or not). A writ asks you to buy one of an item and turn it in, so a row shows that item, the writ's lowest
   price, the item's, and **Writ + item**, both together; the cheapest first. Press a heading to sort by it (lowest
   first, then highest, then back). A dash means none is listed, or the bot can't name the item yet. Type part of an
   item's or a zone's name to narrow the table.
   - **Level** (Journeyman, Expert, Artisan) and **Turn in** (the zone, with the customer and map coordinates when
-    known) are **unverified**: copied by hand from fan sites, not read from the game. The **!** beside Turn in names the
-    source. **By level** or **By zone** groups the table; **One list** puts it back. The page remembers your choice.
+    known) are **unverified**: copied by hand from fan sites. The **!** names the source; a check mark beside a zone
+    means it was confirmed in game. **By level** or **By zone** groups the table; **One list** puts it back. The page remembers your choice.
   - **Done yet?**: a row's copy button copies a line like
     `/run print("Writ for Mithril Spurs: "..(C_QuestLog.IsQuestFlaggedCompleted(94328) and "done" or "not done"))`.
     Paste it in the game's chat to see whether this character has done that writ. The quest numbers are unverified too.
