@@ -140,7 +140,7 @@ writs:
   - {item: "Shadoweave Robe", item_id: 10004, writ_id: 264107, quest: 94307, tier: Expert, zone: "Felwood", customer: "Eridan Bluewind"}
   - {item: "Silver Skeleton Key", item_id: 15869, writ_id: 264023, quest: 94223, tier: Journeyman, zone: "Duskwood", customer: "Battered Trunk"}
   - {item: "Small Silk Pack", item_id: 4245, writ_id: 264050, quest: 94250, tier: Journeyman, zone: "Duskwood", customer: "Kzixx", at: "81.8, 19.8"}
-  - {item: "Sniper Scope", item_id: 10548, writ_id: 264141, quest: 94341, tier: Artisan, zone: "Eastern Plaguelands", place: "Caer Darrow", verified: true}
+  - {item: "Sniper Scope", item_id: 10548, writ_id: 264141, quest: 94341, tier: Artisan, zone: "Western Plaguelands", place: "Caer Darrow", verified: true}
   - {item: "Solid Sharpening Stone", item_id: 7964, writ_id: 264075, quest: 94275, tier: Expert, zone: "Searing Gorge", customer: "Master Smith Burninate"}
   - {item: "Soul Pouch", item_id: 21340, writ_id: 264160, quest: 94360, tier: Artisan, zone: "Winterspring"}
   - {item: "Spider Silk Slippers", item_id: 4321, writ_id: 264055, quest: 94255, tier: Journeyman, zone: "Wetlands", customer: "Kixxle", at: "50.2, 37.8"}
