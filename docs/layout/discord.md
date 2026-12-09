@@ -200,13 +200,14 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        roster's assignments as the board post prints them (assignments.post_sections, flows_armory.bounded) + Debuffs · a button per
                        group of kits (view's `groups`: Totems, spec §9) · Blessings · Custom · Done, a part's button only when assignments.view has
                        something there (Custom always); a group: a person ("Pick a …" = assignments.giver of its kits' providers) → its kits (the
-                       current pick as description) → None + the kit's choices, written as kit:<id>, back to that person's kits; Debuffs: a row or an ungrouped kit's
-                       person → its candidates (the spell as description; Nobody, only while someone holds it = value "off" for the holder the screen
-                       showed, so a row another officer gave someone since is refused, never cleared) or the kit's choices + None;
+                       current pick as description) → None + the kit's choices, written as kit:<id>, back to that person's kits; Debuffs: a row → a multi-select of its
+                       candidates (the spell as description, min 0: several may keep one debuff up, Jon 2026-12-09; submit = AssignWizard.apply_diff,
+                       the label screen's diff, give / "off" per changed person as drawn, skipping one another officer already put that way) or an
+                       ungrouped kit's person → the kit's choices + None;
                        Blessings: a paladin → All (bless:*) or a class → a blessing (bless:<Class>); Custom: a label or Add a label (a Form, one
                        text field, max assignments.LABEL_MAX) → a multi-select of the roster's people (min 0; submit = the officer's own differences from
                        the pre-selected options as drawn — "on" per newly picked, "off" per unpicked, this page's people only — so another
-                       officer's change meanwhile stands) + Remove the label. Nobody / None / Add a label come FIRST (page 1 of a long list); a pick
+                       officer's change meanwhile stands) + Remove the label. None / Add a label come FIRST (page 1 of a long list); a pick
                        of what is stored already writes nothing (a blessing cell is judged on its own stored pick, never on what All gives it); an event gone from the store → the hub, which ends with the sentence. Every pick = RaidMixin.assign(via="discord") at once (no
                        Confirm, spec §5), deferred first, then the screen drawn again; a refusal = "❌ " + AssignError's sentence + Back; Done
                        leaves the hub's text without buttons. Option values are keys into AssignWizard.targets (never parsed); words are

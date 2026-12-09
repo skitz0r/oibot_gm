@@ -2,7 +2,7 @@
 # `art` names are Blizzard render-CDN icon file names written from memory of the original game: UNVERIFIED against
 # the Blizzard API. Verify them before relying on them; never fetch Wowhead.
 #
-# rows:      a debuff ONE person keeps up; spells that cannot be on the boss together are one row named for what it
+# rows:      a debuff one or more people keep up; spells that cannot be on the boss together are one row named for what it
 #            does, and the person pressed decides the spell (option_for: the first option whose providers match).
 # kits:      each person of the providers' class brings one of `choices` (a select per person). A kit with `group` is
 #            drawn with the other kits of that group as ONE card (a line per person, a select per kit: `short` is the

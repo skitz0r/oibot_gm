@@ -86,7 +86,7 @@ def test_plain_text_examples_become_run_assign(reg, rs):
     assert "Assignment ids (run_assign" in context and "armor = Sunder Armor / Expose Armor" in context and "kit curse: recklessness" in context
     assert f"{ev.key} r1" not in context, "nothing assigned yet: no per-roster block (the board names everyone)"
     ra = rs.events[ev.key].assignments["0"]
-    assert ra.rows == {"armor": "Brakk"} and ra.kits == {"curse": {"Nyx": "recklessness"}} and ra.blessings == {"Tessa": {"*": "kings"}}
+    assert ra.rows == {"armor": ["Brakk"]} and ra.kits == {"curse": {"Nyx": "recklessness"}} and ra.blessings == {"Tessa": {"*": "kings"}}
     assert [(lb.text, lb.who) for lb in ra.labels] == [("Interrupts", ["Sile", "Fen"])]
     assert any(line.endswith("(by Officer).") and "Brakk has Sunder Armor" in line for line in ev.log), "RaidMixin.assign wrote it"
     stub.req = ConfigRequest(kind="ignore", reply="")
@@ -105,7 +105,7 @@ def test_refusal_reads_as_one_sentence(reg, rs):
                    (op(ev, "kit:curse", "Thorn", "agony"), "Curses has no choice called agony."),
                    (op(ev, "bless:*", "Brakk", "kings"), "Brakk cannot give Blessings."),
                    (op(ev, "label", "Sile", "on", "Tanks"), "This roster has no label called Tanks."),
-                   (op(ev, "row:armor", "Brakk, Aldric"), configops.ASSIGN_ONE_PERSON),
+                   (op(ev, "kit:curse", "Nyx, Thorn", "recklessness"), configops.ASSIGN_ONE_PERSON),
                    (op(ev, "3/row:armor", "Brakk"), "This event has no roster 3.")):
         with pytest.raises(RegistryError) as e:
             configops.describe(reg, o, strict=True)
@@ -126,7 +126,7 @@ def test_every_job_previews_in_its_own_sentence(reg, rs):
     ev = assign_event(reg, rs)
     when = "Barrow Deeps"  # the raid, not its time (the Confirm rule's 20 words)
     steps = [(op(ev, "row:armor", "Odda"), f"Odda takes Expose Armor on {when}."),
-             (op(ev, "row:armor", "Brakk"), f"Brakk takes Sunder Armor on {when}."),
+             (op(ev, "row:armor", "Brakk"), f"Brakk also keeps up Sunder Armor on {when}."),
              (op(ev, "row:armor", "Brakk", "remove"), f"Brakk stops keeping up Armor on {when}."),
              (op(ev, "row:ff", "Sile"), f"Sile takes Faerie Fire on {when}."),
              (op(ev, "row:ff"), f"Sile stops keeping up Faerie Fire on {when}."),
@@ -152,7 +152,7 @@ def test_second_roster_is_written_by_its_prefix(reg, rs):
     assert configops.describe(reg, op(ev, "2/row:sunder", "Aldric"), strict=True) == f"Aldric takes Sunder Armor on roster 2 of {when}."
     assert configops.describe(reg, op(ev, "row:sunder", "Brakk"), strict=True) == f"Brakk takes Sunder Armor on roster 1 of {when}."
     apply(reg, bot, op(ev, "2/row:sunder", "Aldric"))
-    assert rs.events[ev.key].assignments["1"].rows == {"armor": "Aldric"} and "0" not in rs.events[ev.key].assignments
+    assert rs.events[ev.key].assignments["1"].rows == {"armor": ["Aldric"]} and "0" not in rs.events[ev.key].assignments
     with pytest.raises(RegistryError, match="Rosters are counted from 1."):
         configops.describe(reg, op(ev, "0/row:sunder", "Aldric"), strict=True)
     assert configops.assignments_text(reg, rs.events[ev.key]) == ["r2 armor Aldric"]
@@ -205,7 +205,7 @@ def test_row_refusals_are_explicit_never_a_toggle(reg, rs):
         with pytest.raises(RegistryError) as e:
             configops.describe(reg, o, strict=True)
         assert str(e.value) == why and not lint([why], NAMES)
-    assert rs.events[ev.key].assignments["0"].rows == {"armor": "Brakk"}
+    assert rs.events[ev.key].assignments["0"].rows == {"armor": ["Brakk"]}
 
 
 def test_apply_after_another_officers_change_does_what_it_said_or_refuses(reg, rs):
@@ -224,7 +224,7 @@ def test_apply_after_another_officers_change_does_what_it_said_or_refuses(reg, r
     view = discord_policy.ConfigConfirmView(reg, ConfigRequest(kind="change", reply="", ops=ops), None, bot.ops, OWNER, "Owner", CH)
     asyncio.run(view.apply.callback(press(bot, OWNER, log)))
     assert "Brakk already has Sunder Armor." in log[0], log
-    assert rs.events[ev.key].assignments["0"].rows == {"armor": "Brakk"} and len(ev.log) == n_log, "nothing written"
+    assert rs.events[ev.key].assignments["0"].rows == {"armor": ["Brakk"]} and len(ev.log) == n_log, "nothing written"
 
 
 def test_a_label_stands_as_typed_and_is_escaped_only_where_discord_renders_it(reg, rs):
@@ -263,3 +263,17 @@ def test_the_preview_names_the_day_when_another_live_event_has_the_raid(reg, rs)
     said = configops.describe(reg, op(ev, "row:sunder", "Brakk"), strict=True)
     assert said == f"Brakk takes Sunder Armor on Barrow Deeps {reg.local12(ev.start, '%I:%M %p')}." and not lint([said], NAMES)
     assert "M." in said and ":" in said.split("Deeps ")[1], "a 12-hour time, never 24-hour"
+
+
+def test_plain_text_gives_one_row_to_several_people(reg, rs):
+    ev = assign_event(reg, rs)
+    said = configops.describe(reg, op(ev, "row:sunder", "Brakk, Odda"), strict=True)
+    assert said == "Brakk and Odda keep up Armor on Barrow Deeps."
+    assert configops._assign_calls(reg, ev, op(ev, "row:sunder", "Brakk, Odda")) == [
+        (0, "row:armor", "Brakk", "", ""), (0, "row:armor", "Odda", "", "")]
+
+
+def test_a_clear_of_many_people_counts_them(reg, rs):
+    ev = assign_event(reg, rs)
+    said = configops._assign_sentence(reg, ev, (0, "row:armor", "", "", ""), ["Brakk", "Odda", "Grom", "Kal"], "Barrow Deeps")
+    assert said == "The 4 people on Armor stop keeping it up on Barrow Deeps."

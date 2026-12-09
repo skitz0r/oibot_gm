@@ -61,16 +61,20 @@ def test_row_gives_refuses_again_takes_off_and_clears(reg):
     line = asg.apply(reg, ev, 0, "row:armor", member="Brakk")
     assert line == "Brakk has Sunder Armor."
     ra = ev.assignments["0"]
-    assert ra.rows == {"armor": "Brakk"}
+    assert ra.rows == {"armor": ["Brakk"]}
     assert ra.holders["Brakk"].cls == "Warrior" and ra.holders["Brakk"].spec == "Protection" and ra.holders["Brakk"].uid
     assert ev.assign_groups == 2
-    # another candidate takes the row: the rogue brings the other spell
+    # another candidate is added beside them (Jon, 2026-12-09: two on Armor); the rogue brings the other spell
     assert asg.apply(reg, ev, 0, "row:armor", member="Odda") == "Odda has Expose Armor."
-    assert ra.rows == {"armor": "Odda"} and set(ra.holders) == {"Odda"}
+    assert ra.rows == {"armor": ["Brakk", "Odda"]} and set(ra.holders) == {"Brakk", "Odda"}
+    assert [c["name"] for c in asg.candidates(reg, ev, 0, "armor") if c["on"]] == ["Brakk", "Odda"]
+    # "off" takes it from that one person alone
+    assert asg.apply(reg, ev, 0, "row:armor", member="Brakk", value="off") == "Brakk no longer keeps up Armor."
+    assert ra.rows == {"armor": ["Odda"]} and set(ra.holders) == {"Odda"}
     # explicit intent (ruling R7): giving it to the one who has it is refused, never a toggle
     with pytest.raises(asg.AssignError, match=r"^Odda already has Expose Armor\.$"):
         asg.apply(reg, ev, 0, "row:armor", member="Odda")
-    assert ra.rows == {"armor": "Odda"}
+    assert ra.rows == {"armor": ["Odda"]}
     # "off" takes it from someone who does not hold it: refused; from the holder: cleared
     with pytest.raises(asg.AssignError, match=r"^Brakk does not keep up Armor\.$"):
         asg.apply(reg, ev, 0, "row:armor", member="Brakk", value="off")
@@ -182,7 +186,7 @@ def test_two_rosters_keep_separate_sets(reg):
     with pytest.raises(asg.AssignError):
         asg.apply(reg, ev, 0, "row:armor", member="Aldric")  # on the other roster
     asg.apply(reg, ev, 0, "row:armor", member="Brakk")
-    assert ev.assignments["0"].rows == {"armor": "Brakk"} and ev.assignments["1"].rows == {"armor": "Aldric"}
+    assert ev.assignments["0"].rows == {"armor": ["Brakk"]} and ev.assignments["1"].rows == {"armor": ["Aldric"]}
     # locked: the rosters are the truth
     lk = locked_event(reg, [[a, []], [b, []]])
     assert asg.roster_names(lk) == [set(a), set(b)]
@@ -202,7 +206,7 @@ def test_old_event_file_loads_empty(reg):
     assert old.assignments == {} and old.assign_groups == 0
     asg.apply(reg, ev, 0, "row:armor", member="Brakk")
     back = rc.RaidEvent.model_validate_json(ev.model_dump_json())
-    assert back.assignments["0"].rows == {"armor": "Brakk"} and back.assign_groups == 2
+    assert back.assignments["0"].rows == {"armor": ["Brakk"]} and back.assign_groups == 2
 
 
 def test_refused_kit_choice_leaves_no_empty_kit(reg):
@@ -376,4 +380,24 @@ def test_parity_one_write_path(reg, rs, monkeypatch):
                                        ("bless:*", "Tessa", "kings")], calls
     assert calls[-1][-1] == "discord"
     ra = rs.events[ev.key].assignments["0"]
-    assert ra.rows == {"armor": "Brakk", "faerie_fire": "Sile"} and ra.kits == {"curse": {"Nyx": "recklessness"}} and ra.blessings == {"Tessa": {"*": "kings"}}
+    assert ra.rows == {"armor": ["Brakk"], "faerie_fire": ["Sile"]} and ra.kits == {"curse": {"Nyx": "recklessness"}} and ra.blessings == {"Tessa": {"*": "kings"}}
+
+
+def test_a_row_holds_several_people_and_the_post_reads_each_spell(reg):
+    ev = open_event(reg, [["Brakk", "Odda", "Sile", "Fen", "Ilse"]])
+    asg.apply(reg, ev, 0, "row:armor", member="Brakk")
+    asg.apply(reg, ev, 0, "row:armor", member="Odda")
+    ra = ev.assignments["0"]
+    assert ra.rows == {"armor": ["Brakk", "Odda"]}
+    debuffs = dict(asg.post_sections(reg, ev, 0))["Debuffs"]
+    assert debuffs == ["Sunder Armor — **Brakk**", "Expose Armor — **Odda**"]
+    assert asg.mine(reg, ev, "Brakk") == ["Sunder Armor"] and asg.mine(reg, ev, "Odda") == ["Expose Armor"]
+    # no member clears it from everyone
+    assert asg.apply(reg, ev, 0, "row:armor") == "Brakk and Odda no longer keep up Armor."
+    assert ra.rows == {} and ra.holders == {}
+
+
+def test_a_row_saved_with_one_name_reads_as_a_list():
+    from oibot_gm.assignments import RosterAssignments
+
+    assert RosterAssignments.model_validate({"rows": {"armor": "Brakk", "faerie_fire": ""}}).rows == {"armor": ["Brakk"]}

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from .profiles import SpecInfo, option_for, provides
 
@@ -41,12 +41,20 @@ class Label(BaseModel):
 class RosterAssignments(BaseModel):
     """One roster's assignments (RaidEvent.assignments[str(roster index)])."""
 
-    rows: dict[str, str] = Field(default_factory=dict)  # debuff row id → the one person keeping it up
+    rows: dict[str, list[str]] = Field(default_factory=dict)  # debuff row id → the people keeping it up, in the order given
     kits: dict[str, dict[str, str]] = Field(default_factory=dict)  # kit id → {name: choice id}
     # paladin name → {"*": blessing id for every class, "<Class>": id or "" (none, over the "*")}
     blessings: dict[str, dict[str, str]] = Field(default_factory=dict)
     labels: list[Label] = Field(default_factory=list)
     holders: dict[str, Holder] = Field(default_factory=dict)  # everyone named above
+
+    @field_validator("rows", mode="before")
+    @classmethod
+    def _rows_as_lists(cls, v):
+        """A row saved before it could hold several people stored one name: read it as a list of one."""
+        if isinstance(v, dict):
+            return {k: ([x] if isinstance(x, str) else list(x or [])) for k, x in v.items() if x}
+        return v
 
 
 class AssignError(ValueError):
@@ -214,13 +222,13 @@ def candidates(reg: "Registry", ev: "RaidEvent", r: int, row_id: str, *, plays: 
     row = reg.profile.assignments.row(row_id)
     if row is None:
         raise AssignError(f"This game has no debuff called {row_id}.")
-    held = ev.assignments.get(str(r), RosterAssignments()).rows.get(row_id)
+    held = ev.assignments.get(str(r), RosterAssignments()).rows.get(row_id) or []
     out = []
     for name, (_, cls, spec, _c) in (_plays(reg, ev, r) if plays is None else plays).items():
         si = _spec(reg, cls, spec)
         opt = option_for(row, si) if si else None
         if opt:
-            out.append({"name": name, "cls": cls, "spell": opt.spell, "art": opt.art, "abbr": opt.abbr, "on": name == held})
+            out.append({"name": name, "cls": cls, "spell": opt.spell, "art": opt.art, "abbr": opt.abbr, "on": name in held})
     return out
 
 
@@ -355,8 +363,9 @@ def _esc(text: str) -> str:
 
 def post_sections(reg: "Registry", ev: "RaidEvent", r: int) -> list[tuple[str, list[str]]]:
     """Roster r's assignments as the board post prints them (spec §5 "Discord board post"), by job as read out on raid
-    night: [(heading, lines)] — Debuffs (each held row by the SPELL its holder brings, then each ungrouped kit's choices
-    with who brings them: "Sunder Armor — **Brakk**", "Curse of the Elements — **Nyx**, **Thorn**"), each group of kits
+    night: [(heading, lines)] — Debuffs (each held row by the SPELL its holders bring, a line per spell with everyone on it,
+    then each ungrouped kit's choices with who brings them: "Sunder Armor — **Brakk**, **Grom**", "Curse of the Elements
+    — **Nyx**, **Thorn**"), each group of kits
     under its profile name (a line per person with a pick, their picks' short names in kit order: "**Korr** —
     Stoneskin, Mana Spring"), Blessings (a line per paladin
     who gives any: _blessing_line), Other (each label with its people: "Interrupts — **Sile**, **Pim**"). Only what is
@@ -377,10 +386,11 @@ def post_sections(reg: "Registry", ev: "RaidEvent", r: int) -> list[tuple[str, l
 
     debuffs = []
     for row in defs.rows:
-        who = ra.rows.get(row.id)
-        if not who:
-            continue
-        debuffs.append(f"{_esc(_spell(reg, ra, row, who, plays))} — {people([who])}")
+        by_spell: dict[str, list[str]] = {}
+        for who in ra.rows.get(row.id) or []:
+            by_spell.setdefault(_spell(reg, ra, row, who, plays), []).append(who)
+        for spell, who in by_spell.items():
+            debuffs.append(f"{_esc(spell)} — {people(who)}")
     for kit in defs.kits:
         if kit.group:
             continue  # posted per person under its group's heading
@@ -469,7 +479,7 @@ def mine_all(reg: "Registry", ev: "RaidEvent", r: int) -> dict[str, list[str]]:
     classes = [c for c in reg.profile.classes if c in here]
     out: dict[str, list[str]] = {}
     for name in plays:
-        jobs = [_spell(reg, ra, row, name, plays) for row in defs.rows if ra.rows.get(row.id) == name]
+        jobs = [_spell(reg, ra, row, name, plays) for row in defs.rows if name in (ra.rows.get(row.id) or [])]
         for kit in defs.kits:
             pick = (ra.kits.get(kit.id) or {}).get(name)
             choice = next((c for c in kit.choices if c.id == pick), None) if pick else None
@@ -494,7 +504,7 @@ def jobs_of(reg: "Registry", ev: "RaidEvent", uid: int) -> list[str]:
 # ---------------------------------------------------------------- the one write path
 
 def _named(ra: RosterAssignments) -> set[str]:
-    return (set(ra.rows.values()) | {n for k in ra.kits.values() for n in k} | set(ra.blessings)
+    return ({n for who in ra.rows.values() for n in who} | {n for k in ra.kits.values() for n in k} | set(ra.blessings)
             | {n for lb in ra.labels for n in lb.who})
 
 
@@ -530,10 +540,11 @@ def _label(ra: RosterAssignments, text: str) -> Label | None:
 
 def apply(reg: "Registry", ev: "RaidEvent", r: int, field: str, member: str = "", value: str = "", text: str = "") -> str:
     """THE write of an assignment (every surface calls it through RaidMixin.assign; the caller saves the event):
-    `field` = row:<id> | kit:<id> | bless:* | bless:<Class> | label (see the plan's field grammar). A debuff row is
-    written with explicit intent, never toggled (ruling R7): member + value "" gives it (refused when they already have
-    it), member + "off" takes it from them (refused when they do not hold it), no member clears it (refused when nobody
-    holds it); the page's press-again-to-clear sends "off". Returns the log line,
+    `field` = row:<id> | kit:<id> | bless:* | bless:<Class> | label (see the plan's field grammar). A debuff row holds
+    any number of people (Jon, 2026-12-09: two on Armor) and is written with explicit intent, never toggled (ruling
+    R7): member + value "" adds them beside whoever has it (refused when they already have it), member + "off" takes it
+    from them alone (refused when they do not hold it), no member clears it from everyone (refused when nobody holds
+    it); the page's press-again-to-clear sends "off". Returns the log line,
     one sentence saying what the assignment now is (it names the person assigned, not the officer); raises AssignError
     with a sentence for the person."""
     stamp_groups(reg, ev)
@@ -556,25 +567,32 @@ def apply(reg: "Registry", ev: "RaidEvent", r: int, field: str, member: str = ""
         row = defs.row(ident)
         if row is None:
             raise AssignError(f"This game has no debuff called {ident}.")
-        prev = ra.rows.get(ident)
+        prev = list(ra.rows.get(ident) or [])
         off = (value or "").strip().lower()
         if off not in ("", "off"):
             raise AssignError("A debuff is given to a person or taken off them, and nothing else.")
         if off == "off" or not member:  # ruling R7: explicit intent, never a toggle (the page sends "off" for its lit holder)
-            if member and member != prev:
+            if member and member not in prev:
                 raise AssignError(f"{member} does not keep up {row.name}.")
-            if prev is None:
+            if not prev:
                 raise AssignError(f"Nobody keeps up {row.name}, so there is nothing to clear.")
-            ra.rows.pop(ident, None)
-            line = f"{prev} no longer keeps up {row.name}."
+            from .registry import join_words
+
+            gone = [member] if member else prev
+            left = [n for n in prev if n not in gone]
+            if left:
+                ra.rows[ident] = left
+            else:
+                ra.rows.pop(ident, None)
+            line = f"{join_words(gone)} no longer {'keeps' if len(gone) == 1 else 'keep'} up {row.name}."
         else:
             if not can(lambda si: option_for(row, si) is not None):
                 raise AssignError(f"{member} cannot keep up {row.name}.")
             _, cls, spec, _c = plays[member]
             spell = option_for(row, _spec(reg, cls, spec)).spell
-            if member == prev:
+            if member in prev:
                 raise AssignError(f"{member} already has {spell}.")
-            ra.rows[ident] = member
+            ra.rows[ident] = prev + [member]
             line = f"{member} has {spell}."
     elif kind == "kit" and ident:
         kit = defs.kit(ident)
@@ -710,7 +728,7 @@ def hand_over(reg: "Registry", ev: "RaidEvent", pairs: list[tuple[str, str]]) ->
             if leave not in _named(ra):
                 continue
             rows = [rid for rid, who in ra.rows.items()
-                    if who == leave and si and (row := defs.row(rid)) is not None and option_for(row, si) is not None]
+                    if leave in who and si and (row := defs.row(rid)) is not None and option_for(row, si) is not None]
             kits = [kid for kid, picks in ra.kits.items()
                     if leave in picks and si and (kit := defs.kit(kid)) is not None and provides(kit.providers, si)]
             bless = bool(leave in ra.blessings and si and defs.blessings is not None and provides(defs.blessings.providers, si))
@@ -720,7 +738,7 @@ def hand_over(reg: "Registry", ev: "RaidEvent", pairs: list[tuple[str, str]]) ->
 
 
 def _rename(ra: RosterAssignments, old: str, new: str) -> None:
-    ra.rows = {k: (new if v == old else v) for k, v in ra.rows.items()}
+    ra.rows = {k: list(dict.fromkeys(new if n == old else n for n in who)) for k, who in ra.rows.items()}
     ra.kits = {k: {(new if n == old else n): c for n, c in picks.items()} for k, picks in ra.kits.items()}
     ra.blessings = {(new if n == old else n): row for n, row in ra.blessings.items()}
     for lb in ra.labels:
@@ -742,7 +760,7 @@ def rekey(ev: "RaidEvent", old: str, new: str, *, uid: str | None = None) -> Non
 
 
 def _drop(ra: RosterAssignments, name: str) -> None:
-    ra.rows = {k: v for k, v in ra.rows.items() if v != name}
+    ra.rows = {k: kept for k, who in ra.rows.items() if (kept := [n for n in who if n != name])}
     for picks in ra.kits.values():
         picks.pop(name, None)
     ra.kits = {k: picks for k, picks in ra.kits.items() if picks}
@@ -756,10 +774,10 @@ def _take(ra: RosterAssignments, h: dict) -> bool:
     """The incoming person takes what `hand_over` resolved; True when it was all the leaving person held."""
     inc, leave = h["inc"], h["leave"]
     whole = True
-    for rid, who in list(ra.rows.items()):
-        if who == leave:
+    for rid, who in list(ra.rows.items()):  # in the leaving person's place, or where they already are
+        if leave in who:
             if rid in h["rows"]:
-                ra.rows[rid] = inc
+                ra.rows[rid] = [n for n in who if n != leave] if inc in who else [inc if n == leave else n for n in who]
             else:
                 whole = False
     for kid, picks in ra.kits.items():  # their own choice wins: a kit they already bring for is theirs

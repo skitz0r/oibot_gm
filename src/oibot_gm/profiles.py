@@ -274,7 +274,7 @@ class AssignOption:
 
 @dataclass
 class AssignRow:
-    """A debuff ONE person keeps up (assignments.yaml `rows`); spells that exclude each other are options of one row."""
+    """A debuff one or more people keep up (assignments.yaml `rows`); spells that exclude each other are options of one row."""
 
     id: str
     name: str

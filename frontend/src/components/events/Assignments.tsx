@@ -21,8 +21,9 @@ function SpellIcon({ art, abbr, title }: { art: string; abbr: string; title?: st
 
 /** The event card's Assignments (spec 2026-12-02 §3, §5): between the Board and Post board, open by default and folded
  *  from its heading. Inside, per roster (one block each, under the board's own roster heading when the raid has several),
- *  three full-width cards, each drawn only when it has something: Debuffs (a row per debuff ONE person keeps up — every
- *  candidate a pressable name, the lit one holds it, a press on them again clears — then a line per kit with a select
+ *  three full-width cards, each drawn only when it has something: Debuffs (a row per debuff — every candidate a
+ *  pressable name, each lit one keeps it up (several may: Jon, 2026-12-09), a press adds them, a press on a lit one takes
+ *  it from them alone — then a line per kit with a select
  *  per person), one card per group of kits (Totems: a line per person, a select per kit, the kit's short word as its
  *  empty value), Blessings (paladin × class; a cell press steps none → each choice → none, the All cell sets the row),
  *  Custom (the officer's own labels, the people on each, Add a label). No sentence anywhere: a row is its name and its

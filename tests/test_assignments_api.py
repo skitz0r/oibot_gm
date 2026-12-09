@@ -59,7 +59,7 @@ def test_assign_route_writes_and_event_json_shows_it(w):
     assert r.json()["message"] == f"{n['Warrior:Protection']} has Sunder Armor."
     armor = next(x for x in r.json()["assignments"]["rows"] if x["id"] == "armor")
     assert [p["name"] for p in armor["who"] if p["on"]] == [n["Warrior:Protection"]]
-    assert w.rs.events[ev.key].assignments["0"].rows == {"armor": n["Warrior:Protection"]}
+    assert w.rs.events[ev.key].assignments["0"].rows == {"armor": [n["Warrior:Protection"]]}
     assert ev.log[-1].startswith(f"{n['Warrior:Protection']} has Sunder Armor (by ")
     pal = n["Paladin:Holy"]
     assert w.c.post(f"/api/run/{ev.key}/assign", json={"field": "bless:*", "member": pal, "value": "kings"}, headers=h).status_code == 200

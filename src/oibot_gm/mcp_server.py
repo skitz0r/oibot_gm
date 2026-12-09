@@ -719,9 +719,9 @@ def get_assignments(run: str, guild: Guild = None) -> dict:
 @mcp.tool()
 def assign(run: str, field: str, member: str = "", value: str = "", text: str = "", roster: int = 0, guild: Guild = None) -> str:
     """One assignment on a raid's board, saved at once (the site's press, nobody told): `run` = the raid's key (see
-    get_assignments), `roster` = its index (0 = the first). `field`: row:<row id> (member = who keeps that debuff up,
-    refused when they already do; member + value "off" takes it from them, refused when they don't hold it; no member
-    clears it, refused when nobody holds it — never a toggle) | kit:<kit id> (member, value = a choice id, "" = none) | bless:* (member =
+    get_assignments), `roster` = its index (0 = the first). `field`: row:<row id> (member = one more person who keeps that
+    debuff up, beside anyone who already does; refused when they already do; member + value "off" takes it from them
+    alone, refused when they don't hold it; no member clears it from everyone, refused when nobody holds it — never a toggle) | kit:<kit id> (member, value = a choice id, "" = none) | bless:* (member =
     a paladin, value = a blessing id for every class, "" = none) | bless:<Class> (one class; "" = none for that class) |
     label (value add | drop with text = the label; value on | off with member and text = put a person on it or take
     them off). Ids are get_assignments'. Returns the line saying what the assignment now is; a refusal says why."""

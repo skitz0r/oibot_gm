@@ -30,9 +30,11 @@ Drawn as three cards: Debuffs, Blessings, Custom. The first two come from the ga
 (`profiles/<version>/assignments.yaml`, new); the third is the officer's own.
 
 ### 3a. Debuffs — press a candidate
-A row per thing ONE person keeps up. The row shows every person on the roster who can do it as a pressable name (class
+A row per thing people keep up. The row shows every person on the roster who can do it as a pressable name (class
 colour, the spell's icon in front, the spell's name in its tooltip); pressing one gives them the row, pressing them
-again clears it. No picker. Several may be lit only where the profile says so (none in Forever's first list).
+again takes it from them. No picker. **Amended (Jon, 2026-12-09):** every row may hold several people (two on Armor):
+pressing a second name adds them beside the first, each lit name keeps it up, and the board post reads a line per spell
+with everyone on it.
 
 | Row (Forever) | Candidates and their spell | Status |
 |---|---|---|
