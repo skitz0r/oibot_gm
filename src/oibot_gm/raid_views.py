@@ -886,7 +886,7 @@ def confirm_layout(reg: Registry, ev: rc.RaidEvent, team: dict, ico, sg, i: int,
     # the character the seat plays: a per-raid switch to another character (rc.plays_in at the lock) is the seat's
     cls, character = (seat.cls, seat.character or sg.character) if seat else (sg.cls, sg.character)
     lines = [f"{ico('spec', f'{cls}:{spec}')} **{character}**" + (f" · Roster {i + 1}" if len(ev.all_rosters) > 1 else "") + f" · Group {gi + 1}"]
-    found = reg.find(character)
+    found = reg.character_of(sg.discord_id, character)
     own = found[1] if found else None  # the character as registered: its main spec and offspec
     sw = ev.switched.get(sg.display_name)  # an officer's switch for this raid alone (issue 15): said as theirs, never the solver's
     if sw is not None and (sw.character, sw.spec) == (character, spec):

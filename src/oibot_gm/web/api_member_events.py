@@ -6,7 +6,8 @@ routes (POST /api/me/run/{key}/answer|out, /api/me/fill/{key}, /api/me/ask/{id})
 - GET /api/me/events → member_event_view.member_event_list (Open · Coming up; no History)
 - GET /api/me/event/{key} → member_event_view.member_event_json (any raid's key answers as its event) + the viewer's
   own `answers` (api_me.me_sheet_row per live raid, the first raid first), `asks` (inbox.asks_of on this event's raids)
-  and `characters` [{label, is_main}] (the main first). A key the page doesn't list → 404 {error: event_over_member}."""
+  and `characters` [{label, is_main}] (the main first), and `pug_ok` (no record, no member role, not an officer: their
+  first answer goes through POST /api/me/run/{key}/pug with a class and spec). A key the page doesn't list → 404 {error: event_over_member}."""
 from __future__ import annotations
 
 import asyncio
@@ -22,7 +23,7 @@ from .api_me import me_sheet_row
 LIVE = ("open", "locked")
 
 
-def _event(reg, rs, key: str, uid: int) -> dict:
+def _event(reg, rs, key: str, uid: int, pug_ok: bool = False) -> dict:
     ev = rs.events.get(key)
     if ev is None:
         raise mev.NotListed(key)
@@ -33,10 +34,12 @@ def _event(reg, rs, key: str, uid: int) -> dict:
     j["asks"] = [a for a in inbox.asks_of(reg, rs, uid) if a["run"] in j["part_keys"]]
     j["characters"] = [{"label": c.label, "is_main": c.is_main}
                        for c in sorted(m.active(), key=lambda c: (not c.is_main, c.label.lower()))] if m else []
+    # someone from outside the guild with no record (Jon, 2026-12-08): the answer buttons first ask class and spec
+    j["pug_ok"] = bool(pug_ok and m is None)
     return j
 
 
-def install_member_events_api(app: FastAPI, bot, *, who) -> None:
+def install_member_events_api(app: FastAPI, bot, *, who, role_ids_of=None) -> None:
     @app.get("/api/me/events")
     async def member_events(request: Request):
         v = await who(request)
@@ -48,6 +51,7 @@ def install_member_events_api(app: FastAPI, bot, *, who) -> None:
         v = await who(request)
         rs = bot.raids.store(v.reg)
         try:
-            return await asyncio.to_thread(_event, v.reg, rs, key, v.uid)
+            ok = v.reg.may_join_as_pug(v.uid, officer=v.officer, role_ids=role_ids_of(v.reg, v.uid) if role_ids_of else ())
+            return await asyncio.to_thread(_event, v.reg, rs, key, v.uid, ok)
         except mev.NotListed:
             return JSONResponse({"error": PAGE_WORDS["event_over_member"]}, status_code=404)

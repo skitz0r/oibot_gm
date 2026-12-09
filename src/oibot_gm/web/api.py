@@ -3133,7 +3133,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
 
     from .api_me import install_me_api  # the member inbox (asks, notices, own answers) and the officers' on-behalf routes (design §5.40)
 
-    install_me_api(app, bot, who=who, body=body, find_live=find_live, resolve_member=resolve_member)
+    install_me_api(app, bot, who=who, body=body, find_live=find_live, resolve_member=resolve_member, role_ids_of=role_ids_of)
 
     from .api_armory import install_armory_api  # a character's armory link: link / unlink / the switch / Sync now, the map, the seed, move (armory link §5.4)
 
@@ -3169,7 +3169,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
 
     from .api_member_events import install_member_events_api  # the members' Events page: what the signup sheet shows everyone
 
-    install_member_events_api(app, bot, who=who)
+    install_member_events_api(app, bot, who=who, role_ids_of=role_ids_of)
 
     from .api_schedules import install_schedules_api  # the Schedules page's read model (phase 4: the list, one schedule)
 

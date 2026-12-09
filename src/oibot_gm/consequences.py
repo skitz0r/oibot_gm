@@ -2729,3 +2729,15 @@ def times_cancel_box(reg: Registry, c) -> dict:
     n, k = len(c.times), len(c.answers)
     return box(title, [f"The {n} times and {k} answer{'s' if k != 1 else ''} are dropped.", "The card in the channel says it is cancelled.", "No event is opened."],
                "Cancel these times", danger=True, rev=_times_rev(c))
+
+
+PUG_VERBS = {"in": "joins", "maybe": "is tentative for", "sub": "goes on the bench for"}
+
+
+def pug_join_consequence(reg: Registry, ev: rc.RaidEvent, name: str, cls: str, spec: str, status: str) -> list[str]:
+    """The confirm of a pug's first answer (Jon, 2026-12-08): someone from outside the guild, with no record, answers a
+    sheet and picks the class and spec they bring. What changes, who sees it, what can be undone."""
+    raid = _raid(reg, ev.instance)
+    return [f"{name} {PUG_VERBS.get(status, 'joins')} {raid} on {event_title(reg, ev)} as {spec} {cls}.",
+            "Officers see them as a pug, and the sheet shows their Discord name.",
+            "They can change their answer or spec on the sheet later."]

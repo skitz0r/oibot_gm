@@ -90,7 +90,7 @@ def me_sheet_row(reg, rs, ev, m, uid: int) -> dict:
             **sheet_row_extras(reg, ev, m, rs)}
 
 
-def install_me_api(app: FastAPI, bot, *, who, body, find_live, resolve_member) -> None:
+def install_me_api(app: FastAPI, bot, *, who, body, find_live, resolve_member, role_ids_of=None) -> None:
     def me_of(v):
         m = v.reg.members.get(v.uid)
         if m is None or not m.active():
@@ -122,6 +122,32 @@ def install_me_api(app: FastAPI, bot, *, who, body, find_live, resolve_member) -
             return JSONResponse({"error": rc.LOCKED_JOIN}, status_code=400)
         try:
             line = await bot.set_answer(v.reg, rs, ev, m, status, (d.get("character") or None), m.display_name, by_id=v.uid, said_from="me_page")
+        except (RegistryError, ValueError) as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+        return receipt(v, ev, m, line)
+
+    @app.post("/api/me/run/{key}/pug")
+    async def me_pug(request: Request, key: str):
+        """A pug's first answer (Jon, 2026-12-08) {status in|maybe|sub, cls, spec, offspec?, preview?}: someone with no
+        record, no member role and no officer rights. `preview` answers the confirm sentences
+        (consequences.pug_join_consequence) and writes nothing; else Registry.add_pug, then the sheet's own verb."""
+        v, d = await body(request)
+        rs, ev = run_of(v, key)
+        status, cls, spec = d.get("status"), str(d.get("cls") or ""), str(d.get("spec") or "")
+        if status not in ("in", "maybe", "sub"):
+            return JSONResponse({"error": "status must be one of in, maybe, sub"}, status_code=400)
+        roles = role_ids_of(v.reg, v.uid) if role_ids_of else ()
+        if not v.reg.may_join_as_pug(v.uid, officer=v.officer, role_ids=roles):
+            return JSONResponse({"error": "You answer as a member. Register a character on the Me page first."}, status_code=400)
+        if ev.state != "open":
+            return JSONResponse({"error": rc.LOCKED_JOIN}, status_code=400)
+        if cls not in v.reg.profile.classes or spec not in v.reg.profile.classes.get(cls, {}):
+            return JSONResponse({"error": "Pick a class and one of its specs."}, status_code=400)
+        if d.get("preview"):
+            return {"sentences": cq.pug_join_consequence(v.reg, ev, v.name, cls, spec, status)}
+        try:
+            m, _c = v.reg.add_pug(v.uid, v.name, cls, spec, d.get("offspec") or None)
+            line = await bot.set_answer(v.reg, rs, ev, m, status, None, m.display_name, by_id=v.uid, said_from="me_page")
         except (RegistryError, ValueError) as e:
             return JSONResponse({"error": str(e)}, status_code=400)
         return receipt(v, ev, m, line)
