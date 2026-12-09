@@ -252,6 +252,7 @@ class WritPlace:
     quest: int = 0
     writ_id: int = 0
     item_id: int = 0
+    tier: str = ""  # the order's level: Journeyman | Expert | Artisan ("" = not on record)
 
 
 def load_writs(path: Path) -> tuple[dict[str, WritPlace], dict[str, dict[str, str]]]:
@@ -262,7 +263,8 @@ def load_writs(path: Path) -> tuple[dict[str, WritPlace], dict[str, dict[str, st
     doc = yaml.safe_load(path.read_text()) or {}
     places = {str(r["item"]).casefold(): WritPlace(item=str(r["item"]), zone=str(r.get("zone") or ""), customer=str(r.get("customer") or ""),
                                                    at=str(r.get("at") or ""), quest=int(r.get("quest") or 0),
-                                                   writ_id=int(r.get("writ_id") or 0), item_id=int(r.get("item_id") or 0))
+                                                   writ_id=int(r.get("writ_id") or 0), item_id=int(r.get("item_id") or 0),
+                                                   tier=str(r.get("tier") or ""))
               for r in (doc.get("writs") or [])}
     sources = {k: {kk: str(vv) for kk, vv in (doc.get(f"{k}_source") or {}).items()} for k in ("ids", "places")}
     return places, sources

@@ -760,6 +760,8 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
     (hover the **!** to see which one and when), not read from the game, and some customers are missing. A dash means
     the guide doesn't place that writ. **By zone** groups the table under each zone, A to Z, with unplaced writs last;
     **One list** puts it back. The page remembers your choice.
+  - **Level**: the order's level, Journeyman, Expert or Artisan (from the same fan-made database as the quest
+    numbers, also unverified). Sort by it, lowest first, or pick **By level** to group the table under each level.
   - **Done yet?**: the copy button at the end of a row copies a line like
     `/run print("Writ for Mithril Spurs: "..(C_QuestLog.IsQuestFlaggedCompleted(94328) and "done" or "not done"))`.
     Paste it in the game's chat and it prints whether this character has completed that writ's quest. The quest

@@ -1282,6 +1282,8 @@ _WRITS: dict[str, tuple[tuple, dict]] = {}  # guild key → (what it was compute
 
 
 WRIT_NO_ZONE = "Turn-in place not on record"  # the group of writs the version's writs.yaml doesn't place
+WRIT_TIERS = ("Journeyman", "Expert", "Artisan")  # an order's level, lowest first (the Level column sorts and groups by it)
+WRIT_NO_TIER = "Level not on record"
 
 
 def _writ_facts(reg) -> dict:
@@ -1298,7 +1300,8 @@ def writ_check(name: str, quest: int) -> str:
 def _writ_place(reg, item: str) -> dict:
     p = _writ_facts(reg).get(item.casefold())
     return {"zone": p.zone if p else "", "customer": p.customer if p else "", "at": p.at if p else "",
-            "quest": p.quest if p and p.quest else None, "check": writ_check(item, p.quest) if p and p.quest else ""}
+            "quest": p.quest if p and p.quest else None, "check": writ_check(item, p.quest) if p and p.quest else "",
+            "tier": p.tier if p else "", "tier_rank": WRIT_TIERS.index(p.tier) if p and p.tier in WRIT_TIERS else None}
 
 
 def _writ_source(reg) -> dict:
@@ -1312,7 +1315,7 @@ def _writ_source(reg) -> dict:
     check = (f"Copy a line to paste in the game's chat. It says whether this character has done the writ. "
              f"Quest numbers are unverified, from the {ids['name']}.") if any(p.quest for p in facts.values()) and ids.get("name") else ""
     return {"places": has, "places_words": words, "places_url": str(places.get("url") or "") if has else "", "no_zone_words": WRIT_NO_ZONE,
-            "check_words": check}
+            "check_words": check, "tiers": [t for t in WRIT_TIERS] if any(p.tier for p in facts.values()) else [], "no_tier_words": WRIT_NO_TIER}
 
 
 def writs(reg) -> dict:
@@ -1323,9 +1326,11 @@ def writs(reg) -> dict:
     of one name the listed one, cheapest first). A row {id (the writ), name (the item asked for), item_id | None,
     writ_low / item_low / total (copper | None: none listed, or the item unmatched), writ_words / item_words /
     total_words (money | ""), writ_qty / item_qty, zone / customer / at (writs.yaml's UNVERIFIED turn-in place, "" =
-    none on record), quest (int | None), check (writ_check's /run line | "")}; the cheapest total first, rows without
+    none on record), quest (int | None), check (writ_check's /run line | ""), tier (Journeyman | Expert | Artisan | "") /
+    tier_rank (its place in WRIT_TIERS | None)}; the cheapest total first, rows without
     one after by name. → {ready, rows, none_words, places (the version places writs), places_words (the unverified
-    mark's words), places_url, no_zone_words, check_words (the copy button's tooltip, "" = no quest ids)}; not ready
+    mark's words), places_url, no_zone_words, check_words (the copy button's tooltip, "" = no quest ids), tiers (WRIT_TIERS, [] = no levels on record: no Level column),
+    no_tier_words}; not ready
     (no rows) while prices are hidden. Answered once per price table and set of names."""
     out = {"ready": False, "rows": [], "none_words": WRITS_NONE, **_writ_source(reg)}
     t = discord_auctions.table(reg)

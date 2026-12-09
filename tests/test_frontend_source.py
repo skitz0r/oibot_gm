@@ -917,7 +917,9 @@ def test_the_prices_tab():
                   # 2026-12-09: the turn-in zone, marked unverified with a "!" (the server's words), and the table grouped by it
                   'head("zone", "Turn in", false, unverified)', "d.places_words", "d.no_zone_words", '{ value: "zone", label: "By zone" }',
                   # the completion check: the server's /run line copied, its tooltip the server's words
-                  "<CopyButton value={r.check}", "d.check_words"):
+                  "<CopyButton value={r.check}", "d.check_words",
+                  # the order's level: a sortable column and a grouping, the server's levels and words
+                  'head("tier", "Level", false)', '{ value: "tier", label: "By level" }', "d.no_tier_words", "d.tiers"):
         assert piece in writs, piece
     # 2026-11-15: the card browses every mover — the server's groups, orders, steps, page size and empty sentence
     for piece in ("movers.groups.map(", "movers.sorts.map(", "movers.steps.map(", "movers?.none_words", "movers?.page", "r.diff_words", "Show more"):
