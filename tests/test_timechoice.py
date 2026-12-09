@@ -198,7 +198,7 @@ def test_the_card_is_edited_only_when_it_reads_differently(reg: Registry, cs):
         async def fetch_message(self, mid):
             return Msg()
 
-    bot = NS(get_channel=lambda i: Chan(), ico=lambda k, v: "", _times_cs={reg.key: cs})
+    bot = NS(get_channel=lambda i: Chan(), ico=lambda k, v: "", _times_cs={reg.key: cs}, registries=NS(ordered=lambda: [reg]))
     c = post(reg, cs)
     t1, t2, _ = (t.id for t in c.times)
     ms = reg.test_members()[:3]
@@ -219,9 +219,11 @@ def test_the_card_is_edited_only_when_it_reads_differently(reg: Registry, cs):
         tc.auto_fill(reg, cs, c, "t")
         await dt.refresh_card(bot, reg, c)
         assert len(edits) == 1  # the plan is not on the card: no Discord call
-        bot._times_drawn = None  # a restart forgets what was sent
-        await dt.refresh_card(bot, reg, c)
+        bot._times_drawn = None  # a restart forgets what was sent: the start redraws every open card once
+        await dt.cards_restore(bot)
         assert len(edits) == 2
+        await dt.cards_restore(bot)
+        assert len(edits) == 2  # a second ready (a reconnect) makes no call
 
     real = dt.store
     try:

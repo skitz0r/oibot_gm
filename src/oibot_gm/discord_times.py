@@ -1,6 +1,6 @@
 """The Discord side of an event with a choice of times (design §5.71; timechoice.py is the record and the spread).
 
-THE place for: the card in the signup channel (`card`, `post_card`, `refresh_card`), its two persistent buttons
+THE place for: the card in the signup channel (`card`, `post_card`, `refresh_card`, `cards_restore`), its two persistent buttons
 (`TimesButton`: Pick my times, Can't make any), the member's private picker (`picker`), the per-guild stores
 (`store`) and `confirm`, which opens one ordinary one-off event per held time with its people joined.
 """
@@ -164,6 +164,17 @@ async def close_due(bot, reg: Registry) -> None:
         if c.closes_at and tc.closed(c) and c.message_id and (reg.key, c.key) not in _CLOSED_DRAWN:
             _CLOSED_DRAWN.add((reg.key, c.key))
             await refresh_card(bot, reg, c)
+
+
+async def cards_restore(bot) -> None:
+    """Every open choice's card redrawn once after a start, so its look is this version's from the first minute (as
+    sheets_restore does for signup sheets): refresh_card edits only a card that reads differently."""
+    for reg in bot.registries.ordered():
+        for c in store(bot, reg).live():
+            try:
+                await refresh_card(bot, reg, c)
+            except Exception:  # noqa: BLE001 — one card never stops the start
+                log.exception("times card not redrawn for %s/%s", reg.key, c.key)
 
 
 def receipt(reg: Registry, c: tc.TimeChoice, a: tc.Answer) -> str:
