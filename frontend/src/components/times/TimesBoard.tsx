@@ -22,8 +22,8 @@ export function lettersOf(v: TimesView): Record<string, string> {
 }
 
 /** A held time's letter as a small tile: filled when `on` (the time that person plays, or a heading). */
-export function TimeLetter({ letter, when, on, words }: { letter: string; when: string; on?: boolean; words?: string }) {
-  return <span className={[css.letter, on ? css.letterOn : ""].join(" ")} title={words || when} aria-label={words || when}>{letter}</span>;
+export function TimeLetter({ letter, when, on, warn, words }: { letter: string; when: string; on?: boolean; warn?: boolean; words?: string }) {
+  return <span className={[css.letter, on ? (warn ? css.letterWarn : css.letterOn) : ""].join(" ")} title={words || when} aria-label={words || when}>{letter}</span>;
 }
 
 const seat = (p: TimesPerson) => ({ display_name: p.name, character: p.character, cls: p.cls, spec: p.spec, role: p.role, uid: p.uid });
@@ -67,8 +67,8 @@ export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: Time
   const marks = (p: TimesPerson, pinned: React.ReactNode) => (
     <Group gap={3} wrap="nowrap" ml="auto" style={{ flex: "none" }}>
       {held.map((t) => (p.times.includes(t.id) || p.placed === t.id
-        ? <TimeLetter key={t.id} letter={letters[t.id]} when={t.when} on={p.placed === t.id}
-            words={p.placed === t.id ? `${p.character} plays ${t.when}` : `${p.character} can make ${t.when}`} />
+        ? <TimeLetter key={t.id} letter={letters[t.id]} when={t.when} on={p.placed === t.id} warn={!p.times.includes(t.id)}
+            words={p.placed !== t.id ? `${p.character} can make ${t.when}` : p.times.includes(t.id) ? `${p.character} plays ${t.when}` : `${p.character} plays ${t.when} but did not pick it`} />
         : <span key={t.id} className={css.letterGap} aria-hidden />))}
       {pinned}
     </Group>
@@ -159,6 +159,7 @@ export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: Time
           <RoleCounts meta={meta} counts={countsOf(people)} size={14} />
         </Group>
         {t.short && <Text size="xs" c="red.4" mt={2}>{`needs ${t.short}`}</Text>}
+        {t.not_picked && <Text size="xs" c="yellow.5" mt={2} role="status">{t.not_picked}</Text>}
         {t.summary && t.summary.raid.length > 0 && <RaidWide sm={t.summary} />}
         <div className={css.groups}>
           {t.groups.map((g, gi) => {
@@ -166,7 +167,7 @@ export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: Time
             const sm = t.summary?.groups[gi];
             const s = drag ? at(drag) : null;
             const own = !!s && s.t === t.id && s.g === gi;
-            const look = !drag || (own && !intoGroup(drag, t, gi)) ? "" : intoGroup(drag, t, gi) ? (over === gid ? css.over : css.ok) : g.some((o) => ontoPerson(drag, t, o)) ? "" : css.no;
+            const look = !drag || (own && !intoGroup(drag, t, gi)) ? "" : intoGroup(drag, t, gi) ? (drag.times.includes(t.id) ? (over === gid ? css.over : css.ok) : over === gid ? css.overWarn : css.okWarn) : g.some((o) => ontoPerson(drag, t, o)) ? "" : css.no;
             return (
               <div key={gi} className={[css.group, look].join(" ")} data-group={gi} {...zone(gid, (d) => intoGroup(d, t, gi), (d) => move(d.uid, t.id, gi))}>
                 <Group justify="space-between" mb={4} wrap="nowrap"><Text size="sm" fw={700}>Group {gi + 1}</Text><Text size="xs" c="dimmed">{g.length}/{cap}</Text></Group>

@@ -1054,6 +1054,8 @@ export interface TimesPerson { uid: string; name: string; character: string; cls
 /** One offered time: `when` in the server's words; `could` / `roles` = who could still play it while it is not held. */
 export interface TimesSlot { id: string; when: string; held: boolean; ticked: number; could: number; roles: Record<string, number>; size: number;
   short: string; event: string | null; placed: TimesPerson[];
+  /** who the plan puts here though they did not pick this time (tc.not_picked_on), as a warning; "" when nobody */
+  not_picked?: string;
   /** a held time's groups (exactly n_groups lists, seat order); [] when not held */
   groups: TimesPerson[][];
   /** a held time's buffs as an event's board reads them; null when not held */

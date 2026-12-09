@@ -2223,7 +2223,7 @@ once. The plan is on the site under Events › Open and in `/raid times`:
 - **Groups.** On the site's board every held time shows its groups, as an event's board does: the raid-wide buffs,
   and under each group the auras it has and the ones it misses.
 - **By hand.** Drag a person into a group of a held time, or use their menu (**{time} · Group 2**); in the
-  table, press their tick under a held time. A time they did not pick is allowed: the plan page warns (*Korr did not
+  table, press their tick under a held time. A time they did not pick is allowed: the page and that time's board warn, their letter turns amber (*Korr did not
   pick Fri 11 Dec 7:00 PM, but the plan puts them there.*), the confirm box's line counts them, and Auto-fill keeps
   them there. If they change their own times later, their answer wins and they go back to Not placed. A drop on a person of the same group puts the dragged person in that place and shifts the people between (**Move
   up** and **Move down** in the menu do it one place at a time); a drop on a person of another group swaps the two; from Not placed onto a full group it
