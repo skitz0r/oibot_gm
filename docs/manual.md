@@ -738,7 +738,13 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   one (*"Register first with /register to keep a watch list."*); it holds 100 items, and `/price` shows the newest 25 with a line saying so — the site shows them all. While prices aren't shown (no auction
   house picked, or the last prices more than a day old) there is no search and the list shows the items' names alone, with
   nothing to open; nothing new can be watched then (the answer says why), but **Stop watching** still works. On a phone each item and each search result is a card.
-- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above and **Your holdings** shows
+- **Writs, on the site**: beside the Prices page's title, **Writs** lists every *Craftsman's Writ* the bot has seen on the
+  guild's auction house. A writ asks you to buy one of an item and turn it in, so each row shows the item it asks for,
+  the writ's lowest price, the item's lowest price, and **Writ + item**, the two together. The cheapest pair comes first;
+  press a column's heading to sort by it (lowest first, again for highest, a third time for the first order). A dash
+  means none is listed right now, or the bot can't name the item the writ asks for yet; a row without both prices has
+  no total and sorts last. Type part of an item's name to narrow the table. Where to turn a writ in isn't shown.
+- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above, **Writs** the writs table and **Your holdings** shows
   what you hold, read from your own TradeSkillMaster file (the TSM addon). The page remembers which one you looked at
   last. There is nothing about holdings in Discord, and the bot can't answer questions about them.
   - **Reading your file**: press **Read my TSM file** and pick `TradeSkillMaster.lua`, or drop the file on the view. It is

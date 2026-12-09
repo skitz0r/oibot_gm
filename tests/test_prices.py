@@ -1213,3 +1213,38 @@ def test_three_hours_is_a_window_and_its_steady_move_allows_no_still_step(reg, c
     assert m["trend_words"] == ("Its price went one way every hour over the last 3 hours. "
                                 "The figures are the price then and the price now.")
     assert prices.spark(reg, PLAGUEBLOOM, window="3")["change_words"] == "+30%"
+
+
+# ---- writs (2026-12-09): each Craftsman's Writ, its price, the asked-for item's price and both together
+
+SPURS = 7969  # Mithril Spurs, named by the recipe list
+
+
+def test_writs_pair_each_writ_with_its_item_by_name_cheapest_total_first(reg, clock):
+    clock.t = NOW
+    w_spurs, w_dummy, w_lost, w_bare, dummy = 980001, 980002, 980003, 980004, 980010
+    prices.remember(reg, {w_spurs: "Craftsman's Writ: Mithril Spurs", w_dummy: "Craftsman’s Writ - Masterwork Target Dummy",
+                          w_lost: "Craftsman's Writ: Something Nobody Named", w_bare: "Craftsman's Writ: Mithril Spurs",
+                          dummy: "Masterwork Target Dummy"}, set())
+    priced(reg, {w_spurs: Price(low=39998, qty=47), w_dummy: Price(low=1998, qty=186), w_lost: Price(low=500, qty=3),
+                 SPURS: Price(low=25000, qty=4), dummy: Price(low=30000, qty=2)}, at=NOW)
+    d = prices.writs(reg)
+    assert d["ready"] is True
+    got = [(r["id"], r["name"], r["item_id"], r["writ_words"], r["item_words"], r["total"], r["total_words"]) for r in d["rows"]]
+    assert got == [
+        (w_dummy, "Masterwork Target Dummy", dummy, "19s 98c", "3g", 31998, "3g 19s 98c"),
+        (w_spurs, "Mithril Spurs", SPURS, "3g 99s 98c", "2g 50s", 64998, "6g 49s 98c"),
+        (w_bare, "Mithril Spurs", SPURS, "", "2g 50s", None, ""),
+        (w_lost, "Something Nobody Named", None, "5s", "", None, ""),
+    ], "no total without both prices; those after, by name"
+    assert d["rows"][1]["writ_qty"] == 47 and d["rows"][1]["item_qty"] == 4
+    assert prices.writs(reg) is d, "answered once per price table"
+
+
+def test_writs_are_empty_handed_while_prices_are_hidden_and_say_so_when_none_are_known(reg, clock):
+    clock.t = NOW
+    d = prices.writs(reg)
+    assert d["ready"] is False and d["rows"] == []
+    priced(reg, {SPURS: Price(low=25000, qty=4)}, at=NOW)
+    d = prices.writs(reg)
+    assert d["ready"] is True and d["rows"] == [] and d["none_words"] == prices.WRITS_NONE

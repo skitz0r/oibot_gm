@@ -437,6 +437,15 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
             raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
         return await asyncio.to_thread(prices.prep, v.reg)
 
+    @app.get("/api/prices/writs")
+    async def prices_writs(request: Request):
+        """Every member (site only): each Craftsman's Writ with its price, the asked-for item's price and both together
+        (prices.writs, in a thread). 404 without auction houses."""
+        v = await who(request)
+        if not auctions.available(v.reg):
+            raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
+        return await asyncio.to_thread(prices.writs, v.reg)
+
     # ---- the guild's auction house: officers read, the owner picks / clears
     def market_state(v) -> dict:
         from ..consequences import market_clear_consequence

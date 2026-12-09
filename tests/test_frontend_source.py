@@ -910,6 +910,11 @@ def test_the_prices_tab():
     # Prep: the third tab, the server's rows and sentences
     for piece in ("/api/prices/prep", "prep?.hint_words", "p.none_words", "p.below_words", "p.below_none", "r.uses_words", "r.profit_words"):
         assert piece in page, piece
+    # Writs (2026-12-09): a pane beside Market, a table sorted by any column over the server's rows and words
+    assert '{ value: "writs", label: "Writs" }' in page and "<WritsView />" in page
+    writs = (SRC / "pages" / "Writs.tsx").read_text()
+    for piece in ("/api/prices/writs", "d.none_words", "r.writ_words", "r.item_words", "r.total_words", "aria-sort", '"prices"'):
+        assert piece in writs, piece
     # 2026-11-15: the card browses every mover — the server's groups, orders, steps, page size and empty sentence
     for piece in ("movers.groups.map(", "movers.sorts.map(", "movers.steps.map(", "movers?.none_words", "movers?.page", "r.diff_words", "Show more"):
         assert piece in page, piece
@@ -962,9 +967,9 @@ def test_your_holdings_on_the_prices_page():
     page = _code_only((SRC / "pages" / "Prices.tsx").read_text())
     view = _code_only((SRC / "pages" / "Holdings.tsx").read_text())
     keep = _code_only((SRC / "tsm" / "remembered.ts").read_text())
-    assert '{ value: "market", label: "Market" }, { value: "holdings", label: "Your holdings" }' in page and "beside={" in page
+    assert '{ value: "market", label: "Market" }, { value: "writs", label: "Writs" }, { value: "holdings", label: "Your holdings" }' in page and "beside={" in page
     assert "localStorage.getItem(PANE_KEY)" in page and "try {" in page
-    assert '{pane === "holdings" ? holdings.view : (<>' in page, "Market renders the page as it was"
+    assert '{pane === "holdings" ? holdings.view : pane === "writs" ? <WritsView /> : (<>' in page, "Market renders the page as it was"
     assert page.count("{!onGuild && r.hold && <HoldLineRow hold={r.hold} />}") == 2, "own list only, both row shapes"
     for label in ("Read my TSM file", "Remove my holdings", "Remember this file on this computer", "Pick a different file", "Net worth",
                   "Items at today's prices", "Return on what you bought", "You hold", "Paid each", "Price now", "Worth", "Bags", "Bank",

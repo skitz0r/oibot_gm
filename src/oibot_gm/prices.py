@@ -1273,7 +1273,62 @@ def prep(reg) -> dict:
     return out
 
 
-__all__ = ["MOVERS_TOP", "prep", "PREP_NONE", "BELOW_NONE", "levels", "item_fact", "bargains", "BARGAINS_NONE", "BARGAIN_MIN_GAP", "MOVE_STEPS", "MOVERS_NONE", "kinds", "unkinded", "MOVE_MIN_PCT", "NOT_A_WINDOW", "WINDOWS", "movers", "used_in_words", "EMPTY_LIST_DISCORD", "SPARK_SPAN", "spark", "EMPTY_LIST_HIDDEN", "EMPTY_LIST_SITE", "NOT_A_SPAN", "NOT_READ", "NO_HISTORY_YET", "SPANS", "UNNAMED", "chart", "history_sentences",
+# ------------------------------------------------------------------ writs (2026-12-09)
+
+WRIT_NAME = re.compile(r"^craftsman['\u2019]s writ\s*[:\-\u2013\u2014]\s*(.+?)\s*$", re.IGNORECASE)
+WRITS_NONE = "No Craftsman's Writ is listed on the guild's auction house yet."
+
+_WRITS: dict[str, tuple[tuple, dict]] = {}  # guild key → (what it was computed from, the answer)
+
+
+def writs(reg) -> dict:
+    """The Writs view (the owner, 2026-12-09): every item the bot can name "Craftsman's Writ: <item>" — each writ asks
+    for one of that item, turned in — with the writ's lowest price, the asked-for item's lowest price, and both
+    together. The item is matched BY NAME (case-folded) among the named items that aren't writs; with several ids of
+    one name the listed one, cheapest first. A row {id (the writ), name (the item asked for), item_id | None,
+    writ_low / item_low / total (copper | None: none listed, or the item unmatched), writ_words / item_words /
+    total_words (money | "" ), writ_qty / item_qty}; the cheapest total first, rows without one after by name.
+    Only writs listed now or ever named; a writ never listed and unnamed is unknown to the bot. → {ready, rows,
+    none_words}; not ready (no rows) while prices are hidden. Answered once per price table and set of names."""
+    out = {"ready": False, "rows": [], "none_words": WRITS_NONE}
+    t = discord_auctions.table(reg)
+    if t is None or not _shown(reg):
+        return out
+    known = names(reg)
+    stamp = (t.at, id(t.prices), len(known), _GEN)
+    hit = _WRITS.get(reg.key)
+    if hit is not None and hit[0] == stamp:
+        return hit[1]
+    asked: dict[int, str] = {}
+    by_name: dict[str, list[int]] = {}
+    for i, n in known.items():
+        m = WRIT_NAME.match(n)
+        if m:
+            asked[i] = m.group(1)
+        else:
+            by_name.setdefault(n.casefold(), []).append(i)
+
+    def best(ids: list[int]) -> int:
+        return min(ids, key=lambda i: (i not in t.prices, t.prices[i].low if i in t.prices else 0, i))
+
+    rows = []
+    for wid, want in asked.items():
+        wp = t.prices.get(wid)
+        ids = by_name.get(want.casefold()) or []
+        item = best(ids) if ids else None
+        ip = t.prices.get(item) if item is not None else None
+        total = wp.low + ip.low if wp is not None and ip is not None else None
+        rows.append({"id": wid, "name": known.get(item, want) if item is not None else want, "item_id": item,
+                     "writ_low": wp.low if wp else None, "writ_words": money(wp.low) if wp else "", "writ_qty": wp.qty if wp else 0,
+                     "item_low": ip.low if ip else None, "item_words": money(ip.low) if ip else "", "item_qty": ip.qty if ip else 0,
+                     "total": total, "total_words": money(total) if total is not None else ""})
+    rows.sort(key=lambda r: (r["total"] is None, r["total"] or 0, r["name"].casefold(), r["id"]))
+    out = {"ready": True, "rows": rows, "none_words": WRITS_NONE}
+    _WRITS[reg.key] = (stamp, out)
+    return out
+
+
+__all__ = ["writs", "WRITS_NONE", "WRIT_NAME", "MOVERS_TOP", "prep", "PREP_NONE", "BELOW_NONE", "levels", "item_fact", "bargains", "BARGAINS_NONE", "BARGAIN_MIN_GAP", "MOVE_STEPS", "MOVERS_NONE", "kinds", "unkinded", "MOVE_MIN_PCT", "NOT_A_WINDOW", "WINDOWS", "movers", "used_in_words", "EMPTY_LIST_DISCORD", "SPARK_SPAN", "spark", "EMPTY_LIST_HIDDEN", "EMPTY_LIST_SITE", "NOT_A_SPAN", "NOT_READ", "NO_HISTORY_YET", "SPANS", "UNNAMED", "chart", "history_sentences",
            "is_watching", "unwatch", "watch", "watch_list", "Cost", "CostLine", "HELP_ITEMS", "HELP_RECIPES", "HELP_WORDS", "ItemPrice", "NONE_LISTED", "NO_MATCH", "OWNER_LINK_WORDS", "OWNER_OFF_WORDS", "PRICE_LINES", "answer_lines", "choice_description",
            "choices_words", "cost_line", "help_hit", "help_section", "named_items", "named_recipes","item_price", "listings_words", "price_answer", "sample_names", "sample_rows", "more_words", "cost_sentence", "made_words", "names",
            "price_words", "watch_groups", "guild_watch", "share_watch", "WATCH_SHARED_WORDS", "WATCH_HIDDEN_WORDS", "watchers_words", "GUILD_WATCH_EMPTY", "GUILD_WATCH_TOP", "recipe_cost", "remember", "reset_names", "search", "status_sentence", "unnamed"]

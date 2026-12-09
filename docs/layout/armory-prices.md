@@ -131,6 +131,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        under 30 days; NO_HISTORY_YET; [] while hidden — C16), chart(reg, item, span) (BLOCKING: points {t, when (local12; a folded
                        day its UTC day alone), low, high, words, unread (NOT_READ "not read", low/high null)} + the span's low/high and their words + since / until = the span's start and the server's now), SPANS 7 · 30 · 90 days · 1 year,
                        EMPTY_LIST_SITE / EMPTY_LIST_DISCORD (EMPTY_LIST_HIDDEN on both while prices are hidden: no search to point at)
+                       Writs (2026-12-09): writs(reg) = every named "Craftsman's Writ: <item>" (WRIT_NAME; ':' or a dash, either apostrophe)
+                       paired BY NAME with the asked-for item among the named non-writs (several ids of one name: the listed, cheapest one) →
+                       {ready, rows [{id, name, item_id | None, writ_low/item_low/total (copper | None), *_words, writ_qty/item_qty}] cheapest total
+                       first, none_words WRITS_NONE}; not ready while prices are hidden; answered once per table and set of names; no turn-in place
   holdings.py          a member's holdings (2026-12-05 holdings spec; no network or model; logs, prints and ops-lines no uid, id, count or gold): parse(d, read_at=) = THE check
                        of the body the browser posts after reading the member's TSM file — {v: 1, gold, characters, items [{id, bags, bank, mail,
                        auctions}], buys [{id, qty, price, at}]}, exactly those keys, whole non-negative numbers (a bool isn't one) within MAX_*
@@ -191,6 +195,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        `member`); GET /api/prices/history?id=&span= → {id, name, spans, **prices.chart, sentences} for any item the bot
                        can name, watched or not (the owner's decision 2026-11-14, replacing C6; an unnamed id only when it is on the viewer's
                        own list, else 400 NO_MATCH; the answer's `used_in` = prices.used_in_words;
+                       GET /api/prices/writs → prices.writs (members, site only; 404 where auctions.available is false);
                        GET /api/prices/movers?window=3|6|12|24|168 → prices.movers (members, site only — an experiment: dips / rising against the
                        usual price over the window, one history read in a thread; an unknown window 400; 404 where auctions.available is false); an unknown span 400); the chart's spans = prices.SPANS (24 hours first — the default — then 7 / 30 / 90 days, 1 year; a history younger than the span starts the x axis where the history does); a watch list row carries `spark` = prices.spark (the last 24 hours, with change_words '+12%' and up = the line's colour; before 2026-11-14 the last seven days
                        as [t, low | null] over since..until, None with nothing to draw — the page's Sparkline; read in the routes' thread)
