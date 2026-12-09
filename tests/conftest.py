@@ -94,6 +94,20 @@ def _no_reference_price_reads(monkeypatch):
     monkeypatch.setattr(price_reference, "fetch_text", refuse)
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _no_host_auction_files(tmp_path_factory):
+    """discord_auctions.OUT is the bot's own out/auctions (items.json: the live item names the hourly naming writes).
+    Every test reads a folder of its worker's instead, so a checkout that runs the bot passes the same as a clean one;
+    a test that needs its own folder still points OUT there itself."""
+    from oibot_gm import discord_auctions, prices
+
+    real = discord_auctions.OUT
+    discord_auctions.OUT = tmp_path_factory.mktemp("auctions-out")
+    prices.reset_names()
+    yield
+    discord_auctions.OUT = real
+
+
 @pytest.fixture(scope="session")
 def _answers_logs(tmp_path_factory) -> Path:
     """One folder for every test's answers log (a session's, per xdist worker): no temp folder made per test for it."""

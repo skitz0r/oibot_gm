@@ -8,6 +8,7 @@ import { fail } from "../components/Page";
 import { useConfirm } from "../components/ConfirmModal";
 import { AskCard } from "../components/AskCard";
 import { MyAnswer } from "../components/MyAnswer";
+import { PugAnswer } from "../components/PugAnswer";
 import { EventHead } from "../components/events/shared";
 import { EventDetails } from "../components/events/EventDetails";
 import { SignupTabs } from "../components/events/SignupTabs";
@@ -91,7 +92,9 @@ function MemberEvent({ ev, meta, ask, onDone }: {
       <ViewSection title="Your answer">
         <Stack gap="sm">
           {ev.asks.map((a) => <AskCard key={`${a.kind}:${a.id}`} a={a} meta={meta} onDone={onDone} />)}
-          {ev.characters.length === 0
+          {ev.characters.length === 0 && ev.pug_ok && ev.state === "open"
+            ? <PugAnswer runKey={ev.key} meta={meta} ask={ask} onDone={onDone} />
+            : ev.characters.length === 0
             ? <Text size="sm">{meta.page_words.answer_needs_character}</Text>
             : ev.answers.map((s) => <MyAnswer key={s.key} s={s} characters={ev.characters} meta={meta} ask={ask} onDone={onDone} />)}
         </Stack>

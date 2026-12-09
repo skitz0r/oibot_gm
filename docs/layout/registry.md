@@ -76,7 +76,13 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        a finished run file naming no raid is skipped, a live one refuses its guild in one sentence; a guild already lowered (an
                        interrupted run) reads as nothing to lower. NOTICE_KINDS gains `moved`
                        Recruitment on GuildConfig.recruitment (open, note, questions ≤15; invite_url; member_role_ids) + must_apply (a newcomer
-                       applies in Discord before registering: every first-character path checks it — Discord, plain text, the Me page);
+                       applies in Discord before registering: every first-character path checks it — Discord, plain text, the Me page; a pug
+                       record counts as no record, so a pug applies like anyone new);
+                       Pugs (Jon, 2026-12-08): PUG rank (last in RANKS / RANK_ORDER) on a planned main whose `alias` (the Discord name) is its
+                       label; Member.pug; may_join_as_pug(uid, officer, role_ids) = THE check (no record, no member role, not an officer);
+                       add_pug = THE write of a pug's record (the sheet's PugWizard, POST /api/me/run/{key}/pug); member_rank turns a pug's
+                       first registered main into trial (Accept); character_of(uid, label) = a signup's character by its MEMBER first
+                       (two pugs, or two planners of one spec, share a label) — players_for, seat_bonus and the sheet's seat line use it;
                        PlainPolicy on GuildConfig.plain (who per PLAIN_GROUPS, mode per channel / DMs / default), may_plain = THE plain-text check;
                        PlainPolicy.listen {channel id: watch|reply} (LISTEN_MODES / LISTEN_WORDS, §5.59; merge listen / set_listen, refused in an ignore
                        channel), listen_mode(channel) / listen_channels()
