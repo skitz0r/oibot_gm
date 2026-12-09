@@ -738,12 +738,21 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   one (*"Register first with /register to keep a watch list."*); it holds 100 items, and `/price` shows the newest 25 with a line saying so — the site shows them all. While prices aren't shown (no auction
   house picked, or the last prices more than a day old) there is no search and the list shows the items' names alone, with
   nothing to open; nothing new can be watched then (the answer says why), but **Stop watching** still works. On a phone each item and each search result is a card.
-- **Writs, on the site**: beside the Prices page's title, **Writs** lists every *Craftsman's Writ* the bot has seen on the
-  guild's auction house. A writ asks you to buy one of an item and turn it in, so each row shows the item it asks for,
+- **Writs, on the site**: beside the Prices page's title, **Writs** lists every *Craftsman's Writ*: the 150 the game
+  data knows, listed on the guild's auction house or not, and any other the bot has seen there. A writ asks you to buy one of an item and turn it in, so each row shows the item it asks for,
   the writ's lowest price, the item's lowest price, and **Writ + item**, the two together. The cheapest pair comes first;
   press a column's heading to sort by it (lowest first, again for highest, a third time for the first order). A dash
   means none is listed right now, or the bot can't name the item the writ asks for yet; a row without both prices has
-  no total and sorts last. Type part of an item's name to narrow the table. Where to turn a writ in isn't shown.
+  no total and sorts last. Type part of an item's or a zone's name to narrow the table.
+  - **Turn in**: the zone where the writ is turned in, with the customer and map coordinates under it when known.
+    The **!** beside the heading means these places are **unverified**: they were copied by hand from a fan guide
+    (hover the **!** to see which one and when), not read from the game, and some customers are missing. A dash means
+    the guide doesn't place that writ. **By zone** groups the table under each zone, A to Z, with unplaced writs last;
+    **One list** puts it back. The page remembers your choice.
+  - **Done yet?**: the copy button at the end of a row copies a line like
+    `/run print("Writ for Mithril Spurs: "..(C_QuestLog.IsQuestFlaggedCompleted(94328) and "done" or "not done"))`.
+    Paste it in the game's chat and it prints whether this character has completed that writ's quest. The quest
+    numbers are unverified too: they come from a fan-made database of the game, not from Blizzard.
 - **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above, **Writs** the writs table and **Your holdings** shows
   what you hold, read from your own TradeSkillMaster file (the TSM addon). The page remembers which one you looked at
   last. There is nothing about holdings in Discord, and the bot can't answer questions about them.

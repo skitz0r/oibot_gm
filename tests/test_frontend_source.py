@@ -913,7 +913,11 @@ def test_the_prices_tab():
     # Writs (2026-12-09): a pane beside Market, a table sorted by any column over the server's rows and words
     assert '{ value: "writs", label: "Writs" }' in page and "<WritsView />" in page
     writs = (SRC / "pages" / "Writs.tsx").read_text()
-    for piece in ("/api/prices/writs", "d.none_words", "r.writ_words", "r.item_words", "r.total_words", "aria-sort", '"prices"'):
+    for piece in ("/api/prices/writs", "d.none_words", "r.writ_words", "r.item_words", "r.total_words", "aria-sort", '"prices"',
+                  # 2026-12-09: the turn-in zone, marked unverified with a "!" (the server's words), and the table grouped by it
+                  'head("zone", "Turn in", false, unverified)', "d.places_words", "d.no_zone_words", '{ value: "zone", label: "By zone" }',
+                  # the completion check: the server's /run line copied, its tooltip the server's words
+                  "<CopyButton value={r.check}", "d.check_words"):
         assert piece in writs, piece
     # 2026-11-15: the card browses every mover — the server's groups, orders, steps, page size and empty sentence
     for piece in ("movers.groups.map(", "movers.sorts.map(", "movers.steps.map(", "movers?.none_words", "movers?.page", "r.diff_words", "Show more"):
