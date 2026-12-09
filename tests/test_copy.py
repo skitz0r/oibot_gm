@@ -27,6 +27,8 @@ PY = ROOT / "src" / "oibot_gm"
 # Discord mentions / stamps are dropped before matching (_reads), so none of them needs an entry today; an entry is added
 # only when one of those surfaces carries a hit, scoped to the substring that is the operator's or the code's word.
 ALLOW: list[tuple[str, str, str]] = [
+    # code a person pastes (CLAUDE.md's Copy rule): the Writs tab's completion check is the game's /run slash command
+    ("oibot_gm/prices.py", "/run print(", "the writ check a member copies into the game's chat; /run is the game's own command, not a raid"),
     # operator surfaces (CLAUDE.md's Copy rule): a news-review job's "run" is one pass of the apply job, not a raid event;
     # the proposal cards sit in the ops channel and on the Agents page, both read by the owner and officers who run them
     ("oibot_gm/news.py", "next run", "the apply job's next pass on the owner's proposal screens, a job run and never a raid event"),

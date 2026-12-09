@@ -1273,7 +1273,105 @@ def prep(reg) -> dict:
     return out
 
 
-__all__ = ["MOVERS_TOP", "prep", "PREP_NONE", "BELOW_NONE", "levels", "item_fact", "bargains", "BARGAINS_NONE", "BARGAIN_MIN_GAP", "MOVE_STEPS", "MOVERS_NONE", "kinds", "unkinded", "MOVE_MIN_PCT", "NOT_A_WINDOW", "WINDOWS", "movers", "used_in_words", "EMPTY_LIST_DISCORD", "SPARK_SPAN", "spark", "EMPTY_LIST_HIDDEN", "EMPTY_LIST_SITE", "NOT_A_SPAN", "NOT_READ", "NO_HISTORY_YET", "SPANS", "UNNAMED", "chart", "history_sentences",
+# ------------------------------------------------------------------ writs (2026-12-09)
+
+WRIT_NAME = re.compile(r"^craftsman['\u2019]s writ\s*[:\-\u2013\u2014]\s*(.+?)\s*$", re.IGNORECASE)
+WRITS_NONE = "No Craftsman's Writ is listed on the guild's auction house yet."
+
+_WRITS: dict[str, tuple[tuple, dict]] = {}  # guild key → (what it was computed from, the answer)
+
+
+WRIT_NO_ZONE = "Turn-in place not on record"  # the group of writs the version's writs.yaml doesn't place
+
+
+def _writ_facts(reg) -> dict:
+    return getattr(reg.profile, "writs", None) or {}
+
+
+def writ_check(name: str, quest: int) -> str:
+    """THE completion check a member pastes in the game's chat: a /run line that prints whether the writ's quest is
+    flagged done on this character (C_QuestLog.IsQuestFlaggedCompleted). Code a person pastes, not words."""
+    label = re.sub(r'["\\|]', "", name)
+    return (f'/run print("Writ for {label}: "..(C_QuestLog.IsQuestFlaggedCompleted({int(quest)}) and "done" or "not done"))')
+
+
+def _writ_place(reg, item: str) -> dict:
+    p = _writ_facts(reg).get(item.casefold())
+    return {"zone": p.zone if p else "", "customer": p.customer if p else "", "at": p.at if p else "",
+            "quest": p.quest if p and p.quest else None, "check": writ_check(item, p.quest) if p and p.quest else ""}
+
+
+def _writ_source(reg) -> dict:
+    """Whether the version knows turn-in places (the column shows) and where they and the quest ids come from: the
+    column's unverified mark and the copy button's tooltip say so (writs.yaml `places_source` / `ids_source`)."""
+    src = getattr(reg.profile, "writs_source", None) or {}
+    facts = _writ_facts(reg)
+    places, ids = src.get("places") or {}, src.get("ids") or {}
+    has = any(p.zone for p in facts.values())
+    words = f"Unverified: copied by hand from the {places['name']}, read {places['read']}." if has and places.get("name") and places.get("read") else ""
+    check = (f"Copy a line to paste in the game's chat. It says whether this character has done the writ. "
+             f"Quest numbers are unverified, from the {ids['name']}.") if any(p.quest for p in facts.values()) and ids.get("name") else ""
+    return {"places": has, "places_words": words, "places_url": str(places.get("url") or "") if has else "", "no_zone_words": WRIT_NO_ZONE,
+            "check_words": check}
+
+
+def writs(reg) -> dict:
+    """The Writs view (the owner, 2026-12-09): every "Craftsman's Writ: <item>" — each writ asks for one of that item,
+    turned in — with the writ's lowest price, the asked-for item's lowest price, and both together. The writs: every
+    item the bot can name so, and every writ the version's writs.yaml lists by its writ id (listed or not). The item:
+    writs.yaml's item id, else matched BY NAME (case-folded) among the named items that aren't writs (with several ids
+    of one name the listed one, cheapest first). A row {id (the writ), name (the item asked for), item_id | None,
+    writ_low / item_low / total (copper | None: none listed, or the item unmatched), writ_words / item_words /
+    total_words (money | ""), writ_qty / item_qty, zone / customer / at (writs.yaml's UNVERIFIED turn-in place, "" =
+    none on record), quest (int | None), check (writ_check's /run line | "")}; the cheapest total first, rows without
+    one after by name. → {ready, rows, none_words, places (the version places writs), places_words (the unverified
+    mark's words), places_url, no_zone_words, check_words (the copy button's tooltip, "" = no quest ids)}; not ready
+    (no rows) while prices are hidden. Answered once per price table and set of names."""
+    out = {"ready": False, "rows": [], "none_words": WRITS_NONE, **_writ_source(reg)}
+    t = discord_auctions.table(reg)
+    if t is None or not _shown(reg):
+        return out
+    known = names(reg)
+    stamp = (t.at, id(t.prices), len(known), _GEN)
+    hit = _WRITS.get(reg.key)
+    if hit is not None and hit[0] == stamp:
+        return hit[1]
+    asked: dict[int, str] = {}
+    by_name: dict[str, list[int]] = {}
+    for i, n in known.items():
+        m = WRIT_NAME.match(n)
+        if m:
+            asked[i] = m.group(1)
+        else:
+            by_name.setdefault(n.casefold(), []).append(i)
+    facts = _writ_facts(reg)
+    named_writs = {w.casefold() for w in asked.values()}
+    for key, f in facts.items():
+        if f.writ_id and f.writ_id not in asked and (f.writ_id in t.prices or key not in named_writs):
+            asked[f.writ_id] = f.item or key
+
+    def best(ids: list[int]) -> int:
+        return min(ids, key=lambda i: (i not in t.prices, t.prices[i].low if i in t.prices else 0, i))
+
+    rows = []
+    for wid, want in asked.items():
+        wp = t.prices.get(wid)
+        f = facts.get(want.casefold())
+        ids = [f.item_id] if f is not None and f.item_id else (by_name.get(want.casefold()) or [])
+        item = best(ids) if ids else None
+        ip = t.prices.get(item) if item is not None else None
+        total = wp.low + ip.low if wp is not None and ip is not None else None
+        rows.append({"id": wid, "name": known.get(item, want) if item is not None else want, "item_id": item,
+                     "writ_low": wp.low if wp else None, "writ_words": money(wp.low) if wp else "", "writ_qty": wp.qty if wp else 0,
+                     "item_low": ip.low if ip else None, "item_words": money(ip.low) if ip else "", "item_qty": ip.qty if ip else 0,
+                     "total": total, "total_words": money(total) if total is not None else "", **_writ_place(reg, want)})
+    rows.sort(key=lambda r: (r["total"] is None, r["total"] or 0, r["name"].casefold(), r["id"]))
+    out = {"ready": True, "rows": rows, "none_words": WRITS_NONE, **_writ_source(reg)}
+    _WRITS[reg.key] = (stamp, out)
+    return out
+
+
+__all__ = ["writs", "WRITS_NONE", "WRIT_NAME", "MOVERS_TOP", "prep", "PREP_NONE", "BELOW_NONE", "levels", "item_fact", "bargains", "BARGAINS_NONE", "BARGAIN_MIN_GAP", "MOVE_STEPS", "MOVERS_NONE", "kinds", "unkinded", "MOVE_MIN_PCT", "NOT_A_WINDOW", "WINDOWS", "movers", "used_in_words", "EMPTY_LIST_DISCORD", "SPARK_SPAN", "spark", "EMPTY_LIST_HIDDEN", "EMPTY_LIST_SITE", "NOT_A_SPAN", "NOT_READ", "NO_HISTORY_YET", "SPANS", "UNNAMED", "chart", "history_sentences",
            "is_watching", "unwatch", "watch", "watch_list", "Cost", "CostLine", "HELP_ITEMS", "HELP_RECIPES", "HELP_WORDS", "ItemPrice", "NONE_LISTED", "NO_MATCH", "OWNER_LINK_WORDS", "OWNER_OFF_WORDS", "PRICE_LINES", "answer_lines", "choice_description",
            "choices_words", "cost_line", "help_hit", "help_section", "named_items", "named_recipes","item_price", "listings_words", "price_answer", "sample_names", "sample_rows", "more_words", "cost_sentence", "made_words", "names",
            "price_words", "watch_groups", "guild_watch", "share_watch", "WATCH_SHARED_WORDS", "WATCH_HIDDEN_WORDS", "watchers_words", "GUILD_WATCH_EMPTY", "GUILD_WATCH_TOP", "recipe_cost", "remember", "reset_names", "search", "status_sentence", "unnamed"]

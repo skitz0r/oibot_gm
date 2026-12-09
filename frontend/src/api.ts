@@ -575,6 +575,21 @@ export interface Prep {
   ready: boolean; hint_words: string; rows: PrepRow[]; none_words: string;
   below_rows: BelowRow[]; below_words: string; below_none: string; page: number;
 }
+/** GET /api/prices/writs (2026-12-09): a row per Craftsman's Writ — `name` = the item it asks for (`item_id` null when no
+ *  item the bot can name matches), each price in copper (null = none listed) and in the server's words ("" = none). */
+export interface WritRow {
+  id: number; name: string; item_id: number | null;
+  writ_low: number | null; writ_words: string; writ_qty: number;
+  item_low: number | null; item_words: string; item_qty: number;
+  total: number | null; total_words: string;
+  zone: string; customer: string; at: string;  // where it is turned in (unverified game data); "" = none on record
+  quest: number | null; check: string;  // the writ's quest and the /run line that asks the game whether it is done ("" = no quest on record)
+}
+/** `places` = the version knows turn-in places (the column shows), `places_words` = its unverified mark's words. */
+export interface Writs {
+  ready: boolean; rows: WritRow[]; none_words: string;
+  places: boolean; places_words: string; places_url: string; no_zone_words: string; check_words: string;
+}
 /** GET /api/admin/market: the guild's auction house (officers read, the owner picks). `words` = the choice in words (or what
  *  is missing), `prices` = how recent the prices are, `clear_sentences` = Turn prices off…'s confirm. */
 export interface MarketState {

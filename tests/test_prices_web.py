@@ -654,3 +654,19 @@ def test_prep_on_tbc_is_404(tbc):
     w = tbc
     m = member(w)
     assert w.c.get("/api/prices/prep", headers=as_user(w, m.discord_id)).status_code == 404
+
+
+def test_writs_route(w, market_on):
+    m = member(w)
+    prices.remember(w.reg, {980001: "Craftsman's Writ: Mithril Spurs"}, set())
+    priced(w.reg, {980001: Price(low=39998, qty=47), 7969: Price(low=25000, qty=4)}, at=now())
+    r = w.c.get("/api/prices/writs", headers=as_user(w, m.discord_id))
+    assert r.status_code == 200, r.text
+    row = next(x for x in r.json()["rows"] if x["id"] == 980001)
+    assert (row["id"], row["name"], row["item_id"], row["total_words"], row["quest"]) == (980001, "Mithril Spurs", 7969, "6g 49s 98c", 94328)
+
+
+def test_writs_on_tbc_is_404(tbc):
+    w = tbc
+    m = member(w)
+    assert w.c.get("/api/prices/writs", headers=as_user(w, m.discord_id)).status_code == 404

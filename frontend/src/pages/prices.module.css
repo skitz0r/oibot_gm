@@ -94,3 +94,7 @@
   .where { padding-left: 0; }
   .hold { padding-left: 0; }
 }
+
+/* Writs (2026-12-09): a zone's heading row when grouped By zone; the "!" beside Turn in marks the column unverified */
+.zoneRow td { background: var(--mantine-color-slate-7); }
+.unverified { cursor: help; line-height: 1; }

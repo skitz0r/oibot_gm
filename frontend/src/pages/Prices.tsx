@@ -7,10 +7,12 @@ import { CardHeader, PageTitle, fail, ok } from "../components/Page";
 import { PriceChart, Sparkline, trendOf } from "../components/PriceChart";
 import { useLive } from "../hooks/useLive";
 import { HoldLineRow, useHoldings } from "./Holdings";
+import { WritsView } from "./Writs";
 import css from "./prices.module.css";
 
-const PANE_KEY = "oibot.prices.pane";  // Market or Your holdings, remembered in this browser only
-type Pane = "market" | "holdings";
+const PANE_KEY = "oibot.prices.pane";  // Market, Writs or Your holdings, remembered in this browser only
+type Pane = "market" | "writs" | "holdings";
+const PANES: Pane[] = ["market", "writs", "holdings"];
 
 /** The Prices tab (price watch §4.3; D1, D3, C5, C6, C12, C16), for every member where the version has auction houses:
  *  the search (GET /api/prices/find, the Professions box's search — D2) with Watch / Stop watching per row, then Your
@@ -73,7 +75,7 @@ export function PricesPage({ meta }: { meta: Meta }) {
   const view = useRef({ open, span });
   view.current = { open, span };
   // the switch beside the title (holdings spec): Market (this page as it was) or Your holdings (pages/Holdings.tsx)
-  const [pane, setPane] = useState<Pane>(() => { try { return localStorage.getItem(PANE_KEY) === "holdings" ? "holdings" : "market"; } catch { return "market"; } });
+  const [pane, setPane] = useState<Pane>(() => { try { const p = localStorage.getItem(PANE_KEY) as Pane; return PANES.includes(p) ? p : "market"; } catch { return "market"; } });
   const choosePane = (p: string) => {
     if (p !== "holdings") holdings.stop();  // a read in progress stops, a world still to pick with it
     setPane(p as Pane);
@@ -356,11 +358,11 @@ export function PricesPage({ meta }: { meta: Meta }) {
   return (
     <Stack gap="lg" className={css.touch}>
       <PageTitle title="Prices" right={holdings.right}
-        beside={<SegmentedControl value={pane} onChange={choosePane} data={[{ value: "market", label: "Market" }, { value: "holdings", label: "Your holdings" }]} />}
+        beside={<SegmentedControl value={pane} onChange={choosePane} data={[{ value: "market", label: "Market" }, { value: "writs", label: "Writs" }, { value: "holdings", label: "Your holdings" }]} />}
         intro={pane === "market" ? "The lowest price each item is listed for on the guild's auction house, and the items you keep an eye on." : undefined} />
       {words && <Text size="sm" c="dimmed" mt={-8}>{words}{list?.checked ? ` · ${list.checked}` : ""}</Text>}
 
-      {pane === "holdings" ? holdings.view : (<>
+      {pane === "holdings" ? holdings.view : pane === "writs" ? <WritsView /> : (<>
 
       {/* two columns on a wide screen (the owner, 2026-11-15): the search and Movers on the left, the watch list on the
           right, staying in view while Movers scrolls; one column below that, the watch list first */}

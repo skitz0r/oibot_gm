@@ -1213,3 +1213,61 @@ def test_three_hours_is_a_window_and_its_steady_move_allows_no_still_step(reg, c
     assert m["trend_words"] == ("Its price went one way every hour over the last 3 hours. "
                                 "The figures are the price then and the price now.")
     assert prices.spark(reg, PLAGUEBLOOM, window="3")["change_words"] == "+30%"
+
+
+# ---- writs (2026-12-09): each Craftsman's Writ, its price, the asked-for item's price and both together
+
+SPURS = 7969  # Mithril Spurs, named by the recipe list
+
+
+def test_writs_pair_each_writ_with_its_item_by_name_cheapest_total_first(reg, clock):
+    clock.t = NOW
+    w_spurs, w_dummy, w_lost, w_bare, dummy = 980001, 980002, 980003, 980004, 16023  # the dummy: writs.yaml's item id
+    prices.remember(reg, {w_spurs: "Craftsman's Writ: Mithril Spurs", w_dummy: "Craftsman’s Writ - Masterwork Target Dummy",
+                          w_lost: "Craftsman's Writ: Something Nobody Named", w_bare: "Craftsman's Writ: Mithril Spurs",
+                          dummy: "Masterwork Target Dummy"}, set())
+    priced(reg, {w_spurs: Price(low=39998, qty=47), w_dummy: Price(low=1998, qty=186), w_lost: Price(low=500, qty=3),
+                 SPURS: Price(low=25000, qty=4), dummy: Price(low=30000, qty=2)}, at=NOW)
+    d = prices.writs(reg)
+    assert d["ready"] is True
+    ours = {w_spurs, w_dummy, w_lost, w_bare}
+    got = [(r["id"], r["name"], r["item_id"], r["writ_words"], r["item_words"], r["total"], r["total_words"]) for r in d["rows"] if r["id"] in ours]
+    assert got == [
+        (w_dummy, "Masterwork Target Dummy", dummy, "19s 98c", "3g", 31998, "3g 19s 98c"),
+        (w_spurs, "Mithril Spurs", SPURS, "3g 99s 98c", "2g 50s", 64998, "6g 49s 98c"),
+        (w_bare, "Mithril Spurs", SPURS, "", "2g 50s", None, ""),
+        (w_lost, "Something Nobody Named", None, "5s", "", None, ""),
+    ], "no total without both prices; those after, by name"
+    spurs = next(r for r in d["rows"] if r["id"] == w_spurs)
+    assert spurs["writ_qty"] == 47 and spurs["item_qty"] == 4
+    assert spurs["quest"] == 94328 and spurs["check"] == prices.writ_check("Mithril Spurs", 94328)
+    assert spurs["check"] == '/run print("Writ for Mithril Spurs: "..(C_QuestLog.IsQuestFlaggedCompleted(94328) and "done" or "not done"))'
+    others = [r for r in d["rows"] if r["id"] not in ours]
+    assert len(others) == 150 - 2 and {r["id"] for r in others} >= {264081}, "every writ on record shows, listed or not; one already named isn't doubled"
+    assert all(r["writ_words"] == "" and r["total"] is None for r in others) and d["check_words"].startswith("Copy a line")
+    places = {r["id"]: (r["zone"], r["customer"], r["at"]) for r in d["rows"]}
+    assert places[w_spurs] == ("Deadwind Pass", "", "") and places[w_lost] == ("", "", ""), "writs.yaml's place, case-folded; none on record = blanks"
+    assert d["places"] is True and d["places_words"].startswith("Unverified: copied by hand from the ") and d["places_url"].startswith("https://")
+    assert prices.writs(reg) is d, "answered once per price table"
+
+
+def test_writs_are_empty_handed_while_prices_are_hidden_and_say_so_when_none_are_known(reg, clock):
+    clock.t = NOW
+    d = prices.writs(reg)
+    assert d["ready"] is False and d["rows"] == []
+    priced(reg, {SPURS: Price(low=25000, qty=4)}, at=NOW)
+    d = prices.writs(reg)
+    assert d["ready"] is True and len(d["rows"]) == 150 and d["none_words"] == prices.WRITS_NONE, "writs.yaml's writs, none listed"
+    assert prices.writs(SimpleNamespace(profile=TBC, key="tbc-none"))["rows"] == []
+
+
+def test_the_writ_turn_in_places_are_whole_and_only_where_the_version_has_them():
+    from oibot_gm.profiles import load_writs
+    places, src = load_writs(Path(__file__).resolve().parents[1] / "profiles" / "forever" / "writs.yaml")
+    assert len(places) == 150 and sum(1 for p in places.values() if p.zone) >= 100 and all(p.quest and p.writ_id and p.item_id for p in places.values())
+    assert len({p.quest for p in places.values()}) == 150 and len({p.writ_id for p in places.values()}) == 150
+    assert all(s["url"].startswith("https://") and s["read"] for s in src.values())
+    p = places["practice lock"]
+    assert (p.item, p.zone, p.customer, p.quest, p.writ_id, p.item_id) == ("Practice Lock", "Hillsbrad Foothills", "Gorgrash", 94233, 264033, 6712)
+    d = prices.writs(SimpleNamespace(profile=TBC, key="tbc"))
+    assert d["places"] is False and d["places_words"] == "" and d["check_words"] == "", "no column for a version without writs.yaml"

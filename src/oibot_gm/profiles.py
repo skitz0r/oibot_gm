@@ -240,6 +240,34 @@ def load_item_facts(path: Path) -> dict[int, tuple[int, int, int, str]]:
     return _ITEM_FACTS_CACHE[stamp]
 
 
+@dataclass(frozen=True)
+class WritPlace:
+    """One Craftsman's Writ (writs.yaml, UNVERIFIED game data): where it is turned in — the zone ("" = no place on
+    record), the customer ("" = none named), map coordinates ("" = none given) — and its ids: the quest it starts, the
+    writ's item and the asked-for item's (0 = not on record)."""
+    item: str = ""  # the asked-for item's name as writs.yaml spells it
+    zone: str = ""
+    customer: str = ""
+    at: str = ""
+    quest: int = 0
+    writ_id: int = 0
+    item_id: int = 0
+
+
+def load_writs(path: Path) -> tuple[dict[str, WritPlace], dict[str, dict[str, str]]]:
+    """writs.yaml → ({the asked-for item's name, case-folded: WritPlace}, {"ids": source, "places": source} — each
+    {name, url, read}); ({}, {}) when the profile has none."""
+    if not path.exists():
+        return {}, {}
+    doc = yaml.safe_load(path.read_text()) or {}
+    places = {str(r["item"]).casefold(): WritPlace(item=str(r["item"]), zone=str(r.get("zone") or ""), customer=str(r.get("customer") or ""),
+                                                   at=str(r.get("at") or ""), quest=int(r.get("quest") or 0),
+                                                   writ_id=int(r.get("writ_id") or 0), item_id=int(r.get("item_id") or 0))
+              for r in (doc.get("writs") or [])}
+    sources = {k: {kk: str(vv) for kk, vv in (doc.get(f"{k}_source") or {}).items()} for k in ("ids", "places")}
+    return places, sources
+
+
 def norm_recipe(name: str) -> str:
     """THE recipe-name key: lower-case, punctuation folded to spaces, runs of spaces to one. 'Devilsaur  Gauntlets,' and
     'devilsaur gauntlets' are one recipe; 'Gauntlet' and 'Gauntlets' are two until an officer merges them."""
@@ -389,6 +417,8 @@ class GameProfile:
     recipes: dict[int, RecipeDef] = field(default_factory=dict)  # recipes.yaml: the game's recipe list by id; empty = typed recipes
     item_facts: dict = field(default_factory=dict)  # item_facts.yaml: {item id: (level, required, sell, class)} of the recipe list's items
     item_use: dict = field(default_factory=dict)  # item_facts.yaml: {item id: ItemUse} — what using a made item does and needs
+    writs: dict = field(default_factory=dict)  # writs.yaml: {asked-for item name, case-folded: WritPlace} — UNVERIFIED places and ids
+    writs_source: dict = field(default_factory=dict)  # writs.yaml {"ids": {name, url, read}, "places": {…}}
     armory: dict[str, Any] | None = None  # integrations.yaml `armory` {region, profile_namespace, static_namespace, classes, rulesets}; None = no armory
     auctions: dict[str, Any] | None = None  # integrations.yaml `auctions` {dynamic_namespace, factions, reference_items}; None = no prices
     item_url: str | None = None  # integrations.yaml `wowhead_item_url` ({id} filled per item: the site's item links); None = no links
@@ -426,6 +456,7 @@ class GameProfile:
         seed = {norm_recipe(r["name"]): {"id": int(r["id"]), "name": str(r["name"]), "profession": str(r["profession"]), "skill": int(r.get("skill", 0))}
                 for r in (pdoc.get("recipes") or [])}
         integ = (y("integrations.yaml") or {}) if (root / "integrations.yaml").exists() else {}
+        writs, writs_source = load_writs(root / "writs.yaml")
         return cls(
             name=c["profile"],
             label=str((meta or {}).get("label") or c["profile"].title()),
@@ -451,6 +482,8 @@ class GameProfile:
             recipes=load_recipes(root / "recipes.yaml"),
             item_facts=load_item_facts(root / "item_facts.yaml"),
             item_use=load_item_use(root / "item_facts.yaml"),
+            writs=writs,
+            writs_source=writs_source,
             armory=dict(integ["armory"]) if integ.get("armory") else None,
             auctions=dict(integ["auctions"]) if integ.get("auctions") else None,
             item_url=str(integ["wowhead_item_url"]) if integ.get("wowhead_item_url") else None,

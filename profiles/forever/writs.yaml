@@ -1,0 +1,164 @@
+# Every Craftsman's Writ (the owner, 2026-12-09). UNVERIFIED game data, hand-copied from fan sites, not Blizzard's:
+#   quest / writ / item ids from `ids_source` (a WoW Forever database, 150 writs);
+#   zone / customer / at (map coordinates) from `places_source` (a guide; it places most writs, some customers missing).
+# Read by profiles.load_writs → GameProfile.writs (by the asked-for item's name, case-folded). The site marks the turn-in
+# column unverified and copies a /run line that asks the game whether the writ's quest is done.
+ids_source:
+  name: MetaForge WoW Forever quest database
+  url: https://metaforge.app/wow-forever/database/quests?sub=Crafting
+  read: 2026-12-09
+places_source:
+  name: conquestcapped.com WoW Forever Craftsman's Writs guide
+  url: https://conquestcapped.com/guides/wow-forever/wow-forever-craftsmans-writs/
+  read: 2026-12-09
+writs:
+  - {item: "Advanced Target Dummy", item_id: 4392, writ_id: 264081, quest: 94281, zone: "Desolace", customer: "Bibbly F'utzbuckle"}
+  - {item: "Arcanite Skeleton Key", item_id: 15872, writ_id: 264132, quest: 94332}
+  - {item: "Azure Silk Hood", item_id: 7048, writ_id: 264049, quest: 94249, zone: "Ashenvale", customer: "Cowardly Peon", at: "78.4, 68.8"}
+  - {item: "Barbaric Gloves", item_id: 4254, writ_id: 264045, quest: 94245, zone: "Thousand Needles", customer: "Goblin Pit Boss"}
+  - {item: "Big Bronze Bomb", item_id: 4380, writ_id: 264036, quest: 94236, zone: "Thousand Needles", customer: "Razzeric"}
+  - {item: "Big Bronze Knife", item_id: 3848, writ_id: 264027, quest: 94227, zone: "Thousand Needles", customer: "\"Plucky\" Johnson", at: "79.6, 75.6"}
+  - {item: "Big Voodoo Mask", item_id: 8201, writ_id: 264100, quest: 94300, zone: "Swamp of Sorrows", customer: "Mukomonji"}
+  - {item: "Big Voodoo Robe", item_id: 8200, writ_id: 264101, quest: 94301, zone: "Tanaris", customer: "Yeh'kinya"}
+  - {item: "Black Mageweave Vest", item_id: 9998, writ_id: 264110, quest: 94310, zone: "Riverglades", customer: "Spek"}
+  - {item: "Blue Glittering Axe", item_id: 7942, writ_id: 264072, quest: 94272, zone: "Feralas", customer: "Scout Raroul"}
+  - {item: "Blue Overalls", item_id: 6263, writ_id: 264048, quest: 94248, zone: "Arathi Highlands", customer: "Alyce", at: "34.0, 23.2"}
+  - {item: "Catseye Draught", item_id: 10592, writ_id: 264060, quest: 94260, zone: "Feralas", customer: "Scout Raroul"}
+  - {item: "Catseye Ultra Goggles", item_id: 10501, writ_id: 264084, quest: 94284, zone: "Feralas", customer: "Scout Raroul"}
+  - {item: "Cenarion Herb Bag", item_id: 22251, writ_id: 264157, quest: 94357}
+  - {item: "Chimeric Vest", item_id: 15075, writ_id: 264148, quest: 94348}
+  - {item: "Cindercloth Robe", item_id: 10042, writ_id: 264114, quest: 94314, zone: "The Hinterlands", customer: "Atal'ai Exile"}
+  - {item: "Colorful Kilt", item_id: 10048, writ_id: 264053, quest: 94253, zone: "Stranglethorn Vale", customer: "Hekshi"}
+  - {item: "Comfortable Leather Hat", item_id: 8174, writ_id: 264092, quest: 94292, zone: "Badlands", customer: "Garek"}
+  - {item: "Crafted Solid Shot", item_id: 8069, writ_id: 264037, quest: 94237, zone: "Wetlands", customer: "Kixxle", at: "50.2, 37.8"}
+  - {item: "Craftsman's Monocle", item_id: 4393, writ_id: 264082, quest: 94282, zone: "Dustwallow Marsh", customer: "The Ravenous"}
+  - {item: "Crimson Silk Robe", item_id: 7063, writ_id: 264106, quest: 94306, zone: "Dustwallow Marsh", customer: "Tabetha"}
+  - {item: "Dark Iron Bomb", item_id: 16005, writ_id: 264091, quest: 94291}
+  - {item: "Dark Leather Shoulders", item_id: 4252, writ_id: 264044, quest: 94244, zone: "Stranglethorn Vale", customer: "Narkk"}
+  - {item: "Dark Leather Tunic", item_id: 2317, writ_id: 264041, quest: 94241, zone: "Duskwood", customer: "Kzixx", at: "81.8, 19.8"}
+  - {item: "Darkrune Gauntlets", item_id: 20549, writ_id: 264130, quest: 94330}
+  - {item: "Distilled Firewater", item_id: 246948, writ_id: 264124, quest: 94324}
+  - {item: "Draught of Detect Demon", item_id: 9233, writ_id: 264119, quest: 94319, zone: "Deadwind Pass", customer: "Hastings"}
+  - {item: "Draught of Water Breathing", item_id: 5996, writ_id: 264019, quest: 94219, zone: "Wetlands", customer: "Kixxle", at: "50.2, 37.8"}
+  - {item: "Dreamless Sleep Potion", item_id: 12190, writ_id: 264117, quest: 94317, zone: "Blasted Lands", customer: "Kum'isha the Collector"}
+  - {item: "Dusky Bracers", item_id: 7378, writ_id: 264094, quest: 94294, zone: "Dustwallow Marsh", customer: "The Ravenous"}
+  - {item: "Earthen Silk Belt", item_id: 7061, writ_id: 264115, quest: 94315, zone: "Un'Goro Crater", customer: "Petra Grossen"}
+  - {item: "Ebon Shiv", item_id: 7947, writ_id: 264133, quest: 94333}
+  - {item: "Elixir of Agility", item_id: 8949, writ_id: 264066, quest: 94266, zone: "The Hinterlands", customer: "Juo"}
+  - {item: "Elixir of Defense", item_id: 8951, writ_id: 264018, quest: 94218, zone: "Thousand Needles", customer: "Rizzle Brassbolts"}
+  - {item: "Elixir of Lesser Agility", item_id: 3390, writ_id: 264016, quest: 94216, zone: "Stonetalon Mountains", customer: "Ziz Fizziks", at: "59.0, 62.4"}
+  - {item: "Elixir of Ogre's Strength", item_id: 3391, writ_id: 264011, quest: 94004}
+  - {item: "Elixir of Wisdom", item_id: 3383, writ_id: 264012, quest: 94212, zone: "Arathi Highlands", customer: "Muggol Breezebeard", at: "48.8, 55.8"}
+  - {item: "Enchanted Mageweave Pouch", item_id: 22246, writ_id: 264108, quest: 94308, zone: "Felwood"}
+  - {item: "Explosive Sheep", item_id: 4384, writ_id: 264030, quest: 94230, zone: "Arathi Highlands", customer: "Alyce", at: "34.0, 23.2"}
+  - {item: "Felcloth Boots", item_id: 14108, writ_id: 264156, quest: 94356}
+  - {item: "Field Repair Bot 74A", item_id: 18232, writ_id: 264139, quest: 94339}
+  - {item: "Fine Leather Pants", item_id: 5958, writ_id: 264039, quest: 94239, zone: "Arathi Highlands", customer: "Alyce", at: "34.0, 23.2"}
+  - {item: "Fire Goggles", item_id: 10500, writ_id: 264087, quest: 94287, zone: "Searing Gorge", customer: "Durganon"}
+  - {item: "Fire Protection Potion", item_id: 6049, writ_id: 264063, quest: 94263, zone: "Searing Gorge", customer: "Durganon"}
+  - {item: "Flash Bomb", item_id: 4852, writ_id: 264086, quest: 94286, zone: "Riverglades", customer: "Spek"}
+  - {item: "Flask of Chromatic Resistance", item_id: 13513, writ_id: 264121, quest: 94321}
+  - {item: "Free Action Potion", item_id: 5634, writ_id: 264015, quest: 94215, zone: "Hillsbrad Foothills", customer: "Webbed Mudsnout Gnoll", at: "62.2, 69.2"}
+  - {item: "Frost Protection Potion", item_id: 6050, writ_id: 264056, quest: 94256, zone: "Badlands", customer: "Lotwil Veriatus"}
+  - {item: "Frostsaber Boots", item_id: 15071, writ_id: 264151, quest: 94351}
+  - {item: "Ghostweave Vest", item_id: 14141, writ_id: 264159, quest: 94359}
+  - {item: "Gift of Arthas", item_id: 9088, writ_id: 264120, quest: 94320, zone: "Eastern Plaguelands", customer: "Adon"}
+  - {item: "Gnomish Alarm-O-Bot", item_id: 18645, writ_id: 264137, quest: 94337}
+  - {item: "Gnomish Universal Remote", item_id: 7506, writ_id: 264035, quest: 94235, zone: "Stranglethorn Vale", customer: "Scooty", at: "27.6, 77.4"}
+  - {item: "Goblin Jumper Cables XL", item_id: 18587, writ_id: 264138, quest: 94338}
+  - {item: "Goblin Land Mine", item_id: 4395, writ_id: 264083, quest: 94283, zone: "Felwood", customer: "Jessir Moonbow"}
+  - {item: "Goblin Rocket Fuel", item_id: 9061, writ_id: 264065, quest: 94265, zone: "Tanaris", customer: "Alchemist Pestlezugg"}
+  - {item: "Golden Rod", item_id: 11128, writ_id: 264021, quest: 94221, zone: "Arathi Highlands", customer: "Muggol Breezebeard", at: "48.8, 55.8"}
+  - {item: "Golden Scale Coif", item_id: 3837, writ_id: 264074, quest: 94274, zone: "Riverglades", customer: "Spek"}
+  - {item: "Golden Scale Gauntlets", item_id: 9366, writ_id: 264078, quest: 94278}
+  - {item: "Gordok Ogre Suit", item_id: 18258, writ_id: 264144, quest: 94344}
+  - {item: "Great Rage Potion", item_id: 5633, writ_id: 264061, quest: 94261, zone: "Moonglade", customer: "Dendrite Starblaze"}
+  - {item: "Greater Adept's Robe", item_id: 6264, writ_id: 264054, quest: 94254, zone: "Thousand Needles", customer: "Magus Tirth"}
+  - {item: "Greater Fire Protection Potion", item_id: 13457, writ_id: 264118, quest: 94318}
+  - {item: "Green Iron Boots", item_id: 3484, writ_id: 264028, quest: 94228, zone: "Wetlands", customer: "Kixxle", at: "50.2, 37.8"}
+  - {item: "Green Iron Gauntlets", item_id: 3485, writ_id: 264026, quest: 94226, zone: "Stranglethorn Vale", customer: "\"Sea Wolf\" MacKinley"}
+  - {item: "Green Lens", item_id: 10504, writ_id: 264135, quest: 94335}
+  - {item: "Guardian Cloak", item_id: 5965, writ_id: 264093, quest: 94293, zone: "Desolace", customer: "Azore Aldamort"}
+  - {item: "Gyromatic Micro-Adjuster", item_id: 10498, writ_id: 264089, quest: 94289, zone: "Tanaris", customer: "Jhordy Lapforge"}
+  - {item: "Heavy Bronze Mace", item_id: 3491, writ_id: 264024, quest: 94224, zone: "Hillsbrad Foothills", customer: "Gorgrash", at: "80.0, 48.2"}
+  - {item: "Heavy Leather Ball", item_id: 18662, writ_id: 264038, quest: 94238, zone: "Alterac Mountains", customer: "Sos'mol", at: "38.4, 61.2"}
+  - {item: "Heavy Mithril Axe", item_id: 7941, writ_id: 264079, quest: 94279, zone: "Un'Goro Crater", customer: "Torwa Pathfinder"}
+  - {item: "Heavy Quiver", item_id: 7371, writ_id: 264043, quest: 94243, zone: "Stonetalon Mountains", customer: "Ziz Fizziks", at: "59.0, 62.4"}
+  - {item: "Heavy Scorpid Helm", item_id: 15080, writ_id: 264149, quest: 94349}
+  - {item: "Herbalist's Gloves", item_id: 7349, writ_id: 264040, quest: 94240, zone: "Ashenvale", customer: "Murache"}
+  - {item: "Huge Thorium Battleaxe", item_id: 12775, writ_id: 264131, quest: 94331}
+  - {item: "Imperial Plate Chest", item_id: 12422, writ_id: 264129, quest: 94329}
+  - {item: "Inlaid Mithril Cylinder", item_id: 9060, writ_id: 264069, quest: 94269, zone: "Desolace", customer: "Bibbly F'utzbuckle"}
+  - {item: "Iridescent Hammer", item_id: 5541, writ_id: 264022, quest: 94222, zone: "Ashenvale", customer: "Cowardly Peon", at: "78.4, 68.8"}
+  - {item: "Lesser Invisibility Potion", item_id: 3823, writ_id: 264057, quest: 94257, zone: "Desolace", customer: "Centaur Pariah"}
+  - {item: "Lesser Mana Potion", item_id: 3385, writ_id: 264013, quest: 94213, zone: "Ashenvale", customer: "Ash'alari", at: "60.2, 72.6"}
+  - {item: "Lesser Stoneshield Potion", item_id: 4623, writ_id: 264058, quest: 94258, zone: "Dustwallow Marsh", customer: "Mudcrush Durtfeet"}
+  - {item: "Lesser Troll's Blood Elixir", item_id: 3388, writ_id: 264017, quest: 94217, zone: "Stranglethorn Vale", customer: "Short John Mithril", at: "29.6, 47.4"}
+  - {item: "Lesser Wizard's Robe", item_id: 5766, writ_id: 264047, quest: 94247, zone: "Alterac Mountains", customer: "Alan Sneeks", at: "30.6, 61.0"}
+  - {item: "Lifelike Mechanical Toad", item_id: 15996, writ_id: 264136, quest: 94336}
+  - {item: "Limited Invulnerability Potion", item_id: 3387, writ_id: 264122, quest: 94322}
+  - {item: "Mageweave Bag", item_id: 10050, writ_id: 264104, quest: 94304, zone: "Badlands", customer: "Rigglefuzz"}
+  - {item: "Major Rejuvenation Potion", item_id: 18253, writ_id: 264123, quest: 94323}
+  - {item: "Mana Potion", item_id: 3827, writ_id: 264062, quest: 94262, zone: "Riverglades", customer: "Spek"}
+  - {item: "Masterwork Target Dummy", item_id: 16023, writ_id: 264134, quest: 94334}
+  - {item: "Mechanical Dragonling", item_id: 4396, writ_id: 264080, quest: 94280, zone: "Badlands"}
+  - {item: "Mechanical Repair Kit", item_id: 11590, writ_id: 264090, quest: 94290, zone: "The Hinterlands", customer: "Rhapsody Shindigger"}
+  - {item: "Minor Recombobulator", item_id: 4381, writ_id: 264032, quest: 94232, zone: "Duskwood", customer: "Kzixx", at: "81.8, 19.8"}
+  - {item: "Mithril Frag Bomb", item_id: 10514, writ_id: 264088, quest: 94288, zone: "Swamp of Sorrows", customer: "Bullets Bigblast"}
+  - {item: "Mithril Spurs", item_id: 7969, writ_id: 264128, quest: 94328, zone: "Deadwind Pass"}
+  - {item: "Moonsight Rifle", item_id: 4383, writ_id: 264031, quest: 94231, zone: "Ashenvale", customer: "Grembly"}
+  - {item: "Moonsteel Broadsword", item_id: 3853, writ_id: 264073, quest: 94273, zone: "Moonglade", customer: "Meliri"}
+  - {item: "Nature Protection Potion", item_id: 6052, writ_id: 264059, quest: 94259, zone: "Felwood", customer: "Greta Mosshoof"}
+  - {item: "Nightscape Shoulders", item_id: 8192, writ_id: 264099, quest: 94299, zone: "Searing Gorge", customer: "Evonice Sootsmoker"}
+  - {item: "Orange Martial Shirt", item_id: 10052, writ_id: 264112, quest: 94312, zone: "Swamp of Sorrows", customer: "Bullets Bigblast"}
+  - {item: "Orcish War Leggings", item_id: 7929, writ_id: 264127, quest: 94327}
+  - {item: "Ornate Mithril Shoulders", item_id: 7928, writ_id: 264071, quest: 94271, zone: "Felwood", customer: "Taronn Redfeather"}
+  - {item: "Ornate Spyglass", item_id: 5507, writ_id: 264029, quest: 94229, zone: "Alterac Mountains", customer: "Alan Sneeks", at: "30.6, 61.0"}
+  - {item: "Pearl-Handled Dagger", item_id: 5540, writ_id: 264020, quest: 94220, zone: "Alterac Mountains", customer: "Alan Sneeks", at: "30.6, 61.0"}
+  - {item: "Phoenix Pants", item_id: 4317, writ_id: 264051, quest: 94251, zone: "Alterac Mountains", customer: "Bath'rah the Windwatcher"}
+  - {item: "Pilferer's Gloves", item_id: 7358, writ_id: 264042, quest: 94242, zone: "Hillsbrad Foothills", customer: "Kris Legace"}
+  - {item: "Potion of Demonslaying", item_id: 9224, writ_id: 264116, quest: 94316, zone: "Azshara", customer: "Archmage Xylem"}
+  - {item: "Practice Lock", item_id: 6712, writ_id: 264033, quest: 94233, zone: "Hillsbrad Foothills", customer: "Gorgrash", at: "80.0, 48.2"}
+  - {item: "Quickdraw Quiver", item_id: 8217, writ_id: 264097, quest: 94297, zone: "Moonglade", customer: "Narianna"}
+  - {item: "Radiant Belt", item_id: 12416, writ_id: 264126, quest: 94326, zone: "Blasted Lands", customer: "Kum'isha the Collector"}
+  - {item: "Radiant Circlet", item_id: 12417, writ_id: 264125, quest: 94325}
+  - {item: "Red Mageweave Pants", item_id: 10009, writ_id: 264111, quest: 94311, zone: "Searing Gorge", customer: "Lookout Captain Lolo Longstriker"}
+  - {item: "Red Whelp Gloves", item_id: 7284, writ_id: 264046, quest: 94246, zone: "Wetlands", customer: "Kixxle", at: "50.2, 37.8"}
+  - {item: "Red Woolen Boots", item_id: 4313, writ_id: 264052, quest: 94252, zone: "Stonetalon Mountains", customer: "Ziz Fizziks", at: "59.0, 62.4"}
+  - {item: "Rough Bronze Leggings", item_id: 2865, writ_id: 264025, quest: 94225, zone: "Stonetalon Mountains", customer: "Ziz Fizziks", at: "59.0, 62.4"}
+  - {item: "Runecloth Bag", item_id: 14046, writ_id: 264153, quest: 94353, zone: "Blasted Lands", customer: "Kum'isha the Collector"}
+  - {item: "Runecloth Boots", item_id: 13864, writ_id: 264154, quest: 94354, zone: "Burning Steppes", customer: "Gorzeeki Wildeyes"}
+  - {item: "Runic Leather Bracers", item_id: 15092, writ_id: 264150, quest: 94350, zone: "Western Plaguelands", customer: "Fallen Adventurer"}
+  - {item: "Runic Leather Headband", item_id: 15094, writ_id: 264146, quest: 94346, zone: "Deadwind Pass", customer: "Hastings"}
+  - {item: "Shadow Goggles", item_id: 4373, writ_id: 264034, quest: 94234, zone: "Stonetalon Mountains", customer: "Ziz Fizziks", at: "59.0, 62.4"}
+  - {item: "Shadow Oil", item_id: 3824, writ_id: 264064, quest: 94264, zone: "Swamp of Sorrows", customer: "Mukomonji"}
+  - {item: "Shadow Protection Potion", item_id: 6048, writ_id: 264014, quest: 94214, zone: "Duskwood", customer: "Kzixx", at: "81.8, 19.8"}
+  - {item: "Shadoweave Gloves", item_id: 10023, writ_id: 264105, quest: 94305, zone: "Desolace", customer: "Willow"}
+  - {item: "Shadoweave Mask", item_id: 10025, writ_id: 264158, quest: 94358, zone: "Silithus", customer: "Hermit Ortell"}
+  - {item: "Shadoweave Robe", item_id: 10004, writ_id: 264107, quest: 94307, zone: "Felwood", customer: "Eridan Bluewind"}
+  - {item: "Silver Skeleton Key", item_id: 15869, writ_id: 264023, quest: 94223, zone: "Duskwood", customer: "Battered Trunk"}
+  - {item: "Small Silk Pack", item_id: 4245, writ_id: 264050, quest: 94250, zone: "Duskwood", customer: "Kzixx", at: "81.8, 19.8"}
+  - {item: "Sniper Scope", item_id: 10548, writ_id: 264141, quest: 94341}
+  - {item: "Solid Sharpening Stone", item_id: 7964, writ_id: 264075, quest: 94275, zone: "Searing Gorge", customer: "Master Smith Burninate"}
+  - {item: "Soul Pouch", item_id: 21340, writ_id: 264160, quest: 94360, zone: "Winterspring"}
+  - {item: "Spider Silk Slippers", item_id: 4321, writ_id: 264055, quest: 94255, zone: "Wetlands", customer: "Kixxle", at: "50.2, 37.8"}
+  - {item: "Star Belt", item_id: 4329, writ_id: 264109, quest: 94309, zone: "Moonglade", customer: "Mylentha Riverbend"}
+  - {item: "Steel Plate Helm", item_id: 7922, writ_id: 264068, quest: 94268, zone: "Badlands", customer: "Furious Shadowforge Digger"}
+  - {item: "Steel Weapon Chain", item_id: 6041, writ_id: 264070, quest: 94270, zone: "Dustwallow Marsh", customer: "Ugbert"}
+  - {item: "Swift Boots", item_id: 7391, writ_id: 264098, quest: 94298, zone: "Riverglades", customer: "Spek"}
+  - {item: "Thick Leather Ammo Pouch", item_id: 8218, writ_id: 264103, quest: 94303, zone: "Un'Goro Crater", customer: "Nergal"}
+  - {item: "Tranquil Mechanical Yeti", item_id: 21277, writ_id: 264142, quest: 94342}
+  - {item: "Truesilver Rod", item_id: 11144, writ_id: 264077, quest: 94277, zone: "Tanaris", customer: "Spigot Operator Luglunket"}
+  - {item: "Truesilver Transformer", item_id: 18631, writ_id: 264140, quest: 94340, zone: "Silithus", customer: "Khur Hornstriker"}
+  - {item: "Turtle Scale Breastplate", item_id: 8189, writ_id: 264102, quest: 94302, zone: "The Hinterlands", customer: "Juo"}
+  - {item: "Tuxedo Jacket", item_id: 10036, writ_id: 264155, quest: 94355, zone: "Deadwind Pass", customer: "Hastings"}
+  - {item: "Unstable Trigger", item_id: 10560, writ_id: 264085, quest: 94285, zone: "Moonglade", customer: "Narianna"}
+  - {item: "Volcanic Breastplate", item_id: 15053, writ_id: 264145, quest: 94345}
+  - {item: "White Bandit Mask", item_id: 10008, writ_id: 264113, quest: 94313, zone: "Tanaris", customer: "Vizzklick"}
+  - {item: "Wicked Leather Bracers", item_id: 15084, writ_id: 264147, quest: 94347, zone: "Eastern Plaguelands", customer: "Quartermaster Miranda Breechlock"}
+  - {item: "Wicked Leather Pants", item_id: 15087, writ_id: 264143, quest: 94343}
+  - {item: "Wicked Mithril Blade", item_id: 7943, writ_id: 264076, quest: 94276}
+  - {item: "Wild Leather Helmet", item_id: 8214, writ_id: 264095, quest: 94295, zone: "Felwood", customer: "Ivy Leafrunner"}
+  - {item: "Wild Leather Shoulders", item_id: 8210, writ_id: 264096, quest: 94296, zone: "Feralas"}
+  - {item: "Wildvine Potion", item_id: 9144, writ_id: 264067, quest: 94267, zone: "Un'Goro Crater", customer: "Spark Nilminer"}
+  - {item: "Wizardweave Turban", item_id: 14130, writ_id: 264152, quest: 94352}
