@@ -1653,6 +1653,9 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
                 log.info("loot restore: %s", line)
             await self.loot_cards_restore()  # every live council's cards redrawn as this version draws them
             await self.sheets_restore()  # every live signup sheet too (its look is this version's from the first minute)
+            from .discord_times import cards_restore
+
+            await cards_restore(self)  # every open choice-of-times card too
         else:
             await self.loot_threads_pending()  # a later ready (a full reconnect): a council opened while Discord was down gets its thread
         self._pool_booted = True

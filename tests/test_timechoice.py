@@ -177,28 +177,42 @@ def test_a_card_goes_to_the_named_channel_of_the_guilds_own_server_else_the_sign
 
 def test_the_card_is_edited_only_when_it_reads_differently(reg: Registry, cs):
     import asyncio
+
+    import discord
     from types import SimpleNamespace as NS
 
     from oibot_gm import discord_times as dt
 
     edits = []
 
+    shown = {}
+
     class Msg:
         id = 55
 
+        @property
+        def embeds(self):
+            return [shown["embed"]] if shown else []
+
+        @property
+        def components(self):
+            return [1] if shown.get("view") else []
+
         async def edit(self, **kw):
             edits.append(kw["embed"].description)
+            shown.update(kw)
 
     class Chan:
         id, guild = 9, NS(id=reg.config.discord_guild_id)
 
         async def send(self, **kw):
+            shown.update(kw)
             return Msg()
 
         async def fetch_message(self, mid):
             return Msg()
 
-    bot = NS(get_channel=lambda i: Chan(), ico=lambda k, v: "", _times_cs={reg.key: cs})
+    bot = NS(get_channel=lambda i: Chan(), ico=lambda k, v: "", _times_cs={reg.key: cs}, registries=NS(ordered=lambda: [reg]))
     c = post(reg, cs)
     t1, t2, _ = (t.id for t in c.times)
     ms = reg.test_members()[:3]
@@ -219,9 +233,15 @@ def test_the_card_is_edited_only_when_it_reads_differently(reg: Registry, cs):
         tc.auto_fill(reg, cs, c, "t")
         await dt.refresh_card(bot, reg, c)
         assert len(edits) == 1  # the plan is not on the card: no Discord call
-        bot._times_drawn = None  # a restart forgets what was sent
-        await dt.refresh_card(bot, reg, c)
+        bot._times_drawn = None  # a restart forgets what was sent: a card that already reads the same is not edited
+        await dt.cards_restore(bot)
+        assert len(edits) == 1
+        shown["embed"] = discord.Embed(title="the old look")  # a card drawn by an older version is redrawn once
+        bot._times_drawn = None
+        await dt.cards_restore(bot)
         assert len(edits) == 2
+        await dt.cards_restore(bot)
+        assert len(edits) == 2  # a second ready (a reconnect) makes no call
 
     real = dt.store
     try:
