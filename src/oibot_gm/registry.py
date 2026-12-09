@@ -27,7 +27,11 @@ from .store import GitStore
 
 log = logging.getLogger(__name__)
 
-RANKS = ("trial", "raider", "core", "alt", "social")
+RANKS = ("trial", "raider", "core", "alt", "social", "pug")
+# a PUG (Jon, 2026-12-08): someone from outside the guild who pressed Join on a sheet they can see. Their record is a
+# normal Member whose main is a planned character (class and spec, no name yet) with rank "pug"; the character reads
+# as their Discord name (RegisteredCharacter.alias) until they name it. Lowest seat priority, never a fill ask.
+PUG = "pug"
 NAME_RE = re.compile(r"^[A-Za-zÀ-ÿ]{2,12}$")
 PLACEMENT_ASK_HISTORY = 12  # placement asks kept per member
 # the member's inbox (design §2.5 / D26): an outcome a person should know reaches them as a NOTICE on the Me page and
@@ -160,11 +164,16 @@ class RegisteredCharacter(BaseModel):
     # the labels it had before a rename (Registry.rename_character, oldest first): history keeps the old name, and every
     # lookup by name still answers to it (Registry.same_character) — a current name of another character wins
     former_names: list[str] = Field(default_factory=list)
+    # a pug's unnamed character reads as their Discord name, never 'Priest (Holy)' (two pugs of one spec stay apart);
+    # naming the character (Registry.name_planned) takes over, and the alias stays only as history
+    alias: Optional[str] = None
 
     @property
     def label(self) -> str:
         if self.name:
             return f"{self.name} {self.surname}" if self.surname else self.name
+        if self.alias:
+            return self.alias
         return f"{self.cls} ({self.spec})"
 
     def matches(self, ref: str) -> bool:
@@ -235,6 +244,11 @@ class Member(BaseModel):
         """The member's rank (D25: rank is per MEMBER, stored on the main; every other character reads 'alt')."""
         return self.main.rank if self.main else None
 
+    @property
+    def pug(self) -> bool:
+        """Someone from outside the guild who signed up on a sheet (rank 'pug' on their main)."""
+        return self.rank == PUG
+
 
 def settle_ranks(m: Member, rank: str | None = None) -> None:
     """Rank lives on the member (owner decision D25): the main carries it, every other character — alts, retired ones —
@@ -250,8 +264,9 @@ def settle_ranks(m: Member, rank: str | None = None) -> None:
 
 
 def member_rank(m: Member | None) -> str:
-    """The rank a new main inherits: the current main's, else 'trial' (a first character)."""
-    return m.main.rank if m is not None and m.main is not None else "trial"
+    """The rank a new main inherits: the current main's, else 'trial' (a first character). A pug's first registered main
+    (an accepted application) starts as trial: registering ends being a pug."""
+    return m.main.rank if m is not None and m.main is not None and m.main.rank != PUG else "trial"
 
 
 class Question(BaseModel):
@@ -3286,7 +3301,7 @@ class Registry:
               *, surname: str | None = None, schedules: list[str] | None = None, answers: list[dict] | None = None, source: str = "discord") -> Applicant:
         if not self.config.recruitment.open:
             raise RegistryError(f"{self.config.name} isn't taking applications right now.")
-        if discord_id in self.members and self.members[discord_id].active():
+        if discord_id in self.members and self.members[discord_id].active() and not self.members[discord_id].pug:  # a pug applies like anyone new
             raise RegistryError("You're already a member; use /register or /me char → Add an alt for more characters.")
         name = self.normalise_name(name)
         surname = self.normalise_name(surname) if surname else None
@@ -3392,10 +3407,18 @@ class Registry:
         if not self.config.recruitment.apply_first or officer or set(int(r) for r in role_ids) & set(self.config.member_role_ids):
             return False
         m = self.members.get(discord_id)
-        if m and any(c.status in ("active", "planned") for c in m.characters):
+        if m and not m.pug and any(c.status in ("active", "planned") for c in m.characters):  # a pug applies like anyone new
             return False
         a = self.applicants.get(discord_id)
         return not (a and a.status == "accepted")
+
+    def may_join_as_pug(self, discord_id: int, *, officer: bool, role_ids=()) -> bool:
+        """Someone with no record at all, not an officer and holding none of the guild's member roles, may answer a sheet
+        as a pug (the first press asks class and spec). Everyone else registers: an officer or a member-role holder is a
+        member, and an existing record answers as itself."""
+        if officer or set(int(r) for r in role_ids) & set(self.config.member_role_ids):
+            return False
+        return discord_id not in self.members
 
     def open_applicants(self) -> list[Applicant]:
         return sorted([a for a in self.applicants.values() if a.status == "open"], key=lambda a: a.created_at)
@@ -4086,6 +4109,39 @@ class Registry:
         settle_ranks(m)
         self.save(m, f"{display_name} plans {slot}: {cls} {spec}{'/' + offspec if offspec else ''}")
         return m, c
+
+    @_member_write
+    def add_pug(self, discord_id: int, display_name: str, cls: str, spec: str, offspec: str | None = None) -> tuple[Member, RegisteredCharacter]:
+        """A pug's record (Jon, 2026-12-08): their first Join on a sheet, from someone with no record. One planned main
+        with rank 'pug' that reads as their Discord name. Refused for anyone who already has a record."""
+        if discord_id in self.members:
+            raise RegistryError("You already have a record here, so you answer as yourself.")
+        if cls not in self.profile.classes:
+            raise RegistryError(f"Unknown class {cls}.")
+        spec = self.validate_spec(cls, spec)
+        offspec = self.validate_spec(cls, offspec) if offspec and offspec != spec else None
+        name = str(display_name or "").strip() or str(discord_id)
+        m = self.member(discord_id, name, create=True)
+        c = RegisteredCharacter(cls=cls, spec=spec, offspec=offspec, is_main=True, status="planned", rank=PUG, alias=name)
+        m.characters.append(c)
+        self.save(m, f"{name} signs up as a pug: {cls} {spec}{'/' + offspec if offspec else ''}")
+        return m, c
+
+    def character_of(self, discord_id: int | str | None, label: str | None) -> tuple[Member, RegisteredCharacter] | None:
+        """Whose character a signup's label is, by the MEMBER first (the signup's Discord id): two pugs, or two members
+        planning one spec, share a label, and a lookup by label alone lands on whoever comes first. Falls back to `find`."""
+        if not label:
+            return None
+        try:
+            m = self.members.get(int(discord_id)) if discord_id is not None else None
+        except (TypeError, ValueError):
+            m = None
+        if m is not None:
+            n = label.strip().lower()
+            c = self.own_character(m.characters, label) or next((c for c in m.characters if not c.name and c.label.lower() == n), None)
+            if c is not None:
+                return m, c
+        return self.find(label)
 
     @_member_write
     def set_flex(self, discord_id: int, label: str, roles: list[str]) -> RegisteredCharacter:

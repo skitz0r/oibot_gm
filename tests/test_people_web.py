@@ -154,7 +154,7 @@ def test_members_rows_say_left_test_attendance_and_the_rank_choices(w):
     m, gone = member(w, 0), member(w, 1, cls="Mage", spec="Fire")
     w.reg.member_left(gone.discord_id)
     d = w.c.get("/api/members", headers=as_user(w, OFFICER)).json()
-    assert d["rank_choices"] == ["trial", "raider", "core", "social"]
+    assert d["rank_choices"] == ["trial", "raider", "core", "social", "pug"]
     rows = {r["uid"]: r for r in d["rows"]}
     waiting = sum(1 for r in d["rows"] if not r["test"] and not r["left"] for c in r["characters"] if c["status"] == "active" and c["name"] and not c["confirmed"])
     assert d["pending"] == waiting >= 1, "people in the server only: never a puppet's or a left member's character"
@@ -232,7 +232,7 @@ def test_members_set_previews_the_generators_sentences_and_takes_a_rev(w):
     r = w.c.post("/api/members/set", json={"uid": str(n.discord_id), "rank": "trial", "preview": True}, headers=h)
     assert r.status_code == 400 and r.json()["error"] == f"{n.display_name}'s rank is already trial."
     r = w.c.post("/api/members/set", json={"uid": str(n.discord_id), "rank": "alt"}, headers=h)
-    assert r.status_code == 400 and r.json()["error"] == "A rank is trial, raider, core or social." and w.reg.members[n.discord_id].rank == "trial"
+    assert r.status_code == 400 and r.json()["error"] == "A rank is trial, raider, core, social or pug." and w.reg.members[n.discord_id].rank == "trial"
 
 
 def test_members_set_your_own_rank_and_confirm_say_another_officer_does_it(w):

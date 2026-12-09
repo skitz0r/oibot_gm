@@ -212,7 +212,7 @@ export interface MemberEventList { open: MemberEventRow[]; coming: { title: stri
 export interface MemberEventView {
   key: string; title: string; subtitle: string; state: string; chip: string; test_chip: string | null; details: Fact[];
   signups: { counts: Record<"in" | "maybe" | "sub" | "out" | "away", number>; rows: Record<"in" | "maybe" | "sub" | "out" | "away", MemberPerson[]> };
-  rosters: MemberPart[]; part_keys: string[]; answers: MySheet[]; asks: MyAsk[]; characters: { label: string; is_main: boolean }[];
+  rosters: MemberPart[]; part_keys: string[]; answers: MySheet[]; asks: MyAsk[]; characters: { label: string; is_main: boolean }[]; pug_ok?: boolean;
 }
 /** The confirmation box (design §7b, consequences.box): printed as it comes, Back then the verb; `verb` null = a refusal
  *  (only Back); `fp` goes back as `seen` with the press. */

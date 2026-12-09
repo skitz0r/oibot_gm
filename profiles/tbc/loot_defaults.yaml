@@ -36,6 +36,7 @@ rank_factor:
   raider: 1.0
   trial: 0.7
   alt: 0.5
+  pug: 0.5            # someone from outside the guild who signed up on a sheet
   unknown: 0.6
 
 # Loot divisor: how much recent loot suppresses priority. Uses BisCouncil-style

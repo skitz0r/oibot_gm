@@ -1,6 +1,6 @@
 """Serve THIS worktree's site on a scratch copy of the demo fixtures, for screenshots (phase 4: never the live bot).
 
-    uv run python scripts/serve_scratch.py [--data DIR] [--guild KEY] [--port 8799] [--seed] [--member]
+    uv run python scripts/serve_scratch.py [--data DIR] [--guild KEY] [--port 8799] [--seed] [--member [--pug]]
 
 What it does:
 - builds a throw-away data repo under the system temp directory (or `--data`, a NEW or scratch-marked folder strictly
@@ -276,7 +276,10 @@ def seed(reg, rs) -> None:
     print(f"serve_scratch: seeded schedule {sid}, an open two-raid event, a locked and a finished event (owner {OWNER})")
 
 
-def member_session(reg, data: Path, bot) -> None:
+PUG_ID = 990_000_000_000_000_001  # --pug: someone in the server with no record (a pug, Jon 2026-12-08)
+
+
+def member_session(reg, data: Path, bot, *, pug: bool = False) -> None:
     """--member: admit the lowest-id seeded main who is not the owner to the scratch server (with the owner, so the
     bearer still works) and write `<data>/member_cookie.txt`, their session signed with this process's throw-away
     OIBOT_WEB_SECRET exactly as web/app.py signs one (URLSafeSerializer(secret, salt="session"), {uid, name, iat})."""
@@ -288,6 +291,8 @@ def member_session(reg, data: Path, bot) -> None:
 
     m = min((m for m in reg.members.values() if not m.test and m.main and m.discord_id != reg.config.owner_discord_id),
             key=lambda m: m.discord_id, default=None)
+    if pug:  # nobody on file: the server admits them, the site has no record of them
+        m = types.SimpleNamespace(discord_id=PUG_ID, display_name="Wanderer")
     if m is None:
         refuse("--member: no seeded member who is not the owner.")
 
@@ -308,6 +313,7 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=8799)
     ap.add_argument("--seed", action="store_true", help="add a schedule, minimums, an open and a locked event")
     ap.add_argument("--member", action="store_true", help="also write <data>/member_cookie.txt: a member's session (not an officer)")
+    ap.add_argument("--pug", action="store_true", help="with --member: the session is someone in the server with no record (a pug)")
     args = ap.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
     if os.environ.get("DISCORD_TOKEN"):
@@ -353,7 +359,7 @@ def main() -> None:
     print(f"serve_scratch: http://127.0.0.1:{args.port}/app/raids  (data {data}, guild {args.guild})")
     bot = NightBot(reg, rs)
     if args.member:
-        member_session(reg, data, bot)
+        member_session(reg, data, bot, pug=args.pug)
     # the icon cache is the scratch folder's and nothing is fetched: a missing icon is the generated badge
     app = web.create_app(bot, icon_dir=out / "icons", icon_cdn=None)
     attach_loop(app, bot)  # server-sent events: the page updates live when a second request changes something
