@@ -8,13 +8,14 @@ import { useLive } from "../hooks/useLive";
 import css from "./prices.module.css";
 
 /** The table's columns a member can sort by; null = the server's order (the cheapest writ and item together first). */
-type SortKey = "name" | "zone" | "writ_low" | "item_low" | "total";
+type SortKey = "name" | "tier" | "zone" | "writ_low" | "item_low" | "total";
 type Sort = { key: SortKey; down: boolean } | null;
 const DASH = "—";  // a missing figure (the Copy rule's bare dash)
-const GROUP_KEPT = "oibot.writs.group";  // One list or By zone, remembered in this browser only
+const GROUP_KEPT = "oibot.writs.group";  // One list, By level or By zone, remembered in this browser only
+type GroupBy = "list" | "tier" | "zone";
 
 const value = (r: WritRow, k: SortKey): number | string | null =>
-  k === "name" ? r.name.toLowerCase() : k === "zone" ? (r.zone ? r.zone.toLowerCase() : null) : r[k];
+  k === "name" ? r.name.toLowerCase() : k === "zone" ? (r.zone ? r.zone.toLowerCase() : null) : k === "tier" ? r.tier_rank : r[k];
 /** The rows in the chosen order: a row with no figure in that column always last, ties in the server's order. */
 const sorted = (rows: WritRow[], s: Sort): WritRow[] => {
   if (!s) return rows;
@@ -40,21 +41,22 @@ function Priced({ words, qty }: { words: string; qty: number }) {
  *  asks for, where it is turned in (the version's writs.yaml, UNVERIFIED: the heading carries a "!" whose tooltip names
  *  the source), the writ's lowest price, the item's, and both together — in a table sorted by any column (a press:
  *  lowest / A to Z first, then the other way, then the server's order) and, By zone, grouped under each turn-in zone
- *  (A to Z, the unplaced last, the server's no_zone_words). The last column copies the row's `check` — a /run line
+ *  (A to Z, the unplaced last, the server's no_zone_words); Level = the order's level (the server's `tiers` lowest first,
+ *  sorted by tier_rank), and By level groups under each, lowest first. The last column copies the row's `check` — a /run line
  *  that asks the game whether the writ's quest is done (CopyButton; the tooltip is the server's check_words). Every price is the server's words; the page composes none.
  *  The `prices` topic reloads it. */
 export function WritsView() {
   const [d, setD] = useState<Writs | null>(null);
   const [sort, setSort] = useState<Sort>(null);
   const [q, setQ] = useState("");
-  const [byZone, setByZone] = useState(() => { try { return localStorage.getItem(GROUP_KEPT) === "zone"; } catch { return false; } });
+  const [groupBy, setGroupBy] = useState<GroupBy>(() => { try { const g = localStorage.getItem(GROUP_KEPT); return g === "zone" || g === "tier" ? g : "list"; } catch { return "list"; } });
   const load = () => api.get<Writs>("/api/prices/writs").then(setD).catch(fail);
   useEffect(() => { load(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   useLive(load, ["prices"]);
   if (d === null || !d.ready) return null;
 
   const chooseGroup = (v: string) => {
-    setByZone(v === "zone");
+    setGroupBy(v as GroupBy);
     try { localStorage.setItem(GROUP_KEPT, v); } catch { /* the choice just isn't kept */ }
   };
   const sortBy = (key: SortKey) => {
@@ -73,16 +75,22 @@ export function WritsView() {
   );
   const places = d.places;
   const checks = !!d.check_words;  // the version knows the writs' quests: a copy button per row
-  const cols = (places ? 5 : 4) + (checks ? 1 : 0);
+  const tiers = d.tiers.length > 0;  // the version knows the orders' levels: a Level column
+  const byZone = places && groupBy === "zone";
+  const byTier = tiers && groupBy === "tier";
+  const cols = (places ? 5 : 4) + (checks ? 1 : 0) + (tiers ? 1 : 0);
   const wanted = q.trim().toLowerCase();
   const rows = sorted(wanted ? d.rows.filter((r) => r.name.toLowerCase().includes(wanted) || r.zone.toLowerCase().includes(wanted)) : d.rows, sort);
-  // By zone: one group per turn-in zone, A to Z, the writs with none on record last; each group keeps the table's order
+  // By zone: one group per turn-in zone, A to Z; By level: one per level, lowest first; the rows with none on record
+  // last; each group keeps the table's order
   const groups: [string, WritRow[]][] = [];
-  if (places && byZone) {
+  if (byZone || byTier) {
     const at = new Map<string, WritRow[]>();
-    for (const r of rows) { const k = r.zone; if (!at.has(k)) at.set(k, []); at.get(k)!.push(r); }
-    groups.push(...[...at.entries()].sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : a.localeCompare(b))));
+    for (const r of rows) { const k = byZone ? r.zone : r.tier; if (!at.has(k)) at.set(k, []); at.get(k)!.push(r); }
+    const rank = (k: string) => (k === "" ? 1e9 : byTier ? d.tiers.indexOf(k) : 0);
+    groups.push(...[...at.entries()].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b)));
   }
+  const noGroup = byZone ? d.no_zone_words : d.no_tier_words;
   const unverified = (
     <Tooltip multiline w={280} label={d.places_words}>
       <Text component="span" size="sm" fw={800} c="yellow.5" aria-label={d.places_words} className={css.unverified}>!</Text>
@@ -91,6 +99,7 @@ export function WritsView() {
   const line = (r: WritRow) => (
     <Table.Tr key={r.id}>
       <Table.Td><Text size="sm" fw={600} className={css.itemName}><ItemName id={r.item_id ?? r.id} name={r.name} /></Text></Table.Td>
+      {tiers && <Table.Td><Text size="sm" c={r.tier ? undefined : "dimmed"}>{r.tier || DASH}</Text></Table.Td>}
       {places && (
         <Table.Td>
           {r.zone ? (
@@ -130,16 +139,18 @@ export function WritsView() {
             <TextInput size="sm" leftSection={<IconSearch size={14} />} placeholder={places ? "part of an item's or a zone's name" : "part of an item's name"} value={q}
               aria-label="Find a writ by its item or zone" onChange={(e) => setQ(e.currentTarget.value)} w={300}
               rightSection={q ? <CloseButton size="sm" aria-label="Clear the filter" onClick={() => setQ("")} /> : null} />
-            {places && (
-              <SegmentedControl size="sm" value={byZone ? "zone" : "list"} onChange={chooseGroup} aria-label="Group the writs"
-                data={[{ value: "list", label: "One list" }, { value: "zone", label: "By zone" }]} />
+            {(places || tiers) && (
+              <SegmentedControl size="sm" value={byZone ? "zone" : byTier ? "tier" : "list"} onChange={chooseGroup} aria-label="Group the writs"
+                data={[{ value: "list", label: "One list" }, ...(tiers ? [{ value: "tier", label: "By level" }] : []),
+                  ...(places ? [{ value: "zone", label: "By zone" }] : [])]} />
             )}
           </Group>
-          <Table.ScrollContainer minWidth={(places ? 820 : 620) + (checks ? 50 : 0)}>
+          <Table.ScrollContainer minWidth={(places ? 820 : 620) + (checks ? 50 : 0) + (tiers ? 110 : 0)}>
             <Table className={css.holdTable} verticalSpacing="sm" highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
                   {head("name", "Writ for", false)}
+                  {tiers && head("tier", "Level", false)}
                   {places && head("zone", "Turn in", false, unverified)}
                   {head("writ_low", "Writ")}
                   {head("item_low", "Item")}
@@ -154,7 +165,7 @@ export function WritsView() {
                 {groups.length > 0 ? groups.map(([zone, inZone]) => (
                   <Fragment key={zone || "-"}>
                     <Table.Tr className={css.zoneRow}>
-                      <Table.Td colSpan={cols}><Text size="sm" fw={700}>{zone || d.no_zone_words} · {inZone.length}</Text></Table.Td>
+                      <Table.Td colSpan={cols}><Text size="sm" fw={700}>{zone || noGroup} · {inZone.length}</Text></Table.Td>
                     </Table.Tr>
                     {inZone.map(line)}
                   </Fragment>

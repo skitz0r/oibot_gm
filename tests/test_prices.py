@@ -1241,6 +1241,8 @@ def test_writs_pair_each_writ_with_its_item_by_name_cheapest_total_first(reg, cl
     spurs = next(r for r in d["rows"] if r["id"] == w_spurs)
     assert spurs["writ_qty"] == 47 and spurs["item_qty"] == 4
     assert spurs["quest"] == 94328 and spurs["check"] == prices.writ_check("Mithril Spurs", 94328)
+    assert (spurs["tier"], spurs["tier_rank"]) == ("Artisan", 2) and d["tiers"] == ["Journeyman", "Expert", "Artisan"]
+    assert next(r for r in d["rows"] if r["id"] == w_lost)["tier"] == "" and d["no_tier_words"] == prices.WRIT_NO_TIER
     assert spurs["check"] == '/run print("Writ for Mithril Spurs: "..(C_QuestLog.IsQuestFlaggedCompleted(94328) and "done" or "not done"))'
     others = [r for r in d["rows"] if r["id"] not in ours]
     assert len(others) == 150 - 2 and {r["id"] for r in others} >= {264081}, "every writ on record shows, listed or not; one already named isn't doubled"
@@ -1269,5 +1271,8 @@ def test_the_writ_turn_in_places_are_whole_and_only_where_the_version_has_them()
     assert all(s["url"].startswith("https://") and s["read"] for s in src.values())
     p = places["practice lock"]
     assert (p.item, p.zone, p.customer, p.quest, p.writ_id, p.item_id) == ("Practice Lock", "Hillsbrad Foothills", "Gorgrash", 94233, 264033, 6712)
+    from collections import Counter
+    assert Counter(p.tier for p in places.values()) == {"Journeyman": 45, "Expert": 60, "Artisan": 45}, "the guide's counts per level"
+    assert places["practice lock"].tier == "Journeyman" and places["mana potion"].tier == "Expert" and places["soul pouch"].tier == "Artisan"
     d = prices.writs(SimpleNamespace(profile=TBC, key="tbc"))
-    assert d["places"] is False and d["places_words"] == "" and d["check_words"] == "", "no column for a version without writs.yaml"
+    assert d["places"] is False and d["places_words"] == "" and d["check_words"] == "" and d["tiers"] == [], "no column for a version without writs.yaml"
