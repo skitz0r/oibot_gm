@@ -144,7 +144,7 @@ def install_me_api(app: FastAPI, bot, *, who, body, find_live, resolve_member, r
         if cls not in v.reg.profile.classes or spec not in v.reg.profile.classes.get(cls, {}):
             return JSONResponse({"error": "Pick a class and one of its specs."}, status_code=400)
         if d.get("preview"):
-            return {"sentences": cq.pug_join_consequence(v.reg, ev, v.name, cls, spec, status)}
+            return {"sentences": cq.pug_join_consequence(v.reg, ev, cls, spec, status)}
         try:
             m, _c = v.reg.add_pug(v.uid, v.name, cls, spec, d.get("offspec") or None)
             line = await bot.set_answer(v.reg, rs, ev, m, status, None, m.display_name, by_id=v.uid, said_from="me_page")

@@ -608,7 +608,8 @@ class PugWizard(Wizard):
     (consequences.pug_join_consequence), then Registry.add_pug and the answer itself. Nothing is written before Confirm."""
 
     def __init__(self, bot, reg, rs, ev: rc.RaidEvent, owner_id: int, status: str):
-        super().__init__(reg, owner_id, title=f"{rc.LABELS[status]} · {run_title(reg, ev)}")
+        self.pick_title = f"{rc.LABELS[status]} · {run_title(reg, ev)}"
+        super().__init__(reg, owner_id, title=self.pick_title)
         self.bot, self.rs, self.ev, self.status = bot, rs, ev, status
         self.draft = {"cls": None, "spec": None, "offspec": None}
 
@@ -629,6 +630,7 @@ class PugWizard(Wizard):
         return items
 
     async def start(self, interaction: discord.Interaction) -> None:
+        self.title = self.pick_title
         await self.show(interaction, "Pick the class and spec you'd bring.", *self.picks(interaction))
 
     async def on_class(self, interaction: discord.Interaction, values: list[str]) -> None:
@@ -650,7 +652,8 @@ class PugWizard(Wizard):
         from .consequences import pug_join_consequence
 
         d = self.draft
-        text = "\n".join(pug_join_consequence(self.reg, self.ev, interaction.user.display_name, d["cls"], d["spec"], self.status))
+        self.title = "Confirm"
+        text = "\n".join(pug_join_consequence(self.reg, self.ev, d["cls"], d["spec"], self.status))
         await self.show(interaction, text, self.button(rc.LABELS[self.status], self.save, discord.ButtonStyle.success),
                         self.button("Back", lambda i: self.start(i)))
 

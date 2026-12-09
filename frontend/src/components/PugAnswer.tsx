@@ -24,7 +24,7 @@ export function PugAnswer({ runKey, meta, ask, onDone }: {
     try {
       const p = await api.post<{ sentences: string[] }>(url, { ...body, preview: true });
       const label = meta.labels[status] || status;
-      if (!(await ask({ title: `${label} as ${spec} ${cls}?`, message: p.sentences.join("\n"), confirmLabel: label }))) return;
+      if (!(await ask({ title: "Confirm", message: p.sentences.join("\n"), confirmLabel: label }))) return;
       const r = await api.post<{ message: string }>(url, body);
       ok(r.message);
       onDone();

@@ -78,9 +78,8 @@ def test_a_pugs_seat_weight_is_below_every_member_rank(reg, rs):
 
 def test_the_confirm_names_them_and_what_they_bring(reg, rs):
     ev = open_test_run(reg, rs)
-    lines = cq.pug_join_consequence(reg, ev, "Zed", "Priest", "Holy", "in")
-    assert lines[0].startswith("Zed joins ") and lines[0].endswith(" as Holy Priest.")
-    assert len(lines) == 3
+    lines = cq.pug_join_consequence(reg, ev, "Priest", "Holy", "in")
+    assert lines == [f"Join Barrow Deeps at {cq.event_title(reg, ev)} as Holy Priest."]
 
 
 def test_an_accepted_pug_becomes_a_trial_member_and_keeps_their_record(reg, rs):
@@ -135,7 +134,7 @@ def test_the_site_answers_as_a_pug_after_a_preview(reg, rs, monkeypatch):
     assert j.json()["pug_ok"] is True
     p = c.post(f"/api/me/run/{ev.key}/pug", json={"status": "in", "cls": "Priest", "spec": "Holy", "preview": True}, headers=h)
     assert p.status_code == 200, p.text
-    assert len(p.json()["sentences"]) == 3 and OUTSIDE not in reg.members
+    assert len(p.json()["sentences"]) == 1 and OUTSIDE not in reg.members
     w = c.post(f"/api/me/run/{ev.key}/pug", json={"status": "in", "cls": "Priest", "spec": "Holy"}, headers=h)
     assert w.status_code == 200, w.text
     assert reg.members[OUTSIDE].pug

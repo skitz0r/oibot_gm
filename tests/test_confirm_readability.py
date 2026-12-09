@@ -2041,7 +2041,7 @@ def people_cases(reg, rs, runs, ms, dump):
     rc.set_signup(reg, rs, ev, m, None, "in", source="member")
     # a pug's first answer (Jon, 2026-12-08): each answer, and a member called something lower case
     for st in ("in", "maybe", "sub"):
-        dump.add("pug_join_consequence", f"answer {st}", cq.pug_join_consequence(reg, ev, "Zed", "Priest", "Holy", st))
+        dump.add("pug_join_consequence", f"answer {st}", cq.pug_join_consequence(reg, ev, "Priest", "Holy", st))
     # a Save of edited rows: one sentence per fate (the ripple), nothing else
     rows = [{"label": tank.main.label, "cls": "Warrior", "spec": "Arms"}]
     out = cq.save_consequence(reg, rs, tank, rows)
