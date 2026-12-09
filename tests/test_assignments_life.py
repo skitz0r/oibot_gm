@@ -88,8 +88,8 @@ def test_swap_same_class_hands_everything_over(reg, rs):
     run(NightBot(reg, rs).board_move(reg, rs, ev, w1, (2, 0), by="Officer", by_id=OFFICER))  # onto w2 in roster 2
     assert ev.layout[0][0] == w2 and ev.layout[2][0] == w1
     r0, r1 = ev.assignments["0"], ev.assignments["1"]
-    assert r0.rows == {"armor": w2} and r0.labels[0].who == [w2] and set(r0.holders) == {w2}
-    assert r1.rows == {"thunder_clap": w1} and set(r1.holders) == {w1}
+    assert r0.rows == {"armor": [w2]} and r0.labels[0].who == [w2] and set(r0.holders) == {w2}
+    assert r1.rows == {"thunder_clap": [w1]} and set(r1.holders) == {w1}
     assert r0.holders[w2].spec == "Fury" and r1.holders[w1].spec == "Protection"
     assert sorted(jobs_lines(ev, n)) == sorted([f"{w2} took over {w1}'s assignments on roster 1.",
                                                 f"{w1} took over {w2}'s assignments on roster 2."])
@@ -147,7 +147,7 @@ def test_lock_solve_moving_a_person_to_another_roster_empties(reg, rs):
     lock_board(reg, rs, ev, [[rog], [], [w2, w1], []])
     r0, r1 = rs.events[ev.key].assignments["0"], ev.assignments["1"]
     assert r0.rows == {} and r0.labels[0].who == [rog] and set(r0.holders) == {rog}
-    assert r1.rows == {"armor": w2}
+    assert r1.rows == {"armor": [w2]}
     assert jobs_lines(ev, n) == [f"{w1}'s assignments on roster 1 were removed."]
 
 
@@ -197,7 +197,7 @@ def test_clear_board_autofill_unlock_lineup_trim_empty(reg, rs, how):
         ev = open_board(reg, rs, [[w, rog], []])
         _two_jobs(reg, rs, ev, w, rog)
         lock_board(reg, rs, ev, [[w, rog], []])
-        assert ev.assignments["0"].rows == {"armor": w}  # the lock kept them where they were: jobs stay
+        assert ev.assignments["0"].rows == {"armor": [w]}  # the lock kept them where they were: jobs stay
         ev.signups[str(member(reg, "Warrior", "Protection").discord_id)].status = "out"  # their answer moved on; the seat had not
         rc.unlock(reg, rs, ev, "Officer")
         gone, kept = [w], rog
@@ -246,7 +246,7 @@ def test_nick_change_and_move_on_runs_rekey(reg, rs):
     n = len(ev.log)
     rs.save(ev, "nick (test)")
     ra = rs.events[ev.key].assignments["0"]
-    assert ra.rows == {"armor": "Brakkson"} and ra.labels[0].who == [rog, "Brakkson"]
+    assert ra.rows == {"armor": ["Brakkson"]} and ra.labels[0].who == [rog, "Brakkson"]
     assert set(ra.holders) == {rog, "Brakkson"} and jobs_lines(ev, n) == []
     # a character moved to another member (move_on_runs): rows, kits, blessings, labels and holders take the new name
     ev2 = open_board(reg, rs, [[holy, rog], []], days=5)
@@ -295,7 +295,7 @@ def test_handover_is_never_saved(reg, rs):
     asg.hand_over(reg, ev, [(mage, w)])
     assert ev._handover and "_handover" not in ev.model_dump_json()
     rs.save(ev, "no move (test)")  # the prune consumes it: the leaving person is still on the board, nothing moves
-    assert ev._handover == [] and ev.assignments["0"].rows == {"armor": w}
+    assert ev._handover == [] and ev.assignments["0"].rows == {"armor": [w]}
 
 
 # ---------------------------------------------------------------- fix round 1
@@ -348,7 +348,7 @@ def test_old_holder_record_without_a_character_still_compares_class_and_spec(reg
     _two_jobs(reg, rs, ev, w, rog)
     ev.assignments["0"].holders[w].character = ""  # a record stored before the character was kept
     rs.save(ev, "old file (test)")
-    assert ev.assignments["0"].rows == {"armor": w}
+    assert ev.assignments["0"].rows == {"armor": [w]}
     ev.assignments["0"].holders[w].spec = "Fury"
     rs.save(ev, "spec differs (test)")
     assert ev.assignments["0"].rows == {}
@@ -377,7 +377,7 @@ def test_the_lock_as_it_stands_keeps_jobs_and_stamps_groups(reg, rs):
     run(NightBot(reg, rs).lock_run(reg, rs, ev, by="Officer", fill=False, by_person=True))
     ev = rs.events[ev.key]
     assert ev.state == "locked" and ev.assign_groups == 2
-    assert ev.assignments["0"].rows == {"armor": w1} and ev.assignments["1"].rows == {"armor": w2}
+    assert ev.assignments["0"].rows == {"armor": [w1]} and ev.assignments["1"].rows == {"armor": [w2]}
 
 
 def test_a_fill_seats_the_newcomer_with_no_jobs(reg, rs):

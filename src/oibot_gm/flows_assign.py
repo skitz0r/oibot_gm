@@ -2,8 +2,8 @@
 wizard. The event (flows_raid.with_run, officers only) → the roster, only when the event keeps several → the hub: the
 roster's assignments as the board post prints them (assignments.post_sections) and Debuffs · each group of kits
 (Totems, spec §9) · Blessings · Custom · Done, a part's button only when someone on the roster can do it
-(assignments.view). Debuffs: a row or an ungrouped kit's person → a candidate (the spell as its description) or Nobody /
-a choice or None. A group: a person → one of its kits (what they bring now as its description) → a choice or None, and
+(assignments.view). Debuffs: a row → a multi-select of its candidates (the spell as each one's description; several may
+keep one debuff up, none picked takes it off everyone shown) / an ungrouped kit's person → a choice or None. A group: a person → one of its kits (what they bring now as its description) → a choice or None, and
 back to that person's kits. Blessings: a paladin → a blessing for every class,
 or a class then a blessing. Custom: a label (or Add a label → a Form with one text field) → the roster's people, a
 multi-select whose submit puts the newly picked on and takes the dropped off; Remove the label.
@@ -27,7 +27,7 @@ from .registry import Registry
 from .wizard import Field, Form, Opt, Wizard, flow
 
 W = PAGE_WORDS["assignments"]
-NOBODY, NOTHING, ADD = "Nobody", "None", "+"
+NOTHING, ADD = "None", "+"
 NO_EVENT = "No event is live, so there is nobody to assign."
 
 
@@ -169,13 +169,11 @@ class AssignWizard(OfficerWizard):
             if row is None:
                 await self.hub(i)
                 return
-            held = any(p["on"] for p in row["who"])
-            opts = ([Opt("x", NOBODY)] if held else []) + [  # first, so it is on page 1 of a long list
-                Opt(f"p{n}", p["name"], p["spell"], emoji=self.ico(i, p["cls"]), default=p["on"]) for n, p in enumerate(row["who"])]
+            opts = [Opt(f"p{n}", p["name"], p["spell"], emoji=self.ico(i, p["cls"]), default=p["on"]) for n, p in enumerate(row["who"])]
             self.targets = {f"p{n}": p["name"] for n, p in enumerate(row["who"])}
-            if held:  # Nobody takes it from the holder this screen shows: someone given it since is refused, never cleared
-                self.targets["x"] = next(p["name"] for p in row["who"] if p["on"])
-            await self.paged_show(i, f"**{discord.utils.escape_markdown(row['name'])}**", "Pick who keeps it up", opts, self.row_picked, self.debuff)
+            items = self.paged("Pick who keeps it up", opts, self.page, self.row_picked, self.to_page(self.debuff))
+            items[0].min_values, items[0].max_values = 0, len(items[0].options)  # several people may keep one debuff up
+            await self.show(i, f"**{discord.utils.escape_markdown(row['name'])}**", *items, self.back())
             return
         kit = next((x for x in v["kits"] if t and x["id"] == t[1]), None)
         who = next((p for p in (kit["who"] if kit else []) if p["name"] == t[2]), None)
@@ -188,16 +186,13 @@ class AssignWizard(OfficerWizard):
         await self.paged_show(i, title, f"Pick what {who['name']} brings", opts, self.kit_picked, self.debuff)
 
     async def row_picked(self, i: discord.Interaction, values: list[str]) -> None:
+        """The multi-select's submit: give the row to each newly picked person, take it off each one unpicked (ruling R7,
+        never a toggle), of the people on this page only, as the screen drew them; back to the hub."""
         _, row_id = self.draft["debuff"]
-        if values[0] == "x":
-            v = self.live_view()
-            row = next((x for x in (v["rows"] if v else []) if x["id"] == row_id), None)
-            if row is None or not any(p["on"] for p in row["who"]) or not self.targets.get("x"):  # nobody holds it now: nothing to write
-                await self.hub(i)
-                return
-            await self.write(i, f"row:{row_id}", self.targets["x"], "off")  # ruling R7: off from that holder only
-            return
-        await self.write(i, f"row:{row_id}", self.targets.get(values[0], ""))
+        v = self.live_view()
+        row = next((x for x in (v["rows"] if v else []) if x["id"] == row_id), None)
+        now = {p["name"] for p in row["who"] if p["on"]} if row else set()  # already as the officer wants: nothing to write
+        await self.apply_diff(i, values, lambda name, on: (f"row:{row_id}", name, "" if on else "off", ""), self.hub, now=now)
 
     async def kit_picked(self, i: discord.Interaction, values: list[str]) -> None:
         _, kit_id, name = self.draft["debuff"]
@@ -400,9 +395,15 @@ class AssignWizard(OfficerWizard):
                         self.button("Back", self.custom))
 
     async def people_picked(self, i: discord.Interaction, values: list[str]) -> None:
-        """The multi-select's submit: the officer's own differences from the screen they saw — on for each newly picked,
-        off for each they unpicked — of the people on this page only. Someone another officer put on or took off since
-        the screen was drawn, and left alone here, stays as that officer left them."""
+        label = self.draft["label"]
+        await self.apply_diff(i, values, lambda name, on: ("label", name, "on" if on else "off", label), self.label)
+
+    async def apply_diff(self, i: discord.Interaction, values: list[str], call, then, *, now: set[str] | None = None) -> None:
+        """A people multi-select's submit (a label's people, a debuff's keepers): the officer's own differences from the
+        screen they saw — on for each newly picked, off for each they unpicked — of the people on this page only, each
+        one assign of `call(name, on)` → (field, member, value, text). Someone another officer put on or took off since
+        the screen was drawn, and left alone here, stays as that officer left them; `now` (who is on as stored now) skips a
+        change another officer already made."""
         sel = next(s for s in self.children if isinstance(s, discord.ui.Select))
         shown = [self.targets[o.value] for o in sel.options if o.value in self.targets]
         picked = {self.targets[x] for x in values if x in self.targets}
@@ -413,18 +414,19 @@ class AssignWizard(OfficerWizard):
         if not i.response.is_done():
             await i.response.defer()
         for name in shown:
-            if (name in picked) != (name in on):
+            if (name in picked) != (name in on) and (now is None or (name in picked) != (name in now)):
                 ev = self.ev()
                 try:
                     if ev is None:
                         raise asg.AssignError(ENDED)
-                    await i.client.assign(self.reg, self.rs, ev, self.r, "label", name, "on" if name in picked else "off",
-                                          self.draft["label"], by=i.user.display_name, by_id=i.user.id, via="discord")
+                    field, member, value, text = call(name, name in picked)
+                    await i.client.assign(self.reg, self.rs, ev, self.r, field, member, value, text,
+                                          by=i.user.display_name, by_id=i.user.id, via="discord")
                 except asg.AssignError as e:
                     await self.show(i, f"❌ {e}", self.back())
                     return
                 self.mark_saved()
-        await self.label(i)
+        await then(i)
 
     async def label_dropped(self, i: discord.Interaction) -> None:
         await self.write(i, "label", "", "drop", self.draft.get("label", ""), then=self.custom)

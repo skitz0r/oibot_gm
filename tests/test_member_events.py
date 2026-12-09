@@ -550,7 +550,7 @@ def test_nobody_is_dmed_or_noticed_on_assign(reg, rs):
         was = rs.events[ev.key].model_dump(include={"assignments"})
         line = _assign(bot, reg, rs, ev, *args)
         assert line and rs.events[ev.key].model_dump(include={"assignments"}) != was, args  # each call really wrote
-    assert rs.events[f.locked.key].assignments["0"].rows == {"armor": warrior}
-    assert rs.events[f.opened.key].assignments["0"].rows == {"armor": f.fury.display_name}
+    assert rs.events[f.locked.key].assignments["0"].rows == {"armor": [warrior]}
+    assert rs.events[f.opened.key].assignments["0"].rows == {"armor": [f.fury.display_name]}
     assert {k: list(v) for k, v in bot.dms.items()} == dms
     assert {uid: len(reg.notices(uid)) for uid in reg.members} == before

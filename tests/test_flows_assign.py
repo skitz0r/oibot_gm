@@ -51,14 +51,21 @@ def test_wizard_writes_each_kind(reg, rs, officer):
         await h.pick("Pick a debuff", "r0")  # Armor
         assert h.selects() == ["Pick who keeps it up"]
         await h.pick("Pick who keeps it up", "p0")  # Brakk
-        assert stored(rs, ev).rows == {"armor": "Brakk"}
+        assert stored(rs, ev).rows == {"armor": ["Brakk"]}
         assert "Sunder Armor — **Brakk**" in h.text and h.buttons()[-1] == "Done", "back on the hub, drawn again"
-        # the row cleared: Nobody
+        # a second person beside the first (Jon, 2026-12-09: two on Armor): a multi-select
         await h.press(W["debuffs"])
         await h.pick("Pick a debuff", "r0")
         sel = h.screen["view"].children[0]
-        assert [o.label for o in sel.options][0] == "Nobody" and next(o for o in sel.options if o.label == "Brakk").default
-        await h.pick("Pick who keeps it up", "x")
+        assert sel.min_values == 0 and sel.max_values == len(sel.options) and "Nobody" not in [o.label for o in sel.options]
+        assert next(o for o in sel.options if o.label == "Brakk").default
+        await h.pick("Pick who keeps it up", opt(h, "Pick who keeps it up", "Brakk"), opt(h, "Pick who keeps it up", "Odda"))
+        assert stored(rs, ev).rows == {"armor": ["Brakk", "Odda"]}
+        assert "Sunder Armor — **Brakk**" in h.text and "Expose Armor — **Odda**" in h.text
+        # the row cleared: nobody picked
+        await h.press(W["debuffs"])
+        await h.pick("Pick a debuff", "r0")
+        await h.pick("Pick who keeps it up")
         assert stored(rs, ev).rows == {}
         # a kit's choice
         await h.press(W["debuffs"])
@@ -109,7 +116,7 @@ def test_wizard_writes_each_kind(reg, rs, officer):
 
 def test_a_refusal_is_one_sentence_then_back_to_the_hub(reg, rs, officer):
     ev = assign_event(reg, rs)
-    h, _ = harness(reg, rs)
+    h, bot = harness(reg, rs)
 
     async def go():
         await FLOWS["raid_assign"](h.command(), reg)
@@ -118,12 +125,14 @@ def test_a_refusal_is_one_sentence_then_back_to_the_hub(reg, rs, officer):
         await h.pick("Pick who keeps it up", "p0")
         await h.press(W["debuffs"])
         await h.pick("Pick a debuff", "r0")
-        await h.pick("Pick who keeps it up", "p0")  # Brakk again: R7 refuses, never toggles
-        assert h.text.endswith("❌ Brakk already has Sunder Armor.") and h.buttons() == ["Back"]
+        odda = opt(h, "Pick who keeps it up", "Odda")
+        await bot.board_move(reg, rs, rs.events[ev.key], "Odda", None, by="Other")  # off the board since the screen was drawn
+        await h.pick("Pick who keeps it up", "p0", odda)
+        assert h.text.endswith("❌ Odda is not in a group of this roster.") and h.buttons() == ["Back"], h.text
         await h.press("Back")
         assert "Done" in h.buttons()
     asyncio.run(go())
-    assert stored(rs, ev).rows == {"armor": "Brakk"}
+    assert stored(rs, ev).rows == {"armor": ["Brakk"]}
 
 
 def test_wizard_offers_only_what_the_roster_can_do(reg, rs, officer):
@@ -200,7 +209,7 @@ def test_two_rosters_ask_for_the_roster_first(reg, rs, officer):
         assert [o.label for o in h.screen["view"].children[0].options] == ["Aldric"], "roster 2's people only"
         await h.pick("Pick who keeps it up", "p0")
     asyncio.run(go())
-    assert rs.events[ev.key].assignments["1"].rows == {"armor": "Aldric"} and "0" not in rs.events[ev.key].assignments
+    assert rs.events[ev.key].assignments["1"].rows == {"armor": ["Aldric"]} and "0" not in rs.events[ev.key].assignments
 
 
 def test_one_roster_goes_straight_to_the_hub(reg, rs, officer):
@@ -253,7 +262,7 @@ def test_none_clears_and_none_again_writes_nothing(reg, rs, officer):
         await h.pick("Pick a class", opt(h, "Pick a class", "Warrior"))
         await h.pick("Pick a blessing", opt(h, "Pick a blessing", "None"))
         assert len(run.log) == n, "None on an empty cell: no write"
-        # Nobody on a row someone else cleared meanwhile: no write, no refusal
+        # nobody picked on a row someone else cleared meanwhile: no write, no refusal
         await h.press("Back")
         await h.press("Back")
         await h.press(W["debuffs"])
@@ -263,14 +272,14 @@ def test_none_clears_and_none_again_writes_nothing(reg, rs, officer):
         await h.pick("Pick a debuff", "r0")
         await bot.assign(reg, rs, run, 0, "row:armor", by="Other", via="web")
         n = len(run.log)
-        await h.pick("Pick who keeps it up", "x")
+        await h.pick("Pick who keeps it up")
         assert len(run.log) == n and "Done" in h.buttons() and "❌" not in h.text
     asyncio.run(go())
 
 
-def test_nobody_takes_the_row_from_the_holder_the_screen_showed(reg, rs, officer):
-    """Nobody is drawn for Brakk; another officer gives the row to Odda before the press: Nobody is refused in one
-    sentence (ruling R7, value "off" for Brakk) and Odda keeps it. With Brakk still on it, Nobody takes it from him."""
+def test_unpicking_takes_the_row_from_the_holder_the_screen_showed(reg, rs, officer):
+    """The screen is drawn with Brakk on; another officer adds Odda before the submit: unpicking Brakk takes it from him
+    alone (ruling R7, value "off" for Brakk) and Odda, not on the screen as drawn, keeps it."""
     ev = assign_event(reg, rs)
     h, bot = harness(reg, rs)
     run = rs.events[ev.key]
@@ -283,14 +292,13 @@ def test_nobody_takes_the_row_from_the_holder_the_screen_showed(reg, rs, officer
         await h.press(W["debuffs"])
         await h.pick("Pick a debuff", "r0")
         await bot.assign(reg, rs, run, 0, "row:armor", "Odda", by="Other", via="web")
-        n = len(run.log)
-        await h.pick("Pick who keeps it up", "x")
-        assert h.text.endswith("❌ Brakk does not keep up Armor.") and h.buttons() == ["Back"], h.text
-        assert stored(rs, ev).rows == {"armor": "Odda"} and len(run.log) == n, "the other officer's pick stands"
-        await h.press("Back")
+        await h.pick("Pick who keeps it up")
+        assert "❌" not in h.text and "Done" in h.buttons(), h.text
+        assert stored(rs, ev).rows == {"armor": ["Odda"]}, "the other officer's pick stands"
+        assert run.log[-1] == "Brakk no longer keeps up Armor (by Tester)."
         await h.press(W["debuffs"])
         await h.pick("Pick a debuff", "r0")
-        await h.pick("Pick who keeps it up", "x")
+        await h.pick("Pick who keeps it up")
         assert stored(rs, ev).rows == {} and run.log[-1] == "Odda no longer keeps up Armor (by Tester)."
     asyncio.run(go())
 
@@ -374,18 +382,18 @@ def test_a_roster_past_25_pages(reg, rs, officer):
     async def go():
         await FLOWS["raid_assign"](h.command(), reg)
         assert h.selects() == [], "one roster"
-        # a row with more than 25 candidates: Nobody first, More reaches the rest
+        # a row with more than 25 candidates: More reaches the rest, page 2's submit leaves page 1 as it was
         await h.press(W["debuffs"])
         await h.pick("Pick a debuff", "r0")
         await h.pick("Pick who keeps it up (1/2)", opt(h, "Pick who keeps it up (1/2)", "Brakk0"))
         await h.press(W["debuffs"])
         await h.pick("Pick a debuff", "r0")
         first = [o.label for o in h.screen["view"].children[0].options]
-        assert first[0] == "Nobody" and len(first) == 25
+        assert first[0] == "Brakk0" and len(first) == 25
         await h.press("More →")
         assert h.selects() == ["Pick who keeps it up (2/2)"]
         await h.pick("Pick who keeps it up (2/2)", opt(h, "Pick who keeps it up (2/2)", "Odda"))
-        assert stored(rs, ev).rows == {"armor": "Odda"}
+        assert stored(rs, ev).rows == {"armor": ["Brakk0", "Odda"]}
         # a label over 32 people: page 2's submit posts page 2's differences only
         await h.press(W["custom"])
         await h.pick("Pick a label", "+")

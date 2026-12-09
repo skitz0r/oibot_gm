@@ -494,7 +494,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        reader's count (writes nothing: view / candidates / people / apply cut the board by it) · stamp_groups(reg, ev) = writers only ·
                        candidates(reg, ev, r, row_id) → {name, cls, spell, art, abbr, on} (profiles.option_for) · people(reg, ev, r, providers)
                        → {name, cls} (profiles.provides) (both take plays= when the caller read the roster) · post_sections(reg, ev, r) =
-                       THE board post's lines (raid_views.assignment_embeds draws them for jobs_post, the roster post's thread) [(heading, lines)]: Debuffs (a held row by the SPELL its holder brings, then each ungrouped kit choice
+                       THE board post's lines (raid_views.assignment_embeds draws them for jobs_post, the roster post's thread) [(heading, lines)]: Debuffs (a held row by the SPELL its holders bring, a line per spell, then each ungrouped kit choice
                        with who brings it), each group of kits under its profile name (a line per person with a pick: "**Korr** — Stoneskin, Mana
                        Spring", choices' `short` in kit order), Blessings (a line per paladin giving any: classes grouped by blessing in classes.yaml order,
                        profile `plurals`, "everyone" / "everyone else" for the largest later group when every class is covered), Other (a
@@ -511,8 +511,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        picks {kit id: choice}}]}, ≥ 1 provider on the roster; its kits are not in `kits`), blessings (null with no paladin; classes in
                        classes.yaml order, rows {name, all, cells = the EFFECTIVE pick per class}), labels, people} · blessing_of(ra, paladin, cls) (cell, else the row's "*", else "") · giver(reg, providers=None) (who gives the blessings — or brings a group's kits — in the profile's word, the providers' one class lower-cased, else "": the wizard's "Pick a …"; no class name in Python, test_assignment_defs pins it) · apply(reg, ev,
                        r, field, member, value, text) → the log line, AssignError = one sentence for the person; field grammar (R5): row:<id>
-                       (ruling R7, explicit intent, never a toggle: member gives it — refused when they already have it; member + value "off"
-                       takes it from them — refused when they don't hold it; no member clears it — refused when nobody holds it; any other value
+                       (RosterAssignments.rows = row id → a LIST of people, Jon 2026-12-09: several on one debuff; an old one-name
+                       row reads as a list of one; ruling R7, explicit intent, never a toggle: member adds them beside the others —
+                       refused when they already have it; member + value "off" takes it from them alone — refused when they don't
+                       hold it; no member clears it from everyone — refused when nobody holds it; any other value
                        refused; the page sends "off" for its lit holder) · resolve_words (plain text's words → ids; a row's remove/clear = "off";
                        a kit named by its group or by a choice only one kit holds: "kit:totems" + "stoneskin" → kit:totem_earth, an ambiguous
                        word stays on the group and apply refuses it in one sentence)

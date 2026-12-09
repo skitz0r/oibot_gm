@@ -419,7 +419,7 @@ def assignments_text(reg: Registry, ev) -> list[str]:
     out = []
     for key in sorted(ev.assignments, key=lambda k: int(k) if str(k).isdigit() else 0):
         ra = ev.assignments[key]
-        bits = [f"{rid} {who}" for rid, who in ra.rows.items()]
+        bits = [f"{rid} {', '.join(who)}" for rid, who in ra.rows.items() if who]
         bits += [f"{kid} " + ", ".join(f"{n}={c}" for n, c in picks.items()) for kid, picks in ra.kits.items() if picks]
         bits += ["blessings " + n + " " + ", ".join(f"{c}={b or 'none'}" for c, b in row.items()) for n, row in ra.blessings.items() if row]
         bits += [f"label {lb.text}" + (": " + ", ".join(lb.who) if lb.who else "") for lb in ra.labels]
@@ -2256,9 +2256,9 @@ def _assign_calls(reg: Registry, ev, op: ConfigOp) -> list[tuple[int, str, str, 
     return [(r, field, names[0] if names else "", value, text)]
 
 
-def _assign_sentence(reg: Registry, ev, call: tuple[int, str, str, str, str], prev: str | None, where: str) -> str:
+def _assign_sentence(reg: Registry, ev, call: tuple[int, str, str, str, str], prev: list[str], where: str) -> str:
     """One call's preview sentence (the Confirm rule: what changes, one idea, the person named once), read off the game's
-    lists; `prev` = who kept the row up before it. A label stands as typed: Discord's diff escapes it
+    lists; `prev` = who kept the row up before it (a row holds several people). A label stands as typed: Discord's diff escapes it
     (discord_policy.preview_line), the site and MCP print it plain."""
     from . import assignments
 
@@ -2270,7 +2270,8 @@ def _assign_sentence(reg: Registry, ev, call: tuple[int, str, str, str, str], pr
         if member and value != "off":
             spell = next(c["spell"] for c in assignments.candidates(reg, ev, r, ident) if c["name"] == member)
             return f"{member} takes {spell} on {where}."
-        return f"{prev} stops keeping up {row.name} on {where}."
+        gone = [member] if member else prev
+        return f"{join_words(gone)} {'stops' if len(gone) == 1 else 'stop'} keeping up {row.name} on {where}."
     if kind == "kit":
         kit = d.kit(ident)
         c = next((c.name for c in kit.choices if c.id == value), None)
@@ -2319,7 +2320,7 @@ def _assign_preview(reg: Registry, ev, op: ConfigOp) -> tuple[list[tuple[int, st
     for call in calls:
         r, field, member, value, text = call
         held = copy.assignments.get(str(r))
-        prev = held.rows.get(field.partition(":")[2]) if held is not None and field.startswith("row:") else None
+        prev = list(held.rows.get(field.partition(":")[2]) or []) if held is not None and field.startswith("row:") else []
         named = next((lb.text for lb in held.labels if lb.text.lower() == text.lower()), text) if held is not None else text
         try:
             assignments.apply(reg, copy, r, field, member, value, text)

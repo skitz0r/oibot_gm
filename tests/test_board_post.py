@@ -784,6 +784,10 @@ def test_an_assignment_change_edits_the_thread_message(reg, rs):
     scenario(bot, lambda: _assign(bot, reg, rs, ev, "row:armor", b))  # a save publishes run:<key>; the thread follows it
     assert rs.events[ev.key].jobs_posts == first, "never a new message"
     (msg,) = jobs(bot, rs, ev)
+    assert f"Sunder Armor — **{a}**, **{b}**" in shown(msg), "a second person is added beside the first"
+    scenario(bot, lambda: _assign(bot, reg, rs, ev, "row:armor", a, "off"))
+    assert rs.events[ev.key].jobs_posts == first, "never a new message"
+    (msg,) = jobs(bot, rs, ev)
     assert f"Sunder Armor — **{b}**" in shown(msg) and a not in shown(msg)
 
 
@@ -942,7 +946,7 @@ def test_a_failed_send_in_the_thread_keeps_nothing_and_the_next_change_tries_aga
     finally:
         Thread.send = real
     assert calls and not rs.events[lead.key].jobs_posts
-    assert rs.events[lead.key].assignments["0"].rows == {"thunder_clap": ms[1].display_name}
+    assert rs.events[lead.key].assignments["0"].rows == {"thunder_clap": [ms[1].display_name]}
     scenario(bot, lambda: bot.board_move(reg, rs, rs.events[lead.key], ms[19].display_name, None, by="Kara"))
     assert len(jobs(bot, rs, lead)) == 1
 

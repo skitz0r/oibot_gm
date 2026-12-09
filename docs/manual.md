@@ -1428,8 +1428,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    **Assignments** (under the board, open or locked events) is who does what in the raid the Board's raid switch
    picked. It folds from its heading; it starts open and your browser remembers your choice. Up to four cards: Debuffs,
    Totems and Blessings show only when someone on the roster can use them, and Custom always shows. **Debuffs**: a line per debuff
-   one person keeps up, with everyone on the roster who can; press a name to give it to them, press them again to take
-   it away. Debuffs that cannot be on the boss together are one line, and the person you press decides the spell (a
+   with everyone on the roster who can keep it up; press a name to give it to them, press them again to take it away.
+   One debuff can go to several people: press a second name and both keep it up (two on *Armor*, say). Debuffs that cannot be on the boss together are one line, and the person you press decides the spell (a
    warrior's Sunder Armor or a rogue's Expose Armor for *Armor*). Then a line per thing each person of a class brings —
    *Curses* per warlock, *Judgements* per paladin — with a select per person; clear it for none. **Totems**: a line per
    shaman on the roster with four selects, *Earth*, *Fire*, *Water* and *Air*; each picks one totem of that element, and
@@ -2392,7 +2392,7 @@ edits that new family and leaves the one it shared alone.
   (§4 *Moving an event, and its own sheet timing*); `/raid lineup` changes its raids before the lock (§4 *Changing the raids
   of an open event*). `/raid assign` gives the people on a roster their jobs, the same as the event's **Assignments** on the
   site (§4): it asks which roster when the event has several, then shows what is assigned with **Debuffs**, **Totems** and
-  **Blessings** (each only when someone on the roster can do them), **Custom** and **Done**. Pick a debuff and then who keeps it up (*Nobody* takes it off), a
+  **Blessings** (each only when someone on the roster can do them), **Custom** and **Done**. Pick a debuff and then who keeps it up (pick several to share it, none to take it off), a
   warlock's or paladin's choice, a shaman, then an element, then its totem (*None* clears it), a paladin's blessing for **All** or for one class, or a label and who is on it (**Add a
   label** makes one). Each pick is saved at once and nobody gets a DM.
   They need no arguments: with one live event they act on it; with several they ask which. `/raid set` takes the member
