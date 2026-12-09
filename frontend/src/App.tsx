@@ -236,14 +236,15 @@ export default function App() {
             <Route path="/readiness" element={<ReadinessRedirect />} />
             {/* New event and Edit lineup: the lineup builder (pages/LineupPage); the Events page lists and shows events */}
             <Route path="/events/new" element={officer(<LineupPage meta={meta} mode="new-event" />)} />
-            {/* an event with a choice of times: New, then one choice inside the Events page */}
+            {/* an event with a choice of times: New, then one choice inside the Events page. Every Events address renders
+                EventRoute, so moving between an event, a choice of times and a coming-up night keeps the page mounted */}
             <Route path="/events/times/new" element={officer(<NewTimes />)} />
-            <Route path="/events/times/:tkey" element={officer(<EventsPage meta={meta} />)} />
+            <Route path="/events/times/:tkey" element={officer(<EventRoute meta={meta} />)} />
             <Route path="/events/:key/lineup" element={officer(<EditLineupRoute meta={meta} />)} />
             <Route path="/events/:key/edit" element={officer(<EditEventRoute meta={meta} />)} />
             <Route path="/events" element={<EventRoute meta={meta} />} />
             <Route path="/events/:key" element={<EventRoute meta={meta} />} />
-            <Route path="/events/coming/:sid/:occurrence" element={officer(<EventsPage meta={meta} />)} />
+            <Route path="/events/coming/:sid/:occurrence" element={officer(<EventRoute meta={meta} />)} />
             {/* Schedules: the list and one schedule (pages/Schedules); New schedule and Edit are the lineup builder's page */}
             <Route path="/schedules" element={officer(<SchedulesPage meta={meta} />)} />
             <Route path="/schedules/new" element={officer(<LineupPage meta={meta} mode="new-schedule" />)} />

@@ -89,7 +89,7 @@ export function EventsPage({ meta }: { meta: Meta }) {
       empty={<Text size="sm" c="dimmed">{meta.page_words.events_empty}</Text>}>
       {pick && "tkey" in pick && <TimesPane key={pick.tkey} tkey={pick.tkey!} meta={meta} tick={tick} onChanged={load} />}
       {pick && "key" in pick && <EventPane key={pick.key} evKey={pick.key!} meta={meta} tick={tick} onChanged={load} />}
-      {pick && "sid" in pick && <ComingUpView key={selected!} sid={pick.sid!} occurrence={pick.occurrence!} tick={tick} />}
+      {pick && "sid" in pick && <ComingUpView key={selected!} sid={pick.sid!} occurrence={pick.occurrence!} tick={tick} onChanged={load} />}
     </ListPage>
   );
 }

@@ -15,7 +15,7 @@ import css from "../../pages/listpage.module.css";
  *  says so. `tick` = the page's live reload; the latest GET wins (an older answer never overwrites a newer one). While a
  *  box is open the view stays (a night opened elsewhere never unmounts the box mid-ask): the box's own refresh brings the
  *  server's sentence, and the event's page follows once it is closed. */
-export function ComingUpView({ sid, occurrence, tick }: { sid: string; occurrence: string; tick: number }) {
+export function ComingUpView({ sid, occurrence, tick, onChanged }: { sid: string; occurrence: string; tick: number; onChanged?: () => void }) {
   const navigate = useNavigate();
   const [view, setView] = useState<ComingView | null>(null);
   const [gone, setGone] = useState<string | null>(null);
@@ -65,7 +65,7 @@ export function ComingUpView({ sid, occurrence, tick }: { sid: string; occurrenc
         } catch (e) { const b = boxOf(e); if (b) return b; throw e; }
       },
     });
-    if (done && key) { ok(said); navigate(`/events/${encodeURIComponent(key)}`); }
+    if (done && key) { ok(said); onChanged?.(); navigate(`/events/${encodeURIComponent(key)}`); }
   }
 
   if (gone) return <Text c="dimmed">{gone}</Text>;
