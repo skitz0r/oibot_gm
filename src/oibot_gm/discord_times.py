@@ -138,9 +138,18 @@ def _sig(c: tc.TimeChoice, embed, view) -> tuple:
     return (c.message_id, repr(embed.to_dict()), view is not None)
 
 
+def _reads_the_same(msg, embed, view) -> bool:
+    """The card on Discord already shows this embed and has buttons exactly when `view` does."""
+    shown = getattr(msg, "embeds", None) or []
+    if len(shown) != 1 or bool(getattr(msg, "components", None)) != (view is not None):
+        return False
+    a, b = shown[0].to_dict(), embed.to_dict()
+    return all(a.get(k) == b.get(k) for k in ("title", "description", "footer", "color"))
+
+
 async def refresh_card(bot, reg: Registry, c: tc.TimeChoice) -> None:
-    """Edit the card to what is true now, only when it reads differently from the one last sent (the first write
-    after a restart always edits). A card that is gone is left alone."""
+    """Edit the card to what is true now, only when it reads differently from the one last sent (after a restart,
+    from the one on Discord). An edit pings nobody. A card that is gone is left alone."""
     if not (c.channel_id and c.message_id):
         return
     try:
@@ -152,7 +161,8 @@ async def refresh_card(bot, reg: Registry, c: tc.TimeChoice) -> None:
         if _drawn(bot).get((reg.key, c.key)) == sig:
             return
         msg = await channel.fetch_message(int(c.message_id))
-        await msg.edit(embed=embed, view=view)
+        if not _reads_the_same(msg, embed, view):  # after a restart the card on Discord may already be this one
+            await msg.edit(embed=embed, view=view)
         _drawn(bot)[reg.key, c.key] = sig
     except Exception as e:  # noqa: BLE001 — a deleted card just stops following
         log.info("times card not refreshed (%s)", type(e).__name__)
