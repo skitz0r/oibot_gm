@@ -1590,7 +1590,8 @@ def assign_cases(reg, rs, dump, monkeypatch):
              ("a person on a label", aop(ev, "label", "Thorn", "on", "Kicks")), ("a person off a label", aop(ev, "label", "Thorn", "off", "Kicks")),
              ("label removed", aop(ev, "label", "", "drop", "Kicks")),
              ("refused: cannot do it", aop(ev, "row:faerie_fire", "Odda")), ("refused: no such spell", aop(ev, "row:fireball", "Brakk")),
-             ("refused: not on the roster", aop(ev, "row:sunder", "Rook")), ("refused: two people", aop(ev, "row:sunder", "Brakk, Aldric")),
+             ("refused: not on the roster", aop(ev, "row:sunder", "Rook")), ("refused: two people", aop(ev, "kit:curse", "Nyx, Thorn", "recklessness")),
+             ("row given to two people", aop(ev, "row:sunder", "Brakk, Odda")), ("row cleared, two people on it", aop(ev, "row:sunder")),
              ("refused: no such label", aop(ev, "label", "Sile", "on", "Tanks")), ("refused: no such roster", aop(ev, "5/row:sunder", "Brakk")),
              ("refused: already has it", aop(ev, "2/row:sunder", "Aldric")), ("refused: off from someone not holding it", aop(ev, "row:sunder", "Odda", "off")),
              ("refused: clear with nobody on it", aop(ev, "row:thunder_clap"))]

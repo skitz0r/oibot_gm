@@ -225,7 +225,9 @@ Runs (officer; target = the event key like bd-k7m2qx from the live-events list, 
     (they swap places)> — one person on the board (after lock: from the bench = asked to confirm, to the bench = seat freed).
   run_assign: target, field=[<roster>/]<job>, member, value, text — the board's Assignments (who keeps a debuff up, what each
     person brings, blessings, labels), from the live events' Assignments list; saved at once, nobody is told. "2/row:armor" =
-    roster 2 (no prefix = roster 1). <job>: row:<row id> (a spell names its row; "put Brakk on sunder" → row:armor member=Brakk;
+    roster 2 (no prefix = roster 1). <job>: row:<row id> (a spell names its row; a row holds several people, and a give ADDS
+    the person beside whoever has it: "put Brakk on sunder" → row:armor member=Brakk; "Brakk and Grom on sunder" →
+    member="Brakk, Grom"; "sunder to Grom instead of Brakk" = two ops, row:armor member=Grom, then row:armor member=Brakk value=off;
     "take Brakk off sunder" → row:armor member=Brakk value=off; "clear sunder" / "nobody on sunder" → row:armor, member
     empty) | kit:<kit id> (member, value=<choice id>, empty = none: "Nyx
     curses recklessness" → kit:curse; a grouped kit may be named by its group with the choice's words: "Korr mana spring
@@ -2235,7 +2237,8 @@ def _assign_calls(reg: Registry, ev, op: ConfigOp) -> list[tuple[int, str, str, 
     """run_assign → the assignments.apply calls it makes, in order: (roster index from 0, field, member, value, text). The
     roster comes off the field's prefix, counted from 1 as people count ('2/row:armor' = the second roster; none = the
     first); words become ids (assignments.resolve_words); each name becomes the one the board shows. A label added with
-    people (member = a comma list) is the add, then one `on` per person."""
+    people (member = a comma list) is the add, then one `on` per person; a debuff row with several people (it holds any
+    number) is one call per person."""
     from . import assignments
 
     raw, r = (op.field or "").strip(), 0
@@ -2251,6 +2254,8 @@ def _assign_calls(reg: Registry, ev, op: ConfigOp) -> list[tuple[int, str, str, 
         if verb == "add":
             return [(r, "label", "", "add", text)] + [(r, "label", n, "on", text) for n in names]
         field, value = "label", verb
+    if len(names) > 1 and field.startswith("row:"):
+        return [(r, field, n, value, text) for n in names]
     if len(names) > 1:
         raise RegistryError(ASSIGN_ONE_PERSON)
     return [(r, field, names[0] if names else "", value, text)]
@@ -2269,8 +2274,10 @@ def _assign_sentence(reg: Registry, ev, call: tuple[int, str, str, str, str], pr
         row = d.row(ident)
         if member and value != "off":
             spell = next(c["spell"] for c in assignments.candidates(reg, ev, r, ident) if c["name"] == member)
-            return f"{member} takes {spell} on {where}."
+            return f"{member} also keeps up {spell} on {where}." if prev else f"{member} takes {spell} on {where}."
         gone = [member] if member else prev
+        if len(gone) > 2:  # the Confirm rule's 20 words: a count, not every name
+            return f"The {len(gone)} people on {row.name} stop keeping it up on {where}."
         return f"{join_words(gone)} {'stops' if len(gone) == 1 else 'stop'} keeping up {row.name} on {where}."
     if kind == "kit":
         kit = d.kit(ident)
@@ -2310,13 +2317,15 @@ def _assign_raid(reg: Registry, ev) -> str:
 def _assign_preview(reg: Registry, ev, op: ConfigOp) -> tuple[list[tuple[int, str, str, str, str]], str]:
     """(the calls, the preview) for run_assign: every call is tried on a copy of the event first, so a refusal
     (assignments.AssignError's one sentence: not on the roster, cannot do it, no such spell) is the preview and nothing
-    is applied. People put on a label just added read as one more sentence."""
+    is applied. People put on a label just added read as one more sentence; several people given one debuff row read
+    as one sentence too."""
     from . import assignments
 
     calls = _assign_calls(reg, ev, op)
     raid = _assign_raid(reg, ev)
     copy = ev.model_copy(deep=True)
     said, joined = [], []
+    many_row = len(calls) > 1 and calls[0][1].startswith("row:")
     for call in calls:
         r, field, member, value, text = call
         held = copy.assignments.get(str(r))
@@ -2330,9 +2339,17 @@ def _assign_preview(reg: Registry, ev, op: ConfigOp) -> tuple[list[tuple[int, st
         where = raid if assignments.roster_count(reg, copy) <= 1 else f"roster {r + 1} of {raid}"
         if value == "on" and calls[0][3] == "add":
             joined.append(member)
+        elif many_row:
+            joined.append(member)
         else:
             said.append(_assign_sentence(reg, copy, call, prev, where))
-    if joined:
+    if joined and many_row:
+        row = reg.profile.assignments.row(calls[0][1].partition(":")[2])
+        where = raid if assignments.roster_count(reg, copy) <= 1 else f"roster {calls[0][0] + 1} of {raid}"
+        off = calls[0][3] == "off"
+        said.append(f"{join_words(joined) if len(joined) <= 2 else f'{len(joined)} people'} "
+                    f"{'stop keeping up' if off else 'keep up'} {row.name} on {where}.")
+    elif joined:
         said.append(f"{join_words(joined)} {'goes' if len(joined) == 1 else 'go'} on it.")
     return calls, " ".join(said)
 
