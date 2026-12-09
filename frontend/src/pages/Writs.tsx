@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { ActionIcon, Card, CloseButton, CopyButton, Group, SegmentedControl, Stack, Table, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
-import { IconArrowDown, IconArrowUp, IconCheck, IconCopy, IconSearch } from "@tabler/icons-react";
+import { IconArrowDown, IconArrowUp, IconCheck, IconCircleCheck, IconCopy, IconSearch } from "@tabler/icons-react";
 import { api, type WritRow, type Writs } from "../api";
 import { ItemName } from "../components/ItemName";
 import { fail } from "../components/Page";
@@ -80,7 +80,7 @@ export function WritsView() {
   const byTier = tiers && groupBy === "tier";
   const cols = (places ? 5 : 4) + (checks ? 1 : 0) + (tiers ? 1 : 0);
   const wanted = q.trim().toLowerCase();
-  const rows = sorted(wanted ? d.rows.filter((r) => r.name.toLowerCase().includes(wanted) || r.zone.toLowerCase().includes(wanted)) : d.rows, sort);
+  const rows = sorted(wanted ? d.rows.filter((r) => r.name.toLowerCase().includes(wanted) || r.zone.toLowerCase().includes(wanted) || r.place.toLowerCase().includes(wanted)) : d.rows, sort);
   // By zone: one group per turn-in zone, A to Z; By level: one per level, lowest first; the rows with none on record
   // last; each group keeps the table's order
   const groups: [string, WritRow[]][] = [];
@@ -104,8 +104,15 @@ export function WritsView() {
         <Table.Td>
           {r.zone ? (
             <>
-              <Text size="sm">{r.zone}</Text>
-              {r.customer && <Text size="xs" c="dimmed">{r.customer}{r.at ? ` · ${r.at}` : ""}</Text>}
+              <Group gap={4} wrap="nowrap">
+                <Text size="sm">{r.zone}</Text>
+                {r.verified && (
+                  <Tooltip label={d.verified_words}>
+                    <IconCircleCheck size={14} color="var(--mantine-color-teal-4)" aria-label={d.verified_words} />
+                  </Tooltip>
+                )}
+              </Group>
+              {(r.place || r.customer) && <Text size="xs" c="dimmed">{[r.place, r.customer, r.at].filter(Boolean).join(" · ")}</Text>}
             </>
           ) : <Text size="sm" c="dimmed">{DASH}</Text>}
         </Table.Td>

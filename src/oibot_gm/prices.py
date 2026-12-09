@@ -1284,6 +1284,7 @@ _WRITS: dict[str, tuple[tuple, dict]] = {}  # guild key → (what it was compute
 WRIT_NO_ZONE = "Turn-in place not on record"  # the group of writs the version's writs.yaml doesn't place
 WRIT_TIERS = ("Journeyman", "Expert", "Artisan")  # an order's level, lowest first (the Level column sorts and groups by it)
 WRIT_NO_TIER = "Level not on record"
+WRIT_VERIFIED = "Confirmed in game"  # the check mark's tooltip on a turn-in place the owner confirmed
 
 
 def _writ_facts(reg) -> dict:
@@ -1299,7 +1300,8 @@ def writ_check(name: str, quest: int) -> str:
 
 def _writ_place(reg, item: str) -> dict:
     p = _writ_facts(reg).get(item.casefold())
-    return {"zone": p.zone if p else "", "customer": p.customer if p else "", "at": p.at if p else "",
+    return {"zone": p.zone if p else "", "place": p.place if p else "", "verified": bool(p and p.verified and p.zone),
+            "customer": p.customer if p else "", "at": p.at if p else "",
             "quest": p.quest if p and p.quest else None, "check": writ_check(item, p.quest) if p and p.quest else "",
             "tier": p.tier if p else "", "tier_rank": WRIT_TIERS.index(p.tier) if p and p.tier in WRIT_TIERS else None}
 
@@ -1311,11 +1313,12 @@ def _writ_source(reg) -> dict:
     facts = _writ_facts(reg)
     places, ids = src.get("places") or {}, src.get("ids") or {}
     has = any(p.zone for p in facts.values())
-    words = f"Unverified: copied by hand from the {places['name']}, read {places['read']}." if has and places.get("name") and places.get("read") else ""
+    words = (f"Unverified: copied by hand from the {places['name']}, read {places['read']}. "
+             f"A check mark means the place was confirmed in game.") if has and places.get("name") and places.get("read") else ""
     check = (f"Copy a line to paste in the game's chat. It says whether this character has done the writ. "
              f"Quest numbers are unverified, from the {ids['name']}.") if any(p.quest for p in facts.values()) and ids.get("name") else ""
     return {"places": has, "places_words": words, "places_url": str(places.get("url") or "") if has else "", "no_zone_words": WRIT_NO_ZONE,
-            "check_words": check, "tiers": [t for t in WRIT_TIERS] if any(p.tier for p in facts.values()) else [], "no_tier_words": WRIT_NO_TIER}
+            "check_words": check, "verified_words": WRIT_VERIFIED, "tiers": [t for t in WRIT_TIERS] if any(p.tier for p in facts.values()) else [], "no_tier_words": WRIT_NO_TIER}
 
 
 def writs(reg) -> dict:
@@ -1325,8 +1328,8 @@ def writs(reg) -> dict:
     writs.yaml's item id, else matched BY NAME (case-folded) among the named items that aren't writs (with several ids
     of one name the listed one, cheapest first). A row {id (the writ), name (the item asked for), item_id | None,
     writ_low / item_low / total (copper | None: none listed, or the item unmatched), writ_words / item_words /
-    total_words (money | ""), writ_qty / item_qty, zone / customer / at (writs.yaml's UNVERIFIED turn-in place, "" =
-    none on record), quest (int | None), check (writ_check's /run line | ""), tier (Journeyman | Expert | Artisan | "") /
+    total_words (money | ""), writ_qty / item_qty, zone / place / customer / at (writs.yaml's turn-in place, "" =
+    none on record; verified = confirmed in game, the rest UNVERIFIED), quest (int | None), check (writ_check's /run line | ""), tier (Journeyman | Expert | Artisan | "") /
     tier_rank (its place in WRIT_TIERS | None)}; the cheapest total first, rows without
     one after by name. → {ready, rows, none_words, places (the version places writs), places_words (the unverified
     mark's words), places_url, no_zone_words, check_words (the copy button's tooltip, "" = no quest ids), tiers (WRIT_TIERS, [] = no levels on record: no Level column),

@@ -1242,6 +1242,9 @@ def test_writs_pair_each_writ_with_its_item_by_name_cheapest_total_first(reg, cl
     assert spurs["writ_qty"] == 47 and spurs["item_qty"] == 4
     assert spurs["quest"] == 94328 and spurs["check"] == prices.writ_check("Mithril Spurs", 94328)
     assert (spurs["tier"], spurs["tier_rank"]) == ("Artisan", 2) and d["tiers"] == ["Journeyman", "Expert", "Artisan"]
+    assert spurs["verified"] is False and d["verified_words"] == prices.WRIT_VERIFIED
+    boots = next(r for r in d["rows"] if r["name"] == "Frostsaber Boots")
+    assert (boots["zone"], boots["place"], boots["verified"]) == ("Winterspring", "Everlook", True)
     assert next(r for r in d["rows"] if r["id"] == w_lost)["tier"] == "" and d["no_tier_words"] == prices.WRIT_NO_TIER
     assert spurs["check"] == '/run print("Writ for Mithril Spurs: "..(C_QuestLog.IsQuestFlaggedCompleted(94328) and "done" or "not done"))'
     others = [r for r in d["rows"] if r["id"] not in ours]
@@ -1273,6 +1276,8 @@ def test_the_writ_turn_in_places_are_whole_and_only_where_the_version_has_them()
     assert (p.item, p.zone, p.customer, p.quest, p.writ_id, p.item_id) == ("Practice Lock", "Hillsbrad Foothills", "Gorgrash", 94233, 264033, 6712)
     from collections import Counter
     assert Counter(p.tier for p in places.values()) == {"Journeyman": 45, "Expert": 60, "Artisan": 45}, "the guide's counts per level"
+    ok = {k: (p.zone, p.place) for k, p in places.items() if p.verified}
+    assert ok["frostsaber boots"] == ("Winterspring", "Everlook") and ok["wizardweave turban"] == ("Azshara", "") and len(ok) >= 9, "confirmed in game"
     assert places["practice lock"].tier == "Journeyman" and places["mana potion"].tier == "Expert" and places["soul pouch"].tier == "Artisan"
     d = prices.writs(SimpleNamespace(profile=TBC, key="tbc"))
     assert d["places"] is False and d["places_words"] == "" and d["check_words"] == "" and d["tiers"] == [], "no column for a version without writs.yaml"

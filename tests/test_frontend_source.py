@@ -878,7 +878,7 @@ def test_the_prices_tab():
     root = SRC.parents[1]
     app = (SRC / "App.tsx").read_text()
     page = _code_only((SRC / "pages" / "Prices.tsx").read_text())
-    assert 'path="/prices"' in app and '"/prices", label: "Prices"' in app and "meta.prices?.market" in app
+    assert 'path="/prices/:pane?"' in app and '"/prices", label: "Prices"' in app and "meta.prices?.market" in app
     for route in ("/api/prices/find", "/api/prices/watching", "/api/prices/watch", "/api/prices/history"):
         assert route in page, route
     for label in ("Watch", "Stop watching", "Your watch list"):
@@ -912,6 +912,8 @@ def test_the_prices_tab():
         assert piece in page, piece
     # Writs (2026-12-09): a pane beside Market, a table sorted by any column over the server's rows and words
     assert '{ value: "writs", label: "Writs" }' in page and "<WritsView />" in page
+    # 2026-12-09: the address names the pane — /prices/writs opens Writs, choosing a pane moves the address
+    assert "useParams()" in page and 'navigate(`/prices${p === "market" ? "" : `/${p}`}' in page
     writs = (SRC / "pages" / "Writs.tsx").read_text()
     for piece in ("/api/prices/writs", "d.none_words", "r.writ_words", "r.item_words", "r.total_words", "aria-sort", '"prices"',
                   # 2026-12-09: the turn-in zone, marked unverified with a "!" (the server's words), and the table grouped by it
@@ -919,7 +921,9 @@ def test_the_prices_tab():
                   # the completion check: the server's /run line copied, its tooltip the server's words
                   "<CopyButton value={r.check}", "d.check_words",
                   # the order's level: a sortable column and a grouping, the server's levels and words
-                  'head("tier", "Level", false)', '{ value: "tier", label: "By level" }', "d.no_tier_words", "d.tiers"):
+                  'head("tier", "Level", false)', '{ value: "tier", label: "By level" }', "d.no_tier_words", "d.tiers",
+                  # 2026-12-09: a place confirmed in game carries a check mark (the server's words) and its spot in the zone
+                  "r.verified && (", "d.verified_words", "r.place"):
         assert piece in writs, piece
     # 2026-11-15: the card browses every mover — the server's groups, orders, steps, page size and empty sentence
     for piece in ("movers.groups.map(", "movers.sorts.map(", "movers.steps.map(", "movers?.none_words", "movers?.page", "r.diff_words", "Show more"):

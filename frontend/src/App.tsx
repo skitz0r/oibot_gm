@@ -262,7 +262,7 @@ export default function App() {
             <Route path="/loot" element={officer(<LootPage meta={meta} />)} />
             <Route path="/loot-log" element={<LootLogPage meta={meta} />} />
             <Route path="/professions" element={<ProfessionsPage meta={meta} />} />
-            <Route path="/prices" element={pricesTab ? <PricesPage meta={meta} /> : <Navigate to="/me" replace />} />
+            <Route path="/prices/:pane?" element={pricesTab ? <PricesPage meta={meta} /> : <Navigate to="/me" replace />} />
             <Route path="/config" element={officer(<ConfigPage meta={meta} />)} />
             <Route path="*" element={<Navigate to="/me" replace />} />
           </Routes>

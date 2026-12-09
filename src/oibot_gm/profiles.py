@@ -253,6 +253,8 @@ class WritPlace:
     writ_id: int = 0
     item_id: int = 0
     tier: str = ""  # the order's level: Journeyman | Expert | Artisan ("" = not on record)
+    place: str = ""  # the spot inside the zone (Everlook), "" = none on record
+    verified: bool = False  # the owner confirmed the turn-in place in game (the rest are a fan guide's)
 
 
 def load_writs(path: Path) -> tuple[dict[str, WritPlace], dict[str, dict[str, str]]]:
@@ -264,7 +266,8 @@ def load_writs(path: Path) -> tuple[dict[str, WritPlace], dict[str, dict[str, st
     places = {str(r["item"]).casefold(): WritPlace(item=str(r["item"]), zone=str(r.get("zone") or ""), customer=str(r.get("customer") or ""),
                                                    at=str(r.get("at") or ""), quest=int(r.get("quest") or 0),
                                                    writ_id=int(r.get("writ_id") or 0), item_id=int(r.get("item_id") or 0),
-                                                   tier=str(r.get("tier") or ""))
+                                                   tier=str(r.get("tier") or ""), place=str(r.get("place") or ""),
+                                                   verified=bool(r.get("verified")))
               for r in (doc.get("writs") or [])}
     sources = {k: {kk: str(vv) for kk, vv in (doc.get(f"{k}_source") or {}).items()} for k in ("ids", "places")}
     return places, sources

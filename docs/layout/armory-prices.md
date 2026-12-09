@@ -140,7 +140,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        first, none_words WRITS_NONE, each row's zone / customer / at from GameProfile.writs + places / places_words / places_url /
                        no_zone_words (_writ_source)}; not ready while prices are hidden; answered once per table and set of names. Turn-in
                        places and ids: profiles/<v>/writs.yaml (UNVERIFIED, hand-copied from fan sites 2026-12-09; profiles.load_writs → WritPlace
-                       {item, zone, customer, at, quest, writ_id, item_id, tier} by case-folded item name + {ids, places} sources); the site marks the
+                       {item, zone, place, customer, at, quest, writ_id, item_id, tier, verified} by case-folded item name + {ids, places} sources); the site marks the
                        column with a "!" carrying places_words
   holdings.py          a member's holdings (2026-12-05 holdings spec; no network or model; logs, prints and ops-lines no uid, id, count or gold): parse(d, read_at=) = THE check
                        of the body the browser posts after reading the member's TSM file — {v: 1, gold, characters, items [{id, bags, bank, mail,

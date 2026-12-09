@@ -27,7 +27,7 @@ profiles/forever/      assignments.yaml (2026-12-02) = the raid board's assignme
                        `wowhead_item_url` = "https://www.wowhead.com/forever/item={id}" (C12) → GameProfile.item_url (/api/meta.item_url, the site's
                        ItemName) and discord_bot.wowhead (the loot item card's link); tbc keeps its own; null = no links
                        writs.yaml (2026-12-09) = the 150 Craftsman's Writs, UNVERIFIED (hand-copied from fan sites; `ids_source` / `places_source`
-                       {name, url, read}, `writs` [{item (the name after "Craftsman's Writ: "), item_id, writ_id, quest, tier (Journeyman | Expert | Artisan, read from the reputation reward 75 / 125 / 200), zone?, customer?, at?}]) →
+                       {name, url, read}, `writs` [{item (the name after "Craftsman's Writ: "), item_id, writ_id, quest, tier (Journeyman | Expert | Artisan, read from the reputation reward 75 / 125 / 200), zone?, place?, customer?, at?, verified? (the owner confirmed the place in game)}]) →
                        profiles.load_writs → GameProfile.writs {case-folded item: WritPlace} / writs_source; prices.writs reads it; tbc has none
 fixtures/demo/         anonymized shadow-guild data (real copy in fixtures/25bg, gitignored): REAL (BisCouncil ledger, WCL attendance/roster) + MOCK (tiers, wishlists, policy, ranks)
 src/oibot_gm/
