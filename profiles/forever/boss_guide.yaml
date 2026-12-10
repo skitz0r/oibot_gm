@@ -1,4 +1,4 @@
-updated: Thu 10 Dec, 2:48 AM PT
+updated: Thu 10 Dec, 3:25 AM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -399,6 +399,58 @@ raids:
       pct: 7
     tips:
     - classes:
+      - Druid
+      - Rogue
+      specs: []
+      roles: []
+      kind: gear
+      tag: live
+      sources: &id001
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/C39RrabHdDgzt84F#fight=22
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/RJzQWtFX8yCr6vTG#fight=44
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/h2b7YDy3LgTmVN6R#fight=24
+      text: '**Rune of the Guard Captain** was worn in the 3 fastest kills by 6 of 60 players, mostly Subtlety Rogue, Guardian Druid, Marksmanship
+        Hunter, Assassination Rogue. Across all bosses it is 4% of players.'
+    - classes:
+      - Paladin
+      - Rogue
+      - Warrior
+      specs: []
+      roles: []
+      kind: gear
+      tag: live
+      sources: *id001
+      text: '**Hand of Justice** was worn in the 3 fastest kills by 6 of 60 players, mostly Retribution Paladin, Fury Warrior, Assassination Rogue,
+        Combat Rogue. Across all bosses it is 4% of players.'
+    - classes:
+      - Mage
+      - Priest
+      - Shaman
+      - Warlock
+      specs: []
+      roles: []
+      kind: gear
+      tag: live
+      sources: *id001
+      text: '**Jewel of the Guard Captain** was worn in the 3 fastest kills by 10 of 60 players, mostly Arcane Mage, Enhancement Shaman, Affliction
+        Warlock, Shadow Priest. Across all bosses it is 5% of players.'
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (4 applications); seen in all 3 fastest kills.'
+      tag: live
+      sources: &id002
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/C39RrabHdDgzt84F#fight=22
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/RJzQWtFX8yCr6vTG#fight=44
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/h2b7YDy3LgTmVN6R#fight=24
+    - classes:
       - Priest
       specs: []
       roles:
@@ -507,13 +559,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:51, median 3:05; median comp 2 tanks, 4 healers, 7 melee, 7 ranged;
         median 2 deaths.'
       tag: live
-      sources:
-      - name: Warcraft Logs kill 1
-        url: https://forever.warcraftlogs.com/reports/C39RrabHdDgzt84F#fight=22
-      - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/RJzQWtFX8yCr6vTG#fight=44
-      - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/h2b7YDy3LgTmVN6R#fight=24
+      sources: *id002
     - text: 'Guild notes: disease to dispel, and he leaves poop on the ground. Don''t step on the shrooms.'
       tag: reported
       sources:
@@ -568,7 +614,7 @@ raids:
     facts:
       creature_type: unknown
       first_kill: PASSION, Wed 9 Dec 3:37 PM PT
-      duration: 4:06 fastest, 4:25 median (top kills)
+      duration: 4:06 fastest, 4:23 median (top kills)
     summary: Five bosses in a row that activate at set health points, ending in a big knock-up; each needs its own short call (guild Discord,
       unverified).
     strategy:
@@ -606,6 +652,19 @@ raids:
       tag: pre-launch
     damage_taken: []
     tips:
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (7 applications); seen in all 3 fastest kills.'
+      tag: live
+      sources: &id003
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/C39RrabHdDgzt84F#fight=32
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/Jj43FCn9rhZcDpyd#fight=97
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/HJjxMhdWny3DY79t#fight=15
     - classes:
       - Mage
       specs: []
@@ -686,16 +745,10 @@ raids:
       - name: umbralmarket consumables
         url: https://umbralmarket.com/forever/raid-consumables
     notes:
-    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 4:06, median 4:25; median comp 2 tanks, 4 healers, 6.5 melee, 7.5
-        ranged; median 3 deaths.'
+    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 4:06, median 4:23; median comp 2 tanks, 4 healers, 6 melee, 8 ranged;
+        median 3 deaths.'
       tag: live
-      sources:
-      - name: Warcraft Logs kill 1
-        url: https://forever.warcraftlogs.com/reports/C39RrabHdDgzt84F#fight=32
-      - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/Jj43FCn9rhZcDpyd#fight=97
-      - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/HJjxMhdWny3DY79t#fight=15
+      sources: *id003
     - text: 'Guild notes: the bosses activate at set health points; order puddle boss, dragon, mountain giant, faerie dragon; the first boss comes
         back after a while.'
       tag: reported
@@ -750,6 +803,24 @@ raids:
       tag: reported
     damage_taken: []
     tips:
+    - classes:
+      - Druid
+      - Paladin
+      - Rogue
+      - Warrior
+      specs: []
+      roles: []
+      kind: gear
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/73wQDtZ6y89cqRPY#fight=85
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/qckp28KxvbjN3FRr#fight=66
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=149
+      text: '**Cleansed Vilebranch Medallion** was worn in the 3 fastest kills by 10 of 60 players, mostly Subtlety Rogue, Fury Warrior, Feral
+        Druid, Retribution Paladin. Across all bosses it is 3% of players.'
     - classes:
       - Mage
       specs: []
@@ -948,6 +1019,19 @@ raids:
     - name: Melee
       pct: 16
     tips:
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (10 applications); seen in all 3 fastest kills.'
+      tag: live
+      sources: &id004
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/gZRFKr4Ty7CwVjmq#fight=24
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/F2a97GTXhHrzbDjv#fight=81
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/Jj43FCn9rhZcDpyd#fight=33
     - classes:
       - Hunter
       specs: []
@@ -1055,13 +1139,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 1:54, median 2:04; median comp 1.5 tanks, 4 healers, 8 melee, 6.5
         ranged; median 1.5 deaths.'
       tag: live
-      sources:
-      - name: Warcraft Logs kill 1
-        url: https://forever.warcraftlogs.com/reports/gZRFKr4Ty7CwVjmq#fight=24
-      - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/F2a97GTXhHrzbDjv#fight=81
-      - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/Jj43FCn9rhZcDpyd#fight=33
+      sources: *id004
     - text: Writhing Agony was 57% of damage taken in the kill umbralmarket read (1,455 hits), against 37% in timesaver's sample; adds caused
         more than half of all damage in a clean kill.
       tag: live
@@ -1147,7 +1225,7 @@ raids:
     facts:
       health: husk about 600k twice, ghost about 620k
       duration: 1:33 fastest, 2:35 median (top kills)
-      creature_type: unknown
+      creature_type: Undead (the fastest kills stack undead-only trinkets)
       resist: Nature (Miasma, acid); Boiling Scream is Physical
     summary: 'A rotting crocolisk god possessed by a ghost: burn the husk, damage the ghost while it is out, then burn the husk again under heavy
       raid-wide bleeds.'
@@ -1202,6 +1280,37 @@ raids:
     - name: Rotting Spit
       pct: 5
     tips:
+    - classes:
+      - Druid
+      - Hunter
+      - Rogue
+      - Warrior
+      specs: []
+      roles: []
+      kind: gear
+      tag: live
+      sources: &id005
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=24
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/NRBQZ6wdntbPXTvq#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/vjCGV4N1tMA9Y3K8#fight=26
+      text: '**Seal of the Dawn** (Argent Dawn trinket, attack power against undead only) was worn in the 3 fastest kills by 14 of 60 players,
+        mostly Fury Warrior, Marksmanship Hunter, Feral Druid, Subtlety Rogue. Across all bosses it is 3% of players.'
+    - classes:
+      - Mage
+      - Paladin
+      - Priest
+      - Shaman
+      - Warlock
+      specs: []
+      roles: []
+      kind: gear
+      tag: live
+      sources: *id005
+      text: '**Rune of the Dawn** (Argent Dawn trinket, spell damage against undead only) was worn in the 3 fastest kills by 19 of 60 players,
+        mostly Affliction Warlock, Enhancement Shaman, Retribution Paladin, Shadow Priest. Across all bosses it is 4% of players.'
     - classes: []
       specs: []
       roles: []
@@ -1303,8 +1412,8 @@ raids:
       - ranged
       - tank
       kind: gear
-      text: If he shows as undead, the undead kit applies (Seal or Rune of the Dawn, Mark of the Champion, Consecrated Sharpening Stones).
-      tag: reported
+      text: 'He takes the undead kit: Seal or Rune of the Dawn, Mark of the Champion, Consecrated Sharpening Stones.'
+      tag: live
       sources:
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal
@@ -1367,7 +1476,7 @@ raids:
     kind: boss
     facts:
       duration: 2:28 fastest, 2:59 median (top kills)
-      creature_type: unknown
+      creature_type: Undead adds (the fastest kills stack undead-only trinkets)
       first_kill: Wed 9 Dec 3:51 PM PT, guild not named
       resist: Shadow
     summary: 'An add-wave fight: kill every Fragmented Soul before it reaches her, or the whole raid takes a stacking Shadow damage-over-time,
@@ -1398,13 +1507,44 @@ raids:
       tag: pre-launch
     damage_taken: []
     tips:
+    - classes:
+      - Druid
+      - Hunter
+      - Rogue
+      - Warrior
+      specs: []
+      roles: []
+      kind: gear
+      tag: live
+      sources: &id006
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/w4gbhLdBaTcCPMWq#fight=25
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/CyXZ1w3aq6nYNpJf#fight=12
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=33
+      text: '**Seal of the Dawn** (Argent Dawn trinket, attack power against undead only) was worn in the 3 fastest kills by 16 of 60 players,
+        mostly Fury Warrior, Survival Hunter, Feral Druid, Subtlety Rogue. Across all bosses it is 3% of players.'
+    - classes:
+      - Mage
+      - Paladin
+      - Priest
+      - Shaman
+      - Warlock
+      specs: []
+      roles: []
+      kind: gear
+      tag: live
+      sources: *id006
+      text: '**Rune of the Dawn** (Argent Dawn trinket, spell damage against undead only) was worn in the 3 fastest kills by 22 of 60 players,
+        mostly Retribution Paladin, Shadow Priest, Enhancement Shaman, Affliction Warlock. Across all bosses it is 4% of players.'
     - classes: []
       specs: []
       roles: []
       kind: consumable
       text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (32 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id001
+      sources: &id007
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/w4gbhLdBaTcCPMWq#fight=25
       - name: Warcraft Logs kill 2
@@ -1418,7 +1558,7 @@ raids:
       kind: buff
       text: '**Shadow Resistance Aura** was up in all 3 fastest kills (134 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id001
+      sources: *id007
     - classes:
       - Priest
       specs: []
@@ -1496,9 +1636,9 @@ raids:
       - melee
       - ranged
       kind: gear
-      text: 'If the adds are undead: Seal or Rune of the Dawn, Mark of the Champion, Consecrated Sharpening Stones, a stun-undead trinket (guild
-        Discord, unverified).'
-      tag: reported
+      text: 'The adds take the undead kit: Seal or Rune of the Dawn, Mark of the Champion, Consecrated Sharpening Stones, a stun-undead trinket
+        (guild Discord, unverified).'
+      tag: live
       sources:
       - name: guild Discord, unverified
     - classes:
@@ -1516,7 +1656,7 @@ raids:
       specs: []
       roles: []
       kind: utility
-      text: Frost Nova, Consecration and Holy Wrath (if undead) stop and kill a wave before it arrives.
+      text: Frost Nova, Consecration and Holy Wrath stop and kill a wave before it arrives.
       tag: inferred
       sources: []
     - classes:
@@ -1533,7 +1673,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:28, median 2:59; median comp 1 tanks, 3 healers, 8 melee, 7.5 ranged;
         median 0 deaths.'
       tag: live
-      sources: *id001
+      sources: *id007
     - text: 'The guild reports her adds look undead: bring the undead kit until the type is confirmed.'
       tag: reported
       sources:
@@ -1665,7 +1805,7 @@ raids:
       kind: consumable
       text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (16 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id002
+      sources: &id008
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/qckp28KxvbjN3FRr#fight=17
       - name: Warcraft Logs kill 2
@@ -1679,7 +1819,7 @@ raids:
       kind: buff
       text: '**Shadow Resistance Aura** was up in all 3 fastest kills (79 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id002
+      sources: *id008
     - classes:
       - Priest
       - Paladin
@@ -1785,7 +1925,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:10, median 2:23; median comp 2 tanks, 4 healers, 7 melee, 7 ranged;
         median 2 deaths.'
       tag: live
-      sources: *id002
+      sources: *id008
     - text: 'Timesaver''s log sample (checked 00:05 UTC, 10 Dec) showed 33 pulls, best 48%, no kill. Deaths over her three longest wipes: Singularity
         18, Starfall 9, Umbral Expulsion 9, Lunar Mark 9, Lunar Cascade 6. Most applied debuffs: Umbral Collapse, Collapsing Star. She was pulled
         after Bandalar.'
@@ -2052,6 +2192,19 @@ raids:
       tag: reported
     damage_taken: []
     tips:
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (7 applications); seen in all 3 fastest kills.'
+      tag: live
+      sources: &id009
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=124
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/CyXZ1w3aq6nYNpJf#fight=22
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=52
     - classes:
       - Paladin
       specs: []
@@ -2059,13 +2212,7 @@ raids:
       kind: buff
       text: '**Frost Resistance Aura** was up in all 3 fastest kills (114 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id003
-      - name: Warcraft Logs kill 1
-        url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=124
-      - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/CyXZ1w3aq6nYNpJf#fight=22
-      - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=52
+      sources: *id009
     - classes:
       - Warrior
       - Paladin
@@ -2165,7 +2312,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 3:25, median 3:53; median comp 2 tanks, 5 healers, 7 melee, 6 ranged;
         median 3 deaths.'
       tag: live
-      sources: *id003
+      sources: *id009
     - text: 'Guild notes: Multi-Shot channels cone damage in a random direction, so spread the healers to keep tank healing steady. Hits the tank
         hard (thrash). Spawns traps in what look like random spots, then a wind pushback throws people into them. (guild Discord, 9 Dec, unverified)'
       tag: reported
@@ -2241,6 +2388,19 @@ raids:
       tag: pre-launch
     damage_taken: []
     tips:
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (10 applications); seen in all 3 fastest kills.'
+      tag: live
+      sources: &id010
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/gQ9R2FajDVTkJpvc#fight=92
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=52
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/K2mvAXGBnwk4FHa1#fight=83
     - classes:
       - Rogue
       - Warrior
@@ -2326,13 +2486,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 9 by speed): fastest 4:06, median 4:50; median comp 3 tanks, 5 healers, 6 melee, 6 ranged;
         median 4 deaths.'
       tag: live
-      sources:
-      - name: Warcraft Logs kill 1
-        url: https://forever.warcraftlogs.com/reports/gQ9R2FajDVTkJpvc#fight=92
-      - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=52
-      - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/K2mvAXGBnwk4FHa1#fight=83
+      sources: *id010
     - text: 'World first: Vexillum, Wed 9 Dec 6:08 PM PT, pull 8, a 5:23 kill. 10 guilds killed by the last check. Fastest 4:14 by Numen; then
         Echo 4:41, Progress 4:50. Average first kill about 8 pulls.'
       tag: reported
@@ -2409,6 +2563,48 @@ raids:
       tag: pre-launch
     damage_taken: []
     tips:
+    - classes:
+      - Mage
+      - Priest
+      - Shaman
+      - Warlock
+      specs: []
+      roles: []
+      kind: gear
+      tag: live
+      sources: &id011
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=66
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/8djrzCvLqxh92TyM#fight=103
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/RJzQWtFX8yCr6vTG#fight=95
+      text: '**Jewel of the Guard Captain** was worn in the 3 fastest kills by 9 of 60 players, mostly Arcane Mage, Affliction Warlock, Protection
+        Paladin, Shadow Priest. Across all bosses it is 5% of players.'
+    - classes:
+      - Mage
+      - Priest
+      - Warlock
+      specs: []
+      roles: []
+      kind: gear
+      tag: live
+      sources: *id011
+      text: '**Draconic Infused Emblem** was worn in the 3 fastest kills by 11 of 60 players, mostly Arcane Mage, Affliction Warlock, Shadow Priest,
+        Balance Druid. Across all bosses it is 7% of players.'
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (9 applications); seen in all 3 fastest kills.'
+      tag: live
+      sources: &id012
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=66
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/8djrzCvLqxh92TyM#fight=103
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/RJzQWtFX8yCr6vTG#fight=95
     - classes:
       - Warrior
       specs:
@@ -2503,13 +2699,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 8 by speed): fastest 4:36, median 5:09; median comp 2 tanks, 5 healers, 7 melee, 6 ranged;
         median 4.5 deaths.'
       tag: live
-      sources:
-      - name: Warcraft Logs kill 1
-        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=66
-      - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/8djrzCvLqxh92TyM#fight=103
-      - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/RJzQWtFX8yCr6vTG#fight=95
+      sources: *id012
     - text: 'No kills yet at the last check: 0 guilds, no world first.'
       tag: reported
       sources:
@@ -2553,7 +2743,7 @@ raids:
     name: The Wild King
     kind: boss
     facts:
-      duration: 6:42 fastest, 7:38 median (top kills)
+      duration: 6:42 fastest, 7:00 median (top kills)
       creature_type: unknown
       first_kill: Vexillum, Wed 9 Dec 7:23 PM PT
       resist: Nature
@@ -2721,16 +2911,16 @@ raids:
       tag: inferred
       sources: []
     notes:
-    - text: 'Fastest logged kills (Warcraft Logs, top 4 by speed): fastest 6:42, median 7:38; median comp 2 tanks, 5.5 healers, 6 melee, 6 ranged;
-        median 3 deaths.'
+    - text: 'Fastest logged kills (Warcraft Logs, top 5 by speed): fastest 6:42, median 7:00; median comp 2 tanks, 5 healers, 6 melee, 6 ranged;
+        median 1 deaths.'
       tag: live
       sources:
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=72
       - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/jZ2zb4dgBkFfCmAv#fight=95
+        url: https://forever.warcraftlogs.com/reports/DZXHmrwvKC1dJLW9#fight=27
       - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=73
+        url: https://forever.warcraftlogs.com/reports/jZ2zb4dgBkFfCmAv#fight=95
     - text: 'World first: Vexillum, Wed 9 Dec 7:23 PM PT, pull 6, a 6:42 kill. Then Numen 8:16 and Progress 8:48. 3 guilds killed by the last
         check. The page lists him as boss 7 of 13 while calling him probably the final boss.'
       tag: reported
@@ -2779,7 +2969,35 @@ raids:
     - text: The plan beyond the client data is inferred.
       tag: inferred
       sources: []
-    positions: []
+    positions:
+    - title: Where groups stood in the 3 fastest kills
+      width_yards: 65
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=72
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/DZXHmrwvKC1dJLW9#fight=27
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/jZ2zb4dgBkFfCmAv#fight=95
+      marks:
+      - kind: boss
+        x: 50
+        y: 50
+        label: ''
+        facing: 108
+      - kind: tank
+        x: 58.2
+        y: 52.7
+        label: 6 yd
+      - kind: melee
+        x: 47.2
+        y: 59.3
+        label: 6 yd
+      - kind: ranged
+        x: 50.0
+        y: 84.3
+        label: 22 yd
 - id: barrow-deeps
   name: Barrow Deeps
   size: 10
@@ -3262,7 +3480,7 @@ raids:
     name: Amethrax
     kind: boss
     facts:
-      duration: 2:31 fastest, 2:48 median (top kills)
+      duration: 2:31 fastest, 2:45 median (top kills)
       creature_type: unknown
       first_kill: HUSH, Wed 9 Dec 4:04 PM PT
       resist: Arcane
@@ -3344,7 +3562,7 @@ raids:
       tag: inferred
       sources: []
     notes:
-    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:31, median 2:48; median comp 2 tanks, 2 healers, 3 melee, 3 ranged;
+    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:31, median 2:45; median comp 2 tanks, 2 healers, 3 melee, 3 ranged;
         median 0 deaths.'
       tag: live
       sources:
@@ -3501,10 +3719,25 @@ raids:
       - Paladin
       specs: []
       roles: []
+      kind: gear
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/kMN4vc87wfqGPjTJ#fight=52
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/t8CPfpMawLQTKvZ6#fight=63
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/d6K4VayDrJ9x1GqZ#fight=13
+      text: '**Greater Insignia of the Horde** was worn in the 3 fastest kills by 6 of 30 players, mostly Retribution Paladin, Holy Priest, Protection
+        Warrior, Arcane Mage. Across all bosses it is 1% of players.'
+    - classes:
+      - Paladin
+      specs: []
+      roles: []
       kind: buff
       text: '**Fire Resistance Aura** was up in all 3 fastest kills (53 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id004
+      sources: &id013
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/kMN4vc87wfqGPjTJ#fight=52
       - name: Warcraft Logs kill 2
@@ -3571,7 +3804,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:27, median 3:31; median comp 1.5 tanks, 2 healers, 3 melee, 3 ranged;
         median 0 deaths.'
       tag: live
-      sources: *id004
+      sources: *id013
     - text: 'Type: a furbolg shaman (second-hand developer summary), so likely humanoid.'
       tag: reported
       sources:
@@ -3660,7 +3893,7 @@ raids:
       kind: buff
       text: '**Frost Resistance Aura** was up in all 3 fastest kills (42 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id005
+      sources: &id014
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/xYzbaTJMWNQHjChZ#fight=60
       - name: Warcraft Logs kill 2
@@ -3745,7 +3978,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 3:07, median 3:27; median comp 2 tanks, 2 healers, 3 melee, 4 ranged;
         median 1 deaths.'
       tag: live
-      sources: *id005
+      sources: *id014
     - text: World first by Lowkey.
       tag: reported
       sources:
@@ -4311,13 +4544,29 @@ raids:
       tag: reported
     damage_taken: []
     tips:
+    - classes:
+      - Rogue
+      - Warrior
+      specs: []
+      roles: []
+      kind: gear
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/MHVcCgAvqxYz29ZL#fight=15
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/yvGMLQJHc6YZFgdk#fight=3
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/HMwfxcB1bqzYQ9Fd#fight=43
+      text: '**Hand of Justice** was worn in the 3 fastest kills by 12 of 120 players, mostly Combat Rogue, Arms Warrior, Fury Warrior, Assassination
+        Rogue. Across all bosses it is 4% of players.'
     - classes: []
       specs: []
       roles: []
       kind: consumable
       text: '**Fire Protection (Greater Fire Protection Potion)** was up in all 3 fastest kills (41 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id006
+      sources: &id015
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/MHVcCgAvqxYz29ZL#fight=15
       - name: Warcraft Logs kill 2
@@ -4331,7 +4580,7 @@ raids:
       kind: buff
       text: '**Fire Resistance Aura** was up in all 3 fastest kills (905 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id006
+      sources: *id015
     - classes: []
       specs: []
       roles: []
@@ -4494,7 +4743,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 6:54, median 7:28; median comp 3 tanks, 8 healers, 13 melee, 15.5
         ranged; median 6.5 deaths.'
       tag: live
-      sources: *id006
+      sources: *id015
     - text: '**Type:** Onyxia is a dragonkin, and her whelps are dragonkin too. Classic data, unchanged in Forever as far as known.'
       tag: reported
       sources:
