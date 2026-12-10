@@ -1,4 +1,4 @@
-updated: Thu 10 Dec, 11:42 AM PT
+updated: Thu 10 Dec, 11:48 AM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -2204,8 +2204,8 @@ raids:
       first_kill: Numen, Wed 9 Dec 3:44 PM PT
       tanks: '2: 73% · 1: 22% of 41 kills'
       healers: '5: 63% · 4: 37% of 41 kills'
-    summary: A druid elder fought with the Blackthorne Pact druids. Crystallize freezes him and the druids for 10 s and makes them take 25% more
-      Fire damage, which is the fight's burst window.
+    summary: 'Three stages: two huntresses one at a time, then druid adds whose bears one-shot tanks in Berserk, then Elder Minderel himself under
+      heavy Moonfire damage.'
     strategy:
       all:
       - Kill the huntresses one at a time, Sylandris then Aelandra (about 314k each).
@@ -2436,8 +2436,8 @@ raids:
       first_kill: Numen, Wed 9 Dec 3:58 PM PT
       tanks: '2: 96% of 26 kills'
       healers: '5: 77% · 4: 23% of 26 kills'
-    summary: A bow-armed tracker who hits the tank hard, channels Multi-Shot cones in random directions and lays traps that a wind pushback throws
-      people into. No source has published his abilities yet.
+    summary: 'A bow-and-blades tracker on a timed cycle: bow and blade phases alternate every 40 to 60 s, then everything at once with Enrage
+      near 3:22. Howling Wind can push you off the platform.'
     strategy:
       all:
       - 'Phases: bow 0:00-0:40, blades to 1:40, bow to 2:20, blades to 3:00, then everything at once with Enrage near 3:22.'
@@ -2613,8 +2613,8 @@ raids:
       first_kill: Vexillum, Wed 9 Dec 6:08 PM PT
       tanks: '3: 69% · 4: 23% · 5: 8% of 13 kills'
       healers: '5: 100% of 13 kills'
-    summary: A multi-boss council, likely four druids "of Thorns", possibly with Basaltus and Vaelorian. Ten guilds have killed it, but no source
-      has written up how it plays.
+    summary: 'Four druids sharing one health pool: four tanks pull them far apart, one at the bottom of the ramp and three up out of Hurricane
+      range. Interrupt Tranquility and tranquilize the enrage.'
     strategy:
       all:
       - 'Four druids share one health pool (about 2.5M): damage on any counts.'
@@ -2847,8 +2847,8 @@ raids:
       duration: 4:28 fastest, 5:09 median (top kills)
       tanks: '2: 100% of 10 kills'
       healers: '5: 60% · 4: 20% · 6: 20% of 10 kills'
-    summary: A dream-bound boss whose Unstable Dream speeds and refills the raid but makes it take 15% more damage. When he wakes he is stunned
-      for 10 s and takes double damage, the fight's burn window.
+    summary: 'A healing race that ends at 10%: kill the five brambles together after each Crushing Embrace, heal hard in Unstable Dream, and burn
+      the 10 s Dreamless Waking stun.'
     strategy:
       all:
       - 'The fight ends at 10% and has no enrage: it is a healing race.'
