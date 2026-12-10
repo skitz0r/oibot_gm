@@ -21,7 +21,15 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field, ValidationError
 
-from .boss_notes import MAX_BYTES, REFRESH_S, TAG_WORDS, TAGS, URL_ENV, inline, url_for  # noqa: F401 — URL_ENV re-exported
+from .boss_notes import (  # noqa: F401 — URL_ENV re-exported
+    MAX_BYTES,
+    REFRESH_S,
+    TAG_WORDS,
+    TAGS,
+    URL_ENV,
+    inline,
+    url_for,
+)
 
 log = logging.getLogger(__name__)
 
