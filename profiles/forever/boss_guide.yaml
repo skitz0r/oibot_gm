@@ -1,4 +1,4 @@
-updated: Thu 10 Dec, 6:23 AM PT
+updated: Thu 10 Dec, 7:24 AM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -555,9 +555,25 @@ raids:
       sources:
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/hyjal-summit/ancient-of-decay
+    - classes:
+      - Shaman
+      - Priest
+      - Paladin
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/C39RrabHdDgzt84F#fight=22
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/RJzQWtFX8yCr6vTG#fight=44
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/h2b7YDy3LgTmVN6R#fight=24
+      text: '**Mycosis** is removed in all 3 fastest kills, 119 times in all, with Cure Disease, Dispel Magic, Cleanse, Abolish Disease.'
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:51, median 3:05; median comp 2 tanks, 4 healers, 7 melee, 7 ranged;
-        median 2 deaths.'
+        median 1.5 deaths.'
       tag: live
       sources: *id002
     - text: 'What killed players in the 3 fastest kills: Mycosis 3 (in 3 of 3 kills), Spore Explosion 2 (in 2 of 3 kills).'
@@ -667,7 +683,7 @@ raids:
       kind: consumable
       text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (7 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id003
+      sources: &id004
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/C39RrabHdDgzt84F#fight=32
       - name: Warcraft Logs kill 2
@@ -753,11 +769,44 @@ raids:
       sources:
       - name: umbralmarket consumables
         url: https://umbralmarket.com/forever/raid-consumables
+    - classes:
+      - Priest
+      - Paladin
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources: &id003
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/C39RrabHdDgzt84F#fight=32
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/Jj43FCn9rhZcDpyd#fight=97
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/HJjxMhdWny3DY79t#fight=15
+      text: '**Arcane Bloom** is removed in all 3 fastest kills, 55 times in all, with Dispel Magic, Cleanse.'
+    - classes:
+      - Priest
+      - Paladin
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources: *id003
+      text: '**Fel Kindling** is removed in all 3 fastest kills, 31 times in all, with Dispel Magic, Cleanse.'
+    - classes:
+      - Druid
+      - Mage
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources: *id003
+      text: '**Curse of the Mountain** is removed in all 3 fastest kills, 20 times in all, with Remove Corruption, Remove Curse.'
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 4:06, median 4:23; median comp 2 tanks, 4 healers, 6 melee, 8 ranged;
         median 3 deaths.'
       tag: live
-      sources: *id003
+      sources: *id004
     - text: 'What killed players in the 3 fastest kills: Boulder Toss 3 (in 2 of 3 kills), Melee 2 (in 1 of 3 kills).'
       tag: live
       sources:
@@ -911,6 +960,21 @@ raids:
       sources:
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/hyjal-summit/sylvestris-dusksong
+    - classes:
+      - Mage
+      - Druid
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/73wQDtZ6y89cqRPY#fight=85
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/qckp28KxvbjN3FRr#fight=66
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=149
+      text: '**Ruination** is removed in all 3 fastest kills, 165 times in all, with Remove Curse, Remove Corruption.'
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 3:42, median 4:03; median comp 2 tanks, 4 healers, 8 melee, 6.5 ranged;
         median 1 deaths.'
@@ -1043,7 +1107,7 @@ raids:
       kind: consumable
       text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (10 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id004
+      sources: &id005
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/gZRFKr4Ty7CwVjmq#fight=24
       - name: Warcraft Logs kill 2
@@ -1157,7 +1221,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 1:54, median 2:04; median comp 1.5 tanks, 4 healers, 8 melee, 6.5
         ranged; median 1.5 deaths.'
       tag: live
-      sources: *id004
+      sources: *id005
     - text: 'What killed players in the 3 fastest kills: Writhing Agony 6 (in 2 of 3 kills), Gruesome Wail 3 (in 1 of 3 kills).'
       tag: live
       sources:
@@ -1316,7 +1380,7 @@ raids:
       roles: []
       kind: gear
       tag: live
-      sources: &id005
+      sources: &id006
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=24
       - name: Warcraft Logs kill 2
@@ -1335,7 +1399,7 @@ raids:
       roles: []
       kind: gear
       tag: live
-      sources: *id005
+      sources: *id006
       text: '**Rune of the Dawn** (Argent Dawn trinket, spell damage against undead only) was worn in the 3 fastest kills by 19 of 60 players,
         mostly Affliction Warlock, Enhancement Shaman, Retribution Paladin, Shadow Priest. Across all bosses it is 4% of players.'
     - classes: []
@@ -1553,7 +1617,7 @@ raids:
       roles: []
       kind: gear
       tag: live
-      sources: &id006
+      sources: &id007
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/w4gbhLdBaTcCPMWq#fight=25
       - name: Warcraft Logs kill 2
@@ -1572,7 +1636,7 @@ raids:
       roles: []
       kind: gear
       tag: live
-      sources: *id006
+      sources: *id007
       text: '**Rune of the Dawn** (Argent Dawn trinket, spell damage against undead only) was worn in the 3 fastest kills by 22 of 60 players,
         mostly Retribution Paladin, Shadow Priest, Enhancement Shaman, Affliction Warlock. Across all bosses it is 4% of players.'
     - classes: []
@@ -1581,7 +1645,7 @@ raids:
       kind: consumable
       text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (32 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id007
+      sources: &id008
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/w4gbhLdBaTcCPMWq#fight=25
       - name: Warcraft Logs kill 2
@@ -1595,7 +1659,7 @@ raids:
       kind: buff
       text: '**Shadow Resistance Aura** was up in all 3 fastest kills (134 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id007
+      sources: *id008
     - classes:
       - Priest
       specs: []
@@ -1706,11 +1770,26 @@ raids:
       text: AoE (Rain of Fire, Blizzard, Arcane Explosion) on each wave rather than the boss.
       tag: inferred
       sources: []
+    - classes:
+      - Druid
+      - Mage
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/w4gbhLdBaTcCPMWq#fight=25
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/CyXZ1w3aq6nYNpJf#fight=12
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=33
+      text: '**Tortured Mind** is removed in all 3 fastest kills, 42 times in all, with Remove Corruption, Remove Curse, Shatter Curse.'
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:28, median 2:59; median comp 1 tanks, 3 healers, 8 melee, 7.5 ranged;
         median 0 deaths.'
       tag: live
-      sources: *id007
+      sources: *id008
     - text: 'What killed players in the 3 fastest kills: Malady 31 (in 3 of 3 kills).'
       tag: live
       sources:
@@ -1851,7 +1930,7 @@ raids:
       kind: consumable
       text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (16 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id008
+      sources: &id009
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/qckp28KxvbjN3FRr#fight=17
       - name: Warcraft Logs kill 2
@@ -1865,7 +1944,7 @@ raids:
       kind: buff
       text: '**Shadow Resistance Aura** was up in all 3 fastest kills (79 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id008
+      sources: *id009
     - classes:
       - Priest
       - Paladin
@@ -1967,11 +2046,35 @@ raids:
       text: Soulstone a healer and a dispeller before the pull. Early wipes come from Starfall and mark ticks in the first one to two minutes.
       tag: inferred
       sources: []
+    - classes:
+      - Paladin
+      - Priest
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources: &id010
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/qckp28KxvbjN3FRr#fight=17
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=41
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/CyXZ1w3aq6nYNpJf#fight=17
+      text: '**Lunar Mark** is removed in all 3 fastest kills, 54 times in all, with Cleanse, Dispel Magic.'
+    - classes:
+      - Paladin
+      - Priest
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources: *id010
+      text: '**Umbral Mark** is removed in all 3 fastest kills, 18 times in all, with Cleanse, Dispel Magic.'
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:10, median 2:23; median comp 2 tanks, 4 healers, 7 melee, 7 ranged;
         median 2 deaths.'
       tag: live
-      sources: *id008
+      sources: *id009
     - text: 'Timesaver''s log sample (checked 00:05 UTC, 10 Dec) showed 33 pulls, best 48%, no kill. Deaths over her three longest wipes: Singularity
         18, Starfall 9, Umbral Expulsion 9, Lunar Mark 9, Lunar Cascade 6. Most applied debuffs: Umbral Collapse, Collapsing Star. She was pulled
         after Bandalar.'
@@ -2025,7 +2128,7 @@ raids:
     name: Elder Minderel
     kind: boss
     facts:
-      duration: 4:47 fastest, 5:02 median (top kills)
+      duration: 4:47 fastest, 5:00 median (top kills)
       creature_type: unknown
       first_kill: Numen, Wed 9 Dec 3:44 PM PT
     summary: A druid elder fought with the Blackthorne Pact druids. Crystallize freezes him and the druids for 10 s and makes them take 25% more
@@ -2142,8 +2245,43 @@ raids:
         url: https://umbralmarket.com/forever/guides/hyjal-summit/elder-minderel
       - name: conquestcapped
         url: https://conquestcapped.com/guides/wow-forever/raid-consumables/
+    - classes:
+      - Priest
+      - Paladin
+      - Shaman
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources: &id011
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=48
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=120
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/jZ2zb4dgBkFfCmAv#fight=27
+      text: '**Wither** is removed in all 3 fastest kills, 20 times in all, with Cleanse, Abolish Disease, Cure Disease, Dispel Magic.'
+    - classes:
+      - Druid
+      - Mage
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources: *id011
+      text: '**Enfeeble** is removed in all 3 fastest kills, 19 times in all, with Remove Corruption, Remove Curse.'
+    - classes:
+      - Shaman
+      - Paladin
+      - Druid
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources: *id011
+      text: '**Bloom** is removed in all 3 fastest kills, 11 times in all, with Cure Toxins, Cleanse, Abolish Poison.'
     notes:
-    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 4:47, median 5:02; median comp 1.5 tanks, 4 healers, 7.5 melee, 6
+    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 4:47, median 5:00; median comp 1.5 tanks, 4.5 healers, 7 melee, 6.5
         ranged; median 0.5 deaths.'
       tag: live
       sources:
@@ -2244,7 +2382,7 @@ raids:
       kind: consumable
       text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (7 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id009
+      sources: &id012
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=124
       - name: Warcraft Logs kill 2
@@ -2258,7 +2396,7 @@ raids:
       kind: buff
       text: '**Frost Resistance Aura** was up in all 3 fastest kills (114 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id009
+      sources: *id012
     - classes:
       - Warrior
       - Paladin
@@ -2358,7 +2496,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 3:25, median 3:53; median comp 2 tanks, 5 healers, 7 melee, 6 ranged;
         median 3 deaths.'
       tag: live
-      sources: *id009
+      sources: *id012
     - text: 'What killed players in the 3 fastest kills: Burning Blade 3 (in 2 of 3 kills).'
       tag: live
       sources:
@@ -2399,7 +2537,7 @@ raids:
     name: Council of Thorns
     kind: boss
     facts:
-      duration: 4:06 fastest, 4:53 median (top kills)
+      duration: 4:06 fastest, 4:49 median (top kills)
       creature_type: unknown
       first_kill: Vexillum, Wed 9 Dec 6:08 PM PT
     summary: A multi-boss council, likely four druids "of Thorns", possibly with Basaltus and Vaelorian. Ten guilds have killed it, but no source
@@ -2449,7 +2587,7 @@ raids:
       kind: consumable
       text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (10 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id010
+      sources: &id014
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/gQ9R2FajDVTkJpvc#fight=92
       - name: Warcraft Logs kill 2
@@ -2537,11 +2675,36 @@ raids:
         url: https://umbralmarket.com/forever/guides/hyjal-summit/council-of-thorns
       - name: conquestcapped
         url: https://conquestcapped.com/guides/wow-forever/raid-consumables/
-    notes:
-    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 4:06, median 4:53; median comp 3 tanks, 5 healers, 6 melee, 6 ranged;
-        median 3 deaths.'
+    - classes:
+      - Paladin
+      - Shaman
+      - Druid
+      specs: []
+      roles: []
+      kind: utility
       tag: live
-      sources: *id010
+      sources: &id013
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/gQ9R2FajDVTkJpvc#fight=92
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=52
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/K2mvAXGBnwk4FHa1#fight=83
+      text: '**Mass Insect Swarm** is removed in all 3 fastest kills, 72 times in all, with Cleanse, Cure Toxins, Abolish Poison.'
+    - classes:
+      - Paladin
+      - Warlock
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources: *id013
+      text: '**Moonfire** is removed in all 3 fastest kills, 43 times in all, with Cleanse, Devour Magic.'
+    notes:
+    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 4:06, median 4:49; median comp 3 tanks, 5 healers, 6 melee, 6 ranged;
+        median 3.5 deaths.'
+      tag: live
+      sources: *id014
     - text: 'What killed players in the 3 fastest kills: Melee 7 (in 3 of 3 kills).'
       tag: live
       sources:
@@ -2636,7 +2799,7 @@ raids:
       roles: []
       kind: gear
       tag: live
-      sources: &id011
+      sources: &id015
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=66
       - name: Warcraft Logs kill 2
@@ -2653,7 +2816,7 @@ raids:
       roles: []
       kind: gear
       tag: live
-      sources: *id011
+      sources: *id015
       text: '**Draconic Infused Emblem** was worn in the 3 fastest kills by 11 of 60 players, mostly Arcane Mage, Affliction Warlock, Shadow Priest,
         Balance Druid. Across all bosses it is 7% of players.'
     - classes: []
@@ -2662,7 +2825,7 @@ raids:
       kind: consumable
       text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (9 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id012
+      sources: &id016
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=66
       - name: Warcraft Logs kill 2
@@ -2763,7 +2926,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 9 by speed): fastest 4:36, median 5:10; median comp 2 tanks, 5 healers, 7 melee, 6 ranged;
         median 5 deaths.'
       tag: live
-      sources: *id012
+      sources: *id016
     - text: 'What killed players in the 3 fastest kills: Crushing Brambles 5 (in 2 of 3 kills), Rootbound Agony 3 (in 2 of 3 kills), Emerald Lightning
         2 (in 2 of 3 kills).'
       tag: live
@@ -2984,6 +3147,32 @@ raids:
       text: Soulstone a priest or shaman so fear coverage survives a death.
       tag: inferred
       sources: []
+    - classes:
+      - Druid
+      - Paladin
+      - Shaman
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources: &id017
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=72
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/R84MZHmLvpdGVPJX#fight=30
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/jZ2zb4dgBkFfCmAv#fight=95
+      text: '**Malignancy** is removed in all 3 fastest kills, 123 times in all, with Abolish Poison, Cleanse, Cure Toxins, Potent Anti-Venom,
+        Purify.'
+    - classes:
+      - Priest
+      - Paladin
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources: *id017
+      text: '**Dreadful Screech** is removed in all 3 fastest kills, 13 times in all, with Dispel Magic, Cleanse.'
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 6 by speed): fastest 6:42, median 7:38; median comp 2 tanks, 5 healers, 6 melee, 6 ranged;
         median 0.5 deaths.'
@@ -3530,6 +3719,21 @@ raids:
         url: https://umbralmarket.com/forever/guides/barrow-deeps/khalith-the-dreadspinner
       - name: mmoexp
         url: https://www.mmoexp.com/News/wow-forever-barrow-deeps-raid-guide-week-1-bosses-comp-loot-key.html
+    - classes:
+      - Paladin
+      - Druid
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/zG96CmBr2fPY3KNv#fight=4
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/KYAyZvrPFBd86b9p#fight=40
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/hGb327PxKAYdQW8D#fight=2
+      text: '**Ruinous Blight** is removed in all 3 fastest kills, 81 times in all, with Cleanse, Abolish Poison, Cure Toxins, Powerful Anti-Venom.'
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:11, median 3:00; median comp 1 tanks, 2 healers, 4 melee, 3 ranged;
         median 0 deaths.'
@@ -3829,7 +4033,7 @@ raids:
       kind: buff
       text: '**Fire Resistance Aura** was up in all 3 fastest kills (53 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id013
+      sources: &id018
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/kMN4vc87wfqGPjTJ#fight=52
       - name: Warcraft Logs kill 2
@@ -3896,7 +4100,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:27, median 3:31; median comp 1.5 tanks, 2 healers, 3 melee, 3 ranged;
         median 0 deaths.'
       tag: live
-      sources: *id013
+      sources: *id018
     - text: 'What killed players in the 3 fastest kills: Flame Nova 2 (in 2 of 3 kills), Chain Lightning 2 (in 1 of 3 kills).'
       tag: live
       sources:
@@ -4659,7 +4863,7 @@ raids:
       kind: consumable
       text: '**Fire Protection (Greater Fire Protection Potion)** was up in all 3 fastest kills (41 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id014
+      sources: &id019
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/MHVcCgAvqxYz29ZL#fight=15
       - name: Warcraft Logs kill 2
@@ -4673,7 +4877,7 @@ raids:
       kind: buff
       text: '**Fire Resistance Aura** was up in all 3 fastest kills (905 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id014
+      sources: *id019
     - classes: []
       specs: []
       roles: []
@@ -4836,7 +5040,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 6:54, median 7:28; median comp 3 tanks, 8 healers, 13 melee, 15.5
         ranged; median 6.5 deaths.'
       tag: live
-      sources: *id014
+      sources: *id019
     - text: 'What killed players in the 3 fastest kills: Flame Breath 7 (in 2 of 3 kills), Fireball 2 (in 1 of 3 kills), Lava Eruption 2 (in 1
         of 3 kills).'
       tag: live
