@@ -5,7 +5,7 @@ An hourly sweep adds only new facts, merges duplicates and links every source.
 Each boss leads with a **Plan**: the call sheet. It says which parts come from a source and which are inferred.
 Tags: **[live]** seen in logs or play after opening · **[confirmed]** two or more independent sources · **[reported]** one source · **[pre-launch]** client data or speculation from before opening.
 
-Last sweep: Thu 10 Dec, 5:30 AM PT
+Last sweep: Thu 10 Dec, 6:30 AM PT
 
 ---
 
@@ -192,7 +192,7 @@ Achievement order: Chillhowl, Khalith the Dreadspinner, Amethrax, Ravus and Darl
 ### Well of Sorrow
 - **Plan.** A DPS race: about 1.1M health and a hard enrage near 4:00, and kills land at 3:50 to 4:00. Pop every DPS cooldown and potion on the pull; Power Overwhelming makes abilities free, so nobody needs to save mana. Its stacks pulse Frost to everyone within 8 yd, so stay spread. Kill the Corrupted Tears; the fel pools they leave remove Power Overwhelming stacks, so step in one when your stacks get high. Top the raid before each Merciless Flood (about 1,500 Frost, roughly every 30 s). Tank heals for Hydraulic Press. Frost Resistance helps, since every hit is Frost. *(sourced: [umbralmarket](https://umbralmarket.com/forever/guides/barrow-deeps/well-of-sorrow) from early kills, logs on [timesaver](https://timesaver.gg/guides/wow-forever/barrow-deeps))*
 - **Type:** unknown yet.
-- Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 3:07, median 3:25; median comp 2 tanks, 2 healers, 3 melee, 4 ranged; median 1 deaths. **[live]** ([Warcraft Logs kill 1](https://forever.warcraftlogs.com/reports/xYzbaTJMWNQHjChZ#fight=60), [Warcraft Logs kill 2](https://forever.warcraftlogs.com/reports/b2FQ6BPqMRLGjZXr#fight=56), [Warcraft Logs kill 3](https://forever.warcraftlogs.com/reports/gjZfHv6CRLAwmX1P#fight=135))
+- Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 3:07, median 3:25; median comp 2 tanks, 2 healers, 3 melee, 3.5 ranged; median 1 deaths. **[live]** ([Warcraft Logs kill 1](https://forever.warcraftlogs.com/reports/xYzbaTJMWNQHjChZ#fight=60), [Warcraft Logs kill 2](https://forever.warcraftlogs.com/reports/b2FQ6BPqMRLGjZXr#fight=56), [Warcraft Logs kill 3](https://forever.warcraftlogs.com/reports/gjZfHv6CRLAwmX1P#fight=135))
 - Logged positions (3 fastest kills agree): ranged about 32 yd from the boss; melee about 11 yd out, off to one side of the ranged; healers about 32 yd out, with the ranged. **[live]** ([Warcraft Logs kill 1](https://forever.warcraftlogs.com/reports/xYzbaTJMWNQHjChZ#fight=60), [Warcraft Logs kill 2](https://forever.warcraftlogs.com/reports/b2FQ6BPqMRLGjZXr#fight=56), [Warcraft Logs kill 3](https://forever.warcraftlogs.com/reports/gjZfHv6CRLAwmX1P#fight=135))
 - World first by Lowkey. **[reported]** ([wowforeverprogress](https://wowforeverprogress.com/en))
 - First logged kill 3:50 PM PT (3:46 fight, 22 pulls for 1 kill in the sample). Power Overwhelming is 50% of damage and the most applied debuff. Every logged wipe ended with the boss above 64%, so the first third is the gate. Melee 24%, Merciless Flood 21%, Hydraulic Press 4%. **[live]** ([timesaver](https://timesaver.gg/guides/wow-forever/barrow-deeps))

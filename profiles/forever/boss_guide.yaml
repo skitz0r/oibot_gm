@@ -1,4 +1,4 @@
-updated: Thu 10 Dec, 4:24 AM PT
+updated: Thu 10 Dec, 6:23 AM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -4062,7 +4062,7 @@ raids:
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/barrow-deeps/well-of-sorrow
     notes:
-    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 3:07, median 3:25; median comp 2 tanks, 2 healers, 3 melee, 4 ranged;
+    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 3:07, median 3:25; median comp 2 tanks, 2 healers, 3 melee, 3.5 ranged;
         median 1 deaths.'
       tag: live
       sources:
