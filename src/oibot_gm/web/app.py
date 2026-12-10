@@ -189,11 +189,11 @@ def join_tail(info: dict) -> str:
 
 
 def schedule_link(info: dict) -> str:
-    """' · Raid schedule' → the guild's public /schedule page (PUB-05), when the card names a guild; then ' · Boss notes'
+    """' · Raid schedule' → the guild's public /schedule page (PUB-05), when the card names a guild; then ' · Raid guide'
     → the public /strats page when the guild's game has notes (`notes`, set by guild_infos)."""
     q = html.escape(urlencode({"g": info["key"]}), quote=True) if info.get("key") else ""
     return ((f' · <a class="plain" href="/schedule?{q}">Raid schedule</a>' if q else "")
-            + (f' · <a class="plain" href="/strats?{q}">Boss notes</a>' if q and info.get("notes") else ""))
+            + (' · <a class="plain" href="/strats">Raid guide</a>' if q and info.get("notes") else ""))
 
 
 def landing_card(info: dict) -> str:
@@ -304,7 +304,7 @@ def schedule_page(reg, info: dict) -> str:
     return (head + head_block(info) + "<p>Raid schedule</p>" + schedule_block(reg)
             + (f'<div class="btns" style="margin-top:16px">{join_button(info.get("invite_url"))}</div>' if info.get("invite_url") else "")
             + f'<p class="small">{join_tail(info)}'
-            + (f' · <a class="plain" href="/strats?{html.escape(urlencode({"g": info["key"]}), quote=True)}">Boss notes</a>' if info.get("notes") and info.get("key") else "")
+            + (' · <a class="plain" href="/strats">Raid guide</a>' if info.get("notes") and info.get("key") else "")
             + ' · <a class="plain" href="/">Home</a></p></div></body></html>')
 
 
@@ -871,34 +871,27 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         return HTMLResponse(await asyncio.to_thread(schedule_page, reg, info))
 
     @app.get("/strats", response_class=HTMLResponse)
-    async def public_strats(g: str | None = None):
-        """The public raid guide (boss_guide.py: the profile's boss_guide.yaml) or, with no guide, the boss notes
-        (boss_notes.py: boss_notes.md); both also from OIBOT_BOSS_NOTES_URL's folder. No login. `?g=<key>` picks a listed guild like /schedule; without it, the game every listed guild
-        plays. An unknown or unlisted key, or a game with no notes, is the same 404."""
-        regs = listed(bot)
-        if g:
-            regs = [r for r in regs if r.key == g.strip()]
-        if not regs:
-            return HTMLResponse(boss_notes.empty_page(), status_code=404, headers={"Content-Security-Policy": boss_notes.CSP})
-        profiles = list({id(r.profile): r.profile for r in regs}.values())
-        if len(profiles) > 1:  # guilds on several games and no ?g=: the one game that has a guide or notes, if only one does
-            profiles = [p for p in profiles if (p.root / boss_guide.FILE).exists() or boss_notes.has_notes(p.root)]
-            regs = [r for r in regs if any(r.profile is p for p in profiles)]
-        home = "/?" + urlencode({"g": regs[0].key}) if g else "/"
-        label = regs[0].config.name if len(regs) == 1 else "oibot_GM"
-        if len(profiles) == 1:
-            prof = profiles[0]
-            guide = await boss_guide.current(prof.root)
-            if guide is not None and guide.raids:
-                classes = {c: sorted({str(s.get("role")) for s in specs.values() if s.get("role")}) for c, specs in prof.classes.items()}
-                return HTMLResponse(boss_guide.page(guide, prof.icons, classes, home=home, home_label=label),
-                                    headers={"Content-Security-Policy": boss_guide.CSP, "Cache-Control": "public, max-age=300"})
-        roots = [p.root for p in profiles]
-        notes = await boss_notes.current(roots[0]) if len(roots) == 1 else None
+    async def public_strats(game: str | None = None):
+        """The public raid guide (boss_guide.py: a game profile's boss_guide.yaml) or, with no guide, the boss notes
+        (boss_notes.py: boss_notes.md); both also from OIBOT_BOSS_NOTES_URL's folder. No login, and NO guild: the
+        owner shares this page with anyone (2026-12-10), so it names no server and reads no guild — an old `?g=` is
+        ignored. The game is the one whose profile folder has a guide or notes; `?game=<folder>` picks when several do."""
+        roots = boss_guide.games()
+        if game:
+            roots = [r for r in roots if r.name == game.strip()]
+        empty = HTMLResponse(boss_notes.empty_page(), status_code=404, headers={"Content-Security-Policy": boss_notes.CSP})
+        if len(roots) != 1:
+            return empty
+        guide = await boss_guide.current(roots[0])
+        if guide is not None and guide.raids:
+            prof = await asyncio.to_thread(boss_guide.profile_of, roots[0])
+            classes = {c: sorted({str(s.get("role")) for s in specs.values() if s.get("role")}) for c, specs in prof.classes.items()}
+            return HTMLResponse(boss_guide.page(guide, prof.icons, classes),
+                                headers={"Content-Security-Policy": boss_guide.CSP, "Cache-Control": "public, max-age=300"})
+        notes = await boss_notes.current(roots[0])
         if notes is None or not notes.raids:
-            return HTMLResponse(boss_notes.empty_page(), status_code=404, headers={"Content-Security-Policy": boss_notes.CSP})
-        return HTMLResponse(boss_notes.page(notes, home=home, home_label=label),
-                            headers={"Content-Security-Policy": boss_notes.CSP, "Cache-Control": "public, max-age=300"})
+            return empty
+        return HTMLResponse(boss_notes.page(notes), headers={"Content-Security-Policy": boss_notes.CSP, "Cache-Control": "public, max-age=300"})
 
     @app.exception_handler(NotMember)
     async def _not_member(request: Request, exc: NotMember):

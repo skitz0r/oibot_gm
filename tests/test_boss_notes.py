@@ -104,13 +104,14 @@ def client(reg, rs, env):  # noqa: F811
     return TestClient(web.create_app(FakeBot(reg, rs)), follow_redirects=False)
 
 
-def test_strats_is_public_and_keyed_like_the_schedule(client):
+def test_strats_is_public_and_belongs_to_no_guild(client, reg):
     client.cookies.clear()
     r = client.get("/strats")
     assert r.status_code == 200 and "Content-Security-Policy" in r.headers and 'class="view enc"' in r.text, "the guide wins over the notes"
-    assert client.get(f"/strats?g={GUILD}").status_code == 200
-    assert client.get("/strats?g=nope").status_code == 404
-    assert 'href="/strats?g=' in client.get("/schedule").text, "the public schedule links the notes"
+    assert reg.config.name not in r.text, "the page names no server"
+    assert client.get(f"/strats?g={GUILD}").text == r.text and client.get("/strats?g=nope").status_code == 200, "an old ?g= is ignored"
+    assert client.get("/strats?game=forever").status_code == 200 and client.get("/strats?game=nope").status_code == 404
+    assert 'href="/strats"' in client.get("/schedule").text, "the public schedule links the guide"
 
 
 def test_with_no_guide_the_notes_page_shows(client, monkeypatch):
@@ -130,3 +131,15 @@ def test_a_game_with_no_notes_is_a_404(client, tmp_path, monkeypatch):
     monkeypatch.delenv(bn.URL_ENV, raising=False)
     r = client.get("/strats")
     assert r.status_code == 404 and "No boss notes here" in r.text
+
+
+def test_the_page_needs_no_guild_at_all(duo, env):  # noqa: F811
+    """Several guilds (each with its own copy of the game profile), or none listed: the same page."""
+    from test_web_multiguild import WebBot, client_for, default_members
+
+    c = client_for(WebBot(duo, default_members()))
+    c.cookies.clear()
+    r = c.get("/strats")
+    assert r.status_code == 200 and 'class="view enc"' in r.text
+    for g in (duo.a, duo.b):
+        assert g.config.name not in r.text

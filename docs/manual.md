@@ -408,7 +408,7 @@ per schedule, when it runs and its **next three events** in words (*"Fri 6 Nov 8
 says so, a schedule opened by an officer says an officer opens those events). Nothing about members is on it. With several servers it
 lists them; `/schedule?g=<key>` opens one.
 
-**Boss notes** (the link beside *Raid schedule*, `/strats`): a public raid guide, no login. Each raid has an overview
+**Raid guide** (the link beside *Raid schedule*, `/strats`): a public raid guide, no login, and not tied to any guild: the same page for anyone, naming no server. Each raid has an overview
 (raid makeup, entrance, attunement, lockout, reward, the encounters, progress); each encounter has its key facts, **the
 plan** as numbered steps for everyone, tanks, healers and damage, **tips by class** (consumables, buffs, talents, gear,
 utility), damage taken from logs, abilities, and the evidence with its sources. Pick classes or roles above the tips to

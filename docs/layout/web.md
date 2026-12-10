@@ -33,7 +33,7 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        GuildConfig.public — an unlisted guild is never named on the homepage, the not-a-member page, /api/public or /schedule);
                        no invite → INVITES_CLOSED; GET /schedule[?g=<key>] = the PUBLIC raid schedule (no login: raid name + size, next three runs per
                        schedule in Registry.local12 words, nothing about members; schedule_sections, now schedule_view's, re-exported here) — design §5.49
-  boss_guide.py        THE public raid guide (GET /strats prefers it): profiles/<game>/boss_guide.yaml validated as `Guide` (raids →
+  boss_guide.py        THE public raid guide (GET /strats prefers it; the page belongs to a GAME, never a guild — games() / profile_of(), `?game=`): profiles/<game>/boss_guide.yaml validated as `Guide` (raids →
                        encounters: facts, strategy {all,tank,healer,dps}, abilities, damage_taken, tips {classes,specs,roles,kind}, notes) → page():
                        hash-routed views per raid / encounter, the class + role tips filter (localStorage), icons via /img/icon. Reuses
                        boss_notes.inline (the only markup path) and its fetch loader shape; remote_url() = OIBOT_BOSS_NOTES_URL's folder +

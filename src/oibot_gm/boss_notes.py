@@ -309,7 +309,7 @@ def boss_card(b: Boss) -> str:
             f'<a href="#{b.slug}" aria-label="Link to {html.escape(b.name, quote=True)}">#</a></div>{kind}{plan}{facts}</section>')
 
 
-def page(notes: Notes, home: str = "/", home_label: str = "oibot_GM") -> str:
+def page(notes: Notes, home: str = "/", home_label: str = "Home") -> str:
     names = [split_name(r.name) for r in notes.raids]
     sub = " · ".join(x for x in (", ".join(n for n, _ in names), f"Updated {notes.updated}" if notes.updated else "") if x)
     key = "".join(f'<button type="button" aria-pressed="true" data-t="{TAGS[t]}">{chip(t)}{html.escape(w)}</button>' for t, w in TAG_WORDS.items())

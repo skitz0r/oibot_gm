@@ -14,7 +14,6 @@ import base64
 import hashlib
 import html
 import logging
-import os
 import time
 from pathlib import Path
 from typing import Literal
@@ -22,7 +21,15 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field, ValidationError
 
-from .boss_notes import MAX_BYTES, REFRESH_S, TAG_WORDS, TAGS, URL_ENV, inline, url_for
+from .boss_notes import (  # noqa: F401 — URL_ENV re-exported
+    MAX_BYTES,
+    REFRESH_S,
+    TAG_WORDS,
+    TAGS,
+    URL_ENV,
+    inline,
+    url_for,
+)
 
 log = logging.getLogger(__name__)
 
@@ -362,7 +369,7 @@ CSP = ("default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.c
        f"script-src '{SCRIPT_HASH}'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
-def page(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home: str = "/", home_label: str = "oibot_GM") -> str:
+def page(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home: str = "/", home_label: str = "Home") -> str:
     side, opts, views = [], [], []
     filt = class_filter(profile_icons, classes)
     for raid in guide.raids:
@@ -388,6 +395,30 @@ def page(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home:
             + f'<div class="layout"><aside aria-label="Raids and encounters">{"".join(side)}'
             + f'<p class="side-h">Sources</p><div class="key">{key}<span>{chip("inferred")}worked out, no source yet</span></div></aside>'
             + f'<main>{"".join(views)}</main></div><script>{JS}</script></body></html>')
+
+
+# ---------------------------------------------------------------- which game
+
+PROFILES = Path(__file__).resolve().parents[2] / "profiles"
+
+
+def games() -> list[Path]:
+    """The game profile folders that have a guide or notes to show, A-Z. The page belongs to a game, not a guild."""
+    from .boss_notes import has_notes
+
+    return [d for d in sorted(PROFILES.iterdir()) if d.is_dir() and ((d / FILE).exists() or has_notes(d))]
+
+
+_profiles: dict[Path, object] = {}
+
+
+def profile_of(root: Path):
+    """The game's own profile (icons, classes), loaded once: no guild's copy or overrides."""
+    from .profiles import GameProfile
+
+    if root not in _profiles:
+        _profiles[root] = GameProfile.load(root)
+    return _profiles[root]
 
 
 # ---------------------------------------------------------------- where it comes from
