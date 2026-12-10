@@ -14,7 +14,6 @@ import base64
 import hashlib
 import html
 import logging
-import os
 import time
 from pathlib import Path
 from typing import Literal
@@ -22,7 +21,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field, ValidationError
 
-from .boss_notes import MAX_BYTES, REFRESH_S, TAG_WORDS, TAGS, URL_ENV, inline, url_for
+from .boss_notes import MAX_BYTES, REFRESH_S, TAG_WORDS, TAGS, URL_ENV, inline, url_for  # noqa: F401 — URL_ENV re-exported
 
 log = logging.getLogger(__name__)
 
