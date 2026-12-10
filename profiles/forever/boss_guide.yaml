@@ -1,4 +1,4 @@
-updated: Thu 10 Dec, 11:25 AM PT
+updated: Thu 10 Dec, 11:34 AM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -297,6 +297,13 @@ raids:
         url: https://forever.warcraftlogs.com/reports/cGpC3ymwW6T2KJBb#fight=3
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/C39RrabHdDgzt84F#fight=12
+    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 66% (median kill 3:21), 1 in 30% (median kill 3:16), 3 in 4% (median
+        kill 3:15); healers 4 in 86% (median kill 3:18), 5 in 11% (median kill 3:26), 3 in 2% (median kill 3:14). The fastest quarter (62 kills)
+        runs a median of 2 tanks and 4 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/qckp28KxvbjN3FRr#fight=2
     - text: Killed first, pulled 48 s after opening; logged kill 3:04 PM PT. 561 guilds had killed him by 07:30 CET on 10 Dec.
       tag: live
       sources:
@@ -565,6 +572,13 @@ raids:
         median 1.5 deaths.'
       tag: live
       sources: *id002
+    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 90% (median kill 4:09), 1 in 7% (median kill 4:18), 3 in 3% (median
+        kill 4:10); healers 4 in 78% (median kill 4:09), 5 in 21% (median kill 4:18). The fastest quarter (62 kills) runs a median of 2 tanks
+        and 4 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/C39RrabHdDgzt84F#fight=22
     - text: 'What killed players in the 3 fastest kills: Mycosis 3 (in 3 of 3 kills), Spore Explosion 2 (in 2 of 3 kills).'
       tag: live
       sources:
@@ -796,6 +810,12 @@ raids:
         median 3 deaths.'
       tag: live
       sources: *id004
+    - text: 'Tanks and healers in all 166 logged kills: tanks 2 in 81% (median kill 6:03), 3 in 18% (median kill 6:13); healers 4 in 69% (median
+        kill 5:55), 5 in 31% (median kill 6:20). The fastest quarter (41 kills) runs a median of 2 tanks and 4 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/BLtXAdw93jP681mF#fight=12
     - text: 'What killed players in the 3 fastest kills: Boulder Toss 3 (in 2 of 3 kills).'
       tag: live
       sources:
@@ -988,6 +1008,12 @@ raids:
         url: https://forever.warcraftlogs.com/reports/qckp28KxvbjN3FRr#fight=66
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=39
+    - text: 'Tanks and healers in all 122 logged kills: tanks 2 in 79% (median kill 4:52), 1 in 18% (median kill 4:54), 3 in 3% (median kill 5:09);
+        healers 4 in 70% (median kill 4:51), 5 in 29% (median kill 4:59). The fastest quarter (30 kills) runs a median of 2 tanks and 4 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/73wQDtZ6y89cqRPY#fight=85
     - text: 'Guild notes: Sylvestris and Stormwraith put a 10 s curse on people that seems to one-shot them if not decursed. Assign decursers.'
       tag: reported
       sources:
@@ -1224,6 +1250,13 @@ raids:
         ranged; median 1.5 deaths.'
       tag: live
       sources: *id005
+    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 72% (median kill 3:11), 1 in 26% (median kill 3:07), 3 in 2% (median
+        kill 2:58); healers 4 in 80% (median kill 3:10), 5 in 19% (median kill 3:11). The fastest quarter (62 kills) runs a median of 2 tanks
+        and 4 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/gZRFKr4Ty7CwVjmq#fight=24
     - text: 'What killed players in the 3 fastest kills: Writhing Agony 6 (in 2 of 3 kills), Gruesome Wail 3 (in 1 of 3 kills).'
       tag: live
       sources:
@@ -1521,6 +1554,13 @@ raids:
         url: https://forever.warcraftlogs.com/reports/NRBQZ6wdntbPXTvq#fight=18
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/vjCGV4N1tMA9Y3K8#fight=26
+    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 80% (median kill 3:04), 1 in 17% (median kill 3:01), 3 in 2% (median
+        kill 3:02); healers 4 in 63% (median kill 3:01), 5 in 35% (median kill 3:06), 6 in 2% (median kill 3:16). The fastest quarter (62 kills)
+        runs a median of 2 tanks and 4 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=24
     - text: 'What killed players in the 3 fastest kills: Melee 3 (in 3 of 3 kills).'
       tag: live
       sources:
@@ -1792,6 +1832,13 @@ raids:
         median 2 deaths.'
       tag: live
       sources: *id008
+    - text: 'Tanks and healers in all 166 logged kills: tanks 2 in 77% (median kill 4:06), 1 in 21% (median kill 3:42); healers 4 in 52% (median
+        kill 4:08), 3 in 38% (median kill 3:47), 2 in 6% (median kill 3:45), 5 in 4% (median kill 4:38). The fastest quarter (41 kills) runs a
+        median of 2 tanks and 3 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/w4gbhLdBaTcCPMWq#fight=25
     - text: 'What killed players in the 3 fastest kills: Malady 31 (in 3 of 3 kills).'
       tag: live
       sources:
@@ -2077,6 +2124,12 @@ raids:
         ranged; median 1.5 deaths.'
       tag: live
       sources: *id009
+    - text: 'Tanks and healers in all 77 logged kills: tanks 2 in 95% (median kill 2:52), 1 in 5% (median kill 2:43); healers 4 in 60% (median
+        kill 2:43), 5 in 39% (median kill 2:52). The fastest quarter (19 kills) runs a median of 2 tanks and 4 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/qckp28KxvbjN3FRr#fight=17
     - text: 'Timesaver''s log sample (checked 00:05 UTC, 10 Dec) showed 33 pulls, best 48%, no kill. Deaths over her three longest wipes: Singularity
         18, Starfall 9, Umbral Expulsion 9, Lunar Mark 9, Lunar Cascade 6. Most applied debuffs: Umbral Collapse, Collapsing Star. She was pulled
         after Bandalar.'
@@ -2295,6 +2348,12 @@ raids:
         url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=9
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/jZ2zb4dgBkFfCmAv#fight=27
+    - text: 'Tanks and healers in all 41 logged kills: tanks 2 in 73% (median kill 6:17), 1 in 22% (median kill 5:30), 3 in 5% (median kill 10:38);
+        healers 5 in 63% (median kill 6:07), 4 in 37% (median kill 6:27). The fastest quarter (10 kills) runs a median of 2 tanks and 4.5 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=48
     - text: 'World first: Numen, Wed 9 Dec 3:44 PM PT, a 4:53 kill. 38 guilds killed by the last check. Fastest kill 4:47 by Vexillum on pull
         3. Average first kill about 6 pulls.'
       tag: reported
@@ -2483,6 +2542,12 @@ raids:
         median 3 deaths.'
       tag: live
       sources: *id012
+    - text: 'Tanks and healers in all 26 logged kills: tanks 2 in 96% (median kill 3:58), 1 in 4% (median kill 4:03); healers 5 in 77% (median
+        kill 4:03), 4 in 23% (median kill 3:53). The fastest quarter (6 kills) runs a median of 2 tanks and 4.5 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=13
     - text: 'What killed players in the 3 fastest kills: Burning Blade 3 (in 2 of 3 kills).'
       tag: live
       sources:
@@ -2701,6 +2766,12 @@ raids:
         median 4 deaths.'
       tag: live
       sources: *id015
+    - text: 'Tanks and healers in all 13 logged kills: tanks 3 in 69% (median kill 4:50), 4 in 23% (median kill 5:09), 5 in 8% (median kill 4:14);
+        healers 5 in 100% (median kill 4:56). The fastest quarter (3 kills) runs a median of 3 tanks and 5 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/gQ9R2FajDVTkJpvc#fight=92
     - text: 'What killed players in the 3 fastest kills: Melee 7 (in 3 of 3 kills).'
       tag: live
       sources:
@@ -2917,6 +2988,12 @@ raids:
         median 4.5 deaths.'
       tag: live
       sources: *id017
+    - text: 'Tanks and healers in all 10 logged kills: tanks 2 in 100% (median kill 5:09); healers 5 in 60% (median kill 5:04), 4 in 20% (median
+        kill 4:52), 6 in 20% (median kill 5:30). The fastest quarter (2 kills) runs a median of 2 tanks and 4.5 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/6NcA2qF3TmwDn4XZ#fight=21
     - text: 'What killed players in the 3 fastest kills: Crushing Brambles 6 (in 2 of 3 kills), Emerald Lightning 2 (in 2 of 3 kills).'
       tag: live
       sources:
@@ -3207,6 +3284,12 @@ raids:
         url: https://forever.warcraftlogs.com/reports/R84MZHmLvpdGVPJX#fight=30
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/jZ2zb4dgBkFfCmAv#fight=95
+    - text: 'Tanks and healers in all 6 logged kills: tanks 2 in 100% (median kill 7:38); healers 5 in 67% (median kill 7:40), 6 in 33% (median
+        kill 7:38). The fastest quarter (1 kills) runs a median of 2 tanks and 5 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=72
     - text: 'What killed players in the 3 fastest kills: Dire Laceration 2 (in 1 of 3 kills).'
       tag: live
       sources:
@@ -3570,6 +3653,12 @@ raids:
         url: https://forever.warcraftlogs.com/reports/V2Wb3GakhmBgpLrR#fight=19
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/pLAkyh2qWdtgDJfB#fight=61
+    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 79% (median kill 3:28), 1 in 21% (median kill 3:13); healers 2 in 92%
+        (median kill 3:24), 3 in 8% (median kill 3:32). The fastest quarter (62 kills) runs a median of 2 tanks and 2 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/4RWythHmk7QaqNZn#fight=54
     - text: 'What killed players in the 3 fastest kills: Stalagmite Upheaval 6 (in 3 of 3 kills).'
       tag: live
       sources:
@@ -3774,6 +3863,13 @@ raids:
         url: https://forever.warcraftlogs.com/reports/KYAyZvrPFBd86b9p#fight=40
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/hGb327PxKAYdQW8D#fight=2
+    - text: 'Tanks and healers in all 199 logged kills: tanks 1 in 70% (median kill 4:11), 2 in 16% (median kill 4:19), 0 in 14% (median kill
+        4:04); healers 2 in 72% (median kill 3:56), 3 in 27% (median kill 4:51). The fastest quarter (49 kills) runs a median of 1 tanks and 2
+        healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/zG96CmBr2fPY3KNv#fight=4
     - text: First logged kill 3:59 PM PT (3:01 fight). Ruinous Blight is the most applied debuff, so dispel coverage matters (check whether it
         is a disease, poison or magic; umbralmarket calls it a poison). She fixates on players during the fight.
       tag: live
@@ -3897,6 +3993,12 @@ raids:
         url: https://forever.warcraftlogs.com/reports/78VNzDMFyZxrtCLh#fight=68
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/hGb327PxKAYdQW8D#fight=5
+    - text: 'Tanks and healers in all 212 logged kills: tanks 2 in 97% (median kill 3:41), 1 in 3% (median kill 3:54); healers 2 in 85% (median
+        kill 3:37), 3 in 15% (median kill 4:32). The fastest quarter (53 kills) runs a median of 2 tanks and 2 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/Zw7af2NR4mdTXKn8#fight=81
     - text: World first 4:04 PM PT by HUSH (3:34 fight), 9 guilds by evening.
       tag: reported
       sources:
@@ -4130,6 +4232,12 @@ raids:
         median 0.5 deaths.'
       tag: live
       sources: *id020
+    - text: 'Tanks and healers in all 145 logged kills: tanks 1 in 55% (median kill 4:40), 2 in 44% (median kill 5:00); healers 2 in 95% (median
+        kill 4:48), 3 in 5% (median kill 5:40). The fastest quarter (36 kills) runs a median of 1 tanks and 2 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/kMN4vc87wfqGPjTJ#fight=52
     - text: 'What killed players in the 3 fastest kills: Flame Nova 2 (in 2 of 3 kills), Chain Lightning 2 (in 1 of 3 kills).'
       tag: live
       sources:
@@ -4305,6 +4413,12 @@ raids:
         url: https://forever.warcraftlogs.com/reports/b2FQ6BPqMRLGjZXr#fight=56
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/MKywW1Y2xzkJpCgt#fight=55
+    - text: 'Tanks and healers in all 79 logged kills: tanks 2 in 66% (median kill 3:48), 1 in 34% (median kill 3:46); healers 2 in 92% (median
+        kill 3:48), 3 in 8% (median kill 3:43). The fastest quarter (19 kills) runs a median of 2 tanks and 2 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/xYzbaTJMWNQHjChZ#fight=60
     - text: World first by Lowkey.
       tag: reported
       sources:
@@ -5071,6 +5185,14 @@ raids:
         median 5 deaths.'
       tag: live
       sources: *id021
+    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 3 in 42% (median kill 10:38), 2 in 25% (median kill 10:17), 4 in 23% (median
+        kill 10:59), 5 in 6% (median kill 10:54), 1 in 2% (median kill 10:17); healers 8 in 41% (median kill 10:18), 9 in 25% (median kill 10:55),
+        7 in 13% (median kill 10:43), 10 in 13% (median kill 10:51), 11 in 4% (median kill 11:17), 6 in 3% (median kill 9:32). The fastest quarter
+        (62 kills) runs a median of 3 tanks and 8 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/MHVcCgAvqxYz29ZL#fight=15
     - text: 'What killed players in the 3 fastest kills: Flame Breath 7 (in 2 of 3 kills), Fireball 2 (in 1 of 3 kills), Lava Eruption 2 (in 1
         of 3 kills).'
       tag: live
