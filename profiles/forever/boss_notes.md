@@ -5,7 +5,7 @@ An hourly sweep adds only new facts, merges duplicates and links every source.
 Each boss leads with a **Plan**: the call sheet. It says which parts come from a source and which are inferred.
 Tags: **[live]** seen in logs or play after opening · **[confirmed]** two or more independent sources · **[reported]** one source · **[pre-launch]** client data or speculation from before opening.
 
-Last sweep: Wed 9 Dec, 11:25 PM PT
+Last sweep: Thu 10 Dec, 12:25 AM PT
 
 ---
 
@@ -32,8 +32,8 @@ Suggested comp: 2 tanks, 5 healers, 13 DPS. **[pre-launch]** ([instant-carry](ht
 - **Type:** unknown yet.
 - Guild notes: disease to dispel, and he leaves poop on the ground. Don't step on the shrooms. **[reported]** (guild Discord, 9 Dec, unverified)
 - Client data: Marked for Detonation fixates one player for 5 s. Probably this boss's (the same block may belong to Nythus): Rotting Breath, 85 damage in a 15 yd frontal cone plus 25% less healing for 30 s, so face him away; Mycosis, 15 Nature a second for up to 5 min; Spore-Scarred, +20% Nature damage taken. Nature Resistance helps. **[pre-launch]** ([umbralmarket](https://umbralmarket.com/forever/guides/hyjal-summit/ancient-of-decay))
-- Two-tank fight: tanks taunt-swap on a Mortal Strike style healing debuff stacking on the tank. **[reported]** (guild observation, Jon, 9 Dec 5:54 PM PT) The logs show Putrid Strike as 10% of damage, which may be that debuff (unconfirmed).
-- On death a batch of very short-lived herbs spawns around the corpse. Herbalists should loot them straight away, before the boss loot. **[reported]** (guild observation, Jon, 9 Dec 5:56 PM PT)
+- Two-tank fight: tanks taunt-swap on a Mortal Strike style healing debuff stacking on the tank. **[reported]** (guild observation, 9 Dec 5:54 PM PT) The logs show Putrid Strike as 10% of damage, which may be that debuff (unconfirmed).
+- On death a batch of very short-lived herbs spawns around the corpse. Herbalists should loot them straight away, before the boss loot. **[reported]** (guild observation, 9 Dec 5:56 PM PT)
 - Mycosis 46% of damage, the top killer and most applied debuff. Melee 24%, Rotting Breath 11%, Putrid Strike 10%, Spore Explosion 7%. **[live]** ([timesaver](https://timesaver.gg/guides/wow-forever/hyjal-summit))
 - Pre-launch guess was Nature damage and corruption; disease/poison dispel coverage is the likely counter (Mycosis is a fungus effect). *(inference, check the debuff type)*
 
@@ -59,7 +59,7 @@ Suggested comp: 2 tanks, 5 healers, 13 DPS. **[pre-launch]** ([instant-carry](ht
 - Renewing Fog heals the boss while nearby; moving him may stop it. **[pre-launch]** ([instant-carry](https://instant-carry.com/blog/wow-forever-hyjal-summit-raid-guide-all-13-bosses-mechanics-loot-and-the-wild-king/))
 
 ### Gharalis the Abyssal
-- **Plan.** The raid stands around the edge of the room and the tank kites him in a small circle in the middle. If you get the green debuff, step into the water. Avoid the purple puddles: Rotting Spit leaves 40 s acid pools, so the raid spreads so each bolt hits one person. Boiling Scream is the biggest damage (55%) and the water later boils for big damage, so bring an extra healer (5 or 6) and save raid cooldowns for the boil. When the husk dies the ghost pops out: burn it, it goes back in, repeat. Unstable Possession stacks (+5% damage dealt, +20% taken per stack) make the end a burn race, so save DPS cooldowns for the late stacks. *(sourced: guild Discord, unverified, logs on [timesaver](https://timesaver.gg/guides/wow-forever/hyjal-summit), client data on [umbralmarket](https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal); inferred: the healer count and cooldown timing)*
+- **Plan.** Three phases, about 3 min. **Husk 1** (pull to ~1:05): burn the husk (about 600k health) to 0. **Ghost** (~1:10 to ~1:40): the ghost comes out (the guide names it Kathris, about 620k health). The second tank picks it up because it melees hard; everyone damages it, and good raids get it to about 60% before it goes back in. **Husk 2** (~1:40 to ~2:45): the husk is back at full health; this is where potions and DPS cooldowns go. The kill counts when the husk dies again, but first the ghost casts Piercing Wail, an 8 s stun on the whole raid, so be topped up before the husk's second death. Boiling Scream hits everyone for about 1,250 plus a 30 s bleed, about five times a kill, and is half of all damage, so plan a raid cooldown or a healing rotation for each cast; bandages help with the bleeds. Tanks swap after each Vicious Bite (a 20 s bleed). Players with the green Reeking Miasma move away from others and into the water (guild report), but leave the water the moment it boils (3,093 Physical every 0.5 s). Move out of the Rotting Spit acid pools; a pillar blocks line of sight to the bolts. Raid stands around the room's edge, tank kites in the middle (guild report). Greater Nature Protection Potions help against Miasma and the acid. Bring 5 to 6 healers. *(sourced: [umbralmarket](https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal) from first kills, guild Discord, unverified; inferred: healer count)*
 - **Type:** not confirmed. The developers describe an undead, crocolisk-like wild god possessed by a ghost; the fight swaps between the husk and the ghost. If he shows as undead, the undead kit applies. **[reported]** ([umbralmarket](https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal))
 - Guild notes: if you get the green debuff, go into the water. Big raid damage. Avoid the purple puddles on the ground. When he dies a ghost pops out; zug the ghost, it goes back in after a while, repeat. At some point the water boils and does a lot of damage, so this may be the fight to bring more healers. Raid stands around the edge of the circle and kites him in a small circle in the middle. **[reported]** (guild Discord, 9 Dec, unverified)
 - Rotting Spit fires 3 bolts (50 Nature in 10 yd) that each leave a 40 s acid pool (27 to 33 Nature a second): spread and move out of pools. Unstable Possession is +5% damage dealt and +20% damage taken per stack, up to 99. Nature Resistance helps. **[pre-launch]** ([umbralmarket](https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal))
@@ -68,7 +68,7 @@ Suggested comp: 2 tanks, 5 healers, 13 DPS. **[pre-launch]** ([instant-carry](ht
 
 ### Kathris the Haunted
 - **Plan.** The fight is stopping the waves. Each Fragmented Soul or lemming that reaches her gives the whole raid a stacking Shadow damage-over-time (Malady, up to 10 stacks), so ranged and hunters stand on the add lanes and kill each wave before it arrives. Stuns, slows and AoE help (stun-undead trinket, Frost Nova, Consecration, Holy Wrath if the adds are undead). Aura of Fear: Tremor Totems in each group and Fear Ward on the tank. Shadow Protection on everyone. *(sourced: client data on [umbralmarket](https://umbralmarket.com/forever/guides/hyjal-summit/kathris-the-haunted), guild Discord, unverified; inferred: lane assignments and the crowd-control list)*
-- **Type:** the guild reports her adds look undead. Bring the [undead kit](https://claude.ai/artifact/AzJXpbuMum9Gy53Wu1uLAF#undead) (Seal or Rune of the Dawn, Mark of the Champion, Consecrated Sharpening Stones) until the type is confirmed. **[reported]** (guild observation, Jon, 9 Dec)
+- **Type:** the guild reports her adds look undead. Bring the [undead kit](https://claude.ai/artifact/AzJXpbuMum9Gy53Wu1uLAF#undead) (Seal or Rune of the Dawn, Mark of the Champion, Consecrated Sharpening Stones) until the type is confirmed. **[reported]** (guild observation, 9 Dec)
 - Guild notes: waves of undead lemming-like adds walk at her and must be killed before they arrive. Candidate trinkets: a stun-undead trinket, the Argent Dawn attack-power trinket (Mark of the Champion style), and the Cannonball trinket from Stat Live. **[reported]** (guild Discord, 9 Dec, unverified)
 - Each Fragmented Soul that reaches her gives everyone within 100 yd a Malady stack (20 Shadow damage a second, up to 10 stacks). Soul Tether is a 3 s cast that lasts 30 s. Aura of Fear: a 3 s fear plus 15 Shadow damage a second in 50 yd. Soul Rip returns souls to her and stacks her Shadow power. So kill or intercept souls before they arrive; Shadow Protection and Shadow Resistance help. **[pre-launch]** (client data: [umbralmarket](https://umbralmarket.com/forever/guides/hyjal-summit/kathris-the-haunted), [daybreakforever](https://daybreakforever.com/discoveries/hyjal-summit))
 - Killed: world first 3:51 PM PT; 11 guilds down by evening, fight about 3 min. **[reported]** ([wowforeverprogress](https://wowforeverprogress.com/en/news/wf-kathris-the-haunted)) **[live]** ([timesaver](https://timesaver.gg/guides/wow-forever/hyjal-summit))
@@ -137,14 +137,17 @@ Achievement order: Chillhowl, Khalith the Dreadspinner, Amethrax, Ravus and Darl
 - First logged kill 3:59 PM PT (3:01 fight). Ruinous Blight is 60% of damage and the most applied debuff, so dispel coverage matters (check whether it is a disease, poison or magic). Melee 31%, Dreadful Pierce 8%. She fixates on players during the fight. **[live]** ([timesaver](https://timesaver.gg/guides/wow-forever/barrow-deeps))
 
 ### Amethrax
-- **Type:** unknown yet. No abilities public yet.
+- **Plan.** Not written up from kills yet. From client data: Amethyst Cleave splits 692 Physical across everyone it hits, so melee stacks in front with the tank to share it. Crystal Breaker is a cone knockback whose Jagged Wounds makes the next one hit 50% harder for 20 s, so the two tanks swap on each Breaker and keep a wall behind them. Geode Pulse and Unstable Amethyst are Arcane damage-over-time effects to heal through. Each phase transition empowers him (Amethyst Empowerment), so save cooldowns for the later phases. *(inferred from client data on [umbralmarket](https://umbralmarket.com/forever/guides/barrow-deeps/amethrax))*
+- **Type:** unknown yet.
 - World first 4:04 PM PT by HUSH (3:34 fight), 9 guilds by evening. **[reported]** ([wowforeverprogress](https://wowforeverprogress.com/en/news/wf-amethrax))
 
 ### Ravus and Darlissa
 - **Type:** unknown yet. No abilities public yet.
 
 ### Elder Tangleclaw
-- **Type:** unknown yet. No abilities public yet.
+- **Plan.** A totem fight: kill the totems, and the order matters. Water totem first: Crushing Waters ticks one player for 20 Nature every 1.5 s for up to 90 s until the totem dies. Then the fire totem: each Flame Nova hits the whole raid and is 20% stronger for a minute, so it ramps. The earth totem spawns 4 Earthen Rumblers plus one every 5 s, so the off-tank holds them and AoE cleans up. The wind totem stacks melee attack speed on him, and killing it resets the stacks, so kill it before the tank's stacks get high. At some health point Totemic Resurgence brings back every missing totem and fully heals the live ones: save burst for after it. Spread out for Chain Lightning (5 targets). Fire and Nature Protection Potions help; a shaman's Fire Resistance Totem helps against the novas. *(client data and a second-hand dev summary on [umbralmarket](https://umbralmarket.com/forever/guides/barrow-deeps/elder-tangleclaw); inferred: totem order and cooldown timing)*
+- **Type:** a furbolg shaman (second-hand developer summary), so likely humanoid. **[reported]** ([umbralmarket](https://umbralmarket.com/forever/guides/barrow-deeps/elder-tangleclaw))
+- Best logged pull at 4:05 PM PT was 14%. **[live]** ([timesaver](https://timesaver.gg/guides/wow-forever/barrow-deeps))
 - World first 4:23 PM PT by Northwind (3:50 fight), 10 guilds by evening. **[reported]** ([wowforeverprogress](https://wowforeverprogress.com/en/news/wf-elder-tangleclaw))
 
 ### Well of Sorrow
@@ -226,5 +229,9 @@ Achievement order: Chillhowl, Khalith the Dreadspinner, Amethrax, Ravus and Darl
 | 9 Dec 11:15 PM | https://www.icy-veins.com/wow-forever/hyjal-summit-overview (coming soon) |
 | 9 Dec 11:25 PM | https://umbralmarket.com/forever/guides/barrow-deeps/khalith-the-dreadspinner |
 | 9 Dec 11:25 PM | https://umbralmarket.com/forever/guides/hyjal-summit/old-gloomlurker |
+| 10 Dec 12:25 AM | https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal (now from kills) |
+| 10 Dec 12:25 AM | https://umbralmarket.com/forever/guides/barrow-deeps/amethrax |
+| 10 Dec 12:25 AM | https://umbralmarket.com/forever/guides/barrow-deeps/elder-tangleclaw |
+| 10 Dec 12:25 AM | https://umbralmarket.com/forever/guides/hyjal-summit/kathris-the-haunted (no kill tactics yet) |
 | still to read | https://www.warcrafttavern.com/forever/guides/barrow-deeps/ · https://www.warcrafttavern.com/forever/guides/hyjal-summit/ · https://umbralmarket.com/forever/guides/hyjal-summit and its other boss pages · Warcraft Logs Forever zones |
-| blocked | reddit.com (r/classicwow): the cloud network refuses it until Jon allows www.reddit.com |
+| blocked | reddit.com (r/classicwow): the cloud network refuses it |
