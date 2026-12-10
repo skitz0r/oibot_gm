@@ -880,10 +880,10 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
             regs = [r for r in regs if r.key == g.strip()]
         if not regs:
             return HTMLResponse(boss_notes.empty_page(), status_code=404, headers={"Content-Security-Policy": boss_notes.CSP})
-        profiles = list({id(r.profile): r.profile for r in regs}.values())
+        profiles = list({str(r.profile.root): r.profile for r in regs}.values())  # by game folder: each guild holds its own copy
         if len(profiles) > 1:  # guilds on several games and no ?g=: the one game that has a guide or notes, if only one does
             profiles = [p for p in profiles if (p.root / boss_guide.FILE).exists() or boss_notes.has_notes(p.root)]
-            regs = [r for r in regs if any(r.profile is p for p in profiles)]
+            regs = [r for r in regs if any(r.profile.root == p.root for p in profiles)]
         home = "/?" + urlencode({"g": regs[0].key}) if g else "/"
         label = regs[0].config.name if len(regs) == 1 else "oibot_GM"
         if len(profiles) == 1:

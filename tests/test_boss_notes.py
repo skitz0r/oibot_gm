@@ -130,3 +130,14 @@ def test_a_game_with_no_notes_is_a_404(client, tmp_path, monkeypatch):
     monkeypatch.delenv(bn.URL_ENV, raising=False)
     r = client.get("/strats")
     assert r.status_code == 404 and "No boss notes here" in r.text
+
+
+def test_two_guilds_on_one_game_share_the_bare_page(duo, env):  # noqa: F811
+    """Each guild's Registry holds its own copy of the game profile; bare /strats still knows it is one game."""
+    from test_web_multiguild import WebBot, client_for, default_members
+
+    assert duo.a.profile is not duo.b.profile and duo.a.profile.root == duo.b.profile.root
+    c = client_for(WebBot(duo, default_members()))
+    c.cookies.clear()
+    r = c.get("/strats")
+    assert r.status_code == 200 and 'class="view enc"' in r.text
