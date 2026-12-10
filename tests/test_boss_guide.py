@@ -84,8 +84,12 @@ def test_the_csp_admits_exactly_the_pages_script():
     assert f"'sha256-{digest}'" in bg.CSP and f"<script>{bg.JS}</script>" in page()
 
 
-def test_the_guide_url_sits_beside_the_notes_url(monkeypatch):
+def test_the_guide_url_sits_beside_the_notes_url_for_its_own_game_only(monkeypatch):
     monkeypatch.setenv(bg.URL_ENV, "https://raw.example.com/o/r/raid-notes/profiles/forever/boss_notes.md")
-    assert bg.remote_url() == "https://raw.example.com/o/r/raid-notes/profiles/forever/boss_guide.yaml"
+    assert bg.remote_url(ROOT / "profiles" / "forever") == "https://raw.example.com/o/r/raid-notes/profiles/forever/boss_guide.yaml"
+    assert bg.remote_url(ROOT / "profiles" / "tbc") is None, "a Forever URL never feeds a TBC guild"
+    from oibot_gm import boss_notes
+
+    assert not boss_notes.has_notes(ROOT / "profiles" / "tbc")
     monkeypatch.setenv(bg.URL_ENV, "")
-    assert bg.remote_url() is None
+    assert bg.remote_url(ROOT / "profiles" / "forever") is None

@@ -402,11 +402,18 @@ class Remote:
 _remote: dict[str, Remote] = {}
 
 
-async def current(profile_root: Path) -> Notes | None:
-    """The notes to show for one game profile: the URL's copy when OIBOT_BOSS_NOTES_URL is set and has answered once,
-    else the checkout's file."""
+def url_for(profile_root: Path) -> str | None:
+    """OIBOT_BOSS_NOTES_URL when it names this profile's folder (…/profiles/<name>/boss_notes.md), else None: a URL
+    for one game never feeds another game's guilds."""
     url = (os.environ.get(URL_ENV) or "").strip()
-    if url.startswith("https://"):
+    return url if url.startswith("https://") and f"/profiles/{Path(profile_root).name}/" in url else None
+
+
+async def current(profile_root: Path) -> Notes | None:
+    """The notes to show for one game profile: the URL's copy when OIBOT_BOSS_NOTES_URL names this profile and has
+    answered once, else the checkout's file."""
+    url = url_for(profile_root)
+    if url:
         rem = _remote.setdefault(url, Remote(url))
         notes = await rem.get()
         if notes is not None:
@@ -415,4 +422,4 @@ async def current(profile_root: Path) -> Notes | None:
 
 
 def has_notes(profile_root: Path) -> bool:
-    return (Path(profile_root) / FILE).exists() or bool((os.environ.get(URL_ENV) or "").strip())
+    return (Path(profile_root) / FILE).exists() or url_for(profile_root) is not None
