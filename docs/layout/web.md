@@ -33,6 +33,12 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        GuildConfig.public — an unlisted guild is never named on the homepage, the not-a-member page, /api/public or /schedule);
                        no invite → INVITES_CLOSED; GET /schedule[?g=<key>] = the PUBLIC raid schedule (no login: raid name + size, next three runs per
                        schedule in Registry.local12 words, nothing about members; schedule_sections, now schedule_view's, re-exported here) — design §5.49
+  boss_notes.py        THE public boss notes (GET /strats, route in web/app.py): profiles/<game>/boss_notes.md (the hourly sweep's file; its
+                       shape — # title, "Last sweep:", ## raid, ### boss, "- **Plan.**" then "- **Type:**" then tagged facts, ## Sources table —
+                       is the contract) → parse() → page(). A small reader, not a Markdown engine: each line escaped, only bold / italic / tag
+                       chips / http(s) links put back. current(root): OIBOT_BOSS_NOTES_URL (https, background refresh every REFRESH_S, last good
+                       copy kept) else the file by mtime — a git pull or a push to that URL's branch updates it, no restart. CSP: the one
+                       inline script by hash. has_notes → the ' · Boss notes' link on the homepage card and /schedule (guild_infos `notes`)
   web/api_ops.py       install_ops_api (called from api.py): POST /api/ops/change — `text` (officers, Claude) or typed `changes`/`ops` (tiered: a Save applies
                        unless Described.review, then needs_review + token; `confirmed`; `revs` config:<section> → 409; BOOT-prefixed tokens: expired → silent
                        re-preview when the fingerprint matches, restarted → shown again; §5.67 phase 4: review = Described.review OR asks_first — a

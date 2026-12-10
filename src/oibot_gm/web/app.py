@@ -28,7 +28,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from itsdangerous import BadSignature, URLSafeSerializer
 
-from .. import guild_routing, render
+from .. import boss_notes, guild_routing, render
 
 HERE = Path(__file__).parent
 DISCORD_API = "https://discord.com/api/v10"
@@ -189,8 +189,11 @@ def join_tail(info: dict) -> str:
 
 
 def schedule_link(info: dict) -> str:
-    """' · Raid schedule' → the guild's public /schedule page (PUB-05), when the card names a guild."""
-    return f' · <a class="plain" href="/schedule?{html.escape(urlencode({"g": info["key"]}), quote=True)}">Raid schedule</a>' if info.get("key") else ""
+    """' · Raid schedule' → the guild's public /schedule page (PUB-05), when the card names a guild; then ' · Boss notes'
+    → the public /strats page when the guild's game has notes (`notes`, set by guild_infos)."""
+    q = html.escape(urlencode({"g": info["key"]}), quote=True) if info.get("key") else ""
+    return ((f' · <a class="plain" href="/schedule?{q}">Raid schedule</a>' if q else "")
+            + (f' · <a class="plain" href="/strats?{q}">Boss notes</a>' if q and info.get("notes") else ""))
 
 
 def landing_card(info: dict) -> str:
@@ -300,7 +303,9 @@ def schedule_page(reg, info: dict) -> str:
     head = PAGE_HEAD.replace("{title}", html.escape(info["name"]) + " · raid schedule").replace("</style>", SCHEDULE_CSS + "</style>")
     return (head + head_block(info) + "<p>Raid schedule</p>" + schedule_block(reg)
             + (f'<div class="btns" style="margin-top:16px">{join_button(info.get("invite_url"))}</div>' if info.get("invite_url") else "")
-            + f'<p class="small">{join_tail(info)} · <a class="plain" href="/">Home</a></p></div></body></html>')
+            + f'<p class="small">{join_tail(info)}'
+            + (f' · <a class="plain" href="/strats?{html.escape(urlencode({"g": info["key"]}), quote=True)}">Boss notes</a>' if info.get("notes") and info.get("key") else "")
+            + ' · <a class="plain" href="/">Home</a></p></div></body></html>')
 
 
 def schedule_index_page(infos: list[dict]) -> str:
@@ -846,7 +851,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
     def guild_infos() -> list[dict]:
         """Every LISTED guild's public facts (public_info + key), in Guilds.ordered() order (an unlisted guild — B10,
         GuildConfig.public False — has no card for anyone; its members reach it by logging in)."""
-        return [public_card(bot, r) for r in listed(bot)]
+        return [{**public_card(bot, r), "notes": boss_notes.has_notes(r.profile.root)} for r in listed(bot)]
 
     @app.get("/schedule", response_class=HTMLResponse)
     async def public_schedule(g: str | None = None):
@@ -862,7 +867,25 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
             reg = regs[0] if regs else None
         if reg is None:
             return HTMLResponse(no_schedule_page(), status_code=404)
-        return HTMLResponse(await asyncio.to_thread(schedule_page, reg, public_card(bot, reg)))
+        info = {**public_card(bot, reg), "notes": boss_notes.has_notes(reg.profile.root)}
+        return HTMLResponse(await asyncio.to_thread(schedule_page, reg, info))
+
+    @app.get("/strats", response_class=HTMLResponse)
+    async def public_strats(g: str | None = None):
+        """The public raid boss notes (boss_notes.py): no login, the listed guild's game profile's boss_notes.md (or
+        OIBOT_BOSS_NOTES_URL). `?g=<key>` picks a listed guild like /schedule; without it, the game every listed guild
+        plays. An unknown or unlisted key, or a game with no notes, is the same 404."""
+        regs = listed(bot)
+        if g:
+            regs = [r for r in regs if r.key == g.strip()]
+        roots = list(dict.fromkeys(r.profile.root for r in regs))
+        notes = await boss_notes.current(roots[0]) if len(roots) == 1 else None
+        if notes is None or not notes.raids:
+            return HTMLResponse(boss_notes.empty_page(), status_code=404, headers={"Content-Security-Policy": boss_notes.CSP})
+        home = "/?" + urlencode({"g": regs[0].key}) if g else "/"
+        label = regs[0].config.name if len(regs) == 1 else "oibot_GM"
+        return HTMLResponse(boss_notes.page(notes, home=home, home_label=label),
+                            headers={"Content-Security-Policy": boss_notes.CSP, "Cache-Control": "public, max-age=300"})
 
     @app.exception_handler(NotMember)
     async def _not_member(request: Request, exc: NotMember):

@@ -81,7 +81,7 @@ a new module also gets its name in the list below.
 - **`docs/layout/agents-news.md`** — News review, proposals, the local jobs.
   `news.py` · `discord_news.py` · `flows_news.py` · `agents.py` · `scripts/agents/` · `web/api_agents.py` · `web/api_policy.py`
 - **`docs/layout/web.md`** — The web app: auth and guild selection, the JSON API, the ops and setup routes, the guide tool, the scratch server and scripts.
-  `scripts/raidhelper_roster.py` · `scripts/serve_scratch.py` · `web/app.py` · `web/api_ops.py` · `web/api_setup.py` · `guides/` · `web/api_guides.py` · `web/api.py`
+  `scripts/raidhelper_roster.py` · `scripts/serve_scratch.py` · `web/app.py` · `boss_notes.py` · `web/api_ops.py` · `web/api_setup.py` · `guides/` · `web/api_guides.py` · `web/api.py`
 - **`docs/layout/frontend.md`** — The React app: shared components, every page, the screenshot audit.
   `frontend/`
 
