@@ -864,7 +864,7 @@ raids:
         url: https://www.warcrafttavern.com/forever/news/no-launch-raid-bosses-will-have-damage-immunities-in-wow-forever/
     positions:
     - title: Where groups stood in the 3 fastest kills
-      width_yards: 60
+      width_yards: 70
       tag: live
       sources:
       - name: Warcraft Logs kill 1
@@ -880,20 +880,20 @@ raids:
         label: ''
         facing: 345
       - kind: tank
-        x: 47.5
-        y: 40.5
+        x: 47.8
+        y: 41.9
         label: 6 yd
       - kind: melee
-        x: 47.8
-        y: 58.4
+        x: 48.1
+        y: 57.2
         label: 5 yd
       - kind: healer
-        x: 45.5
-        y: 92.4
+        x: 46.2
+        y: 86.4
         label: 26 yd
       - kind: ranged
         x: 50.0
-        y: 91.8
+        y: 85.9
         label: 25 yd
   - id: old-gloomlurker
     name: Old Gloomlurker
@@ -1574,7 +1574,7 @@ raids:
         url: https://www.warcrafttavern.com/forever/news/no-launch-raid-bosses-will-have-damage-immunities-in-wow-forever/
     positions:
     - title: Where groups stood in the 3 fastest kills
-      width_yards: 60
+      width_yards: 70
       tag: live
       sources:
       - name: Warcraft Logs kill 1
@@ -1589,16 +1589,16 @@ raids:
         y: 50
         label: ''
       - kind: melee
-        x: 50.6
-        y: 61.7
+        x: 50.5
+        y: 60.0
         label: 7 yd
       - kind: healer
-        x: 39.5
-        y: 89.3
+        x: 41.0
+        y: 83.7
         label: 24 yd
       - kind: ranged
         x: 50.0
-        y: 91.8
+        y: 85.9
         label: 25 yd
   - id: anara-chillwind
     name: Anara Chillwind
@@ -1996,7 +1996,7 @@ raids:
       sources: []
     positions:
     - title: Where groups stood in the 3 fastest kills
-      width_yards: 55
+      width_yards: 60
       tag: live
       sources:
       - name: Warcraft Logs kill 1
@@ -2011,16 +2011,16 @@ raids:
         y: 50
         label: ''
       - kind: melee
-        x: 41.0
-        y: 51.4
+        x: 41.8
+        y: 51.3
         label: 5 yd
       - kind: healer
-        x: 58.9
-        y: 81.1
+        x: 58.2
+        y: 78.5
         label: 18 yd
       - kind: ranged
         x: 50.0
-        y: 90.0
+        y: 86.7
         label: 22 yd
   - id: tracker-stillwind
     name: Tracker Stillwind
@@ -3770,7 +3770,7 @@ raids:
         url: https://umbralmarket.com/forever/guides/barrow-deeps
     positions:
     - title: Where groups stood in the 3 fastest kills
-      width_yards: 75
+      width_yards: 90
       tag: live
       sources:
       - name: Warcraft Logs kill 1
@@ -3785,16 +3785,16 @@ raids:
         y: 50
         label: ''
       - kind: melee
-        x: 62.1
-        y: 58.5
+        x: 60.1
+        y: 57.1
         label: 11 yd
       - kind: healer
-        x: 49.4
-        y: 85.6
+        x: 49.5
+        y: 79.7
         label: 27 yd
       - kind: ranged
         x: 50.0
-        y: 92.5
+        y: 85.4
         label: 32 yd
   - id: del-lynar-songwood
     name: Del'lynar Songwood
@@ -4553,7 +4553,7 @@ raids:
         url: https://daybreakforever.com/discoveries
     positions:
     - title: Where groups stood in the 3 fastest kills
-      width_yards: 85
+      width_yards: 100
       tag: live
       sources:
       - name: Warcraft Logs kill 1
@@ -4568,14 +4568,14 @@ raids:
         y: 50
         label: ''
       - kind: melee
-        x: 52.7
-        y: 67.0
+        x: 52.3
+        y: 64.4
         label: 15 yd
       - kind: healer
-        x: 51.3
-        y: 86.7
+        x: 51.1
+        y: 81.2
         label: 31 yd
       - kind: ranged
         x: 50.0
-        y: 91.5
+        y: 85.3
         label: 35 yd
