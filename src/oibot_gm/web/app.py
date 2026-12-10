@@ -886,7 +886,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         if guide is not None and guide.raids:
             prof = await asyncio.to_thread(boss_guide.profile_of, roots[0])
             classes = {c: sorted({str(s.get("role")) for s in specs.values() if s.get("role")}) for c, specs in prof.classes.items()}
-            return HTMLResponse(boss_guide.page(guide, prof.icons, classes),
+            return HTMLResponse(await asyncio.to_thread(boss_guide.page, guide, prof.icons, classes),
                                 headers={"Content-Security-Policy": boss_guide.CSP, "Cache-Control": "public, max-age=300"})
         notes = await boss_notes.current(roots[0])
         if notes is None or not notes.raids:

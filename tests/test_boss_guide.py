@@ -1,6 +1,6 @@
 """The public raid guide (boss_guide.py over profiles/forever/boss_guide.yaml): the checked-in file validates, names
 only the profile's classes, specs and roles, links only https, names no people; the page has a view per raid and
-encounter, a plan by role, the class filter, nothing in the data can inject HTML, and its CSP admits only its script."""
+encounter, a plan by role, a positions diagram with its moves, the class filter, nothing in the data can inject HTML, and its CSP admits only its script."""
 from __future__ import annotations
 
 import base64
@@ -8,6 +8,7 @@ import hashlib
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 
 from oibot_gm import boss_guide as bg
@@ -93,3 +94,61 @@ def test_the_guide_url_sits_beside_the_notes_url_for_its_own_game_only(monkeypat
     assert not boss_notes.has_notes(ROOT / "profiles" / "tbc")
     monkeypatch.setenv(bg.URL_ENV, "")
     assert bg.remote_url(ROOT / "profiles" / "forever") is None
+
+
+def with_positions() -> bg.Guide:
+    g = guide()
+    enc = g.raids[0].encounters[0]
+    enc.positions = [bg.Diagram.model_validate({
+        "title": "Phase 1 <b>", "width_yards": 60, "tag": "live", "sources": [{"name": "kill log", "url": "https://example.com/r/1"}],
+        "marks": [{"kind": "boss", "x": 50, "y": 30, "facing": 0},
+                  {"kind": "tank", "x": 50, "y": 22, "label": 'Main tank "><script>'},
+                  {"kind": "ranged", "x": 50, "y": 70, "radius": 8},
+                  {"kind": "marked", "x": 50, "y": 70, "to": [[85, 85]]},
+                  {"kind": "hazard", "x": 20, "y": 50, "radius": 6}]})]
+    return g
+
+
+def test_an_encounter_with_positions_gets_a_diagram_with_its_moves():
+    assert "<h3>Positions</h3>" not in page(), "no diagram, no heading"
+    html_ = page(with_positions())
+    assert html_.count("<h3>Positions</h3>") == 1 and html_.count('<figure class="map">') == 1
+    assert 'class="m m-boss"' in html_ and 'class="m m-hazard"' in html_
+    assert "offset-path:path('M50 70 L85 85')" in html_, "the move is drawn and animated"
+    assert "prefers-reduced-motion" in html_
+    assert "<script>" not in html_.replace(f"<script>{bg.JS}</script>", ""), "labels are escaped"
+    assert "Phase 1 &lt;b&gt;" in html_
+    art = PROFILE.icons["roles"]["tank"]
+    assert f'<image href="/img/icon/{art}.jpg"' in html_, "role marks are the role icons"
+
+
+def test_a_diagram_that_could_break_or_bloat_the_page_does_not_validate():
+    ok = {"kind": "tank", "x": 1, "y": 1}
+    for bad in ({"kind": "tank", "x": 120, "y": 5}, {"kind": "dragon", "x": 1, "y": 1}, {"kind": "tank", "x": 1, "y": 1, "to": [[1, 500]]},
+                {**ok, "facing": float("inf")}, {**ok, "facing": float("nan")}, {**ok, "x": float("nan")}, {**ok, "radius": float("inf")},
+                {**ok, "to": [[1, 1]] * 9}, {**ok, "label": "x" * 81}):
+        with pytest.raises(ValueError):
+            bg.Diagram.model_validate({"marks": [bad]})
+    for bad in ({"width_yards": 0.5}, {"width_yards": 1000}, {"width_yards": float("inf")}, {"marks": [ok] * 41}, {"title": "x" * 81}):
+        with pytest.raises(ValueError):
+            bg.Diagram.model_validate({"marks": [ok], **bad})
+    with pytest.raises(ValueError):
+        bg.Encounter.model_validate({"id": "a", "name": "A", "positions": [{"marks": [ok]}] * 7})
+
+
+def test_the_largest_diagram_the_model_allows_still_renders():
+    g = guide()
+    mark = {"kind": "add", "x": 96, "y": 96, "facing": -360, "radius": 200, "to": [[96, 96]] * 8, "label": "x" * 80}
+    crowd = [{"kind": "ranged", "x": 96, "y": 96}] * 20
+    g.raids[0].encounters[0].positions = [bg.Diagram.model_validate({"width_yards": w, "marks": [mark] * 20 + crowd}) for w in (20, 300)] * 3
+    html_ = page(g)
+    svgs = re.findall(r"<svg.*?</svg>", html_, flags=re.S)
+    assert len(svgs) == 6 and not any(re.search(r"nan|inf", v) for v in svgs), "only finite numbers reach the drawing"
+
+
+def test_two_groups_on_the_same_spot_are_drawn_side_by_side():
+    d = bg.Diagram.model_validate({"marks": [{"kind": "boss", "x": 50, "y": 50}, {"kind": "healer", "x": 45.5, "y": 92.4},
+                                             {"kind": "ranged", "x": 50, "y": 91.8}]})
+    boss, a, b = bg.apart(d.marks)
+    assert (boss.x, boss.y) == (50, 50) and abs(a.x - b.x) >= 7.5 and (a.y, b.y) == (92.4, 91.8)
+    assert d.marks[1].x == 45.5, "the data is not changed"

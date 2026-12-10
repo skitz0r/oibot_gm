@@ -14,9 +14,10 @@ import base64
 import hashlib
 import html
 import logging
+import math
 import time
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 import yaml
 from pydantic import BaseModel, Field, ValidationError
@@ -72,6 +73,32 @@ class Tip(BaseModel):
     sources: list[Source] = Field(default_factory=list)
 
 
+MarkKind = Literal["boss", "add", "tank", "healer", "melee", "ranged", "marked", "hazard"]
+Coord = Annotated[float, Field(ge=0, le=100)]
+
+
+class Mark(BaseModel):
+    """One thing on a positions diagram. x and y are 0-100 across the field (0,0 top left); `facing` is degrees
+    clockwise from up; `radius` is yards (a hazard's size, or how far apart a group stands); `to` is the path it
+    moves along, drawn as an arrow with a dot travelling it (a danger area does not move). Every number is bounded and
+    every list capped: the file is fetched, so nothing in it may break or bloat the page."""
+    kind: MarkKind
+    x: Coord
+    y: Coord
+    facing: float | None = Field(default=None, ge=-360, le=360, allow_inf_nan=False)
+    radius: float | None = Field(default=None, gt=0, le=200)
+    to: list[tuple[Coord, Coord]] = Field(default_factory=list, max_length=8)
+    label: str = Field(default="", max_length=80)
+
+
+class Diagram(BaseModel):
+    title: str = Field(default="", max_length=80)
+    width_yards: float = Field(default=60, ge=20, le=300)
+    marks: list[Mark] = Field(default_factory=list, max_length=40)
+    tag: Tag | None = None
+    sources: list[Source] = Field(default_factory=list)
+
+
 class Encounter(BaseModel):
     id: str
     name: str
@@ -79,6 +106,7 @@ class Encounter(BaseModel):
     facts: dict[str, str] = Field(default_factory=dict)
     summary: str = ""
     strategy: dict[str, list[str]] = Field(default_factory=dict)
+    positions: list[Diagram] = Field(default_factory=list, max_length=6)
     abilities: list[Ability] = Field(default_factory=list)
     damage_taken: list[Share] = Field(default_factory=list)
     tips: list[Tip] = Field(default_factory=list)
@@ -170,6 +198,92 @@ def plan(enc: Encounter, role_icons: dict[str, str]) -> str:
     return f'<div class="plan">{"".join(cols)}</div>' if cols else ""
 
 
+MARK_WORDS = {"boss": "Boss", "add": "Add", "tank": "Tank", "healer": "Healers", "melee": "Melee", "ranged": "Ranged",
+              "marked": "Marked player", "hazard": "Danger area"}
+MARK_COLOURS = {"boss": "#E06C6C", "add": "#E06C6C", "tank": "#6FA8DC", "healer": "#7CCB8F", "melee": "#E0A448",
+                "ranged": "#C9A4FF", "marked": "#F2D45C", "hazard": "#E06C6C"}
+
+
+def n(v: float) -> str:
+    return f"{v:.2f}".rstrip("0").rstrip(".")
+
+
+def mark_svg(m: Mark, unit: float, role_icons: dict[str, str]) -> str:
+    """One mark as SVG. Only numbers, fixed colours and escaped text reach the markup."""
+    col, x, y = MARK_COLOURS[m.kind], m.x, m.y
+    out = [f"<title>{E(m.label or MARK_WORDS[m.kind])}</title>"]
+    if m.kind == "hazard":
+        r = (m.radius or 5) * unit
+        out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(r)}" fill="{col}" fill-opacity=".18" stroke="{col}" stroke-opacity=".7" stroke-width=".4" stroke-dasharray="1.2 1"/>')
+    else:
+        if m.radius:
+            out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(m.radius * unit)}" fill="{col}" fill-opacity=".07" stroke="{col}" stroke-opacity=".55" stroke-width=".3" stroke-dasharray="1 1"/>')
+        if m.facing is not None:
+            a, b, ln = math.radians(m.facing - 35), math.radians(m.facing + 35), 13 if m.kind == "boss" else 8
+            out.append(f'<path d="M{n(x)} {n(y)} L{n(x + ln * math.sin(a))} {n(y - ln * math.cos(a))} A{ln} {ln} 0 0 1 '
+                       f'{n(x + ln * math.sin(b))} {n(y - ln * math.cos(b))} Z" fill="{col}" fill-opacity=".2"/>')
+        art = role_icons.get(m.kind)
+        if m.kind in ("boss", "add"):
+            r = 4.2 if m.kind == "boss" else 2.4
+            out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(r)}" fill="#2A1719" stroke="{col}" stroke-width=".8"/>')
+            if m.kind == "boss":
+                out.append(f'<path d="M{n(x - 1.9)} {n(y + 1.3)} L{n(x - 2.3)} {n(y - 1.5)} L{n(x - 1)} {n(y - .3)} L{n(x)} {n(y - 2)} L{n(x + 1)} {n(y - .3)} '
+                           f'L{n(x + 2.3)} {n(y - 1.5)} L{n(x + 1.9)} {n(y + 1.3)} Z" fill="{col}"/>')
+        elif m.kind == "marked":
+            out.append(f'<path d="M{n(x)} {n(y - 3)} L{n(x + 3)} {n(y)} L{n(x)} {n(y + 3)} L{n(x - 3)} {n(y)} Z" fill="{col}" stroke="#0F1318" stroke-width=".5"/>')
+        elif art:
+            out.append(f'<rect x="{n(x - 3.4)}" y="{n(y - 3.4)}" width="6.8" height="6.8" rx="1.6" fill="{col}"/>'
+                       f'<image href="/img/icon/{E(art, quote=True)}.jpg" x="{n(x - 2.8)}" y="{n(y - 2.8)}" width="5.6" height="5.6"/>')
+        else:
+            out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="3" fill="{col}" stroke="#0F1318" stroke-width=".5"/>')
+    if m.to and m.kind != "hazard":
+        pts = [(x, y), *m.to]
+        d = "M" + " L".join(f"{n(px)} {n(py)}" for px, py in pts)
+        (ax, ay), (bx, by) = pts[-2], pts[-1]
+        ang = math.degrees(math.atan2(by - ay, bx - ax))
+        out.append(f'<path d="{d}" fill="none" stroke="{col}" stroke-width=".7" stroke-dasharray="1.6 1.2" stroke-linecap="round"/>'
+                   f'<path d="M0 0 L-3 -1.6 L-3 1.6 Z" fill="{col}" transform="translate({n(bx)} {n(by)}) rotate({n(ang)})"/>'
+                   f'<circle class="mv" r="1.5" fill="{col}" stroke="#0F1318" stroke-width=".4" style="offset-path:path(\'{d}\')"/>')
+    return f'<g class="m m-{m.kind}">{"".join(out)}</g>'
+
+
+def apart(marks: list[Mark], gap: float = 7.6) -> list[Mark]:
+    """Marks that would sit on top of each other (two groups a yard apart) are drawn side by side: each pair closer
+    than an icon's width is slid apart sideways, evenly. Danger areas, the boss, a marked player and anything that moves
+    stay where they are."""
+    out = [m.model_copy() for m in marks]
+    free = [m for m in out if m.kind not in ("hazard", "boss", "marked") and not m.to]
+    for _ in range(4):
+        for i, a in enumerate(free):
+            for b in free[i + 1:]:
+                if abs(a.y - b.y) < 5.5 and abs(a.x - b.x) < gap:
+                    push = (gap - abs(a.x - b.x)) / 2
+                    lo, hi = (a, b) if a.x <= b.x else (b, a)
+                    lo.x, hi.x = max(4.0, lo.x - push), min(96.0, hi.x + push)
+    return out
+
+
+def diagram(d: Diagram, role_icons: dict[str, str]) -> str:
+    unit = 100 / d.width_yards
+    grid = "".join(f'<path d="M{n(v)} 0V100M0 {n(v)}H100" stroke="#262E39" stroke-width=".25"/>'
+                   for v in (i * 10 * unit for i in range(1, int(d.width_yards // 10) + 1)) if v < 100)
+    order = sorted(apart(d.marks), key=lambda m: (m.kind != "hazard", m.kind not in ("boss", "add")))
+    words = ", ".join(dict.fromkeys(m.label or MARK_WORDS[m.kind] for m in d.marks))
+    bar = (f'<path d="M4 95.5H{n(4 + 10 * unit)}" stroke="#8C97A8" stroke-width=".6"/>'
+           f'<text x="{n(5.5 + 10 * unit)}" y="96.6" font-size="3.2" fill="#8C97A8">10 yd</text>')
+    cap = " ".join(x for x in (E(d.title), chip(d.tag), sources(d.sources)) if x)
+    return (f'<figure class="map"><svg viewBox="0 0 100 100" role="img" aria-label="{E((d.title + ": " if d.title else "") + words, quote=True)}">'
+            f'<rect width="100" height="100" fill="#141920"/>{grid}{"".join(mark_svg(m, unit, role_icons) for m in order)}{bar}</svg>'
+            + (f"<figcaption>{cap}</figcaption>" if cap else "") + "</figure>")
+
+
+def positions(enc: Encounter, role_icons: dict[str, str]) -> str:
+    shown = [d for d in enc.positions if d.marks]
+    if not shown:
+        return ""
+    return '<h3>Positions</h3><div class="maps">' + "".join(diagram(d, role_icons) for d in shown) + "</div>"
+
+
 def abilities(enc: Encounter) -> str:
     if not enc.abilities:
         return ""
@@ -224,7 +338,7 @@ def encounter_view(raid: Raid, enc: Encounter, prev: tuple[str, str] | None, nxt
             + (f'<p class="lede">{inline(enc.summary)}</p>' if enc.summary else "")
             + facts_strip(enc.facts, FACT_WORDS)
             + (f"<h3>The plan</h3>{plan(enc, roles)}" if enc.strategy else "")
-            + tips(enc, profile_icons, filt) + damage(enc) + abilities(enc) + evidence + pn + "</article>")
+            + positions(enc, roles) + tips(enc, profile_icons, filt) + damage(enc) + abilities(enc) + evidence + pn + "</article>")
 
 
 def raid_view(raid: Raid) -> str:
@@ -306,6 +420,14 @@ h3{font:700 19px/1.3 Manrope,sans-serif;margin:34px 0 12px}
 .role li{counter-increment:s;position:relative;padding:0 0 10px 34px;color:var(--ink)}
 .role li::before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);color:var(--acc2);font:700 12px/20px Manrope,sans-serif;text-align:center}
 .r-all li{columns:auto}
+.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.map{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;max-width:420px}
+.map svg{display:block;width:100%;height:auto;font-family:"Source Sans 3",system-ui,sans-serif}
+.map figcaption{padding:9px 14px 10px;border-top:1px solid var(--line2);font-weight:600;color:var(--ink2);font-size:15px}
+.map figcaption .tag{margin-left:4px}.map figcaption .src{font-weight:400}
+.mv{offset-rotate:0deg;animation:mv 3.2s ease-in-out infinite}
+@keyframes mv{0%{offset-distance:0%;opacity:0}8%{opacity:1}75%{offset-distance:100%;opacity:1}90%,100%{offset-distance:100%;opacity:0}}
+@media(prefers-reduced-motion:reduce){.mv{animation:none;display:none}}
 .tips{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .tip{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:11px 14px;background:var(--panel);border-top:1px solid var(--line2)}
 .tip:first-child{border-top:0}.tip[hidden]{display:none}
