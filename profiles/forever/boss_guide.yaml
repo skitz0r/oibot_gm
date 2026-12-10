@@ -1,4 +1,4 @@
-updated: Thu 10 Dec, 3:25 AM PT
+updated: Thu 10 Dec, 4:24 AM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -560,6 +560,15 @@ raids:
         median 2 deaths.'
       tag: live
       sources: *id002
+    - text: 'What killed players in the 3 fastest kills: Mycosis 3 (in 3 of 3 kills), Spore Explosion 2 (in 2 of 3 kills).'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/C39RrabHdDgzt84F#fight=22
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/RJzQWtFX8yCr6vTG#fight=44
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/h2b7YDy3LgTmVN6R#fight=24
     - text: 'Guild notes: disease to dispel, and he leaves poop on the ground. Don''t step on the shrooms.'
       tag: reported
       sources:
@@ -749,6 +758,15 @@ raids:
         median 3 deaths.'
       tag: live
       sources: *id003
+    - text: 'What killed players in the 3 fastest kills: Boulder Toss 3 (in 2 of 3 kills), Melee 2 (in 1 of 3 kills).'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/C39RrabHdDgzt84F#fight=32
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/Jj43FCn9rhZcDpyd#fight=97
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/HJjxMhdWny3DY79t#fight=15
     - text: 'Guild notes: the bosses activate at set health points; order puddle boss, dragon, mountain giant, faerie dragon; the first boss comes
         back after a while.'
       tag: reported
@@ -1140,6 +1158,15 @@ raids:
         ranged; median 1.5 deaths.'
       tag: live
       sources: *id004
+    - text: 'What killed players in the 3 fastest kills: Writhing Agony 6 (in 2 of 3 kills), Gruesome Wail 3 (in 1 of 3 kills).'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/gZRFKr4Ty7CwVjmq#fight=24
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/F2a97GTXhHrzbDjv#fight=81
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/Jj43FCn9rhZcDpyd#fight=33
     - text: Writhing Agony was 57% of damage taken in the kill umbralmarket read (1,455 hits), against 37% in timesaver's sample; adds caused
         more than half of all damage in a clean kill.
       tag: live
@@ -1428,6 +1455,15 @@ raids:
         url: https://forever.warcraftlogs.com/reports/NRBQZ6wdntbPXTvq#fight=18
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/vjCGV4N1tMA9Y3K8#fight=26
+    - text: 'What killed players in the 3 fastest kills: Melee 3 (in 3 of 3 kills).'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=24
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/NRBQZ6wdntbPXTvq#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/vjCGV4N1tMA9Y3K8#fight=26
     - text: 'Guild notes: if you get the green debuff, go into the water. Big raid damage. Avoid the purple puddles. When he dies a ghost pops
         out; zug the ghost, it goes back in, repeat. The water boils at some point, so bring more healers. Raid stands around the edge and kites
         him in a small circle in the middle.'
@@ -1485,6 +1521,7 @@ raids:
       all:
       - 'Each Fragmented Soul that reaches her gives everyone a Malady stack: stop the waves.'
       - Shadow Protection on everyone.
+      - 'Expect Malady deaths late: the fastest kills lose about 10 players each to it, so push the boss before stacks build.'
       tank:
       - Fear Ward on the tank.
       healer:
@@ -1674,6 +1711,15 @@ raids:
         median 0 deaths.'
       tag: live
       sources: *id007
+    - text: 'What killed players in the 3 fastest kills: Malady 31 (in 3 of 3 kills).'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/w4gbhLdBaTcCPMWq#fight=25
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/CyXZ1w3aq6nYNpJf#fight=12
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=33
     - text: 'The guild reports her adds look undead: bring the undead kit until the type is confirmed.'
       tag: reported
       sources:
@@ -2313,6 +2359,15 @@ raids:
         median 3 deaths.'
       tag: live
       sources: *id009
+    - text: 'What killed players in the 3 fastest kills: Burning Blade 3 (in 2 of 3 kills).'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=124
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/CyXZ1w3aq6nYNpJf#fight=22
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=52
     - text: 'Guild notes: Multi-Shot channels cone damage in a random direction, so spread the healers to keep tank healing steady. Hits the tank
         hard (thrash). Spawns traps in what look like random spots, then a wind pushback throws people into them. (guild Discord, 9 Dec, unverified)'
       tag: reported
@@ -2344,7 +2399,7 @@ raids:
     name: Council of Thorns
     kind: boss
     facts:
-      duration: 4:06 fastest, 4:50 median (top kills)
+      duration: 4:06 fastest, 4:53 median (top kills)
       creature_type: unknown
       first_kill: Vexillum, Wed 9 Dec 6:08 PM PT
     summary: A multi-boss council, likely four druids "of Thorns", possibly with Basaltus and Vaelorian. Ten guilds have killed it, but no source
@@ -2483,10 +2538,19 @@ raids:
       - name: conquestcapped
         url: https://conquestcapped.com/guides/wow-forever/raid-consumables/
     notes:
-    - text: 'Fastest logged kills (Warcraft Logs, top 9 by speed): fastest 4:06, median 4:50; median comp 3 tanks, 5 healers, 6 melee, 6 ranged;
-        median 4 deaths.'
+    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 4:06, median 4:53; median comp 3 tanks, 5 healers, 6 melee, 6 ranged;
+        median 3 deaths.'
       tag: live
       sources: *id010
+    - text: 'What killed players in the 3 fastest kills: Melee 7 (in 3 of 3 kills).'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/gQ9R2FajDVTkJpvc#fight=92
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=52
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/K2mvAXGBnwk4FHa1#fight=83
     - text: 'World first: Vexillum, Wed 9 Dec 6:08 PM PT, pull 8, a 5:23 kill. 10 guilds killed by the last check. Fastest 4:14 by Numen; then
         Echo 4:41, Progress 4:50. Average first kill about 8 pulls.'
       tag: reported
@@ -2528,7 +2592,7 @@ raids:
     kind: boss
     facts:
       creature_type: unknown
-      duration: 4:36 fastest, 5:09 median (top kills)
+      duration: 4:36 fastest, 5:10 median (top kills)
     summary: A dream-bound boss whose Unstable Dream speeds and refills the raid but makes it take 15% more damage. When he wakes he is stunned
       for 10 s and takes double damage, the fight's burn window.
     strategy:
@@ -2696,10 +2760,20 @@ raids:
       tag: inferred
       sources: []
     notes:
-    - text: 'Fastest logged kills (Warcraft Logs, top 8 by speed): fastest 4:36, median 5:09; median comp 2 tanks, 5 healers, 7 melee, 6 ranged;
-        median 4.5 deaths.'
+    - text: 'Fastest logged kills (Warcraft Logs, top 9 by speed): fastest 4:36, median 5:10; median comp 2 tanks, 5 healers, 7 melee, 6 ranged;
+        median 5 deaths.'
       tag: live
       sources: *id012
+    - text: 'What killed players in the 3 fastest kills: Crushing Brambles 5 (in 2 of 3 kills), Rootbound Agony 3 (in 2 of 3 kills), Emerald Lightning
+        2 (in 2 of 3 kills).'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=66
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/8djrzCvLqxh92TyM#fight=103
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/RJzQWtFX8yCr6vTG#fight=95
     - text: 'No kills yet at the last check: 0 guilds, no world first.'
       tag: reported
       sources:
@@ -2743,7 +2817,7 @@ raids:
     name: The Wild King
     kind: boss
     facts:
-      duration: 6:42 fastest, 7:00 median (top kills)
+      duration: 6:42 fastest, 7:38 median (top kills)
       creature_type: unknown
       first_kill: Vexillum, Wed 9 Dec 7:23 PM PT
       resist: Nature
@@ -2911,14 +2985,23 @@ raids:
       tag: inferred
       sources: []
     notes:
-    - text: 'Fastest logged kills (Warcraft Logs, top 5 by speed): fastest 6:42, median 7:00; median comp 2 tanks, 5 healers, 6 melee, 6 ranged;
-        median 1 deaths.'
+    - text: 'Fastest logged kills (Warcraft Logs, top 6 by speed): fastest 6:42, median 7:38; median comp 2 tanks, 5 healers, 6 melee, 6 ranged;
+        median 0.5 deaths.'
       tag: live
       sources:
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=72
       - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/DZXHmrwvKC1dJLW9#fight=27
+        url: https://forever.warcraftlogs.com/reports/R84MZHmLvpdGVPJX#fight=30
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/jZ2zb4dgBkFfCmAv#fight=95
+    - text: 'What killed players in the 3 fastest kills: Dire Laceration 2 (in 1 of 3 kills).'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=72
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/R84MZHmLvpdGVPJX#fight=30
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/jZ2zb4dgBkFfCmAv#fight=95
     - text: 'World first: Vexillum, Wed 9 Dec 7:23 PM PT, pull 6, a 6:42 kill. Then Numen 8:16 and Progress 8:48. 3 guilds killed by the last
@@ -2977,7 +3060,7 @@ raids:
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=72
       - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/DZXHmrwvKC1dJLW9#fight=27
+        url: https://forever.warcraftlogs.com/reports/R84MZHmLvpdGVPJX#fight=30
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/jZ2zb4dgBkFfCmAv#fight=95
       marks:
@@ -2985,10 +3068,10 @@ raids:
         x: 50
         y: 50
         label: ''
-        facing: 108
+        facing: 107
       - kind: tank
         x: 58.2
-        y: 52.7
+        y: 52.5
         label: 6 yd
       - kind: melee
         x: 47.2
@@ -3266,6 +3349,15 @@ raids:
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:09, median 2:34; median comp 2 tanks, 2 healers, 3 melee, 3 ranged;
         median 3 deaths.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/4RWythHmk7QaqNZn#fight=54
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/V2Wb3GakhmBgpLrR#fight=19
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/pLAkyh2qWdtgDJfB#fight=61
+    - text: 'What killed players in the 3 fastest kills: Stalagmite Upheaval 6 (in 3 of 3 kills).'
       tag: live
       sources:
       - name: Warcraft Logs kill 1
@@ -3805,6 +3897,15 @@ raids:
         median 0 deaths.'
       tag: live
       sources: *id013
+    - text: 'What killed players in the 3 fastest kills: Flame Nova 2 (in 2 of 3 kills), Chain Lightning 2 (in 1 of 3 kills).'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/kMN4vc87wfqGPjTJ#fight=52
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/t8CPfpMawLQTKvZ6#fight=63
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/d6K4VayDrJ9x1GqZ#fight=13
     - text: 'Type: a furbolg shaman (second-hand developer summary), so likely humanoid.'
       tag: reported
       sources:
@@ -3837,7 +3938,7 @@ raids:
     kind: boss
     facts:
       health: about 1.1M
-      duration: 3:07 fastest, 3:27 median (top kills)
+      duration: 3:07 fastest, 3:25 median (top kills)
       creature_type: unknown
       first_kill: Lowkey (first logged kill Wed 9 Dec 3:50 PM PT)
       resist: Frost
@@ -3886,20 +3987,6 @@ raids:
     - name: Hydraulic Press
       pct: 4
     tips:
-    - classes:
-      - Paladin
-      specs: []
-      roles: []
-      kind: buff
-      text: '**Frost Resistance Aura** was up in all 3 fastest kills (42 applications); seen in all 3 fastest kills.'
-      tag: live
-      sources: &id014
-      - name: Warcraft Logs kill 1
-        url: https://forever.warcraftlogs.com/reports/xYzbaTJMWNQHjChZ#fight=60
-      - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/gjZfHv6CRLAwmX1P#fight=135
-      - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/w1xLV8mWJQ7NdcMY#fight=16
     - classes:
       - Paladin
       kind: buff
@@ -3975,10 +4062,16 @@ raids:
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/barrow-deeps/well-of-sorrow
     notes:
-    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 3:07, median 3:27; median comp 2 tanks, 2 healers, 3 melee, 4 ranged;
+    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 3:07, median 3:25; median comp 2 tanks, 2 healers, 3 melee, 4 ranged;
         median 1 deaths.'
       tag: live
-      sources: *id014
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/xYzbaTJMWNQHjChZ#fight=60
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/b2FQ6BPqMRLGjZXr#fight=56
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/gjZfHv6CRLAwmX1P#fight=135
     - text: World first by Lowkey.
       tag: reported
       sources:
@@ -4009,22 +4102,22 @@ raids:
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/xYzbaTJMWNQHjChZ#fight=60
       - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/gjZfHv6CRLAwmX1P#fight=135
+        url: https://forever.warcraftlogs.com/reports/b2FQ6BPqMRLGjZXr#fight=56
       - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/w1xLV8mWJQ7NdcMY#fight=16
+        url: https://forever.warcraftlogs.com/reports/gjZfHv6CRLAwmX1P#fight=135
       marks:
       - kind: boss
         x: 50
         y: 50
         label: ''
       - kind: melee
-        x: 60.1
-        y: 57.1
+        x: 59.7
+        y: 57.6
         label: 11 yd
       - kind: healer
-        x: 49.5
-        y: 79.7
-        label: 27 yd
+        x: 48.2
+        y: 85.3
+        label: 32 yd
       - kind: ranged
         x: 50.0
         y: 85.4
@@ -4566,7 +4659,7 @@ raids:
       kind: consumable
       text: '**Fire Protection (Greater Fire Protection Potion)** was up in all 3 fastest kills (41 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id015
+      sources: &id014
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/MHVcCgAvqxYz29ZL#fight=15
       - name: Warcraft Logs kill 2
@@ -4580,7 +4673,7 @@ raids:
       kind: buff
       text: '**Fire Resistance Aura** was up in all 3 fastest kills (905 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id015
+      sources: *id014
     - classes: []
       specs: []
       roles: []
@@ -4743,7 +4836,17 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 6:54, median 7:28; median comp 3 tanks, 8 healers, 13 melee, 15.5
         ranged; median 6.5 deaths.'
       tag: live
-      sources: *id015
+      sources: *id014
+    - text: 'What killed players in the 3 fastest kills: Flame Breath 7 (in 2 of 3 kills), Fireball 2 (in 1 of 3 kills), Lava Eruption 2 (in 1
+        of 3 kills).'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/MHVcCgAvqxYz29ZL#fight=15
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/yvGMLQJHc6YZFgdk#fight=3
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/HMwfxcB1bqzYQ9Fd#fight=43
     - text: '**Type:** Onyxia is a dragonkin, and her whelps are dragonkin too. Classic data, unchanged in Forever as far as known.'
       tag: reported
       sources:
