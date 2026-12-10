@@ -1,4 +1,4 @@
-updated: Thu 10 Dec, 9:25 AM PT
+updated: Thu 10 Dec, 10:24 AM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -109,7 +109,7 @@ raids:
     kind: boss
     facts:
       health: about 1.9M
-      duration: 2:27 fastest, 2:41 median (top kills)
+      duration: 2:27 fastest, 2:39 median (top kills)
       creature_type: unknown
       first_kill: Wed 9 Dec about 3:03 PM PT, guild not named
       resist: Nature
@@ -287,8 +287,8 @@ raids:
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/hyjal-summit/bandalar
     notes:
-    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:27, median 2:41; median comp 1.5 tanks, 4 healers, 8 melee, 6.5
-        ranged; median 0 deaths.'
+    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:27, median 2:39; median comp 2 tanks, 4 healers, 8 melee, 6 ranged;
+        median 0 deaths.'
       tag: live
       sources:
       - name: Warcraft Logs kill 1
@@ -849,12 +849,15 @@ raids:
       all:
       - 'Health is shared with Stormwraith: all damage to either counts.'
       - Call the 10 s curse; it kills if not removed.
+      - Target Sylvestris to about 1:05, Stormwraith to about 1:50, then Sylvestris until both die near 3:45.
+      - 'Move out of Rain of Arrows and stay 10 yd apart: Storm Leap slows everyone within 10 yd.'
       tank:
       - Watch Stormcharged stacks (up to 3) on the tanks.
       healer:
       - Two mages or druids per side on decurse, with a backup.
       dps:
       - Swap off whichever has Elune's Grace (−99% damage taken); never spend cooldowns into it.
+      - Ranged stay away from Stormwraith's Lightning Aura.
     abilities:
     - name: Everlasting Bond
       text: Shares health with Stormwraith; 100% of damage passes on.
@@ -975,6 +978,16 @@ raids:
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=39
       text: '**Ruination** is removed in all 3 fastest kills, 165 times in all, with Remove Curse, Remove Corruption.'
+    - classes: []
+      specs: []
+      roles:
+      - melee
+      kind: consumable
+      tag: confirmed
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/sylvestris-dusksong
+      text: '**Greater Nature Protection Potion** for melee, who take steady Lightning Aura damage.'
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 3:42, median 4:03; median comp 2 tanks, 4 healers, 8 melee, 6.5 ranged;
         median 1 deaths.'
@@ -1315,7 +1328,7 @@ raids:
     kind: boss
     facts:
       health: husk about 600k twice, ghost about 620k
-      duration: 1:33 fastest, 2:35 median (top kills)
+      duration: 1:33 fastest, 2:32 median (top kills)
       creature_type: Undead (the fastest kills stack undead-only trinkets)
       resist: Nature (Miasma, acid); Boiling Scream is Physical
     summary: 'A rotting crocolisk god possessed by a ghost: burn the husk, damage the ghost while it is out, then burn the husk again under heavy
@@ -1509,8 +1522,8 @@ raids:
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal
     notes:
-    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 1:33, median 2:35; median comp 2 tanks, 4 healers, 7.5 melee, 6 ranged;
-        median 1 deaths.'
+    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 1:33, median 2:32; median comp 2 tanks, 4 healers, 7.5 melee, 6 ranged;
+        median 0.5 deaths.'
       tag: live
       sources:
       - name: Warcraft Logs kill 1
@@ -1869,7 +1882,7 @@ raids:
     name: Anara Chillwind
     kind: boss
     facts:
-      duration: 2:10 fastest, 2:23 median (top kills)
+      duration: 2:10 fastest, 2:22 median (top kills)
       creature_type: unknown
       first_kill: Numen, Wed 9 Dec 3:23 PM PT
       resist: Arcane, Shadow
@@ -2071,7 +2084,7 @@ raids:
       sources: *id010
       text: '**Umbral Mark** is removed in all 3 fastest kills, 18 times in all, with Cleanse, Dispel Magic.'
     notes:
-    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:10, median 2:23; median comp 2 tanks, 4 healers, 7 melee, 7 ranged;
+    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:10, median 2:22; median comp 2 tanks, 4 healers, 7 melee, 7 ranged;
         median 2 deaths.'
       tag: live
       sources: *id009
@@ -2702,7 +2715,7 @@ raids:
       text: '**Moonfire** is removed in all 3 fastest kills, 43 times in all, with Cleanse, Devour Magic.'
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 4:06, median 4:49; median comp 3 tanks, 5 healers, 6 melee, 6 ranged;
-        median 3.5 deaths.'
+        median 4 deaths.'
       tag: live
       sources: *id014
     - text: 'What killed players in the 3 fastest kills: Melee 7 (in 3 of 3 kills).'
@@ -2954,21 +2967,31 @@ raids:
       creature_type: unknown
       first_kill: Vexillum, Wed 9 Dec 7:23 PM PT
       resist: Nature
-    summary: The final boss, a druid who turned on the Wild Gods. He fears, bleeds the tank, sends exploding Wild Spirits and heals from Nature
-      pools, then changes form and ends in Crown of the Heavens.
+    summary: 'A three-phase shapeshifter: rotating animal forms, then fixating Wild Spirits from 60%, then Wild Form from 45% with Chain Lightning
+      on the main tank.'
     strategy:
       all:
-      - Leave Assimilation pools at once. They deal Nature damage and heal him.
+      - 'Phase 1 (100-60%): he cycles Spider, Thunder Lizard and Dread Raven forms, about 30 s each. Dreamfall (Nature) lands early and stays
+        all pull.'
+      - 'Spider: stack the five Silken Tombs together and break them with AoE.'
+      - 'Thunder Lizard: stay out of melee range for Savage Slam and spread for Chain Lightning.'
+      - 'Dread Raven: spread for Dreadful Screech and keep clear of your own spirit, since the fear can push you into it.'
+      - 'Phase 2 (60%): a Wild Spirit spawns every 8 s and fixates a player. Kill it before it arrives, or kite it through the boss for cleave.
+        If it reaches you it kills everyone within about 20 yd.'
+      - 'Phase 3 (45%): Wild Form (15 s cast). Leave Assimilation pools at once.'
       - Stop damage while Kingly Conviction is up.
-      - Expect phases (Wild Form, Spider Form, Crown of the Heavens) and keep cooldowns for the last one.
       tank:
-      - 'Dire Laceration halves healing on the tank for 20 to 30 s: swap tanks or use cooldowns on it.'
+      - Two tanks swap on Dire Laceration (halves healing taken).
+      - 'Wild Form: Chain Lightning always starts on the main tank, so the main tank stands away from the raid.'
       - Use tank cooldowns during Royal Defiance (+20% damage, +10% haste).
       healer:
-      - Tremor Totems and Fear Ward for Dreadful Screech (30 yd fear, up to 5 players, 10 s cooldown).
+      - 'Cure Malignancy (poison) all fight: druids, shamans, paladins.'
+      - Tremor Totems and Fear Ward for Dreadful Screech.
+      - Save mana and cooldowns for phase 3. Druid healers are very strong here.
       dps:
-      - Kill or kite the Wild Spirits from Convoke. They explode for 60% health within 10 yd.
-      - Ranged and healers keep 10 yd apart.
+      - 'Order: break tombs, kill spirits, then the boss.'
+      - Shamans rotate Grounding Totem for Chain Lightning on the main tank in Wild Form.
+      - Bring Goblin Sapper Charges and dynamite for the tombs.
     abilities:
     - name: Convoke the Spirits
       text: 3 s cast. Summons a Wild Spirit every 8 to 10 s that closes in on players and explodes for 60% health within 10 yd.
@@ -3143,6 +3166,30 @@ raids:
       tag: live
       sources: *id016
       text: '**Dreadful Screech** is removed in all 3 fastest kills, 13 times in all, with Dispel Magic, Cleanse.'
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      tag: confirmed
+      sources: &id017
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/the-wild-king
+      text: '**Greater Nature Protection Potion**, Aspect of the Wild and Nature Resistance Totem against Dreamfall and Assimilation.'
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      tag: confirmed
+      sources: *id017
+      text: '**Flask of Petrification** lets a webbed player still use items in Spider form.'
+    - classes:
+      - Shaman
+      specs: []
+      roles: []
+      kind: utility
+      tag: confirmed
+      sources: *id017
+      text: Rotate **Grounding Totem** for Chain Lightning on the main tank in Wild Form, and drop Tremor Totem for Dreadful Screech.
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 6 by speed): fastest 6:42, median 7:38; median comp 2 tanks, 5 healers, 6 melee, 6 ranged;
         median 0.5 deaths.'
@@ -4009,7 +4056,7 @@ raids:
       kind: buff
       text: '**Fire Resistance Aura** was up in all 3 fastest kills (53 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id017
+      sources: &id018
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/kMN4vc87wfqGPjTJ#fight=52
       - name: Warcraft Logs kill 2
@@ -4076,7 +4123,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:27, median 3:31; median comp 1.5 tanks, 2 healers, 3 melee, 3 ranged;
         median 0 deaths.'
       tag: live
-      sources: *id017
+      sources: *id018
     - text: 'What killed players in the 3 fastest kills: Flame Nova 2 (in 2 of 3 kills), Chain Lightning 2 (in 1 of 3 kills).'
       tag: live
       sources:
@@ -4824,7 +4871,7 @@ raids:
       roles: []
       kind: gear
       tag: live
-      sources: &id018
+      sources: &id019
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/MHVcCgAvqxYz29ZL#fight=15
       - name: Warcraft Logs kill 2
@@ -4840,7 +4887,7 @@ raids:
       roles: []
       kind: gear
       tag: live
-      sources: *id018
+      sources: *id019
       text: '**Draconic Infused Emblem** was worn in the 3 fastest kills by 20 of 120 players, mostly Arcane Mage, Affliction Warlock, Balance
         Druid, Shadow Priest. Across all bosses it is 7% of players.'
     - classes: []
@@ -4849,7 +4896,7 @@ raids:
       kind: consumable
       text: '**Fire Protection (Greater Fire Protection Potion)** was up in all 3 fastest kills (41 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id019
+      sources: &id020
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/MHVcCgAvqxYz29ZL#fight=15
       - name: Warcraft Logs kill 2
@@ -4863,7 +4910,7 @@ raids:
       kind: buff
       text: '**Fire Resistance Aura** was up in all 3 fastest kills (905 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id019
+      sources: *id020
     - classes: []
       specs: []
       roles: []
@@ -5026,7 +5073,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 6:54, median 7:28; median comp 3 tanks, 8 healers, 13 melee, 15.5
         ranged; median 6.5 deaths.'
       tag: live
-      sources: *id019
+      sources: *id020
     - text: 'What killed players in the 3 fastest kills: Flame Breath 7 (in 2 of 3 kills), Fireball 2 (in 1 of 3 kills), Lava Eruption 2 (in 1
         of 3 kills).'
       tag: live
