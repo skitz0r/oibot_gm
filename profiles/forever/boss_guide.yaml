@@ -1,4 +1,4 @@
-updated: Thu 10 Dec, 8:24 AM PT
+updated: Thu 10 Dec, 9:25 AM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -885,7 +885,7 @@ raids:
       - name: Warcraft Logs kill 2
         url: https://forever.warcraftlogs.com/reports/qckp28KxvbjN3FRr#fight=66
       - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=149
+        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=39
       text: '**Cleansed Vilebranch Medallion** was worn in the 3 fastest kills by 10 of 60 players, mostly Subtlety Rogue, Fury Warrior, Feral
         Druid, Retribution Paladin. Across all bosses it is 3% of players.'
     - classes:
@@ -973,7 +973,7 @@ raids:
       - name: Warcraft Logs kill 2
         url: https://forever.warcraftlogs.com/reports/qckp28KxvbjN3FRr#fight=66
       - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=149
+        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=39
       text: '**Ruination** is removed in all 3 fastest kills, 165 times in all, with Remove Curse, Remove Corruption.'
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 3:42, median 4:03; median comp 2 tanks, 4 healers, 8 melee, 6.5 ranged;
@@ -985,7 +985,7 @@ raids:
       - name: Warcraft Logs kill 2
         url: https://forever.warcraftlogs.com/reports/qckp28KxvbjN3FRr#fight=66
       - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=149
+        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=39
     - text: 'Guild notes: Sylvestris and Stormwraith put a 10 s curse on people that seems to one-shot them if not decursed. Assign decursers.'
       tag: reported
       sources:
@@ -1025,7 +1025,7 @@ raids:
       - name: Warcraft Logs kill 2
         url: https://forever.warcraftlogs.com/reports/qckp28KxvbjN3FRr#fight=66
       - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=149
+        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=39
       marks:
       - kind: boss
         x: 50
@@ -1037,12 +1037,12 @@ raids:
         y: 41.9
         label: 6 yd
       - kind: melee
-        x: 48.1
+        x: 48.3
         y: 57.2
         label: 5 yd
       - kind: healer
-        x: 46.2
-        y: 86.4
+        x: 47.4
+        y: 86.5
         label: 26 yd
       - kind: ranged
         x: 50.0
@@ -2257,7 +2257,7 @@ raids:
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=48
       - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=120
+        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=9
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/jZ2zb4dgBkFfCmAv#fight=27
       text: '**Wither** is removed in all 3 fastest kills, 20 times in all, with Cleanse, Abolish Disease, Cure Disease, Dispel Magic.'
@@ -2288,7 +2288,7 @@ raids:
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=48
       - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=120
+        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=9
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/jZ2zb4dgBkFfCmAv#fight=27
     - text: 'World first: Numen, Wed 9 Dec 3:44 PM PT, a 4:53 kill. 38 guilds killed by the last check. Fastest kill 4:47 by Vexillum on pull
@@ -2326,7 +2326,7 @@ raids:
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=48
       - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=120
+        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=9
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/jZ2zb4dgBkFfCmAv#fight=27
       marks:
@@ -2335,8 +2335,8 @@ raids:
         y: 50
         label: ''
       - kind: melee
-        x: 41.8
-        y: 51.3
+        x: 41.6
+        y: 51.5
         label: 5 yd
       - kind: healer
         x: 58.2
@@ -2384,7 +2384,7 @@ raids:
       tag: live
       sources: &id012
       - name: Warcraft Logs kill 1
-        url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=124
+        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=13
       - name: Warcraft Logs kill 2
         url: https://forever.warcraftlogs.com/reports/CyXZ1w3aq6nYNpJf#fight=22
       - name: Warcraft Logs kill 3
@@ -2501,7 +2501,7 @@ raids:
       tag: live
       sources:
       - name: Warcraft Logs kill 1
-        url: https://forever.warcraftlogs.com/reports/fRz1QaCHXFAZnV3r#fight=124
+        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=13
       - name: Warcraft Logs kill 2
         url: https://forever.warcraftlogs.com/reports/CyXZ1w3aq6nYNpJf#fight=22
       - name: Warcraft Logs kill 3
