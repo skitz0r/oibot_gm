@@ -410,7 +410,8 @@ lists them; `/schedule?g=<key>` opens one.
 
 **Raid guide** (the link beside *Raid schedule*, `/strats`): a public raid guide, no login, and not tied to any guild: the same page for anyone, naming no server. Each raid has an overview
 (raid makeup, entrance, attunement, lockout, reward, the encounters, progress); each encounter has its key facts, **the
-plan** as numbered steps for everyone, tanks, healers and damage, **tips by class** (consumables, buffs, talents, gear,
+plan** as numbered steps for everyone, tanks, healers and damage, **positions** (top-down diagrams from kill logs:
+where the boss is held and faces, where each role stands, danger areas, and the moves as arrows), **tips by class** (consumables, buffs, talents, gear,
 utility), damage taken from logs, abilities, and the evidence with its sources. Pick classes or roles above the tips to
 see only theirs; the choice holds across encounters and visits. Every line is tagged *live*, *confirmed*, *reported*,
 *pre-launch* or *inferred*. The guide comes from `profiles/<game>/boss_guide.yaml` (or beside the address in
