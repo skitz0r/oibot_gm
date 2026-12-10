@@ -408,11 +408,13 @@ per schedule, when it runs and its **next three events** in words (*"Fri 6 Nov 8
 says so, a schedule opened by an officer says an officer opens those events). Nothing about members is on it. With several servers it
 lists them; `/schedule?g=<key>` opens one.
 
-**Boss notes** (the link beside *Raid schedule*, `/strats`): a public page, no login, with the raid boss notes for the
-guild's game: each raid, then each boss with its **Plan** first, its type, and the facts tagged *live*, *confirmed*,
-*reported* or *pre-launch*, each linked to its source. A sidebar lists the raids and their bosses and follows the page as
-you read; on a phone a bar at the top does the same. The tag chips in the header show or hide the facts with that tag.
-The notes come from `profiles/<game>/boss_notes.md` (or the address in `OIBOT_BOSS_NOTES_URL`) and refresh without a restart.
+**Boss notes** (the link beside *Raid schedule*, `/strats`): a public raid guide, no login. Each raid has an overview
+(raid makeup, entrance, attunement, lockout, reward, the encounters, progress); each encounter has its key facts, **the
+plan** as numbered steps for everyone, tanks, healers and damage, **tips by class** (consumables, buffs, talents, gear,
+utility), damage taken from logs, abilities, and the evidence with its sources. Pick classes or roles above the tips to
+see only theirs; the choice holds across encounters and visits. Every line is tagged *live*, *confirmed*, *reported*,
+*pre-launch* or *inferred*. The guide comes from `profiles/<game>/boss_guide.yaml` (or beside the address in
+`OIBOT_BOSS_NOTES_URL`) and refreshes without a restart; with no guide file the page shows the plain boss notes.
 
 **Unlisted guilds.** The owner can switch a guild to *unlisted* (Config › Recruitment and more › **Homepage**, or
 "unlist the guild" in plain text): it then has no card on the homepage, no public schedule, and the not-a-member page

@@ -107,13 +107,25 @@ def client(reg, rs, env):  # noqa: F811
 def test_strats_is_public_and_keyed_like_the_schedule(client):
     client.cookies.clear()
     r = client.get("/strats")
-    assert r.status_code == 200 and "Content-Security-Policy" in r.headers and 'class="boss"' in r.text
+    assert r.status_code == 200 and "Content-Security-Policy" in r.headers and 'class="view enc"' in r.text, "the guide wins over the notes"
     assert client.get(f"/strats?g={GUILD}").status_code == 200
     assert client.get("/strats?g=nope").status_code == 404
     assert 'href="/strats?g=' in client.get("/schedule").text, "the public schedule links the notes"
 
 
+def test_with_no_guide_the_notes_page_shows(client, monkeypatch):
+    from oibot_gm import boss_guide
+
+    monkeypatch.setattr(boss_guide, "from_file", lambda root: None)
+    monkeypatch.delenv(bn.URL_ENV, raising=False)
+    r = client.get("/strats")
+    assert r.status_code == 200 and 'class="boss"' in r.text
+
+
 def test_a_game_with_no_notes_is_a_404(client, tmp_path, monkeypatch):
+    from oibot_gm import boss_guide
+
+    monkeypatch.setattr(boss_guide, "from_file", lambda root: None)
     monkeypatch.setattr(bn, "from_file", lambda root: None)
     monkeypatch.delenv(bn.URL_ENV, raising=False)
     r = client.get("/strats")
