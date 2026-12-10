@@ -22,7 +22,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field, ValidationError
 
-from .boss_notes import MAX_BYTES, REFRESH_S, TAG_WORDS, TAGS, URL_ENV, inline
+from .boss_notes import MAX_BYTES, REFRESH_S, TAG_WORDS, TAGS, URL_ENV, inline, url_for
 
 log = logging.getLogger(__name__)
 
@@ -413,10 +413,11 @@ def from_file(profile_root: Path) -> Guide | None:
     return g
 
 
-def remote_url() -> str | None:
-    """OIBOT_BOSS_NOTES_URL's folder + boss_guide.yaml (one setting feeds the notes and the guide)."""
-    url = (os.environ.get(URL_ENV) or "").strip()
-    return url.rsplit("/", 1)[0] + "/" + FILE if url.startswith("https://") and "/" in url[8:] else None
+def remote_url(profile_root: Path) -> str | None:
+    """OIBOT_BOSS_NOTES_URL's folder + boss_guide.yaml (one setting feeds the notes and the guide), only for the profile
+    that URL names (boss_notes.url_for)."""
+    url = url_for(profile_root)
+    return url.rsplit("/", 1)[0] + "/" + FILE if url else None
 
 
 class Remote:
@@ -451,7 +452,7 @@ _remote: dict[str, Remote] = {}
 
 
 async def current(profile_root: Path) -> Guide | None:
-    url = remote_url()
+    url = remote_url(profile_root)
     if url:
         g = await _remote.setdefault(url, Remote(url)).get()
         if g is not None:
