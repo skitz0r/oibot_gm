@@ -1,4 +1,4 @@
-updated: Thu 10 Dec, 7:24 AM PT
+updated: Thu 10 Dec, 8:24 AM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -413,7 +413,7 @@ raids:
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/h2b7YDy3LgTmVN6R#fight=24
       text: '**Rune of the Guard Captain** was worn in the 3 fastest kills by 6 of 60 players, mostly Subtlety Rogue, Guardian Druid, Marksmanship
-        Hunter, Assassination Rogue. Across all bosses it is 4% of players.'
+        Hunter, Assassination Rogue. Across all bosses it is 3% of players.'
     - classes:
       - Paladin
       - Rogue
@@ -436,7 +436,7 @@ raids:
       tag: live
       sources: *id001
       text: '**Jewel of the Guard Captain** was worn in the 3 fastest kills by 10 of 60 players, mostly Arcane Mage, Enhancement Shaman, Affliction
-        Warlock, Shadow Priest. Across all bosses it is 5% of players.'
+        Warlock, Shadow Priest. Across all bosses it is 4% of players.'
     - classes: []
       specs: []
       roles: []
@@ -2755,7 +2755,7 @@ raids:
     kind: boss
     facts:
       creature_type: unknown
-      duration: 4:36 fastest, 5:10 median (top kills)
+      duration: 4:28 fastest, 5:09 median (top kills)
     summary: A dream-bound boss whose Unstable Dream speeds and refills the raid but makes it take 15% more damage. When he wakes he is stunned
       for 10 s and takes double damage, the fight's burn window.
     strategy:
@@ -2790,48 +2790,19 @@ raids:
       tag: pre-launch
     damage_taken: []
     tips:
-    - classes:
-      - Mage
-      - Priest
-      - Shaman
-      - Warlock
-      specs: []
-      roles: []
-      kind: gear
-      tag: live
-      sources: &id015
-      - name: Warcraft Logs kill 1
-        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=66
-      - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/8djrzCvLqxh92TyM#fight=103
-      - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/RJzQWtFX8yCr6vTG#fight=95
-      text: '**Jewel of the Guard Captain** was worn in the 3 fastest kills by 9 of 60 players, mostly Arcane Mage, Affliction Warlock, Protection
-        Paladin, Shadow Priest. Across all bosses it is 5% of players.'
-    - classes:
-      - Mage
-      - Priest
-      - Warlock
-      specs: []
-      roles: []
-      kind: gear
-      tag: live
-      sources: *id015
-      text: '**Draconic Infused Emblem** was worn in the 3 fastest kills by 11 of 60 players, mostly Arcane Mage, Affliction Warlock, Shadow Priest,
-        Balance Druid. Across all bosses it is 7% of players.'
     - classes: []
       specs: []
       roles: []
       kind: consumable
-      text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (9 applications); seen in all 3 fastest kills.'
+      text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (8 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id016
+      sources: &id015
       - name: Warcraft Logs kill 1
-        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=66
+        url: https://forever.warcraftlogs.com/reports/6NcA2qF3TmwDn4XZ#fight=21
       - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/8djrzCvLqxh92TyM#fight=103
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=66
       - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/RJzQWtFX8yCr6vTG#fight=95
+        url: https://forever.warcraftlogs.com/reports/8djrzCvLqxh92TyM#fight=103
     - classes:
       - Warrior
       specs:
@@ -2923,20 +2894,19 @@ raids:
       tag: inferred
       sources: []
     notes:
-    - text: 'Fastest logged kills (Warcraft Logs, top 9 by speed): fastest 4:36, median 5:10; median comp 2 tanks, 5 healers, 7 melee, 6 ranged;
-        median 5 deaths.'
+    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 4:28, median 5:09; median comp 2 tanks, 5 healers, 7 melee, 6 ranged;
+        median 4.5 deaths.'
       tag: live
-      sources: *id016
-    - text: 'What killed players in the 3 fastest kills: Crushing Brambles 5 (in 2 of 3 kills), Rootbound Agony 3 (in 2 of 3 kills), Emerald Lightning
-        2 (in 2 of 3 kills).'
+      sources: *id015
+    - text: 'What killed players in the 3 fastest kills: Crushing Brambles 6 (in 2 of 3 kills), Emerald Lightning 2 (in 2 of 3 kills).'
       tag: live
       sources:
       - name: Warcraft Logs kill 1
-        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=66
+        url: https://forever.warcraftlogs.com/reports/6NcA2qF3TmwDn4XZ#fight=21
       - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/8djrzCvLqxh92TyM#fight=103
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=66
       - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/RJzQWtFX8yCr6vTG#fight=95
+        url: https://forever.warcraftlogs.com/reports/8djrzCvLqxh92TyM#fight=103
     - text: 'No kills yet at the last check: 0 guilds, no world first.'
       tag: reported
       sources:
@@ -3155,7 +3125,7 @@ raids:
       roles: []
       kind: utility
       tag: live
-      sources: &id017
+      sources: &id016
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=72
       - name: Warcraft Logs kill 2
@@ -3171,7 +3141,7 @@ raids:
       roles: []
       kind: utility
       tag: live
-      sources: *id017
+      sources: *id016
       text: '**Dreadful Screech** is removed in all 3 fastest kills, 13 times in all, with Dispel Magic, Cleanse.'
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 6 by speed): fastest 6:42, median 7:38; median comp 2 tanks, 5 healers, 6 melee, 6 ranged;
@@ -3402,6 +3372,7 @@ raids:
       tank:
       - Rime Slam hits for about 2,200 Frost every ~12 s and adds a **Bitter Cold** stack that never drops.
       - Taunt-swap on every leap or every third Rime Slam to keep the stacks even.
+      - Tank him near the room edge and move him after each Furious Smash, so the frost puddles stay out of the middle where ranged spread.
       healer:
       - 'Keep everyone above about 3,000 health: single hits do 2,000 to 3,000.'
       - 'Biggest spikes: the leap (Blizzard plus Furious Smash) and players stacked under the same ice spike.'
@@ -3584,6 +3555,11 @@ raids:
       sources:
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/barrow-deeps/chillhowl
+    - text: Method rates it 2 of 5, a single-phase DPS race, set up as 2 tanks, 2 healers and 6 DPS.
+      tag: confirmed
+      sources:
+      - name: Method
+        url: https://www.method.gg/wow-forever/raids/the-barrow-deeps/chillhowl
     positions: []
   - id: khalith-the-dreadspinner
     name: Khalith the Dreadspinner
@@ -4033,7 +4009,7 @@ raids:
       kind: buff
       text: '**Fire Resistance Aura** was up in all 3 fastest kills (53 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id018
+      sources: &id017
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/kMN4vc87wfqGPjTJ#fight=52
       - name: Warcraft Logs kill 2
@@ -4100,7 +4076,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:27, median 3:31; median comp 1.5 tanks, 2 healers, 3 melee, 3 ranged;
         median 0 deaths.'
       tag: live
-      sources: *id018
+      sources: *id017
     - text: 'What killed players in the 3 fastest kills: Flame Nova 2 (in 2 of 3 kills), Chain Lightning 2 (in 1 of 3 kills).'
       tag: live
       sources:
@@ -4848,7 +4824,7 @@ raids:
       roles: []
       kind: gear
       tag: live
-      sources:
+      sources: &id018
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/MHVcCgAvqxYz29ZL#fight=15
       - name: Warcraft Logs kill 2
@@ -4857,6 +4833,16 @@ raids:
         url: https://forever.warcraftlogs.com/reports/HMwfxcB1bqzYQ9Fd#fight=43
       text: '**Hand of Justice** was worn in the 3 fastest kills by 12 of 120 players, mostly Combat Rogue, Arms Warrior, Fury Warrior, Assassination
         Rogue. Across all bosses it is 4% of players.'
+    - classes:
+      - Mage
+      - Warlock
+      specs: []
+      roles: []
+      kind: gear
+      tag: live
+      sources: *id018
+      text: '**Draconic Infused Emblem** was worn in the 3 fastest kills by 20 of 120 players, mostly Arcane Mage, Affliction Warlock, Balance
+        Druid, Shadow Priest. Across all bosses it is 7% of players.'
     - classes: []
       specs: []
       roles: []
