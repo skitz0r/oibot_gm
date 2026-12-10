@@ -80,20 +80,21 @@ Coord = Annotated[float, Field(ge=0, le=100)]
 class Mark(BaseModel):
     """One thing on a positions diagram. x and y are 0-100 across the field (0,0 top left); `facing` is degrees
     clockwise from up; `radius` is yards (a hazard's size, or how far apart a group stands); `to` is the path it
-    moves along, drawn as an arrow with a dot travelling it."""
+    moves along, drawn as an arrow with a dot travelling it (a danger area does not move). Every number is bounded and
+    every list capped: the file is fetched, so nothing in it may break or bloat the page."""
     kind: MarkKind
     x: Coord
     y: Coord
-    facing: float | None = None
+    facing: float | None = Field(default=None, ge=-360, le=360, allow_inf_nan=False)
     radius: float | None = Field(default=None, gt=0, le=200)
-    to: list[tuple[Coord, Coord]] = Field(default_factory=list)
-    label: str = ""
+    to: list[tuple[Coord, Coord]] = Field(default_factory=list, max_length=8)
+    label: str = Field(default="", max_length=80)
 
 
 class Diagram(BaseModel):
-    title: str = ""
-    width_yards: float = Field(default=60, gt=0, le=1000)
-    marks: list[Mark] = Field(default_factory=list)
+    title: str = Field(default="", max_length=80)
+    width_yards: float = Field(default=60, ge=20, le=300)
+    marks: list[Mark] = Field(default_factory=list, max_length=40)
     tag: Tag | None = None
     sources: list[Source] = Field(default_factory=list)
 
@@ -105,7 +106,7 @@ class Encounter(BaseModel):
     facts: dict[str, str] = Field(default_factory=dict)
     summary: str = ""
     strategy: dict[str, list[str]] = Field(default_factory=dict)
-    positions: list[Diagram] = Field(default_factory=list)
+    positions: list[Diagram] = Field(default_factory=list, max_length=6)
     abilities: list[Ability] = Field(default_factory=list)
     damage_taken: list[Share] = Field(default_factory=list)
     tips: list[Tip] = Field(default_factory=list)
@@ -248,13 +249,14 @@ def mark_svg(m: Mark, unit: float, role_icons: dict[str, str]) -> str:
 
 def apart(marks: list[Mark], gap: float = 7.6) -> list[Mark]:
     """Marks that would sit on top of each other (two groups a yard apart) are drawn side by side: each pair closer
-    than an icon's width is slid apart sideways, evenly. Danger areas, the boss and anything that moves stay where they are."""
+    than an icon's width is slid apart sideways, evenly. Danger areas, the boss, a marked player and anything that moves
+    stay where they are."""
     out = [m.model_copy() for m in marks]
     free = [m for m in out if m.kind not in ("hazard", "boss", "marked") and not m.to]
     for _ in range(4):
         for i, a in enumerate(free):
             for b in free[i + 1:]:
-                if abs(a.y - b.y) < gap and abs(a.x - b.x) < gap:
+                if abs(a.y - b.y) < 5.5 and abs(a.x - b.x) < gap:
                     push = (gap - abs(a.x - b.x)) / 2
                     lo, hi = (a, b) if a.x <= b.x else (b, a)
                     lo.x, hi.x = max(4.0, lo.x - push), min(96.0, hi.x + push)

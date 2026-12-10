@@ -8,6 +8,7 @@ import hashlib
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 
 from oibot_gm import boss_guide as bg
@@ -121,11 +122,28 @@ def test_an_encounter_with_positions_gets_a_diagram_with_its_moves():
     assert f'<image href="/img/icon/{art}.jpg"' in html_, "role marks are the role icons"
 
 
-def test_a_diagram_off_the_field_does_not_validate():
-    import pytest
-    for bad in ({"kind": "tank", "x": 120, "y": 5}, {"kind": "dragon", "x": 1, "y": 1}, {"kind": "tank", "x": 1, "y": 1, "to": [[1, 500]]}):
+def test_a_diagram_that_could_break_or_bloat_the_page_does_not_validate():
+    ok = {"kind": "tank", "x": 1, "y": 1}
+    for bad in ({"kind": "tank", "x": 120, "y": 5}, {"kind": "dragon", "x": 1, "y": 1}, {"kind": "tank", "x": 1, "y": 1, "to": [[1, 500]]},
+                {**ok, "facing": float("inf")}, {**ok, "facing": float("nan")}, {**ok, "x": float("nan")}, {**ok, "radius": float("inf")},
+                {**ok, "to": [[1, 1]] * 9}, {**ok, "label": "x" * 81}):
         with pytest.raises(ValueError):
             bg.Diagram.model_validate({"marks": [bad]})
+    for bad in ({"width_yards": 0.5}, {"width_yards": 1000}, {"width_yards": float("inf")}, {"marks": [ok] * 41}, {"title": "x" * 81}):
+        with pytest.raises(ValueError):
+            bg.Diagram.model_validate({"marks": [ok], **bad})
+    with pytest.raises(ValueError):
+        bg.Encounter.model_validate({"id": "a", "name": "A", "positions": [{"marks": [ok]}] * 7})
+
+
+def test_the_largest_diagram_the_model_allows_still_renders():
+    g = guide()
+    mark = {"kind": "add", "x": 96, "y": 96, "facing": -360, "radius": 200, "to": [[96, 96]] * 8, "label": "x" * 80}
+    crowd = [{"kind": "ranged", "x": 96, "y": 96}] * 20
+    g.raids[0].encounters[0].positions = [bg.Diagram.model_validate({"width_yards": w, "marks": [mark] * 20 + crowd}) for w in (20, 300)] * 3
+    html_ = page(g)
+    svgs = re.findall(r"<svg.*?</svg>", html_, flags=re.S)
+    assert len(svgs) == 6 and not any(re.search(r"nan|inf", v) for v in svgs), "only finite numbers reach the drawing"
 
 
 def test_two_groups_on_the_same_spot_are_drawn_side_by_side():
