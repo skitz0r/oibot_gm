@@ -28,7 +28,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from itsdangerous import BadSignature, URLSafeSerializer
 
-from .. import boss_notes, guild_routing, render
+from .. import boss_guide, boss_notes, guild_routing, render
 
 HERE = Path(__file__).parent
 DISCORD_API = "https://discord.com/api/v10"
@@ -872,18 +872,28 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
 
     @app.get("/strats", response_class=HTMLResponse)
     async def public_strats(g: str | None = None):
-        """The public raid boss notes (boss_notes.py): no login, the listed guild's game profile's boss_notes.md (or
-        OIBOT_BOSS_NOTES_URL). `?g=<key>` picks a listed guild like /schedule; without it, the game every listed guild
+        """The public raid guide (boss_guide.py: the profile's boss_guide.yaml) or, with no guide, the boss notes
+        (boss_notes.py: boss_notes.md); both also from OIBOT_BOSS_NOTES_URL's folder. No login. `?g=<key>` picks a listed guild like /schedule; without it, the game every listed guild
         plays. An unknown or unlisted key, or a game with no notes, is the same 404."""
         regs = listed(bot)
         if g:
             regs = [r for r in regs if r.key == g.strip()]
-        roots = list(dict.fromkeys(r.profile.root for r in regs))
+        if not regs:
+            return HTMLResponse(boss_notes.empty_page(), status_code=404, headers={"Content-Security-Policy": boss_notes.CSP})
+        profiles = list({id(r.profile): r.profile for r in regs}.values())
+        home = "/?" + urlencode({"g": regs[0].key}) if g else "/"
+        label = regs[0].config.name if len(regs) == 1 else "oibot_GM"
+        if len(profiles) == 1:
+            prof = profiles[0]
+            guide = await boss_guide.current(prof.root)
+            if guide is not None and guide.raids:
+                classes = {c: sorted({str(s.get("role")) for s in specs.values() if s.get("role")}) for c, specs in prof.classes.items()}
+                return HTMLResponse(boss_guide.page(guide, prof.icons, classes, home=home, home_label=label),
+                                    headers={"Content-Security-Policy": boss_guide.CSP, "Cache-Control": "public, max-age=300"})
+        roots = [p.root for p in profiles]
         notes = await boss_notes.current(roots[0]) if len(roots) == 1 else None
         if notes is None or not notes.raids:
             return HTMLResponse(boss_notes.empty_page(), status_code=404, headers={"Content-Security-Policy": boss_notes.CSP})
-        home = "/?" + urlencode({"g": regs[0].key}) if g else "/"
-        label = regs[0].config.name if len(regs) == 1 else "oibot_GM"
         return HTMLResponse(boss_notes.page(notes, home=home, home_label=label),
                             headers={"Content-Security-Policy": boss_notes.CSP, "Cache-Control": "public, max-age=300"})
 

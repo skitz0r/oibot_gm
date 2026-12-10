@@ -1,0 +1,4130 @@
+# The public raid guide (GET /strats, src/oibot_gm/boss_guide.py). Structured from the hourly sweep's boss_notes.md
+# plus per-encounter class/spec tips researched from public guides and logs. The hourly sweep keeps this file current on
+# the raid-notes branch; the site reads it from there (OIBOT_BOSS_NOTES_URL's folder). Shape: boss_guide.Guide.
+# Text fields take Markdown **bold**, *italic* and [name](https://url) only. No people's names (public).
+updated: "Thu 10 Dec, 12:25 AM PT"
+raids:
+- id: hyjal-summit
+  name: Hyjal Summit
+  size: 20
+  bosses: 13
+  summary: A new 20-player raid on the summit of Mount Hyjal. You kill the guardian Bandalar first, then clear three wings in any order, and the
+    final section opens once all three are done.
+  facts:
+    entrance: Summit of Mount Hyjal, near Nordrassil; reach Hyjal through Darkwhisper Gorge in Winterspring
+    lockout: 'Weekly; all raids in a region reset together: NA Tuesday 7:00 AM PST, EU Wednesday 5:00 AM CET'
+    attunement: None
+    reward: Conqueror of the Wilds and one Legacy Point for a full clear; legendary healer staff Taldramir, the Whispering Wood
+    comp: 2 tanks, 5 healers, 13 DPS
+  order:
+  - Bandalar
+  - Ancient of Decay
+  - Time-Lost Battalion
+  - Sylvestris Dusksong
+  - Old Gloomlurker
+  - Gharalis the Abyssal
+  - Kathris the Haunted
+  - Anara Chillwind
+  - Elder Minderel
+  - Tracker Stillwind
+  - Council of Thorns
+  - Nythus the Dreambound
+  - The Wild King
+  order_note: This is the client index, not a kill order. Bandalar comes first, the three wings go in any order, and The Wild King is the likely
+    last boss.
+  progress:
+  - text: 'World first full clear: Vexillum, ending on The Wild King, reported about 8 PM PT. No public logs or videos yet, and some commenters
+      allege exploits. Barrow Deeps not yet cleared.'
+    tag: reported
+    sources:
+    - name: Wowhead
+      url: https://www.wowhead.com/forever/news/world-first-hyjal-summit-cleared-by-vexillum-in-wow-forever-384174
+  - text: 'World progress by 7:20 PM PT: 10 of 13 Hyjal bosses have died somewhere (best guild Numen 9/13).'
+    tag: reported
+    sources:
+    - name: wowforeverprogress
+      url: https://wowforeverprogress.com/en
+  - text: 'Opening-night logged kill order: Bandalar (3:04 PM PT), Old Gloomlurker (3:14), Gharalis (3:40), Ancient of Decay (4:00).'
+    tag: live
+    sources:
+    - name: timesaver
+      url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+  - text: 'World firsts (all Wed 9 Dec, PT, from Warcraft Logs): Anara Chillwind 3:23 PM (Numen, 2:40 kill, avg 9 pulls; this time conflicts with
+      timesaver showing no Anara kill by 4:05 PM), Kathris 3:51 PM (11 guilds down), Tracker Stillwind 3:58 PM (Numen, 3:25 fight).'
+    tag: reported
+    sources:
+    - name: Anara
+      url: https://wowforeverprogress.com/en/raids/hyjal-summit/anara-chillwind
+    - name: Kathris
+      url: https://wowforeverprogress.com/en/news/wf-kathris-the-haunted
+    - name: Stillwind
+      url: https://wowforeverprogress.com/en/news/wf-tracker-stillwind
+  notes:
+  - text: 'Order is not fixed: an opening guardian fight, then several routes above and below ground before the finale.'
+    tag: confirmed
+    sources:
+    - name: timesaver
+      url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - name: Warcraft Tavern
+      url: https://www.warcrafttavern.com/forever/guides/raids/
+    - name: instant-carry
+      url: https://instant-carry.com/blog/wow-forever-hyjal-summit-raid-guide-all-13-bosses-mechanics-loot-and-the-wild-king/
+  - text: 'Structure: Bandalar first, then three wings in any order, then a final section that opens once all three wings are done. Entrance is
+      through Darkwhisper Gorge.'
+    tag: reported
+    sources:
+    - name: bald.gg
+      url: https://bald.gg/wow-forever/blog/wow-forever-hyjal-summit-raid-guide
+  - text: 'Guild notes: fights are long, and mages run out of mana sooner than healers, so send Mana Tide and Shadow Priest mana to the hungriest.
+      The raid seems to have Naxx-style wings, and each wing''s final boss is much harder. (guild Discord, 9 Dec, unverified)'
+    tag: reported
+    sources: []
+  - text: Entrance reported at /way 89 32, Mount Hyjal, from beta comments (unverified).
+    tag: reported
+    sources:
+    - name: Wowhead
+      url: https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations
+  - text: Full clear (all 13) gives Conqueror of the Wilds and one Legacy Point. Legendary healer staff Taldramir, the Whispering Wood, source
+      unknown.
+    tag: confirmed
+    sources:
+    - name: Wowhead
+      url: https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations
+    - name: bald.gg
+      url: https://bald.gg/wow-forever/blog/wow-forever-hyjal-summit-raid-guide
+  - text: 'Suggested comp: 2 tanks, 5 healers, 13 DPS.'
+    tag: pre-launch
+    sources:
+    - name: instant-carry
+      url: https://instant-carry.com/blog/wow-forever-hyjal-summit-raid-guide-all-13-bosses-mechanics-loot-and-the-wild-king/
+  - text: Fixed size, one difficulty, level 60. Tier pieces are split across the 10, 20 and 40-player raids, so Hyjal alone won't finish a set.
+    tag: reported
+    sources:
+    - name: bald.gg
+      url: https://bald.gg/wow-forever/blog/wow-forever-hyjal-summit-raid-guide
+  - text: Disenchanting its items gives Malleable Essence of Nature.
+    tag: reported
+    sources:
+    - name: bald.gg
+      url: https://bald.gg/wow-forever/blog/wow-forever-hyjal-summit-raid-guide
+  encounters:
+  - id: bandalar
+    name: Bandalar
+    kind: boss
+    facts:
+      health: about 1.9M
+      duration: 2.5 to 3 min
+      creature_type: unknown
+      first_kill: Wed 9 Dec about 3:03 PM PT, guild not named
+      resist: Nature
+    summary: 'The opening guardian: a Nature-damage druid boss with a frontal cone, Treant waves and a Thorns Aura that punishes every melee swing.'
+    strategy:
+      all:
+      - Heaven's Wrath target runs 10+ yd out for the 5 s before it lands.
+      - Magic-dispel Entangling Roots (9 s root).
+      - Nature Resistance or Nature Protection Potions on melee help.
+      tank:
+      - 'Face him away from the raid: Wild Slash is a 15 yd Nature frontal cone about every 20 s.'
+      - Off-tank picks up each Force of Nature Treant wave and drags it onto the boss.
+      healer:
+      - 'Put a melee healer on the melee group: Thorns Aura ticks on every swing all fight.'
+      - Expect spikes when Heaven's Wrath lands; Major Mana Potions for the second half.
+      dps:
+      - Don't open before the tank has aggro.
+      - Ranged carry boss damage; keep melee count sane.
+      - Melee and AoE cleave the Treants on the boss.
+    abilities:
+    - name: Thorns Aura
+      text: Hits every melee swing for 172 Nature.
+      tag: live
+    - name: Wild Slash
+      text: 5,311 Nature in a 15 yd frontal cone, 1 s cast, about every 20 s.
+      tag: live
+    - name: Force of Nature
+      text: Summons Treant waves, about 36k health each.
+      tag: live
+    - name: Heaven's Wrath
+      text: 2 s cast; marks a player and explodes about 5 s later for 2,980 Nature in 10 yd.
+      tag: live
+    - name: Entangling Roots
+      text: 3 s cast, 9 s root; removed by a magic dispel. The most common debuff on players.
+      tag: live
+    - name: Tranquility
+      text: Heals him and nearby creatures 120 to 140 every 2 s. Not cast in the first kills; interrupt or burst through it.
+      tag: reported
+    - name: Barkskin
+      text: Bark shield that absorbs damage until broken. Not cast in the first kills.
+      tag: reported
+    - name: Savage Guidance / Lunar Guidance
+      text: Damage taken −5% / damage done +15%, cast by four helper druids in the first kills; recipient unconfirmed, likely Bandalar.
+      tag: reported
+    damage_taken:
+    - name: Thorns Aura
+      pct: 38
+    - name: Melee
+      pct: 34
+    - name: Heaven's Wrath
+      pct: 16
+    - name: Wild Slash
+      pct: 9
+    tips:
+    - classes: []
+      specs: []
+      roles:
+      - melee
+      - tank
+      kind: gear
+      text: 'Nature resistance helps: Thorns Aura, Wild Slash and Heaven''s Wrath all deal Nature damage.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/bandalar
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: '**Flask of Chromatic Resistance** gives +25 to all magic schools for 2 h, covering the Nature damage (shares the one-flask limit).'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/bandalar
+    - classes: []
+      specs: []
+      roles:
+      - melee
+      kind: consumable
+      text: '**Greater Nature Protection Potion** on melee for a long Thorns Aura stretch.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Shaman
+      specs: []
+      roles:
+      - melee
+      - healer
+      kind: buff
+      text: Drop **Nature Resistance Totem** in the melee group against Thorns Aura.
+      tag: inferred
+      sources: []
+    - classes:
+      - Hunter
+      specs: []
+      roles: []
+      kind: buff
+      text: 'Keep **Aspect of the Wild** up within range of the melee: raid Nature Resistance against Thorns Aura.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Druid
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Mark/Gift of the Wild** adds resistances to every school, Nature included.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Priest
+      - Paladin
+      specs: []
+      roles:
+      - healer
+      kind: utility
+      text: Magic-dispel **Entangling Roots** fast (Dispel Magic, Cleanse), most of all on the Heaven's Wrath target who must run.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/bandalar
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - classes:
+      - Warrior
+      - Rogue
+      - Mage
+      - Shaman
+      specs: []
+      roles: []
+      kind: utility
+      text: Assign interrupts (Pummel, Kick, Counterspell, Earth Shock) for **Tranquility** if he channels it.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/bandalar
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: 'Engineers: **Goblin Sapper Charges** and dynamite on the Treant packs.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/bandalar
+    - classes: []
+      specs: []
+      roles:
+      - healer
+      kind: consumable
+      text: 'Healers: **Major Mana Potions** for the second half of long kills; **Flask of Distilled Wisdom** is the healer flask.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/bandalar
+    - classes: []
+      specs: []
+      roles:
+      - melee
+      - ranged
+      kind: consumable
+      text: 'Melee and hunters have no classic flask: take **Flask of Natural Aggression** (+2% crit) or **Natural Accuracy** (+2% hit), each
+        +30 Stamina, 2 h, survives death, Hyjal and Barrow Deeps only.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/bandalar
+    - classes: []
+      specs: []
+      roles:
+      - ranged
+      kind: rotation
+      text: 'Ranged carry the boss damage: every melee hit costs health through Thorns Aura.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/bandalar
+    notes:
+    - text: Killed first, pulled 48 s after opening; logged kill 3:04 PM PT. 561 guilds had killed him by 07:30 CET on 10 Dec.
+      tag: live
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/bandalar
+    - text: 'Top-100 logged parses: damage led by Enhancement Shaman (36), Fury Warrior (17), Arcane Mage (11), Subtlety Rogue (10), Retribution
+        Paladin (6); healing by Restoration Druid (62) and Holy Priest (38).'
+      tag: live
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - text: Thorns Aura was 44% of all damage taken in the kill log umbralmarket read (38% in timesaver's sample).
+      tag: live
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/bandalar
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - text: Clean kills take 2.5 to 3 min; slower groups need around 6 min. Creature 249790.
+      tag: live
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/bandalar
+    - text: (DNT) Bandalar Spawn Visuals Aura is cosmetic.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/bandalar
+    - text: Thorns Aura is the biggest damage source, so melee count and healer coverage on melee matter.
+      tag: inferred
+      sources: []
+    - text: 'World buffs fall off when you enter a raid: don''t pay for them on raid night.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/bandalar
+    - text: Forever developers said no boss in the three launch raids has damage immunities (trash may). Fire, bleeds and the rest work on these
+        bosses.
+      tag: reported
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/news/no-launch-raid-bosses-will-have-damage-immunities-in-wow-forever/
+  - id: ancient-of-decay
+    name: Ancient of Decay
+    kind: boss
+    facts:
+      health: about 2M
+      duration: about 3.5 min
+      creature_type: unknown
+      first_kill: Vexillum, Wed 9 Dec 3:12 PM PT
+      resist: Nature
+    summary: 'A two-tank disease fight: Mycosis kills in seconds unless cleansed, a healing-cut breath forces tank swaps, and fungi on the floor
+      explode.'
+    strategy:
+      all:
+      - Don't step on the fungi (brown grass patches, not mushrooms) or the ground mess; walk out when one starts Spore Explosion.
+      - After a dispel, move where the raid leader calls.
+      - When he dies, herbalists loot the short-lived herbs before the boss loot.
+      tank:
+      - Two tanks; always face him away (Rotting Breath, 15 yd cone, −25% healing taken for 30 s).
+      - Taunt-swap when the healing-reduction stacks get heavy.
+      healer:
+      - Assign disease cleansers in a fixed order (priests, shamans, paladins) and cleanse Mycosis at once; dispel yourself first if infected.
+      - Putrid Strike hits the tank for 3,300 to 6,900.
+      dps:
+      - Watch your feet; the wipes after the first were almost all Mycosis, so keep the raid in cleanse range.
+    abilities:
+    - name: Mycosis
+      text: Disease, Nature damage over time for up to 5 min; kills in about 15 s if left. About 17 casts in a clean kill.
+      tag: live
+    - name: Rotting Breath
+      text: Frontal cone within 15 yd; cuts healing received by 25% for 30 s.
+      tag: live
+    - name: Putrid Strike
+      text: Tank hit for about 3,300 to 6,900.
+      tag: live
+    - name: Spore Explosion
+      text: Fungi on the floor explode, about 3,600 each; close to 200 per kill.
+      tag: live
+    - name: Spore-Scarred
+      text: +20% Nature damage taken for up to 5 min. Not seen in the first kills.
+      tag: pre-launch
+    - name: Marked for Detonation
+      text: Fixates one player for 5 s. Not seen in the first kills; may belong to Nythus.
+      tag: pre-launch
+    damage_taken:
+    - name: Mycosis
+      pct: 46
+    - name: Melee
+      pct: 24
+    - name: Rotting Breath
+      pct: 11
+    - name: Putrid Strike
+      pct: 10
+    - name: Spore Explosion
+      pct: 7
+    tips:
+    - classes:
+      - Priest
+      specs: []
+      roles:
+      - healer
+      kind: utility
+      text: '**Abolish Disease** / Cure Disease on Mycosis the moment it lands.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/ancient-of-decay
+    - classes:
+      - Shaman
+      specs: []
+      roles: []
+      kind: utility
+      text: '**Disease Cleansing Totem** plus Cure Disease; place the totem where the raid stacks.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/ancient-of-decay
+    - classes:
+      - Paladin
+      specs: []
+      roles: []
+      kind: utility
+      text: '**Cleanse** / Purify on Mycosis; paladins are third in the cleanse order.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/ancient-of-decay
+    - classes:
+      - Druid
+      specs: []
+      roles: []
+      kind: utility
+      text: Druids cannot remove diseases, so leave Mycosis to priests, shamans and paladins and heal through it.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/ancient-of-decay
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: '**Greater Nature Protection Potion** and Nature resistance gear: Mycosis and Spore Explosion are Nature.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/ancient-of-decay
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: '**Flask of Chromatic Resistance** (+25 all magic schools, 2 h) as the flask for players without a role flask.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/ancient-of-decay
+    - classes:
+      - Shaman
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Nature Resistance Totem** against Mycosis ticks.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Hunter
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Aspect of the Wild** for raid Nature Resistance against Mycosis and spores.'
+      tag: inferred
+      sources: []
+    - classes: []
+      specs: []
+      roles:
+      - tank
+      kind: consumable
+      text: '**Flask of the Titans** for tanks (+1,200 health) against Putrid Strike under the healing cut.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/ancient-of-decay
+    - classes: []
+      specs: []
+      roles:
+      - tank
+      kind: utility
+      text: Tank cooldowns (Shield Wall, Frenzied Regeneration) for the window when Rotting Breath's −25% healing is on the active tank.
+      tag: inferred
+      sources: []
+    - classes: []
+      specs: []
+      roles:
+      - melee
+      - ranged
+      kind: consumable
+      text: 'Melee and hunters have no classic flask: take **Flask of Natural Aggression** (+2% crit) or **Natural Accuracy** (+2% hit), each
+        +30 Stamina, 2 h, survives death, Hyjal and Barrow Deeps only.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/ancient-of-decay
+    notes:
+    - text: 'Guild notes: disease to dispel, and he leaves poop on the ground. Don''t step on the shrooms.'
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - text: 'Two-tank fight: tanks taunt-swap on a Mortal Strike style healing debuff stacking on the tank (guild observation, 9 Dec 5:54 PM PT).
+        Putrid Strike, 10% of damage in the logs, may be that debuff (unconfirmed); the breath''s healing cut is probably what drives the swap.'
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - text: On death a batch of very short-lived herbs spawns around the corpse; herbalists loot them straight away (guild observation, 9 Dec
+        5:56 PM PT).
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - text: Client data gave Mycosis as 15 Nature a second; the first-kill page gives 515 Nature a second. Rotting Breath was 85 damage in client
+        data.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/ancient-of-decay
+    - text: Mycosis is the top killer and most applied debuff; Spore-Scarred also shows as a debuff.
+      tag: live
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - text: 'One raid wiped at 79%, 62%, 27% and 21%: the first to spores and breaths, the rest almost all Mycosis. They killed once dispels kept
+        up. 194 guilds had killed him by 07:30 CET on 10 Dec.'
+      tag: live
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/ancient-of-decay
+    - text: Opening-night timesaver log sample lists Ancient of Decay at 4:00 PM PT, later than the Vexillum kill time umbralmarket gives.
+      tag: live
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - text: Pre-launch guess was Nature damage and corruption; disease dispel coverage is the counter. The page mentions no poison debuffs.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/ancient-of-decay
+    - text: Forever developers said no boss in the three launch raids has damage immunities (trash may). Fire, bleeds and the rest work on these
+        bosses.
+      tag: reported
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/news/no-launch-raid-bosses-will-have-damage-immunities-in-wow-forever/
+  - id: time-lost-battalion
+    name: Time-Lost Battalion
+    kind: boss
+    facts:
+      creature_type: unknown
+      first_kill: PASSION, Wed 9 Dec 3:37 PM PT
+    summary: Five bosses in a row that activate at set health points, ending in a big knock-up; each needs its own short call (guild Discord,
+      unverified).
+    strategy:
+      all:
+      - Treat it as five short fights; a fresh call as each boss activates.
+      - 'Big knock-up: Slow Fall, Levitate, featherfall items or Skyborne racials before it lands.'
+      - 'Faerie dragon: its debuff bounces 5 times on dispel, so don''t dispel, or dispel only at a planned spot after the raid has spread.'
+      tank:
+      - Tank the puddle boss out of its puddles.
+      - Turn the dragon's back to the raid.
+      - Off-tank the mountain giant's adds, and keep one tank free for the first boss coming back late.
+      healer:
+      - Assign 2 decursers for the mountain giant's curse.
+      dps:
+      - Ranged spread at least 10 yd for the dragon's splash.
+      - Boulder target calls and runs it out; move off puddles.
+    abilities:
+    - name: Puddle boss
+      text: Single-target boss that drops puddles.
+      tag: reported
+    - name: Dragon
+      text: Attacks ranged players with a splash that may be dodgeable.
+      tag: reported
+    - name: Mountain giant
+      text: Rolls boulders at a random player, casts a curse to decurse, brings adds.
+      tag: reported
+    - name: Faerie dragon
+      text: Debuff that bounces 5 times when dispelled.
+      tag: reported
+    - name: Knock-up
+      text: Big knock-up that does heavy fall damage.
+      tag: reported
+    - name: Time-Lost Arrow
+      text: Ranged Physical shot; possibly several enemies.
+      tag: pre-launch
+    damage_taken: []
+    tips:
+    - classes:
+      - Mage
+      specs: []
+      roles: []
+      kind: utility
+      text: '**Slow Fall** on yourself and others before the knock-up (guild Discord, unverified).'
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - classes:
+      - Priest
+      specs: []
+      roles: []
+      kind: utility
+      text: '**Levitate** on yourself and others before the knock-up (guild Discord, unverified).'
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - classes: []
+      specs: []
+      roles: []
+      kind: gear
+      text: Featherfall items, and Skyborne Elves' racial, beat the knock-up's fall damage (guild Discord, unverified).
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - classes:
+      - Mage
+      - Druid
+      specs: []
+      roles: []
+      kind: utility
+      text: Two decursers (Remove Lesser Curse, Remove Curse) on the mountain giant's curse (guild Discord, unverified).
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - classes:
+      - Priest
+      - Paladin
+      specs: []
+      roles:
+      - healer
+      kind: utility
+      text: Hold dispels on the faerie dragon's bouncing debuff until the raid has spread.
+      tag: inferred
+      sources: []
+    - classes: []
+      specs: []
+      roles:
+      - ranged
+      - healer
+      kind: utility
+      text: Ranged spread at least 10 yd during the dragon so its splash hits one person.
+      tag: inferred
+      sources: []
+    - classes:
+      - Warrior
+      - Druid
+      - Paladin
+      specs: []
+      roles:
+      - tank
+      kind: utility
+      text: Keep an off-tank free for the adds and for the first boss coming back late (guild Discord, unverified).
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - classes: []
+      specs: []
+      roles:
+      - melee
+      - ranged
+      kind: consumable
+      text: 'Melee and hunters have no classic flask: take **Flask of Natural Aggression** (+2% crit) or **Natural Accuracy** (+2% hit), each
+        +30 Stamina, 2 h, survives death, Hyjal and Barrow Deeps only.'
+      tag: reported
+      sources:
+      - name: umbralmarket consumables
+        url: https://umbralmarket.com/forever/raid-consumables
+    notes:
+    - text: 'Guild notes: the bosses activate at set health points; order puddle boss, dragon, mountain giant, faerie dragon; the first boss comes
+        back after a while.'
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - text: 'No log data yet: timesaver''s sample had no pull of this boss.'
+      tag: live
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - text: Numbered boss 3 in the client's sound and screen-effect data.
+      tag: pre-launch
+      sources:
+      - name: daybreakforever
+        url: https://daybreakforever.com/discoveries/hyjal-summit
+    - text: Forever developers said no boss in the three launch raids has damage immunities (trash may). Fire, bleeds and the rest work on these
+        bosses.
+      tag: reported
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/news/no-launch-raid-bosses-will-have-damage-immunities-in-wow-forever/
+  - id: sylvestris-dusksong
+    name: Sylvestris Dusksong
+    kind: boss
+    facts:
+      creature_type: unknown
+    summary: 'A linked-health duo with Stormwraith: damage either one, swap off whichever has Elune''s Grace, and decurse a 10 s curse that kills.'
+    strategy:
+      all:
+      - 'Health is shared with Stormwraith: all damage to either counts.'
+      - Call the 10 s curse; it kills if not removed.
+      tank:
+      - Watch Stormcharged stacks (up to 3) on the tanks.
+      healer:
+      - Two mages or druids per side on decurse, with a backup.
+      dps:
+      - Swap off whichever has Elune's Grace (−99% damage taken); never spend cooldowns into it.
+    abilities:
+    - name: Everlasting Bond
+      text: Shares health with Stormwraith; 100% of damage passes on.
+      tag: pre-launch
+    - name: Elune's Grace
+      text: Damage taken −99% on one of the pair (a second version blesses Stormwraith).
+      tag: pre-launch
+    - name: Stormcharged
+      text: 'Stacks up to 3: charges the branch of Nordrassil with Stormwraith''s power.'
+      tag: pre-launch
+    - name: Curse
+      text: 10 s curse from both bosses that seems to one-shot unless decursed (guild Discord, unverified).
+      tag: reported
+    damage_taken: []
+    tips:
+    - classes:
+      - Mage
+      specs: []
+      roles: []
+      kind: utility
+      text: '**Remove Lesser Curse** assignments, two per side with a backup (guild Discord, unverified).'
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - classes:
+      - Druid
+      specs: []
+      roles: []
+      kind: utility
+      text: '**Remove Curse** on the 10 s curse; Restoration and Balance druids share the decurse list with mages.'
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - classes:
+      - Druid
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Innervate** the mage decursers: in Hyjal mages run out of mana before healers (guild Discord, unverified).'
+      tag: inferred
+      sources: []
+    - classes:
+      - Warlock
+      specs: []
+      roles: []
+      kind: utility
+      text: '**Soulstone** a decurser so a missed curse doesn''t cost the rotation.'
+      tag: inferred
+      sources: []
+    - classes: []
+      specs: []
+      roles: []
+      kind: rotation
+      text: Hold burst cooldowns, trinkets and potions until the target you're on loses Elune's Grace.
+      tag: pre-launch
+      sources:
+      - name: wowforeverraid
+        url: https://wowforeverraid.com/news/hyjal-summit-boss-abilities-datamined
+    - classes: []
+      specs: []
+      roles:
+      - tank
+      kind: utility
+      text: Tank cooldowns when Stormcharged reaches 3 stacks.
+      tag: inferred
+      sources: []
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: 'Role flasks: Titans for tanks, Supreme Power for damage casters, Distilled Wisdom for healers.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/sylvestris-dusksong
+    - classes: []
+      specs: []
+      roles:
+      - melee
+      - ranged
+      kind: consumable
+      text: 'Melee and hunters have no classic flask: take **Flask of Natural Aggression** (+2% crit) or **Natural Accuracy** (+2% hit), each
+        +30 Stamina, 2 h, survives death, Hyjal and Barrow Deeps only.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/sylvestris-dusksong
+    notes:
+    - text: 'Guild notes: Sylvestris and Stormwraith put a 10 s curse on people that seems to one-shot them if not decursed. Assign decursers.'
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - text: Everlasting Bond shares health with Stormwraith; Elune's Grace reduces damage on one target.
+      tag: pre-launch
+      sources:
+      - name: instant-carry
+        url: https://instant-carry.com/blog/wow-forever-hyjal-summit-raid-guide-all-13-bosses-mechanics-loot-and-the-wild-king/
+      - name: wowforeverraid
+        url: https://wowforeverraid.com/news/hyjal-summit-boss-abilities-datamined
+    - text: Spells from build 1.60.1.71346; umbralmarket lists no tactics yet. Fourth in the achievement order.
+      tag: pre-launch
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/sylvestris-dusksong
+      - name: daybreakforever
+        url: https://daybreakforever.com/discoveries/hyjal-summit
+    - text: 'No log data yet: timesaver''s sample had no pull of this boss.'
+      tag: live
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - text: Forever developers said no boss in the three launch raids has damage immunities (trash may). Fire, bleeds and the rest work on these
+        bosses.
+      tag: reported
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/news/no-launch-raid-bosses-will-have-damage-immunities-in-wow-forever/
+  - id: old-gloomlurker
+    name: Old Gloomlurker
+    kind: boss
+    facts:
+      health: about 1.4M
+      duration: 2 to 3.5 min
+      creature_type: Elemental (reported, unconfirmed)
+      first_kill: Welcome Forever, Wed 9 Dec 3:09 PM PT
+      resist: Nature (Writhing Agony); Gruesome Wail is Physical
+    summary: 'A fog fight: dodge a 30 yd Physical wail at range, swap tanks on a threat-wiping knockback, and drag each Mist-Forgotten Horror
+      away from the boss to burn it.'
+    strategy:
+      all:
+      - Fog cuts sight to about 30 yd.
+      - Call where each Horror spawned (about every 40 s).
+      tank:
+      - 'Mournful Blow knocks the tank back and wipes threat about every 40 s: the second tank stays close and taunts at once, then swaps back
+        on the next blow; always return him to the same spot.'
+      - Off-tank the small Foglurkers.
+      healer:
+      - Stand beyond 30 yd for Gruesome Wail; heal melee through it.
+      - Push hardest while a Horror is up.
+      dps:
+      - Ranged stand beyond 30 yd.
+      - Switch to each Horror, pull it away from the boss (Renewing Fog heals it 10% a second near him) and burn it there.
+      - DPS pauses a moment after each Mournful Blow; cleave Foglurkers.
+    abilities:
+    - name: Gruesome Wail
+      text: 1,874 Physical to everyone within 30 yd, about every 18 s.
+      tag: live
+    - name: Mournful Blow
+      text: Knocks back the target and drops its threat to zero, about every 40 s.
+      tag: live
+    - name: Beseech the Mists
+      text: '3 s cast, about every 40 s: summons a Mist-Forgotten Horror (about 75k health) at a random spot; three casts in a two-minute kill.'
+      tag: live
+    - name: Writhing Agony
+      text: 'Horror channel: 328 Nature every 2 s to the raid.'
+      tag: live
+    - name: Renewing Fog
+      text: Heals the Horror 10% of max health a second while Old Gloomlurker is near.
+      tag: live
+    - name: Foglurkers
+      text: Small melee adds, about 7% of damage in the kill.
+      tag: live
+    damage_taken:
+    - name: Gruesome Wail
+      pct: 45
+    - name: Writhing Agony
+      pct: 37
+    - name: Melee
+      pct: 16
+    tips:
+    - classes:
+      - Hunter
+      specs: []
+      roles: []
+      kind: utility
+      text: Pull or kite each **Mist-Forgotten Horror** away from the boss; **Hunter's Mark** helps find targets in the fog.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/old-gloomlurker
+    - classes: []
+      specs: []
+      roles:
+      - ranged
+      - healer
+      kind: utility
+      text: 'Stand beyond 30 yd: Gruesome Wail only hits within 30 yd.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/old-gloomlurker
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - classes:
+      - Warrior
+      - Rogue
+      specs: []
+      roles:
+      - melee
+      kind: rotation
+      text: Cleave the Foglurkers (Sweeping Strikes, Whirlwind, Blade Flurry) or off-tank them.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/old-gloomlurker
+    - classes: []
+      specs: []
+      roles:
+      - tank
+      kind: utility
+      text: Second tank stays close and taunts the instant Mournful Blow lands; reset him to the same spot.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/old-gloomlurker
+    - classes: []
+      specs: []
+      roles:
+      - healer
+      kind: rotation
+      text: 'Healers push hardest while a Horror is alive: Writhing Agony is the only killer seen in the logs besides melee.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/old-gloomlurker
+    - classes:
+      - Priest
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Power Word: Shield** the melee before each Gruesome Wail (about every 18 s).'
+      tag: inferred
+      sources: []
+    - classes:
+      - Shaman
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Nature Resistance Totem** shaves Writhing Agony ticks; the guide sets no resistance check for this fight.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Rogue
+      - Paladin
+      - Mage
+      specs: []
+      roles: []
+      kind: utility
+      text: Try stuns and interrupts (Kidney Shot, Hammer of Justice, Counterspell) on the Horror's Writhing Agony channel; untested.
+      tag: inferred
+      sources: []
+    - classes: []
+      specs: []
+      roles:
+      - ranged
+      kind: rotation
+      text: 'Burst damage matters: bring a strong add group for the Horrors.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/old-gloomlurker
+    - classes: []
+      specs: []
+      roles:
+      - melee
+      - ranged
+      kind: consumable
+      text: 'Melee and hunters have no classic flask: take **Flask of Natural Aggression** (+2% crit) or **Natural Accuracy** (+2% hit), each
+        +30 Stamina, 2 h, survives death, Hyjal and Barrow Deeps only.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/old-gloomlurker
+    notes:
+    - text: Writhing Agony was 57% of damage taken in the kill umbralmarket read (1,455 hits), against 37% in timesaver's sample; adds caused
+        more than half of all damage in a clean kill.
+      tag: live
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/old-gloomlurker
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - text: Melee was the only cause of death over three kills in timesaver's sample; Mournful Blow was under 1% of damage.
+      tag: live
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - text: 'Guild notes: he makes fog. Drag him out of it, or he can''t be targeted except in melee. He spawns an add: keep the boss away from
+        it and kill it. The add is a little hard to find (maybe proximity visibility like the boss in fog). Felt very easy.'
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - text: Pre-launch text read Renewing Fog as healing players near him and suggested moving him may stop it; kill logs show it healing the
+        Horror.
+      tag: pre-launch
+      sources:
+      - name: instant-carry
+        url: https://instant-carry.com/blog/wow-forever-hyjal-summit-raid-guide-all-13-bosses-mechanics-loot-and-the-wild-king/
+      - name: timesaver raid guide
+        url: https://timesaver.gg/blog/wow-forever-hyjal-summit-raid-guide
+    - text: Called an elemental wild god in umbralmarket's tactics; a developer description of an undead crocolisk-like god fits Gharalis better.
+        Creature type unconfirmed.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/old-gloomlurker
+    - text: 'Old Gloomlurker Eye: a use effect giving stealth detection for 10 s. Shroud of Bygone Thrones is a known back drop. 347 guilds had
+        killed him by 07:30 CET on 10 Dec; logged at 3:14 PM PT on opening night.'
+      tag: live
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/old-gloomlurker
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - text: Forever developers said no boss in the three launch raids has damage immunities (trash may). Fire, bleeds and the rest work on these
+        bosses.
+      tag: reported
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/news/no-launch-raid-bosses-will-have-damage-immunities-in-wow-forever/
+  - id: gharalis-the-abyssal
+    name: Gharalis the Abyssal
+    kind: boss
+    facts:
+      health: husk about 600k twice, ghost about 620k
+      duration: about 3 min
+      creature_type: unknown
+      resist: Nature (Miasma, acid); Boiling Scream is Physical
+    summary: 'A rotting crocolisk god possessed by a ghost: burn the husk, damage the ghost while it is out, then burn the husk again under heavy
+      raid-wide bleeds.'
+    strategy:
+      all:
+      - 'Husk 1 (to ~1:05): burn it to 0. Ghost (~1:10 to ~1:40): everyone damages it. Husk 2 (~1:40 to ~2:45): back at full health, potions and
+        cooldowns here.'
+      - 'Be topped up before the husk''s second death: the ghost''s Piercing Wail stuns the whole raid for 8 s.'
+      - 'Green Reeking Miasma: move away from others and into the water, but leave the moment it boils.'
+      - Move out of Rotting Spit acid pools; a pillar blocks line of sight to the bolts.
+      - Raid stands around the room's edge; the tank kites in the middle.
+      tank:
+      - Swap after each Vicious Bite (20 s bleed).
+      - 'Second tank picks up the ghost: it melees hard.'
+      healer:
+      - Plan a raid cooldown or healing rotation for each Boiling Scream (about five a kill).
+      - Bring 5 to 6 healers.
+      dps:
+      - Good raids get the ghost to about 60% before it goes back in.
+      - Potions and DPS cooldowns in husk 2.
+    abilities:
+    - name: Boiling Scream
+      text: Raid-wide 1,125 to 1,375 Physical plus a 30 s bleed of 281 to 344 every 2 s; about five per kill.
+      tag: live
+    - name: Vicious Bite
+      text: About 9,841 to the tank plus a 1,250 a second bleed for 20 s.
+      tag: live
+    - name: Reeking Miasma
+      text: Green debuff, 326 to 361 Nature every 1.5 s; the water most likely washes it off.
+      tag: live
+    - name: Boiling Water
+      text: The water boils for 3,093 Physical every 0.5 s.
+      tag: live
+    - name: Rotting Spit
+      text: 3 bolts, 1,562 Shadow where they land, each leaving an acid pool of 843 to 1,031 Nature a second for 40 s.
+      tag: live
+    - name: Piercing Wail
+      text: The ghost's 8 s raid-wide stun before the husk's second death.
+      tag: live
+    - name: Unstable Possession
+      text: +5% damage dealt, +20% damage taken. Cast once in a kill with no stacking; use it as the burn window in husk 2.
+      tag: live
+    damage_taken:
+    - name: Boiling Scream
+      pct: 55
+    - name: Melee
+      pct: 18
+    - name: Reeking Miasma
+      pct: 15
+    - name: Vicious Bite
+      pct: 7
+    - name: Rotting Spit
+      pct: 5
+    tips:
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: '**Bandages** for the Boiling Scream and Vicious Bite bleeds.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: '**Greater Nature Protection Potion** against Reeking Miasma and the acid pools.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal
+    - classes: []
+      specs: []
+      roles:
+      - melee
+      - ranged
+      kind: consumable
+      text: Save potions and DPS cooldowns for husk 2, when Unstable Possession raises his damage taken.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: Healing potions are 25% stronger in Forever since 1 Dec; use them on Boiling Scream bleeds.
+      tag: reported
+      sources:
+      - name: umbralmarket consumables
+        url: https://umbralmarket.com/forever/raid-consumables
+    - classes: []
+      specs: []
+      roles:
+      - tank
+      kind: consumable
+      text: '**Flask of the Titans** for tanks against Vicious Bite.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal
+    - classes:
+      - Shaman
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Nature Resistance Totem** for Miasma carriers and anyone near the acid.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Hunter
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Aspect of the Wild** for raid Nature Resistance against Miasma and acid.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Druid
+      - Priest
+      - Shaman
+      specs: []
+      roles:
+      - healer
+      kind: rotation
+      text: 'Map one raid heal per Boiling Scream: Tranquility, Prayer of Healing, Chain Heal.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Shaman
+      - Priest
+      specs:
+      - Restoration
+      - Shadow
+      roles: []
+      kind: utility
+      text: '**Mana Tide** and Shadow Priest mana to the hungriest; in Hyjal mages run dry before healers (guild Discord, unverified).'
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: A **Free Action Potion** grants stun immunity in Classic; untested whether it stops Piercing Wail.
+      tag: inferred
+      sources: []
+    - classes: []
+      specs: []
+      roles:
+      - melee
+      - ranged
+      - tank
+      kind: gear
+      text: If he shows as undead, the undead kit applies (Seal or Rune of the Dawn, Mark of the Champion, Consecrated Sharpening Stones).
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal
+    notes:
+    - text: 'Guild notes: if you get the green debuff, go into the water. Big raid damage. Avoid the purple puddles. When he dies a ghost pops
+        out; zug the ghost, it goes back in, repeat. The water boils at some point, so bring more healers. Raid stands around the edge and kites
+        him in a small circle in the middle.'
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - text: 'Pre-launch client data: Rotting Spit 50 Nature in 10 yd with 27 to 33 Nature a second pools; Unstable Possession +5% dealt and +20%
+        taken per stack up to 99. The kills show far bigger numbers and a single cast.'
+      tag: pre-launch
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal
+      - name: instant-carry
+        url: https://instant-carry.com/blog/wow-forever-hyjal-summit-raid-guide-all-13-bosses-mechanics-loot-and-the-wild-king/
+    - text: umbralmarket puts Boiling Scream at about half and Reeking Miasma at about a quarter of damage taken; timesaver's sample gives 55%
+        and 15%. Boiling Scream ties Vicious Bite for deaths.
+      tag: live
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - text: Developers describe an undead, crocolisk-like wild god possessed by a ghost; the ghost is named Kathris in the guide. Creature 250075;
+        creature type not stated.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal
+    - text: Logged kill at 3:40 PM PT on opening night.
+      tag: live
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - text: Healer count of 5 to 6 is inferred from the raid damage.
+      tag: inferred
+      sources: []
+    - text: Forever developers said no boss in the three launch raids has damage immunities (trash may). Fire, bleeds and the rest work on these
+        bosses.
+      tag: reported
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/news/no-launch-raid-bosses-will-have-damage-immunities-in-wow-forever/
+  - id: kathris-the-haunted
+    name: Kathris the Haunted
+    kind: boss
+    facts:
+      duration: about 3 min
+      creature_type: unknown
+      first_kill: Wed 9 Dec 3:51 PM PT, guild not named
+      resist: Shadow
+    summary: 'An add-wave fight: kill every Fragmented Soul before it reaches her, or the whole raid takes a stacking Shadow damage-over-time,
+      under a Shadow fear aura.'
+    strategy:
+      all:
+      - 'Each Fragmented Soul that reaches her gives everyone a Malady stack: stop the waves.'
+      - Shadow Protection on everyone.
+      tank:
+      - Fear Ward on the tank.
+      healer:
+      - Tremor Totems in each group.
+      dps:
+      - Ranged and hunters stand on the add lanes and kill each wave before it arrives.
+      - Stuns, slows and AoE on the waves.
+    abilities:
+    - name: Soul Tether
+      text: 3 s cast lasting 30 s; calls Fragmented Souls to her.
+      tag: pre-launch
+    - name: Malady
+      text: 'Each soul that reaches her: 20 Shadow a second to everyone within 100 yd, stacking to 10.'
+      tag: pre-launch
+    - name: Aura of Fear
+      text: 3 s fear plus 15 Shadow a second within 50 yd.
+      tag: pre-launch
+    - name: Soul Rip
+      text: Rips souls back to her, stacking her Shadow power.
+      tag: pre-launch
+    damage_taken: []
+    tips:
+    - classes:
+      - Priest
+      specs: []
+      roles:
+      - tank
+      kind: buff
+      text: '**Fear Ward** on the tank against Aura of Fear.'
+      tag: pre-launch
+      sources:
+      - name: instant-carry
+        url: https://instant-carry.com/blog/wow-forever-hyjal-summit-raid-guide-all-13-bosses-mechanics-loot-and-the-wild-king/
+      - name: timesaver raid guide
+        url: https://timesaver.gg/blog/wow-forever-hyjal-summit-raid-guide
+    - classes:
+      - Shaman
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Tremor Totem** in each group against Aura of Fear.'
+      tag: pre-launch
+      sources:
+      - name: instant-carry
+        url: https://instant-carry.com/blog/wow-forever-hyjal-summit-raid-guide-all-13-bosses-mechanics-loot-and-the-wild-king/
+      - name: timesaver raid guide
+        url: https://timesaver.gg/blog/wow-forever-hyjal-summit-raid-guide
+    - classes:
+      - Warrior
+      specs: []
+      roles: []
+      kind: talent
+      text: '**Berserker Rage** breaks or prevents the fear.'
+      tag: pre-launch
+      sources:
+      - name: timesaver raid guide
+        url: https://timesaver.gg/blog/wow-forever-hyjal-summit-raid-guide
+    - classes:
+      - Priest
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Shadow Protection** / Prayer of Shadow Protection on everyone against Malady and the aura.'
+      tag: pre-launch
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/kathris-the-haunted
+      - name: daybreakforever
+        url: https://daybreakforever.com/discoveries/hyjal-summit
+    - classes:
+      - Paladin
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Shadow Resistance Aura** in a group that stacks Malady.'
+      tag: inferred
+      sources: []
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: '**Flask of Chromatic Resistance** (+25 all magic schools) covers Shadow.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/kathris-the-haunted
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: '**Greater Shadow Protection Potion** when Malady stacks climb.'
+      tag: inferred
+      sources: []
+    - classes: []
+      specs: []
+      roles:
+      - melee
+      - ranged
+      kind: gear
+      text: 'If the adds are undead: Seal or Rune of the Dawn, Mark of the Champion, Consecrated Sharpening Stones, a stun-undead trinket (guild
+        Discord, unverified).'
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - classes:
+      - Hunter
+      specs: []
+      roles:
+      - ranged
+      kind: utility
+      text: Hunters on the add lanes; Frost Trap and Concussive Shot slow the waves.
+      tag: inferred
+      sources: []
+    - classes:
+      - Mage
+      - Paladin
+      specs: []
+      roles: []
+      kind: utility
+      text: Frost Nova, Consecration and Holy Wrath (if undead) stop and kill a wave before it arrives.
+      tag: inferred
+      sources: []
+    - classes:
+      - Warlock
+      - Mage
+      specs: []
+      roles:
+      - ranged
+      kind: rotation
+      text: AoE (Rain of Fire, Blizzard, Arcane Explosion) on each wave rather than the boss.
+      tag: inferred
+      sources: []
+    notes:
+    - text: 'The guild reports her adds look undead: bring the undead kit until the type is confirmed.'
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - text: 'Guild notes: waves of undead lemming-like adds walk at her and must be killed before they arrive. Candidate trinkets: a stun-undead
+        trinket, the Argent Dawn attack-power trinket (Mark of the Champion style), and the Cannonball trinket from Stat Live.'
+      tag: reported
+      sources:
+      - name: guild Discord, unverified
+    - text: 'Kill stats: world first 3:51 PM PT (fight 3:03); 11 guilds down by evening.'
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/news/wf-kathris-the-haunted
+    - text: At timesaver's 4:05 PM PT sample she had been pulled but not killed; best attempt 24%.
+      tag: live
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - text: umbralmarket lists no tactics yet; creature 250077, adds' type not stated.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/kathris-the-haunted
+    - text: A Soulrip weapon proc deals Shadow damage; its link to Kathris is inferred from the name only.
+      tag: pre-launch
+      sources:
+      - name: daybreakforever
+        url: https://daybreakforever.com/discoveries/hyjal-summit
+    - text: Lane assignments and the crowd-control list are inferred.
+      tag: inferred
+      sources: []
+    - text: Forever developers said no boss in the three launch raids has damage immunities (trash may). Fire, bleeds and the rest work on these
+        bosses.
+      tag: reported
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/news/no-launch-raid-bosses-will-have-damage-immunities-in-wow-forever/
+  - id: anara-chillwind
+    name: Anara Chillwind
+    kind: boss
+    facts:
+      duration: 2:10 to 2:40 kills
+      creature_type: unknown
+      first_kill: Numen, Wed 9 Dec 3:23 PM PT
+      resist: Arcane, Shadow
+    summary: A moon priestess who marks players with Arcane and Shadow DoTs that leave deadly hazards when they end. It is a dispel and spread
+      check, and a DPS race against Singularity at about 2:15.
+    strategy:
+      all:
+      - Spread at least 3 yd from the pull for Starfall.
+      - Pick two drop spots at the edge away from the boss, one for Lunar Mark stars and one for Umbral Mark voids.
+      - A marked player walks to the drop spot, gets dispelled there and walks back. Never dispel a mark inside the raid.
+      - Before Lunar Cascade, never stand with a star or void behind you. It knocks you back.
+      - On Singularity, everyone runs straight away from her and keeps running for 15 s. Touching it kills.
+      - Call Singularity loudly. It killed more players than anything else in the early wipes.
+      - Best plan is to kill her before Singularity starts at about 2:15.
+      tank:
+      - Tank her as normal and watch for resisted taunts.
+      - On Singularity, tanks and melee run out first, since they stand closest.
+      healer:
+      - Priests and paladins dispel the marks once the marked player stands at the drop spot.
+      - Top up the raid before each Lunar Cascade.
+      - 'Watch marked players: Umbral Mark hits for 1,523 to 1,601 Shadow every 3 s.'
+      dps:
+      - Move out of stars and black holes after the marks end.
+      - Ranged stay spread so a Starfall hits one person at a time.
+      - Push damage hard from the pull to end the fight before Singularity.
+    abilities:
+    - name: Lunar Mark
+      text: An Arcane DoT on a random player, 723 to 760 Arcane per second until removed. On removal it leaves a Collapsing Star (445 to 492 Arcane
+        every 2 s, 10% slow) that lasts 3 minutes, so carry it away from the raid.
+      tag: confirmed
+    - name: Umbral Mark
+      text: A Shadow DoT on a random player, 1,523 to 1,601 Shadow every 3 s until removed. On removal it leaves an Umbral Void that pulls players
+        within 20 yd; touching the void kills.
+      tag: confirmed
+    - name: Umbral Venting / Lunar Venting
+      text: 2,343 Shadow (or Arcane) to players within 20 yd.
+      tag: reported
+    - name: Starfall
+      text: 2.5 s cast. Stars fall on random players' spots every second; each star deals 4,842 Arcane to everyone within 3 yd. Spread.
+      tag: confirmed
+    - name: Lunar Cascade
+      text: '1 s cast. Three stars hit her spot: 1,632 to 1,804 Arcane to everyone within 100 yd plus a knockback. Rare.'
+      tag: confirmed
+    - name: Lunar Fire / Umbral Fire
+      text: 2,589 to 2,722 Arcane, then 2,343 every 4 s for 20 s, then 3,046 to 3,202 within 20 yd on expiry. Umbral Fire is the Shadow version.
+      tag: reported
+    - name: Singularity
+      text: 2 s cast at about 2:15. A gravity well at her spot pulls everyone in for 15 s, dealing 282 to 312 Shadow every 0.5 s. Falling in kills.
+      tag: confirmed
+    - name: Astral Bulwark
+      text: 2 s cast. For 1 minute it absorbs physical damage and drains her mana instead.
+      tag: reported
+    damage_taken: []
+    tips:
+    - classes:
+      - Priest
+      - Paladin
+      specs: []
+      roles:
+      - healer
+      kind: utility
+      text: Priests (Dispel Magic) and paladins (Cleanse) are the mark dispellers. Assign one per side and dispel only once the marked player
+        stands at the drop spot.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/anara-chillwind
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: '**Greater Shadow Protection Potion** for the Umbral Mark and Singularity ticks, or **Greater Arcane Protection Potion** against Starfall
+        and Lunar Mark. Each absorbs 1,950 to 3,250 damage of one school for 2 minutes.'
+      tag: confirmed
+      sources:
+      - name: warcraftmaps
+        url: https://warcraftmaps.com/dungeons/hyjal-summit/anara-chillwind
+      - name: conquestcapped
+        url: https://conquestcapped.com/guides/wow-forever/raid-consumables/
+    - classes:
+      - Priest
+      specs: []
+      roles: []
+      kind: buff
+      text: Keep **Prayer of Shadow Protection** on every group for the Shadow side of the fight.
+      tag: inferred
+      sources: []
+    - classes:
+      - Paladin
+      specs: []
+      roles: []
+      kind: buff
+      text: A paladin runs **Shadow Resistance Aura** on the group that takes the most Umbral Mark damage.
+      tag: inferred
+      sources: []
+    - classes:
+      - Druid
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Gift of the Wild** adds to every resistance, so keep it up for both Arcane and Shadow.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Warrior
+      - Rogue
+      - Druid
+      - Mage
+      specs: []
+      roles:
+      - tank
+      - melee
+      kind: utility
+      text: 'Save a speed tool for Singularity: **Sprint**, **Dash**, **Blink** or a **Swiftness Potion** gets you clear of the pull faster.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Mage
+      - Warlock
+      - Priest
+      - Druid
+      - Shaman
+      specs:
+      - Arcane
+      - Fire
+      - Frost
+      - Affliction
+      - Destruction
+      - Demonology
+      - Shadow
+      - Balance
+      - Elemental
+      roles:
+      - ranged
+      kind: rotation
+      text: During **Astral Bulwark** physical hits only drain her mana, so spell damage carries the boss's health for that minute.
+      tag: inferred
+      sources: []
+    - classes: []
+      specs: []
+      roles:
+      - melee
+      - ranged
+      kind: rotation
+      text: Use DPS cooldowns and potions early. The kill must land before Singularity at about 2:15, and the fastest kill took 2:10.
+      tag: inferred
+      sources: []
+    - classes:
+      - Warlock
+      specs: []
+      roles: []
+      kind: utility
+      text: Soulstone a healer and a dispeller before the pull. Early wipes come from Starfall and mark ticks in the first one to two minutes.
+      tag: inferred
+      sources: []
+    notes:
+    - text: 'Timesaver''s log sample (checked 00:05 UTC, 10 Dec) showed 33 pulls, best 48%, no kill. Deaths over her three longest wipes: Singularity
+        18, Starfall 9, Umbral Expulsion 9, Lunar Mark 9, Lunar Cascade 6. Most applied debuffs: Umbral Collapse, Collapsing Star. She was pulled
+        after Bandalar.'
+      tag: live
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/hyjal-summit
+    - text: 'World first: Numen, Wed 9 Dec 3:23 PM PT, a 2:40 kill. 11 guilds killed by the last check. Fastest kill 2:10 by Element. Average
+        first kill about 9 pulls. This time conflicts with timesaver showing no kill by 4:05 PM PT.'
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/raids/hyjal-summit/anara-chillwind
+    - text: Early attempts usually die to Starfall or Lunar Mark ticks in the first one to two minutes. Raids that get her low can die to Singularity
+        at about 2:15 to 2:30; one raid wiped at 9% and 2.6% before its kill.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/anara-chillwind
+    - text: Title "Priestess of the Eclipse"; creature type not given. Boss 8 of 13 in the client order.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/anara-chillwind
+    - text: Marks spawn a star or black hole when removed, so do not dispel without a plan and pick drop spots. Client also lists Gravity Well.
+        One pre-launch guide says to hold speed boosts and slow-clearing tools for Singularity.
+      tag: pre-launch
+      sources:
+      - name: instant-carry
+        url: https://instant-carry.com/blog/wow-forever-hyjal-summit-raid-guide-all-13-bosses-mechanics-loot-and-the-wild-king/
+      - name: dving
+        url: https://dving.net/guides/wow-forever-hyjal-summit-raid-guide
+    - text: Client tooltips give Lunar Mark ticks every 3 s and Umbral Mark every 2 s; the kill-based page gives Lunar every 1 s and Umbral every
+        3 s. The files do not say whether she switches between a Lunar and an Umbral side.
+      tag: pre-launch
+      sources:
+      - name: warcraftmaps
+        url: https://warcraftmaps.com/dungeons/hyjal-summit/anara-chillwind
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/anara-chillwind
+    - text: One client reading says the Umbral Mark collapses into a Singularity; the kill-based pages treat Singularity as her own timed cast.
+      tag: pre-launch
+      sources:
+      - name: daybreakforever
+        url: https://daybreakforever.com/discoveries/hyjal-summit
+    - text: The drop corners in the plan are inferred, not sourced.
+      tag: inferred
+      sources: []
+  - id: elder-minderel
+    name: Elder Minderel
+    kind: boss
+    facts:
+      duration: 4:47 to 4:53 kills
+      creature_type: unknown
+      first_kill: Numen, Wed 9 Dec 3:44 PM PT
+    summary: A druid elder fought with the Blackthorne Pact druids. Crystallize freezes him and the druids for 10 s and makes them take 25% more
+      Fire damage, which is the fight's burst window.
+    strategy:
+      all:
+      - Call each Crystallize. He is stunned for 10 s and takes 25% more Fire damage.
+      - If the Blackthorne Pact druids are in the fight, kill them during the Crystallize windows, when they are frozen and weak to Fire too.
+      tank:
+      - Hold him and the druids away from the raid between windows.
+      healer:
+      - Use the 10 s stun to top up the tanks and catch mana.
+      dps:
+      - Fire mages and warlocks save Combustion, trinkets and potions for each Crystallize.
+    abilities:
+    - name: Crystallize
+      text: 'Instant, 200 yd range. Freezes him in a block of ice: a 10 s stun and +25% Fire damage taken. It also freezes the Blackthorne Pact
+        druids and makes them weak to Fire.'
+      tag: confirmed
+    damage_taken: []
+    tips:
+    - classes:
+      - Mage
+      specs:
+      - Fire
+      roles:
+      - ranged
+      kind: rotation
+      text: Stack **Improved Scorch** Fire Vulnerability before Crystallize, then use **Combustion** and Fireball inside the 10 s window.
+      tag: inferred
+      sources: []
+    - classes:
+      - Warlock
+      specs:
+      - Destruction
+      roles:
+      - ranged
+      kind: rotation
+      text: Fire warlocks keep **Immolate** rolling and cast **Soul Fire** or **Conflagrate** into the window. The +25% Fire damage counts for
+        them too.
+      tag: inferred
+      sources: []
+    - classes:
+      - Warlock
+      specs: []
+      roles:
+      - ranged
+      kind: utility
+      text: Keep **Curse of the Elements** on him and on the druids. It raises Fire damage taken on top of Crystallize.
+      tag: inferred
+      sources: []
+    - classes:
+      - Mage
+      - Warlock
+      specs:
+      - Fire
+      - Destruction
+      roles:
+      - ranged
+      kind: consumable
+      text: '**Flask of Supreme Power** for casters, and save a mana potion and trinkets for the Crystallize windows.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/elder-minderel
+      - name: dving
+        url: https://dving.net/guides/wow-forever-hyjal-summit-raid-guide
+    - classes:
+      - Mage
+      - Warlock
+      specs:
+      - Fire
+      - Destruction
+      roles:
+      - ranged
+      kind: consumable
+      text: '**Elixir of Greater Firepower** adds Fire spell damage for this fight.'
+      tag: inferred
+      sources: []
+    - classes: []
+      specs: []
+      roles:
+      - melee
+      - ranged
+      kind: rotation
+      text: Stack all DPS cooldowns into the stun even for non-Fire damage. A stunned boss is a free target.
+      tag: inferred
+      sources: []
+    - classes:
+      - Druid
+      - Shaman
+      - Priest
+      specs: []
+      roles:
+      - healer
+      kind: utility
+      text: Healers drink or top up during the 10 s stun, since the boss's melee stops.
+      tag: inferred
+      sources: []
+    - classes:
+      - Warrior
+      - Paladin
+      - Druid
+      specs:
+      - Protection
+      - Guardian
+      roles:
+      - tank
+      kind: consumable
+      text: Tanks use **Flask of the Titans** or a Natural flask; its zone bonus works inside Hyjal Summit.
+      tag: confirmed
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/elder-minderel
+      - name: conquestcapped
+        url: https://conquestcapped.com/guides/wow-forever/raid-consumables/
+    notes:
+    - text: 'World first: Numen, Wed 9 Dec 3:44 PM PT, a 4:53 kill. 38 guilds killed by the last check. Fastest kill 4:47 by Vexillum on pull
+        3. Average first kill about 6 pulls.'
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/raids/hyjal-summit/elder-minderel
+    - text: Tactics are not known yet on the kill-based guide; the +25% Fire value is from client data and the server can still change it. Creature
+        ID 253861.
+      tag: pre-launch
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/elder-minderel
+    - text: Crystallize freezes him and raises Fire damage taken; save fire cooldowns for it. Mages and warlocks are expected to matter here.
+      tag: pre-launch
+      sources:
+      - name: instant-carry
+        url: https://instant-carry.com/blog/wow-forever-hyjal-summit-raid-guide-all-13-bosses-mechanics-loot-and-the-wild-king/
+      - name: timesaver blog
+        url: https://timesaver.gg/blog/wow-forever-hyjal-summit-raid-guide
+    - text: The boots tier token drops from Tracker Stillwind or Elder Minderel.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/elder-minderel
+    - text: Everything about timing in the plan is inferred.
+      tag: inferred
+      sources: []
+  - id: tracker-stillwind
+    name: Tracker Stillwind
+    kind: boss
+    facts:
+      duration: 3:25 to 3:46 kills
+      creature_type: unknown
+      first_kill: Numen, Wed 9 Dec 3:58 PM PT
+    summary: A bow-armed tracker who hits the tank hard, channels Multi-Shot cones in random directions and lays traps that a wind pushback throws
+      people into. No source has published his abilities yet.
+    strategy:
+      all:
+      - Watch where traps spawn. When the wind pushback starts, stand with no trap behind you, or move upwind of them.
+      tank:
+      - He hits the tank hard. Plan Shield Wall style cooldowns and a dedicated tank healer.
+      healer:
+      - Spread the healers around the room so one Multi-Shot cone can't stop all the tank healing at once.
+      dps:
+      - Stay out of the Multi-Shot cone and away from traps.
+    abilities:
+    - name: Multi-Shot
+      text: Channels cone damage in a random direction.
+      tag: reported
+    - name: Thrash
+      text: Hits the tank hard.
+      tag: reported
+    - name: Traps and wind
+      text: Spawns traps in what look like random spots, then a wind pushback throws people into them.
+      tag: reported
+    damage_taken: []
+    tips:
+    - classes:
+      - Warrior
+      - Paladin
+      - Druid
+      specs:
+      - Protection
+      - Guardian
+      roles:
+      - tank
+      kind: consumable
+      text: Tanks bring **Greater Stoneshield Potion** (+2,000 armor for 2 minutes) for the heavy melee.
+      tag: reported
+      sources:
+      - name: conquestcapped
+        url: https://conquestcapped.com/guides/wow-forever/raid-consumables/
+    - classes:
+      - Warrior
+      - Paladin
+      - Druid
+      specs:
+      - Protection
+      - Guardian
+      roles:
+      - tank
+      kind: consumable
+      text: '**Flask of the Titans** for tanks on this fight. **Flask of Natural Precision** (2% less chance to be dodged or parried in Hyjal)
+        is the zone flask for front-line tanks.'
+      tag: confirmed
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/tracker-stillwind
+      - name: conquestcapped
+        url: https://conquestcapped.com/guides/wow-forever/raid-consumables/
+    - classes:
+      - Warrior
+      - Druid
+      specs:
+      - Protection
+      - Guardian
+      roles:
+      - tank
+      kind: talent
+      text: Rotate **Shield Wall**, **Last Stand** and **Frenzied Regeneration** on his heaviest hits.
+      tag: inferred
+      sources: []
+    - classes:
+      - Paladin
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Devotion Aura** on the tank group lowers the physical damage the tank takes.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Priest
+      specs:
+      - Discipline
+      - Holy
+      roles:
+      - healer
+      kind: utility
+      text: '**Power Word: Shield** the tank before each Multi-Shot so healing can lapse for a moment.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Warlock
+      specs: []
+      roles: []
+      kind: utility
+      text: '**Soulstone** the main tank healer in case a cone or trap catches them.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Paladin
+      specs: []
+      roles: []
+      kind: utility
+      text: If his traps root or freeze, **Blessing of Freedom** or a **Free Action Potion** (stun and slow immunity, 30 s) keeps a player free
+        to step off.
+      tag: inferred
+      sources: []
+    - classes:
+      - Hunter
+      specs: []
+      roles:
+      - ranged
+      kind: consumable
+      text: 'Hunters and melee take a Natural flask: **Accuracy** if short on hit, **Aggression** at the hit cap. Its zone bonus applies in Hyjal
+        Summit.'
+      tag: confirmed
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/tracker-stillwind
+      - name: conquestcapped
+        url: https://conquestcapped.com/guides/wow-forever/raid-consumables/
+    notes:
+    - text: 'Guild notes: Multi-Shot channels cone damage in a random direction, so spread the healers to keep tank healing steady. Hits the tank
+        hard (thrash). Spawns traps in what look like random spots, then a wind pushback throws people into them. (guild Discord, 9 Dec, unverified)'
+      tag: reported
+      sources: []
+    - text: 'World first: Numen, Wed 9 Dec 3:58 PM PT, a 3:25 fight. 26 guilds killed by the last check. Next fastest: Progress 3:35, Vexillum
+        3:37, Welcome Forever 3:46. Average first kill about 6 pulls. No abilities public yet.'
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/raids/hyjal-summit/tracker-stillwind
+      - name: wowforeverprogress news
+        url: https://wowforeverprogress.com/en/news/wf-tracker-stillwind
+    - text: No abilities in the game files yet. Creature ID 250074. A bow, Stillwind String, may be his drop; the boots tier token may come from
+        him or from Elder Minderel.
+      tag: pre-launch
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/tracker-stillwind
+    - text: A "Still Wind" sword is linked to him by name only.
+      tag: pre-launch
+      sources:
+      - name: daybreakforever
+        url: https://daybreakforever.com/discoveries/hyjal-summit
+    - text: The positioning against the wind in the plan is inferred.
+      tag: inferred
+      sources: []
+  - id: council-of-thorns
+    name: Council of Thorns
+    kind: boss
+    facts:
+      duration: 4:14 to 5:23 kills
+      creature_type: unknown
+      first_kill: Vexillum, Wed 9 Dec 6:08 PM PT
+    summary: A multi-boss council, likely four druids "of Thorns", possibly with Basaltus and Vaelorian. Ten guilds have killed it, but no source
+      has written up how it plays.
+    strategy:
+      all:
+      - Plan a kill order and a tank per member.
+      - 'If Vaelorian is in the fight, he goes demon form for 20 s: kite or tank him away from the raid during it.'
+      - Stay 10 yd apart near Vaelorian. Chaotic Attack hits everyone within 10 yd of each target.
+      tank:
+      - One tank per member. Basaltus knocks back with Boulder Toss and knocks up with Avalanche Wave, so tank him against a wall.
+      healer:
+      - Expect damage from several bosses at once; assign healers to each tank.
+      dps:
+      - Interrupt the healer. Prismatic Aegis makes the caster immune to interrupts while it lasts.
+      - Banish or shackle where it works.
+    abilities:
+    - name: Metamorphosis (Vaelorian)
+      text: A 20 s demon form.
+      tag: pre-launch
+    - name: Chaotic Attack (Vaelorian)
+      text: 40 Chaos within 10 yd of each target.
+      tag: pre-launch
+    - name: Fel Kindling (Vaelorian)
+      text: Named in the client; no details.
+      tag: pre-launch
+    - name: Avalanche Wave (Basaltus)
+      text: A knock-up.
+      tag: pre-launch
+    - name: Boulder Toss (Basaltus)
+      text: A knockback.
+      tag: pre-launch
+    - name: Prismatic Aegis
+      text: A shield that makes the caster immune to interrupts.
+      tag: pre-launch
+    - name: Arcane Bloom
+      text: Named in the client; no details.
+      tag: pre-launch
+    - name: Phasic Rend
+      text: Named in the client; no details.
+      tag: pre-launch
+    damage_taken: []
+    tips:
+    - classes:
+      - Rogue
+      - Warrior
+      - Shaman
+      - Mage
+      specs: []
+      roles:
+      - melee
+      - ranged
+      kind: utility
+      text: 'Set an interrupt rotation on the healing druid: **Kick**, **Pummel** or **Shield Bash**, **Earth Shock**, **Counterspell**.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Shaman
+      - Priest
+      specs: []
+      roles: []
+      kind: utility
+      text: Try **Purge** or an offensive **Dispel Magic** on Prismatic Aegis so interrupts work again. Untested.
+      tag: inferred
+      sources: []
+    - classes:
+      - Mage
+      specs: []
+      roles:
+      - ranged
+      kind: utility
+      text: If the druids are humanoid, **Polymorph** can take one out while the raid kills another.
+      tag: inferred
+      sources: []
+    - classes:
+      - Warlock
+      - Paladin
+      specs: []
+      roles: []
+      kind: utility
+      text: If Vaelorian counts as a Demon in Metamorphosis, **Banish** and **Exorcism** apply for those 20 s.
+      tag: inferred
+      sources: []
+    - classes:
+      - Warrior
+      - Paladin
+      - Druid
+      specs:
+      - Protection
+      - Guardian
+      roles:
+      - tank
+      kind: utility
+      text: Tank Basaltus with your back to a wall so Boulder Toss can't throw you out of range.
+      tag: inferred
+      sources: []
+    - classes:
+      - Druid
+      specs: []
+      roles: []
+      kind: buff
+      text: 'Keep **Gift of the Wild** up: council damage is likely mixed Arcane, Nature and Chaos schools.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Warrior
+      - Rogue
+      - Hunter
+      - Shaman
+      - Paladin
+      - Druid
+      specs: []
+      roles:
+      - melee
+      - ranged
+      kind: consumable
+      text: 'Melee and hunters have no classic flask, so take a Natural flask: **Accuracy** if short on hit, **Aggression** at the cap, **Swiftness**
+        if hit and crit are covered.'
+      tag: confirmed
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/council-of-thorns
+      - name: conquestcapped
+        url: https://conquestcapped.com/guides/wow-forever/raid-consumables/
+    notes:
+    - text: 'World first: Vexillum, Wed 9 Dec 6:08 PM PT, pull 8, a 5:23 kill. 10 guilds killed by the last check. Fastest 4:14 by Numen; then
+        Echo 4:41, Progress 4:50. Average first kill about 8 pulls.'
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/raids/hyjal-summit/council-of-thorns
+    - text: 'Likely members are the four druids "of Thorns": Elder Sendariel, Lady Starsong, Baelin Ashleaf and Mave Whisperwind. Basaltus and
+        Vaelorian are boss-rank NPCs nearby, possibly part of the fight. No spell in the files names Council of Thorns yet; the creature ID 250082
+        is named Elder Sendariel.'
+      tag: pre-launch
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/council-of-thorns
+    - text: If Vaelorian is in the fight, the demon kit may apply during his demon form.
+      tag: pre-launch
+      sources:
+      - name: demon kit
+        url: https://claude.ai/artifact/AzJXpbuMum9Gy53Wu1uLAF#demons
+    - text: Described as a multi-boss mountain ruin encounter that demands split focus. Several enemies; abilities unknown.
+      tag: pre-launch
+      sources:
+      - name: dving
+        url: https://dving.net/guides/wow-forever-hyjal-summit-raid-guide
+    - text: 'Natural flask values disagree: umbralmarket and conquestcapped give 30 Stamina plus a 2% zone bonus; the wiki gives Natural Aggression
+        60 Stamina plus 4% crit. Both say the bonus works only in Mount Hyjal, Hyjal Summit and the Barrow Deeps, lasts 2 hours and persists through
+        death.'
+      tag: reported
+      sources:
+      - name: conquestcapped
+        url: https://conquestcapped.com/guides/wow-forever/raid-consumables/
+      - name: warcraft.wiki.gg
+        url: https://warcraft.wiki.gg/wiki/Flask_of_Natural_Aggression
+    - text: The whole plan is inferred from client data only.
+      tag: inferred
+      sources: []
+  - id: nythus-the-dreambound
+    name: Nythus the Dreambound
+    kind: boss
+    facts:
+      creature_type: unknown
+    summary: A dream-bound boss whose Unstable Dream speeds and refills the raid but makes it take 15% more damage. When he wakes he is stunned
+      for 10 s and takes double damage, the fight's burn window.
+    strategy:
+      all:
+      - Push DPS until the wake.
+      - 'Call Dreamless Waking: he is stunned 10 s and takes double damage. Stack every DPS cooldown and potion there.'
+      - During Unstable Dream (30 s) everyone takes 15% more damage. Avoid all extra damage.
+      tank:
+      - Use a defensive cooldown if heavy hits land during Unstable Dream.
+      healer:
+      - Drink nothing and use no mana potion during Unstable Dream. Mana regen is already very high.
+      dps:
+      - Hold cooldowns and potions for Dreamless Waking.
+    abilities:
+    - name: Unstable Dream (on Nythus)
+      text: 5 s cast, lasts 30 s, and stops his mana regeneration.
+      tag: pre-launch
+    - name: Unstable Dream (on players)
+      text: +1,000% mana regeneration and more haste, but +15% damage taken. One source says damage dealt rises too.
+      tag: pre-launch
+    - name: Dreamless Waking
+      text: When he wakes he is stunned 10 s and takes 100% more damage. The burst window.
+      tag: pre-launch
+    - name: Emerald Stasis
+      text: 1 s cast, 100 yd. Players commune with the Emerald Dream to subdue him, draining his power.
+      tag: pre-launch
+    - name: Marked for Detonation
+      text: 'Lasts 5 s: "Nythus is intensely focused on you." Matches the Ancient of Decay''s mark; what follows is not in the files.'
+      tag: pre-launch
+    - name: Heavenly Collapse
+      text: Kills everyone when the Dream fails.
+      tag: pre-launch
+    damage_taken: []
+    tips:
+    - classes:
+      - Warrior
+      specs:
+      - Arms
+      - Fury
+      roles:
+      - melee
+      kind: rotation
+      text: Hold **Death Wish**, **Recklessness** and a **Mighty Rage Potion** for Dreamless Waking.
+      tag: inferred
+      sources: []
+    - classes:
+      - Rogue
+      specs:
+      - Combat
+      roles:
+      - melee
+      kind: rotation
+      text: Save **Blade Flurry**, **Adrenaline Rush** and a **Thistle Tea** for Dreamless Waking.
+      tag: inferred
+      sources: []
+    - classes:
+      - Mage
+      specs:
+      - Arcane
+      - Fire
+      roles:
+      - ranged
+      kind: rotation
+      text: Save **Arcane Power** or **Combustion** and trinkets for the 10 s double-damage stun.
+      tag: inferred
+      sources: []
+    - classes:
+      - Hunter
+      specs: []
+      roles:
+      - ranged
+      kind: rotation
+      text: Save **Rapid Fire**, **Bestial Wrath** and trinkets for Dreamless Waking.
+      tag: inferred
+      sources: []
+    - classes:
+      - Priest
+      specs:
+      - Discipline
+      roles:
+      - healer
+      kind: utility
+      text: '**Power Infusion** a mage or warlock at the wake call.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Druid
+      - Shaman
+      specs:
+      - Restoration
+      roles:
+      - healer
+      kind: utility
+      text: Never use **Innervate** or **Mana Tide Totem** inside Unstable Dream. Save them for the time between dreams.
+      tag: inferred
+      sources: []
+    - classes:
+      - Priest
+      specs:
+      - Discipline
+      - Holy
+      roles:
+      - healer
+      kind: utility
+      text: 'Pre-shield with **Power Word: Shield** before Unstable Dream to soak the 15% extra damage.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Warlock
+      specs: []
+      roles: []
+      kind: utility
+      text: Soulstone two healers. Heavenly Collapse wipes the raid if the Dream fails, so a quick recovery matters.
+      tag: inferred
+      sources: []
+    - classes: []
+      specs: []
+      roles:
+      - melee
+      - ranged
+      kind: consumable
+      text: Time your one combat potion for Dreamless Waking, where it does double work.
+      tag: inferred
+      sources: []
+    notes:
+    - text: 'No kills yet at the last check: 0 guilds, no world first.'
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/raids/hyjal-summit/nythus-the-dreambound
+    - text: An Emerald Dream interaction drains his power; Waking Vulnerability doubles damage taken when he wakes, so sync burst on the call.
+      tag: pre-launch
+      sources:
+      - name: instant-carry
+        url: https://instant-carry.com/blog/wow-forever-hyjal-summit-raid-guide-all-13-bosses-mechanics-loot-and-the-wild-king/
+    - text: Ability values from the client data reading.
+      tag: pre-launch
+      sources:
+      - name: wowforeverraid
+        url: https://wowforeverraid.com/news/hyjal-summit-boss-abilities-datamined
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/nythus-the-dreambound
+    - text: 'He keeps a portal to the Emerald Dream in his room. Client abilities: Emerald Stasis, Unstable Dream, Heavenly Collapse.'
+      tag: pre-launch
+      sources:
+      - name: daybreakforever
+        url: https://daybreakforever.com/discoveries/hyjal-summit
+    - text: 'Sources disagree on his slot: boss 12 of 13 on umbralmarket, 13 of 13 on wowforeverprogress. The client gives The Wild King the kill
+        statistic, not him. Creature ID 250078. One source suggests an NPC may be freed during his fight.'
+      tag: pre-launch
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/nythus-the-dreambound
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/raids/hyjal-summit/nythus-the-dreambound
+    - text: One pre-launch guide puts the Unstable Dream haste at 15%; no client source gives a haste number.
+      tag: pre-launch
+      sources:
+      - name: dving
+        url: https://dving.net/guides/wow-forever-hyjal-summit-raid-guide
+    - text: The cooldown plan is inferred.
+      tag: inferred
+      sources: []
+  - id: the-wild-king
+    name: The Wild King
+    kind: boss
+    facts:
+      duration: 6:42 to 8:48 kills
+      creature_type: unknown
+      first_kill: Vexillum, Wed 9 Dec 7:23 PM PT
+      resist: Nature
+    summary: The final boss, a druid who turned on the Wild Gods. He fears, bleeds the tank, sends exploding Wild Spirits and heals from Nature
+      pools, then changes form and ends in Crown of the Heavens.
+    strategy:
+      all:
+      - Leave Assimilation pools at once. They deal Nature damage and heal him.
+      - Stop damage while Kingly Conviction is up.
+      - Expect phases (Wild Form, Spider Form, Crown of the Heavens) and keep cooldowns for the last one.
+      tank:
+      - 'Dire Laceration halves healing on the tank for 20 to 30 s: swap tanks or use cooldowns on it.'
+      - Use tank cooldowns during Royal Defiance (+20% damage, +10% haste).
+      healer:
+      - Tremor Totems and Fear Ward for Dreadful Screech (30 yd fear, up to 5 players, 10 s cooldown).
+      dps:
+      - Kill or kite the Wild Spirits from Convoke. They explode for 60% health within 10 yd.
+      - Ranged and healers keep 10 yd apart.
+    abilities:
+    - name: Convoke the Spirits
+      text: 3 s cast. Summons a Wild Spirit every 8 to 10 s that closes in on players and explodes for 60% health within 10 yd.
+      tag: confirmed
+    - name: Wild Form
+      text: 15 s cast. He takes a new form with abilities of several Wild Gods.
+      tag: confirmed
+    - name: Spider Form
+      text: Named in the client.
+      tag: pre-launch
+    - name: Assimilation
+      text: A ground pool dealing Nature damage every 2 s (40 or 50 per tick by source) that heals him.
+      tag: confirmed
+    - name: Dreadful Screech
+      text: Fears up to 5 players within 30 yd, 10 s cooldown.
+      tag: confirmed
+    - name: Dire Laceration
+      text: 300 physical hit plus a bleed (40 or 60 per tick by source) for 30 s, range 10 yd. Halves healing received.
+      tag: confirmed
+    - name: Kingly Conviction
+      text: 'Reduces his damage taken by 100% while active: he takes no damage.'
+      tag: confirmed
+    - name: Royal Defiance
+      text: +20% damage dealt and +10% haste.
+      tag: confirmed
+    - name: Crown of the Heavens
+      text: Starts Convoke the Spirits, Assimilation and Dreamfall for the rest of the encounter.
+      tag: pre-launch
+    damage_taken: []
+    tips:
+    - classes:
+      - Shaman
+      specs: []
+      roles: []
+      kind: utility
+      text: Drop **Tremor Totem** in the groups within 30 yd of him for Dreadful Screech.
+      tag: confirmed
+      sources:
+      - name: wowforeverraid
+        url: https://wowforeverraid.com/news/hyjal-summit-boss-abilities-datamined
+      - name: warcraftmaps
+        url: https://warcraftmaps.com/dungeons/hyjal-summit/the-wild-king
+    - classes:
+      - Priest
+      specs: []
+      roles:
+      - healer
+      kind: utility
+      text: Keep **Fear Ward** rolling on the active tank so a Screech never drops threat. Check which of your priests have it, since it was a
+        Dwarf racial in Classic-era rules.
+      tag: confirmed
+      sources:
+      - name: wowforeverraid
+        url: https://wowforeverraid.com/news/hyjal-summit-boss-abilities-datamined
+      - name: timesaver blog
+        url: https://timesaver.gg/blog/wow-forever-hyjal-summit-raid-guide
+    - classes:
+      - Warrior
+      specs:
+      - Protection
+      - Arms
+      - Fury
+      roles:
+      - tank
+      - melee
+      kind: utility
+      text: Warriors time **Berserker Rage** to the Screech cooldown to stay fear-immune.
+      tag: inferred
+      sources: []
+    - classes:
+      - Shaman
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Nature Resistance Totem** for the groups near the Assimilation pools.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Hunter
+      specs: []
+      roles:
+      - ranged
+      kind: buff
+      text: Keep **Aspect of the Wild** up for its group's Nature resistance against Assimilation.
+      tag: inferred
+      sources: []
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: '**Greater Nature Protection Potion** absorbs 1,950 to 3,250 Nature damage for 2 minutes, for the last phase when Assimilation never
+        stops.'
+      tag: reported
+      sources:
+      - name: conquestcapped
+        url: https://conquestcapped.com/guides/wow-forever/raid-consumables/
+      - name: warcraftmaps
+        url: https://warcraftmaps.com/dungeons/hyjal-summit/the-wild-king
+    - classes:
+      - Warrior
+      - Paladin
+      - Druid
+      specs:
+      - Protection
+      - Guardian
+      roles:
+      - tank
+      kind: consumable
+      text: Tanks bring **Greater Stoneshield Potion** and save **Shield Wall** or **Last Stand** for Royal Defiance or a Laceration with halved
+        healing.
+      tag: inferred
+      sources: []
+    - classes:
+      - Mage
+      - Hunter
+      specs: []
+      roles:
+      - ranged
+      kind: utility
+      text: 'Slow or root Wild Spirits before they reach the raid: **Frost Nova**, **Frost Trap**, **Concussive Shot**.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Hunter
+      specs: []
+      roles:
+      - ranged
+      kind: utility
+      text: If Royal Defiance is a frenzy effect, **Tranquilizing Shot** may remove it. Untested.
+      tag: inferred
+      sources: []
+    - classes: []
+      specs: []
+      roles:
+      - melee
+      - ranged
+      kind: rotation
+      text: Hold DPS cooldowns and potions while Kingly Conviction is up, and keep the big ones for Crown of the Heavens.
+      tag: inferred
+      sources: []
+    - classes:
+      - Warlock
+      specs: []
+      roles: []
+      kind: utility
+      text: Soulstone a priest or shaman so fear coverage survives a death.
+      tag: inferred
+      sources: []
+    notes:
+    - text: 'World first: Vexillum, Wed 9 Dec 7:23 PM PT, pull 6, a 6:42 kill. Then Numen 8:16 and Progress 8:48. 3 guilds killed by the last
+        check. The page lists him as boss 7 of 13 while calling him probably the final boss.'
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/raids/hyjal-summit/the-wild-king
+    - text: 'World first full clear: Vexillum, ending on The Wild King, reported about 8 PM PT. No public logs or videos yet, and some commenters
+        allege exploits.'
+      tag: reported
+      sources:
+      - name: Wowhead
+        url: https://www.wowhead.com/forever/news/world-first-hyjal-summit-cleared-by-vexillum-in-wow-forever-384174
+    - text: 'Values from client data, the server can change them: Convoke a spirit every 8 s, Assimilation 50 Nature every 2 s, Dire Laceration
+        bleed 40 every 2 s for 30 s.'
+      tag: pre-launch
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/hyjal-summit/the-wild-king
+    - text: 'Other tooltip readings: Assimilation 40 Nature per tick, Dire Laceration 60 per tick; Convoke a spirit every 10 s (daybreakforever).
+        Whether spirits can be killed is not in the files. Dire Laceration given as 20 s by another reading.'
+      tag: pre-launch
+      sources:
+      - name: warcraftmaps
+        url: https://warcraftmaps.com/dungeons/hyjal-summit/the-wild-king
+      - name: daybreakforever
+        url: https://daybreakforever.com/discoveries/hyjal-summit
+      - name: wowforeverraid
+        url: https://wowforeverraid.com/news/hyjal-summit-boss-abilities-datamined
+    - text: 'Hotfix-cache dialogue describes a druid who left Hyjal with followers to destroy the Wild Gods and restore night elf immortality.
+        One guide names him Valdrus Blackthorne. Items in the files: a sealed helm (item 278488) and the Token of the Wild King, drop not confirmed.'
+      tag: pre-launch
+      sources:
+      - name: daybreakforever
+        url: https://daybreakforever.com/discoveries/hyjal-summit
+      - name: dving
+        url: https://dving.net/guides/wow-forever-hyjal-summit-raid-guide
+      - name: warcraftmaps
+        url: https://warcraftmaps.com/dungeons/hyjal-summit/the-wild-king
+    - text: Likely final boss, with a Wild Form transformation and fears; expected two phases. Save defensive cooldowns for the endgame burn.
+      tag: pre-launch
+      sources:
+      - name: instant-carry
+        url: https://instant-carry.com/blog/wow-forever-hyjal-summit-raid-guide-all-13-bosses-mechanics-loot-and-the-wild-king/
+      - name: timesaver blog
+        url: https://timesaver.gg/blog/wow-forever-hyjal-summit-raid-guide
+    - text: The plan beyond the client data is inferred.
+      tag: inferred
+      sources: []
+- id: barrow-deeps
+  name: Barrow Deeps
+  size: 10
+  bosses: 8
+  summary: A new 10-player raid in Illidan's former prison, entered from Mount Hyjal, Winterspring or Blackmaw Hold. Five bosses are open from
+    week one, and the last three sit behind a door that needs the Brooch of the Wardens and Watchers reputation.
+  facts:
+    entrance: 'Three entrances: Mount Hyjal (reported /way 70 62), Winterspring, Blackmaw Hold'
+    lockout: 'Weekly; all raids in a region reset together: NA Tuesday 7:00 AM PST, EU Wednesday 5:00 AM CET'
+    attunement: None for the first five bosses; the last three need the Brooch of the Wardens and Watchers reputation
+    reward: Conqueror of the Deeps and one Legacy Point for a full clear
+    comp: 2 tanks, 3 healers, 5 DPS
+  order:
+  - Chillhowl
+  - Khalith the Dreadspinner
+  - Amethrax
+  - Ravus and Darlissa
+  - Elder Tangleclaw
+  - Well of Sorrow
+  - Del'lynar Songwood
+  - Sonya Darkhallow
+  order_note: The achievement order, not a confirmed kill order. Sonya Darkhallow is the likely final boss.
+  progress:
+  - text: 'World progress by 7:20 PM PT: 5 of 8 Barrow Deeps bosses have died somewhere (best guild Rhapsody 4/8).'
+    tag: reported
+    sources:
+    - name: wowforeverprogress
+      url: https://wowforeverprogress.com/en
+  - text: Not yet cleared as of the Hyjal world-first report, about 8 PM PT.
+    tag: reported
+    sources:
+    - name: Wowhead
+      url: https://www.wowhead.com/forever/news/world-first-hyjal-summit-cleared-by-vexillum-in-wow-forever-384174
+  notes:
+  - text: 'Set in Illidan''s former prison. No attunement for the first five bosses. Three entrances: Mount Hyjal (reported /way 70 62), Winterspring,
+      Blackmaw Hold. Full clear gives Conqueror of the Deeps and one Legacy Point.'
+    tag: confirmed
+    sources:
+    - name: Wowhead
+      url: https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations
+    - name: bald.gg
+      url: https://bald.gg/wow-forever/blog/wow-forever-barrow-deeps-raid-guide
+  - text: 'Week-1 PUG comp suggestion: 2 tanks, 3 healers, 5 DPS, with poison and curse removal and solid ranged target switching. Spiders and
+      totems are named as wipe causes.'
+    tag: reported
+    sources:
+    - name: mmoexp
+      url: https://www.mmoexp.com/News/wow-forever-barrow-deeps-raid-guide-week-1-bosses-comp-loot-key.html
+  - text: 'Achievement order: Chillhowl, Khalith the Dreadspinner, Amethrax, Ravus and Darlissa, Elder Tangleclaw, Well of Sorrow, Del''lynar
+      Songwood, Sonya Darkhallow (likely final). Not a confirmed kill order.'
+    tag: reported
+    sources:
+    - name: bald.gg
+      url: https://bald.gg/wow-forever/blog/wow-forever-barrow-deeps-raid-guide
+    - name: timesaver
+      url: https://timesaver.gg/blog/wow-forever-barrow-deeps-raid-guide
+    - name: Warcraft Tavern
+      url: https://www.warcrafttavern.com/forever/guides/raids/
+  - text: Five bosses are open from the first week; three are locked behind The Watchers reputation.
+    tag: reported
+    sources:
+    - name: Wowhead
+      url: https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations
+  encounters:
+  - id: the-brooch-of-the-wardens
+    name: The Brooch of the Wardens
+    kind: key
+    facts: {}
+    summary: 'The key to the last wing: five Corrupted Shards from the first five bosses, combined and turned in with Watchers reputation, open
+      the Vord''anaar Prison door.'
+    strategy:
+      all:
+      - Loot the Corrupted Shard from Chillhowl, Khalith, Amethrax, Elder Tangleclaw and Well of Sorrow (bind on pickup).
+      - Combine all five into the Corrupted Gemstone (quest *Secret of the Barrow Deeps*).
+      - Hand it to Thera Duskwhisper at the Watchers camp, Winterspring 52.8, 40.4, with enough Watchers reputation.
+      - Plan as if every raider needs their own Brooch.
+      - Turn in the Unsullied Owl Statuette found in the raid for 1,500 Watchers reputation.
+    abilities: []
+    damage_taken: []
+    tips: []
+    notes:
+    - text: Chillhowl, Khalith, Amethrax, Elder Tangleclaw and Well of Sorrow each drop a Corrupted Shard (bind on pickup). Combine all five into
+        the Corrupted Gemstone (quest Secret of the Barrow Deeps), take it to Thera Duskwhisper at the Watchers camp, Winterspring 52.8, 40.4,
+        and with enough Watchers reputation get the Brooch (item 277136, soulbound, unique). It opens the Vord'anaar Prison door.
+      tag: confirmed
+      sources:
+      - name: bald.gg
+        url: https://bald.gg/wow-forever/blog/wow-forever-barrow-deeps-raid-guide
+      - name: timesaver
+        url: https://timesaver.gg/blog/wow-forever-barrow-deeps-raid-guide
+    - text: 'Watchers reputation: the Unsullied Owl Statuette (found in the raid) gives 1,500. Required standing not announced. 18 quartermaster
+        items, mostly rings.'
+      tag: reported
+      sources:
+      - name: bald.gg
+        url: https://bald.gg/wow-forever/blog/wow-forever-barrow-deeps-raid-guide
+    - text: The final three bosses sit behind the door that needs the Brooch; the fragments come from the first five bosses and need Watchers
+        reputation.
+      tag: reported
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/guides/barrow-deeps/
+    - text: 'Shard names seen pre-launch: Corrupted Chillhowl Shard, Corrupted Tangleclaw Shard, Corrupted Dreadspinner Shard, Corrupted Sorrowful
+        Shard, Corrupted Amethrax Shard.'
+      tag: pre-launch
+      sources:
+      - name: skycoach
+        url: https://skycoach.gg/blog/wow-forever/articles/barrow-deeps-raid-guide
+  - id: chillhowl
+    name: Chillhowl
+    kind: boss
+    facts:
+      health: about 780k
+      duration: 2:47 to 3:36
+      creature_type: unknown
+      first_kill: Rhapsody, Wed 9 Dec 3:12 PM PT
+      resist: Frost
+    summary: A frost yeti in the Shimmering Cavern, about 780k health and a 3 min fight. Spread to dodge the ice spikes and get away from his
+      leaps; tanks swap on Bitter Cold stacks.
+    strategy:
+      all:
+      - Clear the Fungal Abominations before the pull, in case their spores heal him.
+      - 'Stand 5+ yd from everyone at all times: **Stalagmite Upheaval** hits everyone within 5 yd and is the top killer.'
+      - 'Ice spikes travel in a line from the boss to their target: the target moves away from the group.'
+      - Step off the telegraphed snow boulder spots (Snowlder Toss).
+      - 'On each leap (**Frigid Squall**) you are pulled in for 10 s: run away against the pull and out of the Blizzard and ice patches.'
+      - Be 20+ yd out when **Furious Smash** lands, or be topped up.
+      - Frost Resistance aura and totem, frost resistance gear and Greater Frost Protection Potions; health potions too, since everyone takes
+        damage.
+      tank:
+      - Rime Slam hits for about 2,200 Frost every ~12 s and adds a **Bitter Cold** stack that never drops.
+      - Taunt-swap on every leap or every third Rime Slam to keep the stacks even.
+      healer:
+      - 'Keep everyone above about 3,000 health: single hits do 2,000 to 3,000.'
+      - 'Biggest spikes: the leap (Blizzard plus Furious Smash) and players stacked under the same ice spike.'
+      dps:
+      - Spread 5 yd or more and never run toward other players.
+    abilities:
+    - name: Stalagmite Upheaval
+      text: Ice spikes in a line from the boss to a target; hits everyone within 5 yd. Top damage source and the only killer in the first kill.
+      tag: live
+    - name: Rime Slam
+      text: About 2,200 Frost on the tank every ~12 s; each hit adds a permanent Bitter Cold stack that buffs his damage.
+      tag: reported
+    - name: Frigid Squall
+      text: 'His leap: pulls the raid in for 10 s, followed by Blizzard and Furious Smash.'
+      tag: reported
+    - name: Blizzard
+      text: Ground Frost damage during the pull; leave it at once. Second biggest damage source.
+      tag: live
+    - name: Furious Smash
+      text: Heavy slam on landing; be 20+ yd out or topped up.
+      tag: reported
+    - name: Snowlder Toss
+      text: Snow boulders on telegraphed spots.
+      tag: live
+    - name: Snowdrift
+      text: A debuff seen in logs; effect not described.
+      tag: live
+    damage_taken:
+    - name: Stalagmite Upheaval
+      pct: 36
+    - name: Blizzard
+      pct: 31
+    - name: Melee
+      pct: 16
+    - name: Rime Slam
+      pct: 12
+    - name: Snowlder Toss
+      pct: 5
+    tips:
+    - classes:
+      - Paladin
+      kind: buff
+      text: Run **Frost Resistance Aura** for the fight and the trash around him. Paladins are on both factions but scarce on Horde, so plan who
+        brings it.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/chillhowl
+      - name: timesaver
+        url: https://timesaver.gg/blog/wow-forever-horde-or-alliance-which-faction
+    - classes:
+      - Shaman
+      kind: buff
+      text: Drop **Frost Resistance Totem**; totems reach the whole raid in Forever. Scarce on Alliance (Dwarf only).
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/chillhowl
+      - name: bald.gg
+        url: https://bald.gg/wow-forever/blog/wow-forever-barrow-deeps-raid-guide
+      - name: timesaver
+        url: https://timesaver.gg/blog/wow-forever-horde-or-alliance-which-faction
+    - classes: []
+      kind: consumable
+      text: '**Greater Frost Protection Potion** for the leap phase, plus health potions: every hit here is Frost and everyone takes damage.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/chillhowl
+    - classes: []
+      kind: gear
+      text: Swap in any frost resistance gear you own; Frost is the dominant school of this fight.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/chillhowl
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/barrow-deeps
+    - classes:
+      - Warrior
+      - Druid
+      roles:
+      - tank
+      kind: utility
+      text: Two taunting tanks swap on every leap or every third Rime Slam so neither carries too many **Bitter Cold** stacks.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/chillhowl
+    - classes:
+      - Warrior
+      - Paladin
+      - Druid
+      roles:
+      - tank
+      kind: consumable
+      text: 'Tanks: **Flask of the Titans** (+1,200 max health), the page''s tank flask for 2,000 to 3,000 hits.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/chillhowl
+    - classes:
+      - Priest
+      - Druid
+      roles:
+      - healer
+      kind: rotation
+      text: 'Pre-place Renew / Rejuvenation on the raid before each leap: Blizzard and Furious Smash spike everyone at once.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Mage
+      roles:
+      - ranged
+      kind: talent
+      text: Mages can **Blink** out of the Frigid Squall pull and **Ice Block** a Stalagmite hit they cannot dodge.
+      tag: inferred
+      sources: []
+    - classes:
+      - Hunter
+      - Mage
+      - Warlock
+      - Priest
+      - Shaman
+      - Druid
+      roles:
+      - ranged
+      kind: consumable
+      text: 'Casters: **Flask of Supreme Power**; hunters: **Natural Accuracy** or **Aggression**. One flask at a time.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/chillhowl
+    notes:
+    - text: Killed first in every logged run. World first 3:12 PM PT by Rhapsody on pull 1 (2:55 fight); about 2 pulls on average, kills run 2:47
+        to 3:36.
+      tag: live
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/raids/barrow-deeps/chillhowl
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/barrow-deeps
+    - text: Bitter Cold and Blizzard are the most applied debuffs (39 applications each in the log sample). Frost damage dominates, so Frost Resistance
+        and Frost Protection Potions help.
+      tag: live
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/barrow-deeps
+    - text: 'Log sample at 00:05 UTC 10 Dec (patch 1.60.1): 18 pulls, 3 kills, best wipe at 9%; first logged kill 23:22 UTC 9 Dec.'
+      tag: live
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/barrow-deeps
+    - text: Nine guilds had killed it by the first sweep; fastest kill 2:47 (South Sudan).
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/raids/barrow-deeps/chillhowl
+    - text: Fought in the Shimmering Cavern; described as a frost yeti.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/chillhowl
+  - id: khalith-the-dreadspinner
+    name: Khalith the Dreadspinner
+    kind: boss
+    facts:
+      health: about 575k (Arrax) + 385k (Khalith)
+      duration: about 3 to 3.5 min
+      creature_type: unknown
+      first_kill: Rhapsody, Wed 9 Dec 3:36 PM PT
+      resist: Nature
+    summary: Two linked spiders, Broodweaver Arrax and Khalith, sharing damage through Life Mate. Ruinous Blight, a raid-wide Nature hit plus
+      poison, is most of the damage.
+    strategy:
+      all:
+      - 'Clear the Fungal Abominations first: their Curative Spores heal nearby mobs 10% every 0.5 s.'
+      - Keep both spiders stacked together so the Life Mate link holds and they die together.
+      - '**Ruinous Blight** (~8 per kill): druids and shamans cure the poison, everyone else heals through it. Nature Resistance helps.'
+      - 'Fixated player (20 s, ~10 per kill): keep moving, away from the raid, and keep her near Arrax.'
+      - Break anyone cocooned in **Coiled Gallows** first.
+      tank:
+      - Main tank holds Arrax with Khalith stacked next to him.
+      - '**Dreadful Pierce** is a 2 s cast (about 9,400 Physical before mitigation, 2,300 to 3,700 landed): use a cooldown each cast.'
+      healer:
+      - Heal through Ruinous Blight and cure the poison.
+      - Instant heal or tank cooldown on each Dreadful Pierce.
+      dps:
+      - Everything on Arrax; cocoons first when someone is webbed.
+    abilities:
+    - name: Life Mate
+      text: Links Arrax and Khalith and shares damage. In one wipe the link broke (Arrax died with Khalith at 74%).
+      tag: reported
+    - name: Ruinous Blight
+      text: 2,343 Nature to every player plus a poison of 375 every 3 s for 15 s, about 8 times a kill. 60% of damage taken.
+      tag: live
+    - name: Dreadful Pierce
+      text: 'Arrax: 2 s cast, about 9,400 Physical before mitigation, lands for 2,300 to 3,700 on the tank.'
+      tag: reported
+    - name: Fixate
+      text: Khalith fixates a random player for 20 s, about 10 times per kill.
+      tag: live
+    - name: Coiled Gallows
+      text: Cocoons a player; break them out first.
+      tag: reported
+    - name: Curative Spores
+      text: Fungal Abominations near the boss heal nearby mobs 10% every 0.5 s.
+      tag: reported
+    damage_taken:
+    - name: Ruinous Blight
+      pct: 60
+    - name: Melee
+      pct: 31
+    - name: Dreadful Pierce
+      pct: 8
+    tips:
+    - classes:
+      - Druid
+      specs:
+      - Restoration
+      - Balance
+      kind: utility
+      text: '**Abolish Poison** / Cure Poison on Ruinous Blight targets: the poison ticks 375 every 3 s for 15 s.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/khalith-the-dreadspinner
+    - classes:
+      - Shaman
+      kind: utility
+      text: '**Poison Cleansing Totem** pulses cures across the group after each Ruinous Blight; Cure Poison for stragglers.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/khalith-the-dreadspinner
+    - classes:
+      - Paladin
+      roles:
+      - healer
+      kind: utility
+      text: '**Cleanse** / Purify also removes poison, adding a third curer when druids and shamans are scarce in a 10-player raid.'
+      tag: inferred
+      sources: []
+    - classes: []
+      kind: consumable
+      text: '**Greater Nature Protection Potion**: Ruinous Blight is about two thirds of the raid''s damage.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/khalith-the-dreadspinner
+    - classes:
+      - Hunter
+      roles:
+      - ranged
+      kind: buff
+      text: '**Aspect of the Wild** adds Nature Resistance to the group against Ruinous Blight.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Shaman
+      kind: buff
+      text: '**Nature Resistance Totem** for the same reason; totems reach the whole raid in Forever.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Warrior
+      specs:
+      - Protection
+      roles:
+      - tank
+      kind: talent
+      text: Tank **Shield Wall** or **Shield Block** on each 2 s Dreadful Pierce cast; a **Greater Stoneshield Potion** (+2,000 armor) helps too.
+      tag: inferred
+      sources: []
+    - classes:
+      - Mage
+      - Rogue
+      kind: utility
+      text: 'If fixated: Mage **Blink**, Rogue **Sprint** to stay ahead of Khalith while leading her away from the raid.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Hunter
+      - Mage
+      - Warlock
+      - Priest
+      - Druid
+      roles:
+      - ranged
+      kind: rotation
+      text: Ranged switch to **Coiled Gallows** cocoons at once, then back to Arrax.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/khalith-the-dreadspinner
+      - name: mmoexp
+        url: https://www.mmoexp.com/News/wow-forever-barrow-deeps-raid-guide-week-1-bosses-comp-loot-key.html
+    notes:
+    - text: First logged kill 3:59 PM PT (3:01 fight). Ruinous Blight is the most applied debuff, so dispel coverage matters (check whether it
+        is a disease, poison or magic; umbralmarket calls it a poison). She fixates on players during the fight.
+      tag: live
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/barrow-deeps
+    - text: World first by Rhapsody at 3:36 PM PT in 2 pulls, a 3:32 kill; this is earlier than timesaver's first logged kill.
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/raids/barrow-deeps/khalith-the-dreadspinner
+    - text: Clean kill about 3.5 min.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/khalith-the-dreadspinner
+    - text: Khalith and Broodweaver Arrax share one health pool, according to the hub page.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps
+    - text: Spiders are named as a week-1 wipe cause.
+      tag: reported
+      sources:
+      - name: mmoexp
+        url: https://www.mmoexp.com/News/wow-forever-barrow-deeps-raid-guide-week-1-bosses-comp-loot-key.html
+  - id: amethrax
+    name: Amethrax
+    kind: boss
+    facts:
+      duration: 3:34 (world first)
+      creature_type: unknown
+      first_kill: HUSH, Wed 9 Dec 4:04 PM PT
+      resist: Arcane
+    summary: A crystal boss with a split cleave, a stacking tank knockback and Arcane damage over time; each phase change empowers him. Not written
+      up from kills yet.
+    strategy:
+      all:
+      - Heal through Geode Pulse and Unstable Amethyst (Arcane over time).
+      - 'Each phase transition empowers him (Amethyst Empowerment): save cooldowns for the later phases.'
+      tank:
+      - 'Two tanks swap on each **Crystal Breaker**: its Jagged Wounds makes the next one hit 50% harder for 20 s.'
+      - Keep a wall behind you for the knockback.
+      healer:
+      - Heal through the Arcane DoTs; expect more damage in later phases.
+      dps:
+      - Melee stacks in front with the tank to share **Amethyst Cleave**.
+    abilities:
+    - name: Amethyst Attunement
+      text: 3 s cast; effect not in the client.
+      tag: pre-launch
+    - name: Amethyst Expulsion
+      text: 3 s cast; damage not in the client.
+      tag: pre-launch
+    - name: Amethyst Empowerment
+      text: Applied by each phase transition; effect not written.
+      tag: pre-launch
+    - name: Amethyst Cleave
+      text: 1 s cast, 692 Physical split among everyone hit (likely his, not confirmed).
+      tag: pre-launch
+    - name: Crystal Breaker
+      text: 1 s cast, 692 Physical cone with knockback; Jagged Wounds makes the next hit 50% harder for 20 s (likely his).
+      tag: pre-launch
+    - name: Geode Pulse
+      text: 1.9 s cast, 40 Arcane then 5 every 1 s for 5 s (likely his).
+      tag: pre-launch
+    - name: Unstable Amethyst
+      text: 10 Arcane every 1 s (likely his).
+      tag: pre-launch
+    damage_taken: []
+    tips:
+    - classes:
+      - Warrior
+      - Rogue
+      - Paladin
+      - Shaman
+      - Druid
+      roles:
+      - melee
+      kind: utility
+      text: Melee stand in front with the tank so **Amethyst Cleave**'s 692 is split across more players.
+      tag: pre-launch
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/amethrax
+    - classes:
+      - Warrior
+      specs:
+      - Protection
+      roles:
+      - tank
+      kind: talent
+      text: 'Tanks: save **Shield Wall** / Last Stand for a Crystal Breaker that lands with Jagged Wounds up after a missed swap.'
+      tag: inferred
+      sources: []
+    - classes: []
+      kind: consumable
+      text: '**Flask of Chromatic Resistance** (+25 all schools) is the only listed Arcane resistance; it shares the one-flask limit.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Priest
+      - Druid
+      - Shaman
+      - Paladin
+      roles:
+      - healer
+      kind: rotation
+      text: 'Healers bank mana early: phase transitions empower him, so the later phases hit hardest.'
+      tag: inferred
+      sources: []
+    notes:
+    - text: World first 4:04 PM PT by HUSH (3:34 fight), 9 guilds by evening.
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/news/wf-amethrax
+    - text: 'The page still reads ''Tactics: not known yet'' as of 10 Dec; numbers are from game files (build 1.60.1.71346) and the server can
+        change them.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/amethrax
+  - id: ravus-and-darlissa
+    name: Ravus and Darlissa
+    kind: boss
+    facts:
+      creature_type: Demon (Darlissa); Ravus unknown
+    summary: 'A pair sharing one health pool who charm players into their reverers and devotees and enrage at seven. Client encounter name: Torment
+      of the Sayaad. No kills yet.'
+    strategy:
+      all:
+      - 'Damage to either counts for both (Eternal Bondage): no need to balance health.'
+      - 'Do not let either boss collect seven reverers or devotees: they enrage at seven (Subjects).'
+    abilities:
+    - name: Eternal Bondage
+      text: '100% of damage shared: one health pool.'
+      tag: pre-launch
+    - name: Primal Attraction
+      text: '40 yd: players are drawn toward a soulmate, Ravus or Darlissa; the first to reach one becomes Love Crazed.'
+      tag: pre-launch
+    - name: Ravus Reverer / Darlissa Devotee
+      text: '''Fallen for their charms'': a player who falls for one becomes their reverer or devotee.'
+      tag: pre-launch
+    - name: Subjects
+      text: Each boss gains strength from every reverer or devotee and enrages at 7.
+      tag: pre-launch
+    - name: Love Crazed
+      text: From Primal Attraction; a same-named spell raises attack speed by 50% and Physical damage by 300 until removed.
+      tag: pre-launch
+    - name: Heartbreak
+      text: '15 yd, instant: instantly kills a charmed target (likely theirs).'
+      tag: pre-launch
+    - name: Love Overwhelming
+      text: '60 s: +60% attack speed and 50 more Physical damage (likely theirs).'
+      tag: pre-launch
+    - name: Passion Nova
+      text: 2 s cast, 80 Shadow to players within 30 yd (likely theirs).
+      tag: pre-launch
+    damage_taken: []
+    tips:
+    - classes:
+      - Mage
+      roles:
+      - ranged
+      kind: utility
+      text: '**Polymorph** a charmed raider, as on classic mind-control fights, so they stop helping the boss; whether charm here can be broken
+        is unconfirmed.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Priest
+      - Paladin
+      roles:
+      - healer
+      kind: utility
+      text: Try **Dispel Magic** / Cleanse on a charmed player; whether the charm is a Magic effect is not known yet.
+      tag: inferred
+      sources: []
+    - classes:
+      - Paladin
+      specs:
+      - Retribution
+      - Holy
+      kind: rotation
+      text: '**Exorcism** and other anti-Demon damage apply to Darlissa, listed as a demon in the server data.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Priest
+      - Paladin
+      kind: buff
+      text: '**Shadow Protection** / Shadow Resistance Aura against Passion Nova (80 Shadow in 30 yd), if it is theirs.'
+      tag: inferred
+      sources: []
+    notes:
+    - text: Ravus is creature 259905; Darlissa 259906, listed by the server as 'a demon of boss rank'. No shard names this boss, and it is probably
+        behind the locked door; order uncertain. Tactics not known yet; no kills as of 10 Dec.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/ravus-and-darlissa
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps
+    - text: No abilities were public before opening; the progress site had no kills or ability data.
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/raids/barrow-deeps/ravus-and-darlissa
+  - id: elder-tangleclaw
+    name: Elder Tangleclaw
+    kind: boss
+    facts:
+      duration: 3:50 (world first)
+      creature_type: likely Humanoid (furbolg shaman)
+      first_kill: Northwind, Wed 9 Dec 4:23 PM PT
+      resist: Fire and Nature
+    summary: 'A furbolg shaman totem fight: kill the totems in the right order, hold the Earthen Rumblers, then survive Totemic Resurgence bringing
+      them all back.'
+    strategy:
+      all:
+      - 'Kill the water totem first: **Crushing Waters** ticks one player for 20 Nature every 1.5 s for up to 90 s until it dies.'
+      - 'Then the fire totem: each **Flame Nova** hits the whole raid and is 20% stronger for a minute.'
+      - Spread out for **Chain Lightning** (5 targets).
+      - Save burst for after **Totemic Resurgence**, which brings back every missing totem and fully heals the live ones.
+      - Fire and Nature Protection Potions help.
+      tank:
+      - Off-tank holds the Earthen Rumblers (4, plus one every 5 s) for AoE.
+      - Kill the wind totem before Furious Assault stacks get high; destroying it resets the stacks.
+      healer:
+      - Flame Nova ramps the longer the fire totem stands.
+      dps:
+      - AoE the Earthen Rumblers on the off-tank.
+    abilities:
+    - name: Crushing Waters
+      text: 'Water totem: 20 Nature every 1.5 s on one player, up to 90 s. ''Break the bubble to free them.'''
+      tag: pre-launch
+    - name: Flame Nova
+      text: 'Fire totem: 16 to 17 Fire to every player, +20% per nova for 1 min.'
+      tag: pre-launch
+    - name: Call of the Earth
+      text: 'Earth totem: 4 Earthen Rumblers, then +1 every 5 s.'
+      tag: pre-launch
+    - name: Furious Assault
+      text: 'Wind totem: +10% attack speed per hit, stacking; destroying the totem resets the stacks.'
+      tag: pre-launch
+    - name: Chain Lightning
+      text: 3 s cast, 63 to 67 Nature, up to 5 targets, 60 yd, 5 s cooldown.
+      tag: pre-launch
+    - name: Totemic Resurgence
+      text: 'At a health threshold not in the client: brings back every missing totem and fully heals the live ones.'
+      tag: pre-launch
+    damage_taken: []
+    tips:
+    - classes:
+      - Shaman
+      kind: buff
+      text: '**Fire Resistance Totem** against the ramping Flame Novas; Nature Resistance Totem for Chain Lightning.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/elder-tangleclaw
+    - classes:
+      - Paladin
+      kind: buff
+      text: '**Fire Resistance Aura** for the Flame Novas.'
+      tag: inferred
+      sources: []
+    - classes: []
+      kind: consumable
+      text: '**Greater Fire Protection Potion** and **Greater Nature Protection Potion** for the nova ramp and the lightning.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/elder-tangleclaw
+    - classes:
+      - Rogue
+      - Warrior
+      - Shaman
+      - Mage
+      kind: utility
+      text: Interrupt the 3 s **Chain Lightning** (Kick, Pummel, Earth Shock, Counterspell) if the boss can be interrupted; untested.
+      tag: inferred
+      sources: []
+    - classes:
+      - Mage
+      - Warlock
+      - Paladin
+      - Warrior
+      kind: rotation
+      text: 'AoE the Earthen Rumblers on the off-tank: Arcane Explosion / Blizzard, Hellfire / Rain of Fire, Consecration, Whirlwind or Sweeping
+        Strikes.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Warrior
+      roles:
+      - tank
+      kind: talent
+      text: '**Thunder Clap** slows attack speed on the boss while Furious Assault stacks build.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Hunter
+      specs:
+      - Survival
+      kind: talent
+      text: Survival **Humanoid Slaying** may apply if the furbolg is a Humanoid; the type is second-hand.
+      tag: inferred
+      sources: []
+    notes:
+    - text: 'Type: a furbolg shaman (second-hand developer summary), so likely humanoid.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/elder-tangleclaw
+    - text: Best logged pull at 4:05 PM PT was 14%.
+      tag: live
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/barrow-deeps
+    - text: World first 4:23 PM PT by Northwind (3:50 fight), 10 guilds by evening.
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/news/wf-elder-tangleclaw
+    - text: 'Totem order and cooldown timing in the plan are inferred; on 10 Dec the page itself reads ''Tactics: not known yet'' and has not
+        been updated from kills.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/elder-tangleclaw
+    - text: Totems are named as a week-1 wipe cause.
+      tag: reported
+      sources:
+      - name: mmoexp
+        url: https://www.mmoexp.com/News/wow-forever-barrow-deeps-raid-guide-week-1-bosses-comp-loot-key.html
+  - id: well-of-sorrow
+    name: Well of Sorrow
+    kind: boss
+    facts:
+      health: about 1.1M
+      duration: 3:50 to 4:00 (enrage about 4:00)
+      creature_type: unknown
+      first_kill: Lowkey (first logged kill Wed 9 Dec 3:50 PM PT)
+      resist: Frost
+    summary: A corrupted moonwell and a DPS race against a hard enrage near 4:00. Power Overwhelming makes every spell free but pulses Frost to
+      nearby players as it stacks.
+    strategy:
+      all:
+      - Pop every DPS cooldown and potion on the pull; Power Overwhelming makes abilities free, so nobody saves mana.
+      - 'Stand 8+ yd apart: Power Overwhelming stacks pulse Frost to everyone within 8 yd.'
+      - Kill the Corrupted Tears; step into the fel pools they leave to drop Power Overwhelming stacks when yours get high.
+      - Top the raid before each **Merciless Flood** (about 1,500 Frost, roughly every 30 s).
+      - 'Frost Resistance helps: every damaging ability is Frost.'
+      tank:
+      - Hydraulic Press hits the current target hard (about 2,100 to 3,400).
+      - Pick up the Corrupted Tears.
+      healer:
+      - 'Your mana is free while empowered: heal freely.'
+      - Tank heals for Hydraulic Press.
+      dps:
+      - Press your strongest, most expensive buttons the whole fight.
+      - 'Every logged wipe ended above 64%: the first third is the gate.'
+    abilities:
+    - name: Power Overwhelming
+      text: 3 s cast about every 30 s; +3% haste and a new stack every 3 s, abilities free; stacks pulse Frost within 8 yd, up to about 1,900
+        per tick. 50% of damage taken.
+      tag: live
+    - name: Merciless Flood
+      text: 2 s cast, 1,484 to 1,640 Frost to the raid, roughly every 30 s, about 8 per kill.
+      tag: reported
+    - name: Hydraulic Press
+      text: 2,812 Frost in the ability table, about 2,100 to 3,400 on tanks.
+      tag: reported
+    - name: Corrupted Tears
+      text: Adds, about 15 per kill; their fel pools remove Power Overwhelming stacks.
+      tag: reported
+    - name: Violent Swell
+      text: 'Enrage: 937 Frost to everyone from about 4:00.'
+      tag: reported
+    damage_taken:
+    - name: Power Overwhelming
+      pct: 50
+    - name: Melee
+      pct: 24
+    - name: Merciless Flood
+      pct: 21
+    - name: Hydraulic Press
+      pct: 4
+    tips:
+    - classes:
+      - Paladin
+      kind: buff
+      text: '**Frost Resistance Aura**: every damaging ability in this fight is Frost.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/well-of-sorrow
+    - classes:
+      - Shaman
+      kind: buff
+      text: '**Frost Resistance Totem** for the same reason; totems reach the whole raid.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/well-of-sorrow
+      - name: bald.gg
+        url: https://bald.gg/wow-forever/blog/wow-forever-barrow-deeps-raid-guide
+    - classes: []
+      kind: consumable
+      text: '**Greater Frost Protection Potion** and frost resistance gear, weighed against lost DPS on a 4 min enrage.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/well-of-sorrow
+    - classes:
+      - Mage
+      specs:
+      - Arcane
+      kind: talent
+      text: Open with **Arcane Power** and every cooldown; spells are free while Power Overwhelming is up, so spam the most expensive one.
+      tag: inferred
+      sources: []
+    - classes:
+      - Priest
+      specs:
+      - Discipline
+      kind: talent
+      text: 'Discipline **Power Infusion** on the top caster on the pull: the first third is where every wipe ended.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Warrior
+      - Rogue
+      - Hunter
+      kind: rotation
+      text: 'Burst on the pull: Death Wish / Recklessness, Blade Flurry / Adrenaline Rush, Rapid Fire, plus a damage potion.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Warrior
+      - Paladin
+      - Druid
+      roles:
+      - tank
+      kind: consumable
+      text: 'Tanks: **Flask of the Titans** for Hydraulic Press (about 2,100 to 3,400).'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/well-of-sorrow
+    - classes:
+      - Warrior
+      - Rogue
+      - Hunter
+      - Shaman
+      - Druid
+      - Paladin
+      kind: consumable
+      text: 'Melee and hunters: **Natural Aggression** or **Natural Accuracy**; casters: **Flask of Supreme Power**.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/well-of-sorrow
+    notes:
+    - text: World first by Lowkey.
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en
+    - text: First logged kill 3:50 PM PT (3:46 fight, 22 pulls for 1 kill in the sample). Power Overwhelming is the most applied debuff 'by far'.
+        Every logged wipe ended with the boss above 64%.
+      tag: live
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/barrow-deeps
+    - text: Kills land at 3:50 to 4:00 on about 1.1M health.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/well-of-sorrow
+    - text: A developer podcast summary says one boss grants a damage bonus that kills players who take too much of it; the page does not name
+        it (Power Overwhelming fits, by inference).
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps
+  - id: del-lynar-songwood
+    name: Del'lynar Songwood
+    kind: boss
+    facts:
+      creature_type: unknown
+      resist: Arcane
+    summary: 'The prison-wing boss behind the Brooch door: Arcane orbs, runes and blasts, untouchable Arcane Images and a 12 s raid stun. No kills
+      yet.'
+    strategy:
+      all:
+      - The **Runic Tempest** carrier stays away from others.
+      - 'Soak the **Arcane Orb** in turns: each hit adds Arcane Vulnerability for 30 s, and its landing blast hits the raid once per charge left.'
+      - 'Don''t attack the Arcane Images: they are immune (Astral Presence).'
+      - Stay 10 yd from him and every image when he teleports (Inexorable Advance), and move out of the arcane pools at once.
+    abilities:
+    - name: Runic Tempest
+      text: 'A rune on one player: 20 Arcane to players within 5 yd, 12 s.'
+      tag: pre-launch
+    - name: Arcane Orb
+      text: 4 charges, 24 to 26 Arcane per hit plus Arcane Vulnerability for 30 s; on landing hits the raid once per remaining charge.
+      tag: pre-launch
+    - name: Astral Presence
+      text: His Arcane Images are immune to damage.
+      tag: pre-launch
+    - name: Inexorable Advance
+      text: 'Images flank him, then he teleports across the room: 88 to 92 Arcane within 10 yd of him and each image, 6 s.'
+      tag: pre-launch
+    - name: Overflowing Mana
+      text: 20 Arcane every 0.5 s for 6 s; leaves arcane pools of about 40 damage per second.
+      tag: pre-launch
+    - name: Time Stop
+      text: Stuns the whole raid for 12 s.
+      tag: pre-launch
+    - name: Open Portal
+      text: 5 s cast, a portal 'to parts unknown'; what comes through is not in the files.
+      tag: pre-launch
+    - name: Arcane Cascade
+      text: 'Arcane Image: 39 to 41 Arcane every 2 s for 24 s within 8 yd (likely his).'
+      tag: pre-launch
+    damage_taken: []
+    tips:
+    - classes:
+      - Priest
+      - Druid
+      roles:
+      - healer
+      kind: rotation
+      text: 'Pre-shield and pre-HoT (Power Word: Shield, Renew, Rejuvenation) before **Time Stop**: nobody can act for 12 s.'
+      tag: inferred
+      sources: []
+    - classes: []
+      kind: consumable
+      text: '**Flask of Chromatic Resistance** (+25 all schools) is the only Arcane resistance listed; every damaging spell here is Arcane.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Mage
+      - Warlock
+      - Hunter
+      - Priest
+      roles:
+      - ranged
+      kind: utility
+      text: Ranged keep target discipline on him, never the immune images; hunter pets and warlock pets included.
+      tag: inferred
+      sources: []
+    notes:
+    - text: No abilities public before opening.
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/raids/barrow-deeps/dellynar-songwood
+    - text: Creature 259911. No shard names him; read as the boss behind the prison-wing door from his place after the five shard bosses and a
+        spell 'teleporting across his prison'. Tactics not known yet (checked 10 Dec, build 1.60.1.71346).
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/dellynar-songwood
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps
+  - id: sonya-darkhallow
+    name: Sonya Darkhallow
+    kind: boss
+    facts:
+      creature_type: unknown
+      resist: Shadow
+    summary: '"The Warden", likely the final boss (client: The Fallen Warden): bleeds, knockbacks and Shadow pools, with a spell-reflecting Avatar.
+      Not live yet.'
+    strategy:
+      all:
+      - Move off the barrage spot at the end of **Enveloping Shadows**.
+      - Keep out of Shadow Pools, and stand where the Shadow Wave knockback won't push you into one.
+      - Shadow Protection on everyone.
+      tank:
+      - Tank swap or cooldowns on Shadow Strike's -95% armor.
+      healer:
+      - Melee needs healing through the Fan of Knives bleed.
+      dps:
+      - Casters stop casting on the Avatar of Vengeance while it reflects.
+    abilities:
+    - name: Fan of Knives
+      text: 0.5 s cast, 82 to 88 Physical, then a bleed of 46 every 3 s for 15 s.
+      tag: pre-launch
+    - name: Enveloping Shadows
+      text: 3 s cast, 9 Shadow every second to the whole raid, then a knife barrage on one player's spot.
+      tag: pre-launch
+    - name: Shadowstep
+      text: '71 to 79 Shadow: she appears next to a player and sends a shadow wave at their position.'
+      tag: pre-launch
+    - name: Shadow Pool
+      text: 15 Shadow every second, left by Shadow Barrage.
+      tag: pre-launch
+    - name: Shadow Wave
+      text: 2 s cast, 65 Shadow within 30 yd with knockback.
+      tag: pre-launch
+    - name: Shadow Barrage
+      text: 3 s cast, 92 to 98 Shadow to everyone around her, knockback, leaves a pool.
+      tag: pre-launch
+    - name: Avatar of Vengeance
+      text: A summon with a spell reflect (linked to a 3 s Spell Mantle). Likely hers.
+      tag: pre-launch
+    - name: Spirits of Vengeance
+      text: Every 5 s an invulnerable spirit that attacks players at random. Likely hers.
+      tag: pre-launch
+    - name: Shadow Strike
+      text: 0.5 s cast, 54 to 56 Shadow then 35 every 2 s for 14 s, -25% movement speed and -95% armor. Likely hers.
+      tag: pre-launch
+    - name: Shadow Trap
+      text: 43 to 47 Shadow within 8 yd and a 3 s root. Likely hers.
+      tag: pre-launch
+    - name: Mark of the Raven
+      text: 50 Arcane every second, attributed to the Guardian Effigy.
+      tag: pre-launch
+    damage_taken: []
+    tips:
+    - classes:
+      - Priest
+      kind: buff
+      text: '**Prayer of Shadow Protection** on the whole raid.'
+      tag: pre-launch
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/sonya-darkhallow
+    - classes:
+      - Paladin
+      kind: buff
+      text: '**Shadow Resistance Aura** for Enveloping Shadows and Shadow Barrage.'
+      tag: inferred
+      sources: []
+    - classes: []
+      kind: consumable
+      text: '**Greater Shadow Protection Potion** for Enveloping Shadows and Shadow Barrage.'
+      tag: inferred
+      sources: []
+    - classes:
+      - Hunter
+      - Warlock
+      - Rogue
+      - Warrior
+      kind: utility
+      text: Physical damage and pets on the Avatar of Vengeance while it reflects; casters hold.
+      tag: inferred
+      sources: []
+    - classes:
+      - Warrior
+      - Druid
+      roles:
+      - tank
+      kind: talent
+      text: Tanks swap or use Shield Wall / Frenzied Regeneration while Shadow Strike's -95% armor is on.
+      tag: inferred
+      sources: []
+    - classes: []
+      kind: consumable
+      text: '**Free Action Potion** if Shadow Trap''s 3 s root proves to be hers and lands under a pool.'
+      tag: inferred
+      sources: []
+    notes:
+    - text: Called 'the Warden'; the only boss with its own kill statistic, so likely the final boss. Blizzard has not said so.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/sonya-darkhallow
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps
+    - text: Shadow Protection and Shadow Resistance help.
+      tag: pre-launch
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/sonya-darkhallow
+    - text: Server title 'The Iron Raven' received 10 Dec; the raid quest 'The Darkened Glaive' ties to this encounter. Tactics not known yet
+        (checked 10 Dec, build 1.60.1.71346).
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/sonya-darkhallow
+  - id: elsewhere-in-the-raid
+    name: Elsewhere in the raid
+    kind: other
+    facts: {}
+    summary: 'Raid-wide facts for the Barrow Deeps: entrances, comp, consumable rules, slayer loot and hidden creatures.'
+    strategy:
+      all:
+      - Bring 2 tanks, 3 healers and 5 DPS with poison removal, curse removal and solid ranged target switching.
+      - 'Skip world buffs: they fall off when you enter the raid.'
+    abilities: []
+    damage_taken: []
+    tips:
+    - classes: []
+      kind: consumable
+      text: One flask at a time (classic and Natural flasks share the limit); flasks last 2 h and survive death.
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/chillhowl
+      - name: bald.gg
+        url: https://bald.gg/wow-forever/blog/wow-forever-barrow-deeps-raid-guide
+    - classes: []
+      kind: consumable
+      text: 'Elixirs stack with flasks but are lost on death: bring spares.'
+      tag: reported
+      sources:
+      - name: bald.gg
+        url: https://bald.gg/wow-forever/blog/wow-forever-barrow-deeps-raid-guide
+    - classes:
+      - Druid
+      - Shaman
+      - Paladin
+      kind: utility
+      text: 'Bring two poison curers: Khalith''s Ruinous Blight is a poison. In a 10-player raid a missing druid or shaman leaves a gap.'
+      tag: reported
+      sources:
+      - name: mmoexp
+        url: https://www.mmoexp.com/News/wow-forever-barrow-deeps-raid-guide-week-1-bosses-comp-loot-key.html
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/khalith-the-dreadspinner
+    - classes:
+      - Mage
+      - Druid
+      kind: utility
+      text: Bring curse removal (Remove Lesser Curse / Remove Curse); no named curse is known yet.
+      tag: reported
+      sources:
+      - name: mmoexp
+        url: https://www.mmoexp.com/News/wow-forever-barrow-deeps-raid-guide-week-1-bosses-comp-loot-key.html
+    - classes:
+      - Priest
+      - Druid
+      - Paladin
+      - Shaman
+      kind: buff
+      text: Fortitude, Mark of the Wild and a Paladin or Shaman; raid buffs last one hour and totems reach the whole raid.
+      tag: reported
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/blog/wow-forever-barrow-deeps-raid-guide
+      - name: bald.gg
+        url: https://bald.gg/wow-forever/blog/wow-forever-barrow-deeps-raid-guide
+    - classes: []
+      kind: utility
+      text: Engineers can bring **Repair Bots** for repairs at campfires.
+      tag: reported
+      sources:
+      - name: bald.gg
+        url: https://bald.gg/wow-forever/blog/wow-forever-barrow-deeps-raid-guide
+    - classes:
+      - Warrior
+      - Paladin
+      - Rogue
+      - Shaman
+      - Druid
+      - Hunter
+      kind: gear
+      text: '**Avatar of Vengeance** (sword 276786) doubles its Attack Power against Demons: Darlissa is listed as a demon.'
+      tag: reported
+      sources:
+      - name: daybreakforever
+        url: https://daybreakforever.com/discoveries/barrow-deeps
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/ravus-and-darlissa
+    notes:
+    - text: 'Set in Illidan''s former prison. No attunement for the first five bosses. Three entrances: Mount Hyjal (reported /way 70 62), Winterspring,
+        Blackmaw Hold. Full clear gives Conqueror of the Deeps and one Legacy Point.'
+      tag: confirmed
+      sources:
+      - name: Wowhead
+        url: https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations
+      - name: bald.gg
+        url: https://bald.gg/wow-forever/blog/wow-forever-barrow-deeps-raid-guide
+    - text: 'Week-1 PUG comp: 2 tanks, 3 healers, 5 DPS, with poison and curse removal and solid ranged target switching. Spiders and totems are
+        named as wipe causes.'
+      tag: reported
+      sources:
+      - name: mmoexp
+        url: https://www.mmoexp.com/News/wow-forever-barrow-deeps-raid-guide-week-1-bosses-comp-loot-key.html
+    - text: 'Other comp suggestions: 2 tanks, 2 to 3 healers, 5 to 6 DPS, at least three interrupters.'
+      tag: reported
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/guides/barrow-deeps/
+      - name: timesaver
+        url: https://timesaver.gg/blog/wow-forever-barrow-deeps-raid-guide
+    - text: 'Achievement order: Chillhowl, Khalith the Dreadspinner, Amethrax, Ravus and Darlissa, Elder Tangleclaw, Well of Sorrow, Del''lynar
+        Songwood, Sonya Darkhallow (likely final). Not a confirmed kill order.'
+      tag: reported
+      sources:
+      - name: bald.gg
+        url: https://bald.gg/wow-forever/blog/wow-forever-barrow-deeps-raid-guide
+      - name: timesaver
+        url: https://timesaver.gg/blog/wow-forever-barrow-deeps-raid-guide
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/guides/raids/
+    - text: Types unknown for all eight. The raid's slayer loot points at demons (Illidan's old prison) and some dragonkin or winged enemies.
+        See the [index's Barrow Deeps section](https://claude.ai/artifact/AzJXpbuMum9Gy53Wu1uLAF#barrow-deeps-10).
+      tag: pre-launch
+      sources:
+      - name: guide index
+        url: https://claude.ai/artifact/AzJXpbuMum9Gy53Wu1uLAF#barrow-deeps-10
+    - text: 'Slayer and proc loot: Left and Right Tusk of Umbrinoth add Shadowflame vs Demons; Avatar of Vengeance sword (276786) Attack Power
+        doubles vs Demons; Light in the Dark mace (280206) Holy damage multiplied vs Undead and Demons; Skyshatter dagger (278461) Nature damage
+        vs Dragonkin and Winged; Riftbite axe (278665) Arcane damage multiplied vs casting targets; Hexcalibur (278661) on-hit spell-power burst.'
+      tag: pre-launch
+      sources:
+      - name: daybreakforever
+        url: https://daybreakforever.com/discoveries/barrow-deeps
+      - name: daybreakforever
+        url: https://daybreakforever.com/discoveries
+    - text: A hidden creature tied to the raid, Umbrinoth, has a death-explosion effect. Not on the boss list; his kill counter names creature
+        259913, one past Sonya.
+      tag: pre-launch
+      sources:
+      - name: bald.gg
+        url: https://bald.gg/wow-forever/blog/wow-forever-barrow-deeps-raid-guide
+      - name: daybreakforever
+        url: https://daybreakforever.com/discoveries/barrow-deeps
+    - text: Deepscar Matriarch appears in older boss lists in one slot; the name may have changed during testing.
+      tag: pre-launch
+      sources:
+      - name: warcraft.wiki.gg
+        url: https://warcraft.wiki.gg/wiki/Barrow_Deeps_(instance)
+      - name: bald.gg
+        url: https://bald.gg/wow-forever/blog/wow-forever-barrow-deeps-raid-guide
+    - text: 'World progress by 7:20 PM PT 9 Dec: 5 of 8 Barrow Deeps bosses killed somewhere (Rhapsody 4/8).'
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en
+    - text: 'Developer statements: ''Harder than Molten Core, closer to Blackwing Lair, with one difficulty''; 10 players fixed, no flex; preparation
+        (buffs, consumables, flasks, resistance gear) is meant to pay off.'
+      tag: reported
+      sources:
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps
+    - text: 'Paladin and Shaman are on both factions but lopsided: Horde Paladins are Forsaken only, Alliance Shamans Dwarf only. No cross-faction
+        grouping.'
+      tag: reported
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/blog/wow-forever-horde-or-alliance-which-faction
+    - text: Forever hides raid items until players loot them for the first time.
+      tag: reported
+      sources:
+      - name: tkgaming
+        url: https://tkgaming.gg/blog/wow-forever-barrow-deeps-guide
+    - text: Pre-launch guides treat all strategy as speculative and advise against heavy resistance-gear spending until bosses prove they need
+        it.
+      tag: pre-launch
+      sources:
+      - name: instant-carry
+        url: https://instant-carry.com/blog/wow-forever-barrow-deeps-raid-guide-all-8-bosses-brooch-of-the-wardens-loot-and-reputation/
+- id: onyxias-lair
+  name: Onyxia's Lair
+  size: 40
+  bosses: 1
+  summary: 'The returning Classic raid: a short path down to one cavern and Onyxia, a three-phase dragon fight. Every raider needs the Drakefire
+    Amulet from a faction quest chain to enter.'
+  facts:
+    entrance: The Wyrmbog, Dustwallow Marsh
+    lockout: 'Weekly; all raids in a region reset together: NA Tuesday 7:00 AM PST, EU Wednesday 5:00 AM CET'
+    attunement: Faction quest chain for the Drakefire Amulet, carried by every raider (Alliance starts with Dragonkin Menace in Burning Steppes,
+      Horde with Warlord's Command in Badlands)
+    reward: Conqueror of the Lair and one Legacy Point
+    comp: 2 to 3 tanks, 8 to 12 healers, ranged-heavy DPS
+  order:
+  - Onyxia
+  progress:
+  - text: World first 3:09 PM PT by Hanterbart (EU Horde), nine minutes after opening; 22 guilds ranked by kill time by evening.
+    tag: reported
+    sources:
+    - name: armorywowforever
+      url: https://armorywowforever.com/world-first/raids
+    - name: wowforeverprogress
+      url: https://wowforeverprogress.com/en
+  notes:
+  - text: 'Attunement: faction-specific chain; every raider needs the Drakefire Amulet in their bags.'
+    tag: confirmed
+    sources:
+    - name: Wowhead
+      url: https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations
+    - name: Warcraft Tavern
+      url: https://www.warcrafttavern.com/forever/guides/onyxias-lair/
+  - text: The chain is 16 steps for Alliance and 15 for Horde, through Blackrock Depths and the Blackrock Spires, ending with General Drakkisath
+      in Upper Blackrock Spire.
+    tag: reported
+    sources:
+    - name: timesaver
+      url: https://timesaver.gg/guides/wow-forever/raids
+  - text: 'Entrance coordinates disagree: Wowhead gives /way 56 71, while Warcraft Tavern, dving.net and Skycoach give about 52, 76 to 77.'
+    tag: reported
+    sources:
+    - name: Wowhead
+      url: https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations
+    - name: Warcraft Tavern
+      url: https://www.warcrafttavern.com/forever/guides/onyxias-lair/
+    - name: dving.net
+      url: https://dving.net/guides/wow-forever-onyxias-lair-raid-guide
+    - name: Skycoach
+      url: https://skycoach.gg/blog/wow-forever/articles/forever-onyxias-lair-raid-guide
+  - text: Lockout is weekly in Forever, against Classic's original five days.
+    tag: confirmed
+    sources:
+    - name: Wowhead
+      url: https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations
+    - name: Warcraft Tavern
+      url: https://www.warcrafttavern.com/forever/guides/onyxias-lair/
+  - text: 'Trash: four Onyxian Warders. Pull one at a time and stay at range for Fire Nova.'
+    tag: reported
+    sources:
+    - name: Warcraft Tavern
+      url: https://www.warcrafttavern.com/forever/guides/onyxias-lair/
+  - text: Fire Resistance recommended (Fire Resistance Totem and Aura; whether they reach the whole raid is unconfirmed).
+    tag: confirmed
+    sources:
+    - name: Wowhead
+      url: https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations
+    - name: timesaver
+      url: https://timesaver.gg/guides/wow-forever/raids
+  - text: No immunities in Forever, so fire mages are usable here.
+    tag: reported
+    sources:
+    - name: Warcraft Tavern
+      url: https://www.warcrafttavern.com/forever/guides/onyxias-lair/
+  - text: The only returning Classic raid at launch.
+    tag: reported
+    sources:
+    - name: Wowhead
+      url: https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations
+  encounters:
+  - id: onyxia
+    name: Onyxia
+    kind: boss
+    facts:
+      creature_type: Dragonkin
+      first_kill: Hanterbart (EU Horde), Wed 9 Dec 3:09 PM PT
+      resist: Fire
+    summary: 'A three-phase fight against one dragon: on the ground to 65%, airborne with whelp waves to 40%, then back on the ground with raid
+      fears and lava eruptions. The Classic strategy works in Forever, and she has no Fire immunity here.'
+    strategy:
+      all:
+      - Every raider carries their own **Drakefire Amulet** in their bags, or they can't enter.
+      - 'Phase 1 (100 to 65%): stand on her flanks, never in front (Flame Breath, Cleave) or behind (Tail Sweep).'
+      - 'Phase 1: DPS holds until the tank has a clear threat lead. She can''t be taunted, and Knock Away cuts the tank''s threat by 25%.'
+      - 'Phase 2 (65 to 40%): spread for Fireball splash and call her position in voice. Never stand in her line when she flies across for **Deep
+        Breath**.'
+      - 'Phase 2: stay out of the side egg chambers. Tail Sweep or walking in hatches extra whelps.'
+      - 'Phase 3 (40 to 0%): stand between the lava cracks, since Eruption bursts them with every Bellowing Roar fear.'
+      - 'Phase 3: drink a fresh Greater Fire Protection Potion when she lands.'
+      tank:
+      - 'Phase 1: pull her to the back wall so Knock Away doesn''t throw you across the room.'
+      - 'Phase 2: one or two off-tanks gather the whelps near, not inside, the egg chambers. Face Lair Guards away from the casters.'
+      - 'Phase 3: the main tank picks her up and drags her back to the Phase 1 spot. Use threat cooldowns, because Fireball wiped your threat.'
+      - 'Phase 3: get Fear Ward from a priest before 40%, and Berserker Rage on each Bellowing Roar as a warrior.'
+      healer:
+      - 'Phase 1: put a couple of healers on the main tank only.'
+      - 'Phase 2: heal the Fireball target and splash. Keep whelp tanks up.'
+      - 'Phase 3: top everyone off between Bellowing Roars, since a feared player can run into Eruption or her cleave.'
+      dps:
+      - 'Phase 1: wait for threat, then stay below the tank. A DPS near the top can pull her and eat a cone.'
+      - 'Phase 2: ranged move to keep hitting her in the air. AoE the whelps as the tanks gather them.'
+      - 'Phase 2: casters stay off the top of the threat table, since that player gets targeted when she lands at 40%.'
+      - 'Phase 3: hold until the tank has her again, then finish any leftover whelps.'
+    abilities:
+    - name: Flame Breath
+      text: Phase 1 and 3 frontal fire cone.
+      tag: reported
+    - name: Cleave
+      text: Phase 1 and 3 frontal melee cone.
+      tag: reported
+    - name: Wing Buffet
+      text: Phase 1 and 3 cone attack.
+      tag: reported
+    - name: Tail Sweep
+      text: Hits and knocks back anyone behind her, possibly into an egg chamber.
+      tag: reported
+    - name: Knock Away
+      text: Knocks back the tank and cuts their threat by 25%.
+      tag: reported
+    - name: Fireball
+      text: 'Phase 2: hits the highest-threat player with splash, applies Engulfing Flames and wipes that player''s threat.'
+      tag: reported
+    - name: Deep Breath
+      text: 'Phase 2: she flies across the room leaving a fire trail that is almost certainly lethal.'
+      tag: reported
+    - name: Onyxian Whelps
+      text: 'Phase 2: hatch from eggs in the side chambers in waves; more can come in Phase 3. Onyxian Lair Guards join them.'
+      tag: reported
+    - name: Bellowing Roar
+      text: 'Phase 3: raid-wide fear.'
+      tag: reported
+    - name: Eruption
+      text: 'Phase 3: comes with Bellowing Roar; lava fissures splash anyone standing on them.'
+      tag: reported
+    damage_taken: []
+    tips:
+    - classes: []
+      specs: []
+      roles: []
+      kind: gear
+      text: '**Drakefire Amulet** (the attunement) gives +15 Fire Resistance and +10 Stamina just by carrying it.'
+      tag: reported
+      sources:
+      - name: dving.net
+        url: https://dving.net/guides/wow-forever-onyxias-lair-raid-guide
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: Bring **Greater Fire Protection Potions** for every pull, and drink a fresh one when she lands in Phase 3.
+      tag: confirmed
+      sources:
+      - name: dving.net
+        url: https://dving.net/guides/wow-forever-onyxias-lair-raid-guide
+      - name: Skycoach
+        url: https://skycoach.gg/blog/wow-forever/articles/forever-onyxias-lair-raid-guide
+    - classes:
+      - Shaman
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Fire Resistance Totem** in each group. Whether it reaches past the party in Forever is unconfirmed.'
+      tag: confirmed
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/raids
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/onyxias-lair
+    - classes:
+      - Paladin
+      specs: []
+      roles: []
+      kind: buff
+      text: '**Fire Resistance Aura** for the melee and tank groups. Its range in Forever is unconfirmed.'
+      tag: confirmed
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/raids
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/onyxias-lair
+    - classes:
+      - Shaman
+      specs: []
+      roles: []
+      kind: utility
+      text: '**Tremor Totem** in every group before 40%, so Bellowing Roar doesn''t send people into the lava cracks or egg chambers.'
+      tag: confirmed
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/guides/onyxias-lair/
+      - name: dving.net
+        url: https://dving.net/guides/wow-forever-onyxias-lair-raid-guide
+    - classes:
+      - Priest
+      specs: []
+      roles: []
+      kind: utility
+      text: Rotate **Fear Ward** on the main tank, and have it up before she lands at 40%.
+      tag: confirmed
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/guides/onyxias-lair/
+      - name: dving.net
+        url: https://dving.net/guides/wow-forever-onyxias-lair-raid-guide
+    - classes:
+      - Warrior
+      specs: []
+      roles: []
+      kind: talent
+      text: Stance-dance into **Berserker Rage** on each Bellowing Roar to break or avoid the fear.
+      tag: confirmed
+      sources:
+      - name: dving.net
+        url: https://dving.net/guides/wow-forever-onyxias-lair-raid-guide
+      - name: Skycoach
+        url: https://skycoach.gg/blog/wow-forever/articles/forever-onyxias-lair-raid-guide
+    - classes: []
+      specs: []
+      roles:
+      - tank
+      kind: gear
+      text: Add extra Fire Resistance pieces on top of the amulet, but don't give up much armor, Stamina or threat for it.
+      tag: confirmed
+      sources:
+      - name: dving.net
+        url: https://dving.net/guides/wow-forever-onyxias-lair-raid-guide
+      - name: Skycoach
+        url: https://skycoach.gg/blog/wow-forever/articles/forever-onyxias-lair-raid-guide
+    - classes:
+      - Hunter
+      specs: []
+      roles: []
+      kind: utility
+      text: Use **Track Dragonkin** to see her on the minimap during Phase 2 and call her Deep Breath path.
+      tag: reported
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/guides/onyxias-lair/
+    - classes:
+      - Hunter
+      - Rogue
+      - Paladin
+      specs: []
+      roles: []
+      kind: utility
+      text: Drop threat before 40% with **Feign Death** or **Vanish**; paladins put **Blessing of Salvation** on the casters.
+      tag: reported
+      sources:
+      - name: dving.net
+        url: https://dving.net/guides/wow-forever-onyxias-lair-raid-guide
+    - classes:
+      - Mage
+      - Warlock
+      specs: []
+      roles: []
+      kind: rotation
+      text: 'Phase 2: keep threat in check so you aren''t top of the table when she lands; spend AoE on the whelp packs once the tanks have them.'
+      tag: reported
+      sources:
+      - name: dving.net
+        url: https://dving.net/guides/wow-forever-onyxias-lair-raid-guide
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/guides/onyxias-lair/
+    - classes:
+      - Mage
+      specs:
+      - Fire
+      roles: []
+      kind: rotation
+      text: She has no Fire immunity in Forever, so Fire mages can play their normal rotation.
+      tag: reported
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/guides/onyxias-lair/
+    - classes: []
+      specs: []
+      roles: []
+      kind: consumable
+      text: Healers bring **Major Mana Potions** and **Flask of Distilled Wisdom**; casters **Flask of Supreme Power** and **Greater Arcane Elixir**;
+        tanks **Flask of the Titans** and **Elixir of Greater Defense**.
+      tag: reported
+      sources:
+      - name: Skycoach
+        url: https://skycoach.gg/blog/wow-forever/articles/forever-onyxias-lair-raid-guide
+    - classes: []
+      specs: []
+      roles: []
+      kind: gear
+      text: 'Skin her for a **Scale of Onyxia**: leatherworkers make it into the **Onyxia Scale Cloak**, the cloak for Shadow Flame in Blackwing
+        Lair.'
+      tag: reported
+      sources:
+      - name: dving.net
+        url: https://dving.net/guides/wow-forever-onyxias-lair-raid-guide
+    notes:
+    - text: '**Type:** Onyxia is a dragonkin, and her whelps are dragonkin too. Classic data, unchanged in Forever as far as known.'
+      tag: reported
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/guides/onyxias-lair/
+    - text: World first 3:09 PM PT by Hanterbart (EU Horde), nine minutes after opening. 22 guilds were ranked by kill time by evening, so the
+        Classic strategy works.
+      tag: reported
+      sources:
+      - name: armorywowforever
+        url: https://armorywowforever.com/world-first/raids
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en
+    - text: Attunement is a faction quest chain, and every raider needs the Drakefire Amulet in their bags.
+      tag: confirmed
+      sources:
+      - name: Wowhead
+        url: https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/guides/onyxias-lair/
+    - text: 'Comp: 2 to 3 tanks, 8 to 12 healers, ranged-heavy DPS.'
+      tag: reported
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/guides/onyxias-lair/
+    - text: Fire Resistance is recommended. Whether Fire Resistance Totem and Aura reach the whole raid is unconfirmed.
+      tag: confirmed
+      sources:
+      - name: Wowhead
+        url: https://www.wowhead.com/forever/guide/raids-overview-hub-dates-locations
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/raids
+    - text: No immunities in Forever, so fire mages are usable here.
+      tag: reported
+      sources:
+      - name: Warcraft Tavern
+        url: https://www.warcrafttavern.com/forever/guides/onyxias-lair/
+    - text: No minimum Fire Resistance has been published.
+      tag: confirmed
+      sources:
+      - name: timesaver
+        url: https://timesaver.gg/guides/wow-forever/onyxias-lair
+      - name: Skycoach
+        url: https://skycoach.gg/blog/wow-forever/articles/forever-onyxias-lair-raid-guide
+    - text: 'Item data: the **Onyxia Blood Talisman** is now a Use trinket on a five-minute cooldown that cuts Dragon Breath damage by a third,
+        and **Shard of the Scale** restores mana on Dragonkin kills.'
+      tag: pre-launch
+      sources:
+      - name: daybreakforever
+        url: https://daybreakforever.com/discoveries
+    - text: 'Dragonkin-slayer gear: the Barrow Deeps dagger **Skyshatter** multiplies its Nature damage against Dragonkin. Whether it helps here
+        is untested.'
+      tag: pre-launch
+      sources:
+      - name: daybreakforever
+        url: https://daybreakforever.com/discoveries
