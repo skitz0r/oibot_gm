@@ -589,7 +589,7 @@ def test_professions_editor_picks_from_the_game_list():
     # an answer counts only for the (profession, query) on screen; a failed search says so instead of "Searching…" forever
     assert "`${profession}\\n${search.trim()}`" in picker and "found.key === key" in picker and "failed ? SEARCH_FAILED" in picker
     page = (SRC / "pages" / "Professions.tsx").read_text()
-    assert '"${found.q.trim()}"' in page, "the search card's title names the query its count answers"
+    assert 'label="Who makes it" count={found.total}' in page, "the recipes' section counts every match (2026-12-10: one search, two answers)"
     line = (SRC / "components" / "ProfessionLine.tsx").read_text()
     assert "r.unmatched" not in line, "the row shows no recipes (2026-11-13): the officers' card and the editor mark an unmatched one"
 
@@ -839,10 +839,10 @@ def test_professions_page_prints_the_servers_price_words():
     assert "{r.cost && <CostLines cost={r.cost} />}" in src and "!r.cost &&" in src, "the plain reagents line only without a cost"
     for field in ("cost.sentence", "cost.made_words", "x.unit_words", "x.total_words", "r.cost.sentence", "r.cost.made_words"):
         assert field in src, field
-    assert "What does it go for?" in src and "/api/prices/find?q=${encodeURIComponent(text)}" in src
-    assert "found.message" in src and "found.more" in src and "found.words" in src and "p.low_words" in src
+    assert 'label="What it goes for"' in src and "/api/prices/find?q=${encodeURIComponent(text)}" in src
+    assert "found.message" in src and "found.more" in src and "onWords(d.words)" in src and "p.low_words" in src
     assert "want.current === d.q.trim()" in src, "an answer for text no longer in the box is dropped"
-    assert "{pricesOn && <PriceBox " in src and "{!pricesOn && meta.prices?.words &&" in src
+    assert "usePriceFind(q, pricesOn, setPriceWords)" in src and "{!pricesOn && meta.prices?.words &&" in src
     assert 'useLive(load, ["member", "config", "prices"])' in src
     assert src.count(">{priceWords}<") == 2, "how recent the prices are: once on the finder's card, once on What the guild makes"
     from test_copy import tsx_strings
@@ -960,7 +960,7 @@ def test_the_prices_tab():
     assert "span={span}" in page and "busy={" in page, "the switch shows the span pressed while its answer loads"
     pkg = (root / "frontend" / "package.json").read_text()
     assert not any(lib in pkg for lib in ("recharts", "@mantine/charts", "chart.js", "d3")), "no chart library (C17)"
-    assert "function PriceBox(" in (SRC / "pages" / "Professions.tsx").read_text(), "the Professions page keeps its box (D2)"
+    assert "function PriceAnswer(" in (SRC / "pages" / "Professions.tsx").read_text(), "the Professions page keeps its price search (D2)"
     css = (SRC / "pages" / "prices.module.css").read_text()
     assert "@media (max-width: 48em)" in css, "a card per row below sm"
     from test_copy import tsx_strings
@@ -2027,3 +2027,20 @@ def test_list_sections_stand_apart():
     assert '"cancelled", to: `/events/${encodeURIComponent(r.key)}` })), quiet: true }' in ev and 'struck: r.state === "cancelled"' in ev
     css = (SRC / "pages" / "listpage.module.css").read_text()
     assert ".group::after" in css and ".item.quiet" in css and ".struck" in css
+
+
+def test_professions_one_search_two_answers():
+    """Jon, 2026-12-10 (option A): ONE box on the Professions page searches recipes and, while prices show, prices too; one
+    card right under it holds Who makes it then What it goes for, each under a label + count + rule header. No empty card
+    before a name is typed, and no second search box."""
+    src = _code_only((SRC / "pages" / "Professions.tsx").read_text())
+    assert src.count("<TextInput leftSection={<IconSearch") == 1, "one search box"
+    assert 'label="Who makes it"' in src and 'label="What it goes for"' in src
+    assert "{pricesFirst && priceAnswer}" in src and "{!pricesFirst && priceAnswer}" in src and "const pricesFirst = !!priceFound?.rows.length;" in src, \
+        "an answer with rows first, prices (a short block) before recipes; an empty answer last"
+    assert "found.rows.slice(0, PRICE_ROWS)" in src and "Show all {found.rows.length}" in src, "the prices fold to PRICE_ROWS"
+    assert "Type a recipe's name to see who makes it" not in src and "What does it go for?" not in src
+    assert "{q.trim() && (found !== null || priceFound !== null) && (" in src, "no card until a name is typed"
+    assert "{r.does && <Text" in src, "what a recipe does shows under it (the search finds it)"
+    css = (SRC / "pages" / "professions.module.css").read_text()
+    assert ".answers:empty { display: none; }" in css and ".section::after" in css

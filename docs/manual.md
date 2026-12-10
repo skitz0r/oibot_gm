@@ -691,10 +691,13 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   open the list when you want to look. While prices aren't shown, the list shows the items' names alone, and nothing new
   can be watched until they are (**Stop watching** still works).
 - **Who can make a thing, on the site**: the **Professions** page is for every member. Type a recipe's name, or part of it
-  ("ironfeather" finds every Ironfeather recipe), in the search box: it searches the game's whole list of recipes, the
-  ones somebody in the guild makes first. Each matching recipe shows its profession's icon, the game's category
-  ("Leather Pauldrons"), what it makes and its reagents, then its crafters, highest skill first, with their skill — names only, nobody is
-  pinged. A recipe nobody makes yet says so (*"Nobody in the guild makes Ironfeather Shoulders yet."*) and that a crafter
+  ("ironfeather" finds every Ironfeather recipe), or what it does ("+10 strength" finds Enchant Gloves - Greater Strength
+  and the foods and elixirs that give 10 Strength), in the one search box: it searches the game's whole list of recipes,
+  the ones somebody in the guild makes first, and the answers show right under it in one card — **Who makes it** and,
+  while prices are shown, **What it goes for**, each with its count; the one that found something comes first, prices
+  before recipes, and the prices show five items with **Show all** for the rest. Each matching recipe shows its
+  profession's icon, the game's category ("Leather Pauldrons"), what it does in the game's words, what it makes and its
+  reagents, and beside it its crafters, highest skill first, with their skill — names only, nobody is pinged. A recipe nobody makes yet says so (*"Nobody in the guild makes Ironfeather Shoulders yet."*) and that a crafter
   adds it on the Me page or with `/me professions`; a name the game doesn't have gets *"That isn't a recipe in the game's
   list."*; past 25 matches it says how many more (*"And 12 more recipes match."*). A recipe the game's list doesn't have,
   typed before the bot knew the list, still names its crafter and is marked *Not in the game's list*. Below it, a tab per
@@ -714,14 +717,14 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   each recipe the search finds shows its cost to make under it — one line per reagent with how many it takes, its lowest
   price each and that line's total (or *none listed*), then *"Cost to make: …"* and what one craft makes with its own
   lowest price each and how many are listed. **What the guild makes** shows each recipe's cost to make too. Each card says
-  once how recent the prices are (*Prices as of …*). The **What does it go for?** box above the tabs takes part of any
+  once how recent the prices are (*Prices as of …*). The same search box, under **What it goes for**, takes part of any
   item's name and lists the items it matches with their lowest price and how many are listed (or *none listed*), up to 25
   and how many more. With no auction house picked there are no prices on the page: the owner reads one line saying how to
   turn them on, and nobody else sees anything. Item names there — a recipe's name (it opens the item
-  the recipe makes), what it makes, its reagents, the price box's items — open the item's page on Wowhead in a new tab.
+  the recipe makes), what it makes, its reagents, the price answer's items — open the item's page on Wowhead in a new tab.
   An enchant makes no item, so its name stays plain text.
 - **Prices and your watch list, on the site**: where the game version has auction houses, the left rail has **Prices**
-  for every member. At the top, **What does it go for?** — the same search as the Professions page's box: part of an
+  for every member. At the top, **What does it go for?** — the same price search as the Professions page's box: part of an
   item's name lists up to 25 items with their lowest price and how many are listed (or *none listed*) and how many more
   match, each with **Watch** (**Stop watching** when it is already on your list). The page says once how recent the
   prices are (*Prices as of …*). **Your watch list** — two tabs, **Yours** and **Guild**: the Guild tab lists every item a member of the guild watches,

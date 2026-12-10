@@ -27,12 +27,13 @@ def install_professions_api(app: FastAPI, bot, *, who, body, publish=None) -> No
         """`listed` = a recipe of the game's list (then `category`, `makes` {id, name, quantity[, quantity_max]} or null for
         an enchant, and `reagents` [{id, name, quantity}]); an unmatched typed recipe has null / [] there. `nobody` = the
         sentence the page prints for a listed recipe nobody makes (professions.nobody_sentence), else "". `cost` = the cost
-        to make at the auction house's lowest prices (api_prices.cost_json), null without prices or reagents."""
+        to make at the auction house's lowest prices (api_prices.cost_json), null without prices or reagents. `does` = what
+        the recipe does in the game's words (professions.does: an enchant's effect, or the made item's Use:), else ""."""
         d = e.recipe
         return {"key": e.key, "name": e.name, "profession": e.profession, "id": e.id, "crafters": [crafter_json(reg, c) for c in e.crafters],
                 "listed": d is not None, "category": d.category if d else None, "makes": dict(d.makes) if d and d.makes else None,
                 "reagents": [dict(x) for x in d.reagents] if d else [], "nobody": pr.nobody_sentence(e.name) if not e.crafters else "",
-                "cost": cost_json(reg, d)}
+                "cost": cost_json(reg, d), "does": pr.does(reg.profile, d) if d else ""}
 
     @app.get("/api/professions")
     async def professions_get(request: Request):
@@ -52,9 +53,14 @@ def install_professions_api(app: FastAPI, bot, *, who, body, publish=None) -> No
         makes first; a listed recipe nobody makes has no crafters. `profession` = that profession's recipes only (the
         editor's search, Pick the recipe…). At most FIND_LIMIT rows; `total` = every match. `message` = the answer in
         words (answer_lines: MCP reads it); `more` = its last sentence alone when rows are left out (more_sentence), else "";
-        an empty `q` answers nothing."""
+        an empty `q` answers nothing. Without `profession` (the page's search box) the recipes the text names by WHAT
+        THEY DO follow the names (professions.effect_hits: "+10 strength" finds Enchant Gloves - Greater Strength; Jon,
+        2026-12-10)."""
         v = await who(request)
         hits = pr.who_can_make(v.reg, q, None, profession=profession.strip() or None)
+        if not profession.strip():
+            seen = {(e.profession, e.key) for e in hits}
+            hits += [e for e in pr.effect_hits(v.reg, q) if (e.profession, e.key) not in seen]
         shown = hits[:FIND_LIMIT]
         return {"q": q, "recipes": [entry_json(v.reg, e) for e in shown], "total": len(hits),
                 "message": "\n".join(pr.answer_lines(v.reg, shown, len(hits))) if q.strip() else "",
