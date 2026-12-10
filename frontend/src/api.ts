@@ -453,6 +453,8 @@ export interface CatalogRecipe {
   reagents?: { id: number; name: string; quantity: number }[]; nobody?: string;
   /** the cost to make at the auction house's lowest prices (web/api_prices.cost_json); null without prices or reagents */
   cost?: RecipeCost | null;
+  /** what the recipe does in the game's words (an enchant's effect, or the made item's Use:), else "" — the search finds it */
+  does?: string;
 }
 export interface PricesMeta { on: boolean; state: "off" | "waiting" | "fresh" | "stale" | "old"; words: string; market: boolean }
 /** A recipe's cost to make, all words from the server: one line per reagent (`unit_words` = its lowest price or "none listed",

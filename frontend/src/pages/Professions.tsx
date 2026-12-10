@@ -49,35 +49,49 @@ function CostLines({ cost }: { cost: RecipeCost }) {
   );
 }
 
-/** The price box (auction prices §4.5): part of an item's name → the items it matches with their lowest price and how many
- *  are listed, from GET /api/prices/find; the empty answer, how recent the prices are and "N more" are the server's words.
+/** One answer's header inside the search card (Jon, 2026-12-10: option A): its label, its count and a rule across the
+ *  card, the Events list's group header. */
+function Section({ label, count }: { label: string; count: number }) {
+  return <div className={css.section}>{label}<span className={css.sectionCount}>{count}</span></div>;
+}
+
+/** The search's price answer (auction prices §4.5): the box's text → the items it matches with their lowest price and how
+ *  many are listed, from GET /api/prices/find, while prices show (`on`); the empty answer, how recent the prices are and
+ *  "N more" are the server's words; how recent the prices are (`words`) goes to `onWords`, printed once at the card's top.
  *  An answer for text no longer in the box is dropped. */
-function PriceBox({ onWords }: { onWords: (w: string) => void }) {
-  const [q, setQ] = useState("");
+function usePriceFind(q: string, on: boolean, onWords: (w: string) => void): PriceFind | null {
   const [found, setFound] = useState<PriceFind | null>(null);
   const want = useRef("");
   want.current = q.trim();
   useEffect(() => {
     const text = q.trim();
-    if (!text) { setFound(null); return; }
+    if (!text || !on) { setFound(null); return; }
     const t = setTimeout(() => {
       api.get<PriceFind>(`/api/prices/find?q=${encodeURIComponent(text)}`)
         .then((d) => { if (want.current === d.q.trim()) { setFound(d); onWords(d.words); } }).catch(fail);
     }, 250);
     return () => clearTimeout(t);
-  }, [q]);  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [q, on]);  // eslint-disable-line react-hooks/exhaustive-deps
+  return found;
+}
+
+/** How many price rows show before Show all: the prices stay a short block above or below the recipes. */
+const PRICE_ROWS = 5;
+
+/** What it goes for, inside the search card: the first PRICE_ROWS items, Show all for the rest (keyed by the text, so a
+ *  new search folds again). */
+function PriceAnswer({ found }: { found: PriceFind }) {
+  const [all, setAll] = useState(false);
+  const rows = all ? found.rows : found.rows.slice(0, PRICE_ROWS);
   return (
-    <Card>
-      <CardHeader title="What does it go for?" hint="the lowest price listed on the guild's auction house" />
-      <Stack gap="sm" px="md" py="sm">
-        <TextInput leftSection={<IconSearch size={16} />} placeholder="part of an item's name, like arcanite bar" value={q} aria-label="Search an item's price"
-          onChange={(e) => setQ(e.currentTarget.value)} maw={520} />
-        {found !== null && found.rows.length === 0 && <Text size="sm" c="dimmed" style={{ whiteSpace: "pre-line" }}>{found.message}</Text>}
-        {found !== null && found.rows.length > 0 && (
+    <>
+      <Section label="What it goes for" count={found.total} />
+      <Stack gap="xs" px="md" pb="sm">
+        {found.rows.length === 0 && <Text size="sm" c="dimmed" style={{ whiteSpace: "pre-line" }}>{found.message}</Text>}
+        {found.rows.length > 0 && (
           <>
-            {found.words && <Text size="xs" c="dimmed">{found.words}</Text>}
             <div className={css.prices}>
-              {found.rows.map((p) => (
+              {rows.map((p) => (
                 <div key={p.id} className={css.priceRow}>
                   <Text size="sm" fw={600} className={css.name}><ItemName id={p.id} name={p.name} /></Text>
                   <Text size="sm" c={p.qty ? undefined : "dimmed"}>{p.low_words}</Text>
@@ -85,13 +99,17 @@ function PriceBox({ onWords }: { onWords: (w: string) => void }) {
                 </div>
               ))}
             </div>
-            {found.more && <Text size="sm" c="dimmed">{found.more} Type more of the name to narrow it.</Text>}
+            {!all && found.rows.length > PRICE_ROWS && (
+              <Group><Button size="xs" variant="subtle" px={0} onClick={() => setAll(true)}>Show all {found.rows.length}</Button></Group>
+            )}
+            {all && found.more && <Text size="sm" c="dimmed">{found.more} Type more of the name to narrow it.</Text>}
           </>
         )}
       </Stack>
-    </Card>
+    </>
   );
 }
+
 /** A recipe a price line is about: it has a cost, or reagents a cost would price (then the line says why none shows —
  *  prices not read yet, or more than a day old). */
 const priced = (r: CatalogRecipe) => !!r.cost || !!r.reagents?.length;
@@ -119,6 +137,7 @@ export function ProfessionsPage({ meta }: { meta: Meta }) {
    *  server's sentence: /api/meta's, then each price answer's — a page left open hears the hourly check) */
   const pricesOn = !!meta.prices?.on;
   const [priceWords, setPriceWords] = useState(pricesOn ? meta.prices?.words || "" : "");  // off: the owner's one line is printed once, above
+  const priceFound = usePriceFind(q, pricesOn, setPriceWords);
 
   const find = (text: string) => {
     if (!text.trim()) { setFound(null); return; }
@@ -156,55 +175,67 @@ export function ProfessionsPage({ meta }: { meta: Meta }) {
     } catch (e) { fail(e); }
   };
 
+  /** the search card's two answers (Jon, 2026-12-10: option A): an answer with rows comes first, prices before recipes
+   *  (a short block, then the long recipe hits); an answer that found nothing goes last. */
+  const priceAnswer = priceFound !== null && <PriceAnswer key={priceFound.q} found={priceFound} />;
+  const pricesFirst = !!priceFound?.rows.length;
   return (
     <Stack gap="lg" className={css.touch}>
       <PageTitle title="Professions" intro={fromList
         ? "Who can make what. Search the game's recipes, or open a profession to see its crafters. Add your own on the Me page."
         : "Who can make what. Search a recipe, or open a profession to see its crafters. Add your own on the Me page."} />
-      <TextInput leftSection={<IconSearch size={16} />} placeholder="part of a recipe's name, like ironfeather" value={q} aria-label="Search a recipe"
-        onChange={(e) => setQ(e.currentTarget.value)} maw={520} />
+      <TextInput leftSection={<IconSearch size={16} />} value={q} onChange={(e) => setQ(e.currentTarget.value)} maw={520}
+        placeholder={pricesOn ? "part of a recipe's or an item's name, like arcanite" : "part of a recipe's name, like ironfeather"}
+        aria-label={pricesOn ? "Search recipes and prices" : "Search a recipe"} />
       {!pricesOn && meta.prices?.words && <Text size="sm" c="dimmed">{meta.prices.words}</Text>}
-      <Card>
-        <CardHeader title={found === null ? "Type a recipe's name to see who makes it" : `${plural(found.total, "recipe matches", "recipes match")} "${found.q.trim()}"`} />
-        {found !== null && found.recipes.length === 0 && (
-          <Text size="sm" c="dimmed" px="md" py="sm">{found.message}{fromList ? "" : ` ${ADD_HOW}`}</Text>
-        )}
-        {found !== null && found.recipes.some(priced) && priceWords && (
-          <Text size="xs" c="dimmed" px="md" pt="sm">{priceWords}</Text>
-        )}
-        {found !== null && found.recipes.length > 0 && (
-          <div className={css.hits}>
-            {found.recipes.map((r) => (
-              <div key={r.id ?? `${r.profession}:${r.key}`} className={css.hit}>
-                <Group wrap="nowrap" align="flex-start" gap="sm">
-                  <GameIcon meta={meta} kind="profession" id={r.profession} size={28} title={pname(r.profession)} />
-                  <Stack gap={2} className={css.what}>
-                    <Text fw={700}><ItemName id={r.makes?.id} name={r.name} /></Text>
-                    {r.category && <Text size="xs" c="dimmed">{r.category}</Text>}
-                    {fromList && r.listed === false && <Text size="xs" c="yellow.4">{NOT_LISTED_GROUP}</Text>}
-                    {r.makes && <Text size="xs">{makesWords(r.makes)}<ItemName id={r.makes.id} name={r.makes.name} /></Text>}
-                    {!!r.reagents?.length && !r.cost && (
-                      <Text size="xs" c="dimmed">Reagents: {r.reagents.map((x, i) => <span key={i}>{i ? ", " : ""}{x.quantity} × <ItemName id={x.id} name={x.name} /></span>)}</Text>
-                    )}
-                    {r.cost && <CostLines cost={r.cost} />}
-                  </Stack>
-                </Group>
-                {r.crafters.length ? (
-                  <Stack gap={4} mt={8}>
-                    {[...r.crafters].sort(bySkill).map((c) => (
-                      <Group key={c.uid + c.label} justify="space-between" wrap="nowrap" gap="sm" className={css.crafter}>
-                        <Who meta={meta} c={c} />
-                        {c.skill != null && <Text fw={700} size="sm" c={c.skill >= cap ? "teal.3" : undefined}>{c.skill}</Text>}
+      {q.trim() && (found !== null || priceFound !== null) && (
+        <Card className={css.answers}>
+          {priceWords && (pricesFirst || !!found?.recipes.some(priced)) && <Text size="xs" c="dimmed" px="md" pt="sm">{priceWords}</Text>}
+          {pricesFirst && priceAnswer}
+          {found !== null && (
+            <>
+              <Section label="Who makes it" count={found.total} />
+              {found.recipes.length === 0 && (
+                <Text size="sm" c="dimmed" px="md" pb="sm">{found.message}{fromList ? "" : ` ${ADD_HOW}`}</Text>
+              )}
+              {found.recipes.length > 0 && (
+                <div className={css.hits}>
+                  {found.recipes.map((r) => (
+                    <div key={r.id ?? `${r.profession}:${r.key}`} className={css.hit}>
+                      <Group wrap="nowrap" align="flex-start" gap="sm">
+                        <GameIcon meta={meta} kind="profession" id={r.profession} size={28} title={pname(r.profession)} />
+                        <Stack gap={2} className={css.what}>
+                          <Text fw={700}><ItemName id={r.makes?.id} name={r.name} /></Text>
+                          {r.category && <Text size="xs" c="dimmed">{r.category}</Text>}
+                          {r.does && <Text size="xs" c="teal.2" className={css.does}>{r.does}</Text>}
+                          {fromList && r.listed === false && <Text size="xs" c="yellow.4">{NOT_LISTED_GROUP}</Text>}
+                          {r.makes && <Text size="xs">{makesWords(r.makes)}<ItemName id={r.makes.id} name={r.makes.name} /></Text>}
+                          {!!r.reagents?.length && !r.cost && (
+                            <Text size="xs" c="dimmed">Reagents: {r.reagents.map((x, i) => <span key={i}>{i ? ", " : ""}{x.quantity} × <ItemName id={x.id} name={x.name} /></span>)}</Text>
+                          )}
+                          {r.cost && <CostLines cost={r.cost} />}
+                        </Stack>
                       </Group>
-                    ))}
-                  </Stack>
-                ) : <Text size="sm" c="dimmed" mt={8}>{r.nobody} {ADD_HOW}</Text>}
-              </div>
-            ))}
-            {found.more && <Text size="sm" c="dimmed" px="md" py="sm">{found.more} Type more of the name to narrow it.</Text>}
-          </div>
-        )}
-      </Card>
+                      {r.crafters.length ? (
+                        <Stack gap={4} className={css.hitCrafters}>
+                          {[...r.crafters].sort(bySkill).map((c) => (
+                            <Group key={c.uid + c.label} justify="space-between" wrap="nowrap" gap="sm" className={css.crafter}>
+                              <Who meta={meta} c={c} />
+                              {c.skill != null && <Text fw={700} size="sm" c={c.skill >= cap ? "teal.3" : undefined}>{c.skill}</Text>}
+                            </Group>
+                          ))}
+                        </Stack>
+                      ) : <Text size="sm" c="dimmed" className={css.hitCrafters}>{r.nobody} {ADD_HOW}</Text>}
+                    </div>
+                  ))}
+                  {found.more && <Text size="sm" c="dimmed" px="md" py="sm">{found.more} Type more of the name to narrow it.</Text>}
+                </div>
+              )}
+            </>
+          )}
+          {!pricesFirst && priceAnswer}
+        </Card>
+      )}
 
       {unlisted.length > 0 && (
         <Card>
@@ -227,8 +258,6 @@ export function ProfessionsPage({ meta }: { meta: Meta }) {
           </div>
         </Card>
       )}
-
-      {pricesOn && <PriceBox onWords={setPriceWords} />}
 
       {data === null && <Text size="sm" c="dimmed">Loading…</Text>}
       {profs.length > 0 && (

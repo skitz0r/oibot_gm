@@ -198,3 +198,18 @@ def test_the_site_shows_a_skill_not_said_as_the_icon_alone():
     page = (src / "pages" / "Professions.tsx").read_text()
     assert "(b.skill ?? -1) - (a.skill ?? -1)" in page and "c.skill != null ?" in page, "no bar, sorted last"
     assert "skill: number | null" in (src / "api.ts").read_text()
+
+
+def test_find_reads_what_a_recipe_does(w):
+    """Jon, 2026-12-10: the page's search box finds a recipe by what it does — "+10 strength" names no recipe, yet finds the
+    enchants whose effect gives 10 Strength — after the name hits; each row carries `does`. The editor's search
+    (`profession=`) stays names only."""
+    m = crafter(w)
+    h = as_user(w, m.discord_id)
+    d = w.c.get("/api/professions/find?q=%2B10%20strength", headers=h).json()
+    assert d["recipes"] and d["total"] == len(d["recipes"])
+    assert all("10" in r["does"] and "strength" in r["does"].lower() for r in d["recipes"]), [(r["name"], r["does"]) for r in d["recipes"]]
+    assert "Enchant Gloves - Greater Strength" in {r["name"] for r in d["recipes"]}
+    assert w.c.get("/api/professions/find?q=%2B10%20strength&profession=enchanting", headers=h).json()["recipes"] == []
+    [bag] = w.c.get("/api/professions/find?q=mooncloth%20bag", headers=h).json()["recipes"]
+    assert "does" in bag

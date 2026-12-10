@@ -4,7 +4,13 @@
    breakpoint the search comes first, every hit and every fix row is a card of its own, a crafter stacks (who, then the
    bar, then the chips), a made recipe stacks over its crafters, the tabs scroll sideways and every control is 44 px. */
 .hits { display: flex; flex-direction: column; }
-.hit { padding: 10px 16px; border-bottom: 1px solid var(--mantine-color-slate-6); }
+/* a hit uses the card's width (Jon, 2026-12-10): the recipe on the left, its crafters in a column beside it, each skill
+   next to its name rather than at the card's far edge; stacked below sm */
+.hit { padding: 10px 16px; border-bottom: 1px solid var(--mantine-color-slate-6); display: grid;
+       grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr); gap: 8px 32px; align-items: start; }
+.hit > * { min-width: 0; }
+.hitCrafters { max-width: 360px; padding-top: 4px; }
+.does { overflow-wrap: anywhere; }
 .hit:last-child { border-bottom: none; }
 .crafter { min-width: 0; }
 .who { min-width: 0; }
@@ -38,7 +44,7 @@
    rows (item · lowest price · how many are listed), each a card of its own below sm. */
 .cost { margin-top: 4px; }
 .costLine { overflow-wrap: anywhere; }
-.prices { display: flex; flex-direction: column; }
+.prices { display: flex; flex-direction: column; max-width: 720px; }
 .priceRow { display: grid; grid-template-columns: minmax(0, 2fr) minmax(90px, 1fr) minmax(70px, auto); gap: 4px 16px; align-items: center;
             padding: 6px 0; border-bottom: 1px solid var(--mantine-color-slate-6); }
 .priceRow:last-child { border-bottom: none; }
@@ -48,6 +54,8 @@
   .priceRow { grid-template-columns: minmax(0, 1fr) auto; margin: 6px 0; border: 1px solid var(--mantine-color-slate-5); border-radius: 8px; padding: 8px 12px; }
   .priceRow:last-child { border-bottom: 1px solid var(--mantine-color-slate-5); }
   .priceRow > :first-child { grid-column: 1 / -1; }
+  .hit { grid-template-columns: minmax(0, 1fr); }
+  .hitCrafters { max-width: none; }
   .hit { margin: 10px 12px; border: 1px solid var(--mantine-color-slate-5); border-radius: 8px; padding: 10px 12px; }
   .hit:last-child { border-bottom: 1px solid var(--mantine-color-slate-5); }
   .craftRow, .craftRowShort { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; }
@@ -62,3 +70,12 @@
   .touch :global(.mantine-Tabs-tab),
   .touch :global(.mantine-Input-input) { min-height: 44px; }
 }
+
+/* the search's card (Jon, 2026-12-10: option A — one search, two answers): under the box, Who makes it then What it goes
+   for, each under the Events list's group header (label, count, a rule); no card until a name is typed or an answer came. */
+.answers:empty { display: none; }
+.section { display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .08em; font-weight: 700;
+  color: var(--mantine-color-slate-2); text-transform: uppercase; padding: 16px 16px 8px; }
+.section::after { content: ""; flex: 1; height: 1px; background: var(--mantine-color-slate-4); }
+.sectionCount { font-size: 11px; letter-spacing: 0; padding: 1px 7px; border-radius: 99px; background: var(--mantine-color-slate-4);
+  color: var(--mantine-color-slate-1); }
