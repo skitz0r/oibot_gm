@@ -5,7 +5,7 @@ An hourly sweep adds only new facts, merges duplicates and links every source.
 Each boss leads with a **Plan**: the call sheet. It says which parts come from a source and which are inferred.
 Tags: **[live]** seen in logs or play after opening · **[confirmed]** two or more independent sources · **[reported]** one source · **[pre-launch]** client data or speculation from before opening.
 
-Last sweep: Thu 10 Dec, 4:35 AM PT (Warcraft Logs deaths)
+Last sweep: Thu 10 Dec, 5:30 AM PT
 
 ---
 
@@ -282,5 +282,8 @@ Achievement order: Chillhowl, Khalith the Dreadspinner, Amethrax, Ravus and Darl
 | 10 Dec 1:25 AM | https://umbralmarket.com/forever/guides/hyjal-summit/ancient-of-decay (now from kills) |
 | 10 Dec 1:25 AM | https://umbralmarket.com/forever/guides/hyjal-summit/tracker-stillwind (no tactics yet) |
 | 10 Dec 2:35 AM | https://forever.warcraftlogs.com (API: 10 fastest kills per boss, buffs of the 3 fastest) |
+| 10 Dec 3:40 AM | https://forever.warcraftlogs.com (API: positions, trinkets and deaths in the 3 fastest kills) |
+| 10 Dec 3:40 AM | https://umbralmarket.com/forever/guides/hyjal-summit/kathris-the-haunted, https://umbralmarket.com/forever/guides/barrow-deeps/amethrax (still no tactics) |
+| 10 Dec 5:30 AM | https://www.shanethegamer.com/news/wow-forever-raids-open-today-week-one-bosses-tank-changes/ (class tuning only, nothing boss-specific) |
 | still to read | https://www.warcrafttavern.com/forever/guides/barrow-deeps/ · https://www.warcrafttavern.com/forever/guides/hyjal-summit/ · https://umbralmarket.com/forever/guides/hyjal-summit and its other boss pages · Warcraft Logs Forever zones |
 | blocked | reddit.com (r/classicwow): the cloud network refuses it |
