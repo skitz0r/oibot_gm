@@ -356,6 +356,7 @@ raids:
       - Taunt-swap when the healing-reduction stacks get heavy.
       healer:
       - Assign disease cleansers in a fixed order (priests, shamans, paladins) and cleanse Mycosis at once; dispel yourself first if infected.
+      - Druids can't remove Mycosis; most wipes come from cleanses falling behind.
       - Putrid Strike hits the tank for 3,300 to 6,900.
       dps:
       - Watch your feet; the wipes after the first were almost all Mycosis, so keep the raid in cleanse range.
