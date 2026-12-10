@@ -246,11 +246,26 @@ def mark_svg(m: Mark, unit: float, role_icons: dict[str, str]) -> str:
     return f'<g class="m m-{m.kind}">{"".join(out)}</g>'
 
 
+def apart(marks: list[Mark], gap: float = 7.6) -> list[Mark]:
+    """Marks that would sit on top of each other (two groups a yard apart) are drawn side by side: each pair closer
+    than an icon's width is slid apart sideways, evenly. Danger areas, the boss and anything that moves stay where they are."""
+    out = [m.model_copy() for m in marks]
+    free = [m for m in out if m.kind not in ("hazard", "boss", "marked") and not m.to]
+    for _ in range(4):
+        for i, a in enumerate(free):
+            for b in free[i + 1:]:
+                if abs(a.y - b.y) < gap and abs(a.x - b.x) < gap:
+                    push = (gap - abs(a.x - b.x)) / 2
+                    lo, hi = (a, b) if a.x <= b.x else (b, a)
+                    lo.x, hi.x = max(4.0, lo.x - push), min(96.0, hi.x + push)
+    return out
+
+
 def diagram(d: Diagram, role_icons: dict[str, str]) -> str:
     unit = 100 / d.width_yards
     grid = "".join(f'<path d="M{n(v)} 0V100M0 {n(v)}H100" stroke="#262E39" stroke-width=".25"/>'
                    for v in (i * 10 * unit for i in range(1, int(d.width_yards // 10) + 1)) if v < 100)
-    order = sorted(d.marks, key=lambda m: (m.kind != "hazard", m.kind not in ("boss", "add")))
+    order = sorted(apart(d.marks), key=lambda m: (m.kind != "hazard", m.kind not in ("boss", "add")))
     words = ", ".join(dict.fromkeys(m.label or MARK_WORDS[m.kind] for m in d.marks))
     bar = (f'<path d="M4 95.5H{n(4 + 10 * unit)}" stroke="#8C97A8" stroke-width=".6"/>'
            f'<text x="{n(5.5 + 10 * unit)}" y="96.6" font-size="3.2" fill="#8C97A8">10 yd</text>')

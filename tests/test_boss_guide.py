@@ -126,3 +126,11 @@ def test_a_diagram_off_the_field_does_not_validate():
     for bad in ({"kind": "tank", "x": 120, "y": 5}, {"kind": "dragon", "x": 1, "y": 1}, {"kind": "tank", "x": 1, "y": 1, "to": [[1, 500]]}):
         with pytest.raises(ValueError):
             bg.Diagram.model_validate({"marks": [bad]})
+
+
+def test_two_groups_on_the_same_spot_are_drawn_side_by_side():
+    d = bg.Diagram.model_validate({"marks": [{"kind": "boss", "x": 50, "y": 50}, {"kind": "healer", "x": 45.5, "y": 92.4},
+                                             {"kind": "ranged", "x": 50, "y": 91.8}]})
+    boss, a, b = bg.apart(d.marks)
+    assert (boss.x, boss.y) == (50, 50) and abs(a.x - b.x) >= 7.5 and (a.y, b.y) == (92.4, 91.8)
+    assert d.marks[1].x == 45.5, "the data is not changed"
