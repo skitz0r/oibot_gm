@@ -1,4 +1,4 @@
-updated: Thu 10 Dec, 11:34 AM PT
+updated: Thu 10 Dec, 11:42 AM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -113,6 +113,8 @@ raids:
       creature_type: unknown
       first_kill: Wed 9 Dec about 3:03 PM PT, guild not named
       resist: Nature
+      tanks: '2: 66% · 1: 30% of 250 kills'
+      healers: '4: 86% · 5: 11% of 250 kills'
     summary: 'The opening guardian: a Nature-damage druid boss with a frontal cone, Treant waves and a Thorns Aura that punishes every melee swing.'
     strategy:
       all:
@@ -358,6 +360,8 @@ raids:
       creature_type: unknown
       first_kill: Vexillum, Wed 9 Dec 3:12 PM PT
       resist: Nature
+      tanks: '2: 90% · 1: 7% of 250 kills'
+      healers: '4: 78% · 5: 21% of 250 kills'
     summary: 'A two-tank disease fight: Mycosis kills in seconds unless cleansed, a healing-cut breath forces tank swaps, and fungi on the floor
       explode.'
     strategy:
@@ -643,6 +647,8 @@ raids:
       creature_type: unknown
       first_kill: PASSION, Wed 9 Dec 3:37 PM PT
       duration: 4:06 fastest, 4:20 median (top kills)
+      tanks: '2: 81% · 3: 18% of 166 kills'
+      healers: '4: 69% · 5: 31% of 166 kills'
     summary: Five bosses in a row that activate at set health points, ending in a big knock-up; each needs its own short call (guild Discord,
       unverified).
     strategy:
@@ -853,6 +859,8 @@ raids:
     facts:
       creature_type: unknown
       duration: 3:42 fastest, 4:01 median (top kills)
+      tanks: '2: 79% · 1: 18% of 122 kills'
+      healers: '4: 70% · 5: 29% of 122 kills'
     summary: 'A linked-health duo with Stormwraith: damage either one, swap off whichever has Elune''s Grace, and decurse a 10 s curse that kills.'
     strategy:
       all:
@@ -1085,6 +1093,8 @@ raids:
       creature_type: Elemental (reported, unconfirmed)
       first_kill: Welcome Forever, Wed 9 Dec 3:09 PM PT
       resist: Nature (Writhing Agony); Gruesome Wail is Physical
+      tanks: '2: 72% · 1: 26% of 250 kills'
+      healers: '4: 80% · 5: 19% of 250 kills'
     summary: 'A fog fight: dodge a 30 yd Physical wail at range, swap tanks on a threat-wiping knockback, and drag each Mist-Forgotten Horror
       away from the boss to burn it.'
     strategy:
@@ -1353,6 +1363,8 @@ raids:
       duration: 1:33 fastest, 2:31 median (top kills)
       creature_type: Undead (the fastest kills stack undead-only trinkets)
       resist: Nature (Miasma, acid); Boiling Scream is Physical
+      tanks: '2: 80% · 1: 17% of 250 kills'
+      healers: '4: 63% · 5: 35% of 250 kills'
     summary: 'A rotting crocolisk god possessed by a ghost: burn the husk, damage the ghost while it is out, then burn the husk again under heavy
       raid-wide bleeds.'
     strategy:
@@ -1621,6 +1633,8 @@ raids:
       creature_type: Undead adds (the fastest kills stack undead-only trinkets)
       first_kill: Wed 9 Dec 3:51 PM PT, guild not named
       resist: Shadow
+      tanks: '2: 77% · 1: 21% of 166 kills'
+      healers: '4: 52% · 3: 38% · 2: 6% of 166 kills'
     summary: 'An add-wave fight: kill every Fragmented Soul before it reaches her, or the whole raid takes a stacking Shadow damage-over-time,
       under a Shadow fear aura.'
     strategy:
@@ -1922,6 +1936,8 @@ raids:
       creature_type: unknown
       first_kill: Numen, Wed 9 Dec 3:23 PM PT
       resist: Arcane, Shadow
+      tanks: '2: 95% · 1: 5% of 77 kills'
+      healers: '4: 60% · 5: 39% of 77 kills'
     summary: A moon priestess who marks players with Arcane and Shadow DoTs that leave deadly hazards when they end. It is a dispel and spread
       check, and a DPS race against Singularity at about 2:15.
     strategy:
@@ -2186,6 +2202,8 @@ raids:
       duration: 4:47 fastest, 5:00 median (top kills)
       creature_type: unknown
       first_kill: Numen, Wed 9 Dec 3:44 PM PT
+      tanks: '2: 73% · 1: 22% of 41 kills'
+      healers: '5: 63% · 4: 37% of 41 kills'
     summary: A druid elder fought with the Blackthorne Pact druids. Crystallize freezes him and the druids for 10 s and makes them take 25% more
       Fire damage, which is the fight's burst window.
     strategy:
@@ -2416,6 +2434,8 @@ raids:
       duration: 3:25 fastest, 3:49 median (top kills)
       creature_type: unknown
       first_kill: Numen, Wed 9 Dec 3:58 PM PT
+      tanks: '2: 96% of 26 kills'
+      healers: '5: 77% · 4: 23% of 26 kills'
     summary: A bow-armed tracker who hits the tank hard, channels Multi-Shot cones in random directions and lays traps that a wind pushback throws
       people into. No source has published his abilities yet.
     strategy:
@@ -2591,6 +2611,8 @@ raids:
       duration: 4:06 fastest, 4:49 median (top kills)
       creature_type: unknown
       first_kill: Vexillum, Wed 9 Dec 6:08 PM PT
+      tanks: '3: 69% · 4: 23% · 5: 8% of 13 kills'
+      healers: '5: 100% of 13 kills'
     summary: A multi-boss council, likely four druids "of Thorns", possibly with Basaltus and Vaelorian. Ten guilds have killed it, but no source
       has written up how it plays.
     strategy:
@@ -2823,6 +2845,8 @@ raids:
     facts:
       creature_type: unknown
       duration: 4:28 fastest, 5:09 median (top kills)
+      tanks: '2: 100% of 10 kills'
+      healers: '5: 60% · 4: 20% · 6: 20% of 10 kills'
     summary: A dream-bound boss whose Unstable Dream speeds and refills the raid but makes it take 15% more damage. When he wakes he is stunned
       for 10 s and takes double damage, the fight's burn window.
     strategy:
@@ -3050,6 +3074,8 @@ raids:
       creature_type: unknown
       first_kill: Vexillum, Wed 9 Dec 7:23 PM PT
       resist: Nature
+      tanks: '2: 100% of 6 kills'
+      healers: '5: 67% · 6: 33% of 6 kills'
     summary: 'A three-phase shapeshifter: rotating animal forms, then fixating Wild Spirits from 60%, then Wild Form from 45% with Chain Lightning
       on the main tank.'
     strategy:
@@ -3493,6 +3519,8 @@ raids:
       creature_type: unknown
       first_kill: Rhapsody, Wed 9 Dec 3:12 PM PT
       resist: Frost
+      tanks: '2: 79% · 1: 21% of 250 kills'
+      healers: '2: 92% · 3: 8% of 250 kills'
     summary: A frost yeti in the Shimmering Cavern, about 780k health and a 3 min fight. Spread to dodge the ice spikes and get away from his
       leaps; tanks swap on Bitter Cold stacks.
     strategy:
@@ -3712,6 +3740,8 @@ raids:
       creature_type: unknown
       first_kill: Rhapsody, Wed 9 Dec 3:36 PM PT
       resist: Nature
+      tanks: '1: 70% · 2: 16% · 0: 14% of 199 kills'
+      healers: '2: 72% · 3: 27% of 199 kills'
     summary: Two linked spiders, Broodweaver Arrax and Khalith, sharing damage through Life Mate. Ruinous Blight, a raid-wide Nature hit plus
       poison, is most of the damage.
     strategy:
@@ -3905,6 +3935,8 @@ raids:
       creature_type: unknown
       first_kill: HUSH, Wed 9 Dec 4:04 PM PT
       resist: Arcane
+      tanks: '2: 97% of 212 kills'
+      healers: '2: 85% · 3: 15% of 212 kills'
     summary: A crystal boss with a split cleave, a stacking tank knockback and Arcane damage over time; each phase change empowers him. Not written
       up from kills yet.
     strategy:
@@ -4105,6 +4137,8 @@ raids:
       creature_type: likely Humanoid (furbolg shaman)
       first_kill: Northwind, Wed 9 Dec 4:23 PM PT
       resist: Fire and Nature
+      tanks: '1: 55% · 2: 44% of 145 kills'
+      healers: '2: 95% of 145 kills'
     summary: 'A furbolg shaman totem fight: kill the totems in the right order, hold the Earthen Rumblers, then survive Totemic Resurgence bringing
       them all back.'
     strategy:
@@ -4283,6 +4317,8 @@ raids:
       creature_type: unknown
       first_kill: Lowkey (first logged kill Wed 9 Dec 3:50 PM PT)
       resist: Frost
+      tanks: '2: 66% · 1: 34% of 79 kills'
+      healers: '2: 92% · 3: 8% of 79 kills'
     summary: A corrupted moonwell and a DPS race against a hard enrage near 4:00. Power Overwhelming makes every spell free but pulses Frost to
       nearby players as it stacks.
     strategy:
@@ -4926,6 +4962,8 @@ raids:
       first_kill: Hanterbart (EU Horde), Wed 9 Dec 3:09 PM PT
       resist: Fire
       duration: 6:54 fastest, 7:13 median (top kills)
+      tanks: '3: 42% · 2: 25% · 4: 23% · 5: 6% of 250 kills'
+      healers: '8: 41% · 9: 25% · 7: 13% · 10: 13% of 250 kills'
     summary: 'A three-phase fight against one dragon: on the ground to 65%, airborne with whelp waves to 40%, then back on the ground with raid
       fears and lava eruptions. The Classic strategy works in Forever, and she has no Fire immunity here.'
     strategy:
