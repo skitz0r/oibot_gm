@@ -1,4 +1,4 @@
-updated: Fri 11 Dec, 9:24 AM PT
+updated: Fri 11 Dec, 9:59 AM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -3496,21 +3496,21 @@ raids:
   summary: A new 10-player raid in Illidan's former prison, entered from Mount Hyjal, Winterspring or Blackmaw Hold. Five bosses are open from
     week one, and the last three sit behind a door that needs the Brooch of the Wardens and Watchers reputation.
   facts:
-    entrance: 'Three entrances: Mount Hyjal (reported /way 70 62), Winterspring, Blackmaw Hold'
+    entrance: 'Use the Winterspring entrance (guild pick). Others: Mount Hyjal (reported /way 70 62), Blackmaw Hold'
     lockout: 'Weekly; all raids in a region reset together: NA Tuesday 7:00 AM PST, EU Wednesday 5:00 AM CET'
     attunement: None for the first five bosses; the last three need the Brooch of the Wardens and Watchers reputation
     reward: Conqueror of the Deeps and one Legacy Point for a full clear
     comp: 2 tanks, 3 healers, 5 DPS
   order:
   - Chillhowl
-  - Khalith the Dreadspinner
-  - Amethrax
-  - Ravus and Darlissa
   - Elder Tangleclaw
+  - Amethrax
   - Well of Sorrow
+  - Khalith the Dreadspinner
+  - Ravus and Darlissa
   - Del'lynar Songwood
   - Sonya Darkhallow
-  order_note: The achievement order, not a confirmed kill order. Sonya Darkhallow is the likely final boss.
+  order_note: The first five are the order a guild kills them in, entering from Winterspring. The last three sit behind the Brooch door.
   progress:
   - text: 'World progress by 7:20 PM PT: 5 of 8 Barrow Deeps bosses have died somewhere (best guild Rhapsody 4/8).'
     tag: reported
@@ -3523,6 +3523,10 @@ raids:
     - name: Wowhead
       url: https://www.wowhead.com/forever/news/world-first-hyjal-summit-cleared-by-vexillum-in-wow-forever-384174
   notes:
+  - text: 'Guild raid notes: enter from Winterspring and kill Chillhowl first, then Elder Tangleclaw, Amethrax, Well of Sorrow and Khalith.'
+    tag: confirmed
+    sources: &id018
+    - name: guild raid notes, first-hand
   - text: 'Set in Illidan''s former prison. No attunement for the first five bosses. Three entrances: Mount Hyjal (reported /way 70 62), Winterspring,
       Blackmaw Hold. Full clear gives Conqueror of the Deeps and one Legacy Point.'
     tag: confirmed
@@ -3613,16 +3617,17 @@ raids:
     strategy:
       all:
       - Clear the Fungal Abominations before the pull, in case their spores heal him.
+      - Dodge the thrown snowballs where you can.
       - 'Stand 5+ yd from everyone at all times: **Stalagmite Upheaval** hits everyone within 5 yd and is the top killer.'
       - 'Ice spikes travel in a line from the boss to their target: the target moves away from the group.'
       - Step off the telegraphed snow boulder spots (Snowlder Toss).
-      - 'On each leap (**Frigid Squall**) you are pulled in for 10 s: run away against the pull and out of the Blizzard and ice patches.'
+      - When he sucks everyone in (**Frigid Squall**), run away against the pull; he leaves a patch on the ground afterwards, so stay out of it.
       - Be 20+ yd out when **Furious Smash** lands, or be topped up.
       - Frost Resistance aura and totem, frost resistance gear and Greater Frost Protection Potions; health potions too, since everyone takes
         damage.
       tank:
       - Rime Slam hits for about 2,200 Frost every ~12 s and adds a **Bitter Cold** stack that never drops.
-      - Taunt-swap on every leap or every third Rime Slam to keep the stacks even.
+      - 'Two tanks: swap at about 15 **Bitter Cold** stacks.'
       - Tank him near the room edge and move him after each Furious Smash, so the frost puddles stay out of the middle where ranged spread.
       healer:
       - 'Keep everyone above about 3,000 health: single hits do 2,000 to 3,000.'
@@ -3670,7 +3675,7 @@ raids:
       kind: buff
       text: '**Frost Resistance Aura** was up in all 3 fastest kills (63 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id018
+      sources: &id019
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/qncG8JV7pHbNxQTh#fight=58
       - name: Warcraft Logs kill 2
@@ -3772,10 +3777,14 @@ raids:
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/barrow-deeps/chillhowl
     notes:
+    - text: 'Guild raid notes: 2 tanks. Stacking tank debuff, swap at about 15 stacks. Dodge the snowballs. On the big suck, run away; he places
+        a patch on the ground after.'
+      tag: confirmed
+      sources: *id018
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:01, median 2:05; median comp 1 tanks, 2 healers, 3.5 melee, 3.5
         ranged; median 0 deaths.'
       tag: live
-      sources: *id018
+      sources: *id019
     - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 78% (median kill 2:45), 1 in 22% (median kill 2:35); healers 2 in 98%
         (median kill 2:43). The fastest quarter (62 kills) runs a median of 2 tanks and 2 healers.'
       tag: live
@@ -3828,23 +3837,26 @@ raids:
       resist: Nature
       tanks: '1: 76% · 0: 16% · 2: 8% of 250 kills'
       healers: '2: 93% · 3: 6% of 250 kills'
-    summary: Two linked spiders, Broodweaver Arrax and Khalith, sharing damage through Life Mate. Ruinous Blight, a raid-wide Nature hit plus
-      poison, is most of the damage.
+    summary: Two linked spiders, Broodweaver Arrax and Khalith, damaged evenly. One tank holds Arrax, Khalith's fixate target kites her under
+      a permanent slow, and Ruinous Blight is most of the damage.
     strategy:
       all:
       - 'Clear the Fungal Abominations first: their Curative Spores heal nearby mobs 10% every 0.5 s.'
       - Keep both spiders stacked together so the Life Mate link holds and they die together.
       - '**Ruinous Blight** (~8 per kill): druids and shamans cure the poison, everyone else heals through it. Nature Resistance helps.'
-      - If Khalith fixates you (20 s), keep moving and pull her toward Arrax so the two stay together.
+      - A Poison Cleansing Totem helps with the poison.
+      - 'Khalith can be slowed: her fixate target kites her, and a rogue or warrior keeps a slow on her the whole time.'
       - Break anyone cocooned in **Coiled Gallows** first.
       tank:
-      - Main tank holds Arrax with Khalith stacked next to him.
-      - '**Dreadful Pierce** is a 2 s cast (about 9,400 Physical before mitigation, 2,300 to 3,700 landed): use a cooldown each cast.'
+      - One tank takes Broodweaver Arrax.
+      - '**Dreadful Pierce** is a very strong tank buster (2 s cast, 2,300 to 3,700 landed): use a cooldown each cast.'
       healer:
       - Heal through Ruinous Blight and cure the poison.
       - Instant heal or tank cooldown on each Dreadful Pierce.
       dps:
-      - Everything on Arrax; cocoons first when someone is webbed.
+      - Split damage evenly between the two.
+      - 'Rogue or warrior: keep Khalith slowed (Crippling Poison, Hamstring).'
+      - Cocoons first when someone is webbed.
     abilities:
     - name: Life Mate
       text: Links Arrax and Khalith and shares damage. In one wipe the link broke (Arrax died with Khalith at 74%).
@@ -3954,6 +3966,10 @@ raids:
       - name: mmoexp
         url: https://www.mmoexp.com/News/wow-forever-barrow-deeps-raid-guide-week-1-bosses-comp-loot-key.html
     notes:
+    - text: 'Guild raid notes: one tank takes Broodweaver. DPS evenly. Khalith is slowable: the fixate target kites and a rogue or warrior keeps
+        her slowed. Poison Cleansing Totem. Dreadful Pierce is a very strong tank buster.'
+      tag: confirmed
+      sources: *id018
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:24, median 2:43; median comp 1 tanks, 2 healers, 3.5 melee, 3 ranged;
         median 0 deaths.'
       tag: live
@@ -4012,14 +4028,16 @@ raids:
       fills the room.'
     strategy:
       all:
+      - Only the tank stands in front of him.
       - 'One-minute cycle: Geode Pulse x2, Attunement at 0:20 (move), Crystal Breaker x2, then Expulsion with a new crystal.'
-      - 'Walk away from each new crystal: they fill the room, so kill him before space runs out.'
+      - 'When he sucks in all the crystals he places a big crystal: the tank moves him away from it, and the raid gets away from it too.'
       - Clear the Frost Giants before the pull.
       tank:
-      - Hold him at the outer edge, back to the wall, so the knockback doesn't throw you far.
-      - Swap after each Crystal Breaker (Jagged Wounds +50% on the next). The tank taking two uses a defensive.
-      - Drag him along the wall to open space when a crystal spawns.
+      - 'Two tanks. Main tank holds him with back to the wall: **Crystal Break** hits hard and knocks the tank back.'
+      - After a Crystal Break, the other tank taunts and takes the next one; then the main tank taunts back. Repeat every cycle.
+      - When he places a big crystal, move him away from it.
       healer:
+      - Geode Pulse is raid damage you heal through.
       - Geode Pulse (raid-wide Arcane) is half the damage.
       dps:
       - Stand inside behind him, out of the frontal cone.
@@ -4097,6 +4115,11 @@ raids:
         url: https://umbralmarket.com/forever/guides/barrow-deeps/amethrax
       text: '**Arcane resistance**: Geode Pulse and Unstable Amethyst are Arcane, and a third of pulses were partly resisted.'
     notes:
+    - text: 'Guild raid notes: 2 tanks, only the tank in front. Geode Pulse is raid damage to heal through. When he sucks in the crystals he places
+        a big one: tank moves the boss away and the raid gets clear. Crystal Break hits the tank hard and knocks back (back to a wall); the other
+        tank taunts and takes one too, then the main tank taunts back.'
+      tag: confirmed
+      sources: *id018
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:31, median 2:43; median comp 2 tanks, 2 healers, 3 melee, 3 ranged;
         median 0 deaths.'
       tag: live
@@ -4221,13 +4244,14 @@ raids:
       resist: Fire and Nature
       tanks: '1: 80% · 2: 19% of 250 kills'
       healers: '2: 97% of 250 kills'
-    summary: 'A totem fight: two random elemental totems at a time, all four at once near 30%, killed in order Fire, Wind, Water, Earth while
-      ranged spread for Chain Lightning.'
+    summary: 'A totem fight: two random elemental totems at a time, all four at once near 30%. Break the bubbled player out first, then kill Fire,
+      Wind, Water and Earth while the raid spreads for Chain Lightning.'
     strategy:
       all:
-      - 'Kill totems on spawn: Fire, then Wind, then Water, then Earth.'
+      - 'Kill order: break the bubbled player out first, then Fire, Wind, Water and Earth totems.'
+      - 'The Water totem bubbles a player and stuns them: break them out of the bubble (about 5,500 health). Killing the totem does not free them.'
+      - Fire totem means raid AoE, Wind buffs the boss's damage, Earth spawns non-elite adds.
       - 'At about 30% all four totems return at full health once: hold cooldowns and kill Water before Earth.'
-      - 'Break Crushing Waters bubbles (about 5,500 health): killing the totem doesn''t free them.'
       tank:
       - One tank is enough.
       - Pick up Earthen Rumblers as they spawn.
@@ -4235,7 +4259,7 @@ raids:
       healer:
       - Flame Nova grows each cast while the Fire Totem lives.
       dps:
-      - Ranged stand 5 yd apart for Chain Lightning.
+      - Spread for Chain Lightning.
       - If a healer is bubbled while Fire and Water are up, ranged free the healer and melee stay on Fire.
     abilities:
     - name: Crushing Waters
@@ -4324,6 +4348,10 @@ raids:
         url: https://umbralmarket.com/forever/guides/barrow-deeps/elder-tangleclaw
       text: '**Nature resistance** for Chain Lightning and Crushing Waters; **Fire resistance** for the 30% phase.'
     notes:
+    - text: 'Guild raid notes: 1 tank. Spread for Chain Lightning. Kill priority: bubble, then Fire, Wind, Water, Earth totems. Fire is AoE, Wind
+        buffs boss damage, Water stuns, Earth spawns non-elites. Break the player out of the Water totem''s bubble.'
+      tag: confirmed
+      sources: *id018
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:34, median 2:41; median comp 1 tanks, 2 healers, 4 melee, 3 ranged;
         median 0 deaths.'
       tag: live
@@ -4378,20 +4406,21 @@ raids:
       resist: Frost
       tanks: '1: 60% · 2: 40% of 250 kills'
       healers: '2: 98% of 250 kills'
-    summary: A corrupted moonwell and a DPS race against a hard enrage near 4:00. Power Overwhelming makes every spell free but pulses Frost to
-      nearby players as it stacks.
+    summary: A corrupted moonwell and a DPS race against a 4 minute enrage. Three players get Power Overwhelming (free spells, but they pulse
+      damage), and oozes leave puddles that clear the stacks.
     strategy:
       all:
-      - Pop every DPS cooldown and potion on the pull; Power Overwhelming makes abilities free, so nobody saves mana.
-      - 'Stand 8+ yd apart: Power Overwhelming stacks pulse Frost to everyone within 8 yd.'
-      - Kill the Corrupted Tears; step into the fel pools they leave to drop Power Overwhelming stacks when yours get high.
+      - 'DPS race with a 4 minute enrage: cooldowns and potions on the pull.'
+      - 'Three players get **Power Overwhelming** (infinite resources): they spread out, because they pulse damage to players near them.'
+      - 'He spawns three oozes (Corrupted Tears): pick them up and kill them. Each leaves a puddle that clears stacks.'
+      - Use a puddle only when the damage ramp gets bad, not straight away.
       - Top the raid before each **Merciless Flood** (about 1,500 Frost, roughly every 30 s).
       - 'Frost Resistance helps: every damaging ability is Frost.'
       tank:
+      - One tank.
       - Hydraulic Press hits the current target hard (about 2,100 to 3,400).
       - Pick up the Corrupted Tears.
       healer:
-      - 'Your mana is free while empowered: heal freely.'
       - Tank heals for Hydraulic Press.
       dps:
       - Press your strongest, most expensive buttons the whole fight.
@@ -4498,6 +4527,10 @@ raids:
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/barrow-deeps/well-of-sorrow
     notes:
+    - text: 'Guild raid notes: 1 tank, DPS race with a 4 minute enrage. Three players get the "god buff" (infinite resources) and pulse damage,
+        so they spread. Three oozes spawn and need picking up; their death puddles clear stacks, but only use them when the damage ramp gets bad.'
+      tag: confirmed
+      sources: *id018
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:31, median 2:39; median comp 1 tanks, 2 healers, 3.5 melee, 3 ranged;
         median 0 deaths.'
       tag: live
@@ -5087,7 +5120,7 @@ raids:
       kind: consumable
       text: '**Fire Protection (Greater Fire Protection Potion)** was up in all 3 fastest kills (43 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id019
+      sources: &id020
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/gm3GzAvVJRLtc4fk#fight=2
       - name: Warcraft Logs kill 2
@@ -5100,7 +5133,7 @@ raids:
       kind: consumable
       text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (13 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id019
+      sources: *id020
     - classes:
       - Paladin
       specs: []
@@ -5108,7 +5141,7 @@ raids:
       kind: buff
       text: '**Fire Resistance Aura** was up in all 3 fastest kills (873 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id019
+      sources: *id020
     - classes: []
       specs: []
       roles: []
@@ -5271,7 +5304,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 6:24, median 7:08; median comp 3 tanks, 8 healers, 14.5 melee, 15
         ranged; median 3.5 deaths.'
       tag: live
-      sources: *id019
+      sources: *id020
     - text: 'Tanks and healers in the 250 fastest logged kills: tanks 3 in 44% (median kill 9:37), 2 in 32% (median kill 9:49), 4 in 16% (median
         kill 10:10), 5 in 5% (median kill 10:07), 1 in 2% (median kill 9:40); healers 8 in 44% (median kill 9:32), 9 in 22% (median kill 9:52),
         7 in 16% (median kill 9:54), 10 in 11% (median kill 9:55), 6 in 5% (median kill 9:43). The fastest quarter (62 kills) runs a median of
