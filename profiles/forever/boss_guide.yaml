@@ -1,4 +1,4 @@
-updated: Fri 11 Dec, 3:24 AM PT
+updated: Fri 11 Dec, 4:24 AM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -868,8 +868,8 @@ raids:
         url: https://forever.warcraftlogs.com/reports/C39RrabHdDgzt84F#fight=32
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/zGJCBXjbDwPk1hAW#fight=36
-    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 90% (median kill 5:36), 3 in 10% (median kill 5:43); healers 4 in 78%
-        (median kill 5:37), 5 in 22% (median kill 5:39). The fastest quarter (62 kills) runs a median of 2 tanks and 4 healers.'
+    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 90% (median kill 5:35), 3 in 10% (median kill 5:43); healers 4 in 78%
+        (median kill 5:36), 5 in 22% (median kill 5:39). The fastest quarter (62 kills) runs a median of 2 tanks and 4 healers.'
       tag: live
       sources:
       - name: Warcraft Logs (speed rankings; fastest kill)
@@ -1145,7 +1145,7 @@ raids:
       creature_type: Elemental (reported, unconfirmed)
       first_kill: Welcome Forever, Wed 9 Dec 3:09 PM PT
       resist: Nature (Writhing Agony); Gruesome Wail is Physical
-      tanks: '2: 74% · 1: 24% of 250 kills'
+      tanks: '2: 74% · 1: 23% of 250 kills'
       healers: '4: 78% · 5: 21% of 250 kills'
     summary: 'A fog fight: dodge a 30 yd Physical wail at range, swap tanks on a threat-wiping knockback, and drag each Mist-Forgotten Horror
       away from the boss to burn it.'
@@ -1315,7 +1315,7 @@ raids:
         median 1 deaths.'
       tag: live
       sources: *id004
-    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 74% (median kill 2:55), 1 in 24% (median kill 2:50), 3 in 2% (median
+    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 74% (median kill 2:55), 1 in 23% (median kill 2:50), 3 in 2% (median
         kill 3:02); healers 4 in 78% (median kill 2:54), 5 in 21% (median kill 2:56). The fastest quarter (62 kills) runs a median of 2 tanks
         and 4 healers.'
       tag: live
@@ -1689,7 +1689,7 @@ raids:
       creature_type: Undead
       first_kill: Wed 9 Dec 3:51 PM PT, guild not named
       resist: Shadow
-      tanks: '2: 75% · 1: 23% of 250 kills'
+      tanks: '2: 76% · 1: 23% of 250 kills'
       healers: '4: 46% · 3: 45% · 2: 7% of 250 kills'
     summary: 'An undead ghost fight: three growing waves of Fragmented Souls (5, 8, then 11-12) must die before they reach her, while a melee
       rotation interrupts every Shriek.'
@@ -1916,8 +1916,8 @@ raids:
         median 3 deaths.'
       tag: live
       sources: *id008
-    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 75% (median kill 3:45), 1 in 23% (median kill 3:32); healers 4 in 46%
-        (median kill 3:47), 3 in 45% (median kill 3:39), 2 in 7% (median kill 3:31), 5 in 2% (median kill 3:55). The fastest quarter (62 kills)
+    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 76% (median kill 3:44), 1 in 23% (median kill 3:32); healers 4 in 46%
+        (median kill 3:47), 3 in 45% (median kill 3:38), 2 in 7% (median kill 3:31), 5 in 2% (median kill 3:55). The fastest quarter (62 kills)
         runs a median of 2 tanks and 3 healers.'
       tag: live
       sources:
@@ -2006,8 +2006,8 @@ raids:
       creature_type: unknown
       first_kill: Numen, Wed 9 Dec 3:23 PM PT
       resist: Arcane, Shadow
-      tanks: '2: 93% · 1: 5% of 247 kills'
-      healers: '4: 52% · 5: 44% of 247 kills'
+      tanks: '2: 93% · 1: 5% of 250 kills'
+      healers: '4: 52% · 5: 44% of 250 kills'
     summary: A moon priestess who marks players with Arcane and Shadow DoTs that leave deadly hazards when they end. It is a dispel and spread
       check, and a DPS race against Singularity at about 2:15.
     strategy:
@@ -2202,8 +2202,8 @@ raids:
         median 1 deaths.'
       tag: live
       sources: *id010
-    - text: 'Tanks and healers in all 247 logged kills: tanks 2 in 93% (median kill 2:35), 1 in 5% (median kill 2:30); healers 4 in 52% (median
-        kill 2:30), 5 in 44% (median kill 2:44). The fastest quarter (61 kills) runs a median of 2 tanks and 4 healers.'
+    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 93% (median kill 2:34), 1 in 5% (median kill 2:30); healers 4 in 52%
+        (median kill 2:30), 5 in 44% (median kill 2:44). The fastest quarter (62 kills) runs a median of 2 tanks and 4 healers.'
       tag: live
       sources:
       - name: Warcraft Logs (speed rankings; fastest kill)
@@ -2273,8 +2273,8 @@ raids:
       duration: 4:20 fastest, 4:51 median (top kills)
       creature_type: unknown
       first_kill: Numen, Wed 9 Dec 3:44 PM PT
-      tanks: '2: 72% · 1: 20% · 3: 7% of 163 kills'
-      healers: '5: 63% · 4: 36% of 163 kills'
+      tanks: '2: 72% · 1: 21% · 3: 7% of 165 kills'
+      healers: '5: 62% · 4: 36% of 165 kills'
     summary: 'Three stages: two huntresses one at a time, then druid adds whose bears one-shot tanks in Berserk, then Elder Minderel himself under
       heavy Moonfire damage.'
     strategy:
@@ -2417,8 +2417,8 @@ raids:
         url: https://forever.warcraftlogs.com/reports/3rmLbAfRBzvaXyNT#fight=68
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/KmkPJvNDY4LQxdXF#fight=38
-    - text: 'Tanks and healers in all 163 logged kills: tanks 2 in 72% (median kill 6:37), 1 in 20% (median kill 5:47), 3 in 7% (median kill 7:51);
-        healers 5 in 63% (median kill 6:40), 4 in 36% (median kill 6:27). The fastest quarter (40 kills) runs a median of 2 tanks and 5 healers.'
+    - text: 'Tanks and healers in all 165 logged kills: tanks 2 in 72% (median kill 6:37), 1 in 21% (median kill 5:48), 3 in 7% (median kill 7:51);
+        healers 5 in 62% (median kill 6:41), 4 in 36% (median kill 6:27). The fastest quarter (41 kills) runs a median of 2 tanks and 5 healers.'
       tag: live
       sources:
       - name: Warcraft Logs (speed rankings; fastest kill)
@@ -3606,7 +3606,7 @@ raids:
       creature_type: unknown
       first_kill: Rhapsody, Wed 9 Dec 3:12 PM PT
       resist: Frost
-      tanks: '2: 78% · 1: 22% of 250 kills'
+      tanks: '2: 79% · 1: 21% of 250 kills'
       healers: '2: 98% of 250 kills'
     summary: A frost yeti in the Shimmering Cavern, about 780k health and a 3 min fight. Spread to dodge the ice spikes and get away from his
       leaps; tanks swap on Bitter Cold stacks.
@@ -3776,7 +3776,7 @@ raids:
         ranged; median 0 deaths.'
       tag: live
       sources: *id018
-    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 78% (median kill 2:46), 1 in 22% (median kill 2:36); healers 2 in 98%
+    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 79% (median kill 2:46), 1 in 21% (median kill 2:36); healers 2 in 98%
         (median kill 2:45). The fastest quarter (62 kills) runs a median of 2 tanks and 2 healers.'
       tag: live
       sources:
@@ -3826,7 +3826,7 @@ raids:
       creature_type: unknown
       first_kill: Rhapsody, Wed 9 Dec 3:36 PM PT
       resist: Nature
-      tanks: '1: 78% · 0: 16% · 2: 6% of 250 kills'
+      tanks: '1: 78% · 0: 16% · 2: 7% of 250 kills'
       healers: '2: 93% · 3: 6% of 250 kills'
     summary: Two linked spiders, Broodweaver Arrax and Khalith, sharing damage through Life Mate. Ruinous Blight, a raid-wide Nature hit plus
       poison, is most of the damage.
@@ -3964,7 +3964,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/Z8FV97ADCxz2Pbfk#fight=16
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/Qqp49Bv23N1KD7kG#fight=63
-    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 1 in 78% (median kill 3:21), 0 in 16% (median kill 3:19), 2 in 6% (median
+    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 1 in 78% (median kill 3:21), 0 in 16% (median kill 3:19), 2 in 7% (median
         kill 3:20); healers 2 in 93% (median kill 3:20), 3 in 6% (median kill 3:30). The fastest quarter (62 kills) runs a median of 1 tanks and
         2 healers.'
       tag: live
@@ -4107,7 +4107,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/3YBmhXvjzZbykwFP#fight=21
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/KJgVqYzdwnW4vM76#fight=25
-    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 94% (median kill 3:16), 1 in 6% (median kill 3:07); healers 2 in 98%
+    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 94% (median kill 3:16), 1 in 6% (median kill 3:06); healers 2 in 98%
         (median kill 3:15). The fastest quarter (62 kills) runs a median of 2 tanks and 2 healers.'
       tag: live
       sources:
@@ -4215,11 +4215,11 @@ raids:
     name: Elder Tangleclaw
     kind: boss
     facts:
-      duration: 2:27 fastest, 2:39 median (top kills)
+      duration: 2:34 fastest, 2:41 median (top kills)
       creature_type: likely Humanoid (furbolg shaman)
       first_kill: Northwind, Wed 9 Dec 4:23 PM PT
       resist: Fire and Nature
-      tanks: '1: 82% · 2: 18% of 250 kills'
+      tanks: '1: 81% · 2: 18% of 250 kills'
       healers: '2: 98% of 250 kills'
     summary: 'A totem fight: two random elemental totems at a time, all four at once near 30%, killed in order Fire, Wind, Water, Earth while
       ranged spread for Chain Lightning.'
@@ -4258,20 +4258,6 @@ raids:
       tag: pre-launch
     damage_taken: []
     tips:
-    - classes:
-      - Paladin
-      specs: []
-      roles: []
-      kind: buff
-      text: '**Fire Resistance Aura** was up in all 3 fastest kills (44 applications); seen in all 3 fastest kills.'
-      tag: live
-      sources: &id019
-      - name: Warcraft Logs kill 1
-        url: https://forever.warcraftlogs.com/reports/dWP7FXRx6B3NH2vc#fight=71
-      - name: Warcraft Logs kill 2
-        url: https://forever.warcraftlogs.com/reports/PqX21mG8LH3xQMaW#fight=42
-      - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/qncG8JV7pHbNxQTh#fight=94
     - classes:
       - Shaman
       kind: buff
@@ -4338,25 +4324,22 @@ raids:
         url: https://umbralmarket.com/forever/guides/barrow-deeps/elder-tangleclaw
       text: '**Nature resistance** for Chain Lightning and Crushing Waters; **Fire resistance** for the 30% phase.'
     notes:
-    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:27, median 2:39; median comp 1 tanks, 2 healers, 4 melee, 3 ranged;
+    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:34, median 2:41; median comp 1 tanks, 2 healers, 4 melee, 3 ranged;
         median 0 deaths.'
       tag: live
-      sources: *id019
-    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 1 in 82% (median kill 3:36), 2 in 18% (median kill 3:39); healers 2 in 98%
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/PqX21mG8LH3xQMaW#fight=42
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/qncG8JV7pHbNxQTh#fight=94
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/3YBmhXvjzZbykwFP#fight=44
+    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 1 in 81% (median kill 3:35), 2 in 18% (median kill 3:41); healers 2 in 98%
         (median kill 3:36). The fastest quarter (62 kills) runs a median of 1 tanks and 2 healers.'
       tag: live
       sources:
       - name: Warcraft Logs (speed rankings; fastest kill)
-        url: https://forever.warcraftlogs.com/reports/dWP7FXRx6B3NH2vc#fight=71
-    - text: 'What killed players in the 3 fastest kills: Crushing Waters 2 (in 2 of 3 kills).'
-      tag: live
-      sources:
-      - name: Warcraft Logs kill 1
-        url: https://forever.warcraftlogs.com/reports/dWP7FXRx6B3NH2vc#fight=71
-      - name: Warcraft Logs kill 2
         url: https://forever.warcraftlogs.com/reports/PqX21mG8LH3xQMaW#fight=42
-      - name: Warcraft Logs kill 3
-        url: https://forever.warcraftlogs.com/reports/qncG8JV7pHbNxQTh#fight=94
     - text: 'Type: a furbolg shaman (second-hand developer summary), so likely humanoid.'
       tag: reported
       sources:
@@ -4393,7 +4376,7 @@ raids:
       creature_type: unknown
       first_kill: Lowkey (first logged kill Wed 9 Dec 3:50 PM PT)
       resist: Frost
-      tanks: '1: 60% · 2: 40% of 250 kills'
+      tanks: '1: 61% · 2: 38% of 250 kills'
       healers: '2: 97% of 250 kills'
     summary: A corrupted moonwell and a DPS race against a hard enrage near 4:00. Power Overwhelming makes every spell free but pulses Frost to
       nearby players as it stacks.
@@ -4525,7 +4508,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/8qKFyMLzZjDmgX4W#fight=32
       - name: Warcraft Logs kill 3
         url: https://forever.warcraftlogs.com/reports/4GywpdJxnCktD1hT#fight=44
-    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 1 in 60% (median kill 3:16), 2 in 40% (median kill 3:21); healers 2 in 97%
+    - text: 'Tanks and healers in the 250 fastest logged kills: tanks 1 in 61% (median kill 3:16), 2 in 38% (median kill 3:19); healers 2 in 97%
         (median kill 3:17), 3 in 2% (median kill 3:23). The fastest quarter (62 kills) runs a median of 1 tanks and 2 healers.'
       tag: live
       sources:
@@ -5104,7 +5087,7 @@ raids:
       kind: consumable
       text: '**Fire Protection (Greater Fire Protection Potion)** was up in all 3 fastest kills (43 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id020
+      sources: &id019
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/gm3GzAvVJRLtc4fk#fight=2
       - name: Warcraft Logs kill 2
@@ -5117,7 +5100,7 @@ raids:
       kind: consumable
       text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (13 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id020
+      sources: *id019
     - classes:
       - Paladin
       specs: []
@@ -5125,7 +5108,7 @@ raids:
       kind: buff
       text: '**Fire Resistance Aura** was up in all 3 fastest kills (873 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id020
+      sources: *id019
     - classes: []
       specs: []
       roles: []
@@ -5288,7 +5271,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 6:24, median 7:08; median comp 3 tanks, 8 healers, 14.5 melee, 15
         ranged; median 3.5 deaths.'
       tag: live
-      sources: *id020
+      sources: *id019
     - text: 'Tanks and healers in the 250 fastest logged kills: tanks 3 in 44% (median kill 9:43), 2 in 32% (median kill 9:50), 4 in 17% (median
         kill 10:16), 5 in 5% (median kill 10:09), 1 in 2% (median kill 9:40); healers 8 in 45% (median kill 9:34), 9 in 23% (median kill 10:02),
         7 in 14% (median kill 9:53), 10 in 11% (median kill 9:57), 6 in 5% (median kill 9:43). The fastest quarter (62 kills) runs a median of
