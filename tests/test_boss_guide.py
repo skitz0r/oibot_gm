@@ -152,3 +152,54 @@ def test_two_groups_on_the_same_spot_are_drawn_side_by_side():
     boss, a, b = bg.apart(d.marks)
     assert (boss.x, boss.y) == (50, 50) and abs(a.x - b.x) >= 7.5 and (a.y, b.y) == (92.4, 91.8)
     assert d.marks[1].x == 45.5, "the data is not changed"
+
+
+PREP = """
+raids:
+- id: hs
+  name: Hyjal Summit
+  encounters:
+  - {id: b1, name: Bandalar}
+  - {id: b2, name: Ancient of Decay}
+  - {id: b3, name: The Wild King}
+  - {id: hs-prep-checklist, name: Raid prep checklist by spec, kind: other, tips: [{classes: [Druid], text: old}]}
+  prep:
+    specs:
+    - class: Druid
+      spec: Feral
+      items:
+      - {name: Thistle Tea, kind: potion}
+      - {name: Seal of the Dawn, kind: trinket, bosses: [Ancient of Decay], swap: true}
+      - {name: "<b>Sapper</b>", kind: engineering, bosses: [Bandalar, The Wild King]}
+    - {class: Hunter, spec: BeastMastery, items: [{name: Haste Potion, kind: potion}]}
+    notes: [{text: From the fastest kills., tag: live}]
+"""
+
+
+def test_a_raid_with_prep_gets_a_prep_view_first_at_the_old_checklist_link():
+    g = bg.Guide.model_validate(yaml.safe_load(PREP))
+    out = page(g)
+    view = out.split('id="hs-prep-checklist"', 1)[1].split("</article>", 1)[0]
+    assert out.count('id="hs-prep-checklist"') == 1, "the old encounter gives way to the prep view, the link holds"
+    assert ">Raid prep checklist by spec<" not in out
+    side = out.split('<aside', 1)[1].split("</ol>", 1)[0]
+    assert side.index("Raid prep") < side.index("Bandalar"), "first in the raid's list"
+    assert 'data-ps="Druid:Feral"' in view and 'data-ps="Hunter:BeastMastery"' in view and "Beast Mastery Hunter" in view
+    assert "Every boss" in view and "1 of 3" in view and "2 of 3" in view and 'class="swap"' in view
+    grid = view.split('class="pgrid"', 1)[1].split("</table>", 1)[0]
+    head, rows = grid.split("</thead>", 1)
+    assert head.index("Bandalar") < head.index("Ancient of Decay") < head.index("The Wild King"), "bosses across in kill order"
+    row = lambda name: rows.split(name, 1)[1].split("</tr>", 1)[0]
+    assert row("Thistle Tea").count('class="dot"') == 3, "every boss: a dot in each column"
+    seal = row("Seal of the Dawn").split("<td>")
+    assert len(seal) == 4 and 'dot sw' in seal[2] and "dot" not in seal[1] + seal[3], "a swap's dot on its boss only"
+    assert rows.index("Trinkets") < rows.index("Seal of the Dawn") < rows.index("Potions") < rows.index("Thistle Tea")
+    assert "&lt;b&gt;Sapper&lt;/b&gt;" in view and "<b>Sapper</b>" not in view
+    assert "From the fastest kills." in view
+
+
+def test_a_raid_without_prep_keeps_its_encounters_as_they_were():
+    g = bg.Guide.model_validate(yaml.safe_load(PREP))
+    g.raids[0].prep = None
+    out = page(g)
+    assert ">Raid prep checklist by spec<" in out and 'class="view enc prep"' not in out
