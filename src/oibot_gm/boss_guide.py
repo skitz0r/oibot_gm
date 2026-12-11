@@ -392,20 +392,22 @@ def prep_pack(raid: Raid, sp: SpecPrep, bosses: list[str]) -> str:
 SWAP = '<span class="swap" title="worn or used on these bosses more than on the others">swap</span>'
 
 
-def prep_run(sp: SpecPrep, bosses: list[str]) -> str:
-    """Boss by boss in kill order: the all-night kit first, then what each boss adds to it."""
-    order = {k: i for i, (k, _) in enumerate(PREP_KINDS)}
-    items = sorted(sp.items, key=lambda i: order[i.kind])
-    allnight = [i for i in items if not i.bosses]
-    rows = []
-    if allnight:
-        rows.append('<li class="night"><span class="bn">All night</span><span class="pills">'
-                    + "".join(f'<span class="pill">{E(i.name)}</span>' for i in allnight) + "</span></li>")
-    for b in bosses:
-        extra = [i for i in items if b in i.bosses]
-        cell = "".join(f'<span class="pill add{" sw" if i.swap else ""}">{E(i.name)}{SWAP if i.swap else ""}</span>' for i in extra)
-        rows.append(f'<li><span class="bn">{E(b)}</span><span class="pills">{cell or "<span class=same>All-night kit only.</span>"}</span></li>')
-    return f'<ol class="run">{"".join(rows)}</ol>'
+def prep_grid(raid: Raid, sp: SpecPrep, bosses: list[str]) -> str:
+    """Boss grid: items down the side grouped by kind, bosses across in kill order, a dot where it was used (a swap's
+    dot in the swap colour). Above the packing list; hidden on phones, where the list stands alone."""
+    head = "<tr><th></th>" + "".join(f'<th scope="col" title="{E(b, quote=True)}"><span>{E(b)}</span></th>' for b in bosses) + "</tr>"
+    body = []
+    for kind, word in PREP_KINDS:
+        its = [i for i in sp.items if i.kind == kind]
+        if not its:
+            continue
+        body.append(f'<tr class="grp"><th colspan="{len(bosses) + 1}" scope="rowgroup">{word}</th></tr>')
+        for it in its:
+            tick = E(f"{raid.id}|{spec_key(sp)}|{it.name}", quote=True)
+            dot = f'<i class="dot{" sw" if it.swap else ""}" title="{E(it.name + (", a swap for this boss" if it.swap else ""), quote=True)}"></i>'
+            body.append(f'<tr><th scope="row"><label><input type="checkbox" data-t="{tick}"><span class="nm">{E(it.name)}</span></label></th>'
+                        + "".join(f"<td>{dot if not it.bosses or b in it.bosses else ''}</td>" for b in bosses) + "</tr>")
+    return f'<div class="gridwrap"><table class="pgrid"><thead>{head}</thead><tbody>{"".join(body)}</tbody></table></div>'
 
 
 def prep_picker(prep: Prep, profile_icons: dict, classes: dict[str, list[str]]) -> str:
@@ -425,7 +427,7 @@ def prep_view(raid: Raid, nxt: tuple[str, str] | None, profile_icons: dict, clas
     specs = "".join(
         f'<section class="spec" data-k="{E(spec_key(sp), quote=True)}"><div class="spech">'
         f'{icon(profile_icons.get("specs", {}).get(spec_key(sp)), spec_words(sp))}<b>{E(spec_words(sp))}</b></div>'
-        f"<h3>Pack</h3>{prep_pack(raid, sp, bosses)}<h3>Boss by boss</h3>{prep_run(sp, bosses)}</section>"
+        f'<h3 class="bygrid">Boss by boss</h3>{prep_grid(raid, sp, bosses)}<h3>Pack</h3>{prep_pack(raid, sp, bosses)}</section>'
         for sp in prep.specs if sp.items)
     evidence = ('<details class="evidence"><summary>Evidence and sources (' + str(len(prep.notes)) + ")</summary><ul>"
                 + "".join(line(n) for n in prep.notes) + "</ul></details>") if prep.notes else ""
@@ -593,18 +595,24 @@ aside li.prep a{color:var(--acc2);font-weight:600;margin:0 0 6px}
 .chk .nm{font-weight:600;color:var(--ink)}.chk .bs{display:block;font-size:13.5px;color:var(--mute)}
 .chk .cnt{font-size:13.5px;color:var(--mute);white-space:nowrap;padding-top:2px}.chk .all{color:var(--acc2);font-weight:600}
 .swap{display:inline-block;font:600 11.5px/1 "Source Sans 3",sans-serif;padding:3px 6px 4px;border-radius:5px;background:#E0A448;color:#0F1318;margin-left:6px;vertical-align:1px}
-.run{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.run li{display:grid;grid-template-columns:13em minmax(0,1fr);gap:12px;padding:10px 14px;background:var(--panel);border-top:1px solid var(--line2);align-items:start}
-.run li:first-child{border-top:0}.run li.night{background:linear-gradient(180deg,#17302C,var(--panel) 90%)}.run li.night .bn{color:var(--acc2)}
-.run .bn{font-weight:600;color:var(--ink);padding-top:3px}.run .same{color:var(--dim);font-size:14px;padding-top:3px}
-.pills{display:flex;flex-wrap:wrap;gap:6px}.pill{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:3px 9px;font-size:14.5px;color:var(--ink)}
-.pill.add::before{content:"+ ";color:var(--acc2)}.pill.sw{border-color:#8A6A2F}
+.gridwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.pgrid{border-collapse:collapse;width:100%;font-size:14.5px}
+.pgrid th,.pgrid td{padding:6px 4px;border-top:1px solid var(--line2);text-align:center}
+.pgrid thead th{border-top:0;height:150px;vertical-align:bottom;padding-bottom:8px}
+.pgrid thead th span{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:600;color:var(--ink2);font-size:13px;white-space:nowrap}
+.pgrid tbody th{text-align:left;padding-left:14px;font-weight:600;color:var(--ink);white-space:nowrap}
+.pgrid label{display:flex;gap:10px;align-items:center;cursor:pointer}.pgrid input{width:16px;height:16px;margin:0;accent-color:var(--acc);cursor:pointer}
+.pgrid input:checked+.nm{color:var(--mute);text-decoration:line-through}
+.pgrid tr.grp th{padding:10px 14px 4px;font:700 12.5px Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--acc2);background:var(--panel2)}
+.pgrid td:nth-child(even){background:rgba(255,255,255,.015)}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--acc);vertical-align:middle}.dot.sw{background:#E0A448}
+@media(max-width:700px){.spec .gridwrap,.spec .bygrid{display:none}}
 .mbar{display:none}
 @media(max-width:920px){.layout{display:block;padding:16px 16px 64px}aside{display:none}
 .mbar{display:grid;gap:8px;position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
 .mbar select{width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:600 15px "Source Sans 3",sans-serif}
 .plan{grid-template-columns:1fr}.order{columns:1}}
-@media(max-width:560px){.facts.rows div{grid-template-columns:1fr;gap:0}.run li{grid-template-columns:1fr;gap:6px}.pick .specs{padding-left:0;border-left:0}.tip{grid-template-columns:1fr}.dmg{grid-template-columns:minmax(0,1fr) 3em}.dmg .b{grid-column:1/-1;grid-row:2}}
+@media(max-width:560px){.facts.rows div{grid-template-columns:1fr;gap:0}.pick .specs{padding-left:0;border-left:0}.tip{grid-template-columns:1fr}.dmg{grid-template-columns:minmax(0,1fr) 3em}.dmg .b{grid-column:1/-1;grid-row:2}}
 """
 
 # The page's one script. Views: the hash picks one raid or encounter view (else the first raid); the sidebar and the

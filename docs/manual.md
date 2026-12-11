@@ -412,7 +412,7 @@ lists them; `/schedule?g=<key>` opens one.
 (raid makeup, entrance, attunement, lockout, reward, the encounters, progress); each encounter has its key facts, **the
 plan** as numbered steps for everyone, tanks, healers and damage, **positions** (top-down diagrams, each tagged and linked to its logs like every other line:
 where the boss is held and faces, where each role stands, danger areas, and the moves as arrows), **tips by class** (consumables, buffs, talents, gear,
-utility), damage taken from logs, abilities, and the evidence with its sources. **Raid prep**, first under each raid, is the per-spec checklist from the logs: pick your class and spec once, then tick off what to pack (trinkets, potions, runes, engineering, each with the bosses it was used on and the swaps marked) and read boss by boss what to add to the all-night kit. Pick classes or roles above the tips to
+utility), damage taken from logs, abilities, and the evidence with its sources. **Raid prep**, first under each raid, is the per-spec checklist from the logs: pick your class and spec once, then see a grid of what to bring (trinkets, potions, runes, engineering) against every boss in kill order, a dot where the logs used it and an orange dot for a boss-specific swap, and under it a packing list to tick off, each item with its bosses. On a phone only the packing list shows. Pick classes or roles above the tips to
 see only theirs; the choice holds across encounters and visits. Every line is tagged *live*, *confirmed*, *reported*,
 *pre-launch* or *inferred*. The guide comes from `profiles/<game>/boss_guide.yaml` (or beside the address in
 `OIBOT_BOSS_NOTES_URL`) and refreshes without a restart; with no guide file the page shows the plain boss notes.

@@ -186,9 +186,14 @@ def test_a_raid_with_prep_gets_a_prep_view_first_at_the_old_checklist_link():
     assert side.index("Raid prep") < side.index("Bandalar"), "first in the raid's list"
     assert 'data-ps="Druid:Feral"' in view and 'data-ps="Hunter:BeastMastery"' in view and "Beast Mastery Hunter" in view
     assert "Every boss" in view and "1 of 3" in view and "2 of 3" in view and 'class="swap"' in view
-    run = view.split('class="run"', 1)[1].split("</ol>", 1)[0]
-    assert run.index("All night") < run.index("Thistle Tea") < run.index("Bandalar")
-    assert "All-night kit only." not in run.split("Ancient of Decay", 1)[1].split("</li>", 1)[0]
+    grid = view.split('class="pgrid"', 1)[1].split("</table>", 1)[0]
+    head, rows = grid.split("</thead>", 1)
+    assert head.index("Bandalar") < head.index("Ancient of Decay") < head.index("The Wild King"), "bosses across in kill order"
+    row = lambda name: rows.split(name, 1)[1].split("</tr>", 1)[0]
+    assert row("Thistle Tea").count('class="dot"') == 3, "every boss: a dot in each column"
+    seal = row("Seal of the Dawn").split("<td>")
+    assert len(seal) == 4 and 'dot sw' in seal[2] and "dot" not in seal[1] + seal[3], "a swap's dot on its boss only"
+    assert rows.index("Trinkets") < rows.index("Seal of the Dawn") < rows.index("Potions") < rows.index("Thistle Tea")
     assert "&lt;b&gt;Sapper&lt;/b&gt;" in view and "<b>Sapper</b>" not in view
     assert "From the fastest kills." in view
 
