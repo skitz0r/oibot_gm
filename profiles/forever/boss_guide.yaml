@@ -1,4 +1,4 @@
-updated: Fri 11 Dec, 9:59 AM PT
+updated: Fri 11 Dec, 10:17 AM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -913,20 +913,24 @@ raids:
       duration: 3:42 fastest, 3:55 median (top kills)
       tanks: '2: 81% · 1: 18% of 250 kills'
       healers: '4: 68% · 5: 31% of 250 kills'
-    summary: 'A linked-health duo with Stormwraith: damage either one, swap off whichever has Elune''s Grace, and decurse a 10 s curse that kills.'
+    summary: Sylvestris (the elf) shares health with Stormwraith (the bird). Start on the elf. The bird lands near 78%, curses the raid with Ruination
+      and leaps. At about 60% it gains a Lightning Aura and both fight together.
     strategy:
       all:
-      - 'Health is shared with Stormwraith: all damage to either counts.'
-      - Call the 10 s curse; it kills if not removed.
-      - Target Sylvestris to about 1:05, Stormwraith to about 1:50, then Sylvestris until both die near 3:45.
-      - 'Move out of Rain of Arrows and stay 10 yd apart: Storm Leap slows everyone within 10 yd.'
+      - Start on Sylvestris (the elf). Health is shared, so all damage to either counts.
+      - Spread out, and move out of Rain of Arrows (the volley).
+      - 'The bird lands near 78% health: decurse Ruination at once. It comes every ~23 s and hits about 8 players.'
+      - 'Storm Leap about every 16 s: stay 10 yd apart so it slows only one player.'
+      - 'At about 60% both fight together: stay out of the cleave, and melee watch the Lightning Aura.'
+      - 'Unconfirmed guild idea: tanks taunt different targets on a signal to stop the leap.'
       tank:
-      - Watch Stormcharged stacks (up to 3) on the tanks.
+      - '**Charged Shot** drops threat (about every 18 s on the tank): taunt right after it.'
+      - After the merge at about 60%, face them away from the raid for the cleave.
       healer:
-      - Two mages or druids per side on decurse, with a backup.
+      - Remove Curse and Remove Corruption on Ruination; assign decursers before the pull.
       dps:
       - Swap off whichever has Elune's Grace (−99% damage taken); never spend cooldowns into it.
-      - Ranged stay away from Stormwraith's Lightning Aura.
+      - 'Melee: the Lightning Aura hurts in melee after 60%.'
     abilities:
     - name: Everlasting Bond
       text: Shares health with Stormwraith; 100% of damage passes on.
@@ -937,9 +941,20 @@ raids:
     - name: Stormcharged
       text: 'Stacks up to 3: charges the branch of Nordrassil with Stormwraith''s power.'
       tag: pre-launch
-    - name: Curse
-      text: 10 s curse from both bosses that seems to one-shot unless decursed (guild Discord, unverified).
-      tag: reported
+    - name: Ruination
+      text: 'The curse: Stormwraith casts it about every 23 s from landing, about 8 players each. Removed with Remove Curse and Remove Corruption.
+        Decurse it.'
+      tag: live
+    - name: Charged Shot
+      text: 'Shot at the tank about every 18 s. Guild notes: it drops threat, so taunt after it.'
+      tag: confirmed
+    - name: Storm Leap
+      text: Stormwraith leaps about every 16 s from landing and slows everyone within 10 yd. The first player hit is usually DPS, melee as often
+        as ranged.
+      tag: live
+    - name: Lightning Aura
+      text: 'Stormwraith gains it at about 59% health in all 3 fastest kills: damage around it, mostly in melee.'
+      tag: live
     damage_taken: []
     tips:
     - classes:
@@ -1058,6 +1073,33 @@ raids:
         url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=39
       text: '**Ruination** is removed in all 3 fastest kills, 165 times in all, with Remove Curse, Remove Corruption.'
     notes:
+    - text: 'Guild raid notes: start on the elf. Spread and move out of the volley. Charged Shot drops threat, so taunt after it. The bird lands
+        (about 80%?), there is a curse to decurse, they merge at 60% with a cleave, she does a lightning AoE in melee, and she leaps on a random
+        ranged player. Maybe each tank should taunt a different target on some signal (possibly Charged Shot) to stop the leap; unconfirmed.'
+      tag: confirmed
+      sources:
+      - name: guild raid notes, first-hand
+    - text: 'Checked against the 3 fastest kills: Sylvestris casts Elune''s Grace at 77 to 79% shared health (0:46 to 0:55), and Stormwraith starts
+        Storm Leap and Ruination at 73 to 76%, so the bird lands near 78%, not 80%.'
+      tag: live
+      sources: &id004
+      - name: Warcraft Logs, kill 1
+        url: https://forever.warcraftlogs.com/reports/73wQDtZ6y89cqRPY#fight=85
+      - name: kill 2
+        url: https://forever.warcraftlogs.com/reports/qckp28KxvbjN3FRr#fight=66
+      - name: kill 3
+        url: https://forever.warcraftlogs.com/reports/r6KTLdhcAPHMYGaw#fight=39
+    - text: 'The curse is Ruination: about 7 casts a kill, 56 applications, removed with Remove Curse (110) and Remove Corruption (55) across
+        the 3 kills.'
+      tag: live
+      sources: *id004
+    - text: The 60% merge matches Lightning Aura at 59% in all 3 kills; Sylvestris resumes Charged Shot and Rain of Arrows near 52%.
+      tag: live
+      sources: *id004
+    - text: 'Storm Leap: 10 per kill, about every 16 s. The first player hit is mostly DPS, melee as often as ranged, sometimes a healer or tank,
+        so the leap is not ranged-only. The logs cannot show whether a taunt stops it.'
+      tag: live
+      sources: *id004
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 3:42, median 3:55; median comp 2 tanks, 4 healers, 8 melee, 6.5 ranged;
         median 1 deaths.'
       tag: live
@@ -1200,7 +1242,7 @@ raids:
       kind: consumable
       text: '**Nature Protection potion** was up in all 3 fastest kills (10 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id004
+      sources: &id005
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/gZRFKr4Ty7CwVjmq#fight=24
       - name: Warcraft Logs kill 2
@@ -1314,7 +1356,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 1:54, median 2:02; median comp 2 tanks, 4 healers, 8 melee, 6.5 ranged;
         median 1 deaths.'
       tag: live
-      sources: *id004
+      sources: *id005
     - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 74% (median kill 2:55), 1 in 24% (median kill 2:50), 3 in 2% (median
         kill 3:02); healers 4 in 78% (median kill 2:54), 5 in 21% (median kill 2:56). The fastest quarter (62 kills) runs a median of 2 tanks
         and 4 healers.'
@@ -1482,7 +1524,7 @@ raids:
       roles: []
       kind: gear
       tag: live
-      sources: &id005
+      sources: &id006
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/3rmLbAfRBzvaXyNT#fight=21
       - name: Warcraft Logs kill 2
@@ -1502,7 +1544,7 @@ raids:
       roles: []
       kind: gear
       tag: live
-      sources: *id005
+      sources: *id006
       text: '**Rune of the Dawn** (Argent Dawn trinket, spell damage against undead only) was worn in the 3 fastest kills by 22 of 60 players,
         mostly Enhancement Shaman, Retribution Paladin, Arcane Mage, Affliction Warlock. Across all bosses it is 4% of players.'
     - classes: []
@@ -1731,7 +1773,7 @@ raids:
       roles: []
       kind: gear
       tag: live
-      sources: &id006
+      sources: &id007
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/w4gbhLdBaTcCPMWq#fight=25
       - name: Warcraft Logs kill 2
@@ -1750,7 +1792,7 @@ raids:
       roles: []
       kind: gear
       tag: live
-      sources: *id006
+      sources: *id007
       text: '**Seal of the Dawn** (Argent Dawn trinket, attack power against undead only) was worn in the 3 fastest kills by 22 of 60 players,
         mostly Subtlety Rogue, Feral Druid, Fury Warrior, Marksmanship Hunter. Across all bosses it is 4% of players.'
     - classes:
@@ -1760,7 +1802,7 @@ raids:
       kind: buff
       text: '**Shadow Resistance Aura** was up in all 3 fastest kills (144 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id008
+      sources: &id009
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/w4gbhLdBaTcCPMWq#fight=25
       - name: Warcraft Logs kill 2
@@ -1884,7 +1926,7 @@ raids:
       roles: []
       kind: utility
       tag: confirmed
-      sources: &id007
+      sources: &id008
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/hyjal-summit/kathris-the-haunted
       text: 'Set a melee rotation on **Shriek** (every 10-15 s): Kick, Pummel, Shield Bash.'
@@ -1894,7 +1936,7 @@ raids:
       roles: []
       kind: rotation
       tag: confirmed
-      sources: *id007
+      sources: *id008
       text: '**Holy Wrath** and Exorcism hit her: Kathris is undead.'
     - classes:
       - Druid
@@ -1915,7 +1957,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:28, median 2:51; median comp 1 tanks, 3 healers, 8 melee, 8 ranged;
         median 3 deaths.'
       tag: live
-      sources: *id008
+      sources: *id009
     - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 75% (median kill 3:42), 1 in 24% (median kill 3:32); healers 4 in 46%
         (median kill 3:45), 3 in 44% (median kill 3:36), 2 in 7% (median kill 3:31), 5 in 2% (median kill 3:55). The fastest quarter (62 kills)
         runs a median of 2 tanks and 3 healers.'
@@ -2065,7 +2107,7 @@ raids:
       kind: consumable
       text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (3 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id010
+      sources: &id011
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/KB398tyNrC6jhmAf#fight=8
       - name: Warcraft Logs kill 2
@@ -2180,7 +2222,7 @@ raids:
       roles: []
       kind: utility
       tag: live
-      sources: &id009
+      sources: &id010
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/KB398tyNrC6jhmAf#fight=8
       - name: Warcraft Logs kill 2
@@ -2195,13 +2237,13 @@ raids:
       roles: []
       kind: utility
       tag: live
-      sources: *id009
+      sources: *id010
       text: '**Umbral Mark** is removed in all 3 fastest kills, 15 times in all, with Dispel Magic, Cleanse.'
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 1:55, median 2:04; median comp 2 tanks, 4 healers, 7 melee, 7 ranged;
         median 1 deaths.'
       tag: live
-      sources: *id010
+      sources: *id011
     - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 93% (median kill 2:33), 1 in 6% (median kill 2:32); healers 4 in 54%
         (median kill 2:30), 5 in 43% (median kill 2:41). The fastest quarter (62 kills) runs a median of 2 tanks and 4 healers.'
       tag: live
@@ -2805,7 +2847,7 @@ raids:
       roles: []
       kind: utility
       tag: confirmed
-      sources: &id011
+      sources: &id012
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/hyjal-summit/council-of-thorns
       text: '**Tranquilizing Shot** removes Elder Sendariel''s enrage, which cuts tank damage a lot.'
@@ -2814,7 +2856,7 @@ raids:
       roles: []
       kind: consumable
       tag: confirmed
-      sources: *id011
+      sources: *id012
       text: '**Greater Nature Protection Potion** for Hurricane and Mass Insect Swarm.'
     - classes:
       - Warrior
@@ -2823,7 +2865,7 @@ raids:
       roles: []
       kind: utility
       tag: confirmed
-      sources: *id011
+      sources: *id012
       text: Assign one fast interrupt to Mave Whisperwind's **Tranquility** (18,000 healing every 2 s for 10 s).
     - classes:
       - Paladin
@@ -2833,7 +2875,7 @@ raids:
       roles: []
       kind: utility
       tag: live
-      sources: &id012
+      sources: &id013
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/gQ9R2FajDVTkJpvc#fight=92
       - name: Warcraft Logs kill 2
@@ -2849,7 +2891,7 @@ raids:
       roles: []
       kind: utility
       tag: live
-      sources: *id012
+      sources: *id013
       text: '**Moonfire** is removed in all 3 fastest kills, 42 times in all, with Cleanse, Devour Magic, Dispel Magic.'
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 4:06, median 4:32; median comp 3.5 tanks, 5 healers, 5 melee, 5.5
@@ -2980,7 +3022,7 @@ raids:
       kind: consumable
       text: '**Nature Protection potion** was up in all 3 fastest kills (13 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id013
+      sources: &id014
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/6NcA2qF3TmwDn4XZ#fight=21
       - name: Warcraft Logs kill 2
@@ -2993,7 +3035,7 @@ raids:
       kind: consumable
       text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (8 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id013
+      sources: *id014
     - classes:
       - Warrior
       specs:
@@ -3089,7 +3131,7 @@ raids:
       roles: []
       kind: consumable
       tag: confirmed
-      sources: &id014
+      sources: &id015
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/hyjal-summit/nythus-the-dreambound
       text: '**Greater Nature Protection Potion** and Nature resistance: nearly all his damage is Nature.'
@@ -3102,13 +3144,13 @@ raids:
       roles: []
       kind: utility
       tag: confirmed
-      sources: *id014
+      sources: *id015
       text: 'Stun the **Crushing Bramble** closest to finishing: a stun interrupts its cast.'
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 4:28, median 4:45; median comp 2 tanks, 5 healers, 7 melee, 6 ranged;
         median 3.5 deaths.'
       tag: live
-      sources: *id013
+      sources: *id014
     - text: 'Tanks and healers in all 24 logged kills: tanks 2 in 96% (median kill 5:06), 1 in 4% (median kill 4:44); healers 5 in 83% (median
         kill 5:02), 4 in 8% (median kill 4:52), 6 in 8% (median kill 5:30). The fastest quarter (6 kills) runs a median of 2 tanks and 5 healers.'
       tag: live
@@ -3236,7 +3278,7 @@ raids:
       roles: []
       kind: gear
       tag: live
-      sources: &id015
+      sources: &id016
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/vrW3bwcFGM4q2KnH#fight=28
       - name: Warcraft Logs kill 2
@@ -3253,7 +3295,7 @@ raids:
       roles: []
       kind: gear
       tag: live
-      sources: *id015
+      sources: *id016
       text: '**Cleansed Vilebranch Icon** was worn in the 3 fastest kills by 9 of 60 players, mostly Affliction Warlock, Shadow Priest, Balance
         Druid, Arcane Mage. Across all bosses it is 5% of players.'
     - classes:
@@ -3379,7 +3421,7 @@ raids:
       roles: []
       kind: consumable
       tag: confirmed
-      sources: &id016
+      sources: &id017
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/hyjal-summit/the-wild-king
       text: '**Greater Nature Protection Potion**, Aspect of the Wild and Nature Resistance Totem against Dreamfall and Assimilation.'
@@ -3388,7 +3430,7 @@ raids:
       roles: []
       kind: consumable
       tag: confirmed
-      sources: *id016
+      sources: *id017
       text: '**Flask of Petrification** lets a webbed player still use items in Spider form.'
     - classes:
       - Shaman
@@ -3396,7 +3438,7 @@ raids:
       roles: []
       kind: utility
       tag: confirmed
-      sources: *id016
+      sources: *id017
       text: Rotate **Grounding Totem** for Chain Lightning on the main tank in Wild Form, and drop Tremor Totem for Dreadful Screech.
     - classes:
       - Druid
@@ -3406,7 +3448,7 @@ raids:
       roles: []
       kind: utility
       tag: live
-      sources: &id017
+      sources: &id018
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/vrW3bwcFGM4q2KnH#fight=28
       - name: Warcraft Logs kill 2
@@ -3421,7 +3463,7 @@ raids:
       roles: []
       kind: utility
       tag: live
-      sources: *id017
+      sources: *id018
       text: '**Dreadful Screech** is removed in all 3 fastest kills, 19 times in all, with Dispel Magic, Cleanse.'
     notes:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 5:55, median 6:47; median comp 2 tanks, 5 healers, 7 melee, 6 ranged;
@@ -3525,7 +3567,7 @@ raids:
   notes:
   - text: 'Guild raid notes: enter from Winterspring and kill Chillhowl first, then Elder Tangleclaw, Amethrax, Well of Sorrow and Khalith.'
     tag: confirmed
-    sources: &id018
+    sources: &id019
     - name: guild raid notes, first-hand
   - text: 'Set in Illidan''s former prison. No attunement for the first five bosses. Three entrances: Mount Hyjal (reported /way 70 62), Winterspring,
       Blackmaw Hold. Full clear gives Conqueror of the Deeps and one Legacy Point.'
@@ -3675,7 +3717,7 @@ raids:
       kind: buff
       text: '**Frost Resistance Aura** was up in all 3 fastest kills (63 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id019
+      sources: &id020
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/qncG8JV7pHbNxQTh#fight=58
       - name: Warcraft Logs kill 2
@@ -3780,11 +3822,11 @@ raids:
     - text: 'Guild raid notes: 2 tanks. Stacking tank debuff, swap at about 15 stacks. Dodge the snowballs. On the big suck, run away; he places
         a patch on the ground after.'
       tag: confirmed
-      sources: *id018
+      sources: *id019
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:01, median 2:05; median comp 1 tanks, 2 healers, 3.5 melee, 3.5
         ranged; median 0 deaths.'
       tag: live
-      sources: *id019
+      sources: *id020
     - text: 'Tanks and healers in the 250 fastest logged kills: tanks 2 in 78% (median kill 2:45), 1 in 22% (median kill 2:35); healers 2 in 98%
         (median kill 2:43). The fastest quarter (62 kills) runs a median of 2 tanks and 2 healers.'
       tag: live
@@ -3969,7 +4011,7 @@ raids:
     - text: 'Guild raid notes: one tank takes Broodweaver. DPS evenly. Khalith is slowable: the fixate target kites and a rogue or warrior keeps
         her slowed. Poison Cleansing Totem. Dreadful Pierce is a very strong tank buster.'
       tag: confirmed
-      sources: *id018
+      sources: *id019
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:24, median 2:43; median comp 1 tanks, 2 healers, 3.5 melee, 3 ranged;
         median 0 deaths.'
       tag: live
@@ -4119,7 +4161,7 @@ raids:
         a big one: tank moves the boss away and the raid gets clear. Crystal Break hits the tank hard and knocks back (back to a wall); the other
         tank taunts and takes one too, then the main tank taunts back.'
       tag: confirmed
-      sources: *id018
+      sources: *id019
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:31, median 2:43; median comp 2 tanks, 2 healers, 3 melee, 3 ranged;
         median 0 deaths.'
       tag: live
@@ -4351,7 +4393,7 @@ raids:
     - text: 'Guild raid notes: 1 tank. Spread for Chain Lightning. Kill priority: bubble, then Fire, Wind, Water, Earth totems. Fire is AoE, Wind
         buffs boss damage, Water stuns, Earth spawns non-elites. Break the player out of the Water totem''s bubble.'
       tag: confirmed
-      sources: *id018
+      sources: *id019
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:34, median 2:41; median comp 1 tanks, 2 healers, 4 melee, 3 ranged;
         median 0 deaths.'
       tag: live
@@ -4530,7 +4572,7 @@ raids:
     - text: 'Guild raid notes: 1 tank, DPS race with a 4 minute enrage. Three players get the "god buff" (infinite resources) and pulse damage,
         so they spread. Three oozes spawn and need picking up; their death puddles clear stacks, but only use them when the damage ramp gets bad.'
       tag: confirmed
-      sources: *id018
+      sources: *id019
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:31, median 2:39; median comp 1 tanks, 2 healers, 3.5 melee, 3 ranged;
         median 0 deaths.'
       tag: live
@@ -5120,7 +5162,7 @@ raids:
       kind: consumable
       text: '**Fire Protection (Greater Fire Protection Potion)** was up in all 3 fastest kills (43 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: &id020
+      sources: &id021
       - name: Warcraft Logs kill 1
         url: https://forever.warcraftlogs.com/reports/gm3GzAvVJRLtc4fk#fight=2
       - name: Warcraft Logs kill 2
@@ -5133,7 +5175,7 @@ raids:
       kind: consumable
       text: '**Shadow Protection (priest buff or protection potion)** was up in all 3 fastest kills (13 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id020
+      sources: *id021
     - classes:
       - Paladin
       specs: []
@@ -5141,7 +5183,7 @@ raids:
       kind: buff
       text: '**Fire Resistance Aura** was up in all 3 fastest kills (873 applications); seen in all 3 fastest kills.'
       tag: live
-      sources: *id020
+      sources: *id021
     - classes: []
       specs: []
       roles: []
@@ -5304,7 +5346,7 @@ raids:
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 6:24, median 7:08; median comp 3 tanks, 8 healers, 14.5 melee, 15
         ranged; median 3.5 deaths.'
       tag: live
-      sources: *id020
+      sources: *id021
     - text: 'Tanks and healers in the 250 fastest logged kills: tanks 3 in 44% (median kill 9:37), 2 in 32% (median kill 9:49), 4 in 16% (median
         kill 10:10), 5 in 5% (median kill 10:07), 1 in 2% (median kill 9:40); healers 8 in 44% (median kill 9:32), 9 in 22% (median kill 9:52),
         7 in 16% (median kill 9:54), 10 in 11% (median kill 9:55), 6 in 5% (median kill 9:43). The fastest quarter (62 kills) runs a median of
