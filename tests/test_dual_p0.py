@@ -260,7 +260,7 @@ def test_a_nick_change_mid_run_keeps_the_seat_and_the_callout(reg, rs):
     assert ev.seat_of(old), "the seat still answers to the name it was taken under (the run's own signup)"
     bot = SeatBot(reg, rs)
     line = run(bot.set_answer(reg, rs, ev, m, "out", None, by="Freshnick", by_id=m.discord_id))  # their own Can't make it
-    assert "seat freed" in line and "you are" in line, line
+    assert "off the" in line and "you are" in line, line
     assert not ev.seat_of(m) and not ev.seat_of(m.discord_id) and all("Freshnick" not in g and old not in g for g in ev.roster.groups)
     co = [c for c in ev.callouts if c.discord_id == m.discord_id]
     assert len(co) == 1 and co[0].display_name == "Freshnick", "the callout is theirs, keyed by id"

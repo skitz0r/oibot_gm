@@ -279,7 +279,7 @@ def test_the_lock_keeps_its_signup_line(reg, rs):
     lock(bot, reg, rs, ev, fill=False)
     ev = rs.events[ev.key]
     sheet = bot.signup.msgs[ev.message_id]
-    assert ev.lock_line and ev.lock_line[0] == sheet.thread.id and "is locked" in sheet.thread.lines()[-1], "kept, in the sheet's thread"
+    assert ev.lock_line and ev.lock_line[0] == sheet.thread.id and "is now locked" in sheet.thread.lines()[-1], "kept, in the sheet's thread"
 
 
 # ---------------------------------------------------------------- a lineup is checked whole

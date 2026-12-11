@@ -488,7 +488,7 @@ class RegisterButton(discord.ui.DynamicItem[discord.ui.Button], template=r"reg(?
             if not m or not m.active():
                 a = reg.applicants.get(interaction.user.id)
                 text = (f"Your application for **{a.label}** is waiting for an officer." if a and a.status == "open"
-                        else "Nothing registered yet — new here? press **Apply to Join**; members press **Register a character**.")
+                        else "You have no character registered. Press **Apply to Join** if you're new, or **Register a character**.")
                 await interaction.response.send_message(text, ephemeral=True)
                 return
             primary, flex = reg.roles_of(m)

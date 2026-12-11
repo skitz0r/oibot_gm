@@ -136,7 +136,7 @@ def test_guide_text_apply_speaks_to_the_asker(reg):
     reg.set_recruitment("t", open=False)
     assert "isn't taking applications" in discord_help.guide_text(reg, "apply", 42)
     reg.config.registration_channel_id = 9
-    assert "apply in <#9>" in discord_help.guide_intro(reg) and "register in <#9>" not in discord_help.guide_intro(reg)
+    assert "**Apply to Join** in <#9>" in discord_help.guide_intro(reg) and "register in <#9>" not in discord_help.guide_intro(reg)
 
 
 def _custom_ids(view):
