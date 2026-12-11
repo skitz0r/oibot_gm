@@ -1,4 +1,4 @@
-updated: Fri 11 Dec, 1:27 PM PT
+updated: Fri 11 Dec, 1:53 PM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -115,6 +115,7 @@ raids:
       resist: Nature
       tanks: '2: 64% · 1: 31% of 250 kills'
       healers: '4: 79% · 5: 16% · 3: 5% of 250 kills'
+      armor: Sunder only 97% · both 3% of 30 kills
     summary: 'The opening guardian: a Nature-damage druid boss with a frontal cone, Treant waves and a Thorns Aura that punishes every melee swing.'
     strategy:
       all:
@@ -1134,6 +1135,15 @@ raids:
         url: https://forever.warcraftlogs.com/reports/zMZHnpKwCRjAb3Pv#fight=1
       text: '**Entangling Roots** is removed in all 3 fastest kills, 16 times in all, with Cleanse, Dispel Magic.'
     notes:
+    - text: 'Sunder vs Expose Armor on the boss in the 30 fastest logged kills: Sunder only 97%, both 3%.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/PC6x4GyLbHQaRY9W#fight=5
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/PX8hpZA29wBTfjvd#fight=9
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/zMZHnpKwCRjAb3Pv#fight=1
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:06, median 2:14; median comp 1.5 tanks, 4 healers, 7.5 melee, 7
         ranged; median 0 deaths.'
       tag: live
@@ -3232,6 +3242,7 @@ raids:
       resist: Nature (Writhing Agony); Gruesome Wail is Physical
       tanks: '2: 73% · 1: 25% of 250 kills'
       healers: '4: 80% · 5: 18% of 250 kills'
+      armor: Sunder only 97% · Expose only 3% of 30 kills
     summary: 'A fog fight: dodge a 30 yd Physical wail at range, swap tanks on a threat-wiping knockback, and drag each Mist-Forgotten Horror
       away from the boss to burn it.'
     strategy:
@@ -4215,6 +4226,15 @@ raids:
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/hyjal-summit/old-gloomlurker
     notes:
+    - text: 'Sunder vs Expose Armor on the boss in the 30 fastest logged kills: Sunder only 97%, Expose only 3%.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/gZRFKr4Ty7CwVjmq#fight=24
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/F2a97GTXhHrzbDjv#fight=81
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/3b9d2pTWCKrMXDym#fight=7
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 1:54, median 2:02; median comp 2 tanks, 4 healers, 8 melee, 6.5 ranged;
         median 1 deaths.'
       tag: live
@@ -4324,6 +4344,7 @@ raids:
       resist: Nature (Miasma, acid); Boiling Scream is Physical
       tanks: '2: 80% · 1: 18% of 250 kills'
       healers: '4: 76% · 5: 21% of 250 kills'
+      armor: Sunder only 100% of 30 kills
     summary: 'A rotting crocolisk god possessed by a ghost: burn the husk, damage the ghost while it is out, then burn the husk again under heavy
       raid-wide bleeds.'
     strategy:
@@ -5333,6 +5354,15 @@ raids:
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal
     notes:
+    - text: 'Sunder vs Expose Armor on the boss in the 30 fastest logged kills: Sunder only 100%.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/3rmLbAfRBzvaXyNT#fight=21
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=24
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/NLWAP7Qz8v3qkxaw#fight=22
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 1:32, median 1:38; median comp 1.5 tanks, 4 healers, 8 melee, 7 ranged;
         median 1 deaths.'
       tag: live
@@ -5412,6 +5442,7 @@ raids:
       resist: Shadow
       tanks: '2: 75% · 1: 24% of 250 kills'
       healers: '3: 46% · 4: 45% · 2: 7% of 250 kills'
+      armor: Sunder only 100% of 30 kills
     summary: 'An undead ghost fight: three growing waves of Fragmented Souls (5, 8, then 11-12) must die before they reach her, while a melee
       rotation interrupts every Shriek.'
     strategy:
@@ -6470,6 +6501,15 @@ raids:
         url: https://forever.warcraftlogs.com/reports/CyXZ1w3aq6nYNpJf#fight=12
       text: '**Tortured Mind** is removed in all 3 fastest kills, 35 times in all, with Remove Corruption, Remove Curse.'
     notes:
+    - text: 'Sunder vs Expose Armor on the boss in the 30 fastest logged kills: Sunder only 100%.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/w4gbhLdBaTcCPMWq#fight=25
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/jCnXpDbV3LMGqhx6#fight=51
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/CyXZ1w3aq6nYNpJf#fight=12
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 2:28, median 2:51; median comp 1 tanks, 3 healers, 8 melee, 8 ranged;
         median 3 deaths.'
       tag: live
@@ -6566,6 +6606,7 @@ raids:
       resist: Arcane, Shadow
       tanks: '2: 94% · 1: 5% of 250 kills'
       healers: '4: 58% · 5: 39% of 250 kills'
+      armor: Sunder only 97% · neither 3% of 30 kills
     summary: A moon priestess who marks players with Arcane and Shadow DoTs that leave deadly hazards when they end. It is a dispel and spread
       check, and a DPS race against Singularity at about 2:15.
     strategy:
@@ -7506,6 +7547,15 @@ raids:
       sources: *id206
       text: '**Umbral Mark** is removed in all 3 fastest kills, 15 times in all, with Dispel Magic, Cleanse.'
     notes:
+    - text: 'Sunder vs Expose Armor on the boss in the 30 fastest logged kills: Sunder only 97%, neither 3%.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/KB398tyNrC6jhmAf#fight=8
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/36cBVHPTfnCtyYv9#fight=7
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/Bn4ycpVNRjDm6CKa#fight=32
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 1:55, median 2:04; median comp 2 tanks, 4.5 healers, 7 melee, 7 ranged;
         median 1 deaths.'
       tag: live
@@ -7589,6 +7639,7 @@ raids:
       first_kill: Numen, Wed 9 Dec 3:44 PM PT
       tanks: '2: 70% · 1: 23% · 3: 7% of 193 kills'
       healers: '5: 63% · 4: 36% of 193 kills'
+      armor: Sunder only 100% of 20 kills
     summary: 'Three stages: two huntresses one at a time, then druid adds whose bears one-shot tanks in Berserk, then Elder Minderel himself under
       heavy Moonfire damage.'
     strategy:
@@ -8526,6 +8577,15 @@ raids:
         url: https://umbralmarket.com/forever/guides/hyjal-summit/elder-minderel
       text: 'Stun the **Druid of the Claw** during Berserk: Hammer of Justice, Kidney Shot, Cheap Shot, Concussion Blow, Bash.'
     notes:
+    - text: 'Sunder vs Expose Armor on the boss in the 20 fastest logged kills: Sunder only 100%.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/V8cKhpHXLkCF1jBG#fight=29
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/3rmLbAfRBzvaXyNT#fight=68
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/HzgjBCWxdPaTk6cw#fight=37
     - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 4:20, median 4:51; median comp 1.5 tanks, 5 healers, 7 melee, 6.5
         ranged; median 0 deaths.'
       tag: live
