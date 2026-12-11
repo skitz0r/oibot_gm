@@ -1,4 +1,4 @@
-updated: Fri 11 Dec, 2:28 PM PT
+updated: Fri 11 Dec, 2:39 PM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -209,9 +209,10 @@ raids:
         url: https://forever.warcraftlogs.com/reports/zC7Axy3j4qnMvhP8#fight=14
       - name: top Feral Druid parse 3
         url: https://forever.warcraftlogs.com/reports/cBjFZaygxPNL7dV1#fight=6
-      text: 'Used in the logs: **Mighty Rage Potion** (50% in the fastest kills, 3 of the top 3 parses); **Thistle Tea** (50% in the fastest kills,
-        3 of the top 3 parses); **Goblin Sapper Charge** (50% in the fastest kills, 3 of the top 3 parses); **Haste Potion** (62% in the fastest
-        kills, 1 of the top 3 parses, more than on other bosses). From 8 Feral Druids in the 8 fastest kills and the top 3 Feral Druid parses.'
+      text: 'Used in the logs: **Goblin Sapper Charge** (50% in the fastest kills, 3 of the top 3 parses); **Mighty Rage Potion** (50% in the
+        fastest kills, 3 of the top 3 parses); **Thistle Tea** (50% in the fastest kills, 3 of the top 3 parses); **Haste Potion** (62% in the
+        fastest kills, 1 of the top 3 parses, more than on other bosses). From 8 Feral Druids in the 8 fastest kills and the top 3 Feral Druid
+        parses.'
     - classes:
       - Druid
       specs:
@@ -639,7 +640,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/zMZHnpKwCRjAb3Pv#fight=1
       - name: top Assassination Rogue parse 3
         url: https://forever.warcraftlogs.com/reports/8Qnp7hfCFK13kGgY#fight=2
-      text: 'Used in the logs: **Thistle Tea** (3 of the top 3 parses); **Dense Dynamite** (3 of the top 3 parses); **Goblin Sapper Charge** (3
+      text: 'Used in the logs: **Thistle Tea** (3 of the top 3 parses); **Goblin Sapper Charge** (3 of the top 3 parses); **Dense Dynamite** (3
         of the top 3 parses); **Major Frenzy Potion** (2 of the top 3 parses, about 2 a kill). From 2 Assassination Rogues in the 8 fastest kills
         and the top 3 Assassination Rogue parses.'
     - classes:
@@ -700,8 +701,8 @@ raids:
         url: https://forever.warcraftlogs.com/reports/ZY12RAJtw4cVmnxf#fight=9
       - name: top Subtlety Rogue parse 3
         url: https://forever.warcraftlogs.com/reports/xfypV19drvTkH6Mg#fight=1
-      text: 'Used in the logs: **Thistle Tea** (100% in the fastest kills, 3 of the top 3 parses); **Dense Dynamite** (38% in the fastest kills,
-        2 of the top 3 parses); **Goblin Sapper Charge** (38% in the fastest kills, 2 of the top 3 parses); **Dragonfire Potion** (25% in the
+      text: 'Used in the logs: **Thistle Tea** (100% in the fastest kills, 3 of the top 3 parses); **Goblin Sapper Charge** (38% in the fastest
+        kills, 2 of the top 3 parses); **Dense Dynamite** (38% in the fastest kills, 2 of the top 3 parses); **Dragonfire Potion** (25% in the
         fastest kills, 2 of the top 3 parses); **Major Frenzy Potion** (62% in the fastest kills, 1 of the top 3 parses). From 8 Subtlety Rogues
         in the 8 fastest kills and the top 3 Subtlety Rogue parses.'
     - classes:
@@ -741,7 +742,7 @@ raids:
       kind: gear
       tag: live
       sources: *id021
-      text: 'Trinkets worn in the logs: **Royal Seal of Eldre''Thalas** (2 of the top 3 parses); **Weakness Analyzer** (2 of the top 3 parses);
+      text: 'Trinkets worn in the logs: **Weakness Analyzer** (2 of the top 3 parses); **Royal Seal of Eldre''Thalas** (2 of the top 3 parses);
         **Jewel of the Guard Captain** (2 of the top 3 parses). From 2 Elemental Shamans in the 8 fastest kills and the top 3 Elemental Shaman
         parses.'
     - classes:
@@ -761,8 +762,8 @@ raids:
         url: https://forever.warcraftlogs.com/reports/CPaDQLhVyR4F1nWv#fight=1
       - name: top Enhancement Shaman parse 3
         url: https://forever.warcraftlogs.com/reports/PnzBbcYa2Wpj47NR#fight=1
-      text: 'Used in the logs: **Goblin Sapper Charge** (50% in the fastest kills, 2 of the top 3 parses); **Dense Dynamite** (30% in the fastest
-        kills, 2 of the top 3 parses); **Major Mana Potion** (30% in the fastest kills, 2 of the top 3 parses); **Demonic Rune** (40% in the fastest
+      text: 'Used in the logs: **Goblin Sapper Charge** (50% in the fastest kills, 2 of the top 3 parses); **Major Mana Potion** (30% in the fastest
+        kills, 2 of the top 3 parses); **Dense Dynamite** (30% in the fastest kills, 2 of the top 3 parses); **Demonic Rune** (40% in the fastest
         kills, 1 of the top 3 parses). From 10 Enhancement Shamans in the 8 fastest kills and the top 3 Enhancement Shaman parses.'
     - classes:
       - Shaman
@@ -851,7 +852,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/AWazPhrw2HxqcCy9#fight=1
       - name: top Demonology Warlock parse 3
         url: https://forever.warcraftlogs.com/reports/pqD97mRAax8TnMkr#fight=5
-      text: 'Used in the logs: **Dark Rune** (50% in the fastest kills, none of the top 3 parses); **Major Spellblasting Potion** (50% in the
+      text: 'Used in the logs: **Major Spellblasting Potion** (50% in the fastest kills, none of the top 3 parses); **Dark Rune** (50% in the
         fastest kills, none of the top 3 parses). From 4 Demonology Warlocks in the 8 fastest kills and the top 3 Demonology Warlock parses.'
     - classes:
       - Warlock
@@ -1635,7 +1636,7 @@ raids:
       kind: gear
       tag: live
       sources: *id042
-      text: 'Trinkets worn in the logs: **Blackhand''s Breadth** (56% in the fastest kills); **Heart of Wyrmthalak** (56% in the fastest kills);
+      text: 'Trinkets worn in the logs: **Heart of Wyrmthalak** (56% in the fastest kills); **Blackhand''s Breadth** (56% in the fastest kills);
         **Adaptive Combat Assistant** (44% in the fastest kills). From 9 Retribution Paladins in the 8 fastest kills.'
     - classes:
       - Priest
@@ -2271,8 +2272,8 @@ raids:
       - *id051
       - *id052
       - *id053
-      text: 'Used in the logs: **Dark Rune** (57% in the fastest kills, more than on other bosses); **Major Mana Potion** (57% in the fastest
-        kills, about 2 a kill). From 7 Holy Paladins in the 8 fastest kills.'
+      text: 'Used in the logs: **Major Mana Potion** (57% in the fastest kills, about 2 a kill); **Dark Rune** (57% in the fastest kills, more
+        than on other bosses). From 7 Holy Paladins in the 8 fastest kills.'
     - classes:
       - Paladin
       specs:
@@ -2822,8 +2823,8 @@ raids:
       - *id069
       - *id070
       - *id071
-      text: 'Trinkets worn in the logs: **Serenity Field** (71% in the fastest kills); **Darkmoon Card: Blue Dragon** (57% in the fastest kills);
-        **Royal Seal of Eldre''Thalas** (57% in the fastest kills). From 7 Restoration Druids in the 8 fastest kills.'
+      text: 'Trinkets worn in the logs: **Serenity Field** (71% in the fastest kills); **Royal Seal of Eldre''Thalas** (57% in the fastest kills);
+        **Darkmoon Card: Blue Dragon** (57% in the fastest kills). From 7 Restoration Druids in the 8 fastest kills.'
     - classes:
       - Hunter
       specs:
@@ -2859,8 +2860,8 @@ raids:
       - *id069
       - *id070
       - *id071
-      text: 'Used in the logs: **Major Mana Potion** (57% in the fastest kills); **Dark Rune** (43% in the fastest kills, about 2 a kill); **Dense
-        Dynamite** (43% in the fastest kills). From 7 Survival Hunters in the 8 fastest kills.'
+      text: 'Used in the logs: **Major Mana Potion** (57% in the fastest kills); **Dense Dynamite** (43% in the fastest kills); **Dark Rune**
+        (43% in the fastest kills, about 2 a kill). From 7 Survival Hunters in the 8 fastest kills.'
     - classes:
       - Hunter
       specs:
@@ -2915,8 +2916,8 @@ raids:
       kind: gear
       tag: live
       sources: *id076
-      text: 'Trinkets worn in the logs: **Eye of the Beast** (57% in the fastest kills); **Cleansed Vilebranch Icon** (43% in the fastest kills,
-        a swap for this boss); **Weakness Analyzer** (43% in the fastest kills). From 7 Fire Mages in the 8 fastest kills.'
+      text: 'Trinkets worn in the logs: **Eye of the Beast** (57% in the fastest kills); **Weakness Analyzer** (43% in the fastest kills); **Cleansed
+        Vilebranch Icon** (43% in the fastest kills, a swap for this boss). From 7 Fire Mages in the 8 fastest kills.'
     - classes:
       - Paladin
       specs:
@@ -2950,7 +2951,7 @@ raids:
       - *id069
       - *id070
       - *id071
-      text: 'Used in the logs: **Greater Stoneshield Potion** (50% in the fastest kills); **Dense Dynamite** (50% in the fastest kills). From
+      text: 'Used in the logs: **Dense Dynamite** (50% in the fastest kills); **Greater Stoneshield Potion** (50% in the fastest kills). From
         4 Protection Paladins in the 8 fastest kills.'
     - classes:
       - Paladin
@@ -3539,7 +3540,7 @@ raids:
       kind: gear
       tag: live
       sources: *id095
-      text: 'Trinkets worn in the logs: **Blackhand''s Breadth** (2 of the top 3 parses); **Heart of Wyrmthalak** (2 of the top 3 parses). From
+      text: 'Trinkets worn in the logs: **Heart of Wyrmthalak** (2 of the top 3 parses); **Blackhand''s Breadth** (2 of the top 3 parses). From
         2 Guardian Druids in the 8 fastest kills and the top 3 Guardian Druid parses.'
     - classes:
       - Druid
@@ -3598,7 +3599,7 @@ raids:
       kind: gear
       tag: live
       sources: *id097
-      text: 'Trinkets worn in the logs: **Blackhand''s Breadth** (80% in the fastest kills, 3 of the top 3 parses); **Heart of Wyrmthalak** (80%
+      text: 'Trinkets worn in the logs: **Heart of Wyrmthalak** (80% in the fastest kills, 3 of the top 3 parses); **Blackhand''s Breadth** (80%
         in the fastest kills, 3 of the top 3 parses). From 5 Beast Mastery Hunters in the 8 fastest kills and the top 3 Beast Mastery Hunter parses.'
     - classes:
       - Hunter
@@ -3656,7 +3657,7 @@ raids:
       kind: gear
       tag: live
       sources: *id099
-      text: 'Trinkets worn in the logs: **Blackhand''s Breadth** (67% in the fastest kills, 2 of the top 3 parses); **Heart of Wyrmthalak** (67%
+      text: 'Trinkets worn in the logs: **Heart of Wyrmthalak** (67% in the fastest kills, 2 of the top 3 parses); **Blackhand''s Breadth** (67%
         in the fastest kills, 2 of the top 3 parses). From 3 Survival Hunters in the 8 fastest kills and the top 3 Survival Hunter parses.'
     - classes:
       - Mage
@@ -3714,7 +3715,7 @@ raids:
       kind: gear
       tag: live
       sources: *id101
-      text: 'Trinkets worn in the logs: **Eye of the Beast** (2 of the top 3 parses); **Weakness Analyzer** (2 of the top 3 parses). From 2 Fire
+      text: 'Trinkets worn in the logs: **Weakness Analyzer** (2 of the top 3 parses); **Eye of the Beast** (2 of the top 3 parses). From 2 Fire
         Mages in the 8 fastest kills and the top 3 Fire Mage parses.'
     - classes:
       - Mage
@@ -3790,8 +3791,8 @@ raids:
         url: https://forever.warcraftlogs.com/reports/WPK8rJnLfRB7YbDh#fight=11
       - name: top Protection Paladin parse 3
         url: https://forever.warcraftlogs.com/reports/BJvcP4RMCgAfmw9t#fight=8
-      text: 'Used in the logs: **Dense Dynamite** (0% in the fastest kills, 2 of the top 3 parses); **Major Spellblasting Potion** (0% in the
-        fastest kills, 2 of the top 3 parses); **Goblin Sapper Charge** (0% in the fastest kills, 2 of the top 3 parses). From 3 Protection Paladins
+      text: 'Used in the logs: **Goblin Sapper Charge** (0% in the fastest kills, 2 of the top 3 parses); **Dense Dynamite** (0% in the fastest
+        kills, 2 of the top 3 parses); **Major Spellblasting Potion** (0% in the fastest kills, 2 of the top 3 parses). From 3 Protection Paladins
         in the 8 fastest kills and the top 3 Protection Paladin parses.'
     - classes:
       - Paladin
@@ -3976,7 +3977,7 @@ raids:
       kind: gear
       tag: live
       sources: *id110
-      text: 'Trinkets worn in the logs: **Heart of Wyrmthalak** (2 of the top 3 parses); **Darkmoon Card: Maelstrom** (2 of the top 3 parses).
+      text: 'Trinkets worn in the logs: **Darkmoon Card: Maelstrom** (2 of the top 3 parses); **Heart of Wyrmthalak** (2 of the top 3 parses).
         From 2 Combat Rogues in the 8 fastest kills and the top 3 Combat Rogue parses.'
     - classes:
       - Rogue
@@ -3995,7 +3996,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/kKynfw3AaFXjPbTY#fight=12
       - name: top Subtlety Rogue parse 3
         url: https://forever.warcraftlogs.com/reports/PC6x4GyLbHQaRY9W#fight=15
-      text: 'Used in the logs: **Thistle Tea** (88% in the fastest kills, 3 of the top 3 parses); **Major Frenzy Potion** (88% in the fastest
+      text: 'Used in the logs: **Major Frenzy Potion** (88% in the fastest kills, 3 of the top 3 parses); **Thistle Tea** (88% in the fastest
         kills, 3 of the top 3 parses); **Goblin Sapper Charge** (0% in the fastest kills, 3 of the top 3 parses). From 8 Subtlety Rogues in the
         8 fastest kills and the top 3 Subtlety Rogue parses.'
     - classes:
@@ -4134,9 +4135,9 @@ raids:
         url: https://forever.warcraftlogs.com/reports/3C1rpTb7jchmygfK#fight=10
       - name: top Demonology Warlock parse 3
         url: https://forever.warcraftlogs.com/reports/djg6MCnxVcrmz4y7#fight=24
-      text: 'Used in the logs: **Potion of Elemental Purging** (0% in the fastest kills, 2 of the top 3 parses); **Dark Rune** (40% in the fastest
-        kills, 1 of the top 3 parses); **Major Spellblasting Potion** (40% in the fastest kills, 1 of the top 3 parses). From 5 Demonology Warlocks
-        in the 8 fastest kills and the top 3 Demonology Warlock parses.'
+      text: 'Used in the logs: **Potion of Elemental Purging** (0% in the fastest kills, 2 of the top 3 parses); **Major Spellblasting Potion**
+        (40% in the fastest kills, 1 of the top 3 parses); **Dark Rune** (40% in the fastest kills, 1 of the top 3 parses). From 5 Demonology
+        Warlocks in the 8 fastest kills and the top 3 Demonology Warlock parses.'
     - classes:
       - Warlock
       specs:
@@ -4165,7 +4166,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/m84LR1ygq7ptjxnf#fight=45
       - name: top Destruction Warlock parse 3
         url: https://forever.warcraftlogs.com/reports/DYGryxHRpzbNtkX1#fight=31
-      text: 'Used in the logs: **Dark Rune** (2 of the top 3 parses); **Major Healthstone** (2 of the top 3 parses); **Major Mana Potion** (2
+      text: 'Used in the logs: **Major Healthstone** (2 of the top 3 parses); **Major Mana Potion** (2 of the top 3 parses); **Dark Rune** (2
         of the top 3 parses); **Major Spellblasting Potion** (2 of the top 3 parses). From the top 3 Destruction Warlock parses.'
     - classes:
       - Warlock
@@ -4729,8 +4730,8 @@ raids:
       kind: gear
       tag: live
       sources: *id128
-      text: 'Trinkets worn in the logs: **Blackhand''s Breadth** (88% in the fastest kills, 3 of the top 3 parses); **Seal of the Dawn** (88%
-        in the fastest kills, 3 of the top 3 parses, a swap for this boss). From 8 Marksmanship Hunters in the 8 fastest kills and the top 3 Marksmanship
+      text: 'Trinkets worn in the logs: **Seal of the Dawn** (88% in the fastest kills, 3 of the top 3 parses, a swap for this boss); **Blackhand''s
+        Breadth** (88% in the fastest kills, 3 of the top 3 parses). From 8 Marksmanship Hunters in the 8 fastest kills and the top 3 Marksmanship
         Hunter parses.'
     - classes:
       - Hunter
@@ -4926,8 +4927,8 @@ raids:
         url: https://forever.warcraftlogs.com/reports/jZ2zb4dgBkFfCmAv#fight=47
       - name: top Retribution Paladin parse 3
         url: https://forever.warcraftlogs.com/reports/hjyr4Q3127ZAFTDw#fight=11
-      text: 'Used in the logs: **Haste Potion** (0% in the fastest kills, 2 of the top 3 parses); **Stratholme Holy Water** (0% in the fastest
-        kills, 2 of the top 3 parses); **Demonic Rune** (0% in the fastest kills, 2 of the top 3 parses); **Major Spellblasting Potion** (42%
+      text: 'Used in the logs: **Demonic Rune** (0% in the fastest kills, 2 of the top 3 parses); **Haste Potion** (0% in the fastest kills, 2
+        of the top 3 parses); **Stratholme Holy Water** (0% in the fastest kills, 2 of the top 3 parses); **Major Spellblasting Potion** (42%
         in the fastest kills, 1 of the top 3 parses). From 12 Retribution Paladins in the 8 fastest kills and the top 3 Retribution Paladin parses.'
     - classes:
       - Paladin
@@ -5105,7 +5106,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/kKynfw3AaFXjPbTY#fight=17
       - name: top Subtlety Rogue parse 3
         url: https://forever.warcraftlogs.com/reports/p9qt4V6LdwNHQ2Zb#fight=14
-      text: 'Used in the logs: **Thistle Tea** (78% in the fastest kills, 3 of the top 3 parses); **Major Frenzy Potion** (78% in the fastest
+      text: 'Used in the logs: **Major Frenzy Potion** (78% in the fastest kills, 3 of the top 3 parses); **Thistle Tea** (78% in the fastest
         kills, 3 of the top 3 parses); **Goblin Sapper Charge** (56% in the fastest kills, 2 of the top 3 parses). From 9 Subtlety Rogues in the
         8 fastest kills and the top 3 Subtlety Rogue parses.'
     - classes:
@@ -5361,9 +5362,9 @@ raids:
       kind: gear
       tag: live
       sources: *id148
-      text: 'Trinkets worn in the logs: **Adaptive Combat Assistant** (67% in the fastest kills, 2 of the top 3 parses); **Seal of the Dawn**
-        (67% in the fastest kills, 2 of the top 3 parses, a swap for this boss). From 6 Protection Warriors in the 8 fastest kills and the top
-        3 Protection Warrior parses.'
+      text: 'Trinkets worn in the logs: **Seal of the Dawn** (67% in the fastest kills, 2 of the top 3 parses, a swap for this boss); **Adaptive
+        Combat Assistant** (67% in the fastest kills, 2 of the top 3 parses). From 6 Protection Warriors in the 8 fastest kills and the top 3
+        Protection Warrior parses.'
     - classes:
       - Druid
       - Hunter
@@ -5925,7 +5926,7 @@ raids:
       kind: gear
       tag: live
       sources: *id162
-      text: 'Trinkets worn in the logs: **Rune of the Dawn** (2 of the top 3 parses); **Weakness Analyzer** (2 of the top 3 parses). From the
+      text: 'Trinkets worn in the logs: **Weakness Analyzer** (2 of the top 3 parses); **Rune of the Dawn** (2 of the top 3 parses). From the
         top 3 Frost Mage parses.'
     - classes:
       - Paladin
@@ -5973,7 +5974,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/H2jPdVYqmxRACw9W#fight=26
       - name: top Protection Paladin parse 3
         url: https://forever.warcraftlogs.com/reports/148rfkZJpzdymK72#fight=43
-      text: 'Trinkets worn in the logs: **Rune of the Dawn** (2 of the top 3 parses); **Adaptive Combat Assistant** (2 of the top 3 parses). From
+      text: 'Trinkets worn in the logs: **Adaptive Combat Assistant** (2 of the top 3 parses); **Rune of the Dawn** (2 of the top 3 parses). From
         1 Protection Paladins in the 8 fastest kills and the top 3 Protection Paladin parses.'
     - classes:
       - Paladin
@@ -6111,7 +6112,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/PQ13ZywLzADXFY2f#fight=36
       - name: top Assassination Rogue parse 3
         url: https://forever.warcraftlogs.com/reports/3NxCYMLA4QwHTKmc#fight=32
-      text: 'Used in the logs: **Thistle Tea** (100% in the fastest kills, 3 of the top 3 parses); **Major Frenzy Potion** (100% in the fastest
+      text: 'Used in the logs: **Major Frenzy Potion** (100% in the fastest kills, 3 of the top 3 parses); **Thistle Tea** (100% in the fastest
         kills, 3 of the top 3 parses); **Goblin Sapper Charge** (67% in the fastest kills, 3 of the top 3 parses). From 3 Assassination Rogues
         in the 8 fastest kills and the top 3 Assassination Rogue parses.'
     - classes:
@@ -6142,7 +6143,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/yNpgcJrX1HT4Dm9Z#fight=19
       - name: top Combat Rogue parse 3
         url: https://forever.warcraftlogs.com/reports/Tnck8G6QAxjNg9ab#fight=63
-      text: 'Used in the logs: **Thistle Tea** (3 of the top 3 parses); **Major Frenzy Potion** (3 of the top 3 parses). From 1 Combat Rogues
+      text: 'Used in the logs: **Major Frenzy Potion** (3 of the top 3 parses); **Thistle Tea** (3 of the top 3 parses). From 1 Combat Rogues
         in the 8 fastest kills and the top 3 Combat Rogue parses.'
     - classes:
       - Rogue
@@ -6240,7 +6241,7 @@ raids:
       kind: gear
       tag: live
       sources: *id172
-      text: 'Trinkets worn in the logs: **Blackhand''s Breadth** (43% in the fastest kills, 2 of the top 3 parses); **Heart of Wyrmthalak** (43%
+      text: 'Trinkets worn in the logs: **Heart of Wyrmthalak** (43% in the fastest kills, 2 of the top 3 parses); **Blackhand''s Breadth** (43%
         in the fastest kills, 2 of the top 3 parses). From 14 Enhancement Shamans in the 8 fastest kills and the top 3 Enhancement Shaman parses.'
     - classes:
       - Shaman
@@ -6989,7 +6990,7 @@ raids:
       kind: gear
       tag: live
       sources: *id189
-      text: 'Trinkets worn in the logs: **Blackhand''s Breadth** (2 of the top 3 parses); **Heart of Wyrmthalak** (2 of the top 3 parses). From
+      text: 'Trinkets worn in the logs: **Heart of Wyrmthalak** (2 of the top 3 parses); **Blackhand''s Breadth** (2 of the top 3 parses). From
         1 Survival Hunters in the 8 fastest kills and the top 3 Survival Hunter parses.'
     - classes:
       - Mage
@@ -7095,7 +7096,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/pDg6Hfw8LrVNTaZ2#fight=32
       - name: top Holy Paladin parse 3
         url: https://forever.warcraftlogs.com/reports/XQwdDGqfxZFNBjp2#fight=31
-      text: 'Used in the logs: **Demonic Rune** (0% in the fastest kills, 2 of the top 3 parses); **Major Mana Potion** (0% in the fastest kills,
+      text: 'Used in the logs: **Major Mana Potion** (0% in the fastest kills, 2 of the top 3 parses); **Demonic Rune** (0% in the fastest kills,
         2 of the top 3 parses). From 3 Holy Paladins in the 8 fastest kills and the top 3 Holy Paladin parses.'
     - classes:
       - Paladin
@@ -7164,7 +7165,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/K9vZnVzh1L7pbN4Y#fight=67
       - name: top Discipline Priest parse 3
         url: https://forever.warcraftlogs.com/reports/PGA8Wxfzc3gBN7nX#fight=33
-      text: 'Used in the logs: **Demonic Rune** (2 of the top 3 parses); **Major Mana Potion** (2 of the top 3 parses). From the top 3 Discipline
+      text: 'Used in the logs: **Major Mana Potion** (2 of the top 3 parses); **Demonic Rune** (2 of the top 3 parses). From the top 3 Discipline
         Priest parses.'
     - classes:
       - Priest
@@ -7251,7 +7252,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/bhv2nTgCQrYwcMPx#fight=18
       - name: top Assassination Rogue parse 3
         url: https://forever.warcraftlogs.com/reports/KB398tyNrC6jhmAf#fight=8
-      text: 'Used in the logs: **Thistle Tea** (80% in the fastest kills, 2 of the top 3 parses); **Major Frenzy Potion** (80% in the fastest
+      text: 'Used in the logs: **Major Frenzy Potion** (80% in the fastest kills, 2 of the top 3 parses); **Thistle Tea** (80% in the fastest
         kills, 2 of the top 3 parses); **Goblin Sapper Charge** (40% in the fastest kills, 1 of the top 3 parses). From 5 Assassination Rogues
         in the 8 fastest kills and the top 3 Assassination Rogue parses.'
     - classes:
@@ -7290,7 +7291,7 @@ raids:
       kind: gear
       tag: live
       sources: *id198
-      text: 'Trinkets worn in the logs: **Highborne Research Tablet** (2 of the top 3 parses); **Heart of Wyrmthalak** (2 of the top 3 parses).
+      text: 'Trinkets worn in the logs: **Heart of Wyrmthalak** (2 of the top 3 parses); **Highborne Research Tablet** (2 of the top 3 parses).
         From the top 3 Combat Rogue parses.'
     - classes:
       - Rogue
@@ -7309,7 +7310,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/qckp28KxvbjN3FRr#fight=17
       - name: top Subtlety Rogue parse 3
         url: https://forever.warcraftlogs.com/reports/CyXZ1w3aq6nYNpJf#fight=17
-      text: 'Used in the logs: **Thistle Tea** (56% in the fastest kills, 3 of the top 3 parses); **Major Frenzy Potion** (56% in the fastest
+      text: 'Used in the logs: **Major Frenzy Potion** (56% in the fastest kills, 3 of the top 3 parses); **Thistle Tea** (56% in the fastest
         kills, 3 of the top 3 parses). From 9 Subtlety Rogues in the 8 fastest kills and the top 3 Subtlety Rogue parses.'
     - classes:
       - Rogue
@@ -7829,7 +7830,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=48
       - name: top Balance Druid parse 3
         url: https://forever.warcraftlogs.com/reports/KvPfBDMgh1NtFHWZ#fight=11
-      text: 'Trinkets worn in the logs: **Eye of the Beast** (2 of the top 3 parses); **Weakness Analyzer** (2 of the top 3 parses). From 2 Balance
+      text: 'Trinkets worn in the logs: **Weakness Analyzer** (2 of the top 3 parses); **Eye of the Beast** (2 of the top 3 parses). From 2 Balance
         Druids in the 8 fastest kills and the top 3 Balance Druid parses.'
     - classes:
       - Druid
@@ -7905,9 +7906,9 @@ raids:
         url: https://forever.warcraftlogs.com/reports/qXzTgDr3A9yHKPaF#fight=49
       - name: top Restoration Druid parse 3
         url: https://forever.warcraftlogs.com/reports/hdb9mHpj7YGra83K#fight=27
-      text: 'Used in the logs: **Demonic Rune** (11% in the fastest kills, 2 of the top 3 parses, about 2 a kill); **Dark Rune** (89% in the fastest
-        kills, 1 of the top 3 parses, about 2 a kill, more than on other bosses); **Major Mana Potion** (89% in the fastest kills, 1 of the top
-        3 parses, about 3 a kill). From 9 Restoration Druids in the 8 fastest kills and the top 3 Restoration Druid parses.'
+      text: 'Used in the logs: **Demonic Rune** (11% in the fastest kills, 2 of the top 3 parses, about 2 a kill); **Major Mana Potion** (89%
+        in the fastest kills, 1 of the top 3 parses, about 3 a kill); **Dark Rune** (89% in the fastest kills, 1 of the top 3 parses, about 2
+        a kill, more than on other bosses). From 9 Restoration Druids in the 8 fastest kills and the top 3 Restoration Druid parses.'
     - classes:
       - Druid
       specs:
@@ -7937,9 +7938,9 @@ raids:
       - name: top Beast Mastery Hunter parse 3
         url: https://forever.warcraftlogs.com/reports/DjdZa7XR6L4VqxwJ#fight=29
       text: 'Used in the logs: **Dark Rune** (25% in the fastest kills, 2 of the top 3 parses, about 2 a kill); **Goblin Sapper Charge** (0% in
-        the fastest kills, 2 of the top 3 parses); **Demonic Rune** (50% in the fastest kills, 1 of the top 3 parses, about 2 a kill); **Dense
-        Dynamite** (50% in the fastest kills, 1 of the top 3 parses, about 2 a kill). From 4 Beast Mastery Hunters in the 8 fastest kills and
-        the top 3 Beast Mastery Hunter parses.'
+        the fastest kills, 2 of the top 3 parses); **Dense Dynamite** (50% in the fastest kills, 1 of the top 3 parses, about 2 a kill); **Demonic
+        Rune** (50% in the fastest kills, 1 of the top 3 parses, about 2 a kill). From 4 Beast Mastery Hunters in the 8 fastest kills and the
+        top 3 Beast Mastery Hunter parses.'
     - classes:
       - Hunter
       specs:
@@ -8206,7 +8207,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/V3d6zPjXxK87YJ2R#fight=21
       - name: top Discipline Priest parse 3
         url: https://forever.warcraftlogs.com/reports/DLmp1xzyKTAZjRda#fight=24
-      text: 'Used in the logs: **Demonic Rune** (2 of the top 3 parses); **Major Mana Potion** (2 of the top 3 parses). From the top 3 Discipline
+      text: 'Used in the logs: **Major Mana Potion** (2 of the top 3 parses); **Demonic Rune** (2 of the top 3 parses). From the top 3 Discipline
         Priest parses.'
     - classes:
       - Priest
@@ -8282,9 +8283,9 @@ raids:
         url: https://forever.warcraftlogs.com/reports/DjdZa7XR6L4VqxwJ#fight=29
       - name: top Assassination Rogue parse 3
         url: https://forever.warcraftlogs.com/reports/8mw7gRGV6TMLBYn1#fight=12
-      text: 'Used in the logs: **Thistle Tea** (3 of the top 3 parses); **Dense Dynamite** (3 of the top 3 parses, about 2 a kill); **Goblin Sapper
-        Charge** (3 of the top 3 parses); **Major Frenzy Potion** (2 of the top 3 parses, about 2 a kill). From 1 Assassination Rogues in the
-        8 fastest kills and the top 3 Assassination Rogue parses.'
+      text: 'Used in the logs: **Goblin Sapper Charge** (3 of the top 3 parses); **Dense Dynamite** (3 of the top 3 parses, about 2 a kill); **Thistle
+        Tea** (3 of the top 3 parses); **Major Frenzy Potion** (2 of the top 3 parses, about 2 a kill). From 1 Assassination Rogues in the 8 fastest
+        kills and the top 3 Assassination Rogue parses.'
     - classes:
       - Rogue
       specs:
@@ -8342,8 +8343,9 @@ raids:
       - name: top Subtlety Rogue parse 3
         url: https://forever.warcraftlogs.com/reports/GxCpwQB94D8jnatZ#fight=48
       text: 'Used in the logs: **Thistle Tea** (67% in the fastest kills, 3 of the top 3 parses); **Major Frenzy Potion** (50% in the fastest
-        kills, 2 of the top 3 parses); **Dense Dynamite** (33% in the fastest kills, 2 of the top 3 parses, about 2 a kill); **Goblin Sapper Charge**
-        (33% in the fastest kills, 2 of the top 3 parses). From 6 Subtlety Rogues in the 8 fastest kills and the top 3 Subtlety Rogue parses.'
+        kills, 2 of the top 3 parses); **Goblin Sapper Charge** (33% in the fastest kills, 2 of the top 3 parses); **Dense Dynamite** (33% in
+        the fastest kills, 2 of the top 3 parses, about 2 a kill). From 6 Subtlety Rogues in the 8 fastest kills and the top 3 Subtlety Rogue
+        parses.'
     - classes:
       - Rogue
       specs:
@@ -8566,9 +8568,9 @@ raids:
         url: https://forever.warcraftlogs.com/reports/PjVzq3KbpycC2Bvh#fight=41
       - name: top Fury Warrior parse 3
         url: https://forever.warcraftlogs.com/reports/raVmKn3X4xcj6YCA#fight=31
-      text: 'Used in the logs: **Mighty Rage Potion** (93% in the fastest kills, 2 of the top 3 parses); **Dense Dynamite** (40% in the fastest
-        kills, 2 of the top 3 parses, about 2 a kill, more than on other bosses); **Goblin Sapper Charge** (40% in the fastest kills, 2 of the
-        top 3 parses). From 15 Fury Warriors in the 8 fastest kills and the top 3 Fury Warrior parses.'
+      text: 'Used in the logs: **Mighty Rage Potion** (93% in the fastest kills, 2 of the top 3 parses); **Goblin Sapper Charge** (40% in the
+        fastest kills, 2 of the top 3 parses); **Dense Dynamite** (40% in the fastest kills, 2 of the top 3 parses, about 2 a kill, more than
+        on other bosses). From 15 Fury Warriors in the 8 fastest kills and the top 3 Fury Warrior parses.'
     - classes:
       - Warrior
       specs:
@@ -9333,7 +9335,7 @@ raids:
         url: https://forever.warcraftlogs.com/reports/FHkj4gGdLYXQf7CJ#fight=69
       - name: top Assassination Rogue parse 3
         url: https://forever.warcraftlogs.com/reports/DjdZa7XR6L4VqxwJ#fight=39
-      text: 'Used in the logs: **Thistle Tea** (3 of the top 3 parses); **Major Frenzy Potion** (3 of the top 3 parses, about 2 a kill); **Goblin
+      text: 'Used in the logs: **Major Frenzy Potion** (3 of the top 3 parses, about 2 a kill); **Thistle Tea** (3 of the top 3 parses); **Goblin
         Sapper Charge** (2 of the top 3 parses). From 1 Assassination Rogues in the 8 fastest kills and the top 3 Assassination Rogue parses.'
     - classes:
       - Rogue
@@ -9392,8 +9394,8 @@ raids:
       - name: top Subtlety Rogue parse 3
         url: https://forever.warcraftlogs.com/reports/F2a97GTXhHrzbDjv#fight=73
       text: 'Used in the logs: **Thistle Tea** (100% in the fastest kills, 3 of the top 3 parses); **Major Frenzy Potion** (71% in the fastest
-        kills, 3 of the top 3 parses, about 2 a kill); **Dense Dynamite** (36% in the fastest kills, 2 of the top 3 parses, about 2 a kill); **Goblin
-        Sapper Charge** (36% in the fastest kills, 2 of the top 3 parses). From 14 Subtlety Rogues in the 8 fastest kills and the top 3 Subtlety
+        kills, 3 of the top 3 parses, about 2 a kill); **Goblin Sapper Charge** (36% in the fastest kills, 2 of the top 3 parses); **Dense Dynamite**
+        (36% in the fastest kills, 2 of the top 3 parses, about 2 a kill). From 14 Subtlety Rogues in the 8 fastest kills and the top 3 Subtlety
         Rogue parses.'
     - classes:
       - Rogue
@@ -10067,7 +10069,7 @@ raids:
       kind: gear
       tag: live
       sources: *id275
-      text: 'Trinkets worn in the logs: **Royal Seal of Eldre''Thalas** (55% in the fastest kills); **Heart of Wyrmthalak** (55% in the fastest
+      text: 'Trinkets worn in the logs: **Heart of Wyrmthalak** (55% in the fastest kills); **Royal Seal of Eldre''Thalas** (55% in the fastest
         kills). From 11 Subtlety Rogues in the 8 fastest kills.'
     - classes:
       - Shaman
@@ -10080,9 +10082,9 @@ raids:
       - *id265
       - *id266
       - *id267
-      text: 'Used in the logs: **Demonic Rune** (50% in the fastest kills, about 2 a kill); **Dense Dynamite** (42% in the fastest kills, about
-        2 a kill, more than on other bosses); **Goblin Sapper Charge** (42% in the fastest kills); **Major Mana Potion** (42% in the fastest kills,
-        about 2 a kill). From 12 Enhancement Shamans in the 8 fastest kills.'
+      text: 'Used in the logs: **Demonic Rune** (50% in the fastest kills, about 2 a kill); **Goblin Sapper Charge** (42% in the fastest kills);
+        **Major Mana Potion** (42% in the fastest kills, about 2 a kill); **Dense Dynamite** (42% in the fastest kills, about 2 a kill, more than
+        on other bosses). From 12 Enhancement Shamans in the 8 fastest kills.'
     - classes:
       - Shaman
       specs:
@@ -10407,8 +10409,8 @@ raids:
       kind: gear
       tag: live
       sources: *id281
-      text: 'Trinkets worn in the logs: **Blackhand''s Breadth** (75% in the fastest kills); **Cleansed Vilebranch Medallion** (50% in the fastest
-        kills); **Rune of the Guard Captain** (50% in the fastest kills). From 4 Feral Druids in the 8 fastest kills.'
+      text: 'Trinkets worn in the logs: **Blackhand''s Breadth** (75% in the fastest kills); **Rune of the Guard Captain** (50% in the fastest
+        kills); **Cleansed Vilebranch Medallion** (50% in the fastest kills). From 4 Feral Druids in the 8 fastest kills.'
     - classes:
       - Druid
       specs:
@@ -10463,7 +10465,7 @@ raids:
       - *id282
       - *id283
       - *id284
-      text: 'Used in the logs: **Demonic Rune** (40% in the fastest kills); **Dense Dynamite** (40% in the fastest kills, about 2 a kill). From
+      text: 'Used in the logs: **Dense Dynamite** (40% in the fastest kills, about 2 a kill); **Demonic Rune** (40% in the fastest kills). From
         5 Beast Mastery Hunters in the 8 fastest kills.'
     - classes:
       - Hunter
@@ -10566,8 +10568,8 @@ raids:
       - *id282
       - *id283
       - *id284
-      text: 'Used in the logs: **Major Mana Potion** (60% in the fastest kills, about 2 a kill); **Dark Rune** (40% in the fastest kills, about
-        2 a kill); **Demonic Rune** (40% in the fastest kills). From 5 Holy Paladins in the 8 fastest kills.'
+      text: 'Used in the logs: **Major Mana Potion** (60% in the fastest kills, about 2 a kill); **Demonic Rune** (40% in the fastest kills);
+        **Dark Rune** (40% in the fastest kills, about 2 a kill). From 5 Holy Paladins in the 8 fastest kills.'
     - classes:
       - Paladin
       specs:
@@ -10612,8 +10614,8 @@ raids:
       - *id282
       - *id283
       - *id284
-      text: 'Used in the logs: **Major Spellblasting Potion** (50% in the fastest kills, about 2 a kill); **Goblin Sapper Charge** (50% in the
-        fastest kills). From 12 Retribution Paladins in the 8 fastest kills.'
+      text: 'Used in the logs: **Goblin Sapper Charge** (50% in the fastest kills); **Major Spellblasting Potion** (50% in the fastest kills,
+        about 2 a kill). From 12 Retribution Paladins in the 8 fastest kills.'
     - classes:
       - Paladin
       specs:
@@ -11128,8 +11130,8 @@ raids:
       - *id303
       - *id304
       - *id305
-      text: 'Used in the logs: **Demonic Rune** (50% in the fastest kills, about 2 a kill); **Dense Dynamite** (50% in the fastest kills, about
-        2 a kill, more than on other bosses); **Major Mana Potion** (50% in the fastest kills, about 3 a kill). From 8 Marksmanship Hunters in
+      text: 'Used in the logs: **Major Mana Potion** (50% in the fastest kills, about 3 a kill); **Dense Dynamite** (50% in the fastest kills,
+        about 2 a kill, more than on other bosses); **Demonic Rune** (50% in the fastest kills, about 2 a kill). From 8 Marksmanship Hunters in
         the 8 fastest kills.'
     - classes:
       - Hunter
@@ -11152,8 +11154,8 @@ raids:
       - *id303
       - *id304
       - *id305
-      text: 'Used in the logs: **Major Mana Potion** (75% in the fastest kills, about 2 a kill); **Demonic Rune** (50% in the fastest kills, about
-        2 a kill); **Dense Dynamite** (50% in the fastest kills, about 2 a kill). From 4 Survival Hunters in the 8 fastest kills.'
+      text: 'Used in the logs: **Major Mana Potion** (75% in the fastest kills, about 2 a kill); **Dense Dynamite** (50% in the fastest kills,
+        about 2 a kill); **Demonic Rune** (50% in the fastest kills, about 2 a kill). From 4 Survival Hunters in the 8 fastest kills.'
     - classes:
       - Hunter
       specs:
@@ -11198,8 +11200,8 @@ raids:
       - *id303
       - *id304
       - *id305
-      text: 'Used in the logs: **Major Mana Potion** (100% in the fastest kills, about 3 a kill, more than on other bosses); **Mana gems** (100%
-        in the fastest kills, about 3 a kill). From 3 Fire Mages in the 8 fastest kills.'
+      text: 'Used in the logs: **Mana gems** (100% in the fastest kills, about 3 a kill); **Major Mana Potion** (100% in the fastest kills, about
+        3 a kill, more than on other bosses). From 3 Fire Mages in the 8 fastest kills.'
     - classes:
       - Mage
       specs:
@@ -11288,7 +11290,7 @@ raids:
       - *id303
       - *id304
       - *id305
-      text: 'Used in the logs: **Dark Rune** (46% in the fastest kills, about 3 a kill); **Major Mana Potion** (46% in the fastest kills, about
+      text: 'Used in the logs: **Major Mana Potion** (46% in the fastest kills, about 3 a kill); **Dark Rune** (46% in the fastest kills, about
         3 a kill). From 13 Holy Priests in the 8 fastest kills.'
     - classes:
       - Priest
@@ -11323,7 +11325,7 @@ raids:
       - *id303
       - *id304
       - *id305
-      text: 'Used in the logs: **Thistle Tea** (88% in the fastest kills); **Major Frenzy Potion** (88% in the fastest kills, about 2 a kill);
+      text: 'Used in the logs: **Major Frenzy Potion** (88% in the fastest kills, about 2 a kill); **Thistle Tea** (88% in the fastest kills);
         **Dense Dynamite** (50% in the fastest kills, about 2 a kill, more than on other bosses). From 8 Subtlety Rogues in the 8 fastest kills.'
     - classes:
       - Rogue
@@ -11359,8 +11361,8 @@ raids:
       - *id303
       - *id304
       - *id305
-      text: 'Used in the logs: **Dark Rune** (67% in the fastest kills, about 2 a kill, more than on other bosses); **Major Mana Potion** (67%
-        in the fastest kills, about 2 a kill). From 9 Restoration Shamans in the 8 fastest kills.'
+      text: 'Used in the logs: **Major Mana Potion** (67% in the fastest kills, about 2 a kill); **Dark Rune** (67% in the fastest kills, about
+        2 a kill, more than on other bosses). From 9 Restoration Shamans in the 8 fastest kills.'
     - classes:
       - Shaman
       specs:
@@ -12055,8 +12057,8 @@ raids:
         url: https://forever.warcraftlogs.com/
       text: 'Elemental Shaman prep in the logs: **Potions:** Major Spellblasting Potion (Gharalis the Abyssal, Kathris the Haunted, Anara Chillwind,
         Tracker Stillwind, Ancient of Decay, Sylvestris Dusksong); Major Mana Potion (Bandalar). **Runes and gems:** Demonic Rune (Kathris the
-        Haunted). **Trinkets:** Royal Seal of Eldre''Thalas (Bandalar, Old Gloomlurker, Gharalis the Abyssal, Anara Chillwind, Ancient of Decay,
-        Sylvestris Dusksong); Weakness Analyzer (Bandalar, Gharalis the Abyssal, Anara Chillwind, Elder Minderel, Tracker Stillwind, Sylvestris
+        Haunted). **Trinkets:** Weakness Analyzer (Bandalar, Gharalis the Abyssal, Anara Chillwind, Elder Minderel, Tracker Stillwind, Sylvestris
+        Dusksong); Royal Seal of Eldre''Thalas (Bandalar, Old Gloomlurker, Gharalis the Abyssal, Anara Chillwind, Ancient of Decay, Sylvestris
         Dusksong); Jewel of the Guard Captain (Bandalar, Anara Chillwind); Rune of the Dawn (Kathris the Haunted).'
     - classes:
       - Shaman
@@ -12186,6 +12188,1925 @@ raids:
         Kathris the Haunted, Anara Chillwind, Elder Minderel, Ancient of Decay, Sylvestris Dusksong); Seal of the Dawn (Gharalis the Abyssal,
         Kathris the Haunted); Heart of Wyrmthalak (Tracker Stillwind); Smolderweb''s Eye (Ancient of Decay). **Swaps:** Defender''s Grip Stabilizer,
         Royal Seal of Eldre''Thalas, Seal of the Dawn.'
+    notes:
+    - text: Built from every player in the 8 fastest kills per boss and the top 3 parses per spec per boss on Warcraft Logs. An item is listed
+        when 40% of a spec used it in the fastest kills, or 2 of its top 3 parses did.
+      tag: live
+      sources:
+      - name: Warcraft Logs, Forever rankings
+        url: https://forever.warcraftlogs.com/
+  prep:
+    specs:
+    - class: Druid
+      spec: Balance
+      items:
+      - name: Major Spellblasting Potion
+        kind: potion
+        bosses:
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Tracker Stillwind
+        - Ancient of Decay
+        swap: false
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Kathris the Haunted
+        swap: false
+      - name: Eye of the Beast
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Time-Lost Battalion
+        swap: false
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        swap: false
+      - name: Jewel of the Guard Captain
+        kind: trinket
+        bosses:
+        - Old Gloomlurker
+        - Sylvestris Dusksong
+        swap: false
+      - name: Rune of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+      - name: Cleansed Vilebranch Icon
+        kind: trinket
+        bosses:
+        - Ancient of Decay
+        - Time-Lost Battalion
+        swap: true
+    - class: Druid
+      spec: Feral
+      items:
+      - name: Thistle Tea
+        kind: potion
+        bosses: []
+        swap: false
+      - name: Mighty Rage Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Time-Lost Battalion
+        - The Wild King
+        swap: true
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Ancient of Decay
+        - Nythus the Dreambound
+        swap: true
+      - name: Haste Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Tracker Stillwind
+        - Ancient of Decay
+        swap: true
+      - name: Greater Nature Protection Potion
+        kind: protection
+        bosses:
+        - Nythus the Dreambound
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses: []
+        swap: false
+      - name: Rune of the Guard Captain
+        kind: trinket
+        bosses:
+        - Anara Chillwind
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        swap: true
+      - name: Cleansed Vilebranch Medallion
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Tracker Stillwind
+        - Sylvestris Dusksong
+        - Nythus the Dreambound
+        swap: true
+      - name: Behemoth Bones
+        kind: trinket
+        bosses:
+        - Anara Chillwind
+        - Elder Minderel
+        - Ancient of Decay
+        swap: true
+      - name: Seal of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+    - class: Druid
+      spec: Guardian
+      items:
+      - name: Greater Stoneshield Potion
+        kind: protection
+        bosses:
+        - Gharalis the Abyssal
+        - Tracker Stillwind
+        - Council of Thorns
+        - Nythus the Dreambound
+        - The Wild King
+        swap: true
+      - name: Mighty Rage Potion
+        kind: potion
+        bosses:
+        - Old Gloomlurker
+        swap: false
+      - name: Thistle Tea
+        kind: potion
+        bosses:
+        - Kathris the Haunted
+        swap: false
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Elder Minderel
+        swap: false
+      - name: Major Healing Potion
+        kind: healing
+        bosses:
+        - Tracker Stillwind
+        swap: false
+      - name: Adaptive Combat Assistant
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Gharalis the Abyssal
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Council of Thorns
+        - Nythus the Dreambound
+        - The Wild King
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Ancient of Decay
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Old Gloomlurker
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        swap: true
+      - name: Seal of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+      - name: Defiler's Talisman
+        kind: trinket
+        bosses:
+        - Sylvestris Dusksong
+        swap: false
+    - class: Druid
+      spec: Restoration
+      items:
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Council of Thorns
+        - Nythus the Dreambound
+        - The Wild King
+        swap: false
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Bandalar
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        swap: true
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Old Gloomlurker
+        - Elder Minderel
+        - Tracker Stillwind
+        - Council of Thorns
+        - The Wild King
+        swap: true
+      - name: Serenity Field
+        kind: trinket
+        bosses: []
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses: []
+        swap: false
+      - name: 'Darkmoon Card: Blue Dragon'
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Kathris the Haunted
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Council of Thorns
+        - Nythus the Dreambound
+        - The Wild King
+        swap: false
+    - class: Hunter
+      spec: BeastMastery
+      items:
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Kathris the Haunted
+        - Elder Minderel
+        - Council of Thorns
+        - Nythus the Dreambound
+        swap: true
+      - name: Dense Dynamite
+        kind: engineering
+        bosses:
+        - Bandalar
+        - Elder Minderel
+        - Nythus the Dreambound
+        swap: false
+      - name: Major Frenzy Potion
+        kind: potion
+        bosses:
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Gharalis the Abyssal
+        - Ancient of Decay
+        - Council of Thorns
+        swap: true
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Bandalar
+        - Elder Minderel
+        swap: false
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Elder Minderel
+        swap: false
+      - name: Powerful Anti-Venom
+        kind: protection
+        bosses:
+        - Council of Thorns
+        swap: true
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Council of Thorns
+        - Nythus the Dreambound
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Council of Thorns
+        - Nythus the Dreambound
+        swap: false
+      - name: Seal of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+      - name: Rune of the Guard Captain
+        kind: trinket
+        bosses:
+        - Anara Chillwind
+        swap: false
+    - class: Hunter
+      spec: Marksmanship
+      items:
+      - name: Major Mana Potion
+        kind: potion
+        bosses: []
+        swap: false
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Kathris the Haunted
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Time-Lost Battalion
+        - The Wild King
+        swap: false
+      - name: Major Frenzy Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        swap: true
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Kathris the Haunted
+        - Elder Minderel
+        - Tracker Stillwind
+        - Sylvestris Dusksong
+        - Council of Thorns
+        - Nythus the Dreambound
+        swap: true
+      - name: Dense Dynamite
+        kind: engineering
+        bosses:
+        - Bandalar
+        - The Wild King
+        swap: true
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Kathris the Haunted
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses: []
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses: []
+        swap: false
+      - name: Seal of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+    - class: Hunter
+      spec: Survival
+      items:
+      - name: Major Frenzy Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Anara Chillwind
+        - Tracker Stillwind
+        - Ancient of Decay
+        swap: true
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Kathris the Haunted
+        - Elder Minderel
+        - Tracker Stillwind
+        - Sylvestris Dusksong
+        - Time-Lost Battalion
+        - The Wild King
+        swap: false
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Kathris the Haunted
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        swap: false
+      - name: Dense Dynamite
+        kind: engineering
+        bosses:
+        - Sylvestris Dusksong
+        - The Wild King
+        swap: false
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Elder Minderel
+        swap: false
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - The Wild King
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses: []
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Time-Lost Battalion
+        - The Wild King
+        swap: false
+      - name: Seal of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+      - name: Chained Essence of Eranikus
+        kind: trinket
+        bosses:
+        - Bandalar
+        swap: true
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - The Wild King
+        swap: true
+    - class: Mage
+      spec: Arcane
+      items:
+      - name: Mana gems
+        kind: rune
+        bosses: []
+        swap: false
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Gharalis the Abyssal
+        - Anara Chillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        - The Wild King
+        swap: false
+      - name: Major Spellblasting Potion
+        kind: potion
+        bosses:
+        - Anara Chillwind
+        - Tracker Stillwind
+        swap: true
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Tracker Stillwind
+        swap: false
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Tracker Stillwind
+        swap: false
+      - name: Eye of the Beast
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Council of Thorns
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        - The Wild King
+        swap: false
+      - name: Draconic Infused Emblem
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Sylvestris Dusksong
+        - Council of Thorns
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        swap: false
+      - name: Cleansed Vilebranch Icon
+        kind: trinket
+        bosses:
+        - Elder Minderel
+        - Ancient of Decay
+        - Council of Thorns
+        - Nythus the Dreambound
+        - The Wild King
+        swap: true
+      - name: Jewel of the Guard Captain
+        kind: trinket
+        bosses:
+        - Anara Chillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        swap: true
+      - name: Rune of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+    - class: Mage
+      spec: Fire
+      items:
+      - name: Mana gems
+        kind: rune
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Nythus the Dreambound
+        - The Wild King
+        swap: false
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Kathris the Haunted
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - The Wild King
+        swap: true
+      - name: Major Spellblasting Potion
+        kind: potion
+        bosses:
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Tracker Stillwind
+        swap: true
+      - name: Eye of the Beast
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Nythus the Dreambound
+        - The Wild King
+        swap: false
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        swap: false
+      - name: Jewel of the Guard Captain
+        kind: trinket
+        bosses:
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        swap: false
+      - name: Rune of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+      - name: Cleansed Vilebranch Icon
+        kind: trinket
+        bosses:
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        swap: true
+    - class: Mage
+      spec: Frost
+      items:
+      - name: Mana gems
+        kind: rune
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        swap: false
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Kathris the Haunted
+        - Tracker Stillwind
+        swap: false
+      - name: Major Spellblasting Potion
+        kind: potion
+        bosses:
+        - Ancient of Decay
+        swap: false
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Ancient of Decay
+        swap: false
+      - name: Rune of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: false
+      - name: Draconic Infused Emblem
+        kind: trinket
+        bosses:
+        - Bandalar
+        swap: false
+      - name: Cleansed Vilebranch Icon
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        swap: false
+      - name: Eye of the Beast
+        kind: trinket
+        bosses:
+        - Tracker Stillwind
+        swap: false
+    - class: Paladin
+      spec: Holy
+      items:
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Sylvestris Dusksong
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        - The Wild King
+        swap: true
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Bandalar
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Nythus the Dreambound
+        swap: false
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Old Gloomlurker
+        - Elder Minderel
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        swap: true
+      - name: Serenity Field
+        kind: trinket
+        bosses: []
+        swap: true
+      - name: Second Wind
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Gharalis the Abyssal
+        - Anara Chillwind
+        - Elder Minderel
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Nythus the Dreambound
+        - The Wild King
+        swap: true
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Time-Lost Battalion
+        - The Wild King
+        swap: false
+      - name: Burst of Knowledge
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        swap: true
+      - name: Sanctified Orb
+        kind: trinket
+        bosses:
+        - Old Gloomlurker
+        swap: false
+    - class: Paladin
+      spec: Protection
+      items:
+      - name: Greater Stoneshield Potion
+        kind: protection
+        bosses:
+        - Gharalis the Abyssal
+        - Elder Minderel
+        - Tracker Stillwind
+        - Sylvestris Dusksong
+        - Nythus the Dreambound
+        - The Wild King
+        swap: true
+      - name: Dense Dynamite
+        kind: engineering
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Elder Minderel
+        - Sylvestris Dusksong
+        swap: false
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Old Gloomlurker
+        - Elder Minderel
+        swap: false
+      - name: Major Discolored Healing Potion
+        kind: healing
+        bosses:
+        - Bandalar
+        swap: false
+      - name: Major Spellblasting Potion
+        kind: potion
+        bosses:
+        - Old Gloomlurker
+        swap: false
+      - name: Defender's Grip Stabilizer
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Gharalis the Abyssal
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Council of Thorns
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        - The Wild King
+        swap: false
+      - name: Adaptive Combat Assistant
+        kind: trinket
+        bosses:
+        - Old Gloomlurker
+        - Kathris the Haunted
+        - Tracker Stillwind
+        swap: false
+      - name: Force of Will
+        kind: trinket
+        bosses:
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Time-Lost Battalion
+        swap: true
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        swap: false
+      - name: Sanctified Orb
+        kind: trinket
+        bosses:
+        - Old Gloomlurker
+        - Anara Chillwind
+        swap: false
+    - class: Paladin
+      spec: Retribution
+      items:
+      - name: Major Spellblasting Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Tracker Stillwind
+        - Sylvestris Dusksong
+        - Nythus the Dreambound
+        - The Wild King
+        swap: true
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Old Gloomlurker
+        - Sylvestris Dusksong
+        - Council of Thorns
+        - Nythus the Dreambound
+        swap: true
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Elder Minderel
+        - Time-Lost Battalion
+        swap: true
+      - name: Haste Potion
+        kind: potion
+        bosses:
+        - Gharalis the Abyssal
+        - Tracker Stillwind
+        swap: false
+      - name: Stratholme Holy Water
+        kind: engineering
+        bosses:
+        - Gharalis the Abyssal
+        swap: false
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Elder Minderel
+        swap: false
+      - name: Dense Dynamite
+        kind: engineering
+        bosses:
+        - Elder Minderel
+        swap: true
+      - name: Superior Spellblasting Potion
+        kind: potion
+        bosses:
+        - Ancient of Decay
+        swap: true
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Council of Thorns
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        swap: false
+      - name: Adaptive Combat Assistant
+        kind: trinket
+        bosses:
+        - Old Gloomlurker
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Council of Thorns
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        - The Wild King
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Anara Chillwind
+        - Elder Minderel
+        - Ancient of Decay
+        swap: false
+      - name: Rune of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+      - name: 'Darkmoon Card: Maelstrom'
+        kind: trinket
+        bosses:
+        - Tracker Stillwind
+        swap: false
+    - class: Priest
+      spec: Discipline
+      items:
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        swap: false
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: false
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Anara Chillwind
+        - Elder Minderel
+        swap: false
+      - name: Serenity Field
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Elder Minderel
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Gharalis the Abyssal
+        - Anara Chillwind
+        swap: false
+      - name: Burst of Knowledge
+        kind: trinket
+        bosses:
+        - Kathris the Haunted
+        swap: false
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses:
+        - Tracker Stillwind
+        swap: false
+    - class: Priest
+      spec: Holy
+      items:
+      - name: Major Mana Potion
+        kind: potion
+        bosses: []
+        swap: false
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Kathris the Haunted
+        - Elder Minderel
+        - Tracker Stillwind
+        - Sylvestris Dusksong
+        - Nythus the Dreambound
+        - The Wild King
+        swap: true
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Bandalar
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Nythus the Dreambound
+        swap: true
+      - name: Serenity Field
+        kind: trinket
+        bosses: []
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Nythus the Dreambound
+        swap: false
+      - name: 'Darkmoon Card: Blue Dragon'
+        kind: trinket
+        bosses:
+        - Kathris the Haunted
+        - Sylvestris Dusksong
+        - Council of Thorns
+        - The Wild King
+        swap: true
+    - class: Priest
+      spec: Shadow
+      items:
+      - name: Major Spellblasting Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        swap: false
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Council of Thorns
+        swap: true
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Bandalar
+        swap: false
+      - name: Limited Invulnerability Potion
+        kind: protection
+        bosses:
+        - Tracker Stillwind
+        swap: false
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses: []
+        swap: false
+      - name: Eye of the Beast
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Council of Thorns
+        swap: false
+      - name: Jewel of the Guard Captain
+        kind: trinket
+        bosses:
+        - Anara Chillwind
+        - Tracker Stillwind
+        - Time-Lost Battalion
+        swap: true
+      - name: Rune of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+      - name: Cleansed Vilebranch Icon
+        kind: trinket
+        bosses:
+        - Sylvestris Dusksong
+        swap: true
+    - class: Rogue
+      spec: Assassination
+      items:
+      - name: Thistle Tea
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        swap: false
+      - name: Major Frenzy Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Nythus the Dreambound
+        swap: false
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Bandalar
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Nythus the Dreambound
+        swap: false
+      - name: Dense Dynamite
+        kind: engineering
+        bosses:
+        - Bandalar
+        - Elder Minderel
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Elder Minderel
+        - Tracker Stillwind
+        swap: false
+      - name: Hand of Justice
+        kind: trinket
+        bosses:
+        - Old Gloomlurker
+        - Anara Chillwind
+        swap: false
+      - name: Seal of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+      - name: 'Darkmoon Card: Maelstrom'
+        kind: trinket
+        bosses:
+        - Old Gloomlurker
+        swap: false
+    - class: Rogue
+      spec: Combat
+      items:
+      - name: Thistle Tea
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        swap: false
+      - name: Major Frenzy Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Tracker Stillwind
+        swap: true
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Elder Minderel
+        swap: false
+      - name: Dense Dynamite
+        kind: engineering
+        bosses:
+        - Bandalar
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        swap: false
+      - name: 'Darkmoon Card: Maelstrom'
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        swap: false
+      - name: Seal of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: false
+      - name: Highborne Research Tablet
+        kind: trinket
+        bosses:
+        - Anara Chillwind
+        - Tracker Stillwind
+        swap: false
+    - class: Rogue
+      spec: Subtlety
+      items:
+      - name: Thistle Tea
+        kind: potion
+        bosses: []
+        swap: false
+      - name: Major Frenzy Potion
+        kind: potion
+        bosses: []
+        swap: false
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Elder Minderel
+        - Tracker Stillwind
+        - Sylvestris Dusksong
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        swap: false
+      - name: Dense Dynamite
+        kind: engineering
+        bosses:
+        - Bandalar
+        - Elder Minderel
+        - Tracker Stillwind
+        - The Wild King
+        swap: true
+      - name: Dragonfire Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses: []
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Anara Chillwind
+        - Tracker Stillwind
+        - Council of Thorns
+        - The Wild King
+        swap: true
+      - name: 'Darkmoon Card: Maelstrom'
+        kind: trinket
+        bosses:
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Elder Minderel
+        - Nythus the Dreambound
+        swap: true
+      - name: Seal of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+      - name: Cleansed Vilebranch Medallion
+        kind: trinket
+        bosses:
+        - Anara Chillwind
+        - Sylvestris Dusksong
+        swap: true
+    - class: Shaman
+      spec: Elemental
+      items:
+      - name: Major Spellblasting Potion
+        kind: potion
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        swap: false
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        swap: false
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Kathris the Haunted
+        swap: false
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Gharalis the Abyssal
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Sylvestris Dusksong
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Anara Chillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        swap: false
+      - name: Jewel of the Guard Captain
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Anara Chillwind
+        swap: false
+      - name: Rune of the Dawn
+        kind: trinket
+        bosses:
+        - Kathris the Haunted
+        swap: false
+    - class: Shaman
+      spec: Enhancement
+      items:
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Kathris the Haunted
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Council of Thorns
+        - Time-Lost Battalion
+        swap: false
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Bandalar
+        - Elder Minderel
+        - Tracker Stillwind
+        - Sylvestris Dusksong
+        - Council of Thorns
+        swap: false
+      - name: Dense Dynamite
+        kind: engineering
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Tracker Stillwind
+        - Council of Thorns
+        swap: true
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Bandalar
+        - Council of Thorns
+        swap: false
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Anara Chillwind
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses: []
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses: []
+        swap: false
+      - name: 'Darkmoon Card: Maelstrom'
+        kind: trinket
+        bosses:
+        - Old Gloomlurker
+        - Elder Minderel
+        - Tracker Stillwind
+        swap: false
+      - name: Adaptive Combat Assistant
+        kind: trinket
+        bosses:
+        - Anara Chillwind
+        swap: false
+    - class: Shaman
+      spec: Restoration
+      items:
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Sylvestris Dusksong
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        - The Wild King
+        swap: false
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Gharalis the Abyssal
+        - Anara Chillwind
+        - Elder Minderel
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        swap: true
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Kathris the Haunted
+        - Tracker Stillwind
+        - Council of Thorns
+        - The Wild King
+        swap: true
+      - name: Serenity Field
+        kind: trinket
+        bosses: []
+        swap: false
+      - name: Second Wind
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Sylvestris Dusksong
+        - Council of Thorns
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        swap: false
+    - class: Warlock
+      spec: Affliction
+      items:
+      - name: Major Spellblasting Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Sylvestris Dusksong
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        - The Wild King
+        swap: false
+      - name: Major Healthstone
+        kind: healing
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Tracker Stillwind
+        - The Wild King
+        swap: false
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Kathris the Haunted
+        - Elder Minderel
+        swap: false
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        swap: false
+      - name: Dense Dynamite
+        kind: engineering
+        bosses:
+        - Gharalis the Abyssal
+        swap: false
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses: []
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Nythus the Dreambound
+        swap: false
+      - name: Jewel of the Guard Captain
+        kind: trinket
+        bosses:
+        - Old Gloomlurker
+        - Anara Chillwind
+        - Elder Minderel
+        swap: false
+      - name: Rune of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+      - name: Cleansed Vilebranch Icon
+        kind: trinket
+        bosses:
+        - Council of Thorns
+        swap: true
+    - class: Warlock
+      spec: Demonology
+      items:
+      - name: Major Spellblasting Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Elder Minderel
+        - Tracker Stillwind
+        swap: false
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        swap: false
+      - name: Major Healthstone
+        kind: healing
+        bosses:
+        - Elder Minderel
+        - Tracker Stillwind
+        swap: false
+      - name: Potion of Elemental Purging
+        kind: potion
+        bosses:
+        - Old Gloomlurker
+        swap: false
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Kathris the Haunted
+        swap: false
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        swap: false
+      - name: Eye of the Beast
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Tracker Stillwind
+        swap: false
+      - name: Jewel of the Guard Captain
+        kind: trinket
+        bosses:
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Elder Minderel
+        swap: false
+      - name: Rune of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Bandalar
+        swap: false
+    - class: Warlock
+      spec: Destruction
+      items:
+      - name: Major Spellblasting Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        swap: false
+      - name: Major Healthstone
+        kind: healing
+        bosses:
+        - Old Gloomlurker
+        - Elder Minderel
+        swap: false
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Old Gloomlurker
+        swap: false
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Old Gloomlurker
+        swap: false
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Anara Chillwind
+        - Elder Minderel
+        swap: false
+      - name: Jewel of the Guard Captain
+        kind: trinket
+        bosses:
+        - Old Gloomlurker
+        - Kathris the Haunted
+        swap: false
+      - name: Rune of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: false
+    - class: Warrior
+      spec: Arms
+      items:
+      - name: Mighty Rage Potion
+        kind: potion
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        swap: false
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Elder Minderel
+        swap: false
+      - name: Hand of Justice
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Anara Chillwind
+        - Elder Minderel
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Elder Minderel
+        swap: false
+      - name: Seal of the Dawn
+        kind: trinket
+        bosses:
+        - Kathris the Haunted
+        swap: false
+    - class: Warrior
+      spec: Fury
+      items:
+      - name: Mighty Rage Potion
+        kind: potion
+        bosses: []
+        swap: false
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Kathris the Haunted
+        - Elder Minderel
+        - Sylvestris Dusksong
+        - Nythus the Dreambound
+        - Time-Lost Battalion
+        - The Wild King
+        swap: true
+      - name: Dense Dynamite
+        kind: engineering
+        bosses:
+        - Bandalar
+        - Kathris the Haunted
+        - Elder Minderel
+        - Tracker Stillwind
+        swap: true
+      - name: Stratholme Holy Water
+        kind: engineering
+        bosses:
+        - Gharalis the Abyssal
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses: []
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses: []
+        swap: false
+      - name: 'Darkmoon Card: Maelstrom'
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Gharalis the Abyssal
+        swap: false
+      - name: Seal of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+      - name: Hand of Justice
+        kind: trinket
+        bosses:
+        - Elder Minderel
+        swap: false
+    - class: Warrior
+      spec: Protection
+      items:
+      - name: Greater Stoneshield Potion
+        kind: protection
+        bosses:
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Elder Minderel
+        - Tracker Stillwind
+        - Sylvestris Dusksong
+        - The Wild King
+        swap: true
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Bandalar
+        swap: false
+      - name: Mighty Rage Potion
+        kind: potion
+        bosses:
+        - Kathris the Haunted
+        swap: false
+      - name: Dense Dynamite
+        kind: engineering
+        bosses:
+        - The Wild King
+        swap: true
+      - name: Whipper Root Tuber
+        kind: healing
+        bosses:
+        - The Wild King
+        swap: false
+      - name: Adaptive Combat Assistant
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Tracker Stillwind
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        - Time-Lost Battalion
+        - The Wild King
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Bandalar
+        - Old Gloomlurker
+        - Kathris the Haunted
+        - Anara Chillwind
+        - Elder Minderel
+        - Ancient of Decay
+        - Sylvestris Dusksong
+        swap: true
+      - name: Seal of the Dawn
+        kind: trinket
+        bosses:
+        - Gharalis the Abyssal
+        - Kathris the Haunted
+        swap: true
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Tracker Stillwind
+        swap: false
+      - name: Smolderweb's Eye
+        kind: trinket
+        bosses:
+        - Ancient of Decay
+        swap: false
     notes:
     - text: Built from every player in the 8 fastest kills per boss and the top 3 parses per spec per boss on Warcraft Logs. An item is listed
         when 40% of a spec used it in the fastest kills, or 2 of its top 3 parses did.
@@ -12656,8 +14577,8 @@ raids:
       kind: gear
       tag: live
       sources: *id334
-      text: 'Trinkets worn in the logs: **Royal Seal of Eldre''Thalas** (50% in the fastest kills); **Adaptive Combat Assistant** (50% in the
-        fastest kills); **Heart of Wyrmthalak** (50% in the fastest kills). From 4 Protection Warriors in the 8 fastest kills.'
+      text: 'Trinkets worn in the logs: **Adaptive Combat Assistant** (50% in the fastest kills); **Heart of Wyrmthalak** (50% in the fastest
+        kills); **Royal Seal of Eldre''Thalas** (50% in the fastest kills). From 4 Protection Warriors in the 8 fastest kills.'
     - classes:
       - Paladin
       kind: buff
@@ -12893,7 +14814,7 @@ raids:
       - &id339
         name: fastest kill 3
         url: https://forever.warcraftlogs.com/reports/Z8FV97ADCxz2Pbfk#fight=16
-      text: 'Used in the logs: **Thistle Tea** (40% in the fastest kills); **Goblin Sapper Charge** (40% in the fastest kills). From 5 Feral Druids
+      text: 'Used in the logs: **Goblin Sapper Charge** (40% in the fastest kills); **Thistle Tea** (40% in the fastest kills). From 5 Feral Druids
         in the 8 fastest kills.'
     - classes:
       - Druid
@@ -12903,8 +14824,8 @@ raids:
       kind: gear
       tag: live
       sources: *id336
-      text: 'Trinkets worn in the logs: **Blackhand''s Breadth** (40% in the fastest kills); **Behemoth Bones** (40% in the fastest kills); **Adaptive
-        Combat Assistant** (40% in the fastest kills). From 5 Feral Druids in the 8 fastest kills.'
+      text: 'Trinkets worn in the logs: **Adaptive Combat Assistant** (40% in the fastest kills); **Behemoth Bones** (40% in the fastest kills);
+        **Blackhand''s Breadth** (40% in the fastest kills). From 5 Feral Druids in the 8 fastest kills.'
     - classes:
       - Druid
       specs:
@@ -12985,7 +14906,7 @@ raids:
       - *id337
       - *id338
       - *id339
-      text: 'Trinkets worn in the logs: **Blackhand''s Breadth** (50% in the fastest kills); **Heart of Wyrmthalak** (50% in the fastest kills).
+      text: 'Trinkets worn in the logs: **Heart of Wyrmthalak** (50% in the fastest kills); **Blackhand''s Breadth** (50% in the fastest kills).
         From 8 Retribution Paladins in the 8 fastest kills.'
     - classes:
       - Priest
@@ -13400,8 +15321,8 @@ raids:
       - *id351
       - *id352
       text: 'Used in the logs: **Major Mana Potion** (100% in the fastest kills); **Dense Dynamite** (60% in the fastest kills, about 2 a kill,
-        more than on other bosses); **Dark Rune** (40% in the fastest kills); **Demonic Rune** (40% in the fastest kills, about 2 a kill); **Major
-        Frenzy Potion** (40% in the fastest kills). From 5 Marksmanship Hunters in the 8 fastest kills.'
+        more than on other bosses); **Demonic Rune** (40% in the fastest kills, about 2 a kill); **Major Frenzy Potion** (40% in the fastest kills);
+        **Dark Rune** (40% in the fastest kills). From 5 Marksmanship Hunters in the 8 fastest kills.'
     - classes:
       - Hunter
       specs:
@@ -13459,7 +15380,7 @@ raids:
       - *id350
       - *id351
       - *id352
-      text: 'Trinkets worn in the logs: **Blackhand''s Breadth** (44% in the fastest kills); **Heart of Wyrmthalak** (44% in the fastest kills).
+      text: 'Trinkets worn in the logs: **Heart of Wyrmthalak** (44% in the fastest kills); **Blackhand''s Breadth** (44% in the fastest kills).
         From 9 Retribution Paladins in the 8 fastest kills.'
     - classes:
       - Priest
@@ -13934,7 +15855,7 @@ raids:
       kind: gear
       tag: live
       sources: *id366
-      text: 'Trinkets worn in the logs: **Royal Seal of Eldre''Thalas** (50% in the fastest kills); **Jewel of the Guard Captain** (50% in the
+      text: 'Trinkets worn in the logs: **Jewel of the Guard Captain** (50% in the fastest kills); **Royal Seal of Eldre''Thalas** (50% in the
         fastest kills). From 4 Holy Paladins in the 8 fastest kills.'
     - classes:
       - Paladin
@@ -14451,7 +16372,7 @@ raids:
       kind: gear
       tag: live
       sources: *id380
-      text: 'Trinkets worn in the logs: **Sanctified Orb** (67% in the fastest kills); **Mindtap Talisman** (67% in the fastest kills). From 3
+      text: 'Trinkets worn in the logs: **Mindtap Talisman** (67% in the fastest kills); **Sanctified Orb** (67% in the fastest kills). From 3
         Holy Paladins in the 8 fastest kills.'
     - classes:
       - Paladin
@@ -14464,8 +16385,8 @@ raids:
       - *id375
       - *id376
       - *id377
-      text: 'Trinkets worn in the logs: **Heart of Wyrmthalak** (60% in the fastest kills); **Blackhand''s Breadth** (40% in the fastest kills);
-        **Hand of Justice** (40% in the fastest kills); **Adaptive Combat Assistant** (40% in the fastest kills). From 5 Retribution Paladins
+      text: 'Trinkets worn in the logs: **Heart of Wyrmthalak** (60% in the fastest kills); **Adaptive Combat Assistant** (40% in the fastest
+        kills); **Hand of Justice** (40% in the fastest kills); **Blackhand''s Breadth** (40% in the fastest kills). From 5 Retribution Paladins
         in the 8 fastest kills.'
     - classes:
       - Priest
@@ -14500,7 +16421,7 @@ raids:
       tag: live
       sources: *id381
       text: 'Trinkets worn in the logs: **Heart of Wyrmthalak** (80% in the fastest kills); **Darkmoon Card: Maelstrom** (40% in the fastest kills);
-        **Highborne Research Tablet** (40% in the fastest kills); **Blackhand''s Breadth** (40% in the fastest kills). From 5 Subtlety Rogues
+        **Blackhand''s Breadth** (40% in the fastest kills); **Highborne Research Tablet** (40% in the fastest kills). From 5 Subtlety Rogues
         in the 8 fastest kills.'
     - classes:
       - Shaman
@@ -15203,7 +17124,7 @@ raids:
         url: https://forever.warcraftlogs.com/
       text: 'Holy Paladin prep in the logs: **Potions:** Major Mana Potion (Elder Tangleclaw, Well of Sorrow). **Runes and gems:** Dark Rune (Elder
         Tangleclaw). **Trinkets:** Royal Seal of Eldre''Thalas (Elder Tangleclaw, Chillhowl); Jewel of the Guard Captain (Elder Tangleclaw); Uther''s
-        Strength (Chillhowl); Sanctified Orb (Well of Sorrow); Mindtap Talisman (Well of Sorrow).'
+        Strength (Chillhowl); Mindtap Talisman (Well of Sorrow); Sanctified Orb (Well of Sorrow).'
     - classes:
       - Paladin
       specs:
@@ -15228,7 +17149,7 @@ raids:
         url: https://forever.warcraftlogs.com/
       text: 'Retribution Paladin prep in the logs: **Potions:** Major Mana Potion (Elder Tangleclaw). **Trinkets:** Blackhand''s Breadth (Khalith
         the Dreadspinner, Elder Tangleclaw, Chillhowl, Well of Sorrow, Amethrax); Heart of Wyrmthalak (Khalith the Dreadspinner, Chillhowl, Well
-        of Sorrow, Amethrax); Hand of Justice (Well of Sorrow); Adaptive Combat Assistant (Well of Sorrow).'
+        of Sorrow, Amethrax); Adaptive Combat Assistant (Well of Sorrow); Hand of Justice (Well of Sorrow).'
     - classes:
       - Priest
       specs:
@@ -15267,8 +17188,8 @@ raids:
         url: https://forever.warcraftlogs.com/
       text: 'Subtlety Rogue prep in the logs: **Potions:** Thistle Tea (Khalith the Dreadspinner, Elder Tangleclaw, Chillhowl, Well of Sorrow);
         Major Frenzy Potion (Elder Tangleclaw). **Engineering:** Goblin Sapper Charge (Elder Tangleclaw). **Trinkets:** Heart of Wyrmthalak (Khalith
-        the Dreadspinner, Elder Tangleclaw, Chillhowl, Well of Sorrow); Darkmoon Card: Maelstrom (Elder Tangleclaw, Well of Sorrow); Highborne
-        Research Tablet (Well of Sorrow); Blackhand''s Breadth (Well of Sorrow). **Swaps:** Darkmoon Card: Maelstrom.'
+        the Dreadspinner, Elder Tangleclaw, Chillhowl, Well of Sorrow); Darkmoon Card: Maelstrom (Elder Tangleclaw, Well of Sorrow); Blackhand''s
+        Breadth (Well of Sorrow); Highborne Research Tablet (Well of Sorrow). **Swaps:** Darkmoon Card: Maelstrom.'
     - classes:
       - Shaman
       specs:
@@ -15337,6 +17258,613 @@ raids:
         Mighty Rage Potion (Chillhowl). **Engineering:** Goblin Sapper Charge (Well of Sorrow). **Trinkets:** Adaptive Combat Assistant (Khalith
         the Dreadspinner, Elder Tangleclaw, Chillhowl, Well of Sorrow); Royal Seal of Eldre''Thalas (Khalith the Dreadspinner, Chillhowl); Heart
         of Wyrmthalak (Chillhowl, Amethrax); Force of Will (Elder Tangleclaw); Blackhand''s Breadth (Amethrax). **Swaps:** Blackhand''s Breadth.'
+    notes:
+    - text: Built from every player in the 8 fastest kills per boss and the top 3 parses per spec per boss on Warcraft Logs. An item is listed
+        when 40% of a spec used it in the fastest kills, or 2 of its top 3 parses did.
+      tag: live
+      sources:
+      - name: Warcraft Logs, Forever rankings
+        url: https://forever.warcraftlogs.com/
+  prep:
+    specs:
+    - class: Druid
+      spec: Feral
+      items:
+      - name: Thistle Tea
+        kind: potion
+        bosses:
+        - Khalith the Dreadspinner
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Khalith the Dreadspinner
+        swap: false
+      - name: Mighty Rage Potion
+        kind: potion
+        bosses:
+        - Well of Sorrow
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: Behemoth Bones
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Amethrax
+        swap: true
+      - name: Adaptive Combat Assistant
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        swap: false
+    - class: Druid
+      spec: Guardian
+      items:
+      - name: Adaptive Combat Assistant
+        kind: trinket
+        bosses:
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Amethrax
+        swap: false
+    - class: Druid
+      spec: Restoration
+      items:
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        swap: false
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        swap: false
+      - name: Serenity Field
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: 'Darkmoon Card: Blue Dragon'
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        swap: false
+    - class: Hunter
+      spec: Marksmanship
+      items:
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Amethrax
+        swap: false
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Khalith the Dreadspinner
+        - Amethrax
+        swap: false
+      - name: Dense Dynamite
+        kind: engineering
+        bosses:
+        - Chillhowl
+        - Amethrax
+        swap: true
+      - name: Major Frenzy Potion
+        kind: potion
+        bosses:
+        - Well of Sorrow
+        - Amethrax
+        swap: true
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Amethrax
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+    - class: Hunter
+      spec: Survival
+      items:
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Chillhowl
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Chillhowl
+        swap: false
+    - class: Mage
+      spec: Arcane
+      items:
+      - name: Mana gems
+        kind: rune
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Amethrax
+        swap: false
+      - name: Draconic Infused Emblem
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: Eye of the Beast
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Well of Sorrow
+        swap: true
+      - name: Cleansed Vilebranch Icon
+        kind: trinket
+        bosses:
+        - Elder Tangleclaw
+        swap: false
+    - class: Paladin
+      spec: Holy
+      items:
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Elder Tangleclaw
+        - Well of Sorrow
+        swap: true
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Elder Tangleclaw
+        swap: true
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Elder Tangleclaw
+        - Chillhowl
+        swap: false
+      - name: Jewel of the Guard Captain
+        kind: trinket
+        bosses:
+        - Elder Tangleclaw
+        swap: false
+      - name: Uther's Strength
+        kind: trinket
+        bosses:
+        - Chillhowl
+        swap: false
+      - name: Mindtap Talisman
+        kind: trinket
+        bosses:
+        - Well of Sorrow
+        swap: false
+      - name: Sanctified Orb
+        kind: trinket
+        bosses:
+        - Well of Sorrow
+        swap: false
+    - class: Paladin
+      spec: Protection
+      items:
+      - name: Greater Stoneshield Potion
+        kind: protection
+        bosses:
+        - Elder Tangleclaw
+        swap: false
+      - name: Sanctified Orb
+        kind: trinket
+        bosses:
+        - Elder Tangleclaw
+        swap: false
+      - name: Adaptive Combat Assistant
+        kind: trinket
+        bosses:
+        - Chillhowl
+        swap: false
+      - name: Defender's Grip Stabilizer
+        kind: trinket
+        bosses:
+        - Amethrax
+        swap: false
+    - class: Paladin
+      spec: Retribution
+      items:
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Elder Tangleclaw
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: Adaptive Combat Assistant
+        kind: trinket
+        bosses:
+        - Well of Sorrow
+        swap: false
+      - name: Hand of Justice
+        kind: trinket
+        bosses:
+        - Well of Sorrow
+        swap: false
+    - class: Priest
+      spec: Holy
+      items:
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Amethrax
+        swap: false
+      - name: Dark Rune
+        kind: rune
+        bosses:
+        - Khalith the Dreadspinner
+        swap: true
+      - name: Serenity Field
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Amethrax
+        swap: false
+      - name: Second Wind
+        kind: trinket
+        bosses:
+        - Elder Tangleclaw
+        swap: true
+    - class: Priest
+      spec: Shadow
+      items:
+      - name: Major Spellblasting Potion
+        kind: potion
+        bosses:
+        - Amethrax
+        swap: false
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Amethrax
+        swap: false
+      - name: Eye of the Beast
+        kind: trinket
+        bosses:
+        - Elder Tangleclaw
+        - Chillhowl
+        - Amethrax
+        swap: true
+    - class: Rogue
+      spec: Subtlety
+      items:
+      - name: Thistle Tea
+        kind: potion
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        swap: false
+      - name: Major Frenzy Potion
+        kind: potion
+        bosses:
+        - Elder Tangleclaw
+        swap: false
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Elder Tangleclaw
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        swap: false
+      - name: 'Darkmoon Card: Maelstrom'
+        kind: trinket
+        bosses:
+        - Elder Tangleclaw
+        - Well of Sorrow
+        swap: true
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Well of Sorrow
+        swap: false
+      - name: Highborne Research Tablet
+        kind: trinket
+        bosses:
+        - Well of Sorrow
+        swap: false
+    - class: Shaman
+      spec: Enhancement
+      items:
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Amethrax
+        swap: true
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Khalith the Dreadspinner
+        - Amethrax
+        swap: false
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Chillhowl
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: 'Darkmoon Card: Maelstrom'
+        kind: trinket
+        bosses:
+        - Chillhowl
+        swap: true
+    - class: Shaman
+      spec: Restoration
+      items:
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Khalith the Dreadspinner
+        - Chillhowl
+        - Amethrax
+        swap: false
+      - name: Serenity Field
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Chillhowl
+        - Amethrax
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        swap: false
+      - name: Second Wind
+        kind: trinket
+        bosses:
+        - Chillhowl
+        swap: true
+    - class: Warlock
+      spec: Affliction
+      items:
+      - name: Major Spellblasting Potion
+        kind: potion
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Amethrax
+        swap: false
+      - name: Major Healthstone
+        kind: healing
+        bosses:
+        - Well of Sorrow
+        swap: true
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: Draconic Infused Emblem
+        kind: trinket
+        bosses:
+        - Amethrax
+        swap: true
+    - class: Warrior
+      spec: Fury
+      items:
+      - name: Mighty Rage Potion
+        kind: potion
+        bosses:
+        - Elder Tangleclaw
+        - Well of Sorrow
+        swap: false
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Elder Tangleclaw
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        - Amethrax
+        swap: false
+    - class: Warrior
+      spec: Protection
+      items:
+      - name: Greater Stoneshield Potion
+        kind: protection
+        bosses:
+        - Khalith the Dreadspinner
+        swap: false
+      - name: Mighty Rage Potion
+        kind: potion
+        bosses:
+        - Chillhowl
+        swap: false
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Well of Sorrow
+        swap: false
+      - name: Adaptive Combat Assistant
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Elder Tangleclaw
+        - Chillhowl
+        - Well of Sorrow
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Khalith the Dreadspinner
+        - Chillhowl
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Chillhowl
+        - Amethrax
+        swap: false
+      - name: Force of Will
+        kind: trinket
+        bosses:
+        - Elder Tangleclaw
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Amethrax
+        swap: true
     notes:
     - text: Built from every player in the 8 fastest kills per boss and the top 3 parses per spec per boss on Warcraft Logs. An item is listed
         when 40% of a spec used it in the fastest kills, or 2 of its top 3 parses did.
@@ -15626,8 +18154,8 @@ raids:
       - *id385
       - *id386
       - *id387
-      text: 'Used in the logs: **Major Mana Potion** (100% in the fastest kills, about 2 a kill, more than on other bosses); **Mana gems** (100%
-        in the fastest kills, about 4 a kill). From 3 Fire Mages in the 8 fastest kills.'
+      text: 'Used in the logs: **Mana gems** (100% in the fastest kills, about 4 a kill); **Major Mana Potion** (100% in the fastest kills, about
+        2 a kill, more than on other bosses). From 3 Fire Mages in the 8 fastest kills.'
     - classes:
       - Mage
       specs:
@@ -15675,8 +18203,8 @@ raids:
       - *id385
       - *id386
       - *id387
-      text: 'Trinkets worn in the logs: **Adaptive Combat Assistant** (57% in the fastest kills); **Blackhand''s Breadth** (52% in the fastest
-        kills); **Heart of Wyrmthalak** (52% in the fastest kills). From 21 Retribution Paladins in the 8 fastest kills.'
+      text: 'Trinkets worn in the logs: **Adaptive Combat Assistant** (57% in the fastest kills); **Heart of Wyrmthalak** (52% in the fastest
+        kills); **Blackhand''s Breadth** (52% in the fastest kills). From 21 Retribution Paladins in the 8 fastest kills.'
     - classes:
       - Priest
       specs:
@@ -15769,7 +18297,7 @@ raids:
       kind: gear
       tag: live
       sources: *id395
-      text: 'Trinkets worn in the logs: **Hand of Justice** (60% in the fastest kills); **Heart of Wyrmthalak** (60% in the fastest kills). From
+      text: 'Trinkets worn in the logs: **Heart of Wyrmthalak** (60% in the fastest kills); **Hand of Justice** (60% in the fastest kills). From
         10 Combat Rogues in the 8 fastest kills.'
     - classes:
       - Rogue
@@ -15805,8 +18333,8 @@ raids:
       - *id385
       - *id386
       - *id387
-      text: 'Trinkets worn in the logs: **Weakness Analyzer** (60% in the fastest kills); **Draconic Infused Emblem** (60% in the fastest kills,
-        a swap for this boss); **Royal Seal of Eldre''Thalas** (60% in the fastest kills). From 5 Elemental Shamans in the 8 fastest kills.'
+      text: 'Trinkets worn in the logs: **Draconic Infused Emblem** (60% in the fastest kills, a swap for this boss); **Weakness Analyzer** (60%
+        in the fastest kills); **Royal Seal of Eldre''Thalas** (60% in the fastest kills). From 5 Elemental Shamans in the 8 fastest kills.'
     - classes:
       - Shaman
       specs:
@@ -16338,7 +18866,7 @@ raids:
       sources:
       - name: Warcraft Logs, Forever rankings
         url: https://forever.warcraftlogs.com/
-      text: 'Fire Mage prep in the logs: **Potions:** Major Mana Potion (Onyxia). **Runes and gems:** Mana gems (Onyxia). **Trinkets:** Eye of
+      text: 'Fire Mage prep in the logs: **Runes and gems:** Mana gems (Onyxia). **Potions:** Major Mana Potion (Onyxia). **Trinkets:** Eye of
         the Beast (Onyxia); Draconic Infused Emblem (Onyxia).'
     - classes:
       - Paladin
@@ -16373,8 +18901,8 @@ raids:
       sources:
       - name: Warcraft Logs, Forever rankings
         url: https://forever.warcraftlogs.com/
-      text: 'Retribution Paladin prep in the logs: **Trinkets:** Adaptive Combat Assistant (Onyxia); Blackhand''s Breadth (Onyxia); Heart of Wyrmthalak
-        (Onyxia).'
+      text: 'Retribution Paladin prep in the logs: **Trinkets:** Adaptive Combat Assistant (Onyxia); Heart of Wyrmthalak (Onyxia); Blackhand''s
+        Breadth (Onyxia).'
     - classes:
       - Priest
       specs:
@@ -16432,7 +18960,7 @@ raids:
       - name: Warcraft Logs, Forever rankings
         url: https://forever.warcraftlogs.com/
       text: 'Combat Rogue prep in the logs: **Potions:** Thistle Tea (Onyxia). **Protection and escape:** Greater Fire Protection Potion (Onyxia).
-        **Trinkets:** Hand of Justice (Onyxia); Heart of Wyrmthalak (Onyxia).'
+        **Trinkets:** Heart of Wyrmthalak (Onyxia); Hand of Justice (Onyxia).'
     - classes:
       - Rogue
       specs:
@@ -16455,7 +18983,7 @@ raids:
       sources:
       - name: Warcraft Logs, Forever rankings
         url: https://forever.warcraftlogs.com/
-      text: 'Elemental Shaman prep in the logs: **Trinkets:** Weakness Analyzer (Onyxia); Draconic Infused Emblem (Onyxia); Royal Seal of Eldre''Thalas
+      text: 'Elemental Shaman prep in the logs: **Trinkets:** Draconic Infused Emblem (Onyxia); Weakness Analyzer (Onyxia); Royal Seal of Eldre''Thalas
         (Onyxia). **Swaps:** Draconic Infused Emblem.'
     - classes:
       - Shaman
@@ -16539,6 +19067,437 @@ raids:
       - name: Warcraft Logs, Forever rankings
         url: https://forever.warcraftlogs.com/
       text: 'Protection Warrior prep in the logs: **Trinkets:** Adaptive Combat Assistant (Onyxia).'
+    notes:
+    - text: Built from every player in the 8 fastest kills per boss and the top 3 parses per spec per boss on Warcraft Logs. An item is listed
+        when 40% of a spec used it in the fastest kills, or 2 of its top 3 parses did.
+      tag: live
+      sources:
+      - name: Warcraft Logs, Forever rankings
+        url: https://forever.warcraftlogs.com/
+  prep:
+    specs:
+    - class: Druid
+      spec: Balance
+      items:
+      - name: Eye of the Beast
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Draconic Infused Emblem
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: true
+    - class: Druid
+      spec: Feral
+      items:
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Druid
+      spec: Restoration
+      items:
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Onyxia
+        swap: true
+      - name: Serenity Field
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Hunter
+      spec: Marksmanship
+      items:
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Hunter
+      spec: Survival
+      items:
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Onyxia
+        swap: true
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Mage
+      spec: Arcane
+      items:
+      - name: Mana gems
+        kind: rune
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Draconic Infused Emblem
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Eye of the Beast
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Mage
+      spec: Fire
+      items:
+      - name: Mana gems
+        kind: rune
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Onyxia
+        swap: true
+      - name: Eye of the Beast
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Draconic Infused Emblem
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Paladin
+      spec: Holy
+      items:
+      - name: Serenity Field
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Paladin
+      spec: Protection
+      items:
+      - name: Defender's Grip Stabilizer
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Force of Will
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: true
+    - class: Paladin
+      spec: Retribution
+      items:
+      - name: Adaptive Combat Assistant
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Priest
+      spec: Discipline
+      items:
+      - name: Serenity Field
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Priest
+      spec: Holy
+      items:
+      - name: Serenity Field
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Priest
+      spec: Shadow
+      items:
+      - name: Major Spellblasting Potion
+        kind: potion
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Eye of the Beast
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Rogue
+      spec: Assassination
+      items:
+      - name: Thistle Tea
+        kind: potion
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Major Frenzy Potion
+        kind: potion
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: 'Darkmoon Card: Maelstrom'
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Rogue
+      spec: Combat
+      items:
+      - name: Thistle Tea
+        kind: potion
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Greater Fire Protection Potion
+        kind: protection
+        bosses:
+        - Onyxia
+        swap: true
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Hand of Justice
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Rogue
+      spec: Subtlety
+      items:
+      - name: Thistle Tea
+        kind: potion
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Goblin Sapper Charge
+        kind: engineering
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: true
+    - class: Shaman
+      spec: Elemental
+      items:
+      - name: Draconic Infused Emblem
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: true
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Shaman
+      spec: Enhancement
+      items:
+      - name: Demonic Rune
+        kind: rune
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Major Mana Potion
+        kind: potion
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Shaman
+      spec: Restoration
+      items:
+      - name: Serenity Field
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Second Wind
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Warlock
+      spec: Affliction
+      items:
+      - name: Major Healthstone
+        kind: healing
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Royal Seal of Eldre'Thalas
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Warlock
+      spec: Demonology
+      items:
+      - name: Major Spellblasting Potion
+        kind: potion
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Weakness Analyzer
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Draconic Infused Emblem
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Warrior
+      spec: Arms
+      items:
+      - name: Mighty Rage Potion
+        kind: potion
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Hand of Justice
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Warrior
+      spec: Fury
+      items:
+      - name: Mighty Rage Potion
+        kind: potion
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Blackhand's Breadth
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+      - name: Heart of Wyrmthalak
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
+    - class: Warrior
+      spec: Protection
+      items:
+      - name: Adaptive Combat Assistant
+        kind: trinket
+        bosses:
+        - Onyxia
+        swap: false
     notes:
     - text: Built from every player in the 8 fastest kills per boss and the top 3 parses per spec per boss on Warcraft Logs. An item is listed
         when 40% of a spec used it in the fastest kills, or 2 of its top 3 parses did.
