@@ -113,6 +113,30 @@ class Encounter(BaseModel):
     notes: list[Line] = Field(default_factory=list)
 
 
+PrepKind = Literal["trinket", "potion", "rune", "engineering", "protection", "healing"]
+
+
+class PrepItem(BaseModel):
+    name: str
+    kind: PrepKind
+    bosses: list[str] = Field(default_factory=list)  # the encounters' names it was used on; empty = every boss
+    swap: bool = False  # worn or used on these bosses more than on the others
+
+
+class SpecPrep(BaseModel):
+    model_config = {"populate_by_name": True}
+    cls: str = Field(alias="class")
+    spec: str
+    items: list[PrepItem] = Field(default_factory=list)
+
+
+class Prep(BaseModel):
+    """A raid's prep checklist by spec (the sweep's wcl_specapply.py): what each spec brought to the fastest kills
+    and top parses, boss by boss. Rendered as the raid's "Raid prep" view, first in its sidebar list."""
+    specs: list[SpecPrep] = Field(default_factory=list)
+    notes: list[Line] = Field(default_factory=list)
+
+
 class Raid(BaseModel):
     id: str
     name: str
@@ -125,6 +149,7 @@ class Raid(BaseModel):
     progress: list[Line] = Field(default_factory=list)
     notes: list[Line] = Field(default_factory=list)
     encounters: list[Encounter] = Field(default_factory=list)
+    prep: Prep | None = None
 
 
 class Guide(BaseModel):
@@ -327,6 +352,97 @@ def tips(enc: Encounter, profile_icons: dict, filt: str = "") -> str:
             '<p class="nomatch" hidden>No tips for the picked classes on this fight yet.</p>')
 
 
+PREP_KINDS = (("trinket", "Trinkets"), ("potion", "Potions"), ("rune", "Runes and gems"), ("engineering", "Engineering"),
+              ("protection", "Protection and escape"), ("healing", "Healing"))
+PREP_WORDS = {"BeastMastery": "Beast Mastery"}
+
+
+def prep_id(raid: Raid) -> str:
+    """The prep view's anchor: the sweep's old checklist encounter had this id, so shared links keep working."""
+    return f"{raid.id}-prep-checklist"
+
+
+def spec_words(sp: SpecPrep) -> str:
+    return f"{PREP_WORDS.get(sp.spec, sp.spec)} {sp.cls}"
+
+
+def spec_key(sp: SpecPrep) -> str:
+    return f"{sp.cls}:{sp.spec}"
+
+
+def prep_pack(raid: Raid, sp: SpecPrep, bosses: list[str]) -> str:
+    """Packing list: one card per kind of item, each a tick box with how many bosses it was used on and which."""
+    n, cards = len(bosses), []
+    for kind, word in PREP_KINDS:
+        rows = []
+        for it in (i for i in sp.items if i.kind == kind):
+            every = not it.bosses
+            names = [b for b in bosses if b in it.bosses] + [b for b in it.bosses if b not in bosses]
+            tick = E(f"{raid.id}|{spec_key(sp)}|{it.name}", quote=True)
+            rows.append(f'<li><input type="checkbox" data-t="{tick}" aria-label="{E(it.name, quote=True)}"><span>'
+                        f'<span class="nm">{E(it.name)}</span>' + (SWAP if it.swap else "")
+                        + ("" if every else f'<span class="bs">{E(", ".join(names))}</span>')
+                        + f'</span><span class="cnt{" all" if every else ""}">'
+                        + ("Every boss" if every else f"{len(it.bosses)} of {n}" if n else "") + "</span></li>")
+        if rows:
+            cards.append(f'<section class="pcard"><h4>{word}</h4><ul class="chk">{"".join(rows)}</ul></section>')
+    return f'<div class="pcards">{"".join(cards)}</div>'
+
+
+SWAP = '<span class="swap" title="worn or used on these bosses more than on the others">swap</span>'
+
+
+def prep_run(sp: SpecPrep, bosses: list[str]) -> str:
+    """Boss by boss in kill order: the all-night kit first, then what each boss adds to it."""
+    order = {k: i for i, (k, _) in enumerate(PREP_KINDS)}
+    items = sorted(sp.items, key=lambda i: order[i.kind])
+    allnight = [i for i in items if not i.bosses]
+    rows = []
+    if allnight:
+        rows.append('<li class="night"><span class="bn">All night</span><span class="pills">'
+                    + "".join(f'<span class="pill">{E(i.name)}</span>' for i in allnight) + "</span></li>")
+    for b in bosses:
+        extra = [i for i in items if b in i.bosses]
+        cell = "".join(f'<span class="pill add{" sw" if i.swap else ""}">{E(i.name)}{SWAP if i.swap else ""}</span>' for i in extra)
+        rows.append(f'<li><span class="bn">{E(b)}</span><span class="pills">{cell or "<span class=same>All-night kit only.</span>"}</span></li>')
+    return f'<ol class="run">{"".join(rows)}</ol>'
+
+
+def prep_picker(prep: Prep, profile_icons: dict, classes: dict[str, list[str]]) -> str:
+    have = {sp.cls for sp in prep.specs}
+    cls = [c for c in classes if c in have] + sorted(have - set(classes))
+    cb = "".join(f'<button type="button" data-pc="{E(c, quote=True)}" aria-pressed="false">'
+                 f'{icon(profile_icons.get("classes", {}).get(c), c) or E(c)}</button>' for c in cls)
+    sb = "".join(f'<button type="button" data-ps="{E(spec_key(sp), quote=True)}" data-pc="{E(sp.cls, quote=True)}" aria-pressed="false">'
+                 f'{icon(profile_icons.get("specs", {}).get(spec_key(sp)), spec_words(sp)) or E(spec_words(sp))}</button>'
+                 for sp in sorted(prep.specs, key=lambda x: (cls.index(x.cls), x.spec)))
+    return f'<div class="pick" role="group" aria-label="Your class and spec"><div class="row">{cb}</div><div class="row specs">{sb}</div></div>'
+
+
+def prep_view(raid: Raid, nxt: tuple[str, str] | None, profile_icons: dict, classes: dict[str, list[str]]) -> str:
+    prep = raid.prep or Prep()
+    bosses = [e.name for e in raid.encounters if e.kind == "boss"]
+    specs = "".join(
+        f'<section class="spec" data-k="{E(spec_key(sp), quote=True)}"><div class="spech">'
+        f'{icon(profile_icons.get("specs", {}).get(spec_key(sp)), spec_words(sp))}<b>{E(spec_words(sp))}</b></div>'
+        f"<h3>Pack</h3>{prep_pack(raid, sp, bosses)}<h3>Boss by boss</h3>{prep_run(sp, bosses)}</section>"
+        for sp in prep.specs if sp.items)
+    evidence = ('<details class="evidence"><summary>Evidence and sources (' + str(len(prep.notes)) + ")</summary><ul>"
+                + "".join(line(n) for n in prep.notes) + "</ul></details>") if prep.notes else ""
+    pn = ('<nav class="pn">' + f'<a href="#{E(raid.id, quote=True)}">‹ {E(raid.name)}</a>'
+          + (f'<a href="#{E(nxt[0], quote=True)}">{E(nxt[1])} ›</a>' if nxt else "") + "</nav>")
+    return (f'<article class="view enc prep" id="{E(prep_id(raid), quote=True)}" data-raid="{E(raid.id, quote=True)}">'
+            f'<p class="crumb"><a href="#{E(raid.id, quote=True)}">{E(raid.name)}</a></p><h2>Raid prep</h2>'
+            + (prep_picker(prep, profile_icons, classes) + '<p class="pickme">Pick your class and spec to see your list.</p>' + specs
+               if specs else '<p class="nomatch">The logs have no prep list for this raid yet. It fills in as kills are logged.</p>')
+            + evidence + pn + "</article>")
+
+
+def encounters_of(raid: Raid) -> list[Encounter]:
+    """The raid's encounters, less the sweep's old checklist encounter once the raid has its prep view."""
+    return [e for e in raid.encounters if not (raid.prep and e.id == prep_id(raid))]
+
+
 def encounter_view(raid: Raid, enc: Encounter, prev: tuple[str, str] | None, nxt: tuple[str, str] | None, profile_icons: dict, filt: str = "") -> str:
     roles = profile_icons.get("roles", {})
     evidence = ('<details class="evidence"><summary>Evidence and sources (' + str(len(enc.notes)) + ")</summary><ul>"
@@ -344,7 +460,7 @@ def encounter_view(raid: Raid, enc: Encounter, prev: tuple[str, str] | None, nxt
 def raid_view(raid: Raid) -> str:
     size = " · ".join(x for x in (f"{raid.size}-player" if raid.size else "", f"{raid.bosses} bosses" if raid.bosses else "") if x)
     bosses = [e for e in raid.encounters if e.kind == "boss"]
-    others = [e for e in raid.encounters if e.kind != "boss"]
+    others = [e for e in encounters_of(raid) if e.kind != "boss"]
     cards = "".join(f'<a class="ecard" href="#{E(e.id, quote=True)}"><b>{E(e.name)}</b>'
                     + (f"<span>{inline(e.summary)}</span>" if e.summary else "") + "</a>" for e in bosses)
     extra = "".join(f'<a class="ecard minor" href="#{E(e.id, quote=True)}"><b>{E(e.name)}</b></a>' for e in others)
@@ -357,7 +473,9 @@ def raid_view(raid: Raid) -> str:
              + "".join(line(n) for n in raid.notes) + "</ul></details>") if raid.notes else ""
     return (f'<article class="view raid" id="{E(raid.id, quote=True)}" data-raid="{E(raid.id, quote=True)}"><h2>{E(raid.name)}</h2>'
             + (f'<p class="size">{E(size)}</p>' if size else "") + (f'<p class="lede">{inline(raid.summary)}</p>' if raid.summary else "")
-            + facts_strip(raid.facts, RAID_FACT_WORDS, rows=True) + f'<h3>Encounters</h3><div class="ecards">{cards}{extra}</div>'
+            + facts_strip(raid.facts, RAID_FACT_WORDS, rows=True)
+            + (f'<a class="ecard prepcard" href="#{E(prep_id(raid), quote=True)}"><b>Raid prep</b><span>Trinkets, potions and engineering for your spec, boss by boss.</span></a>' if raid.prep else "")
+            + f'<h3>Encounters</h3><div class="ecards">{cards}{extra}</div>'
             + order + progress + notes + "</article>")
 
 
@@ -453,12 +571,40 @@ h3{font:700 19px/1.3 Manrope,sans-serif;margin:34px 0 12px}
 .order{columns:2;padding-left:22px;color:var(--ink2)}.note{color:var(--mute);font-size:14px}
 .pn{display:flex;justify-content:space-between;gap:12px;margin:34px 0 0;border-top:1px solid var(--line);padding-top:14px}
 .pn a{text-decoration:none;font-weight:600}
+.prepcard{margin:14px 0 0;border-color:#2C5A53;background:linear-gradient(180deg,#17302C,var(--panel) 80%)}.prepcard b{color:var(--acc2)}
+aside li.prep a{color:var(--acc2);font-weight:600;margin:0 0 6px}
+.pick{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:18px 0 22px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.pick .row{display:flex;gap:3px;flex-wrap:wrap}.pick .specs{padding-left:18px;border-left:1px solid var(--line)}
+.js .pick .specs:not(:has(button:not([hidden]))){display:none}
+.pick button{all:unset;cursor:pointer;border-radius:8px;padding:2px;line-height:0;border:1px solid transparent;opacity:.5}
+.pick button:hover{opacity:1}.pick button[aria-pressed=true]{opacity:1;border-color:var(--acc);background:var(--panel2)}
+.pick button:focus-visible{outline:2px solid var(--acc)}.pick button[hidden]{display:none}
+.pick .ic{width:30px;height:30px}.pick .specs .ic{width:36px;height:36px}
+.pickme{color:var(--mute);border:1px dashed var(--line);border-radius:12px;padding:14px}.pickme[hidden]{display:none}
+.js .spec{display:none}.js .spec.on{display:block}.spec{margin:0 0 28px}
+.spech{display:flex;align-items:center;gap:12px;margin:0 0 4px}.spech .ic{width:44px;height:44px;border-radius:9px}.spech b{font:700 24px Manrope,sans-serif}
+.spec h3{margin:22px 0 10px}
+.pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;align-items:start}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px 6px}
+.pcard h4{margin:0 0 6px;font:700 13px Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--acc2)}
+.chk{list-style:none;margin:0;padding:0}.chk li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;padding:8px 0;border-top:1px solid var(--line2);align-items:start}
+.chk li:first-child{border-top:0}.chk input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--acc);cursor:pointer}
+.chk input:checked+span .nm{color:var(--mute);text-decoration:line-through}
+.chk .nm{font-weight:600;color:var(--ink)}.chk .bs{display:block;font-size:13.5px;color:var(--mute)}
+.chk .cnt{font-size:13.5px;color:var(--mute);white-space:nowrap;padding-top:2px}.chk .all{color:var(--acc2);font-weight:600}
+.swap{display:inline-block;font:600 11.5px/1 "Source Sans 3",sans-serif;padding:3px 6px 4px;border-radius:5px;background:#E0A448;color:#0F1318;margin-left:6px;vertical-align:1px}
+.run{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.run li{display:grid;grid-template-columns:13em minmax(0,1fr);gap:12px;padding:10px 14px;background:var(--panel);border-top:1px solid var(--line2);align-items:start}
+.run li:first-child{border-top:0}.run li.night{background:linear-gradient(180deg,#17302C,var(--panel) 90%)}.run li.night .bn{color:var(--acc2)}
+.run .bn{font-weight:600;color:var(--ink);padding-top:3px}.run .same{color:var(--dim);font-size:14px;padding-top:3px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}.pill{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:3px 9px;font-size:14.5px;color:var(--ink)}
+.pill.add::before{content:"+ ";color:var(--acc2)}.pill.sw{border-color:#8A6A2F}
 .mbar{display:none}
 @media(max-width:920px){.layout{display:block;padding:16px 16px 64px}aside{display:none}
 .mbar{display:grid;gap:8px;position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
 .mbar select{width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:600 15px "Source Sans 3",sans-serif}
 .plan{grid-template-columns:1fr}.order{columns:1}}
-@media(max-width:560px){.facts.rows div{grid-template-columns:1fr;gap:0}.tip{grid-template-columns:1fr}.dmg{grid-template-columns:minmax(0,1fr) 3em}.dmg .b{grid-column:1/-1;grid-row:2}}
+@media(max-width:560px){.facts.rows div{grid-template-columns:1fr;gap:0}.run li{grid-template-columns:1fr;gap:6px}.pick .specs{padding-left:0;border-left:0}.tip{grid-template-columns:1fr}.dmg{grid-template-columns:minmax(0,1fr) 3em}.dmg .b{grid-column:1/-1;grid-row:2}}
 """
 
 # The page's one script. Views: the hash picks one raid or encounter view (else the first raid); the sidebar and the
@@ -484,7 +630,21 @@ const ok=!any||(!c.length&&!r.length)||(c.length?c.some(x=>pick.c.includes(x))||
 t.hidden=!ok;if(ok)n++}const nm=ul.nextElementSibling;if(nm)nm.hidden=n>0}
 try{localStorage.setItem('guide.pick',JSON.stringify(pick))}catch(e){}};
 for(const b of bts)b.addEventListener('click',()=>{const k=b.dataset.c?'c':'r',v=b.dataset.c||b.dataset.r,l=pick[k],i=l.indexOf(v);if(i<0)l.push(v);else l.splice(i,1);apply()});
-apply()})();"""
+apply();
+let ps;try{ps=JSON.parse(localStorage.getItem('guide.spec')||'{}')}catch(e){ps={}}
+let tk;try{tk=JSON.parse(localStorage.getItem('guide.packed')||'{}')}catch(e){tk={}}
+if(!ps.c&&pick.c.length===1)ps.c=pick.c[0];
+const pcb=[...document.querySelectorAll('.pick [data-pc]:not([data-ps])')],psb=[...document.querySelectorAll('.pick [data-ps]')];
+const papply=()=>{for(const b of pcb)b.setAttribute('aria-pressed',String(b.dataset.pc===ps.c));
+for(const b of psb){b.hidden=b.dataset.pc!==ps.c;b.setAttribute('aria-pressed',String(b.dataset.ps===ps.s))}
+for(const v of document.querySelectorAll('.view.prep')){let on=false;for(const x of v.querySelectorAll('.spec')){const m=x.dataset.k===ps.s;x.classList.toggle('on',m);on=on||m}
+const p=v.querySelector('.pickme');if(p)p.hidden=on}
+try{localStorage.setItem('guide.spec',JSON.stringify(ps))}catch(e){}};
+for(const b of pcb)b.addEventListener('click',()=>{if(ps.c!==b.dataset.pc){ps.c=b.dataset.pc;const own=psb.filter(x=>x.dataset.pc===ps.c);ps.s=own.length===1?own[0].dataset.ps:(own.find(x=>x.dataset.ps===ps.s)||{dataset:{}}).dataset.ps}papply()});
+for(const b of psb)b.addEventListener('click',()=>{ps.s=b.dataset.ps;papply()});
+for(const c of document.querySelectorAll('.chk input')){c.checked=!!tk[c.dataset.t];c.addEventListener('change',()=>{if(c.checked)tk[c.dataset.t]=1;else delete tk[c.dataset.t];
+for(const o of document.querySelectorAll('.chk input'))if(o!==c&&o.dataset.t===c.dataset.t)o.checked=c.checked;try{localStorage.setItem('guide.packed',JSON.stringify(tk))}catch(e){}})}
+papply()})();"""
 
 SCRIPT_HASH = "sha256-" + base64.b64encode(hashlib.sha256(JS.encode()).digest()).decode()
 CSP = ("default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
@@ -495,14 +655,19 @@ def page(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home:
     side, opts, views = [], [], []
     filt = class_filter(profile_icons, classes)
     for raid in guide.raids:
+        seq = encounters_of(raid)
+        pid = E(prep_id(raid), quote=True)
         side.append(f'<div class="raid" data-raid="{E(raid.id, quote=True)}"><a class="rname" href="#{E(raid.id, quote=True)}">{E(raid.name)}</a><ol>'
-                    + "".join(f'<li><a href="#{E(e.id, quote=True)}">{E(e.name)}</a></li>' for e in raid.encounters) + "</ol></div>")
+                    + (f'<li class="prep"><a href="#{pid}">Raid prep</a></li>' if raid.prep else "")
+                    + "".join(f'<li><a href="#{E(e.id, quote=True)}">{E(e.name)}</a></li>' for e in seq) + "</ol></div>")
         opts.append(f'<optgroup label="{E(raid.name, quote=True)}"><option value="{E(raid.id, quote=True)}">{E(raid.name)}: overview</option>'
-                    + "".join(f'<option value="{E(e.id, quote=True)}">{E(e.name)}</option>' for e in raid.encounters) + "</optgroup>")
+                    + (f'<option value="{pid}">{E(raid.name)}: raid prep</option>' if raid.prep else "")
+                    + "".join(f'<option value="{E(e.id, quote=True)}">{E(e.name)}</option>' for e in seq) + "</optgroup>")
         views.append(raid_view(raid))
-        seq = raid.encounters
+        if raid.prep:
+            views.append(prep_view(raid, (seq[0].id, seq[0].name) if seq else None, profile_icons, classes))
         for i, e in enumerate(seq):
-            prev = (seq[i - 1].id, seq[i - 1].name) if i else (raid.id, raid.name)
+            prev = (seq[i - 1].id, seq[i - 1].name) if i else ((prep_id(raid), "Raid prep") if raid.prep else (raid.id, raid.name))
             nxt = (seq[i + 1].id, seq[i + 1].name) if i + 1 < len(seq) else None
             views.append(encounter_view(raid, e, prev, nxt, profile_icons, filt))
     key = "".join(f"<span>{chip(t)}{E(w)}</span>" for t, w in TAG_WORDS.items())
