@@ -587,7 +587,7 @@ def test_me_rows_offer_leaving_and_staying(reg, rs, monkeypatch):
     assert f["may_leave"] is False and f["may_stay"] is True
 
 
-def test_the_lock_lines_in_the_signup_channel_count_and_name_the_lead(reg, rs, monkeypatch):
+def test_the_lock_lines_in_the_signup_channel_are_one_plain_line_per_raid(reg, rs, monkeypatch):
     from test_event_threads import ThreadBot
 
     bot = ThreadBot(reg, rs)
@@ -604,11 +604,11 @@ def test_the_lock_lines_in_the_signup_channel_count_and_name_the_lead(reg, rs, m
     rs.save(fev, "test: the follow-on's channel")
     run(bot.lock_run(reg, rs, lead, by="Jon"))
     assert not bot.loose(bot.signup.id), "nothing loose in the signup channel: the lines are in the sheet's thread"
-    lines = [x for x in bot.signup.msgs[lead.message_id].thread.lines() if "is locked" in x]
+    lines = [x for x in bot.signup.msgs[lead.message_id].thread.lines() if "is now locked" in x]
     assert len(lines) == 2 and not any("{sum(" in x for x in lines)
     lead_line, follow_line = lines
-    assert f"is locked: {len(rs.events[lead.key].seated())} rostered" in lead_line and "after" not in lead_line
-    assert " · after Hyjal Summit is locked: " in follow_line and f"{len(rs.events[fev.key].seated())} rostered" in follow_line
+    assert lead_line.endswith("is now locked.") and " at <t:" in lead_line and "rostered" not in lead_line
+    assert follow_line.endswith("is now locked.") and f"<t:{int(fev.start.timestamp())}:f>" in follow_line
 
 
 # ---------------------------------------------------------------- Task 6: plain text

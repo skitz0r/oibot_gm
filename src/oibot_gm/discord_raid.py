@@ -782,7 +782,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
             elif ev.seat_of(m):  # the sheet's Can't make it after lock is a (late) callout: recorded like /raid out's
                 rc.callout(reg, rs, ev, m, team, None, source=said_from)  # Callout.source: where the member pressed it
                 await self.drop_seated(reg, rs, ev, team, m, "callout", None)
-                line = f"✅ {who or 'you are '}off the {label} roster — seat freed" + ("; the bot is looking for a replacement" if rc.team_setting(team, "autofill") else "")
+                line = f"✅ {who or 'you are '}off the {label} roster" + (", and the bot is finding a replacement" if rc.team_setting(team, "autofill") else "")
             else:
                 rc.set_signup(reg, rs, ev, m, character, "out", source=source)
                 if ev.followed_by:  # a lead's No thanks / Can't is the whole night
@@ -797,7 +797,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
                 rc.reseat_parts(reg, rs, rc.first_part(rs, ev), m)  # a character or spec change: the seat follows, every raid
                 line = f"✅ {who}{s.character} stays rostered for {label}" + (f", playing {s.spec}" if spec else "")
             else:
-                line = f"✅ {who}{s.character} Join for {label} — waits in Not rostered until an officer puts them on the roster"
+                line = f"✅ {who}{s.character} Join for {label}, not rostered yet"
             await self.post_run_update(reg, ev, f"✏️ {by} set {m.display_name} to Join as {s.character}" + (f", playing {s.spec}" if spec else ""))
             await self.refresh_sheet(reg, ev)
             await self.refresh_cards(reg, ev)
@@ -823,7 +823,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
             if spec and ev.seat_of(m):
                 rc.reseat_parts(reg, rs, rc.first_part(rs, ev), m)
             await self.refresh_sheet(reg, ev)
-            line = f"✅ {who}{s.character} Bench for {label}" + (" — still rostered; set No thanks to free the seat" if ev.seat_of(m) else "")
+            line = f"✅ {who}{s.character} Bench for {label}" + (", still rostered" if ev.seat_of(m) else "")
         if status == "in":  # Join while away: Join stays pure, the absence stands for the other sheets — the receipt says so
             note = rc.join_while_away(reg, ev, m, mine=mine)
             if note:
@@ -1001,7 +1001,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
             _soft, hard, _confirm = run_times(reg, ev, team)
             failed = []
             for m in targets:  # same buttons as the sheet (and the open DM), so they can answer right here
-                if await self.send_member_dm(reg, m, f"{reg.config.name}: the {run_label(reg, ev)} sheet is still waiting for you — Join, Tentative, Bench or No thanks here or in <#{ev.channel_id}>." + dm_locks_line(reg, ev, hard), sheet_view(reg, ev.key), ev=ev):
+                if await self.send_member_dm(reg, m, f"{reg.config.name}: you haven't answered the {run_label(reg, ev)} sheet yet." + dm_locks_line(reg, ev, hard), sheet_view(reg, ev.key), ev=ev):
                     ev.nudged.append(m.discord_id)
                 else:
                     failed.append(m.discord_id)
@@ -1141,7 +1141,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
     def _ask_closed_text(reg, ev, a) -> str:
         label = run_label(reg, ev)
         if ev.state == "cancelled":
-            return f"Cancelled — {label} was cancelled."
+            return f"{label} was cancelled."
         return f"Never mind the {'swap' if a.swap else 'seat'} question for {label} — the event is {ev.state} now."
 
     def plan_lock(self, reg, key: str) -> asyncio.Lock:
@@ -1302,8 +1302,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
         both = both if both is not None and both.answer == "yes" else None  # the partner's held yes took effect just now
         if both is not None:  # the DM rule: the partner's own card is edited to the outcome, never a courtesy DM
             await self.edit_ask_card(reg, both.dm_channel_id, both.dm_message_id,
-                                     f"{ask.display_name} said yes too, so it's on for {run_label(reg, ev)}: you're down as **{both.character}** ({both.spec})"
-                                     + (" — the lock builds the roster." if ev.state == "open" else ".") + " Nothing more to do.")
+                                     f"{ask.display_name} said yes too, so you're in for {run_label(reg, ev)} as **{both.character}** ({both.spec}).")
         if ask.phase == "prelock" and ev.state == "open":  # before lock: the signup changed, nobody was seated
             plan = rc.role_plan(reg, rs, ev)
             await self.post_run_update(reg, ev, f"🧩 {line}" + (f" · still short {rc.still_short_words(plan)}" if plan.seats else " · **minimums covered**"))
@@ -1683,14 +1682,8 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
         sig = await self.sheet_thread(reg, ev) if ev.channel_id else None
         if sig is None:
             return
-        head = f"🔒 {run_label(reg, ev)}" + (f" · after {rc.lead_name_of(reg, ev)}" if rc.is_follow(ev) else "")
-        n_seated = sum(len(r.selected) for r in ev.all_rosters)
-        if not n_seated:  # an empty roster an officer locked on purpose (F3): nobody to confirm, an officer seats people
-            text = f"{head} is locked with nobody rostered yet. An officer decides who takes a seat, and nothing is asked of you now."
-        else:
-            then = ("Rostered? confirm in your DMs. Not rostered? nothing to do." if confirms
-                    else "Rostered? you're in — press Can't make it on the sheet if that changes. Not rostered? nothing to do.")
-            text = f"{head} is locked: {n_seated} rostered" + (f" in {len(ev.all_rosters)} rosters" if len(ev.all_rosters) > 1 else "") + f". {then}"
+        # Jon (2026-12-11): just "<Raid> at <time> is now locked" — the sheet and the DMs carry the rest
+        text = f"🔒 **{raid_name(reg, ev)}** at <t:{int(ev.start.timestamp())}:f> is now locked."
         try:
             line = await sig.send(text, allowed_mentions=discord.AllowedMentions.none())
             if getattr(line, "id", None):  # kept, so an unlock can take the line back
@@ -1769,7 +1762,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
             if ev.state != "locked" or ask.get("answer") is not None:
                 # closed while this DM was in flight (a cancel collects the cards it edits before this one had an id;
                 # a freed seat closes the ask): the card goes to its final state at once — never a live Confirm
-                await self.edit_ask_card(reg, cid, mid, f"Cancelled — {run_label(reg, ev)} was cancelled." if ev.state == "cancelled"
+                await self.edit_ask_card(reg, cid, mid, f"{run_label(reg, ev)} was cancelled." if ev.state == "cancelled"
                                          else f"{run_label(reg, ev)} is {ev.state} now." if ev.state != "locked"
                                          else f"Your seat on {run_label(reg, ev)} was released. If that's wrong, tell an officer."
                                          if ask.get("answer") == "released" else f"You already answered for {run_label(reg, ev)}.")
@@ -2359,7 +2352,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
         rc.cancel_notices(reg, ev, by, by_id)  # the Me page's notice for everyone on it (D26) — nobody is DMed
         label = run_label(reg, ev)
         for cid, mid in cards + [(a.dm_channel_id, a.dm_message_id) for a in fills]:
-            await self.edit_ask_card(reg, cid, mid, f"Cancelled — {label} was cancelled.")
+            await self.edit_ask_card(reg, cid, mid, f"{label} was cancelled.")
         await self.refresh_sheet(reg, ev)
         await self.refresh_cards(reg, ev)
         if _tally is not None:  # a raid the event's cancel takes with it: its counts join the ONE line below
@@ -2843,7 +2836,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
             reached.append(m.discord_id)
             cid, mid = self.card_ids(msg)
             if ask.get("answer") is not None or ev.state != "locked":  # closed while this DM was in flight
-                await self.edit_ask_card(reg, cid, mid, f"Cancelled — {run_label(reg, ev)} was cancelled." if ev.state == "cancelled"
+                await self.edit_ask_card(reg, cid, mid, f"{run_label(reg, ev)} was cancelled." if ev.state == "cancelled"
                                          else f"You already answered for {run_label(reg, ev)}.")
                 continue
             sent += 1
@@ -2851,7 +2844,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
             if mid:
                 ask["dm"] = [cid, mid]  # the newest card is the one an outcome edits
                 if prev and list(prev) != [cid, mid]:  # the older card goes dead: one live Confirm per ask, never two
-                    await self.edit_ask_card(reg, prev[0], prev[1], f"Reminded — see the newer message below for {run_label(reg, ev)}.")
+                    await self.edit_ask_card(reg, prev[0], prev[1], f"A newer reminder for {run_label(reg, ev)} is below.")
             ask["reminded_at"] = rc.now()
             await asyncio.to_thread(reg.save, m, f"{m.display_name} reminded to confirm {ev.team}")
         rc.record_dms(ev, "remind", reached, missed, at=ev.reminded_at, by=by)

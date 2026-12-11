@@ -85,7 +85,7 @@ def locks_line(reg: Registry, ev: rc.RaidEvent, hard: datetime) -> str:
 def dm_locks_line(reg: Registry, ev: rc.RaidEvent, hard: datetime) -> str:
     """The opening and reminder DMs' small last line ('\n-# …'): when the roster locks. With Auto Lock off, '' — no line."""
     if rc.auto_lock(reg, ev):
-        return f"\n-# The roster locks <t:{int(hard.timestamp())}:f>; no answer by then means you're not on it."
+        return f"\n-# The roster locks <t:{int(hard.timestamp())}:f>."
     return ""
 
 
@@ -225,8 +225,11 @@ def sheet_message(reg: Registry, ev: rc.RaidEvent, team: dict, ico) -> tuple[dis
     rows_field()
     if state != "locked":
         return e, None
-    e.set_footer(text=("test event · " if test else "") + ("Rostered? answer your DM." if rc.run_confirms(reg, ev)
-                                                       else "Rostered? you're in — press Can't make it if that changes."))
+    foot = ["test event"] if test else []
+    if rc.run_confirms(reg, ev):
+        foot.append("Rostered players confirm in their DMs")
+    if foot:
+        e.set_footer(text=" · ".join(foot))
     v = discord.ui.View(timeout=None)
     v.add_item(SignupButton(reg.key, ev.key, "cant"))
     return e, v

@@ -99,7 +99,7 @@ class RunButton(discord.ui.DynamicItem[discord.ui.Button], template=r"runact(?:\
                 await bot.refresh_cards(reg, ev)
                 lock_cards = {mid for k, mid in ev.cards.items() if k.startswith("lock:")}
                 if ev.state != "open" and getattr(interaction.message, "id", None) not in lock_cards:  # the open sheet's health card, pressed after lock
-                    await interaction.followup.send("This event has locked, so this card's suggestions are closed — the lock card has the roster and its own Ask.", ephemeral=True)
+                    await interaction.followup.send("This event is locked. Use Ask on the lock card.", ephemeral=True)
                     return
                 await interaction.followup.send(f"{e} The card shows them as they are now.", ephemeral=True)
                 return
@@ -123,11 +123,11 @@ class RunButton(discord.ui.DynamicItem[discord.ui.Button], template=r"runact(?:\
             return
         if self.action == "fill":
             if sheet_state(ev) != "locked" or not ev.all_rosters:
-                await interaction.response.send_message("Fill works after lock — the sheet is still open.", ephemeral=True)
+                await interaction.response.send_message("The sheet is still open. Fill works after the lock.", ephemeral=True)
                 return
             nd = rc.needs(reg, ev, team)
             if not nd["headcount"] and not nd["roles"]:
-                await interaction.response.send_message("Nothing to fill — every seat is taken.", ephemeral=True)
+                await interaction.response.send_message("Every seat is taken.", ephemeral=True)
                 return
             from .wizard import FLOWS
 
@@ -575,11 +575,11 @@ class SignupButton(discord.ui.DynamicItem[discord.ui.Button], template=r"raid(?:
             return
         if not m or not m.active():
             where = f"in <#{reg.config.registration_channel_id}>" if reg.config.registration_channel_id else "with `/register`"
-            await interaction.response.send_message(f"You're not registered yet — register a character {where} first, then press again.", ephemeral=True)
+            await interaction.response.send_message(f"Register a character {where} first.", ephemeral=True)
             return
         if self.status == "cant":
             if sheet_state(ev) == "open":
-                await interaction.response.send_message("The sheet is still open — press **No thanks** instead.", ephemeral=True)
+                await interaction.response.send_message("The sheet is still open, so press **No thanks** instead.", ephemeral=True)
                 return
             if not ev.seat_of(m):
                 await interaction.response.send_message("You're not rostered for this event, so there is no seat to give up.", ephemeral=True)

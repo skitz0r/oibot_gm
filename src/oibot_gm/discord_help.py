@@ -203,8 +203,8 @@ def guide_intro(reg) -> str:
     aud = reg.config.ask_audience
     who = {"officers": "officers", "confirmed": "members with a confirmed character", "registered": "registered members", "everyone": "everyone"}[aud]
     where = f" in <#{reg.config.registration_channel_id}>" if reg.config.registration_channel_id else ""
-    unlock = f"; new here? apply{where} (**Apply to Join**, or `/apply`) — members register there — to unlock them" if aud != "officers" else ""
-    return f"Hi — I'm the {reg.config.name} raid bot. Pick a topic below. (Free-form questions are open to {who}{unlock}.)"
+    unlock = f" New here? Press **Apply to Join**{where} or use `/apply`." if aud != "officers" else ""
+    return f"I'm the {reg.config.name} raid bot. Pick a topic below. Free-form questions are open to {who}.{unlock}"
 
 
 def apply_view(reg, user_id: int, *, officer: bool, role_ids=(), base: discord.ui.View | None = None) -> discord.ui.View | None:

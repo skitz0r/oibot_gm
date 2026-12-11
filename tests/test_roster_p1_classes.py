@@ -208,7 +208,7 @@ def test_adhoc_without_confirmations_asks_nothing_and_expires_nothing(reg, rs):
     assert sent == 0 and not any(m.placement_asks for m in ten) and not bot.dms
     assert rc.expire_confirmations(reg, rs, ev) == [] and len(ev.seated()) == 10
     embed, _ = views.sheet_message(reg, ev, rc.run_team(reg, ev), ico)
-    assert "confirm by" not in embed.description and "you're in" in embed.footer.text
+    assert "confirm by" not in embed.description and not embed.footer.text
 
 
 def test_first_come_out_keeps_seats_for_the_minimums():

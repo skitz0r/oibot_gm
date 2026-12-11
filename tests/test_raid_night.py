@@ -294,7 +294,7 @@ def test_a_confirm_card_in_flight_at_a_cancel_is_closed_when_it_lands(reg, rs):
     a = reg.members[m.discord_id].placement_asks[-1]
     card = bot.cards[a["dm"][1]]
     assert ev.state == "cancelled" and a["answer"] == "cancelled"
-    assert _live_buttons(card) == 0 and "Cancelled" in card_texts(card)[-1]
+    assert _live_buttons(card) == 0 and "was cancelled" in card_texts(card)[-1]
 
 
 def test_the_scheduler_expires_nothing_on_a_run_cancelled_mid_tick(reg, rs, monkeypatch):
@@ -347,7 +347,7 @@ def test_cancel_sends_no_dm_edits_the_ask_cards_and_keeps_the_reason_off_the_cha
     assert len(fx["rostered"]) == 10 and len(fx["open_asks"]) == 10
     line = run(bot.cancel_run(reg, rs, ev, "Kara", "tank flu"))
     assert sum(len(v) for v in bot.dms.values()) == dms_before, "the DM rule: a cancel DMs nobody"
-    edited = [m for m in bot.cards.values() if any("Cancelled" in t for t in card_texts(m))]
+    edited = [m for m in bot.cards.values() if any("was cancelled" in t for t in card_texts(m))]
     assert len(edited) == 10, "every open ask card says Cancelled"
     assert not any("tank flu" in str(c["content"]) for c in bot.signup.sent), "never loose in the channel (its line: test_event_threads)"
     assert any("tank flu" in u for u in bot.updates), "the reason is the officers' (the run's thread)"
@@ -550,7 +550,7 @@ def _live_buttons(card: Msg) -> int:
 
 
 def test_a_yes_after_a_remind_leaves_no_live_button_on_either_card(reg, rs):
-    """Remind sends a newer Confirm card: the older one goes dead at once ('Reminded — see the newer message'), and a
+    """Remind sends a newer Confirm card: the older one goes dead at once ("A newer reminder for … is below"), and a
     yes then closes the newer one — no Confirm stays pressable on either."""
     bot = NightBot(reg, rs)
     ev, seated = locked_ten(reg, rs)
@@ -562,7 +562,7 @@ def test_a_yes_after_a_remind_leaves_no_live_button_on_either_card(reg, rs):
     run(bot.remind(reg, rs, ev, by="Jon"))
     second = bot.cards[reg.members[m.discord_id].placement_asks[-1]["dm"][1]]
     assert second is not first and _live_buttons(second) >= 2
-    assert _live_buttons(first) == 0 and "Reminded" in card_texts(first)[-1]
+    assert _live_buttons(first) == 0 and "newer reminder" in card_texts(first)[-1]
     run(bot.answer_placement_for(reg, m.discord_id, ev.team, True, m.display_name, by_id=m.discord_id))
     assert _live_buttons(first) == 0 and _live_buttons(second) == 0
 
@@ -832,7 +832,7 @@ def test_cancel_during_a_fill_fanout_sends_nothing_more_and_edits_the_card_in_fl
     assert on_run >= 2, "a batch of several asks, so 'nothing after the cancel' means something"
     carded = [a for a in ev.fill_asks if a.dm_message_id]
     assert len(carded) == 1, "only the DM already in flight went out"
-    assert any("Cancelled" in t for t in card_texts(bot.cards[carded[0].dm_message_id])), "its card was edited at once"
+    assert any("was cancelled" in t for t in card_texts(bot.cards[carded[0].dm_message_id])), "its card was edited at once"
     assert all(a.answer == "cancelled" and not a.pending for a in ev.fill_asks), "no ask left open on a cancelled run"
     assert not sent, "nothing counts as out on a cancelled run"
     assert ev.fill_state != "asking" and ev.state == "cancelled"
@@ -914,7 +914,7 @@ def test_cancel_during_a_remind_stops_it_and_closes_the_card_in_flight(reg, rs):
     line = run(go())
     new = [bot.cards[k] for k in bot.cards if k not in before]
     assert len(new) <= 2, "the reminder in flight only (and its test-bench prefix)"
-    assert any("Cancelled" in t for m in new for t in card_texts(m)), "the reminder card that landed after the cancel is closed"
+    assert any("was cancelled" in t for m in new for t in card_texts(m)), "the reminder card that landed after the cancel is closed"
     assert "stopped" in line and "cancelled" in line
     assert all(a.get("answer") == "cancelled" for m in seated for a in reg.members[m.discord_id].placement_asks if a["roster"] == ev.team)
 

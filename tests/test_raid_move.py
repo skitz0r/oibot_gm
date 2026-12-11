@@ -47,7 +47,7 @@ def test_moving_the_sheet_on_a_locked_event_writes_the_lock_line_again(reg, rs):
     old_line, dms = list(ev.lock_line), {k: len(v) for k, v in bot.dms.items()}
     run(bot.move_event(reg, rs, ev, "sheet", by="Kara"))
     ev = rs.events[ev.key]
-    assert old_line[1] in bot.rooms[old_line[0]].deleted and "is locked" in bot.rooms[ev.lock_line[0]].lines()[-1]
+    assert old_line[1] in bot.rooms[old_line[0]].deleted and "is now locked" in bot.rooms[ev.lock_line[0]].lines()[-1]
     assert ev.sheet_thread_id == ev.message_id and {k: len(v) for k, v in bot.dms.items()} == dms
 
 

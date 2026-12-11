@@ -165,7 +165,7 @@ def test_the_bot_waits_for_them_before_it_closes():
 
 # ---------------------------------------------------------------- 6. an empty roster's lock line
 
-def test_an_empty_rosters_lock_line_says_nobody_is_rostered(reg, rs):
+def test_an_empty_rosters_lock_line_is_the_plain_line(reg, rs):
     bot = ThreadBot(reg, rs)
     ev = schedule_event(reg, rs)
     join(reg, rs, ev, base_eight(reg))
@@ -173,7 +173,7 @@ def test_an_empty_rosters_lock_line_says_nobody_is_rostered(reg, rs):
     run(bot.lock_run(reg, rs, ev, by="Jon", fill=False, by_person=True))
     ev = rs.events[ev.key]
     lines = bot.rooms[ev.sheet_thread_id].lines()
-    assert any("is locked with nobody rostered yet. An officer decides who takes a seat" in x for x in lines), lines
+    assert any(x.endswith("is now locked.") for x in lines), lines
     assert not any("0 rostered" in x or "confirm in your DMs" in x for x in lines)
 
 

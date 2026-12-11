@@ -222,7 +222,7 @@ def test_moving_the_sheet_on_a_locked_event_writes_the_lock_line_again_in_the_ne
     ev = rs.events[ev.key]
     assert old_line[1] in old_thread.deleted and old_thread.archived
     new_thread = bot.rooms[ev.lock_line[0]]
-    assert new_thread.parent_id == ALT_SHEET and "is locked" in new_thread.lines()[-1]
+    assert new_thread.parent_id == ALT_SHEET and "is now locked" in new_thread.lines()[-1]
     assert ev.sheet_thread_id == ev.message_id == new_thread.id
     assert {k: len(v) for k, v in bot.dms.items()} == dms_before, "nobody DMed by the move"
 

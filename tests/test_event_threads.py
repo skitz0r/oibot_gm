@@ -243,13 +243,13 @@ def test_the_lock_line_goes_to_the_sheets_thread_and_unlock_deletes_it(reg, rs):
     ev = rs.events[ev.key]
     assert len(bot.loose(SIGNUP)) == 0, "only the sheet (an embed) is in the channel"
     assert sheet.thread is not None and ev.sheet_thread_id == sheet.thread.id
-    assert any("is locked: 10 rostered" in x for x in sheet.thread.lines())
+    assert any(x.endswith("is now locked.") for x in sheet.thread.lines())
     tid, mid = ev.lock_line
     assert tid == sheet.thread.id and mid in sheet.thread.msgs
     run(bot.unlock_run(reg, rs, ev, "Jon", by_id=1))
     assert sheet.thread.deleted == [mid] and rs.events[ev.key].lock_line is None
     run(bot.lock_run(reg, rs, rs.events[ev.key], by="Jon", fill=False))
-    assert len(bot.threads()) == 2 and sum("is locked" in x for x in sheet.thread.lines()) == 2, "a relock reuses the sheet's thread"
+    assert len(bot.threads()) == 2 and sum("is now locked" in x for x in sheet.thread.lines()) == 2, "a relock reuses the sheet's thread"
 
 
 def test_the_cancel_line_goes_to_the_sheets_thread_without_the_reason(reg, rs):
@@ -285,6 +285,6 @@ def test_a_lineups_lock_lines_share_the_sheets_thread(reg, rs):
     rs.save(fev, "test")
     run(bot.lock_run(reg, rs, lead, by="Jon", fill=False))
     sheet = bot.signup.msgs[lead.message_id]
-    said = [x for x in sheet.thread.lines() if "is locked" in x]
+    said = [x for x in sheet.thread.lines() if "is now locked" in x]
     assert len(said) == 2 and not bot.loose(SIGNUP) and len([t for t in bot.threads() if t.parent_id == SIGNUP]) == 1
     assert rs.events[fev.key].lock_line[0] == sheet.thread.id

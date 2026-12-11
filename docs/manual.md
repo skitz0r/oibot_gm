@@ -322,7 +322,7 @@ understands; it answers in the words below.
   1* — numbers only), current whichever way the pin was set (`/raid set`, the site, plain text or MCP). A **locked** sheet shows the roster(s) group by group,
   a **Not rostered** row (joiners the lock left off), the Tentative, Bench and No thanks rows, and a single **Can't make
   it** button. A **cancelled** or **finished** sheet says so and has no buttons.
-  The bot's lines about an event — *"🔒 … is locked: 19 rostered…"* at the lock, *"🛑 … is cancelled."* at a cancel —
+  The bot's lines about an event — *"🔒 Barrow Deeps at <time> is now locked."* at the lock, *"🛑 … is cancelled."* at a cancel —
   go into a thread on that event's sheet, named for the event, never loose in the channel. Every raid of the event and a
   lock after an unlock use the same thread. When the sheet is gone or the thread can't be made, no line is posted.
   The sheet lists who joined in columns, a class per column with one character per line (spec icon + name);
@@ -1701,8 +1701,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    of several raids, first: *"Nobody is on the Barrow Deeps board, so its roster locks empty."*), and Lock locks it.
    Everyone who joined gets the usual *Not rostered* notice — for one raid the box says so in place of the open slots
    (*"The 8 who joined each get a Not rostered notice."*) — and Automated Fill Requests pause for the event, as for any
-   lock that leaves seats open; in the sheet's thread the lock line says *"… is locked with nobody rostered yet. An
-   officer decides who takes a seat, and nothing is asked of you now."*; Unlock brings back the empty board. An event of several raids locks whole: a raid with
+   lock that leaves seats open; in the sheet's thread the lock line is the usual *"… is now locked."*; Unlock brings back the empty board. An event of several raids locks whole: a raid with
    people placed rosters them, an empty one locks empty. Ticked, the lock
    fills as described below, and the box leads with the open slots when every roster has someone on it; where ticking
    places nobody (everyone who answered is already placed) it says what follows: *"Automated Fill Requests then ask
@@ -1753,7 +1752,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    Discord outage), the lock card says *confirmations not yet sent* and within a minute the bot asks exactly the
    rostered who weren't asked — nobody twice. If a lock fails (the bot couldn't find a roster in time), the sheet's footer says
    *Lock failed <time> — the sheet stays open, retrying* and so does the site. With confirmations off (the one-off default) nobody is asked and
-   no seat expires: the sheet says "you're in — press Can't make it if that changes". After lock the board stays the
+   no seat expires: the sheet keeps only its **Can't make it** button. After lock the board stays the
    officers' to edit — the lock closes the sheet to members, not to officers — and every change is quiet: nobody is
    asked to confirm, DMed or sent a notice. A drag or **Move to…** asks first with the bot's box: *"Nettle moves to Group
    2 and stays rostered. Nobody gets a DM. Undo puts the roster back as it was."*; *"Nettle and Ivy swap seats. …"*;
@@ -1878,8 +1877,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    DM again to everyone still unanswered — the same ask, the same deadline — at most once an hour per event; the ones
    waiting on the site aren't DMed. It asks first, on both surfaces, with the same sentences: *"The 3 rostered who
    haven't answered get their Confirm or Can't make it DM again. One more waits on the site with DMs off. Remind works
-   once an hour."* The older Confirm card loses its buttons and reads *Reminded — see the newer message
-   below*, so only the newest card answers. Two officers pressing it at once send one round; the second is told who reminded.
+   once an hour."* The older Confirm card loses its buttons and reads *A newer reminder for … is below*, so only the newest card answers. Two officers pressing it at once send one round; the second is told who reminded.
 6. **Fill seats…** — the bot asks people on its own (*Automated Fill Requests*) only after lock (before lock an officer sends suggestions, see
    *Suggestions* above). Whenever a seat frees (decline, callout, absence, missed
    confirmation, officer removal) and `autofill` is on [on], the bot DMs the next best people, in the suggestions' cost
