@@ -184,6 +184,9 @@ LISTEN_RING = 50  # verdicts kept in memory per guild (listen_recent, the Ops pa
 LISTEN_ASK_S = 3600  # how long a 👀 waits for its writer's click; then the bot takes its 👀 off (a 👀 you can see still works)
 LISTEN_RECENT = 3  # earlier messages kept per listened channel (context for the next decision; no REST call)
 LISTEN_EYES = "👀"
+# Jon, 2026-12-12: an overheard absence the writer gives for THEMSELVES, with its days, at or above this is recorded at
+# once with a one-line reply and an Undo button (the 2026-11-21 weekend chat scored 0.5–0.8; "I am out Dec 29" scored 0.98)
+LISTEN_SELF_ABSENCE = 0.95
 LISTEN_FOLLOWUP_S = 300  # after the bot asked a person a question in a channel: their next message there within this is the answer
 # the exchange (design 2026-11-30 §5): the bot's last reply posted in a listened channel, shown to the gate while it is
 # at most LISTEN_FOLLOWUP_S old, at most LISTEN_EXCHANGE_OTHERS messages from other people followed it and its writer has
@@ -432,7 +435,7 @@ class ListenMixin:
                 "channel": {"name": f"#{getattr(ch, 'name', '') or ''}", "purpose": purpose.get(ch.id, "") if ch.id else "",
                             "topic": str(getattr(ch, "topic", None) or "")[:200], "category": str(getattr(category, "name", None) or "")},
                 # the bot's own lines only while its exchange is live: an over exchange is no longer something to answer
-                "recent": [r for r in list(self._listen()["recent"].get(ch.id, ()))[-(LISTEN_RECENT - 1):]
+                "recent": [{"author": r.get("author", ""), "text": r.get("text", "")} for r in list(self._listen()["recent"].get(ch.id, ()))[-(LISTEN_RECENT - 1):]
                            if field is not None or r.get("author") != "bot"],
                 "memory": mem.memory_state(list(candidates), mem.guild_tz(reg)),
                 "message": msg}
@@ -488,7 +491,11 @@ class ListenMixin:
                 cands = []
         state = self.listen_state(reg, message, text, cands)
         recent = self._listen()["recent"].setdefault(cid, collections.deque(maxlen=LISTEN_RECENT))
-        recent.append({"author": state["message"]["author"], "text": text[:200]})
+        # the channel just before: the parser's <channel-chat>, under the name the guild's records use when there is one
+        chat = [{"author": r.get("name") or r.get("author", ""), "text": r.get("text", "")} for r in recent if r.get("author") != "bot"]
+        member = reg.members.get(message.author.id)  # the name the guild's records use, so "he" resolves onto a member
+        recent.append({"author": state["message"]["author"], "text": text[:200],
+                       **({"name": member.display_name} if member is not None and member.display_name else {})})
         if not self._listen_hour_ok(reg):
             self._listen_record(reg, message, text, None, mode, "skipped")
             return "skipped"
@@ -516,18 +523,18 @@ class ListenMixin:
                 did = "quiet"
             else:
                 self._listen()["asks"][message.id] = {"guild": reg.key, "channel": cid, "author": message.author.id, "text": text,
-                                                      "message": message, "memory": judged, "expires": time.monotonic() + LISTEN_ASK_S}
+                                                      "message": message, "memory": judged, "chat": chat, "expires": time.monotonic() + LISTEN_ASK_S}
                 asyncio.get_running_loop().create_task(self._listen_expire(message.id))
-        held: list[bool] = []  # set when the message turned out to ask for a CHANGE: 👀 only, nothing posted
+        held: list = []  # set when the message turned out to ask for a CHANGE: 👀 only (or a clear own absence recorded)
 
         async def hold(req) -> None:
-            held.append(await self._listen_hold(message, reg, text, cid, req))
+            held.append(await self._listen_hold(message, reg, text, cid, req, p=p))
 
         try:
             if did == "replied":
-                await self.plain_text(message, reg, text, cid, memory=judged, hold=hold, **answer_loop.entry_kw(reg.key, "listen"))
+                await self.plain_text(message, reg, text, cid, memory=judged, hold=hold, **({"chat": chat} if chat else {}), **answer_loop.entry_kw(reg.key, "listen"))
                 if held:
-                    did = "asked" if held[0] else "quiet"
+                    did = "replied" if held[0] == "recorded" else "asked" if held[0] else "quiet"
         finally:
             # the capture comes AFTER the reply, the 👀 and the watch verdict (an embedding and a git commit never
             # hold up an answer); `judged` came from the recall before, so the reply saw the same memories. The
@@ -698,12 +705,15 @@ class ListenMixin:
         except Exception as e:  # noqa: BLE001
             log.warning("memory: warm-up failed (%s)", type(e).__name__)
 
-    async def _listen_hold(self, message, reg, text: str, cid: int, req) -> bool:
+    async def _listen_hold(self, message, reg, text: str, cid: int, req, p: float | None = None) -> bool | str:
         """An overheard message that would CHANGE something (an absence, an answer): the bot posts nothing — it adds 👀
         and keeps the parsed request; the writer's click within the window shows the proposed change with Apply /
         Cancel, as an @mention would have (the owner, 2026-11-21: a member chatting about their weekend got a public
         confirm card, then "Expired"). No click: the 👀 comes off and nothing was said. False when the 👀 can't be added
-        (then the bot stays quiet)."""
+        (then the bot stays quiet). The one exception (Jon, 2026-12-12): the writer's own absence with its days, scored
+        at or above LISTEN_SELF_ABSENCE, is recorded at once (_listen_self_absence) — "recorded"."""
+        if await self._listen_self_absence(message, reg, text, cid, req, p):
+            return "recorded"
         try:
             await message.add_reaction(LISTEN_EYES)
         except Exception as e:  # noqa: BLE001 — no Add Reactions there: stay quiet, never a card instead
@@ -712,6 +722,45 @@ class ListenMixin:
         self._listen()["asks"][message.id] = {"guild": reg.key, "channel": cid, "author": message.author.id, "text": text, "message": message,
                                               "req": req, "expires": time.monotonic() + LISTEN_ASK_S}
         asyncio.get_running_loop().create_task(self._listen_expire(message.id))
+        return True
+
+    async def _listen_self_absence(self, message, reg, text: str, cid: int, req, p: float | None) -> bool:
+        """An overheard absence the writer gives for themselves ("I am out Dec 29"): ONE absence op naming the writer,
+        with its first day, nothing left to ask, scored at or above LISTEN_SELF_ABSENCE and allowed for them here, is
+        applied now — the same verb as /me absent add (configops.apply_async) — and answered with one line and an Undo
+        button only they can press (AbsenceButton "undo"). Anything else, or a refusal, is False: the 👀 hold as before."""
+        if p is None or p < LISTEN_SELF_ABSENCE or req is None or req.kind != "change" or req.questions or len(req.ops) != 1:
+            return False
+        op = req.ops[0]
+        uid = message.author.id
+        m = configops._member(reg, op.member) if op.op == "absence" and op.start else None
+        if m is None or m.discord_id != uid:
+            return False
+        officer, role_ids = await self.plain_identity(reg, message.author)
+        raids = self.raids.store(reg) if getattr(self, "raids", None) is not None else None
+        allowed, refused = configops.authorize(reg, [op.model_copy()], uid, officer=officer, role_ids=role_ids, channel=cid, raids=raids)
+        if refused or not allowed:
+            return False
+        try:
+            configops.describe(reg, op, cid, strict=True, by_id=uid)  # dates the registry refuses (an overlap, the past) stay held
+            line = await configops.apply_async(reg, op, m.display_name, True, self.policies.store(reg), bot=self, by_id=uid,
+                                               channel_id=cid, self_id=uid)
+        except Exception as e:  # noqa: BLE001 — nothing was written: the 👀 hold takes it from here
+            log.warning("listen: own absence not recorded in %s (%s)", cid, type(e).__name__)
+            return False
+        a = next((a for a in reg.members[uid].absences if a.start == op.start), None)
+        span = reg.span_label(a.start, a.end) if a is not None else reg.day_label(op.start)
+        reply = f"Got it, you're out {span}."
+        view = discord.ui.View(timeout=None)
+        view.add_item(AbsenceButton("undo", reg.key, uid, a.start if a is not None else op.start))
+        try:
+            sent = await message.reply(reply, view=view, allowed_mentions=discord.AllowedMentions.none())
+        except Exception as e:  # noqa: BLE001 — recorded either way; the absences card and the Me page show it
+            log.warning("listen: own absence reply not posted in %s (%s)", cid, type(e).__name__)
+            sent = None
+        conversation.remember(reg, cid, uid, text, reply, [], message_id=getattr(message, "id", None),
+                              reply_message_id=getattr(sent, "id", None))
+        await self.ops.emit(reg.config, "info", f"{m.display_name} plain-text change in <#{cid}>: {line}")
         return True
 
     async def _listen_expire(self, message_id: int, delay: float | None = None) -> None:
@@ -749,7 +798,8 @@ class ListenMixin:
         clicked = self._listen()["clicked"]  # a 👀 click is a deliberate ask: never an untagged follow-up (listen_replied)
         clicked.add(payload.message_id)
         try:
-            await self.plain_text(ask["message"], reg, ask["text"], ask["channel"], memory=ask.get("memory"), **answer_loop.entry_kw(reg.key, "listen"))
+            await self.plain_text(ask["message"], reg, ask["text"], ask["channel"], memory=ask.get("memory"), **({"chat": ask["chat"]} if ask.get("chat") else {}),
+                                  **answer_loop.entry_kw(reg.key, "listen"))
         finally:
             clicked.discard(payload.message_id)
 
@@ -1445,7 +1495,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
             return []
 
     async def plain_text(self, message: discord.Message, reg, text: str, channel, memory: list | None = None, hold=None,
-                         entry: str | None = None, to_parser: bool = False) -> None:
+                         entry: str | None = None, to_parser: bool = False, chat: list | None = None) -> None:
         """An @mention or a DM, routed by intent under the guild's plain-text policy (design §5.25).
         An "act" channel (ops/analytics by default): configops.parse first — a change becomes the diff + Apply, a
         question gets the parser's own reply from the live config (one model call either way). Elsewhere (DMs and
@@ -1460,7 +1510,9 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
         (listen_followup): where the help answer would come first, the parser reads it instead (handle_change, with the
         conversation) — every check above it still runs, and only a person who may act here gets there. A help answer
         POSTED where members read it in a listened channel becomes that channel's exchange (listen_replied), a message
-        that never tagged the bot (the gate, listen_followup) counted as an untagged follow-up."""
+        that never tagged the bot (the gate, listen_followup) counted as an untagged follow-up. `chat`: the listened
+        channel's messages just before (the gate's `recent`), added to the conversation as a <channel-chat> block so
+        "he is out, log that" resolves "he" (conversation.with_channel_chat)."""
         mode = reg.plain_mode(channel)
         hold_kw = {"hold": hold} if hold is not None else {}  # only the listening gate sets it: every other call is as before
         if mode == "ignore":
@@ -1472,9 +1524,13 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
             return
         officer, role_ids = await self.plain_identity(reg, message.author)
         provider, ps = self.ctx.provider, self.policies.store(reg)
+        # what this message continues (design §5.51): a reply to the bot's plain-text message, else this person here lately;
+        # overheard, the channel's chat just before it too
+        convo = conversation.with_channel_chat(conversation.context_block(conversation.recall(reg, channel, uid, reply_to_message_id=conversation.reply_to_id(message))), chat)
+        conv_kw = {"conversation": convo} if convo else {}
         if mode == "act" and provider is not None:
             async with message.channel.typing():  # the answers log's entry: listening names itself, else the act channel
-                await handle_change(message, reg, ps, provider, self.ops, text, bot=self, channel=channel, **hold_kw,
+                await handle_change(message, reg, ps, provider, self.ops, text, bot=self, channel=channel, **hold_kw, **conv_kw,
                                     **(answer_loop.entry_kw(reg.key, entry) if entry else {}))
             return
         # the snapshot and the parser context follow who can READ the reply: an officer asking where members read it
@@ -1486,9 +1542,6 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
         def apply_button(base=None):  # a newcomer who must apply gets the Apply to Join button (the wizard opens from here, DMs too)
             return help_apply_view(reg, uid, officer=officer, role_ids=role_ids, base=base)
 
-        # what this message continues (design §5.51): a reply to the bot's plain-text message, else this person here lately
-        convo = conversation.context_block(conversation.recall(reg, channel, uid, reply_to_message_id=conversation.reply_to_id(message)))
-        conv_kw = {"conversation": convo} if convo else {}
         async with message.channel.typing():
             if may_act and not reg.may_ask(uid, officer):
                 try:

@@ -45,7 +45,8 @@ src/oibot_gm/
                        Auto Lock, Auto-fill on Auto Lock, Signup Reminder and Sheet Opening DM On / Off — PAGE_WORDS switch_on / switch_off; the Edit event and schedule wizards' selects say the same — rc.confirmation_words, consequences.event_value_words, configops, flows_schedule read it)
   conversation.py      plain-text memory (design §5.51): a ring per (guild, channel|DM, uid) of the last 4 exchanges, IN MEMORY only (a restart
                        forgets); recall = a Discord reply to the bot's message (any age) else the same person + place within 20 min; context_block =
-                       ONE fenced <conversation> data block (unfence) → configops.parse / help.answer(conversation=); handle_change, plain_text,
+                       ONE fenced <conversation> data block (unfence) → configops.parse / help.answer(conversation=); with_channel_chat adds the
+                       listened channel's messages just before as ONE fenced <channel-chat> block (plain_text(chat=), 'he is out, log that'); handle_change, plain_text,
                        loot_chat remember after replying; the web sends TellTheBot's own exchanges (exchanges_from_client), no server memory;
                        take_open_question = the bot's OPEN question (the newest exchange has `questions` — the parser's, or the loop's choices
                        via discord_help.Asked — within a window, Exchange.followed not set): taken once (Task 11, the listening follow-up)

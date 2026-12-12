@@ -220,13 +220,14 @@ def test_the_listen_log_holds_no_text(chan):
 
 def test_after_an_answer_an_overheard_change_still_waits_behind_its_eyes(chan):
     """The bot answered a member; the member then tells the channel they will miss a night: held with 👀 as before,
-    no change card (the owner, 2026-11-21: an overheard change is never answered with a card)."""
+    no change card (the owner, 2026-11-21: an overheard change is never answered with a card). Under
+    LISTEN_SELF_ABSENCE: an own absence above it is recorded at once (test_listen_self_absence)."""
     from oibot_gm.configops import ConfigOp, ConfigRequest
 
     asked_crusader(chan)
     chan.acts = lambda text: "can't make" in text
     chan.verdicts.append(ConfigRequest(kind="change", reply="", ops=[ConfigOp(op="absence", member="Owner", start="2026-12-03")]))
-    chan.gate(0.95)
+    chan.gate(0.9)
     said, _ = say(chan, OWNER, "i can't make thursday")
     assert said == [("react", "👀")], "the 👀 only: nothing posted"
     assert chan.holds[-1] is True

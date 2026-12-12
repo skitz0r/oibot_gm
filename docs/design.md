@@ -3856,6 +3856,19 @@ making a pattern or recipe, or reaching a skill, is something the bot records) a
 probed offline: 96–97% each, "who can make devilsaur gauntlets" 99%, banter ≤15% as before. At most `LISTEN_PER_HOUR =
 600` decisions per guild per hour (over it: "skipped", quiet).
 
+**Absences said in chat (Jon, 2026-12-12).** "I am out Dec 29" scored 0.98 and still waited behind a 👀 nobody knew
+to click (the 2026-11-21 hold), and "Oi he is out log that" could not resolve "he": the parser and the answer saw only
+the writer's own exchange with the bot, never the channel. Three changes. (1) `_listen_self_absence`: ONE `absence` op
+naming the writer, with its first day, no question left, allowed for them there and scored ≥ `LISTEN_SELF_ABSENCE`
+(0.95) is applied at once (configops.apply_async, the /me absent add verb) and answered "Got it, you're out Tue 29 Dec."
+with an Undo (`AbsenceButton` `abs.<gk>:undo:<uid>:<start>`, only that person; im_back). The weekend chat that led to
+the hold scored 0.5–0.8; everything else overheard still waits behind 👀. (2) The gate's `recent` ring (the guild's name
+for each writer when there is one) reaches plain_text as `chat` and the parser and answer as a fenced `<channel-chat>`
+block after `<conversation>` (conversation.with_channel_chat). (3) `absence_handoff`: a member's request for someone
+else's absence is shown as the diff for THAT person (or an officer) to apply, "<name>, is this right?", never a refusal.
+Slash commands (same day, Jon): the bot names one only when the question asks how to do something or asks about a
+command — the prompts say so (help, answer_start, CANNOT_ACT, ACTING_OFF) and `help.asks_how` gates the command chips.
+
 **The record.** Every verdict: a ring per guild of the last 50 in memory (`listen_recent(reg)`: at, channel, author,
 text ≤120 chars, p, mode, did ∈ replied · asked · quiet · would reply · would ask · skipped) for the Ops page (phase 2), and
 one row per verdict in `out/listen.jsonl` with NO text (at, guild, channel, author_id, p, mode, did). The text judged, recorded

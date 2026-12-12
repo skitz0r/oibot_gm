@@ -206,17 +206,19 @@ class PoolMixin:
 
 # ---------------------------------------------------------------- absences channel
 
-class AbsenceButton(discord.ui.DynamicItem[discord.ui.Button], template=r"abs(?:\.(?P<g>[a-z0-9_-]{1,16}))?:(?P<action>new|mine|back|clear)(?::(?P<uid>[0-9]{1,20}):(?P<start>[0-9]{4}-[0-9]{2}-[0-9]{2}))?"):
+class AbsenceButton(discord.ui.DynamicItem[discord.ui.Button], template=r"abs(?:\.(?P<g>[a-z0-9_-]{1,16}))?:(?P<action>new|mine|back|clear|undo)(?::(?P<uid>[0-9]{1,20}):(?P<start>[0-9]{4}-[0-9]{2}-[0-9]{2}))?"):
     """The absences buttons; every id carries the guild (`abs.<gk>:new|mine|back`, a Clear `abs.<gk>:clear:<uid>:<start>`) and
     holds no state, so a press after a restart works. new/mine/back live on the card (a channel card: they work only in
-    its server); a Clear sits on the "My absences" reply and opens the I'm back screen for that one absence."""
+    its server); a Clear sits on the "My absences" reply and opens the I'm back screen for that one absence. An Undo
+    (`abs.<gk>:undo:<uid>:<start>`) sits under the bot's "Got it, you're out …" reply to an absence it heard in chat
+    (ListenMixin._listen_self_absence): only that person may press it, and it clears that absence at once (im_back)."""
 
     LABELS = {"new": ("I'll be away", discord.ButtonStyle.primary), "back": ("I'm back", discord.ButtonStyle.secondary),
               "mine": ("My absences", discord.ButtonStyle.secondary)}
 
     def __init__(self, action: str, gk: str | None, uid: int | None = None, start: str | None = None, label: str | None = None):
-        text, style = self.LABELS.get(action, (label or "Clear", discord.ButtonStyle.secondary))
-        cid = f"abs{'.' + gk if gk else ''}:{action}" + (f":{uid}:{start}" if action == "clear" else "")
+        text, style = self.LABELS.get(action, (label or ("Undo" if action == "undo" else "Clear"), discord.ButtonStyle.secondary))
+        cid = f"abs{'.' + gk if gk else ''}:{action}" + (f":{uid}:{start}" if action in ("clear", "undo") else "")
         super().__init__(discord.ui.Button(label=(label or text)[:80], style=style, custom_id=cid))
         self.action, self.gk, self.uid, self.start = action, gk, uid, start
 
@@ -227,6 +229,9 @@ class AbsenceButton(discord.ui.DynamicItem[discord.ui.Button], template=r"abs(?:
     async def callback(self, interaction: discord.Interaction):
         from .wizard_flows import FLOWS
 
+        if self.action == "undo":
+            await self.undo(interaction)
+            return
         if self.action == "clear":  # the My absences reply (ephemeral, in a channel or a DM): the guild comes from the id
             from . import guild_routing
 
@@ -259,6 +264,31 @@ class AbsenceButton(discord.ui.DynamicItem[discord.ui.Button], template=r"abs(?:
             await interaction.response.send_message("No upcoming absences.", ephemeral=True)
             return
         await interaction.response.send_message(my_absences_text(reg, ups), view=clear_absences_view(reg, m, ups), ephemeral=True)
+
+
+    async def undo(self, interaction: discord.Interaction) -> None:
+        """Undo under "Got it, you're out …": the absence goes at once, the reply says so and loses its button. Only
+        the person it is about may press; an absence already gone just says it is gone."""
+        from . import discord_people, guild_routing
+
+        reg, interaction = await guild_routing.resolve_button(interaction, self.gk, legacy=lambda r: self.uid in r.members)
+        if reg is None:
+            if not interaction.response.is_done():
+                await interaction.response.send_message("That absence's server isn't served here any more.", ephemeral=True)
+            return
+        if self.uid != interaction.user.id:
+            await interaction.response.send_message("That's someone else's absence.", ephemeral=True)
+            return
+        m = reg.members.get(self.uid)
+        a = next((a for a in (m.absences if m else ()) if a.start == self.start), None)
+        span = reg.span_label(a.start, a.end) if a is not None else reg.day_label(self.start)
+        if a is not None:
+            try:
+                await discord_people.im_back(interaction.client, reg, self.uid, self.start, m.display_name, by_id=self.uid)
+            except RegistryError as e:
+                await interaction.response.send_message(str(e), ephemeral=True)
+                return
+        await interaction.response.edit_message(content=f"Okay, you're not marked out {span}.", view=None)
 
 
 def my_absences_text(reg: Registry, ups: list) -> str:
