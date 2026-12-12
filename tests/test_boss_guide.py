@@ -420,7 +420,11 @@ def test_a_boss_with_a_replay_shows_it_in_place_of_the_logged_still():
     assert view.count("<h3>Positions</h3>") == 2, "the replay, and the hand-drawn diagram under it"
     assert "Phase 1" not in view and "Hand drawn" in view, "the logged still gives way; a hand-drawn one stays"
     assert "Shadow &lt;b&gt;Vent" in view and "<b>Vent" not in view, "cast names are escaped"
-    assert view.count('class="dd"') == 1, "the dead player is on the Deaths lane"
+    assert view.count('class="dd"') == 1 and ">Deaths<" in view, "the dead player is on the Deaths row of Abilities"
+    assert view.index('<div class="rp"') < view.index('<div class="tl" data-rp'), "the map sits above Abilities, its time line"
+    assert 'class="rpl"' not in view and view.count("Shadow &lt;b&gt;Vent") == 1, "the replay's casts are Abilities rows, listed once"
+    tl = view.split('<div class="tl" data-rp', 1)[1]
+    assert tl.count("class=b ") == 2, "a mark per cast of the replayed kill"
     art = PROFILE.icons["roles"]["tank"]
     assert f'/img/icon/{art}.jpg' in view.split('class="rpk"', 1)[1].split("</span></div>", 1)[0], "the key is the role icon and a count"
     other = html_.split(f'id="{g.raids[0].encounters[1].id}"', 1)[1].split('<article class="view', 1)[0]
