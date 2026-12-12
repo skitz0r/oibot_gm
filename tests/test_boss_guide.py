@@ -314,3 +314,33 @@ def test_a_long_timeline_is_drawn_short_and_never_rejects_the_guide():
     out = page(bg.Guide.model_validate(d))
     assert out.count('class="tr boss"') == bg.TL_ROWS and out.count("CD ") == bg.TL_ROWS
     assert out.count("class=b ") == bg.TL_ROWS * bg.TL_MARKS and "left:500" not in out and 'style="left:100.0%"' in out
+
+
+def test_a_timeline_that_does_not_read_is_left_out_and_the_guide_stays():
+    d = yaml.safe_load(TIMELINE)
+    tl = d["raids"][0]["encounters"][0]["timeline"]
+    tl["length"] = 132.5
+    tl["casts"][0]["at"] = [1.5, 9000]
+    g = bg.Guide.model_validate(d)
+    out = page(g)
+    assert g.raids[0].encounters[0].timeline and 'style="left:100.0%"' in out, "fractions read, a mark past the kill sits at its end"
+    d["raids"][0]["encounters"][0]["timeline"] = {"length": "soon", "casts": "none"}
+    g = bg.Guide.model_validate(d)
+    assert g.raids[0].encounters[0].timeline is None and '<div class="tl"' not in page(g)
+
+
+def test_the_first_use_never_runs_past_the_kill():
+    d = yaml.safe_load(TIMELINE)
+    tl = d["raids"][0]["encounters"][0]["timeline"]
+    tl["cooldowns"] = [{"class": "Mage", "spec": "Arcane", "name": "Late", "kills": 140, "parses": [{"length": 1, "at": [7200]}]}]
+    out = page(bg.Guide.model_validate(d))
+    row = out.split("Late", 1)[1].split("</div>", 1)[0]
+    assert f">{bg.clock(tl['length'])}<" in row and ">100%<" in row
+
+
+def test_a_guide_past_the_limit_is_refused_whole_never_cut_short(tmp_path, monkeypatch):
+    text = (ROOT / "profiles" / "forever" / bg.FILE).read_text(encoding="utf-8")
+    assert bg.whole(text) == text
+    monkeypatch.setattr(bg, "GUIDE_MAX", len(text) - 1)
+    (tmp_path / bg.FILE).write_text(text, encoding="utf-8")
+    assert bg.from_file(tmp_path) is None
