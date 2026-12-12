@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import yaml
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from .boss_notes import (  # noqa: F401 — URL_ENV re-exported
     MAX_BYTES,
@@ -113,6 +113,54 @@ class Diagram(BaseModel):
     sources: list[Source] = Field(default_factory=list)
 
 
+Second = Annotated[int, Field(ge=0, le=7200)]
+
+
+class Cast(BaseModel):
+    """One of the boss's casts on the timeline: `at` = seconds from the pull in the reference kill."""
+    name: str = Field(max_length=120)
+    at: list[Second] = Field(default_factory=list)
+
+
+class Sample(BaseModel):
+    """One sampled player's uses of a cooldown: `at` = seconds from the pull in a kill `length` seconds long."""
+    length: int = Field(ge=1, le=7200)
+    at: list[Second] = Field(default_factory=list)
+
+
+class Cooldown(BaseModel):
+    """When one spec presses one cooldown (or potion) on this boss: `kills` = the share (0-100) of that spec's players in
+    the fastest kills who used it, `parses` = a few sampled players, `on` = the 'Class:Spec' it is cast on, most common
+    first, for one cast on somebody else (Power Infusion, Innervate)."""
+    model_config = {"populate_by_name": True}
+    cls: str = Field(alias="class")
+    spec: str
+    name: str = Field(max_length=120)
+    kills: float | None = Field(default=None, ge=0, le=100)
+    parses: list[Sample] = Field(default_factory=list)
+    on: list[str] = Field(default_factory=list)
+    note: str = Field(default="", max_length=200)
+
+    @model_validator(mode="before")
+    @classmethod
+    def yaml_on(cls, data):
+        """YAML 1.1 reads a bare `on:` key as the boolean true; it is this model's `on`."""
+        if isinstance(data, dict) and True in data and "on" not in data:
+            data = {("on" if k is True else k): v for k, v in data.items()}
+        return data
+
+
+class Timeline(BaseModel):
+    """An encounter's timeline from the logs (the sweep's cooldown pull): `length` = the kill it is drawn against, in
+    seconds (the median of the fastest kills), the boss's casts, and each spec's cooldowns. No list is capped here — one
+    long list must never reject the whole guide; timeline() draws only so many rows and marks."""
+    length: int = Field(ge=10, le=7200)
+    casts: list[Cast] = Field(default_factory=list)
+    cooldowns: list[Cooldown] = Field(default_factory=list)
+    tag: Tag | None = None
+    sources: list[Source] = Field(default_factory=list)
+
+
 class Encounter(BaseModel):
     id: str
     name: str
@@ -124,6 +172,7 @@ class Encounter(BaseModel):
     abilities: list[Ability] = Field(default_factory=list)
     damage_taken: list[Share] = Field(default_factory=list)
     tips: list[Tip] = Field(default_factory=list)
+    timeline: Timeline | None = None
     notes: list[Line] = Field(default_factory=list)
 
 
@@ -374,6 +423,66 @@ def hits(enc: Encounter) -> str:
     return f'<div class="hit"><h3>What hits you</h3><table class="hits">{body}</table></div>'
 
 
+TL_ROWS, TL_MARKS = 12, 80  # the most cast rows / cooldown rows per spec, and marks per row, the timeline draws
+
+
+def clock(sec: float) -> str:
+    return f"{int(sec) // 60}:{int(sec) % 60:02d}"
+
+
+def first_use(firsts: list[float]) -> str:
+    """Where a row starts, in words: the middle of its first uses; within 5 s of the pull is 'pull'."""
+    if not firsts:
+        return ""
+    mid = sorted(firsts)[len(firsts) // 2]
+    return "pull" if mid <= 5 else clock(mid)
+
+
+def lane(marks: list[float], cls: str = "") -> str:
+    """marks = each use as a share (0-100) of the kill."""
+    return '<span class="ln">' + "".join(f'<i{cls} style="left:{max(0.0, min(100.0, m)):.1f}%"></i>' for m in marks[:TL_MARKS]) + "</span>"
+
+
+def cooldown_row(c: Cooldown, length: int, profile_icons: dict, who: bool = False) -> str:
+    marks = [100 * a / p.length for p in c.parses for a in p.at]
+    firsts = [length * min(p.at) / p.length for p in c.parses if p.at]
+    specs = profile_icons.get("specs", {})
+    caster = icon(specs.get(f"{c.cls}:{c.spec}"), f"{PREP_WORDS.get(c.spec, c.spec)} {c.cls}") if who else ""
+    on = "".join(icon(specs.get(k), k.replace(":", " ")) for k in c.on[:3])
+    return (f'<div class="tr"><span class="nm">{caster}{E(c.name)}{("<s>›</s>" + on) if on else ""}</span>{lane(marks)}'
+            f'<span class="us">{f"{c.kills:g}%" if c.kills is not None else ""}</span><span class="wh">{first_use(firsts)}</span></div>')
+
+
+def timeline(enc: Encounter, profile_icons: dict) -> str:
+    """Timeline: one time axis from the pull to the kill — the boss's casts as marks, under them the picked spec's
+    cooldowns (a mark per use by the sampled players, the share who used it, where the first use falls), then the
+    cooldowns cast on somebody else (who casts, on whom), which show for every reader."""
+    tl = enc.timeline
+    if not tl or not (tl.casts or tl.cooldowns):
+        return ""
+    step = 30 if tl.length <= 480 else 60
+    axis = ('<div class="tr ax"><span></span><span class="ln">'
+            + "".join(f'<span style="left:{100 * t / tl.length:.1f}%">{clock(t)}</span>' for t in range(0, tl.length - step // 3, step))
+            + '</span><span class="us">used</span><span class="wh">first</span></div>')
+    casts = "".join(f'<div class="tr boss"><span class="nm">{E(c.name)}</span>{lane([100 * a / tl.length for a in c.at], " class=b")}'
+                    f'<span class="us"></span><span class="wh">{clock(min(c.at))}</span></div>' for c in tl.casts[:TL_ROWS] if c.at)
+    by: dict[str, list[Cooldown]] = {}
+    for c in tl.cooldowns:
+        if any(p.at for p in c.parses):
+            by.setdefault(f"{c.cls}:{c.spec}", []).append(c)
+    specs = profile_icons.get("specs", {})
+    mine = "".join(
+        f'<div class="tl-s" data-k="{E(key, quote=True)}"><div class="tr gp"><b>{icon(specs.get(key), key.replace(":", " ")) or E(key)}</b></div>'
+        + "".join(cooldown_row(c, tl.length, profile_icons) for c in rows[:TL_ROWS]) + "</div>" for key, rows in by.items())
+    given = [c for rows in by.values() for c in rows if c.on][:TL_ROWS]
+    raid = ('<div class="tr gp"><b>Raid</b></div>' + "".join(cooldown_row(c, tl.length, profile_icons, who=True) for c in given)) if given else ""
+    cap = " ".join(x for x in (chip(tl.tag), sources(tl.sources)) if x)
+    return (f'<div class="tl" style="--step:{100 * step / tl.length:.2f}%"><h3>Timeline</h3>{axis}{casts}'
+            + ('<div class="mine">' + PICKME.format("Pick your class and spec to see your cooldowns.")
+               + '<p class="nomatch nokit" hidden>The logs have no cooldowns for this spec on this boss yet.</p>' + mine + "</div>" if mine else "")
+            + raid + (f'<p class="cap">{cap}</p>' if cap else "") + "</div>")
+
+
 ITEM = re.compile(r"\*\*(.+?)\*\* \(([^)]*)\)")
 
 
@@ -557,6 +666,7 @@ def encounter_view(raid: Raid, enc: Encounter, prev: tuple[str, str] | None, nxt
             + (f'<p class="lede">{inline(enc.summary)}</p>' if enc.summary else "") + "</div>"
             + facts_strip(enc.facts, FACT_WORDS, roles) + "</div>"
             + (f"<h3>Plan</h3>{plan(enc, roles)}" if enc.strategy else "")
+            + timeline(enc, profile_icons)
             + (f'<div class="two">{two}</div>' if two else "")
             + kit(enc, profile_icons) + evidence(enc.notes) + foot(prev, nxt) + "</article>")
 
@@ -669,6 +779,21 @@ table{border-collapse:collapse;width:100%}
 .mv{offset-rotate:0deg;animation:mv 3.2s ease-in-out infinite}
 @keyframes mv{0%{offset-distance:0%;opacity:0}8%{opacity:1}75%{offset-distance:100%;opacity:1}90%,100%{offset-distance:100%;opacity:0}}
 @media(prefers-reduced-motion:reduce){.mv{animation:none;display:none}}
+.tl{margin:0 0 38px}
+.tr{display:grid;grid-template-columns:210px minmax(0,1fr) 44px 64px;gap:0 14px;align-items:center;border-bottom:1px solid var(--hair);min-height:32px}
+.tr .nm{font:600 17px/1.2 var(--disp);letter-spacing:.01em;display:flex;flex-wrap:wrap;gap:3px 6px;align-items:center}.tr .nm .ic{width:20px;height:20px}
+.tr .nm s{text-decoration:none;color:var(--mute);font:400 13px var(--mono)}.tr.boss .nm{color:var(--ink2)}
+.tr .us,.tr .wh{font:500 13px var(--mono);text-align:right;white-space:nowrap}.tr .us{color:var(--mute)}
+.ln{position:relative;display:block;height:32px;background:repeating-linear-gradient(90deg,var(--hair) 0 1px,transparent 1px var(--step))}
+.ln i{position:absolute;top:10px;width:11px;height:11px;margin-left:-5px;background:var(--ink);opacity:.5}
+.ln i.b{background:var(--hot);opacity:1;width:3px;margin-left:-1px;top:6px;height:19px}
+.tr.ax{border-bottom:1px solid var(--ink);min-height:22px}.tr.ax .ln{height:22px;background:none}
+.tr.ax .ln span{position:absolute;top:4px;font:400 11px var(--mono);color:var(--mute);transform:translateX(-50%)}.tr.ax .ln span:first-child{transform:none}
+.tr.ax .us,.tr.ax .wh{font:400 11px var(--mono);color:var(--mute)}
+.tr.gp{border-bottom:1px solid var(--ink);min-height:0;padding:14px 0 5px}.tr.gp b{font:600 13px var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);line-height:0}
+.tr.gp b .ic{width:24px;height:24px}
+.js .tl-s{display:none}.js .tl-s.on{display:block}.tl .mine .pickme,.tl .mine .nomatch{margin:14px 0 0}
+.tl .cap{margin:8px 0 0}
 .kit{margin:0 0 34px}
 .kgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:0 40px}.kgrid>:only-child{grid-column:1/-1}
 .kcols{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
@@ -726,7 +851,7 @@ main{padding:0 16px 32px}.head{padding:20px 0 24px}.lede{font-size:17px}h2{margi
 .plan{grid-template-columns:1fr;gap:22px}.role.you{order:-1}
 .hits tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--hair)}
 .hits td,.hits th{display:block;border:0;padding:0;width:auto;white-space:normal}.hits th{grid-column:1;grid-row:1}.hits .pc{grid-column:2;grid-row:1;width:auto;text-align:right}.hits .pc i{display:none}.hits .pc b{width:auto}.hits .tx{grid-column:1/-1}
-.kcols{grid-template-columns:1fr;gap:14px}.order{columns:1}.spec .gridwrap,.spec .bygrid{display:none}}
+.kcols{grid-template-columns:1fr;gap:14px}.tr{grid-template-columns:minmax(0,1fr) auto auto;gap:0 10px;padding:6px 0 0}.tr .ln{grid-column:1/-1;grid-row:2}.tr.ax{display:none}.tr.gp{padding:14px 0 5px}.order{columns:1}.spec .gridwrap,.spec .bygrid{display:none}}
 """
 
 # The page's one script. Views: the hash picks one raid, prep or encounter view (else the first raid); the raid tabs and
@@ -750,8 +875,8 @@ const apply=()=>{let role='';for(const b of cb)b.setAttribute('aria-pressed',Str
 for(const b of sb){b.hidden=b.dataset.pc!==ps.c;const on=b.dataset.ps===ps.s;b.setAttribute('aria-pressed',String(on));if(on)role=b.dataset.role||''}
 const col=role==='tank'||role==='healer'?role:role?'dps':'';
 for(const x of $('.role'))x.classList.toggle('you',!!col&&x.classList.contains('r-'+col));
-for(const x of $('.kit-s,.spec'))x.classList.toggle('on',x.dataset.k===ps.s);
-for(const k of $('.kit .mine,.view.prep')){const any=!!k.querySelector('.kit-s.on,.spec.on');for(const p of $('.pickme',k))p.hidden=!!ps.s;for(const p of $('.nokit',k))p.hidden=!ps.s||any}
+for(const x of $('.kit-s,.spec,.tl-s'))x.classList.toggle('on',x.dataset.k===ps.s);
+for(const k of $('.mine,.view.prep')){const any=!!k.querySelector('.kit-s.on,.spec.on,.tl-s.on');for(const p of $('.pickme',k))p.hidden=!!ps.s;for(const p of $('.nokit',k))p.hidden=!ps.s||any}
 for(const t of $('.tip')){const c=t.dataset.c?t.dataset.c.split(' '):[],s=t.dataset.s?t.dataset.s.split(' '):[],r=t.dataset.r?t.dataset.r.split(' '):[];
 t.hidden=!(!ps.c||(!c.length&&!r.length)||(c.length?c.includes(ps.c)&&(!s.length||!ps.s||s.includes(ps.s)):!!role&&r.includes(role)))}
 for(const m of $('.me [data-mk]'))m.hidden=m.dataset.mk!==ps.s;for(const m of $('.me .none'))m.hidden=!!ps.s;
