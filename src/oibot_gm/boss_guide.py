@@ -386,7 +386,7 @@ def tip_items(t: Tip) -> list[TipItem]:
     out = []
     for name, det in ITEM.findall(t.text):
         k = re.search(r"(\d{1,3})% in the fastest kills", det)
-        p = re.search(r"(\d{1,2}|none) of the top (\d{1,2}) parses", det)
+        p = re.search(r"(\b\d{1,2}|none) of the top (\d{1,2}) parses", det)
         if not k and not p:
             return []
         out.append(TipItem(name=name, kills=min(100, int(k.group(1))) if k else None,
@@ -402,7 +402,7 @@ def kit_rows(items: list[TipItem]) -> str:
     return "".join(
         f'<li><span class="nm">{E(i.name)}{SWAP if i.more else ""}</span>'
         + (f'<span class="k"><i><u style="width:{i.kills:g}%"></u></i>{i.kills:g}%</span>' if i.kills is not None else "<span></span>")
-        + f'<span class="p">{f"{i.top}/{i.of}" if i.top is not None else ""}</span></li>'
+        + f'<span class="p">{f"{min(i.top, i.of)}/{i.of}" if i.top is not None else ""}</span></li>'
         for i in sorted(items, key=lambda i: -(i.kills or 0)))
 
 
