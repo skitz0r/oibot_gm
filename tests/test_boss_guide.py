@@ -76,7 +76,7 @@ raids:
     tips: [{classes: [Hunter], kind: buff, text: "<img src=x onerror=alert(1)>", sources: [{name: s, url: "javascript:alert(1)"}]}]
 """)
     out = page(bg.Guide.model_validate(bad))
-    body = out.split("<script>", 1)[0] + out.rsplit("</script>", 1)[1]
+    body = out.replace(f"<script>{bg.THEME_JS}</script>", "").replace(f"<script>{bg.JS}</script>", "")
     assert "<script>alert" not in body and "<img src=x" not in body and 'href="javascript' not in out
     assert "&lt;b&gt;X&lt;/b&gt;" in out and "<b>ok</b>" in out
 
@@ -125,7 +125,7 @@ def test_an_encounter_with_positions_gets_a_diagram_with_its_moves():
     assert 'class="m m-boss"' in html_ and 'class="m m-hazard"' in html_
     assert "offset-path:path('M50 70 L85 85')" in html_, "the move is drawn and animated"
     assert "prefers-reduced-motion" in html_
-    assert "<script>" not in html_.replace(f"<script>{bg.JS}</script>", ""), "labels are escaped"
+    assert "<script>" not in html_.replace(f"<script>{bg.JS}</script>", "").replace(f"<script>{bg.THEME_JS}</script>", ""), "labels are escaped"
     assert "Phase 1 &lt;b&gt;" in html_
     art = PROFILE.icons["roles"]["tank"]
     assert f'<image href="/img/icon/{art}.jpg"' in html_, "role marks are the role icons"
@@ -452,3 +452,24 @@ def test_a_replay_carries_no_names():
 
 def test_the_page_may_fetch_its_replays_from_its_own_site_only():
     assert "connect-src 'self'" in bg.CSP and "connect-src *" not in bg.CSP
+
+
+def test_dark_is_a_switch_the_reader_presses_and_light_is_what_everyone_else_sees():
+    out = page()
+    assert "<html lang=\"en\"><head>" in out and "data-theme" not in out.split("<body>", 1)[0].split("<style>", 1)[0], "light until pressed"
+    assert out.count(bg.THEME_BUTTON) == 2 and 'class="thm" aria-pressed="false"' in bg.THEME_BUTTON, "the top bar's, and the pick panel's for a phone"
+    assert f"<script>{bg.THEME_JS}</script></head>" in out, "the pick is applied before the page paints"
+    import base64, hashlib
+    digest = base64.b64encode(hashlib.sha256(bg.THEME_JS.encode()).digest()).decode()
+    assert f"'sha256-{digest}'" in bg.CSP and "script-src 'unsafe-inline'" not in bg.CSP and bg.CSP.count("'sha256-") == 2
+    assert ":root[data-theme=dark]{color-scheme:dark;" in bg.CSS and "prefers-color-scheme" not in bg.CSS, "never from the device's setting"
+    dark = bg.CSS.split(":root[data-theme=dark]{", 1)[1].split("}", 1)[0]
+    assert "--mark" not in dark and "--onmark" not in dark, "the highlighter and the ink on it are the same in both"
+    assert "guide.theme" in bg.JS and "guide.theme" in bg.THEME_JS
+
+
+def test_the_replay_map_takes_its_colours_from_the_theme():
+    draw = bg.JS.split("const draw=()=>", 1)[1].split("const load=()=>", 1)[0]
+    import re
+    assert not re.search(r"'#[0-9A-Fa-f]{6}'", draw), "no fixed colour on the map: it redraws in the theme's"
+    assert "style=\"fill:var(--c-tank)\"" in bg.replay(bg.Encounter(id="b", name="B"), bg.Replay.model_validate(a_replay()), "/x", {})
