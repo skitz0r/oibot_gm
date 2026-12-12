@@ -259,3 +259,13 @@ def test_damage_shares_and_abilities_are_one_table_biggest_first():
     out = page(bg.Guide.model_validate(yaml.safe_load(KIT)))
     hits = out.split('<table class="hits">', 1)[1].split("</table>", 1)[0]
     assert hits.index("Thorns Aura") < hits.index(">Melee<") < hits.index("Roots") and hits.count("<tr>") == 3
+
+
+def test_elixirs_and_weapon_items_get_their_own_blocks_on_the_packing_list():
+    data = yaml.safe_load(PREP)
+    data["raids"][0]["prep"]["specs"][0]["items"] += [{"name": "Elixir of the Mongoose", "kind": "elixir"},
+                                                      {"name": "Dense Sharpening Stone", "kind": "weapon", "bosses": ["Bandalar"]}]
+    view = page(bg.Guide.model_validate(data)).split('id="hs-prep-checklist"', 1)[1].split("</article>", 1)[0]
+    assert "<h4>Elixirs and flasks</h4>" in view and "<h4>Weapon stones and oils</h4>" in view
+    assert view.index("<h4>Potions</h4>") < view.index("<h4>Elixirs and flasks</h4>") < view.index("<h4>Weapon stones and oils</h4>")
+    assert view.count("Elixir of the Mongoose") >= 2, "on the boss grid and the packing list"
