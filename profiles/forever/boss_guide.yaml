@@ -1,4 +1,4 @@
-updated: Fri 11 Dec, 7:23 PM PT
+updated: Fri 11 Dec, 7:44 PM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -2288,9 +2288,6 @@ raids:
     - name: Spore-Scarred
       text: +20% Nature damage taken for up to 5 min. Not seen in the first kills.
       tag: pre-launch
-    - name: Marked for Detonation
-      text: Fixates one player for 5 s. Not seen in the first kills; may belong to Nythus.
-      tag: pre-launch
     damage_taken:
     - name: Mycosis
       pct: 46
@@ -4291,21 +4288,6 @@ raids:
       - Ranged stay out of Astraea's Prismatic Aegis; burn her absorb shield.
       - Astraea's bomb carrier moves away from the raid; dodge the slow orbs.
     abilities:
-    - name: Puddle boss
-      text: Single-target boss that drops puddles.
-      tag: reported
-    - name: Dragon
-      text: Attacks ranged players with a splash that may be dodgeable.
-      tag: reported
-    - name: Mountain giant
-      text: Rolls boulders at a random player, casts a curse to decurse, brings adds.
-      tag: reported
-    - name: Faerie dragon
-      text: Debuff that bounces 5 times when dispelled.
-      tag: reported
-    - name: Knock-up
-      text: Big knock-up that does heavy fall damage.
-      tag: reported
     - name: Time-Lost Arrow
       text: Ranged Physical shot; possibly several enemies.
       tag: pre-launch
@@ -5269,11 +5251,6 @@ raids:
       sources:
       - name: timesaver
         url: https://timesaver.gg/guides/wow-forever/hyjal-summit
-    - text: Numbered boss 3 in the client's sound and screen-effect data.
-      tag: pre-launch
-      sources:
-      - name: daybreakforever
-        url: https://daybreakforever.com/discoveries/hyjal-summit
     - text: Forever developers said no boss in the three launch raids has damage immunities (trash may). Fire, bleeds and the rest work on these
         bosses.
       tag: reported
@@ -5309,14 +5286,8 @@ raids:
       - Swap off whichever has Elune's Grace (−99% damage taken); never spend cooldowns into it.
       - 'Melee: the Lightning Aura hurts in melee after 60%.'
     abilities:
-    - name: Everlasting Bond
-      text: Shares health with Stormwraith; 100% of damage passes on.
-      tag: pre-launch
     - name: Elune's Grace
       text: Damage taken −99% on one of the pair (a second version blesses Stormwraith).
-      tag: pre-launch
-    - name: Stormcharged
-      text: 'Stacks up to 3: charges the branch of Nordrassil with Stormwraith''s power.'
       tag: pre-launch
     - name: Ruination
       text: 'The curse: Stormwraith casts it about every 23 s from landing, about 8 players each. Removed with Remove Curse and Remove Corruption.
@@ -6265,14 +6236,6 @@ raids:
       sources:
       - name: wowforeverraid
         url: https://wowforeverraid.com/news/hyjal-summit-boss-abilities-datamined
-    - classes: []
-      specs: []
-      roles:
-      - tank
-      kind: utility
-      text: Tank cooldowns when Stormcharged reaches 3 stacks.
-      tag: inferred
-      sources: []
     - classes:
       - Mage
       - Druid
@@ -6345,20 +6308,6 @@ raids:
       tag: reported
       sources:
       - name: guild Discord, unverified
-    - text: Everlasting Bond shares health with Stormwraith; Elune's Grace reduces damage on one target.
-      tag: pre-launch
-      sources:
-      - name: instant-carry
-        url: https://instant-carry.com/blog/wow-forever-hyjal-summit-raid-guide-all-13-bosses-mechanics-loot-and-the-wild-king/
-      - name: wowforeverraid
-        url: https://wowforeverraid.com/news/hyjal-summit-boss-abilities-datamined
-    - text: Spells from build 1.60.1.71346; umbralmarket lists no tactics yet. Fourth in the achievement order.
-      tag: pre-launch
-      sources:
-      - name: umbralmarket
-        url: https://umbralmarket.com/forever/guides/hyjal-summit/sylvestris-dusksong
-      - name: daybreakforever
-        url: https://daybreakforever.com/discoveries/hyjal-summit
     - text: 'No log data yet: timesaver''s sample had no pull of this boss.'
       tag: live
       sources:
@@ -9603,9 +9552,6 @@ raids:
     - name: Piercing Wail
       text: The ghost's 8 s raid-wide stun before the husk's second death.
       tag: live
-    - name: Unstable Possession
-      text: +5% damage dealt, +20% damage taken. Cast once in a kill with no stacking; use it as the burn window in husk 2.
-      tag: live
     damage_taken:
     - name: Boiling Scream
       pct: 55
@@ -10508,17 +10454,6 @@ raids:
         Protection Warrior parses.'
     - classes: []
       specs: []
-      roles:
-      - melee
-      - ranged
-      kind: consumable
-      text: Save potions and DPS cooldowns for husk 2, when Unstable Possession raises his damage taken.
-      tag: reported
-      sources:
-      - name: umbralmarket
-        url: https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal
-    - classes: []
-      specs: []
       roles: []
       kind: consumable
       text: Healing potions are 25% stronger in Forever since 1 Dec; use them on Boiling Scream bleeds.
@@ -10603,14 +10538,6 @@ raids:
       tag: reported
       sources:
       - name: guild Discord, unverified
-    - text: 'Pre-launch client data: Rotting Spit 50 Nature in 10 yd with 27 to 33 Nature a second pools; Unstable Possession +5% dealt and +20%
-        taken per stack up to 99. The kills show far bigger numbers and a single cast.'
-      tag: pre-launch
-      sources:
-      - name: umbralmarket
-        url: https://umbralmarket.com/forever/guides/hyjal-summit/gharalis-the-abyssal
-      - name: instant-carry
-        url: https://instant-carry.com/blog/wow-forever-hyjal-summit-raid-guide-all-13-bosses-mechanics-loot-and-the-wild-king/
     - text: umbralmarket puts Boiling Scream at about half and Reeking Miasma at about a quarter of damage taken; timesaver's sample gives 55%
         and 15%. Boiling Scream ties Vicious Bite for deaths.
       tag: live
@@ -12429,16 +12356,6 @@ raids:
       - name: timesaver raid guide
         url: https://timesaver.gg/blog/wow-forever-hyjal-summit-raid-guide
     - classes:
-      - Warrior
-      specs: []
-      roles: []
-      kind: talent
-      text: '**Berserker Rage** breaks or prevents the fear.'
-      tag: pre-launch
-      sources:
-      - name: timesaver raid guide
-        url: https://timesaver.gg/blog/wow-forever-hyjal-summit-raid-guide
-    - classes:
       - Priest
       specs: []
       roles: []
@@ -12581,11 +12498,6 @@ raids:
       sources:
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/hyjal-summit/kathris-the-haunted
-    - text: A Soulrip weapon proc deals Shadow damage; its link to Kathris is inferred from the name only.
-      tag: pre-launch
-      sources:
-      - name: daybreakforever
-        url: https://daybreakforever.com/discoveries/hyjal-summit
     - text: Lane assignments and the crowd-control list are inferred.
       tag: inferred
       sources: []
@@ -16782,12 +16694,6 @@ raids:
       sources:
       - name: wowforeverprogress
         url: https://wowforeverprogress.com/en/raids/hyjal-summit/elder-minderel
-    - text: Tactics are not known yet on the kill-based guide; the +25% Fire value is from client data and the server can still change it. Creature
-        ID 253861.
-      tag: pre-launch
-      sources:
-      - name: umbralmarket
-        url: https://umbralmarket.com/forever/guides/hyjal-summit/elder-minderel
     - text: Crystallize freezes him and raises Fire damage taken; save fire cooldowns for it. Mages and warlocks are expected to matter here.
       tag: pre-launch
       sources:
@@ -18278,9 +18184,6 @@ raids:
     - name: Thrash
       text: Hits the tank hard.
       tag: reported
-    - name: Traps and wind
-      text: Spawns traps in what look like random spots, then a wind pushback throws people into them.
-      tag: reported
     damage_taken: []
     tips:
     - classes:
@@ -19203,17 +19106,6 @@ raids:
         url: https://wowforeverprogress.com/en/raids/hyjal-summit/tracker-stillwind
       - name: wowforeverprogress news
         url: https://wowforeverprogress.com/en/news/wf-tracker-stillwind
-    - text: No abilities in the game files yet. Creature ID 250074. A bow, Stillwind String, may be his drop; the boots tier token may come from
-        him or from Elder Minderel.
-      tag: pre-launch
-      sources:
-      - name: umbralmarket
-        url: https://umbralmarket.com/forever/guides/hyjal-summit/tracker-stillwind
-    - text: A "Still Wind" sword is linked to him by name only.
-      tag: pre-launch
-      sources:
-      - name: daybreakforever
-        url: https://daybreakforever.com/discoveries/hyjal-summit
     - text: The positioning against the wind in the plan is inferred.
       tag: inferred
       sources: []
@@ -20538,31 +20430,7 @@ raids:
       - Interrupt Mave Whisperwind's Tranquility before the channel starts.
       - Hunters Tranquilizing Shot Elder Sendariel's enrage.
       - Hunters and mages kite Treants at the bottom of the ramp; dispel Rejuvenation and purge Savage or Lunar Guidance.
-    abilities:
-    - name: Metamorphosis (Vaelorian)
-      text: A 20 s demon form.
-      tag: pre-launch
-    - name: Chaotic Attack (Vaelorian)
-      text: 40 Chaos within 10 yd of each target.
-      tag: pre-launch
-    - name: Fel Kindling (Vaelorian)
-      text: Named in the client; no details.
-      tag: pre-launch
-    - name: Avalanche Wave (Basaltus)
-      text: A knock-up.
-      tag: pre-launch
-    - name: Boulder Toss (Basaltus)
-      text: A knockback.
-      tag: pre-launch
-    - name: Prismatic Aegis
-      text: A shield that makes the caster immune to interrupts.
-      tag: pre-launch
-    - name: Arcane Bloom
-      text: Named in the client; no details.
-      tag: pre-launch
-    - name: Phasic Rend
-      text: Named in the client; no details.
-      tag: pre-launch
+    abilities: []
     damage_taken: []
     tips:
     - classes:
@@ -21386,28 +21254,6 @@ raids:
       tag: inferred
       sources: []
     - classes:
-      - Shaman
-      - Priest
-      specs: []
-      roles: []
-      kind: utility
-      text: '**Purge** Prismatic Aegis so interrupts land again: shamans purged in 6 of the fastest kills.'
-      tag: live
-      sources: []
-    - classes:
-      - Warrior
-      - Paladin
-      - Druid
-      specs:
-      - Protection
-      - Guardian
-      roles:
-      - tank
-      kind: utility
-      text: Tank Basaltus with your back to a wall so Boulder Toss can't throw you out of range.
-      tag: inferred
-      sources: []
-    - classes:
       - Hunter
       specs: []
       roles: []
@@ -21500,23 +21346,6 @@ raids:
       sources:
       - name: wowforeverprogress
         url: https://wowforeverprogress.com/en/raids/hyjal-summit/council-of-thorns
-    - text: 'Likely members are the four druids "of Thorns": Elder Sendariel, Lady Starsong, Baelin Ashleaf and Mave Whisperwind. Basaltus and
-        Vaelorian are boss-rank NPCs nearby, possibly part of the fight. No spell in the files names Council of Thorns yet; the creature ID 250082
-        is named Elder Sendariel.'
-      tag: pre-launch
-      sources:
-      - name: umbralmarket
-        url: https://umbralmarket.com/forever/guides/hyjal-summit/council-of-thorns
-    - text: If Vaelorian is in the fight, the demon kit may apply during his demon form.
-      tag: pre-launch
-      sources:
-      - name: demon kit
-        url: https://claude.ai/artifact/AzJXpbuMum9Gy53Wu1uLAF#demons
-    - text: Described as a multi-boss mountain ruin encounter that demands split focus. Several enemies; abilities unknown.
-      tag: pre-launch
-      sources:
-      - name: dving
-        url: https://dving.net/guides/wow-forever-hyjal-summit-raid-guide
     - text: 'Natural flask values disagree: umbralmarket and conquestcapped give 30 Stamina plus a 2% zone bonus; the wiki gives Natural Aggression
         60 Stamina plus 4% crit. Both say the bonus works only in Mount Hyjal, Hyjal Summit and the Barrow Deeps, lasts 2 hours and persists through
         death.'
@@ -22877,15 +22706,6 @@ raids:
     - name: Dreamless Waking
       text: When he wakes he is stunned 10 s and takes 100% more damage. The burst window.
       tag: pre-launch
-    - name: Emerald Stasis
-      text: 1 s cast, 100 yd. Players commune with the Emerald Dream to subdue him, draining his power.
-      tag: pre-launch
-    - name: Marked for Detonation
-      text: 'Lasts 5 s: "Nythus is intensely focused on you." Matches the Ancient of Decay''s mark; what follows is not in the files.'
-      tag: pre-launch
-    - name: Heavenly Collapse
-      text: Kills everyone when the Dream fails.
-      tag: pre-launch
     damage_taken: []
     tips:
     - classes:
@@ -23803,31 +23623,6 @@ raids:
     - text: 'No kills yet at the last check: 0 guilds, no world first.'
       tag: reported
       sources:
-      - name: wowforeverprogress
-        url: https://wowforeverprogress.com/en/raids/hyjal-summit/nythus-the-dreambound
-    - text: An Emerald Dream interaction drains his power; Waking Vulnerability doubles damage taken when he wakes, so sync burst on the call.
-      tag: pre-launch
-      sources:
-      - name: instant-carry
-        url: https://instant-carry.com/blog/wow-forever-hyjal-summit-raid-guide-all-13-bosses-mechanics-loot-and-the-wild-king/
-    - text: Ability values from the client data reading.
-      tag: pre-launch
-      sources:
-      - name: wowforeverraid
-        url: https://wowforeverraid.com/news/hyjal-summit-boss-abilities-datamined
-      - name: umbralmarket
-        url: https://umbralmarket.com/forever/guides/hyjal-summit/nythus-the-dreambound
-    - text: 'He keeps a portal to the Emerald Dream in his room. Client abilities: Emerald Stasis, Unstable Dream, Heavenly Collapse.'
-      tag: pre-launch
-      sources:
-      - name: daybreakforever
-        url: https://daybreakforever.com/discoveries/hyjal-summit
-    - text: 'Sources disagree on his slot: boss 12 of 13 on umbralmarket, 13 of 13 on wowforeverprogress. The client gives The Wild King the kill
-        statistic, not him. Creature ID 250078. One source suggests an NPC may be freed during his fight.'
-      tag: pre-launch
-      sources:
-      - name: umbralmarket
-        url: https://umbralmarket.com/forever/guides/hyjal-summit/nythus-the-dreambound
       - name: wowforeverprogress
         url: https://wowforeverprogress.com/en/raids/hyjal-summit/nythus-the-dreambound
     - text: One pre-launch guide puts the Unstable Dream haste at 15%; no client source gives a haste number.
@@ -25079,11 +24874,9 @@ raids:
       - 'Phase 2 (60%): a Wild Spirit spawns every 8 s and fixates a player. Kill it before it arrives, or kite it through the boss for cleave.
         If it reaches you it kills everyone within about 20 yd.'
       - 'Phase 3 (45%): Wild Form (15 s cast). Leave Assimilation pools at once.'
-      - Stop damage while Kingly Conviction is up.
       tank:
       - Two tanks swap on Dire Laceration (halves healing taken).
       - 'Wild Form: Chain Lightning always starts on the main tank, so the main tank stands away from the raid.'
-      - Use tank cooldowns during Royal Defiance (+20% damage, +10% haste).
       healer:
       - 'Cure Malignancy (poison) all fight: druids, shamans, paladins.'
       - Tremor Totems and Fear Ward for Dreadful Screech.
@@ -25111,15 +24904,6 @@ raids:
     - name: Dire Laceration
       text: 300 physical hit plus a bleed (40 or 60 per tick by source) for 30 s, range 10 yd. Halves healing received.
       tag: confirmed
-    - name: Kingly Conviction
-      text: 'Reduces his damage taken by 100% while active: he takes no damage.'
-      tag: confirmed
-    - name: Royal Defiance
-      text: +20% damage dealt and +10% haste.
-      tag: confirmed
-    - name: Crown of the Heavens
-      text: Starts Convoke the Spirits, Assimilation and Dreamfall for the rest of the encounter.
-      tag: pre-launch
     damage_taken: []
     tips:
     - classes:
@@ -25790,29 +25574,6 @@ raids:
         url: https://conquestcapped.com/guides/wow-forever/raid-consumables/
       - name: warcraftmaps
         url: https://warcraftmaps.com/dungeons/hyjal-summit/the-wild-king
-    - classes:
-      - Warrior
-      - Paladin
-      - Druid
-      specs:
-      - Protection
-      - Guardian
-      roles:
-      - tank
-      kind: consumable
-      text: Tanks bring **Greater Stoneshield Potion** and save **Shield Wall** or **Last Stand** for Royal Defiance or a Laceration with halved
-        healing.
-      tag: inferred
-      sources: []
-    - classes: []
-      specs: []
-      roles:
-      - melee
-      - ranged
-      kind: rotation
-      text: Hold DPS cooldowns and potions while Kingly Conviction is up, and keep the big ones for Crown of the Heavens.
-      tag: inferred
-      sources: []
     - classes: []
       specs: []
       roles: []
@@ -25909,16 +25670,6 @@ raids:
         url: https://daybreakforever.com/discoveries/hyjal-summit
       - name: wowforeverraid
         url: https://wowforeverraid.com/news/hyjal-summit-boss-abilities-datamined
-    - text: 'Hotfix-cache dialogue describes a druid who left Hyjal with followers to destroy the Wild Gods and restore night elf immortality.
-        One guide names him Valdrus Blackthorne. Items in the files: a sealed helm (item 278488) and the Token of the Wild King, drop not confirmed.'
-      tag: pre-launch
-      sources:
-      - name: daybreakforever
-        url: https://daybreakforever.com/discoveries/hyjal-summit
-      - name: dving
-        url: https://dving.net/guides/wow-forever-hyjal-summit-raid-guide
-      - name: warcraftmaps
-        url: https://warcraftmaps.com/dungeons/hyjal-summit/the-wild-king
     - text: Likely final boss, with a Wild Form transformation and fears; expected two phases. Save defensive cooldowns for the endgame burn.
       tag: pre-launch
       sources:
@@ -31397,9 +31148,6 @@ raids:
       - 'Rogue or warrior: keep Khalith slowed (Crippling Poison, Hamstring).'
       - Cocoons first when someone is webbed.
     abilities:
-    - name: Life Mate
-      text: Links Arrax and Khalith and shares damage. In one wipe the link broke (Arrax died with Khalith at 74%).
-      tag: reported
     - name: Ruinous Blight
       text: 2,343 Nature to every player plus a poison of 375 every 3 s for 15 s, about 8 times a kill. 60% of damage taken.
       tag: live
@@ -32360,12 +32108,6 @@ raids:
     - name: Amethyst Expulsion
       text: 3 s cast; damage not in the client.
       tag: pre-launch
-    - name: Amethyst Empowerment
-      text: Applied by each phase transition; effect not written.
-      tag: pre-launch
-    - name: Amethyst Cleave
-      text: 1 s cast, 692 Physical split among everyone hit (likely his, not confirmed).
-      tag: pre-launch
     - name: Crystal Breaker
       text: 1 s cast, 692 Physical cone with knockback; Jagged Wounds makes the next hit 50% harder for 20 s (likely his).
       tag: pre-launch
@@ -32870,20 +32612,6 @@ raids:
       - *id448
       text: 'Trinkets worn in the logs: **Blackhand''s Breadth** (75% in the fastest kills, a swap for this boss); **Heart of Wyrmthalak** (50%
         in the fastest kills). From 4 Protection Warriors in the 10 fastest kills.'
-    - classes:
-      - Warrior
-      - Rogue
-      - Paladin
-      - Shaman
-      - Druid
-      roles:
-      - melee
-      kind: utility
-      text: Melee stand in front with the tank so **Amethyst Cleave**'s 692 is split across more players.
-      tag: pre-launch
-      sources:
-      - name: umbralmarket
-        url: https://umbralmarket.com/forever/guides/barrow-deeps/amethrax
     - classes:
       - Warrior
       specs:
@@ -37835,18 +37563,6 @@ raids:
         url: https://timesaver.gg/guides/wow-forever/onyxias-lair
       - name: Skycoach
         url: https://skycoach.gg/blog/wow-forever/articles/forever-onyxias-lair-raid-guide
-    - text: 'Item data: the **Onyxia Blood Talisman** is now a Use trinket on a five-minute cooldown that cuts Dragon Breath damage by a third,
-        and **Shard of the Scale** restores mana on Dragonkin kills.'
-      tag: pre-launch
-      sources:
-      - name: daybreakforever
-        url: https://daybreakforever.com/discoveries
-    - text: 'Dragonkin-slayer gear: the Barrow Deeps dagger **Skyshatter** multiplies its Nature damage against Dragonkin. Whether it helps here
-        is untested.'
-      tag: pre-launch
-      sources:
-      - name: daybreakforever
-        url: https://daybreakforever.com/discoveries
     positions:
     - title: Where groups stood in the 3 fastest kills
       width_yards: 95
