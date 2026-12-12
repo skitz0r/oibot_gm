@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import yaml
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 from .boss_notes import (  # noqa: F401 — URL_ENV re-exported
     MAX_BYTES,
@@ -113,7 +113,7 @@ class Diagram(BaseModel):
     sources: list[Source] = Field(default_factory=list)
 
 
-Second = Annotated[int, Field(ge=0, le=7200)]
+Second = Annotated[float, Field(ge=0)]
 
 
 class Cast(BaseModel):
@@ -124,7 +124,7 @@ class Cast(BaseModel):
 
 class Sample(BaseModel):
     """One sampled player's uses of a cooldown: `at` = seconds from the pull in a kill `length` seconds long."""
-    length: int = Field(ge=1, le=7200)
+    length: float = Field(ge=1)
     at: list[Second] = Field(default_factory=list)
 
 
@@ -136,7 +136,7 @@ class Cooldown(BaseModel):
     cls: str = Field(alias="class")
     spec: str
     name: str = Field(max_length=120)
-    kills: float | None = Field(default=None, ge=0, le=100)
+    kills: float | None = Field(default=None, ge=0)
     parses: list[Sample] = Field(default_factory=list)
     on: list[str] = Field(default_factory=list)
     note: str = Field(default="", max_length=200)
@@ -152,9 +152,10 @@ class Cooldown(BaseModel):
 
 class Timeline(BaseModel):
     """An encounter's timeline from the logs (the sweep's cooldown pull): `length` = the kill it is drawn against, in
-    seconds (the median of the fastest kills), the boss's casts, and each spec's cooldowns. No list is capped here — one
-    long list must never reject the whole guide; timeline() draws only so many rows and marks."""
-    length: int = Field(ge=10, le=7200)
+    seconds (the median of the fastest kills), the boss's casts, and each spec's cooldowns. No list is capped here and
+    seconds may be fractions — timeline() draws only so many rows and marks and clamps what falls off the axis; a
+    timeline that still does not read is dropped by Encounter.readable_timeline, never the whole guide."""
+    length: float = Field(ge=10)
     casts: list[Cast] = Field(default_factory=list)
     cooldowns: list[Cooldown] = Field(default_factory=list)
     tag: Tag | None = None
@@ -174,6 +175,18 @@ class Encounter(BaseModel):
     tips: list[Tip] = Field(default_factory=list)
     timeline: Timeline | None = None
     notes: list[Line] = Field(default_factory=list)
+
+    @field_validator("timeline", mode="before")
+    @classmethod
+    def readable_timeline(cls, v):
+        """A timeline that does not read is left out (the boss keeps the rest of its sheet); it never rejects the guide."""
+        if v is None or isinstance(v, Timeline):
+            return v
+        try:
+            return Timeline.model_validate(v)
+        except ValidationError as e:
+            log.warning("boss guide: a timeline doesn't read (%s errors), left out", e.error_count())
+            return None
 
 
 PrepKind = Literal["trinket", "potion", "elixir", "weapon", "rune", "engineering", "protection", "healing"]
@@ -443,14 +456,20 @@ def lane(marks: list[float], cls: str = "") -> str:
     return '<span class="ln">' + "".join(f'<i{cls} style="left:{max(0.0, min(100.0, m)):.1f}%"></i>' for m in marks[:TL_MARKS]) + "</span>"
 
 
-def cooldown_row(c: Cooldown, length: int, profile_icons: dict, who: bool = False) -> str:
+def sk_words(sk: str) -> str:
+    """'Hunter:BeastMastery' as a tooltip reads it: 'Beast Mastery Hunter'."""
+    cls, _, spec = sk.partition(":")
+    return f"{PREP_WORDS.get(spec, spec)} {cls}".strip()
+
+
+def cooldown_row(c: Cooldown, length: float, profile_icons: dict, who: bool = False) -> str:
     marks = [100 * a / p.length for p in c.parses for a in p.at]
-    firsts = [length * min(p.at) / p.length for p in c.parses if p.at]
+    firsts = [min(length, length * min(p.at) / p.length) for p in c.parses if p.at]
     specs = profile_icons.get("specs", {})
-    caster = icon(specs.get(f"{c.cls}:{c.spec}"), f"{PREP_WORDS.get(c.spec, c.spec)} {c.cls}") if who else ""
-    on = "".join(icon(specs.get(k), k.replace(":", " ")) for k in c.on[:3])
+    caster = icon(specs.get(f"{c.cls}:{c.spec}"), sk_words(f"{c.cls}:{c.spec}")) if who else ""
+    on = "".join(icon(specs.get(sk), sk_words(sk)) for sk in c.on[:3])
     return (f'<div class="tr"><span class="nm">{caster}{E(c.name)}{("<s>›</s>" + on) if on else ""}</span>{lane(marks)}'
-            f'<span class="us">{f"{c.kills:g}%" if c.kills is not None else ""}</span><span class="wh">{first_use(firsts)}</span></div>')
+            f'<span class="us">{f"{min(c.kills, 100):.0f}%" if c.kills is not None else ""}</span><span class="wh">{first_use(firsts)}</span></div>')
 
 
 def timeline(enc: Encounter, profile_icons: dict) -> str:
@@ -460,24 +479,25 @@ def timeline(enc: Encounter, profile_icons: dict) -> str:
     tl = enc.timeline
     if not tl or not (tl.casts or tl.cooldowns):
         return ""
-    step = 30 if tl.length <= 480 else 60
+    length = min(tl.length, 7200)
+    step = 30 if length <= 480 else 60
     axis = ('<div class="tr ax"><span></span><span class="ln">'
-            + "".join(f'<span style="left:{100 * t / tl.length:.1f}%">{clock(t)}</span>' for t in range(0, tl.length - step // 3, step))
+            + "".join(f'<span style="left:{100 * t / length:.1f}%">{clock(t)}</span>' for t in range(0, int(length) - step // 3, step))
             + '</span><span class="us">used</span><span class="wh">first</span></div>')
-    casts = "".join(f'<div class="tr boss"><span class="nm">{E(c.name)}</span>{lane([100 * a / tl.length for a in c.at], " class=b")}'
-                    f'<span class="us"></span><span class="wh">{clock(min(c.at))}</span></div>' for c in tl.casts[:TL_ROWS] if c.at)
+    casts = "".join(f'<div class="tr boss"><span class="nm">{E(c.name)}</span>{lane([100 * a / length for a in c.at], " class=b")}'
+                    f'<span class="us"></span><span class="wh">{clock(min(length, min(c.at)))}</span></div>' for c in tl.casts[:TL_ROWS] if c.at)
     by: dict[str, list[Cooldown]] = {}
     for c in tl.cooldowns:
         if any(p.at for p in c.parses):
             by.setdefault(f"{c.cls}:{c.spec}", []).append(c)
     specs = profile_icons.get("specs", {})
     mine = "".join(
-        f'<div class="tl-s" data-k="{E(key, quote=True)}"><div class="tr gp"><b>{icon(specs.get(key), key.replace(":", " ")) or E(key)}</b></div>'
-        + "".join(cooldown_row(c, tl.length, profile_icons) for c in rows[:TL_ROWS]) + "</div>" for key, rows in by.items())
+        f'<div class="tl-s" data-k="{E(key, quote=True)}"><div class="tr gp"><b>{icon(specs.get(key), sk_words(key)) or E(sk_words(key))}</b></div>'
+        + "".join(cooldown_row(c, length, profile_icons) for c in rows[:TL_ROWS]) + "</div>" for key, rows in by.items())
     given = [c for rows in by.values() for c in rows if c.on][:TL_ROWS]
-    raid = ('<div class="tr gp"><b>Raid</b></div>' + "".join(cooldown_row(c, tl.length, profile_icons, who=True) for c in given)) if given else ""
+    raid = ('<div class="tr gp"><b>Raid</b></div>' + "".join(cooldown_row(c, length, profile_icons, who=True) for c in given)) if given else ""
     cap = " ".join(x for x in (chip(tl.tag), sources(tl.sources)) if x)
-    return (f'<div class="tl" style="--step:{100 * step / tl.length:.2f}%"><h3>Timeline</h3>{axis}{casts}'
+    return (f'<div class="tl" style="--step:{100 * step / length:.2f}%"><h3>Timeline</h3>{axis}{casts}'
             + ('<div class="mine">' + PICKME.format("Pick your class and spec to see your cooldowns.")
                + '<p class="nomatch nokit" hidden>The logs have no cooldowns for this spec on this boss yet.</p>' + mine + "</div>" if mine else "")
             + raid + (f'<p class="cap">{cap}</p>' if cap else "") + "</div>")
@@ -790,7 +810,7 @@ table{border-collapse:collapse;width:100%}
 .tr.ax{border-bottom:1px solid var(--ink);min-height:22px}.tr.ax .ln{height:22px;background:none}
 .tr.ax .ln span{position:absolute;top:4px;font:400 11px var(--mono);color:var(--mute);transform:translateX(-50%)}.tr.ax .ln span:first-child{transform:none}
 .tr.ax .us,.tr.ax .wh{font:400 11px var(--mono);color:var(--mute)}
-.tr.gp{border-bottom:1px solid var(--ink);min-height:0;padding:14px 0 5px}.tr.gp b{font:600 13px var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);line-height:0}
+.tr.gp{border-bottom:1px solid var(--ink);min-height:0;padding:14px 0 5px}.tr.gp b{font:600 13px var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);line-height:1.1}.tr.gp b .ic{display:block}
 .tr.gp b .ic{width:24px;height:24px}
 .js .tl-s{display:none}.js .tl-s.on{display:block}.tl .mine .pickme,.tl .mine .nomatch{margin:14px 0 0}
 .tl .cap{margin:8px 0 0}
@@ -851,7 +871,7 @@ main{padding:0 16px 32px}.head{padding:20px 0 24px}.lede{font-size:17px}h2{margi
 .plan{grid-template-columns:1fr;gap:22px}.role.you{order:-1}
 .hits tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--hair)}
 .hits td,.hits th{display:block;border:0;padding:0;width:auto;white-space:normal}.hits th{grid-column:1;grid-row:1}.hits .pc{grid-column:2;grid-row:1;width:auto;text-align:right}.hits .pc i{display:none}.hits .pc b{width:auto}.hits .tx{grid-column:1/-1}
-.kcols{grid-template-columns:1fr;gap:14px}.tr{grid-template-columns:minmax(0,1fr) auto auto;gap:0 10px;padding:6px 0 0}.tr .ln{grid-column:1/-1;grid-row:2}.tr.ax{display:none}.tr.gp{padding:14px 0 5px}.order{columns:1}.spec .gridwrap,.spec .bygrid{display:none}}
+.kcols{grid-template-columns:1fr;gap:14px}.tr{grid-template-columns:minmax(0,1fr) 44px 46px;gap:0 10px;padding:6px 0 0}.tr .ln{grid-column:1/-1;grid-row:2}.tr.ax{padding:0 0 3px}.tr.ax .ln{display:none}.tr.gp{padding:14px 0 5px}.order{columns:1}.spec .gridwrap,.spec .bygrid{display:none}}
 """
 
 # The page's one script. Views: the hash picks one raid, prep or encounter view (else the first raid); the raid tabs and
@@ -965,6 +985,19 @@ def profile_of(root: Path):
 
 # ---------------------------------------------------------------- where it comes from
 
+GUIDE_MAX = 12_000_000  # characters; a guide past it is refused whole (the last good copy stays), never cut short
+
+
+class TooLong(ValueError):
+    pass
+
+
+def whole(text: str) -> str:
+    """The guide's text, or TooLong: a file cut at a limit can still read, with its last raids silently gone."""
+    if len(text) > GUIDE_MAX:
+        raise TooLong(f"{len(text)} characters, over {GUIDE_MAX}")
+    return text
+
 _file_cache: dict[Path, tuple[float, Guide]] = {}
 
 
@@ -978,8 +1011,8 @@ def from_file(profile_root: Path) -> Guide | None:
     if hit and hit[0] == mtime:
         return hit[1]
     try:
-        g = parse(path.read_text(encoding="utf-8")[:MAX_BYTES * 2])
-    except (yaml.YAMLError, ValidationError) as e:
+        g = parse(whole(path.read_text(encoding="utf-8")))
+    except (yaml.YAMLError, ValidationError, TooLong) as e:
         log.warning("boss guide: %s doesn't read (%s)", path, type(e).__name__)
         return None
     _file_cache[path] = (mtime, g)
@@ -1004,7 +1037,7 @@ class Remote:
             async with httpx.AsyncClient(timeout=8, follow_redirects=True) as hc:
                 r = await hc.get(self.url)
             if r.status_code == 200 and r.text.strip():
-                self.guide = await asyncio.to_thread(parse, r.text[:MAX_BYTES * 2])
+                self.guide = await asyncio.to_thread(parse, whole(r.text))
             else:
                 log.warning("boss guide: %s answered %s", self.url, r.status_code)
         except Exception as e:  # noqa: BLE001 — keep the last good copy
