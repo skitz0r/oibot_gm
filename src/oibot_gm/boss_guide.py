@@ -495,8 +495,8 @@ RP_SHAPES = {"tank": '<rect x="1" y="1" width="10" height="10"/>', "healer": '<p
 
 def replay(enc: Encounter, rp: Replay, url: str, role_icons: dict[str, str]) -> str:
     """Positions as a replay of one kill: a canvas the page's script draws from `url` (the tracks, fetched when the
-    sheet opens), and around it what the page can say without the script: the role key (shape + role icon + count),
-    a lane per boss cast and one for deaths on the kill's time axis, which is also the scrubber."""
+    sheet opens), the play controls and the role key (shape + role icon + count). Its time line is the Abilities
+    section right under it (abilities(rp=…)): the boss's casts and the deaths are rows there, not repeated here."""
     L = rp.length
     count: dict[str, int] = {}
     for a in rp.actors:
@@ -504,19 +504,6 @@ def replay(enc: Encounter, rp: Replay, url: str, role_icons: dict[str, str]) -> 
     key = "".join(f'<span class="rk" title="{E(MARK_WORDS[k], quote=True)}"><svg viewBox="0 0 12 12" fill="{RP_COLOURS[k]}">{RP_SHAPES[k]}</svg>'
                   f'{icon(role_icons.get(k), MARK_WORDS[k])}{count[k]}</span>' for k in ROLES if count.get(k))
 
-    def at(t: float) -> str:
-        return f"{100 * min(max(t, 0), L) / L:.2f}%"
-
-    step = 30 if L <= 240 else 60 if L <= 600 else 120
-    ticks = "".join(f'<em style="left:{at(t)}">{clock(t)}</em>' for t in range(0, int(L), step))
-    names = list(dict.fromkeys(c.n for c in rp.casts))[:TL_ROWS]
-    lanes = "".join(f'<div class="rl"><span title="{E(nm, quote=True)}">{E(nm)}</span><span class="ln">'
-                    + "".join(f'<b style="left:{at(c.t)}" title="{E(clock(c.t))}"></b>' for c in rp.casts if c.n == nm)
-                    + "</span></div>" for nm in names)
-    dead = [a.d for a in rp.actors if a.d is not None and a.k in ROLES]
-    if dead:
-        lanes += ('<div class="rl"><span>Deaths</span><span class="ln">'
-                  + "".join(f'<b class="dd" style="left:{at(d)}" title="{E(clock(d))}">×</b>' for d in dead) + "</span></div>")
     x0, y0, x1, y1 = rp.box
     cap = " ".join(x for x in (E(f"Fastest logged kill, {clock(L)}"), chip("live"), sources([Source(name="Warcraft Logs", url=rp.source)])) if x)
     return (f'<div class="rp" data-src="{E(url, quote=True)}" data-len="{L:g}"><h3>Positions</h3>'
@@ -524,7 +511,6 @@ def replay(enc: Encounter, rp: Replay, url: str, role_icons: dict[str, str]) -> 
             f'<div class="rpb"><button type="button" class="rpp" aria-label="Play">▶</button><span class="rpt">0:00 / {clock(L)}</span>'
             '<span class="rps"><button type="button" data-x="1">1×</button><button type="button" data-x="4" aria-pressed="true">4×</button>'
             f'<button type="button" data-x="10">10×</button></span><span class="rpk">{key}</span></div>'
-            f'<div class="rpl"><div class="rl rt"><span></span><span class="ln">{ticks}</span></div>{lanes}<i class="rph"></i></div>'
             f'<p class="rpc">{cap}</p></div>')
 
 
@@ -575,8 +561,9 @@ class Row(BaseModel):
     at: list[float] = Field(default_factory=list)
 
 
-def ability_rows(enc: Encounter) -> list[Row]:
-    """The boss's abilities, the timeline's casts and the damage-taken shares as ONE list, joined by name: an ability
+def ability_rows(enc: Encounter, rp: Replay | None = None) -> list[Row]:
+    """The boss's abilities, its casts (the replay's kill when the boss has one, so the marks are the moments the map
+    plays; else the timeline's) and the damage-taken shares as ONE list, joined by name: an ability
     named 'A / B' takes the casts of A and of B, 'A (on players)' those of A; a cast or a share with no ability of
     that name (Melee) gets its own row. Biggest share first, then by first cast, then the file's order."""
     rows: list[Row] = []
@@ -593,16 +580,23 @@ def ability_rows(enc: Encounter) -> list[Row]:
     for sh in enc.damage_taken:
         row = next((r for r in rows if r.name == sh.name and r.pct is None), None) or add(sh.name)
         row.pct = sh.pct
-    known, length = len(rows), min(enc.timeline.length, 7200) if enc.timeline else 0
-    for c in (enc.timeline.casts if enc.timeline else []):
-        if not c.at:
+    known = len(rows)
+    if rp:
+        length, casts = rp.length, {}
+        for c in rp.casts:
+            casts.setdefault(c.n, []).append(c.t)
+    else:
+        length = min(enc.timeline.length, 7200) if enc.timeline else 0
+        casts = {c.name: c.at for c in (enc.timeline.casts if enc.timeline else [])}
+    for name, at in casts.items():
+        if not at:
             continue
-        row = next((r for r in rows if r.name == c.name), None) or next((r for r in rows[:known] if c.name in r.names), None)
+        row = next((r for r in rows if r.name == name), None) or next((r for r in rows[:known] if name in r.names), None)
         if row is None:
             if len(rows) - known >= TL_ROWS:
                 continue
-            row = add(c.name)
-        row.at = sorted(row.at + [min(length, a) for a in c.at])
+            row = add(name)
+        row.at = sorted(row.at + [min(length, a) for a in at])
     order = {r.id: i for i, r in enumerate(rows)}
     return sorted(rows, key=lambda r: (-(r.pct or 0), r.at[0] if r.at else math.inf, order[r.id]))
 
@@ -633,20 +627,22 @@ def named(html_text: str, rows: list[Row], view: str) -> str:
     return "".join(out)
 
 
-def abilities(enc: Encounter, rows: list[Row], profile_icons: dict) -> str:
+def abilities(enc: Encounter, rows: list[Row], profile_icons: dict, rp: Replay | None = None) -> str:
     """Abilities, right under the Plan (the owner's pick of two, 2026-12-11): each ability with what it does, its share
     of the damage taken and — where the logs have a timeline — a mark per cast on one time axis from the pull to the
     kill; under them, on the same axis, the picked spec's cooldowns (a mark per use by the sampled players, the share
-    who used it, where the first use falls), then the cooldowns cast on somebody else, which show for every reader."""
+    who used it, where the first use falls), then the cooldowns cast on somebody else, which show for every reader.
+    With a replay (the owner's pick of two, 2026-12-11) this IS the replay's time line: the axis is that kill's length,
+    a Deaths row closes the boss's rows, and the script runs a playhead through every lane (--ph) and seeks from them."""
     tl = enc.timeline
     by: dict[str, list[Cooldown]] = {}
     for c in (tl.cooldowns if tl else []):
         if any(p.at for p in c.parses):
             by.setdefault(f"{c.cls}:{c.spec}", []).append(c)
-    timed = bool(tl and (by or any(r.at for r in rows)))
+    timed = bool(rp or (tl and (by or any(r.at for r in rows))))
     if not rows and not timed:
         return ""
-    length = min(tl.length, 7200) if timed else 0
+    length = rp.length if rp else min(tl.length, 7200) if timed else 0
     step = 30 if length <= 480 else 60
     top = max((r.pct or 0) for r in rows) if rows else 0
     body = ""
@@ -656,6 +652,11 @@ def abilities(enc: Encounter, rows: list[Row], profile_icons: dict) -> str:
         body += (f'<div class="tr ab" id="{E(r.id, quote=True)}"><span class="nm"><b>{E(r.name)}</b>{what}</span>'
                  + ((lane([100 * a / length for a in r.at], " class=b") if r.at else '<span class="ln off"></span>') if timed else "")
                  + f'<span class="us">{share}</span>' + (f'<span class="wh">{clock(r.at[0]) if r.at else ""}</span>' if timed else "") + "</div>")
+    dead = sorted(min(a.d, length) for a in rp.actors if a.d is not None and a.k in ROLES) if rp else []
+    if dead:
+        body += ('<div class="tr ab"><span class="nm"><b>Deaths</b></span><span class="ln">'
+                 + "".join(f'<i class="dd" style="left:{100 * d / length:.1f}%">×</i>' for d in dead[:TL_MARKS])
+                 + f'</span><span class="us"></span><span class="wh">{clock(dead[0])}</span></div>')
     head = ""
     if timed:
         head = ('<div class="tr ax"><span></span><span class="ln">'
@@ -669,13 +670,13 @@ def abilities(enc: Encounter, rows: list[Row], profile_icons: dict) -> str:
         + "".join(cooldown_row(c, length, profile_icons) for c in cds[:TL_ROWS]) + "</div>" for key, cds in by.items())
     given = [c for cds in by.values() for c in cds if c.on][:TL_ROWS]
     raid = ('<div class="tr gp"><b>Raid</b></div>' + "".join(cooldown_row(c, length, profile_icons, who=True) for c in given)) if given else ""
-    cap = " ".join(x for x in (chip(tl.tag), sources(tl.sources)) if x) if timed else ""
+    cap = " ".join(x for x in (chip(tl.tag), sources(tl.sources)) if x) if tl and timed else ""
     cds_ = ""
     if mine:
         cds_ = ('<div class="tr gp cd"><b>Cooldowns</b><span></span><span class="us">used</span><span class="wh">first</span></div>'
                 '<div class="mine">' + PICKME.format("Pick your class and spec to see your cooldowns.")
                 + '<p class="nomatch nokit" hidden>The logs have no cooldowns for this spec on this boss yet.</p>' + mine + "</div>" + raid)
-    return (f'<div class="tl{"" if timed else " nt"}"' + (f' style="--step:{100 * step / length:.2f}%"' if timed else "") + f"><h3>Abilities</h3>{head}{body}"
+    return (f'<div class="tl{"" if timed else " nt"}"' + (" data-rp" if rp else "") + (f' style="--step:{100 * step / length:.2f}%"' if timed else "") + f"><h3>Abilities</h3>{head}{body}"
             + cds_ + (f'<p class="cap">{cap}</p>' if cap else "") + "</div>")
 
 
@@ -855,21 +856,21 @@ def numbers(raid: Raid) -> dict[str, str]:
 def encounter_view(raid: Raid, enc: Encounter, prev: tuple[str, str] | None, nxt: tuple[str, str] | None, profile_icons: dict,
                    rp: Replay | None = None, rp_url: str = "") -> str:
     """Plan, then Abilities (the plan's steps jump to the abilities they name), then Positions. With a replay, it is
-    the Positions section (full width under Abilities) and takes the place of the still diagrams drawn from the logs; a
-    hand-drawn diagram (not tagged live) stays under it."""
+    the Positions section and sits ABOVE Abilities, which is its time line; it takes the place of the still diagrams
+    drawn from the logs, and a hand-drawn diagram (not tagged live) stays under Abilities."""
     roles = profile_icons.get("roles", {})
     num = numbers(raid)
     no = f'<span class="no">{num[enc.id]} / {len(num):02d}</span>' if enc.id in num else ""
     still = enc.model_copy(update={"positions": [d for d in enc.positions if d.tag != "live"]}) if rp else enc
-    rows = ability_rows(enc)
+    rows = ability_rows(enc, rp)
     two = positions(still, roles)
     return (f'<article class="view enc" id="{E(enc.id, quote=True)}" data-raid="{E(raid.id, quote=True)}">'
             f'<div class="head"><div>{no}<h2>{E(enc.name)}</h2>'
             + (f'<p class="lede">{inline(enc.summary)}</p>' if enc.summary else "") + "</div>"
             + facts_strip(enc.facts, FACT_WORDS, roles) + "</div>"
             + (f"<h3>Plan</h3>{plan(enc, roles, rows)}" if enc.strategy else "")
-            + abilities(enc, rows, profile_icons)
             + (replay(enc, rp, rp_url, roles) if rp else "")
+            + abilities(enc, rows, profile_icons, rp)
             + (f'<div class="two">{two}</div>' if two else "")
             + kit(enc, profile_icons) + evidence(enc.notes) + foot(prev, nxt) + "</article>")
 
@@ -972,22 +973,17 @@ table{border-collapse:collapse;width:100%}
 .tag::before{content:"";display:inline-block;width:7px;height:7px;border:1px solid var(--ink2);margin-right:5px}
 .tag.live::before,.tag.confirmed::before{background:var(--ink2)}.tag.reported::before{background:linear-gradient(90deg,var(--ink2) 50%,transparent 50%)}
 .maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
-.rp{margin:0 0 38px}.rpf{width:100%;border:1px solid var(--ink);max-height:600px;background:var(--sheet)}.rpf canvas{display:block;width:100%;height:100%}
+.rp{margin:0 0 26px}.rpf{width:100%;border:1px solid var(--ink);max-height:440px;background:var(--sheet)}.rpf canvas{display:block;width:100%;height:100%}
 .rpb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border:1px solid var(--ink);border-top:0;padding:8px 10px;font:500 13px var(--mono)}
 .rpb button{font:500 13px var(--mono);background:none;border:1px solid var(--ink);color:var(--ink);height:30px;min-width:38px;padding:0 8px;cursor:pointer}
 .rpb button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}.rpb button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .rps{display:flex}.rps button+button{border-left:0}.rpt{min-width:96px}
 .rpk{margin-left:auto;display:flex;flex-wrap:wrap;gap:14px;align-items:center;color:var(--ink2)}.rk{display:inline-flex;align-items:center;gap:4px}.rk svg{width:11px;height:11px}.rk .ic{width:18px;height:18px}
-.rpl{position:relative;border:1px solid var(--ink);border-top:0;padding:4px 0 6px;cursor:pointer;user-select:none;touch-action:none}
-.rl{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;height:19px;font:400 11.5px var(--mono);color:var(--ink2)}
-.rl>span:first-child{padding-left:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rl .ln{position:relative;height:100%;margin-right:14px;border-bottom:1px dotted var(--hair)}
-.rl .ln b{position:absolute;top:4px;width:2px;height:11px;background:var(--hot);transform:translateX(-1px)}
-.rl .ln b.dd{background:none;width:auto;height:auto;top:0;color:var(--ink);font:700 12px/19px var(--mono);transform:translateX(-50%)}
-.rt{height:15px;font-size:10.5px;color:var(--mute)}.rt .ln{border:0}.rt em{position:absolute;font-style:normal}
-.rph{position:absolute;top:0;bottom:0;left:150px;border-left:1.5px solid var(--ink);pointer-events:none}
+.tl[data-rp] .ln{cursor:pointer;touch-action:none;user-select:none}.tl[data-rp] .ln.off{background:repeating-linear-gradient(90deg,var(--hair) 0 1px,transparent 1px var(--step))}
+.tl[data-rp] .tr:not(.ax) .ln::after{content:"";position:absolute;top:0;bottom:0;left:var(--ph,0%);border-left:1.5px solid var(--ink);pointer-events:none}
+.ln i.dd{background:none;opacity:1;width:auto;height:auto;top:7px;margin-left:-4px;font:700 13px/1 var(--mono);font-style:normal;color:var(--ink)}
 .rpc{font:400 12px/1.5 var(--mono);color:var(--mute);margin:7px 0 0}
-@media(max-width:700px){.rl{grid-template-columns:92px minmax(0,1fr)}.rph{left:92px}.rpk{margin-left:0}}
+@media(max-width:700px){.rpk{margin-left:0}}
 .map{margin:0}.map svg{display:block;width:100%;height:auto;border:1px solid var(--ink);font-family:var(--mono)}
 .map figcaption{font:400 12px/1.5 var(--mono);color:var(--mute);padding:7px 0 0}
 .mv{offset-rotate:0deg;animation:mv 3.2s ease-in-out infinite}
@@ -1070,7 +1066,7 @@ a.ab{color:inherit;font-weight:600;text-decoration:underline;text-decoration-col
 .js .rail a:not(.on) span{display:none}.js .rail a.on{display:flex;gap:8px;align-items:baseline}.rail a span{white-space:nowrap}
 main{padding:0 16px 32px}.head{padding:20px 0 24px}.lede{font-size:17px}h2{margin-left:-2px}
 .plan{grid-template-columns:1fr;gap:22px}.role.you{order:-1}
-.kcols{grid-template-columns:1fr;gap:14px}.tr{grid-template-columns:minmax(0,1fr) 44px 46px;gap:0 10px;padding:6px 0 0}.tr .ln{grid-column:1/-1;grid-row:2}.tr.ax{padding:0 0 3px}.tr.ax .ln,.ln.off,.tr .us u{display:none}.tr.ab .ln{min-height:26px}.tr.gp.cd>span:empty{display:none}.tl.nt .tr,.tr.gp.cd{grid-template-columns:minmax(0,1fr) 44px 46px}.tl.nt .tr{grid-template-columns:minmax(0,1fr) 46px}.tr.gp{padding:14px 0 5px}.order{columns:1}.spec .gridwrap,.spec .bygrid{display:none}}
+.kcols{grid-template-columns:1fr;gap:14px}.tr{grid-template-columns:minmax(0,1fr) 44px 46px;gap:0 10px;padding:6px 0 0}.tr .ln{grid-column:1/-1;grid-row:2}.tr.ax{padding:0 0 3px}.tr.ax .ln,.tl .ln.off,.tr .us u{display:none}.tr.ab .ln{min-height:26px}.tr.gp.cd>span:empty{display:none}.tl.nt .tr,.tr.gp.cd{grid-template-columns:minmax(0,1fr) 44px 46px}.tl.nt .tr{grid-template-columns:minmax(0,1fr) 46px}.tr.gp{padding:14px 0 5px}.order{columns:1}.spec .gridwrap,.spec .bygrid{display:none}}
 """
 
 # The page's one script. Views: the hash picks one raid, prep or encounter view (else the first raid); the raid tabs and
@@ -1109,12 +1105,12 @@ const boxes=$('input[data-t]');for(const c of boxes){c.checked=!!tk[c.dataset.t]
 for(const o of boxes)if(o!==c&&o.dataset.t===c.dataset.t)o.checked=c.checked;try{localStorage.setItem('guide.packed',JSON.stringify(tk))}catch(e){}})}
 const RC={tank:'#14171A',healer:'#1F7A4D',melee:'#B26B00',ranged:'#2A5DB0',boss:'#C4301C',add:'#C4301C'},rps=[];
 const clk=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-for(const el of $('.rp')){const cv=el.querySelector('canvas'),cx=cv.getContext('2d'),pl=el.querySelector('.rpp'),tt=el.querySelector('.rpt'),ls=el.querySelector('.rpl'),hd=el.querySelector('.rph'),L=+el.dataset.len;
+for(const el of $('.rp')){const cv=el.querySelector('canvas'),cx=cv.getContext('2d'),pl=el.querySelector('.rpp'),tt=el.querySelector('.rpt'),ls=el.parentElement.querySelector('.tl[data-rp]'),L=+el.dataset.len;
 let R=null,t=0,go=false,x=4,last=null,busy=false;
 const at=(i,s)=>{const tr=R.tracks[i],n=tr.length/2,f=Math.min(n-1.001,Math.max(0,s*R.hz)),j=Math.floor(f),k=f-j;return[(tr[2*j]*(1-k)+tr[2*j+2]*k)/2,(tr[2*j+1]*(1-k)+tr[2*j+3]*k)/2]};
 const shape=(k,p,q,r)=>{cx.beginPath();if(k==='ranged')cx.arc(p,q,r,0,7);else if(k==='melee'){cx.moveTo(p,q-r*1.25);cx.lineTo(p+r*1.25,q);cx.lineTo(p,q+r*1.25);cx.lineTo(p-r*1.25,q);cx.closePath()}
 else if(k==='healer'){const a=r*.42,b=r*1.15;[[-a,-b],[a,-b],[a,-a],[b,-a],[b,a],[a,a],[a,b],[-a,b],[-a,a],[-b,a],[-b,-a],[-a,-a]].forEach(([u,v],i)=>i?cx.lineTo(p+u,q+v):cx.moveTo(p+u,q+v));cx.closePath()}else cx.rect(p-r,q-r,2*r,2*r)};
-const draw=()=>{const ln=ls.querySelector('.rl .ln'),lr=ls.getBoundingClientRect(),r=ln.getBoundingClientRect();hd.style.left=(r.left-lr.left+r.width*t/L)+'px';tt.textContent=clk(t)+' / '+clk(L);
+const draw=()=>{if(ls)ls.style.setProperty('--ph',(100*t/L).toFixed(2)+'%');tt.textContent=clk(t)+' / '+clk(L);
 if(!R)return;const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio||1;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
 cx.setTransform(d,0,0,d,0,0);cx.fillStyle='#FBFBF9';cx.fillRect(0,0,W,H);
 const[b0,b1,b2,b3]=R.box,u=Math.min(W/(b2-b0),H/(b3-b1)),ox=(W-(b2-b0)*u)/2,oy=(H-(b3-b1)*u)/2,X=v=>ox+(v-b0)*u,Y=v=>oy+(v-b1)*u;
@@ -1136,8 +1132,8 @@ const stop=()=>{go=false;pl.textContent='▶';pl.setAttribute('aria-label','Play
 const step=ts=>{if(!go)return;if(last!=null)t+=(ts-last)/1000*x;last=ts;if(t>=L){t=L;stop()}draw();if(go)requestAnimationFrame(step)};
 pl.addEventListener('click',()=>{if(go){stop();return}if(!R)return;if(t>=L)t=0;go=true;last=null;pl.textContent='❚❚';pl.setAttribute('aria-label','Pause');requestAnimationFrame(step)});
 for(const b of el.querySelectorAll('[data-x]'))b.addEventListener('click',()=>{x=+b.dataset.x;for(const o of el.querySelectorAll('[data-x]'))o.setAttribute('aria-pressed',String(o===b))});
-const seek=e=>{const r=ls.querySelector('.rl .ln').getBoundingClientRect();t=Math.max(0,Math.min(L,(e.clientX-r.left)/r.width*L));draw()};
-ls.addEventListener('pointerdown',e=>{ls.setPointerCapture(e.pointerId);seek(e);ls.onpointermove=seek});ls.addEventListener('pointerup',()=>{ls.onpointermove=null});
+if(ls){let ln=null;const seek=e=>{const r=ln.getBoundingClientRect();t=Math.max(0,Math.min(L,(e.clientX-r.left)/r.width*L));draw()},end=()=>{ls.onpointermove=null};
+ls.addEventListener('pointerdown',e=>{ln=e.target.closest('.ln');if(!ln)return;ls.setPointerCapture(e.pointerId);seek(e);ls.onpointermove=seek});ls.addEventListener('pointerup',end);ls.addEventListener('pointercancel',end)}
 rps.push({el,load,draw,stop})}
 const rpShow=()=>{for(const r of rps){if(r.el.closest('.view.on')){r.load();r.draw()}else r.stop()}};addEventListener('hashchange',rpShow);rpShow();
 addEventListener('resize',()=>{for(const r of rps)r.draw()});
