@@ -256,10 +256,59 @@ def test_a_logged_split_gets_a_bar_and_any_other_wording_prints_as_text():
     assert "width:300%" not in out and "4: 300% of 9 kills" in out
 
 
-def test_damage_shares_and_abilities_are_one_table_biggest_first():
+def test_damage_shares_and_abilities_are_one_list_biggest_first():
     out = page(bg.Guide.model_validate(yaml.safe_load(KIT)))
-    hits = out.split('<table class="hits">', 1)[1].split("</table>", 1)[0]
-    assert hits.index("Thorns Aura") < hits.index(">Melee<") < hits.index("Roots") and hits.count("<tr>") == 3
+    ab = out.split('<div class="tl nt"><h3>Abilities</h3>', 1)[1].split('<div class="kit"', 1)[0]
+    assert ab.index("Thorns Aura") < ab.index(">Melee<") < ab.index("Roots") and ab.count('class="tr ab"') == 3
+    assert 'class="ln' not in ab and ">first<" not in ab, "no timeline, no axis"
+    assert "What hits you" not in out and "<h3>Timeline</h3>" not in out
+
+
+ABILITIES = """
+raids:
+- id: r
+  name: R
+  encounters:
+  - id: b
+    name: B
+    strategy:
+      all: ["Run from Storm Leap, then Storm Leap again.", "Melee cleave. [Leap](https://example.com/Wail) notes."]
+      tank: ["Swap on Savage Guidance; watch Wail and Dream."]
+    abilities:
+    - {name: Storm Leap, text: Jumps.}
+    - {name: Savage Guidance / Lunar Guidance, text: Helpers.}
+    - {name: Unstable Dream (on players), text: Sleep.}
+    - {name: Quiet Aura, text: Always on.}
+    damage_taken: [{name: Melee, pct: 50}, {name: Storm Leap, pct: 20}]
+    timeline:
+      length: 100
+      casts:
+      - {name: Lunar Guidance, at: [30]}
+      - {name: Savage Guidance, at: [10]}
+      - {name: Storm Leap, at: [40]}
+      - {name: Unstable Dream, at: [70]}
+      - {name: Wail, at: [5, 95]}
+"""
+
+
+def test_abilities_casts_and_shares_are_one_row_per_ability_and_plan_steps_jump_to_them():
+    enc = bg.Guide.model_validate(yaml.safe_load(ABILITIES)).raids[0].encounters[0]
+    rows = bg.ability_rows(enc)
+    assert [r.name for r in rows] == ["Melee", "Storm Leap", "Wail", "Savage Guidance / Lunar Guidance", "Unstable Dream (on players)",
+                                      "Quiet Aura"], "biggest share, then first cast, then the file's order"
+    by = {r.name: r for r in rows}
+    assert by["Savage Guidance / Lunar Guidance"].at == [10, 30] and by["Unstable Dream (on players)"].at == [70]
+    assert by["Storm Leap"].pct == 20 and by["Storm Leap"].at == [40] and by["Wail"].text == ""
+    out = page(bg.Guide.model_validate(yaml.safe_load(ABILITIES)))
+    plan = out.split("<h3>Plan</h3>", 1)[1].split("<h3>Abilities</h3>", 1)[0]
+    jump = '<a class="ab" href="#b" data-ab="{}">'
+    assert plan.count(jump.format(by["Storm Leap"].id)) == 1, "the first mention in a step, once"
+    assert jump.format(by["Savage Guidance / Lunar Guidance"].id) + "Savage Guidance</a>" in plan
+    assert jump.format(by["Wail"].id) + "Wail</a>" in plan and jump.format(by["Unstable Dream (on players)"].id) not in plan
+    assert ">Melee</a>" not in plan and 'href="https://example.com/Wail"' in plan and "Leap</a> notes" in plan
+    ab = out.split("<h3>Abilities</h3>", 1)[1].split("</article>", 1)[0]
+    assert ab.count('class="tr ab"') == 6 and f'id="{by["Wail"].id}"' in ab
+    assert ab.count('<span class="ln off">') == 2 and ">damage<" in ab and ">0:05<" in ab
 
 
 def test_elixirs_and_weapon_items_get_their_own_blocks_on_the_packing_list():
@@ -294,7 +343,7 @@ raids:
 def test_a_boss_with_a_timeline_shows_its_casts_and_each_specs_cooldowns_on_one_axis():
     g = bg.Guide.model_validate(yaml.safe_load(TIMELINE))
     out = page(g)
-    assert out.count('<div class="tl"') == 1, "no timeline, no section"
+    assert out.count('<div class="tl"') == 1 and "<h3>Abilities</h3>" in out, "no timeline and no ability, no section"
     tl = out.split('<div class="tl"', 1)[1].split('<div class="kit"', 1)[0].split("</article>", 1)[0]
     assert "&lt;b&gt;Slash&lt;/b&gt;" in tl and "Never cast" not in tl
     assert 'class=b style="left:10.0%"' in tl and 'class=b style="left:50.0%"' in tl, "a cast sits at its share of the kill"
@@ -312,7 +361,7 @@ def test_a_long_timeline_is_drawn_short_and_never_rejects_the_guide():
     tl["casts"] = [{"name": f"Cast {i}", "at": list(range(100))} for i in range(40)]
     tl["cooldowns"] = [{"class": "Mage", "spec": "Arcane", "name": f"CD {i}", "parses": [{"length": 100, "at": [500]}]} for i in range(40)]
     out = page(bg.Guide.model_validate(d))
-    assert out.count('class="tr boss"') == bg.TL_ROWS and out.count("CD ") == bg.TL_ROWS
+    assert out.count('class="tr ab"') == bg.TL_ROWS and out.count("CD ") == bg.TL_ROWS
     assert out.count("class=b ") == bg.TL_ROWS * bg.TL_MARKS and "left:500" not in out and 'style="left:100.0%"' in out
 
 
@@ -368,7 +417,7 @@ def test_a_boss_with_a_replay_shows_it_in_place_of_the_logged_still():
                     replay_url="/strats/replay/{id}.json?game=forever")
     view = html_.split(f'id="{enc.id}"', 1)[1].split('<article class="view', 1)[0]
     assert f'data-src="/strats/replay/{enc.id}.json?game=forever"' in view and '<div class="rp"' in view
-    assert view.count("<h3>Positions</h3>") == 2, "the replay, and the hand-drawn diagram beside What hits you"
+    assert view.count("<h3>Positions</h3>") == 2, "the replay, and the hand-drawn diagram under it"
     assert "Phase 1" not in view and "Hand drawn" in view, "the logged still gives way; a hand-drawn one stays"
     assert "Shadow &lt;b&gt;Vent" in view and "<b>Vent" not in view, "cast names are escaped"
     assert view.count('class="dd"') == 1, "the dead player is on the Deaths lane"
