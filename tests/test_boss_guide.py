@@ -58,9 +58,10 @@ def test_the_page_has_a_view_per_raid_and_encounter_and_the_plan_by_role():
     for r in g.raids:
         assert f'id="{r.id}"' in out and all(f'id="{e.id}"' in out for e in r.encounters)
     assert out.count('class="view ') == len(g.raids) + sum(len(r.encounters) for r in g.raids)
-    assert 'class="role r-all"' in out and 'class="role r-tank"' in out and 'class="tips"' in out
+    assert 'class="role r-all"' in out and 'class="role r-tank"' in out and 'class="tipl"' in out
     assert 'data-c="Hunter"' in out and "Aspect of the Wild" in out
-    assert '<select aria-label="Encounter">' in out, "the phone's picker"
+    assert out.count('<nav class="rail"') == len(g.raids), "a boss rail per raid"
+    assert out.count('<details class="me">') == 1, "one class and spec pick on the page"
 
 
 def test_nothing_in_the_data_can_inject_html():
@@ -96,8 +97,16 @@ def test_the_guide_url_sits_beside_the_notes_url_for_its_own_game_only(monkeypat
     assert bg.remote_url(ROOT / "profiles" / "forever") is None
 
 
+def without_positions() -> bg.Guide:
+    g = guide().model_copy(deep=True)
+    for r in g.raids:
+        for e in r.encounters:
+            e.positions = []
+    return g
+
+
 def with_positions() -> bg.Guide:
-    g = guide()
+    g = without_positions()
     enc = g.raids[0].encounters[0]
     enc.positions = [bg.Diagram.model_validate({
         "title": "Phase 1 <b>", "width_yards": 60, "tag": "live", "sources": [{"name": "kill log", "url": "https://example.com/r/1"}],
@@ -110,7 +119,7 @@ def with_positions() -> bg.Guide:
 
 
 def test_an_encounter_with_positions_gets_a_diagram_with_its_moves():
-    assert "<h3>Positions</h3>" not in page(), "no diagram, no heading"
+    assert "<h3>Positions</h3>" not in page(without_positions()), "no diagram, no heading"
     html_ = page(with_positions())
     assert html_.count("<h3>Positions</h3>") == 1 and html_.count('<figure class="map">') == 1
     assert 'class="m m-boss"' in html_ and 'class="m m-hazard"' in html_
@@ -137,7 +146,7 @@ def test_a_diagram_that_could_break_or_bloat_the_page_does_not_validate():
 
 
 def test_the_largest_diagram_the_model_allows_still_renders():
-    g = guide()
+    g = without_positions()
     mark = {"kind": "add", "x": 96, "y": 96, "facing": -360, "radius": 200, "to": [[96, 96]] * 8, "label": "x" * 80}
     crowd = [{"kind": "ranged", "x": 96, "y": 96}] * 20
     g.raids[0].encounters[0].positions = [bg.Diagram.model_validate({"width_yards": w, "marks": [mark] * 20 + crowd}) for w in (20, 300)] * 3
@@ -182,9 +191,10 @@ def test_a_raid_with_prep_gets_a_prep_view_first_at_the_old_checklist_link():
     view = out.split('id="hs-prep-checklist"', 1)[1].split("</article>", 1)[0]
     assert out.count('id="hs-prep-checklist"') == 1, "the old encounter gives way to the prep view, the link holds"
     assert ">Raid prep checklist by spec<" not in out
-    side = out.split('<aside', 1)[1].split("</ol>", 1)[0]
-    assert side.index("Raid prep") < side.index("Bandalar"), "first in the raid's list"
-    assert 'data-ps="Druid:Feral"' in view and 'data-ps="Hunter:BeastMastery"' in view and "Beast Mastery Hunter" in view
+    side = out.split('<nav class="rail"', 1)[1].split("</nav>", 1)[0]
+    assert side.index("Raid prep") < side.index("Bandalar"), "first in the raid's rail"
+    assert 'data-k="Druid:Feral"' in view and 'data-k="Hunter:BeastMastery"' in view and "Beast Mastery Hunter" in view
+    assert 'data-ps="Druid:Feral"' in out and 'data-ps="Hunter:BeastMastery"' in out, "the page's pick offers both specs"
     assert "Every boss" in view and "1 of 3" in view and "2 of 3" in view and 'class="swap"' in view
     grid = view.split('class="pgrid"', 1)[1].split("</table>", 1)[0]
     head, rows = grid.split("</thead>", 1)
@@ -203,3 +213,49 @@ def test_a_raid_without_prep_keeps_its_encounters_as_they_were():
     g.raids[0].prep = None
     out = page(g)
     assert ">Raid prep checklist by spec<" in out and 'class="view enc prep"' not in out
+
+
+KIT = """
+raids:
+- id: r
+  name: R
+  encounters:
+  - id: b
+    name: B
+    facts: {tanks: "2: 63% · 1: 32% of 250 kills", armor: "<i>odd</i> wording", healers: "4: 300% of 9 kills"}
+    abilities: [{name: Thorns Aura, text: Hits melee., tag: live}, {name: Roots, text: A root.}]
+    damage_taken: [{name: Melee, pct: 34}, {name: Thorns Aura, pct: 38}]
+    tips:
+    - {classes: [Druid], specs: [Feral], kind: gear, text: "Trinkets worn in the logs: **Blackhand's Breadth** (62% in the fastest kills, 2 of the top 3 parses); **<b>Seal</b>** (25% in the fastest kills, none of the top 3 parses, more than on other bosses). From 8 Feral Druids."}
+    - {classes: [Druid], specs: [Feral], kind: consumable, text: free words, items: [{name: Thistle Tea, kills: 50, top: 3}]}
+    - {classes: [Mage], specs: [Fire], kind: gear, text: "Wear **Eye of the Beast** if you have it."}
+    - {roles: [melee], kind: consumable, text: Nature potions help.}
+"""
+
+
+def test_a_specs_logged_items_are_kit_rows_and_other_tips_are_lines():
+    out = page(bg.Guide.model_validate(yaml.safe_load(KIT)))
+    kit = out.split('class="kit-s" data-k="Druid:Feral"', 1)[1].split('<ul class="tipl">', 1)[0]
+    assert out.count('class="kit-s"') == 1, "one block per spec with logged items"
+    row = lambda name: kit.split(name, 1)[1].split("</li>", 1)[0]
+    assert "width:62%" in row("Blackhand&#x27;s Breadth") and "2/3" in row("Blackhand&#x27;s Breadth")
+    assert "0/3" in row("&lt;b&gt;Seal&lt;/b&gt;") and 'class="swap"' in row("&lt;b&gt;Seal&lt;/b&gt;"), "read from the sentence, escaped"
+    assert "width:50%" in row("Thistle Tea") and "3/3" in row("Thistle Tea"), "the tip's own items win over its sentence"
+    tips = out.split('<ul class="tipl">', 1)[1].split("</ul>", 1)[0]
+    assert "Eye of the Beast" in tips and 'data-s="Mage:Fire"' in tips, "a sentence that is not the logs' shape stays a line"
+    assert 'data-r="melee"' in tips and "Blackhand" not in tips
+
+
+def test_a_logged_split_gets_a_bar_and_any_other_wording_prints_as_text():
+    assert bg.split_of("2: 63% · 1: 32% of 250 kills") == ([("2", 63), ("1", 32)], "250 kills")
+    assert bg.split_of("Sunder only 97% · both 3% of 30 kills") == ([("Sunder only", 97), ("both", 3)], "30 kills")
+    assert bg.split_of("two tanks") is None and bg.split_of("4: 300% of 9 kills") is None
+    out = page(bg.Guide.model_validate(yaml.safe_load(KIT)))
+    assert '<i style="width:63%"></i><i style="width:32%"></i>' in out and "&lt;i&gt;odd&lt;/i&gt; wording" in out
+    assert "width:300%" not in out and "4: 300% of 9 kills" in out
+
+
+def test_damage_shares_and_abilities_are_one_table_biggest_first():
+    out = page(bg.Guide.model_validate(yaml.safe_load(KIT)))
+    hits = out.split('<table class="hits">', 1)[1].split("</table>", 1)[0]
+    assert hits.index("Thorns Aura") < hits.index(">Melee<") < hits.index("Roots") and hits.count("<tr>") == 3

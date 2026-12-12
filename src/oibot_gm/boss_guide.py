@@ -1,7 +1,8 @@
 """The public raid guide (GET /strats): profiles/<game>/boss_guide.yaml — raids, their encounters (facts, the plan by
-role, abilities, damage taken, class/spec tips, evidence) — validated against `Guide` and rendered as a guide site:
-a sidebar of raids and encounters, one view per raid or encounter (hash-routed; without the script every view shows),
-and a class / role / kind filter on the tips that holds across encounters.
+role, abilities, damage taken, class/spec tips, evidence) — validated against `Guide` and rendered as a call sheet:
+raid tabs in the top bar, a numbered rail of the raid's bosses, one sheet per raid, prep list or encounter (hash-routed;
+without the script every view shows), and ONE class and spec pick (top bar) that shows that spec's kit and prep list,
+marks its plan column and filters the tips, held across encounters and visits.
 
 boss_notes.py stays the reader of the sweep's Markdown log and the fallback page when no guide file is there; this
 module reuses its safe inline renderer (escaped text, only bold / italic / tag chips / https links put back), its tag
@@ -15,6 +16,7 @@ import hashlib
 import html
 import logging
 import math
+import re
 import time
 from pathlib import Path
 from typing import Annotated, Literal
@@ -63,6 +65,16 @@ class Share(BaseModel):
     pct: float
 
 
+class TipItem(BaseModel):
+    """One logged item on a spec's gear or consumable tip, for the Kit rows: `kills` = the share (0-100) of that spec in
+    the fastest kills that used it, `top` = how many of the spec's top 3 parses did, `more` = more here than on other
+    bosses. Optional: without `items` the page reads the same three from the tip's sentence (tip_items)."""
+    name: str = Field(max_length=120)
+    kills: float | None = Field(default=None, ge=0, le=100)
+    top: int | None = Field(default=None, ge=0, le=3)
+    more: bool = False
+
+
 class Tip(BaseModel):
     classes: list[str] = Field(default_factory=list)
     specs: list[str] = Field(default_factory=list)
@@ -71,6 +83,7 @@ class Tip(BaseModel):
     text: str
     tag: Tag | None = None
     sources: list[Source] = Field(default_factory=list)
+    items: list[TipItem] = Field(default_factory=list, max_length=20)
 
 
 MarkKind = Literal["boss", "add", "tank", "healer", "melee", "ranged", "marked", "hazard"]
@@ -165,9 +178,12 @@ def parse(text: str) -> Guide:
 # ---------------------------------------------------------------- pieces
 
 E = html.escape
-FACT_WORDS = {"health": "Health", "duration": "Kill time", "creature_type": "Type", "resist": "Damage", "first_kill": "First kill"}
+FACT_WORDS = {"duration": "Kill time", "health": "Health", "creature_type": "Type", "resist": "Damage", "first_kill": "First kill",
+              "tanks": "Tanks", "healers": "Healers", "armor": "Armor"}
+FACT_ROLE = {"tanks": "tank", "healers": "healer"}  # a count's label is its role icon alone (the Iconography rule)
 RAID_FACT_WORDS = {"comp": "Raid makeup", "entrance": "Entrance", "attunement": "Attunement", "lockout": "Lockout", "reward": "Reward"}
 KIND_WORDS = {"consumable": "Consumable", "buff": "Buff", "talent": "Talent", "gear": "Gear", "utility": "Utility", "rotation": "Rotation"}
+PLAN_COL = {"tank": "tank", "healer": "healer", "melee": "dps", "ranged": "dps"}
 
 
 def icon(art: str | None, alt: str, cls: str = "ic") -> str:
@@ -198,12 +214,43 @@ def line(ln: Line) -> str:
     return f"<li>{inline(ln.text)} {chip(ln.tag)} {sources(ln.sources)}</li>"
 
 
-def facts_strip(facts: dict[str, str], words: dict[str, str], rows: bool = False) -> str:
+SPLIT = re.compile(r"(.+?) of (\d+ kills)$")
+PART = re.compile(r"(.+?):? (\d{1,3})%$")
+
+
+def split_of(text: str) -> tuple[list[tuple[str, int]], str] | None:
+    """A logged split as the sweep writes it — '2: 63% · 1: 32% of 250 kills' → ([('2', 63), ('1', 32)], '250 kills') —
+    for the fact's bar. None for any other wording: the fact then prints as its text."""
+    m = SPLIT.match(text.strip())
+    if not m:
+        return None
+    parts = []
+    for p in m.group(1).split(" · "):
+        pm = PART.match(p.strip())
+        if not pm or int(pm.group(2)) > 100:
+            return None
+        parts.append((pm.group(1), int(pm.group(2))))
+    return (parts, m.group(2)) if parts and sum(p for _, p in parts) <= 101 else None
+
+
+def fact(key: str, value: str, words: dict[str, str], role_icons: dict[str, str]) -> str:
+    word = words.get(key, key.replace("_", " ").capitalize())
+    dt = icon(role_icons.get(FACT_ROLE.get(key, "")), word) or E(word)
+    split = split_of(value) if key in ("tanks", "healers", "armor") else None
+    if split:
+        parts, of = split
+        dd = ('<span class="seg">' + "".join(f'<i style="width:{p}%"></i>' for _, p in parts) + "</span>"
+              + " ".join(f'<span class="part"><b>{E(lab)}</b> {p}%</span>' for lab, p in parts) + f' <span class="of">of {E(of)}</span>')
+    else:
+        dd = inline(value)
+    return f"<div><dt>{dt}</dt><dd>{dd}</dd></div>"
+
+
+def facts_strip(facts: dict[str, str], words: dict[str, str], role_icons: dict[str, str] | None = None) -> str:
     keys = [k for k in words if facts.get(k)] + [k for k in facts if k not in words and facts[k]]
     if not keys:
         return ""
-    return f'<dl class="facts{" rows" if rows else ""}">' + "".join(
-        f'<div><dt>{E(words.get(k, k.replace("_", " ").capitalize()))}</dt><dd>{inline(str(facts[k]))}</dd></div>' for k in keys) + "</dl>"
+    return '<dl class="facts">' + "".join(fact(k, str(facts[k]), words, role_icons or {}) for k in keys) + "</dl>"
 
 
 def plan(enc: Encounter, role_icons: dict[str, str]) -> str:
@@ -219,14 +266,14 @@ def plan(enc: Encounter, role_icons: dict[str, str]) -> str:
         else:
             head = f'<h4 class="icons">{icon(role_icons.get(key), word)}</h4>'
         cols.append(f'<section class="role r-{key}" aria-label="{word}">{head}<ol>'
-                    + "".join(f"<li>{inline(s)}</li>" for s in steps) + "</ol></section>")
+                    + "".join(f"<li><span>{inline(s)}</span></li>" for s in steps) + "</ol></section>")
     return f'<div class="plan">{"".join(cols)}</div>' if cols else ""
 
 
 MARK_WORDS = {"boss": "Boss", "add": "Add", "tank": "Tank", "healer": "Healers", "melee": "Melee", "ranged": "Ranged",
               "marked": "Marked player", "hazard": "Danger area"}
-MARK_COLOURS = {"boss": "#E06C6C", "add": "#E06C6C", "tank": "#6FA8DC", "healer": "#7CCB8F", "melee": "#E0A448",
-                "ranged": "#C9A4FF", "marked": "#F2D45C", "hazard": "#E06C6C"}
+INK, PAPER, HOT = "#14171A", "#FBFBF9", "#C4301C"
+MARK_COLOURS = {"boss": HOT, "add": HOT, "tank": INK, "healer": INK, "melee": INK, "ranged": INK, "marked": "#FFE23D", "hazard": HOT}
 
 
 def n(v: float) -> str:
@@ -239,28 +286,30 @@ def mark_svg(m: Mark, unit: float, role_icons: dict[str, str]) -> str:
     out = [f"<title>{E(m.label or MARK_WORDS[m.kind])}</title>"]
     if m.kind == "hazard":
         r = (m.radius or 5) * unit
-        out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(r)}" fill="{col}" fill-opacity=".18" stroke="{col}" stroke-opacity=".7" stroke-width=".4" stroke-dasharray="1.2 1"/>')
+        out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(r)}" fill="{col}" fill-opacity=".14" stroke="{col}" stroke-opacity=".8" stroke-width=".4" stroke-dasharray="1.2 1"/>')
     else:
         if m.radius:
-            out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(m.radius * unit)}" fill="{col}" fill-opacity=".07" stroke="{col}" stroke-opacity=".55" stroke-width=".3" stroke-dasharray="1 1"/>')
+            out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(m.radius * unit)}" fill="{col}" fill-opacity=".05" stroke="{col}" stroke-opacity=".55" stroke-width=".3" stroke-dasharray="1 1"/>')
         if m.facing is not None:
             a, b, ln = math.radians(m.facing - 35), math.radians(m.facing + 35), 13 if m.kind == "boss" else 8
             out.append(f'<path d="M{n(x)} {n(y)} L{n(x + ln * math.sin(a))} {n(y - ln * math.cos(a))} A{ln} {ln} 0 0 1 '
                        f'{n(x + ln * math.sin(b))} {n(y - ln * math.cos(b))} Z" fill="{col}" fill-opacity=".2"/>')
         art = role_icons.get(m.kind)
         if m.kind in ("boss", "add"):
-            r = 4.2 if m.kind == "boss" else 2.4
-            out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(r)}" fill="#2A1719" stroke="{col}" stroke-width=".8"/>')
+            r = 4.4 if m.kind == "boss" else 2.4
+            out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(r)}" fill="{col}"/>')
             if m.kind == "boss":
                 out.append(f'<path d="M{n(x - 1.9)} {n(y + 1.3)} L{n(x - 2.3)} {n(y - 1.5)} L{n(x - 1)} {n(y - .3)} L{n(x)} {n(y - 2)} L{n(x + 1)} {n(y - .3)} '
-                           f'L{n(x + 2.3)} {n(y - 1.5)} L{n(x + 1.9)} {n(y + 1.3)} Z" fill="{col}"/>')
+                           f'L{n(x + 2.3)} {n(y - 1.5)} L{n(x + 1.9)} {n(y + 1.3)} Z" fill="{PAPER}"/>')
         elif m.kind == "marked":
-            out.append(f'<path d="M{n(x)} {n(y - 3)} L{n(x + 3)} {n(y)} L{n(x)} {n(y + 3)} L{n(x - 3)} {n(y)} Z" fill="{col}" stroke="#0F1318" stroke-width=".5"/>')
+            out.append(f'<path d="M{n(x)} {n(y - 3)} L{n(x + 3)} {n(y)} L{n(x)} {n(y + 3)} L{n(x - 3)} {n(y)} Z" fill="{col}" stroke="{INK}" stroke-width=".5"/>')
         elif art:
-            out.append(f'<rect x="{n(x - 3.4)}" y="{n(y - 3.4)}" width="6.8" height="6.8" rx="1.6" fill="{col}"/>'
-                       f'<image href="/img/icon/{E(art, quote=True)}.jpg" x="{n(x - 2.8)}" y="{n(y - 2.8)}" width="5.6" height="5.6"/>')
+            out.append(f'<rect x="{n(x - 3.5)}" y="{n(y - 3.5)}" width="7" height="7" fill="{col}"/>'
+                       f'<image href="/img/icon/{E(art, quote=True)}.jpg" x="{n(x - 2.9)}" y="{n(y - 2.9)}" width="5.8" height="5.8"/>')
         else:
-            out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="3" fill="{col}" stroke="#0F1318" stroke-width=".5"/>')
+            out.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="3" fill="{col}"/>')
+        if m.label and len(m.label) <= 10 and m.kind not in ("boss", "add") and x <= 78:
+            out.append(f'<text x="{n(x + 5)}" y="{n(y + 1.1)}" font-size="3" fill="#474D52">{E(m.label)}</text>')
     if m.to and m.kind != "hazard":
         pts = [(x, y), *m.to]
         d = "M" + " L".join(f"{n(px)} {n(py)}" for px, py in pts)
@@ -268,7 +317,7 @@ def mark_svg(m: Mark, unit: float, role_icons: dict[str, str]) -> str:
         ang = math.degrees(math.atan2(by - ay, bx - ax))
         out.append(f'<path d="{d}" fill="none" stroke="{col}" stroke-width=".7" stroke-dasharray="1.6 1.2" stroke-linecap="round"/>'
                    f'<path d="M0 0 L-3 -1.6 L-3 1.6 Z" fill="{col}" transform="translate({n(bx)} {n(by)}) rotate({n(ang)})"/>'
-                   f'<circle class="mv" r="1.5" fill="{col}" stroke="#0F1318" stroke-width=".4" style="offset-path:path(\'{d}\')"/>')
+                   f'<circle class="mv" r="1.5" fill="{col}" stroke="{PAPER}" stroke-width=".4" style="offset-path:path(\'{d}\')"/>')
     return f'<g class="m m-{m.kind}">{"".join(out)}</g>'
 
 
@@ -290,15 +339,15 @@ def apart(marks: list[Mark], gap: float = 7.6) -> list[Mark]:
 
 def diagram(d: Diagram, role_icons: dict[str, str]) -> str:
     unit = 100 / d.width_yards
-    grid = "".join(f'<path d="M{n(v)} 0V100M0 {n(v)}H100" stroke="#262E39" stroke-width=".25"/>'
+    grid = "".join(f'<path d="M{n(v)} 0V100M0 {n(v)}H100" stroke="#DADDD8" stroke-width=".25"/>'
                    for v in (i * 10 * unit for i in range(1, int(d.width_yards // 10) + 1)) if v < 100)
     order = sorted(apart(d.marks), key=lambda m: (m.kind != "hazard", m.kind not in ("boss", "add")))
     words = ", ".join(dict.fromkeys(m.label or MARK_WORDS[m.kind] for m in d.marks))
-    bar = (f'<path d="M4 95.5H{n(4 + 10 * unit)}" stroke="#8C97A8" stroke-width=".6"/>'
-           f'<text x="{n(5.5 + 10 * unit)}" y="96.6" font-size="3.2" fill="#8C97A8">10 yd</text>')
+    bar = (f'<path d="M4 95.5H{n(4 + 10 * unit)}" stroke="#474D52" stroke-width=".6"/>'
+           f'<text x="{n(5.5 + 10 * unit)}" y="96.6" font-size="3" fill="#474D52">10 yd</text>')
     cap = " ".join(x for x in (E(d.title), chip(d.tag), sources(d.sources)) if x)
     return (f'<figure class="map"><svg viewBox="0 0 100 100" role="img" aria-label="{E((d.title + ": " if d.title else "") + words, quote=True)}">'
-            f'<rect width="100" height="100" fill="#141920"/>{grid}{"".join(mark_svg(m, unit, role_icons) for m in order)}{bar}</svg>'
+            f'<rect width="100" height="100" fill="{PAPER}"/>{grid}{"".join(mark_svg(m, unit, role_icons) for m in order)}{bar}</svg>'
             + (f"<figcaption>{cap}</figcaption>" if cap else "") + "</figure>")
 
 
@@ -306,23 +355,53 @@ def positions(enc: Encounter, role_icons: dict[str, str]) -> str:
     shown = [d for d in enc.positions if d.marks]
     if not shown:
         return ""
-    return '<h3>Positions</h3><div class="maps">' + "".join(diagram(d, role_icons) for d in shown) + "</div>"
+    return '<div class="pos"><h3>Positions</h3><div class="maps">' + "".join(diagram(d, role_icons) for d in shown) + "</div></div>"
 
 
-def abilities(enc: Encounter) -> str:
-    if not enc.abilities:
+def hits(enc: Encounter) -> str:
+    """What hits you: the abilities and the damage-taken shares as ONE table, joined by name, biggest share first; a
+    share with no ability of that name (Melee) gets its own row."""
+    if not enc.abilities and not enc.damage_taken:
         return ""
-    rows = "".join(f'<tr><th scope="row">{E(a.name)}</th><td>{inline(a.text)} {chip(a.tag)}</td></tr>' for a in enc.abilities)
-    return f'<h3>Abilities</h3><table class="abil">{rows}</table>'
+    share = {s.name: s.pct for s in enc.damage_taken}
+    rows = [(a.name, a.text, a.tag, share.pop(a.name, None)) for a in enc.abilities] + [(nm, "", None, p) for nm, p in share.items()]
+    rows.sort(key=lambda r: -(r[3] or 0))
+    top = max((r[3] or 0) for r in rows) or 1
+    body = "".join(
+        '<tr><td class="pc">' + (f'<b>{p:g}%</b><i style="width:{70 * p / top:.0f}px"></i>' if p else "") + "</td>"
+        f'<th scope="row">{E(nm)}</th><td class="tx">{inline(tx)} {chip(tg)}</td></tr>' for nm, tx, tg, p in rows)
+    return f'<div class="hit"><h3>What hits you</h3><table class="hits">{body}</table></div>'
 
 
-def damage(enc: Encounter) -> str:
-    if not enc.damage_taken:
-        return ""
-    top = max(s.pct for s in enc.damage_taken) or 1
-    rows = "".join(f'<div class="dmg"><span class="n">{E(s.name)}</span><span class="b"><i style="width:{100 * s.pct / top:.0f}%"></i></span>'
-                   f'<span class="p">{s.pct:g}%</span></div>' for s in sorted(enc.damage_taken, key=lambda s: -s.pct))
-    return f'<h3>Damage taken</h3><div class="dmgs">{rows}</div>'
+ITEM = re.compile(r"\*\*(.+?)\*\* \(([^)]*)\)")
+
+
+def tip_items(t: Tip) -> list[TipItem]:
+    """A spec's logged items on this boss: the tip's own `items`, else read from the sweep's sentence ('**Name** (62%
+    in the fastest kills, 2 of the top 3 parses, more than on other bosses); …'). [] = not that shape: the tip then
+    prints as its sentence."""
+    if t.items:
+        return t.items
+    out = []
+    for name, det in ITEM.findall(t.text):
+        k = re.search(r"(\d{1,3})% in the fastest kills", det)
+        p = re.search(r"(\d|none) of the top 3 parses", det)
+        if not k and not p:
+            return []
+        out.append(TipItem(name=name, kills=min(100, int(k.group(1))) if k else None,
+                           top=(0 if p.group(1) == "none" else min(3, int(p.group(1)))) if p else None, more="more than on other" in det))
+    return out
+
+
+SWAP = '<span class="swap" title="worn or used on these bosses more than on the others">swap</span>'
+
+
+def kit_rows(items: list[TipItem]) -> str:
+    return "".join(
+        f'<li><span class="nm">{E(i.name)}{SWAP if i.more else ""}</span>'
+        + (f'<span class="k"><i><u style="width:{i.kills:g}%"></u></i>{i.kills:g}%</span>' if i.kills is not None else "<span></span>")
+        + f'<span class="p">{f"{i.top}/3" if i.top is not None else ""}</span></li>'
+        for i in sorted(items, key=lambda i: -(i.kills or 0)))
 
 
 def tip_row(t: Tip, profile_icons: dict) -> str:
@@ -336,22 +415,43 @@ def tip_row(t: Tip, profile_icons: dict) -> str:
     if not t.classes:
         who += [icon(profile_icons.get("roles", {}).get(r), r.capitalize()) for r in t.roles]
     if not who:
-        who.append('<span class="every">Everyone</span>')
-    data = (f'data-c="{E(" ".join(t.classes), quote=True)}" data-r="{E(" ".join(t.roles), quote=True)}" '
+        who.append('<span class="every">All</span>')
+    keys = " ".join(f"{c}:{s}" for c in t.classes for s in t.specs)
+    data = (f'data-c="{E(" ".join(t.classes), quote=True)}" data-s="{E(keys, quote=True)}" data-r="{E(" ".join(t.roles), quote=True)}" '
             f'data-k="{E(t.kind, quote=True)}"')
-    return (f'<li class="tip" {data}><span class="who">{"".join(who)}</span><span class="what"><span class="kind">{E(KIND_WORDS.get(t.kind, t.kind.capitalize()))}</span>'
+    return (f'<li class="tip" {data}><span class="who">{"".join(who)}</span><span class="what">'
             f"{inline(t.text)} {chip(t.tag)} {sources(t.sources)}</span></li>")
 
 
-def tips(enc: Encounter, profile_icons: dict, filt: str = "") -> str:
+def kit(enc: Encounter, profile_icons: dict) -> str:
+    """Kit: the picked spec's trinkets and consumables from the logs as rows (share of the fastest kills, how many of
+    the top 3 parses), and every other tip as a line the pick filters by class and role. A tip for everyone always shows."""
     if not enc.tips:
         return ""
+    by: dict[str, dict[str, list]] = {}
+    rest: list[Tip] = []
+    for t in enc.tips:
+        rows = tip_items(t) if len(t.classes) == 1 and len(t.specs) == 1 and t.kind in ("gear", "consumable") else []
+        if rows:
+            slot = by.setdefault(f"{t.classes[0]}:{t.specs[0]}", {"gear": [], "consumable": [], "src": []})
+            slot[t.kind] += rows
+            slot["src"] += [s for s in t.sources if s not in slot["src"]]
+        else:
+            rest.append(t)
+    head = lambda w: f'<h4>{w}<span>fastest kills</span><span>top 3</span></h4>'
+    blocks = "".join(
+        f'<div class="kit-s" data-k="{E(key, quote=True)}"><div class="kcols">'
+        + "".join(f'<div>{head(w)}<ul class="its">{kit_rows(slot[k])}</ul></div>' for k, w in (("gear", "Trinkets"), ("consumable", "Consumables")) if slot[k])
+        + f"</div>{sources(slot['src'])}</div>" for key, slot in by.items())
     order = {k: i for i, k in enumerate(KINDS)}
-    rows = "".join(tip_row(t, profile_icons) for t in sorted(enc.tips, key=lambda t: order.get(t.kind, 99)))
-    return (f'<div class="tiphead"><h3>Tips by class</h3>{filt}</div><ul class="tips">{rows}</ul>'
-            '<p class="nomatch" hidden>No tips for the picked classes on this fight yet.</p>')
+    tips_ = "".join(tip_row(t, profile_icons) for t in sorted(rest, key=lambda t: order.get(t.kind, 99)))
+    return ('<div class="kit"><h3>Kit</h3><div class="kgrid"><div class="mine">'
+            + PICKME.format("Pick your class and spec to see your kit.")
+            + '<p class="nomatch nokit" hidden>The logs have no kit for this spec on this boss yet.</p>' + blocks + "</div>"
+            + (f'<div><h4>Tips</h4><ul class="tipl">{tips_}</ul></div>' if tips_ else "") + "</div></div>")
 
 
+PICKME = '<button type="button" class="pickme" data-open>{}</button>'
 PREP_KINDS = (("trinket", "Trinkets"), ("potion", "Potions"), ("rune", "Runes and gems"), ("engineering", "Engineering"),
               ("protection", "Protection and escape"), ("healing", "Healing"))
 PREP_WORDS = {"BeastMastery": "Beast Mastery"}
@@ -371,7 +471,7 @@ def spec_key(sp: SpecPrep) -> str:
 
 
 def prep_pack(raid: Raid, sp: SpecPrep, bosses: list[str]) -> str:
-    """Packing list: one card per kind of item, each a tick box with how many bosses it was used on and which."""
+    """Packing list: one block per kind of item, each a tick box with how many bosses it was used on and which."""
     n, cards = len(bosses), []
     for kind, word in PREP_KINDS:
         rows = []
@@ -389,12 +489,9 @@ def prep_pack(raid: Raid, sp: SpecPrep, bosses: list[str]) -> str:
     return f'<div class="pcards">{"".join(cards)}</div>'
 
 
-SWAP = '<span class="swap" title="worn or used on these bosses more than on the others">swap</span>'
-
-
 def prep_grid(raid: Raid, sp: SpecPrep, bosses: list[str]) -> str:
-    """Boss grid: items down the side grouped by kind, bosses across in kill order, a dot where it was used (a swap's
-    dot in the swap colour). Above the packing list; hidden on phones, where the list stands alone."""
+    """Boss grid: items down the side grouped by kind, bosses across in kill order, a mark where it was used (a swap's
+    in the highlighter). Above the packing list; hidden on phones, where the list stands alone."""
     head = "<tr><th></th>" + "".join(f'<th scope="col" title="{E(b, quote=True)}"><span>{E(b)}</span></th>' for b in bosses) + "</tr>"
     body = []
     for kind, word in PREP_KINDS:
@@ -410,18 +507,18 @@ def prep_grid(raid: Raid, sp: SpecPrep, bosses: list[str]) -> str:
     return f'<div class="gridwrap"><table class="pgrid"><thead>{head}</thead><tbody>{"".join(body)}</tbody></table></div>'
 
 
-def prep_picker(prep: Prep, profile_icons: dict, classes: dict[str, list[str]]) -> str:
-    have = {sp.cls for sp in prep.specs}
-    cls = [c for c in classes if c in have] + sorted(have - set(classes))
-    cb = "".join(f'<button type="button" data-pc="{E(c, quote=True)}" aria-pressed="false">'
-                 f'{icon(profile_icons.get("classes", {}).get(c), c) or E(c)}</button>' for c in cls)
-    sb = "".join(f'<button type="button" data-ps="{E(spec_key(sp), quote=True)}" data-pc="{E(sp.cls, quote=True)}" aria-pressed="false">'
-                 f'{icon(profile_icons.get("specs", {}).get(spec_key(sp)), spec_words(sp)) or E(spec_words(sp))}</button>'
-                 for sp in sorted(prep.specs, key=lambda x: (cls.index(x.cls), x.spec)))
-    return f'<div class="pick" role="group" aria-label="Your class and spec"><div class="row">{cb}</div><div class="row specs">{sb}</div></div>'
+def evidence(notes: list[Line], word: str = "Evidence and sources") -> str:
+    if not notes:
+        return ""
+    return f'<details class="evidence"><summary>{word} ({len(notes)})</summary><ul>' + "".join(line(x) for x in notes) + "</ul></details>"
 
 
-def prep_view(raid: Raid, nxt: tuple[str, str] | None, profile_icons: dict, classes: dict[str, list[str]]) -> str:
+def foot(prev: tuple[str, str] | None, nxt: tuple[str, str] | None) -> str:
+    return ('<nav class="pn">' + (f'<a href="#{E(prev[0], quote=True)}">‹ {E(prev[1])}</a>' if prev else "<span></span>")
+            + (f'<a href="#{E(nxt[0], quote=True)}">{E(nxt[1])} ›</a>' if nxt else "") + "</nav>")
+
+
+def prep_view(raid: Raid, nxt: tuple[str, str] | None, profile_icons: dict) -> str:
     prep = raid.prep or Prep()
     bosses = [e.name for e in raid.encounters if e.kind == "boss"]
     specs = "".join(
@@ -429,15 +526,12 @@ def prep_view(raid: Raid, nxt: tuple[str, str] | None, profile_icons: dict, clas
         f'{icon(profile_icons.get("specs", {}).get(spec_key(sp)), spec_words(sp))}<b>{E(spec_words(sp))}</b></div>'
         f'<h3 class="bygrid">Boss by boss</h3>{prep_grid(raid, sp, bosses)}<h3>Pack</h3>{prep_pack(raid, sp, bosses)}</section>'
         for sp in prep.specs if sp.items)
-    evidence = ('<details class="evidence"><summary>Evidence and sources (' + str(len(prep.notes)) + ")</summary><ul>"
-                + "".join(line(n) for n in prep.notes) + "</ul></details>") if prep.notes else ""
-    pn = ('<nav class="pn">' + f'<a href="#{E(raid.id, quote=True)}">‹ {E(raid.name)}</a>'
-          + (f'<a href="#{E(nxt[0], quote=True)}">{E(nxt[1])} ›</a>' if nxt else "") + "</nav>")
     return (f'<article class="view enc prep" id="{E(prep_id(raid), quote=True)}" data-raid="{E(raid.id, quote=True)}">'
-            f'<p class="crumb"><a href="#{E(raid.id, quote=True)}">{E(raid.name)}</a></p><h2>Raid prep</h2>'
-            + (prep_picker(prep, profile_icons, classes) + '<p class="pickme">Pick your class and spec to see your list.</p>' + specs
+            f'<div class="head"><div><span class="no">00 / {len(bosses):02d}</span><h2>Raid prep</h2></div></div>'
+            + (PICKME.format("Pick your class and spec to see your list.")
+               + '<p class="nomatch nokit" hidden>The logs have no prep list for this spec in this raid yet.</p>' + specs
                if specs else '<p class="nomatch">The logs have no prep list for this raid yet. It fills in as kills are logged.</p>')
-            + evidence + pn + "</article>")
+            + evidence(prep.notes) + foot((raid.id, raid.name), nxt) + "</article>")
 
 
 def encounters_of(raid: Raid) -> list[Encounter]:
@@ -445,251 +539,271 @@ def encounters_of(raid: Raid) -> list[Encounter]:
     return [e for e in raid.encounters if not (raid.prep and e.id == prep_id(raid))]
 
 
-def encounter_view(raid: Raid, enc: Encounter, prev: tuple[str, str] | None, nxt: tuple[str, str] | None, profile_icons: dict, filt: str = "") -> str:
+def numbers(raid: Raid) -> dict[str, str]:
+    """Each boss's place in the raid's list ('01', '02', …); an encounter that is not a boss has none."""
+    return {e.id: f"{i:02d}" for i, e in enumerate((e for e in raid.encounters if e.kind == "boss"), 1)}
+
+
+def encounter_view(raid: Raid, enc: Encounter, prev: tuple[str, str] | None, nxt: tuple[str, str] | None, profile_icons: dict) -> str:
     roles = profile_icons.get("roles", {})
-    evidence = ('<details class="evidence"><summary>Evidence and sources (' + str(len(enc.notes)) + ")</summary><ul>"
-                + "".join(line(n) for n in enc.notes) + "</ul></details>") if enc.notes else ""
-    pn = ('<nav class="pn">' + (f'<a href="#{prev[0]}">‹ {E(prev[1])}</a>' if prev else "<span></span>")
-          + (f'<a href="#{nxt[0]}">{E(nxt[1])} ›</a>' if nxt else "") + "</nav>")
+    num = numbers(raid)
+    no = f'<span class="no">{num[enc.id]} / {len(num):02d}</span>' if enc.id in num else ""
+    two = hits(enc) + positions(enc, roles)
     return (f'<article class="view enc" id="{E(enc.id, quote=True)}" data-raid="{E(raid.id, quote=True)}">'
-            f'<p class="crumb"><a href="#{E(raid.id, quote=True)}">{E(raid.name)}</a></p><h2>{E(enc.name)}</h2>'
-            + (f'<p class="lede">{inline(enc.summary)}</p>' if enc.summary else "")
-            + facts_strip(enc.facts, FACT_WORDS)
-            + (f"<h3>The plan</h3>{plan(enc, roles)}" if enc.strategy else "")
-            + positions(enc, roles) + tips(enc, profile_icons, filt) + damage(enc) + abilities(enc) + evidence + pn + "</article>")
+            f'<div class="head"><div>{no}<h2>{E(enc.name)}</h2>'
+            + (f'<p class="lede">{inline(enc.summary)}</p>' if enc.summary else "") + "</div>"
+            + facts_strip(enc.facts, FACT_WORDS, roles) + "</div>"
+            + (f"<h3>Plan</h3>{plan(enc, roles)}" if enc.strategy else "")
+            + (f'<div class="two">{two}</div>' if two else "")
+            + kit(enc, profile_icons) + evidence(enc.notes) + foot(prev, nxt) + "</article>")
 
 
 def raid_view(raid: Raid) -> str:
     size = " · ".join(x for x in (f"{raid.size}-player" if raid.size else "", f"{raid.bosses} bosses" if raid.bosses else "") if x)
-    bosses = [e for e in raid.encounters if e.kind == "boss"]
-    others = [e for e in encounters_of(raid) if e.kind != "boss"]
-    cards = "".join(f'<a class="ecard" href="#{E(e.id, quote=True)}"><b>{E(e.name)}</b>'
-                    + (f"<span>{inline(e.summary)}</span>" if e.summary else "") + "</a>" for e in bosses)
-    extra = "".join(f'<a class="ecard minor" href="#{E(e.id, quote=True)}"><b>{E(e.name)}</b></a>' for e in others)
+    num = numbers(raid)
+    rows = "".join(f'<li><a href="#{E(e.id, quote=True)}"><b>{num.get(e.id, "")}</b><span class="nm">{E(e.name)}</span>'
+                   + (f'<span class="sm">{inline(e.summary)}</span>' if e.summary else "<span></span>") + "</a></li>" for e in encounters_of(raid))
     order = ""
     if raid.order:
         order = ("<h3>Order</h3><ol class=\"order\">" + "".join(f"<li>{E(o)}</li>" for o in raid.order) + "</ol>"
                  + (f'<p class="note">{inline(raid.order_note)}</p>' if raid.order_note else ""))
     progress = ('<h3>Progress</h3><ul class="lines">' + "".join(line(p) for p in raid.progress) + "</ul>") if raid.progress else ""
-    notes = ('<details class="evidence"><summary>Raid notes (' + str(len(raid.notes)) + ")</summary><ul>"
-             + "".join(line(n) for n in raid.notes) + "</ul></details>") if raid.notes else ""
-    return (f'<article class="view raid" id="{E(raid.id, quote=True)}" data-raid="{E(raid.id, quote=True)}"><h2>{E(raid.name)}</h2>'
-            + (f'<p class="size">{E(size)}</p>' if size else "") + (f'<p class="lede">{inline(raid.summary)}</p>' if raid.summary else "")
-            + facts_strip(raid.facts, RAID_FACT_WORDS, rows=True)
-            + (f'<a class="ecard prepcard" href="#{E(prep_id(raid), quote=True)}"><b>Raid prep</b><span>Trinkets, potions and engineering for your spec, boss by boss.</span></a>' if raid.prep else "")
-            + f'<h3>Encounters</h3><div class="ecards">{cards}{extra}</div>'
-            + order + progress + notes + "</article>")
+    return (f'<article class="view raid" id="{E(raid.id, quote=True)}" data-raid="{E(raid.id, quote=True)}">'
+            f'<div class="head"><div>' + (f'<span class="no">{E(size)}</span>' if size else "") + f"<h2>{E(raid.name)}</h2>"
+            + (f'<p class="lede">{inline(raid.summary)}</p>' if raid.summary else "") + "</div>"
+            + facts_strip(raid.facts, RAID_FACT_WORDS) + "</div>"
+            + f'<h3>Encounters</h3><ol class="encs">{rows}</ol>'
+            + order + progress + evidence(raid.notes, "Raid notes") + "</article>")
 
 
-def class_filter(profile_icons: dict, classes: dict[str, list[str]]) -> str:
-    """classes = {class: [its roles]} in profile order."""
-    cls = "".join(f'<button type="button" data-c="{E(c, quote=True)}" data-roles="{E(" ".join(classes[c]), quote=True)}" aria-pressed="false">{icon(profile_icons.get("classes", {}).get(c), c)}</button>'
-                  for c in classes)
-    roles = "".join(f'<button type="button" data-r="{r}" aria-pressed="false">{icon(profile_icons.get("roles", {}).get(r), r.capitalize())}</button>'
-                    for r in ROLES)
-    return f'<div class="filter" role="group" aria-label="Show tips for"><div class="row">{cls}</div><div class="row">{roles}</div></div>'
+def picker(profile_icons: dict, classes: dict[str, list[str]], specs: dict[str, str]) -> str:
+    """THE class and spec pick (one on the page, in the top bar): it sets whose kit, tips, plan column and prep list show.
+    classes = {class: [its roles]} in profile order; specs = {'Class:Spec': role}."""
+    cb = "".join(f'<button type="button" data-pc="{E(c, quote=True)}" aria-pressed="false">'
+                 f'{icon(profile_icons.get("classes", {}).get(c), c) or E(c)}</button>' for c in classes)
+    sb = "".join(f'<button type="button" data-ps="{E(k, quote=True)}" data-pc="{E(k.split(":")[0], quote=True)}" data-role="{E(r, quote=True)}" aria-pressed="false">'
+                 f'{icon(profile_icons.get("specs", {}).get(k), words) or E(words)}</button>'
+                 for k, r in specs.items() for words in [f'{PREP_WORDS.get(k.split(":")[1], k.split(":")[1])} {k.split(":")[0]}'])
+    mine = "".join(f'<span data-mk="{E(k, quote=True)}" hidden>{icon(profile_icons.get("specs", {}).get(k), k.replace(":", " "))}</span>' for k in specs)
+    return (f'<details class="me"><summary aria-label="Your class and spec"><span class="none">Pick your spec</span>{mine}</summary>'
+            f'<div class="pick" role="group" aria-label="Your class and spec"><div class="row">{cb}</div><div class="row specs">{sb}</div></div></details>')
 
 
 # ---------------------------------------------------------------- the page
 
 CSS = """
-:root{color-scheme:dark;--bg:#0F1318;--panel:#181E26;--panel2:#1E252E;--line:#313B48;--line2:#262E39;--ink:#EAEFF5;--ink2:#C9D1DC;--mute:#8C97A8;--dim:#5D687A;--acc:#38B2A0;--acc2:#5EC3B3}
+:root{color-scheme:light;--paper:#E9EBE7;--sheet:#FBFBF9;--ink:#14171A;--ink2:#474D52;--mute:#7A8187;--hair:#CDD1CC;--mark:#FFE23D;--hot:#C4301C;
+--disp:"Barlow Condensed","Arial Narrow",sans-serif;--body:Barlow,"Helvetica Neue",Arial,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
 *{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif}
-a{color:var(--acc2)}a:hover{color:#8FD6CA}
-.bar{border-bottom:1px solid var(--line);background:#141920}
-.bar .in{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
-.bar .home{color:var(--mute);text-decoration:none;font-size:14px}.bar .home:hover{color:var(--ink2)}
-.bar .title{font:700 18px Manrope,sans-serif;color:var(--ink)}.bar .upd{margin-left:auto;color:var(--mute);font-size:14px}
-.layout{max-width:1240px;margin:0 auto;padding:24px 24px 80px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px;align-items:start}
-aside{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;scrollbar-width:thin}
-aside .raid{margin:0 0 8px}
-aside .rname{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font:700 15px Manrope,sans-serif}
-aside .rname:hover{background:var(--panel)}aside .rname.on{color:var(--acc2);background:var(--panel)}
-html.js aside .raid:not(.open) ol{display:none}
-aside ol{list-style:none;margin:2px 0 10px 10px;padding:0 0 0 10px;border-left:1px solid var(--line2)}
-aside ol a{display:block;padding:3px 10px;border-radius:6px;color:var(--mute);text-decoration:none;font-size:14.5px;line-height:1.35}
-aside ol a:hover{color:var(--ink);background:var(--panel)}aside ol a.on{color:var(--ink);background:var(--panel2);box-shadow:inset 2px 0 0 var(--acc)}
-aside .side-h{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);margin:20px 10px 8px}
-.tiphead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px;margin:34px 0 12px}.tiphead h3{margin:0}
-.filter{display:flex;flex-wrap:wrap;gap:4px 12px}.filter .row{display:flex;flex-wrap:wrap;gap:3px}
-.filter button{all:unset;cursor:pointer;border-radius:7px;padding:2px;line-height:0;border:1px solid transparent;opacity:.55}
-.filter button:hover{opacity:1}.filter button[aria-pressed=true]{opacity:1;border-color:var(--acc);background:var(--panel2)}
-.filter button:focus-visible{outline:2px solid var(--acc)}
-.filter .ic{width:26px;height:26px}
-.key{display:grid;gap:6px;margin:4px 10px;font-size:13px;color:var(--mute)}.key .tag{margin-right:6px}
-.ic{width:22px;height:22px;border-radius:5px;vertical-align:middle;background:var(--panel2)}
-main{max-width:860px}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.45 var(--body)}
+a{color:var(--ink)}
+.ic{width:22px;height:22px;vertical-align:middle}
+.top{background:var(--ink);color:#fff;position:relative}
+.top .in{max-width:1320px;margin:0 auto;padding:0 28px;display:flex;align-items:stretch;gap:22px;height:52px}
+.top .home{font:600 15px/52px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:#fff;opacity:.6;text-decoration:none}.top .home:hover{opacity:1}
+.raids{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1 1 auto}
+.raids a{font:600 19px/52px var(--disp);letter-spacing:.04em;text-transform:uppercase;color:#fff;opacity:.6;padding:0 14px;text-decoration:none;white-space:nowrap}
+.raids a:hover{opacity:1}.raids a sup{font:500 11px var(--mono);margin-left:5px;vertical-align:8px;letter-spacing:0}
+.raids a.on{opacity:1;background:var(--sheet);color:var(--ink)}
+.upd{display:flex;align-items:center;font:400 12px var(--mono);opacity:.6;white-space:nowrap}
+.me{display:flex;align-items:center}
+.me summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;height:52px;font:600 16px var(--disp);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.me summary::-webkit-details-marker{display:none}.me summary::after{content:"▾";font:400 12px var(--mono);opacity:.6}
+.me summary .ic{width:30px;height:30px}.me summary:focus-visible{outline:2px solid var(--mark)}
+.me .none{border-bottom:2px solid var(--mark);line-height:1.3}
+.pick{position:absolute;right:0;left:0;top:52px;z-index:5;background:var(--sheet);color:var(--ink);border-bottom:3px solid var(--ink);padding:14px 28px;display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:flex-end;align-items:center}
+.pick .row{display:flex;gap:5px;flex-wrap:wrap}.pick .specs{padding-left:22px;border-left:1px solid var(--hair)}
+.js .pick .specs:not(:has(button:not([hidden]))){display:none}
+.pick button{all:unset;cursor:pointer;line-height:0;opacity:.8;filter:grayscale(1)}
+.pick button:hover{opacity:1;filter:none}.pick button[aria-pressed=true]{opacity:1;filter:none;outline:3px solid var(--mark)}
+.pick button:focus-visible{outline:2px solid var(--ink)}.pick button[hidden]{display:none}
+.pick .ic{width:34px;height:34px}.pick .specs .ic{width:40px;height:40px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 28px 80px}
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--sheet);border-bottom:3px solid var(--ink)}
+.js .rail:not(.on){display:none}
+.rail a{padding:9px 8px 10px;border-left:1px solid var(--hair);text-decoration:none;color:var(--ink2);display:block}
+.rail a:first-child{border-left:0}.rail a:hover{color:var(--ink);background:var(--paper)}
+.rail a b{display:block;font:500 11px var(--mono);color:var(--mute);margin-bottom:2px;min-height:14px}
+.rail a span{font:600 15px/1.1 var(--disp);letter-spacing:.01em;display:block}
+.rail a.on{background:var(--mark);color:var(--ink)}.rail a.on b{color:var(--ink)}
+main{background:var(--sheet);padding:0 32px 40px}
 .js .view{display:none}.js .view.on{display:block}
-.view{margin:0 0 64px}
-.crumb{margin:0 0 4px;font-size:14px}.crumb a{color:var(--mute);text-decoration:none}.crumb a:hover{color:var(--ink2)}
-h2{font:700 clamp(28px,3.6vw,36px)/1.15 Manrope,sans-serif;margin:0 0 6px}
-h3{font:700 19px/1.3 Manrope,sans-serif;margin:34px 0 12px}
-.size{color:var(--mute);margin:0 0 6px}.lede{font-size:18px;color:var(--ink2);margin:6px 0 18px;max-width:70ch}
-.facts{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 8px;background:var(--panel)}
-.facts div{flex:1 1 150px;padding:10px 14px;border-left:1px solid var(--line);border-top:1px solid var(--line);margin:-1px 0 0 -1px}
-.facts dt{font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}.facts dd{margin:2px 0 0;font-weight:600;color:var(--ink)}
-.facts.rows{display:block}.facts.rows div{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:12px;margin:0;border-left:0;padding:9px 14px}
-.facts.rows div:first-child{border-top:0}.facts.rows dt{padding-top:2px}.facts.rows dd{margin:0;font-weight:400;color:var(--ink2)}
-.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px}
-.role{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px 6px}
-.role.r-all{grid-column:1/-1;border-color:#2C5A53;background:linear-gradient(180deg,#17302C,var(--panel) 70%)}
-.role h4{margin:0 0 8px;font:700 14px Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--acc2);display:flex;gap:6px;align-items:center}
+.view{padding:0 0 24px}
+.head{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:48px;padding:34px 0;align-items:start}
+.no{font:500 13px var(--mono);color:var(--mute)}
+h2{font:700 clamp(64px,8.2vw,118px)/.86 var(--disp);letter-spacing:-.01em;text-transform:uppercase;margin:6px 0 16px -4px;text-wrap:balance;overflow-wrap:break-word}
+.raid h2,.prep h2{font-size:clamp(56px,6vw,88px)}
+.lede{font-size:19px;line-height:1.4;max-width:34em;margin:0;color:var(--ink2)}
+.facts{margin:0;border-top:1px solid var(--ink)}
+.facts>div{display:grid;grid-template-columns:86px minmax(0,1fr);gap:14px;padding:7px 0;border-bottom:1px solid var(--hair);align-items:baseline}
+.facts dt{font:600 13px var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}.facts dt .ic{width:20px;height:20px}
+.facts dd{margin:0;font:400 14px/1.45 var(--mono)}
+.seg{display:flex;height:8px;margin:5px 0 4px;background:var(--hair)}.seg i{display:block;background:var(--ink)}
+.seg i+i{background:var(--mute);border-left:2px solid var(--sheet)}.seg i+i+i{background:#A9AFB3}
+.part{margin-right:12px;font-size:12px;color:var(--mute);white-space:nowrap}.part b{font:500 14px var(--mono);color:var(--ink)}.of{font-size:12px;color:var(--mute);white-space:nowrap}
+h3{font:600 14px var(--disp);letter-spacing:.14em;text-transform:uppercase;border-top:3px solid var(--ink);padding:8px 0 0;margin:0 0 14px}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 28px;margin:0 0 38px}
+.role h4{margin:0 0 10px;font:700 24px/28px var(--disp);text-transform:uppercase;letter-spacing:.02em;display:flex;gap:6px;align-items:center;height:28px}
 .role h4 .ic{width:28px;height:28px}
-.role ol{margin:0;padding:0;list-style:none;counter-reset:s}
-.role li{counter-increment:s;position:relative;padding:0 0 10px 34px;color:var(--ink)}
-.role li::before{content:counter(s);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);color:var(--acc2);font:700 12px/20px Manrope,sans-serif;text-align:center}
-.r-all li{columns:auto}
-.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
-.map{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;max-width:420px}
-.map svg{display:block;width:100%;height:auto;font-family:"Source Sans 3",system-ui,sans-serif}
-.map figcaption{padding:9px 14px 10px;border-top:1px solid var(--line2);font-weight:600;color:var(--ink2);font-size:15px}
-.map figcaption .tag{margin-left:4px}.map figcaption .src{font-weight:400}
+.role ol{list-style:none;margin:0;padding:0;counter-reset:s}
+.role li{counter-increment:s;display:grid;grid-template-columns:22px minmax(0,1fr);padding:8px 0;border-top:1px solid var(--hair);font-size:16.5px;line-height:1.35}
+.role li::before{content:counter(s);font:500 13px/22px var(--mono);color:var(--mute)}
+.role.you{background:linear-gradient(var(--mark),var(--mark)) 0 0/100% 28px no-repeat}.role.you h4{padding-left:6px}.role.you li{font-weight:500}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:48px;margin:0 0 38px}.two>:only-child{grid-column:1/-1}.two>.pos:only-child{max-width:760px}
+table{border-collapse:collapse;width:100%}
+.hits td,.hits th{padding:8px 12px 8px 0;border-bottom:1px solid var(--hair);vertical-align:top;font-size:15.5px;text-align:left}
+.hits .pc{width:118px;white-space:nowrap}.hits .pc b{font:500 14px var(--mono);display:inline-block;width:42px}
+.hits .pc i{display:inline-block;height:9px;background:var(--hot)}
+.hits th{font:600 18px/1.2 var(--disp);letter-spacing:.01em;width:1%;white-space:nowrap;padding-right:20px}
+.hits .tx{color:var(--ink2)}
+.tag{font:400 11.5px var(--mono);color:var(--mute);white-space:nowrap}
+.tag::before{content:"";display:inline-block;width:7px;height:7px;border:1px solid var(--ink2);margin-right:5px}
+.tag.live::before,.tag.confirmed::before{background:var(--ink2)}.tag.reported::before{background:linear-gradient(90deg,var(--ink2) 50%,transparent 50%)}
+.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.map{margin:0}.map svg{display:block;width:100%;height:auto;border:1px solid var(--ink);font-family:var(--mono)}
+.map figcaption{font:400 12px/1.5 var(--mono);color:var(--mute);padding:7px 0 0}
 .mv{offset-rotate:0deg;animation:mv 3.2s ease-in-out infinite}
 @keyframes mv{0%{offset-distance:0%;opacity:0}8%{opacity:1}75%{offset-distance:100%;opacity:1}90%,100%{offset-distance:100%;opacity:0}}
 @media(prefers-reduced-motion:reduce){.mv{animation:none;display:none}}
-.tips{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.tip{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:11px 14px;background:var(--panel);border-top:1px solid var(--line2)}
-.tip:first-child{border-top:0}.tip[hidden]{display:none}
-.who{display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}.who .ic{width:24px;height:24px}
-.every{font-size:12.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;padding-top:3px}
-.what{color:var(--ink2)}.kind{display:inline-block;font-size:12px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:5px;padding:0 6px;margin-right:8px}
-.src{font-size:13.5px;color:var(--mute)}.src a{color:var(--mute)}.src a:hover{color:var(--ink2)}
-.nomatch{color:var(--mute);border:1px dashed var(--line);border-radius:12px;padding:14px}
-.dmgs{display:grid;gap:6px}.dmg{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 3.5em;gap:12px;align-items:center;font-size:15px}
-.dmg .b{height:10px;background:var(--line2);border-radius:5px;overflow:hidden}.dmg .b i{display:block;height:100%;background:#E0A448;border-radius:5px}
-.dmg .p{text-align:right;color:var(--mute)}
-.abil{border-collapse:collapse;width:100%;font-size:15px}.abil th{text-align:left;vertical-align:top;padding:8px 14px 8px 0;white-space:nowrap;font-weight:600;color:var(--ink)}
-.abil td{padding:8px 0;color:var(--ink2);border-top:1px solid var(--line2)}.abil th{border-top:1px solid var(--line2)}
-.evidence{margin:34px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 16px}
-.evidence summary{cursor:pointer;font:700 15px Manrope,sans-serif;color:var(--ink2)}
-.evidence ul,.lines{margin:10px 0 4px;padding-left:18px;color:var(--ink2)}.evidence li,.lines li{margin:0 0 8px}
-.tag{display:inline-block;font:600 11.5px/1 "Source Sans 3",sans-serif;padding:3px 6px 4px;border-radius:5px;color:#0F1318;white-space:nowrap;vertical-align:1px}
-.live{background:#7CCB8F}.confirmed{background:#6FA8DC}.reported{background:#E0A448}.pre{background:#C9A4FF}.inf{background:#5D687A;color:#EAEFF5}
-.ecards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
-.ecard{display:block;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-decoration:none;color:var(--ink2);font-size:14.5px}
-.ecard b{display:block;color:var(--ink);font:700 16px Manrope,sans-serif;margin:0 0 4px}.ecard:hover{border-color:var(--acc)}
-.ecard.minor{background:transparent}
-.order{columns:2;padding-left:22px;color:var(--ink2)}.note{color:var(--mute);font-size:14px}
-.pn{display:flex;justify-content:space-between;gap:12px;margin:34px 0 0;border-top:1px solid var(--line);padding-top:14px}
-.pn a{text-decoration:none;font-weight:600}
-.prepcard{margin:14px 0 0;border-color:#2C5A53;background:linear-gradient(180deg,#17302C,var(--panel) 80%)}.prepcard b{color:var(--acc2)}
-aside li.prep a{color:var(--acc2);font-weight:600;margin:0 0 6px}
-.pick{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:18px 0 22px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
-.pick .row{display:flex;gap:3px;flex-wrap:wrap}.pick .specs{padding-left:18px;border-left:1px solid var(--line)}
-.js .pick .specs:not(:has(button:not([hidden]))){display:none}
-.pick button{all:unset;cursor:pointer;border-radius:8px;padding:2px;line-height:0;border:1px solid transparent;opacity:.5}
-.pick button:hover{opacity:1}.pick button[aria-pressed=true]{opacity:1;border-color:var(--acc);background:var(--panel2)}
-.pick button:focus-visible{outline:2px solid var(--acc)}.pick button[hidden]{display:none}
-.pick .ic{width:30px;height:30px}.pick .specs .ic{width:36px;height:36px}
-.pickme{color:var(--mute);border:1px dashed var(--line);border-radius:12px;padding:14px}.pickme[hidden]{display:none}
+.kit{margin:0 0 34px}
+.kgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:0 40px}.kgrid>:only-child{grid-column:1/-1}
+.kcols{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+.js .kit-s{display:none}.js .kit-s.on{display:block}.kit-s{margin:0 0 14px}
+.kit h4{margin:0;font:600 13px var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);display:grid;grid-template-columns:minmax(0,1fr) 96px 40px;gap:10px;padding:0 0 6px;border-bottom:1px solid var(--ink)}
+.kit h4 span{font:400 11px var(--mono);letter-spacing:0;text-transform:none;text-align:right}
+.its{list-style:none;margin:0 0 12px;padding:0}
+.its li{display:grid;grid-template-columns:minmax(0,1fr) 96px 40px;gap:10px;padding:8px 0;border-bottom:1px solid var(--hair);align-items:center}
+.its .nm{font:600 17px/1.2 var(--disp);letter-spacing:.01em}
+.its .k{display:flex;align-items:center;gap:6px;font:500 13px var(--mono);justify-content:flex-end}.its .k i{flex:1;height:7px;background:var(--hair)}.its .k u{display:block;height:100%;background:var(--ink)}
+.its .p{font:500 13px var(--mono);text-align:right}
+.swap{font:400 11.5px var(--mono);background:var(--mark);padding:1px 5px;margin-left:6px;vertical-align:1px;white-space:nowrap}
+.tipl{list-style:none;margin:0;padding:0}
+.tip{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--hair);font-size:15.5px;line-height:1.35}.tip[hidden]{display:none}
+.who{display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}.every{font:600 12px var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding-top:3px}
+.what{color:var(--ink2)}.what b{color:var(--ink);font-weight:600}
+.src{font:400 12px var(--mono);color:var(--mute)}.src a{color:var(--mute)}.src a:hover{color:var(--ink)}
+.nomatch,.pickme{all:unset;display:block;box-sizing:border-box;width:100%;color:var(--ink2);border:1px dashed var(--mute);padding:14px;margin:0 0 14px;font:400 16px var(--body)}
+.pickme{cursor:pointer}.pickme:hover{border-style:solid;color:var(--ink)}.pickme:focus-visible{outline:2px solid var(--ink)}
+.pickme[hidden],.nomatch[hidden]{display:none}
+.evidence{margin:0;border-top:1px solid var(--ink);padding:12px 0}
+.evidence summary{cursor:pointer;font:400 13px var(--mono);color:var(--ink2)}
+.evidence ul,.lines{margin:12px 0 4px;padding-left:18px;color:var(--ink2);max-width:80ch}.evidence li,.lines li{margin:0 0 8px}
+.pn{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--hair);padding:14px 0 0;font:600 17px var(--disp);letter-spacing:.04em;text-transform:uppercase}
+.pn a{text-decoration:none}
+.encs{list-style:none;margin:0 0 38px;padding:0}
+.encs a{display:grid;grid-template-columns:34px 240px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--hair);text-decoration:none;align-items:baseline}
+.encs a:hover .nm{background:var(--mark)}
+.encs b{font:500 12px var(--mono);color:var(--mute)}.encs .nm{font:600 20px/1.15 var(--disp);letter-spacing:.01em;justify-self:start}.encs .sm{color:var(--ink2);font-size:15.5px}
+.order{columns:2;padding-left:22px;color:var(--ink2);margin:0 0 10px}.note{color:var(--mute);font-size:14.5px;margin:0 0 38px}.lines{margin-bottom:38px}
+.spech{display:flex;align-items:center;gap:12px;margin:0 0 22px}.spech .ic{width:40px;height:40px}.spech b{font:700 30px var(--disp);text-transform:uppercase;letter-spacing:.02em}
 .js .spec{display:none}.js .spec.on{display:block}.spec{margin:0 0 28px}
-.spech{display:flex;align-items:center;gap:12px;margin:0 0 4px}.spech .ic{width:44px;height:44px;border-radius:9px}.spech b{font:700 24px Manrope,sans-serif}
-.spec h3{margin:22px 0 10px}
-.pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;align-items:start}
-.pcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px 6px}
-.pcard h4{margin:0 0 6px;font:700 13px Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--acc2)}
-.chk{list-style:none;margin:0;padding:0}.chk li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;padding:8px 0;border-top:1px solid var(--line2);align-items:start}
-.chk li:first-child{border-top:0}.chk input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--acc);cursor:pointer}
-.chk input:checked+span .nm{color:var(--mute);text-decoration:line-through}
-.chk .nm{font-weight:600;color:var(--ink)}.chk .bs{display:block;font-size:13.5px;color:var(--mute)}
-.chk .cnt{font-size:13.5px;color:var(--mute);white-space:nowrap;padding-top:2px}.chk .all{color:var(--acc2);font-weight:600}
-.swap{display:inline-block;font:600 11.5px/1 "Source Sans 3",sans-serif;padding:3px 6px 4px;border-radius:5px;background:#E0A448;color:#0F1318;margin-left:6px;vertical-align:1px}
-.gridwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
-.pgrid{border-collapse:collapse;width:100%;font-size:14.5px}
-.pgrid th,.pgrid td{padding:6px 4px;border-top:1px solid var(--line2);text-align:center}
-.pgrid thead th{border-top:0;height:150px;vertical-align:bottom;padding-bottom:8px}
-.pgrid thead th span{writing-mode:vertical-rl;transform:rotate(180deg);font-weight:600;color:var(--ink2);font-size:13px;white-space:nowrap}
-.pgrid tbody th{text-align:left;padding-left:14px;font-weight:600;color:var(--ink);white-space:nowrap}
-.pgrid label{display:flex;gap:10px;align-items:center;cursor:pointer}.pgrid input{width:16px;height:16px;margin:0;accent-color:var(--acc);cursor:pointer}
-.pgrid input:checked+.nm{color:var(--mute);text-decoration:line-through}
-.pgrid tr.grp th{padding:10px 14px 4px;font:700 12.5px Manrope,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--acc2);background:var(--panel2)}
-.pgrid td:nth-child(even){background:rgba(255,255,255,.015)}
-.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--acc);vertical-align:middle}.dot.sw{background:#E0A448}
-@media(max-width:700px){.spec .gridwrap,.spec .bygrid{display:none}}
-.mbar{display:none}
-@media(max-width:920px){.layout{display:block;padding:16px 16px 64px}aside{display:none}
-.mbar{display:grid;gap:8px;position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px}
-.mbar select{width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:600 15px "Source Sans 3",sans-serif}
-.plan{grid-template-columns:1fr}.order{columns:1}}
-@media(max-width:560px){.facts.rows div{grid-template-columns:1fr;gap:0}.pick .specs{padding-left:0;border-left:0}.tip{grid-template-columns:1fr}.dmg{grid-template-columns:minmax(0,1fr) 3em}.dmg .b{grid-column:1/-1;grid-row:2}}
+.pcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:0 40px;align-items:start;margin:0 0 20px}
+.pcard{margin:0 0 20px}.pcard h4{margin:0;padding:0 0 6px;border-bottom:1px solid var(--ink);font:600 13px var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.chk{list-style:none;margin:0;padding:0}.chk li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--hair);align-items:start}
+.chk input,.pgrid input{width:17px;height:17px;margin:3px 0 0;accent-color:var(--ink);cursor:pointer}
+.chk input:checked+span .nm,.pgrid input:checked+.nm{color:var(--mute);text-decoration:line-through}
+.chk .nm,.pgrid .nm{font:600 17px/1.2 var(--disp);letter-spacing:.01em}.chk .bs{display:block;font-size:13.5px;color:var(--mute)}
+.chk .cnt{font:400 12px var(--mono);color:var(--mute);white-space:nowrap;padding-top:3px}.chk .all{color:var(--ink)}
+.gridwrap{overflow-x:auto;margin:0 0 34px}
+.pgrid th,.pgrid td{padding:6px 4px;border-bottom:1px solid var(--hair);text-align:center}
+.pgrid thead th{height:150px;vertical-align:bottom;padding-bottom:8px;border-bottom:1px solid var(--ink)}
+.pgrid thead th span{writing-mode:vertical-rl;transform:rotate(180deg);font:600 14px var(--disp);letter-spacing:.02em;white-space:nowrap}
+.pgrid tbody th{text-align:left;white-space:nowrap;font-weight:400}
+.pgrid label{display:flex;gap:10px;align-items:center;cursor:pointer}.pgrid input{margin:0}
+.pgrid tr.grp th{padding:14px 0 4px;font:600 13px var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.dot{display:inline-block;width:11px;height:11px;background:var(--ink);vertical-align:middle}.dot.sw{background:var(--mark);outline:1px solid var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:6px 20px;padding:16px 4px 0;font:400 12px var(--mono);color:var(--mute)}.key .tag{margin-right:6px}
+@media(max-width:920px){.head{grid-template-columns:1fr;gap:22px}.two{grid-template-columns:1fr;gap:30px}.kgrid{grid-template-columns:1fr;gap:26px}.encs a{grid-template-columns:34px minmax(0,1fr)}.encs .sm{grid-column:2}}
+@media(max-width:700px){.top .in{padding:0 0 0 16px;gap:10px;height:46px}.top .home,.upd{display:none}.raids a{line-height:46px;font-size:16px;padding:0 9px}.raids a sup{display:none}
+.me summary{height:46px;padding:0 14px 0 4px}.pick{top:46px;padding:12px 16px;justify-content:flex-start}.pick .specs{padding-left:0;border-left:0}
+.wrap{padding:0 0 48px}.rail{display:flex;overflow-x:auto;scrollbar-width:none}.rail a{flex:0 0 auto;padding:8px 11px}.rail a b{font-size:13px;margin:0}
+.js .rail a:not(.on) span{display:none}.js .rail a.on{display:flex;gap:8px;align-items:baseline}.rail a span{white-space:nowrap}
+main{padding:0 16px 32px}.head{padding:20px 0 24px}.lede{font-size:17px}h2{margin-left:-2px}
+.plan{grid-template-columns:1fr;gap:22px}.role.you{order:-1}
+.hits tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--hair)}
+.hits td,.hits th{display:block;border:0;padding:0;width:auto;white-space:normal}.hits th{grid-column:1;grid-row:1}.hits .pc{grid-column:2;grid-row:1;width:auto;text-align:right}.hits .pc i{display:none}.hits .pc b{width:auto}.hits .tx{grid-column:1/-1}
+.kcols{grid-template-columns:1fr;gap:14px}.order{columns:1}.spec .gridwrap,.spec .bygrid{display:none}}
 """
 
-# The page's one script. Views: the hash picks one raid or encounter view (else the first raid); the sidebar and the
-# phone picker follow it. Filter: class and role buttons (several may be on) hide the tips for nobody picked; a tip for
-# everyone always shows; the choice is kept in localStorage so it holds across encounters and visits.
-JS = """(()=>{document.documentElement.classList.add('js');
-const views=[...document.querySelectorAll('.view')],side=[...document.querySelectorAll('aside ol a')],sel=document.querySelector('.mbar select');
+# The page's one script. Views: the hash picks one raid, prep or encounter view (else the first raid); the raid tabs and
+# the boss rail follow it. The pick: ONE class and spec (localStorage guide.spec) shows that spec's kit and prep list,
+# marks its plan column, and hides the tips for other classes and roles; a tip for everyone always shows. Ticks on the
+# packing list are kept in guide.packed.
+JS = """(()=>{const D=document;D.documentElement.classList.add('js');const $=(s,r)=>[...(r||D).querySelectorAll(s)];
+const views=$('.view'),rails=$('.rail'),tabs=$('.raids a');
 const show=()=>{const id=decodeURIComponent(location.hash.slice(1));const v=views.find(x=>x.id===id)||views[0];if(!v)return;
 for(const x of views)x.classList.toggle('on',x===v);
-for(const a of side)a.classList.toggle('on',a.getAttribute('href').slice(1)===v.id);
-for(const r of document.querySelectorAll('aside .raid')){const on=r.dataset.raid===v.dataset.raid;r.querySelector('.rname').classList.toggle('on',on);r.classList.toggle('open',on)}
-if(sel)sel.value=v.id;if(id)setTimeout(()=>scrollTo(0,0))};
+for(const t of tabs)t.classList.toggle('on',t.dataset.raid===v.dataset.raid);
+for(const r of rails){const on=r.dataset.raid===v.dataset.raid;r.classList.toggle('on',on);
+for(const a of r.children){const cur=a.getAttribute('href').slice(1)===v.id;a.classList.toggle('on',cur);if(on&&cur)r.scrollLeft=Math.max(0,a.offsetLeft-r.offsetLeft-12)}}
+if(id)setTimeout(()=>scrollTo(0,0))};
 addEventListener('hashchange',show);show();addEventListener('load',()=>{if(location.hash)scrollTo(0,0)});
-if(sel)sel.addEventListener('change',()=>{location.hash=sel.value});
-let pick;try{pick=JSON.parse(localStorage.getItem('guide.pick')||'{}')}catch(e){pick={}}
-pick.c=Array.isArray(pick.c)?pick.c:[];pick.r=Array.isArray(pick.r)?pick.r:[];
-const bts=[...document.querySelectorAll('.filter button')],croles={};
-for(const b of bts)if(b.dataset.c)croles[b.dataset.c]=(b.dataset.roles||'').split(' ');
-const apply=()=>{for(const b of bts)b.setAttribute('aria-pressed',String(b.dataset.c?pick.c.includes(b.dataset.c):pick.r.includes(b.dataset.r)));
-const any=pick.c.length+pick.r.length,roles=new Set(pick.r);for(const c of pick.c)for(const r of croles[c]||[])roles.add(r);
-for(const ul of document.querySelectorAll('.tips')){let n=0;for(const t of ul.children){const c=t.dataset.c?t.dataset.c.split(' '):[],r=t.dataset.r?t.dataset.r.split(' '):[];
-const ok=!any||(!c.length&&!r.length)||(c.length?c.some(x=>pick.c.includes(x))||(!pick.c.length&&r.some(x=>roles.has(x))):r.some(x=>roles.has(x)));
-t.hidden=!ok;if(ok)n++}const nm=ul.nextElementSibling;if(nm)nm.hidden=n>0}
-try{localStorage.setItem('guide.pick',JSON.stringify(pick))}catch(e){}};
-for(const b of bts)b.addEventListener('click',()=>{const k=b.dataset.c?'c':'r',v=b.dataset.c||b.dataset.r,l=pick[k],i=l.indexOf(v);if(i<0)l.push(v);else l.splice(i,1);apply()});
-apply();
-let ps;try{ps=JSON.parse(localStorage.getItem('guide.spec')||'{}')}catch(e){ps={}}
-let tk;try{tk=JSON.parse(localStorage.getItem('guide.packed')||'{}')}catch(e){tk={}}
-if(!ps.c&&pick.c.length===1)ps.c=pick.c[0];
-const pcb=[...document.querySelectorAll('.pick [data-pc]:not([data-ps])')],psb=[...document.querySelectorAll('.pick [data-ps]')];
-const papply=()=>{for(const b of pcb)b.setAttribute('aria-pressed',String(b.dataset.pc===ps.c));
-for(const b of psb){b.hidden=b.dataset.pc!==ps.c;b.setAttribute('aria-pressed',String(b.dataset.ps===ps.s))}
-for(const v of document.querySelectorAll('.view.prep')){let on=false;for(const x of v.querySelectorAll('.spec')){const m=x.dataset.k===ps.s;x.classList.toggle('on',m);on=on||m}
-const p=v.querySelector('.pickme');if(p)p.hidden=on}
+let ps;try{ps=JSON.parse(localStorage.getItem('guide.spec')||'{}')||{}}catch(e){ps={}}
+let tk;try{tk=JSON.parse(localStorage.getItem('guide.packed')||'{}')||{}}catch(e){tk={}}
+const cb=$('.pick [data-pc]:not([data-ps])'),sb=$('.pick [data-ps]'),me=$('.me')[0];
+if(!sb.some(b=>b.dataset.ps===ps.s))delete ps.s;if(!cb.some(b=>b.dataset.pc===ps.c))ps={};
+const apply=()=>{let role='';for(const b of cb)b.setAttribute('aria-pressed',String(b.dataset.pc===ps.c));
+for(const b of sb){b.hidden=b.dataset.pc!==ps.c;const on=b.dataset.ps===ps.s;b.setAttribute('aria-pressed',String(on));if(on)role=b.dataset.role||''}
+const col=role==='tank'||role==='healer'?role:role?'dps':'';
+for(const x of $('.role'))x.classList.toggle('you',!!col&&x.classList.contains('r-'+col));
+for(const x of $('.kit-s,.spec'))x.classList.toggle('on',x.dataset.k===ps.s);
+for(const k of $('.kit .mine,.view.prep')){const any=!!k.querySelector('.kit-s.on,.spec.on');for(const p of $('.pickme',k))p.hidden=!!ps.s;for(const p of $('.nokit',k))p.hidden=!ps.s||any}
+for(const t of $('.tip')){const c=t.dataset.c?t.dataset.c.split(' '):[],s=t.dataset.s?t.dataset.s.split(' '):[],r=t.dataset.r?t.dataset.r.split(' '):[];
+t.hidden=!(!ps.c||(!c.length&&!r.length)||(c.length?c.includes(ps.c)&&(!s.length||!ps.s||s.includes(ps.s)):!!role&&r.includes(role)))}
+for(const m of $('.me [data-mk]'))m.hidden=m.dataset.mk!==ps.s;for(const m of $('.me .none'))m.hidden=!!ps.s;
 try{localStorage.setItem('guide.spec',JSON.stringify(ps))}catch(e){}};
-for(const b of pcb)b.addEventListener('click',()=>{if(ps.c!==b.dataset.pc){ps.c=b.dataset.pc;const own=psb.filter(x=>x.dataset.pc===ps.c);ps.s=own.length===1?own[0].dataset.ps:(own.find(x=>x.dataset.ps===ps.s)||{dataset:{}}).dataset.ps}papply()});
-for(const b of psb)b.addEventListener('click',()=>{ps.s=b.dataset.ps;papply()});
-for(const c of document.querySelectorAll('.chk input')){c.checked=!!tk[c.dataset.t];c.addEventListener('change',()=>{if(c.checked)tk[c.dataset.t]=1;else delete tk[c.dataset.t];
-for(const o of document.querySelectorAll('.chk input'))if(o!==c&&o.dataset.t===c.dataset.t)o.checked=c.checked;try{localStorage.setItem('guide.packed',JSON.stringify(tk))}catch(e){}})}
-papply()})();"""
+for(const b of cb)b.addEventListener('click',()=>{if(ps.c===b.dataset.pc)ps={};else{const own=sb.filter(x=>x.dataset.pc===b.dataset.pc);ps={c:b.dataset.pc};if(own.length===1)ps.s=own[0].dataset.ps}
+if(ps.s&&me)me.open=false;apply()});
+for(const b of sb)b.addEventListener('click',()=>{ps.s=b.dataset.ps;if(me)me.open=false;apply()});
+for(const b of $('[data-open]'))b.addEventListener('click',()=>{if(me){me.open=true;scrollTo(0,0);(me.querySelector('.pick button')||me).focus()}});
+const boxes=$('input[data-t]');for(const c of boxes){c.checked=!!tk[c.dataset.t];c.addEventListener('change',()=>{if(c.checked)tk[c.dataset.t]=1;else delete tk[c.dataset.t];
+for(const o of boxes)if(o!==c&&o.dataset.t===c.dataset.t)o.checked=c.checked;try{localStorage.setItem('guide.packed',JSON.stringify(tk))}catch(e){}})}
+apply()})();"""
 
 SCRIPT_HASH = "sha256-" + base64.b64encode(hashlib.sha256(JS.encode()).digest()).decode()
 CSP = ("default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
        f"script-src '{SCRIPT_HASH}'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+FONTS = "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
 
 
-def page(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home: str = "/", home_label: str = "Home") -> str:
-    side, opts, views = [], [], []
-    filt = class_filter(profile_icons, classes)
+def spec_roles(profile_icons: dict, classes: dict[str, list[str]]) -> dict[str, str]:
+    """{'Class:Spec': role} when the caller has none: the profile's spec icons name the specs, and a class with one role
+    gives it to each of its specs (else no role: the pick then marks no plan column)."""
+    return {k: (classes.get(k.split(":")[0]) or [""])[0] if len(classes.get(k.split(":")[0]) or []) == 1 else ""
+            for k in profile_icons.get("specs", {}) if ":" in k and k.split(":")[0] in classes}
+
+
+def page(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home: str = "/", home_label: str = "Home",
+         specs: dict[str, str] | None = None) -> str:
+    """classes = {class: [its roles]} in profile order; specs = {'Class:Spec': role} (web/app.py passes the profile's)."""
+    specs = specs if specs is not None else spec_roles(profile_icons, classes)
+    tabs, rails, views = [], [], []
     for raid in guide.raids:
-        seq = encounters_of(raid)
-        pid = E(prep_id(raid), quote=True)
-        side.append(f'<div class="raid" data-raid="{E(raid.id, quote=True)}"><a class="rname" href="#{E(raid.id, quote=True)}">{E(raid.name)}</a><ol>'
-                    + (f'<li class="prep"><a href="#{pid}">Raid prep</a></li>' if raid.prep else "")
-                    + "".join(f'<li><a href="#{E(e.id, quote=True)}">{E(e.name)}</a></li>' for e in seq) + "</ol></div>")
-        opts.append(f'<optgroup label="{E(raid.name, quote=True)}"><option value="{E(raid.id, quote=True)}">{E(raid.name)}: overview</option>'
-                    + (f'<option value="{pid}">{E(raid.name)}: raid prep</option>' if raid.prep else "")
-                    + "".join(f'<option value="{E(e.id, quote=True)}">{E(e.name)}</option>' for e in seq) + "</optgroup>")
+        seq, num = encounters_of(raid), numbers(raid)
+        rid = E(raid.id, quote=True)
+        tabs.append(f'<a href="#{rid}" data-raid="{rid}">{E(raid.name)}' + (f"<sup>{raid.size}</sup>" if raid.size else "") + "</a>")
+        rails.append(f'<nav class="rail" data-raid="{rid}" aria-label="{E(raid.name, quote=True)}">'
+                     + (f'<a href="#{E(prep_id(raid), quote=True)}"><b>00</b><span>Raid prep</span></a>' if raid.prep else "")
+                     + "".join(f'<a href="#{E(e.id, quote=True)}"><b>{num.get(e.id, "")}</b><span>{E(e.name)}</span></a>' for e in seq) + "</nav>")
         views.append(raid_view(raid))
         if raid.prep:
-            views.append(prep_view(raid, (seq[0].id, seq[0].name) if seq else None, profile_icons, classes))
+            views.append(prep_view(raid, (seq[0].id, seq[0].name) if seq else None, profile_icons))
         for i, e in enumerate(seq):
             prev = (seq[i - 1].id, seq[i - 1].name) if i else ((prep_id(raid), "Raid prep") if raid.prep else (raid.id, raid.name))
             nxt = (seq[i + 1].id, seq[i + 1].name) if i + 1 < len(seq) else None
-            views.append(encounter_view(raid, e, prev, nxt, profile_icons, filt))
+            views.append(encounter_view(raid, e, prev, nxt, profile_icons))
     key = "".join(f"<span>{chip(t)}{E(w)}</span>" for t, w in TAG_WORDS.items())
     names = ", ".join(r.name for r in guide.raids)
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             f'<title>{E(guide.title)}</title><meta name="description" content="{E("Boss plans, abilities and class tips for " + names + ".", quote=True)}">'
-            '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@700&family=Source+Sans+3:wght@400;600&display=swap">'
+            f'<link rel="stylesheet" href="{FONTS}">'
             f"<style>{CSS}</style></head><body>"
-            f'<header class="bar"><div class="in"><a class="home" href="{E(home, quote=True)}">{E(home_label)}</a><span class="title">{E(guide.title)}</span>'
+            f'<header class="top"><div class="in"><a class="home" href="{E(home, quote=True)}">{E(home_label)}</a>'
+            f'<nav class="raids" aria-label="Raids">{"".join(tabs)}</nav>{picker(profile_icons, classes, specs)}'
             + (f'<span class="upd">Updated {E(guide.updated)}</span>' if guide.updated else "") + "</div></header>"
-            + f'<div class="mbar"><select aria-label="Encounter">{"".join(opts)}</select></div>'
-            + f'<div class="layout"><aside aria-label="Raids and encounters">{"".join(side)}'
-            + f'<p class="side-h">Sources</p><div class="key">{key}<span>{chip("inferred")}worked out, no source yet</span></div></aside>'
-            + f'<main>{"".join(views)}</main></div><script>{JS}</script></body></html>')
+            + f'<div class="wrap">{"".join(rails)}<main>{"".join(views)}</main>'
+            + f'<div class="key">{key}<span>{chip("inferred")}worked out, no source yet</span></div></div>'
+            + f"<script>{JS}</script></body></html>")
 
 
 # ---------------------------------------------------------------- which game

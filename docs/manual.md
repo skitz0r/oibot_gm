@@ -408,12 +408,12 @@ per schedule, when it runs and its **next three events** in words (*"Fri 6 Nov 8
 says so, a schedule opened by an officer says an officer opens those events). Nothing about members is on it. With several servers it
 lists them; `/schedule?g=<key>` opens one.
 
-**Raid guide** (the link beside *Raid schedule*, `/strats`): a public raid guide, no login, and not tied to any guild: the same page for anyone, naming no server. Each raid has an overview
-(raid makeup, entrance, attunement, lockout, reward, the encounters, progress); each encounter has its key facts, **the
-plan** as numbered steps for everyone, tanks, healers and damage, **positions** (top-down diagrams, each tagged and linked to its logs like every other line:
-where the boss is held and faces, where each role stands, danger areas, and the moves as arrows), **tips by class** (consumables, buffs, talents, gear,
-utility), damage taken from logs, abilities, and the evidence with its sources. **Raid prep**, first under each raid, is the per-spec checklist from the logs: pick your class and spec once, then see a grid of what to bring (trinkets, potions, runes, engineering) against every boss in kill order, a dot where the logs used it and an orange dot for a boss-specific swap, and under it a packing list to tick off, each item with its bosses. On a phone only the packing list shows. Pick classes or roles above the tips to
-see only theirs; the choice holds across encounters and visits. Every line is tagged *live*, *confirmed*, *reported*,
+**Raid guide** (the link beside *Raid schedule*, `/strats`): a public raid guide, no login, and not tied to any guild: the same page for anyone, naming no server. The raids are tabs along the top and the picked raid's bosses a numbered row under them. Each raid has an overview
+(raid makeup, entrance, attunement, lockout, reward, the encounters, progress); each encounter is one sheet: its key facts (tanks, healers and armor debuff as bars from the logged kills), **the
+plan** as numbered steps for everyone, tanks, healers and damage, **what hits you** (abilities with their share of damage taken, biggest first), **positions** (top-down diagrams, each tagged and linked to its logs like every other line:
+where the boss is held and faces, where each role stands, danger areas, and the moves as arrows), the **kit** (your spec's trinkets and consumables from the logs, each with its share of the fastest kills and how many of the top 3 parses used it, beside the tips for your class and role)
+and the evidence with its sources. **Raid prep**, first in each raid's row, is the per-spec checklist from the logs: a grid of what to bring (trinkets, potions, runes, engineering) against every boss in kill order, a mark where the logs used it and a yellow one for a boss-specific swap, and under it a packing list to tick off, each item with its bosses. On a phone only the packing list shows. Pick your class and spec once, top right:
+it sets the kit, the tips, the prep list and which plan column is highlighted, and holds across encounters and visits. Every line is tagged *live*, *confirmed*, *reported*,
 *pre-launch* or *inferred*. The guide comes from `profiles/<game>/boss_guide.yaml` (or beside the address in
 `OIBOT_BOSS_NOTES_URL`) and refreshes without a restart; with no guide file the page shows the plain boss notes.
 
