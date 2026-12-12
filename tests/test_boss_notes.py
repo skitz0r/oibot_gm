@@ -143,3 +143,20 @@ def test_the_page_needs_no_guild_at_all(duo, env):  # noqa: F811
     assert r.status_code == 200 and 'class="view enc"' in r.text
     for g in (duo.a, duo.b):
         assert g.config.name not in r.text
+
+
+def test_a_boss_replay_is_served_beside_the_guide(client, tmp_path, monkeypatch):
+    import json
+
+    from oibot_gm import boss_guide
+    from test_boss_guide import a_replay
+
+    monkeypatch.delenv(bn.URL_ENV, raising=False)
+    (tmp_path / boss_guide.REPLAYS).write_text(json.dumps({"kathris-the-haunted": a_replay()}))
+    monkeypatch.setattr(boss_guide, "replays_from_file", lambda root: boss_guide.parse_replays((tmp_path / boss_guide.REPLAYS).read_text()))
+    r = client.get("/strats/replay/kathris-the-haunted.json")
+    assert r.status_code == 200 and r.json()["hz"] == 2 and len(r.json()["tracks"]) == 4
+    assert client.get("/strats/replay/nobody.json").status_code == 404
+    assert client.get("/strats/replay/kathris-the-haunted.json?game=nope").status_code == 404
+    page = client.get("/strats").text
+    assert 'data-src="/strats/replay/kathris-the-haunted.json"' in page

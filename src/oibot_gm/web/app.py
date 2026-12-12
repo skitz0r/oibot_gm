@@ -887,12 +887,30 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
             prof = await asyncio.to_thread(boss_guide.profile_of, roots[0])
             classes = {c: sorted({str(s.get("role")) for s in specs.values() if s.get("role")}) for c, specs in prof.classes.items()}
             specs = {f"{c}:{s}": str(v.get("role") or "") for c, sp in prof.classes.items() for s, v in sp.items()}
-            return HTMLResponse(await asyncio.to_thread(boss_guide.page, guide, prof.icons, classes, specs=specs),
+            replays = await boss_guide.current_replays(roots[0])
+            rp_url = "/strats/replay/{id}.json" + (f"?game={roots[0].name}" if game else "")
+            return HTMLResponse(await asyncio.to_thread(boss_guide.page, guide, prof.icons, classes, specs=specs,
+                                                        replays=replays, replay_url=rp_url),
                                 headers={"Content-Security-Policy": boss_guide.CSP, "Cache-Control": "public, max-age=300"})
         notes = await boss_notes.current(roots[0])
         if notes is None or not notes.raids:
             return empty
         return HTMLResponse(boss_notes.page(notes), headers={"Content-Security-Policy": boss_notes.CSP, "Cache-Control": "public, max-age=300"})
+
+    @app.get("/strats/replay/{eid}.json")
+    async def public_strats_replay(eid: str, game: str | None = None):
+        """One boss's replay for the /strats Positions section (boss_guide.Replay: roles, classes, specs, tracks; no
+        names). The game is picked as /strats picks it."""
+        from fastapi.responses import JSONResponse, Response
+
+        roots = boss_guide.games()
+        if game:
+            roots = [r for r in roots if r.name == game.strip()]
+        rp = (await boss_guide.current_replays(roots[0])).get(eid) if len(roots) == 1 else None
+        if rp is None:
+            return JSONResponse({"error": "no replay for that boss"}, status_code=404)
+        return Response(rp.model_dump_json(exclude_none=True), media_type="application/json",
+                        headers={"Cache-Control": "public, max-age=300"})
 
     @app.exception_handler(NotMember)
     async def _not_member(request: Request, exc: NotMember):
