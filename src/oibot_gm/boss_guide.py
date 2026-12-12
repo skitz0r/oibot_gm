@@ -67,11 +67,12 @@ class Share(BaseModel):
 
 class TipItem(BaseModel):
     """One logged item on a spec's gear or consumable tip, for the Kit rows: `kills` = the share (0-100) of that spec in
-    the fastest kills that used it, `top` = how many of the spec's top 3 parses did, `more` = more here than on other
+    the fastest kills that used it, `top` = how many of the spec's top `of` parses did, `more` = more here than on other
     bosses. Optional: without `items` the page reads the same three from the tip's sentence (tip_items)."""
     name: str = Field(max_length=120)
     kills: float | None = Field(default=None, ge=0, le=100)
-    top: int | None = Field(default=None, ge=0, le=3)
+    top: int | None = Field(default=None, ge=0, le=50)
+    of: int = Field(default=3, ge=1, le=50)  # how many top parses `top` is out of
     more: bool = False
 
 
@@ -378,18 +379,19 @@ ITEM = re.compile(r"\*\*(.+?)\*\* \(([^)]*)\)")
 
 def tip_items(t: Tip) -> list[TipItem]:
     """A spec's logged items on this boss: the tip's own `items`, else read from the sweep's sentence ('**Name** (62%
-    in the fastest kills, 2 of the top 3 parses, more than on other bosses); …'). [] = not that shape: the tip then
+    in the fastest kills, 2 of the top 3 parses, more than on other bosses); …', any number of top parses). [] = not that shape: the tip then
     prints as its sentence."""
     if t.items:
         return t.items
     out = []
     for name, det in ITEM.findall(t.text):
         k = re.search(r"(\d{1,3})% in the fastest kills", det)
-        p = re.search(r"(\d|none) of the top 3 parses", det)
+        p = re.search(r"(\d{1,2}|none) of the top (\d{1,2}) parses", det)
         if not k and not p:
             return []
         out.append(TipItem(name=name, kills=min(100, int(k.group(1))) if k else None,
-                           top=(0 if p.group(1) == "none" else min(3, int(p.group(1)))) if p else None, more="more than on other" in det))
+                           top=(0 if p.group(1) == "none" else min(50, int(p.group(1)))) if p else None,
+                           of=max(1, min(50, int(p.group(2)))) if p else 3, more="more than on other" in det))
     return out
 
 
@@ -400,7 +402,7 @@ def kit_rows(items: list[TipItem]) -> str:
     return "".join(
         f'<li><span class="nm">{E(i.name)}{SWAP if i.more else ""}</span>'
         + (f'<span class="k"><i><u style="width:{i.kills:g}%"></u></i>{i.kills:g}%</span>' if i.kills is not None else "<span></span>")
-        + f'<span class="p">{f"{i.top}/3" if i.top is not None else ""}</span></li>'
+        + f'<span class="p">{f"{i.top}/{i.of}" if i.top is not None else ""}</span></li>'
         for i in sorted(items, key=lambda i: -(i.kills or 0)))
 
 
@@ -425,7 +427,7 @@ def tip_row(t: Tip, profile_icons: dict) -> str:
 
 def kit(enc: Encounter, profile_icons: dict) -> str:
     """Kit: the picked spec's trinkets and consumables from the logs as rows (share of the fastest kills, how many of
-    the top 3 parses), and every other tip as a line the pick filters by class and role. A tip for everyone always shows."""
+    the top parses), and every other tip as a line the pick filters by class and role. A tip for everyone always shows."""
     if not enc.tips:
         return ""
     by: dict[str, dict[str, list]] = {}
@@ -438,7 +440,7 @@ def kit(enc: Encounter, profile_icons: dict) -> str:
             slot["src"] += [s for s in t.sources if s not in slot["src"]]
         else:
             rest.append(t)
-    head = lambda w: f'<h4>{w}<span>fastest kills</span><span>top 3</span></h4>'
+    head = lambda w: f'<h4>{w}<span>fastest kills</span><span>top</span></h4>'
     blocks = "".join(
         f'<div class="kit-s" data-k="{E(key, quote=True)}"><div class="kcols">'
         + "".join(f'<div>{head(w)}<ul class="its">{kit_rows(slot[k])}</ul></div>' for k, w in (("gear", "Trinkets"), ("consumable", "Consumables")) if slot[k])
