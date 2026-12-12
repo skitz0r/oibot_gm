@@ -270,3 +270,47 @@ def test_elixirs_and_weapon_items_get_their_own_blocks_on_the_packing_list():
     assert "<h4>Elixirs and flasks</h4>" in view and "<h4>Weapon stones and oils</h4>" in view
     assert view.index("<h4>Potions</h4>") < view.index("<h4>Elixirs and flasks</h4>") < view.index("<h4>Weapon stones and oils</h4>")
     assert view.count("Elixir of the Mongoose") >= 2, "on the boss grid and the packing list"
+
+
+TIMELINE = """
+raids:
+- id: r
+  name: R
+  encounters:
+  - id: b
+    name: B
+    timeline:
+      length: 100
+      casts: [{name: "<b>Slash</b>", at: [10, 50]}, {name: Never cast}]
+      cooldowns:
+      - {class: Mage, spec: Arcane, name: Arcane Power, kills: 80, parses: [{length: 200, at: [4, 100]}, {length: 100, at: [3]}]}
+      - {class: Priest, spec: Discipline, name: Power Infusion, on: ["Mage:Arcane"], parses: [{length: 100, at: [60]}]}
+      - {class: Mage, spec: Fire, name: Combustion, parses: [{length: 100}]}
+      tag: live
+  - {id: c, name: C}
+"""
+
+
+def test_a_boss_with_a_timeline_shows_its_casts_and_each_specs_cooldowns_on_one_axis():
+    g = bg.Guide.model_validate(yaml.safe_load(TIMELINE))
+    out = page(g)
+    assert out.count('<div class="tl"') == 1, "no timeline, no section"
+    tl = out.split('<div class="tl"', 1)[1].split('<div class="kit"', 1)[0].split("</article>", 1)[0]
+    assert "&lt;b&gt;Slash&lt;/b&gt;" in tl and "Never cast" not in tl
+    assert 'class=b style="left:10.0%"' in tl and 'class=b style="left:50.0%"' in tl, "a cast sits at its share of the kill"
+    mine = tl.split('class="tl-s" data-k="Mage:Arcane"', 1)[1].split('class="tl-s"', 1)[0]
+    assert 'style="left:2.0%"' in mine and 'style="left:50.0%"' in mine and 'style="left:3.0%"' in mine, "each use is scaled by its own kill"
+    assert ">80%<" in mine and ">pull<" in mine
+    assert 'data-k="Mage:Fire"' not in tl, "a cooldown nobody pressed draws no row"
+    raid = tl.split(">Raid<", 1)[1]
+    assert "Power Infusion" in raid and ">1:00<" in raid, "a cooldown cast on somebody else shows for every reader"
+
+
+def test_a_long_timeline_is_drawn_short_and_never_rejects_the_guide():
+    d = yaml.safe_load(TIMELINE)
+    tl = d["raids"][0]["encounters"][0]["timeline"]
+    tl["casts"] = [{"name": f"Cast {i}", "at": list(range(100))} for i in range(40)]
+    tl["cooldowns"] = [{"class": "Mage", "spec": "Arcane", "name": f"CD {i}", "parses": [{"length": 100, "at": [500]}]} for i in range(40)]
+    out = page(bg.Guide.model_validate(d))
+    assert out.count('class="tr boss"') == bg.TL_ROWS and out.count("CD ") == bg.TL_ROWS
+    assert out.count("class=b ") == bg.TL_ROWS * bg.TL_MARKS and "left:500" not in out and 'style="left:100.0%"' in out
