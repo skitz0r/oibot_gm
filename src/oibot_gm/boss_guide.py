@@ -127,7 +127,7 @@ class Encounter(BaseModel):
     notes: list[Line] = Field(default_factory=list)
 
 
-PrepKind = Literal["trinket", "potion", "rune", "engineering", "protection", "healing"]
+PrepKind = Literal["trinket", "potion", "elixir", "weapon", "rune", "engineering", "protection", "healing"]
 
 
 class PrepItem(BaseModel):
@@ -454,7 +454,8 @@ def kit(enc: Encounter, profile_icons: dict) -> str:
 
 
 PICKME = '<button type="button" class="pickme" data-open>{}</button>'
-PREP_KINDS = (("trinket", "Trinkets"), ("potion", "Potions"), ("rune", "Runes and gems"), ("engineering", "Engineering"),
+PREP_KINDS = (("trinket", "Trinkets"), ("potion", "Potions"), ("elixir", "Elixirs and flasks"), ("weapon", "Weapon stones and oils"),
+              ("rune", "Runes and gems"), ("engineering", "Engineering"),
               ("protection", "Protection and escape"), ("healing", "Healing"))
 PREP_WORDS = {"BeastMastery": "Beast Mastery"}
 
