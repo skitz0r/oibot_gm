@@ -234,6 +234,73 @@ class Guide(BaseModel):
     raids: list[Raid] = Field(default_factory=list)
 
 
+# ---------------------------------------------------------------- replays (one kill, every player)
+
+REPLAYS = "boss_replays.json"  # beside the guide: {encounter id: Replay}, the sweep's wcl_replay.py
+REPLAYS_MAX = 20_000_000  # characters; past it the file is refused whole, like the guide
+ReplayKind = Literal["boss", "add", "tank", "healer", "melee", "ranged"]
+
+
+class Actor(BaseModel):
+    """One dot. A player keeps only role (k), class (c) and spec (s) — never a name; d = second of death; an add's w =
+    the seconds it is on the field."""
+    k: ReplayKind
+    c: str = Field(default="", max_length=24)
+    s: str = Field(default="", max_length=24)
+    d: float | None = Field(default=None, ge=0, le=3600)
+    w: tuple[Second, Second] | None = None
+
+
+class ReplayCast(BaseModel):
+    t: float = Field(ge=0, le=3600)
+    n: str = Field(max_length=80)
+
+
+class Replay(BaseModel):
+    """Every player's spot through one kill: `tracks[i]` = actor i's x, y in half-yards, `hz` frames a second, inside
+    `box` [x0, y0, x1, y1] (yards). Bounded throughout: the file is fetched and handed to browsers."""
+    source: str = Field(max_length=300, pattern=r"^https://")
+    length: float = Field(gt=0, le=1800)
+    hz: int = Field(ge=1, le=4)
+    box: tuple[float, float, float, float]
+    actors: list[Actor] = Field(max_length=80)
+    tracks: list[list[int]] = Field(max_length=80)
+    casts: list[ReplayCast] = Field(default_factory=list, max_length=400)
+
+    @model_validator(mode="after")
+    def fits(self):
+        x0, y0, x1, y1 = self.box
+        if not (-1000 <= x0 < x1 <= 1000 and -1000 <= y0 < y1 <= 1000):
+            raise ValueError("box")
+        if len(self.tracks) != len(self.actors) or not self.actors:
+            raise ValueError("one track per actor")
+        frames = self.length * self.hz + 1
+        for tr in self.tracks:
+            if len(tr) % 2 or abs(len(tr) / 2 - frames) > 2:
+                raise ValueError("a track's length is not the kill's")
+            if any(v < 2 * min(x0, y0) - 1 or v > 2 * max(x1, y1) + 1 for v in tr):
+                raise ValueError("a spot outside the box")
+        return self
+
+
+def parse_replays(text: str) -> dict[str, Replay]:
+    """The replays that read; one that does not is left out (its boss keeps the still diagram), never the whole file."""
+    import json
+
+    if len(text) > REPLAYS_MAX:
+        raise TooLong(f"{len(text)} characters, over {REPLAYS_MAX}")
+    raw = json.loads(text)
+    out: dict[str, Replay] = {}
+    for eid, v in (raw.items() if isinstance(raw, dict) else ()):
+        if not isinstance(eid, str) or not re.fullmatch(r"[a-z0-9-]{1,80}", eid):
+            continue
+        try:
+            out[eid] = Replay.model_validate(v)
+        except ValidationError as e:
+            log.warning("boss replays: %s doesn't read (%s errors), left out", eid, e.error_count())
+    return out
+
+
 def parse(text: str) -> Guide:
     return Guide.model_validate(yaml.safe_load(text) or {})
 
@@ -419,6 +486,46 @@ def positions(enc: Encounter, role_icons: dict[str, str]) -> str:
     if not shown:
         return ""
     return '<div class="pos"><h3>Positions</h3><div class="maps">' + "".join(diagram(d, role_icons) for d in shown) + "</div></div>"
+
+
+RP_COLOURS = {"tank": INK, "healer": "#1F7A4D", "melee": "#B26B00", "ranged": "#2A5DB0"}
+RP_SHAPES = {"tank": '<rect x="1" y="1" width="10" height="10"/>', "healer": '<path d="M4 0h4v4h4v4H8v4H4V8H0V4h4z"/>',
+             "melee": '<path d="M6 0l6 6-6 6-6-6z"/>', "ranged": '<circle cx="6" cy="6" r="5.5"/>'}
+
+
+def replay(enc: Encounter, rp: Replay, url: str, role_icons: dict[str, str]) -> str:
+    """Positions as a replay of one kill: a canvas the page's script draws from `url` (the tracks, fetched when the
+    sheet opens), and around it what the page can say without the script: the role key (shape + role icon + count),
+    a lane per boss cast and one for deaths on the kill's time axis, which is also the scrubber."""
+    L = rp.length
+    count: dict[str, int] = {}
+    for a in rp.actors:
+        count[a.k] = count.get(a.k, 0) + 1
+    key = "".join(f'<span class="rk" title="{E(MARK_WORDS[k], quote=True)}"><svg viewBox="0 0 12 12" fill="{RP_COLOURS[k]}">{RP_SHAPES[k]}</svg>'
+                  f'{icon(role_icons.get(k), MARK_WORDS[k])}{count[k]}</span>' for k in ROLES if count.get(k))
+
+    def at(t: float) -> str:
+        return f"{100 * min(max(t, 0), L) / L:.2f}%"
+
+    step = 30 if L <= 240 else 60 if L <= 600 else 120
+    ticks = "".join(f'<em style="left:{at(t)}">{clock(t)}</em>' for t in range(0, int(L), step))
+    names = list(dict.fromkeys(c.n for c in rp.casts))[:TL_ROWS]
+    lanes = "".join(f'<div class="rl"><span title="{E(nm, quote=True)}">{E(nm)}</span><span class="ln">'
+                    + "".join(f'<b style="left:{at(c.t)}" title="{E(clock(c.t))}"></b>' for c in rp.casts if c.n == nm)
+                    + "</span></div>" for nm in names)
+    dead = [a.d for a in rp.actors if a.d is not None and a.k in ROLES]
+    if dead:
+        lanes += ('<div class="rl"><span>Deaths</span><span class="ln">'
+                  + "".join(f'<b class="dd" style="left:{at(d)}" title="{E(clock(d))}">×</b>' for d in dead) + "</span></div>")
+    x0, y0, x1, y1 = rp.box
+    cap = " ".join(x for x in (E(f"Fastest logged kill, {clock(L)}"), chip("live"), sources([Source(name="Warcraft Logs", url=rp.source)])) if x)
+    return (f'<div class="rp" data-src="{E(url, quote=True)}" data-len="{L:g}"><h3>Positions</h3>'
+            f'<div class="rpf" style="aspect-ratio:{x1 - x0:g}/{y1 - y0:g}"><canvas role="img" aria-label="Every player through the kill, by role"></canvas></div>'
+            f'<div class="rpb"><button type="button" class="rpp" aria-label="Play">▶</button><span class="rpt">0:00 / {clock(L)}</span>'
+            '<span class="rps"><button type="button" data-x="1">1×</button><button type="button" data-x="4" aria-pressed="true">4×</button>'
+            f'<button type="button" data-x="10">10×</button></span><span class="rpk">{key}</span></div>'
+            f'<div class="rpl"><div class="rl rt"><span></span><span class="ln">{ticks}</span></div>{lanes}<i class="rph"></i></div>'
+            f'<p class="rpc">{cap}</p></div>')
 
 
 def hits(enc: Encounter) -> str:
@@ -676,17 +783,22 @@ def numbers(raid: Raid) -> dict[str, str]:
     return {e.id: f"{i:02d}" for i, e in enumerate((e for e in raid.encounters if e.kind == "boss"), 1)}
 
 
-def encounter_view(raid: Raid, enc: Encounter, prev: tuple[str, str] | None, nxt: tuple[str, str] | None, profile_icons: dict) -> str:
+def encounter_view(raid: Raid, enc: Encounter, prev: tuple[str, str] | None, nxt: tuple[str, str] | None, profile_icons: dict,
+                   rp: Replay | None = None, rp_url: str = "") -> str:
+    """With a replay, it is the Positions section (full width under the timeline) and takes the place of the still
+    diagrams drawn from the logs; a hand-drawn diagram (not tagged live) stays beside What hits you."""
     roles = profile_icons.get("roles", {})
     num = numbers(raid)
     no = f'<span class="no">{num[enc.id]} / {len(num):02d}</span>' if enc.id in num else ""
-    two = hits(enc) + positions(enc, roles)
+    still = enc.model_copy(update={"positions": [d for d in enc.positions if d.tag != "live"]}) if rp else enc
+    two = hits(enc) + positions(still, roles)
     return (f'<article class="view enc" id="{E(enc.id, quote=True)}" data-raid="{E(raid.id, quote=True)}">'
             f'<div class="head"><div>{no}<h2>{E(enc.name)}</h2>'
             + (f'<p class="lede">{inline(enc.summary)}</p>' if enc.summary else "") + "</div>"
             + facts_strip(enc.facts, FACT_WORDS, roles) + "</div>"
             + (f"<h3>Plan</h3>{plan(enc, roles)}" if enc.strategy else "")
             + timeline(enc, profile_icons)
+            + (replay(enc, rp, rp_url, roles) if rp else "")
             + (f'<div class="two">{two}</div>' if two else "")
             + kit(enc, profile_icons) + evidence(enc.notes) + foot(prev, nxt) + "</article>")
 
@@ -794,6 +906,22 @@ table{border-collapse:collapse;width:100%}
 .tag::before{content:"";display:inline-block;width:7px;height:7px;border:1px solid var(--ink2);margin-right:5px}
 .tag.live::before,.tag.confirmed::before{background:var(--ink2)}.tag.reported::before{background:linear-gradient(90deg,var(--ink2) 50%,transparent 50%)}
 .maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.rp{margin:0 0 38px}.rpf{width:100%;border:1px solid var(--ink);max-height:600px;background:var(--sheet)}.rpf canvas{display:block;width:100%;height:100%}
+.rpb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border:1px solid var(--ink);border-top:0;padding:8px 10px;font:500 13px var(--mono)}
+.rpb button{font:500 13px var(--mono);background:none;border:1px solid var(--ink);color:var(--ink);height:30px;min-width:38px;padding:0 8px;cursor:pointer}
+.rpb button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}.rpb button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.rps{display:flex}.rps button+button{border-left:0}.rpt{min-width:96px}
+.rpk{margin-left:auto;display:flex;flex-wrap:wrap;gap:14px;align-items:center;color:var(--ink2)}.rk{display:inline-flex;align-items:center;gap:4px}.rk svg{width:11px;height:11px}.rk .ic{width:18px;height:18px}
+.rpl{position:relative;border:1px solid var(--ink);border-top:0;padding:4px 0 6px;cursor:pointer;user-select:none;touch-action:none}
+.rl{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;height:19px;font:400 11.5px var(--mono);color:var(--ink2)}
+.rl>span:first-child{padding-left:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rl .ln{position:relative;height:100%;margin-right:14px;border-bottom:1px dotted var(--hair)}
+.rl .ln b{position:absolute;top:4px;width:2px;height:11px;background:var(--hot);transform:translateX(-1px)}
+.rl .ln b.dd{background:none;width:auto;height:auto;top:0;color:var(--ink);font:700 12px/19px var(--mono);transform:translateX(-50%)}
+.rt{height:15px;font-size:10.5px;color:var(--mute)}.rt .ln{border:0}.rt em{position:absolute;font-style:normal}
+.rph{position:absolute;top:0;bottom:0;left:150px;border-left:1.5px solid var(--ink);pointer-events:none}
+.rpc{font:400 12px/1.5 var(--mono);color:var(--mute);margin:7px 0 0}
+@media(max-width:700px){.rl{grid-template-columns:92px minmax(0,1fr)}.rph{left:92px}.rpk{margin-left:0}}
 .map{margin:0}.map svg{display:block;width:100%;height:auto;border:1px solid var(--ink);font-family:var(--mono)}
 .map figcaption{font:400 12px/1.5 var(--mono);color:var(--mute);padding:7px 0 0}
 .mv{offset-rotate:0deg;animation:mv 3.2s ease-in-out infinite}
@@ -900,18 +1028,52 @@ for(const k of $('.mine,.view.prep')){const any=!!k.querySelector('.kit-s.on,.sp
 for(const t of $('.tip')){const c=t.dataset.c?t.dataset.c.split(' '):[],s=t.dataset.s?t.dataset.s.split(' '):[],r=t.dataset.r?t.dataset.r.split(' '):[];
 t.hidden=!(!ps.c||(!c.length&&!r.length)||(c.length?c.includes(ps.c)&&(!s.length||!ps.s||s.includes(ps.s)):!!role&&r.includes(role)))}
 for(const m of $('.me [data-mk]'))m.hidden=m.dataset.mk!==ps.s;for(const m of $('.me .none'))m.hidden=!!ps.s;
-try{localStorage.setItem('guide.spec',JSON.stringify(ps))}catch(e){}};
+try{localStorage.setItem('guide.spec',JSON.stringify(ps))}catch(e){}for(const r of rps)r.draw()};
 for(const b of cb)b.addEventListener('click',()=>{if(ps.c===b.dataset.pc)ps={};else{const own=sb.filter(x=>x.dataset.pc===b.dataset.pc);ps={c:b.dataset.pc};if(own.length===1)ps.s=own[0].dataset.ps}
 if(ps.s&&me)me.open=false;apply()});
 for(const b of sb)b.addEventListener('click',()=>{ps.s=b.dataset.ps;if(me)me.open=false;apply()});
 for(const b of $('[data-open]'))b.addEventListener('click',()=>{if(me){me.open=true;scrollTo(0,0);(me.querySelector('.pick button')||me).focus()}});
 const boxes=$('input[data-t]');for(const c of boxes){c.checked=!!tk[c.dataset.t];c.addEventListener('change',()=>{if(c.checked)tk[c.dataset.t]=1;else delete tk[c.dataset.t];
 for(const o of boxes)if(o!==c&&o.dataset.t===c.dataset.t)o.checked=c.checked;try{localStorage.setItem('guide.packed',JSON.stringify(tk))}catch(e){}})}
+const RC={tank:'#14171A',healer:'#1F7A4D',melee:'#B26B00',ranged:'#2A5DB0',boss:'#C4301C',add:'#C4301C'},rps=[];
+const clk=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+for(const el of $('.rp')){const cv=el.querySelector('canvas'),cx=cv.getContext('2d'),pl=el.querySelector('.rpp'),tt=el.querySelector('.rpt'),ls=el.querySelector('.rpl'),hd=el.querySelector('.rph'),L=+el.dataset.len;
+let R=null,t=0,go=false,x=4,last=null,busy=false;
+const at=(i,s)=>{const tr=R.tracks[i],n=tr.length/2,f=Math.min(n-1.001,Math.max(0,s*R.hz)),j=Math.floor(f),k=f-j;return[(tr[2*j]*(1-k)+tr[2*j+2]*k)/2,(tr[2*j+1]*(1-k)+tr[2*j+3]*k)/2]};
+const shape=(k,p,q,r)=>{cx.beginPath();if(k==='ranged')cx.arc(p,q,r,0,7);else if(k==='melee'){cx.moveTo(p,q-r*1.25);cx.lineTo(p+r*1.25,q);cx.lineTo(p,q+r*1.25);cx.lineTo(p-r*1.25,q);cx.closePath()}
+else if(k==='healer'){const a=r*.42,b=r*1.15;[[-a,-b],[a,-b],[a,-a],[b,-a],[b,a],[a,a],[a,b],[-a,b],[-a,a],[-b,a],[-b,-a],[-a,-a]].forEach(([u,v],i)=>i?cx.lineTo(p+u,q+v):cx.moveTo(p+u,q+v));cx.closePath()}else cx.rect(p-r,q-r,2*r,2*r)};
+const draw=()=>{const ln=ls.querySelector('.rl .ln'),lr=ls.getBoundingClientRect(),r=ln.getBoundingClientRect();hd.style.left=(r.left-lr.left+r.width*t/L)+'px';tt.textContent=clk(t)+' / '+clk(L);
+if(!R)return;const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio||1;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
+cx.setTransform(d,0,0,d,0,0);cx.fillStyle='#FBFBF9';cx.fillRect(0,0,W,H);
+const[b0,b1,b2,b3]=R.box,u=Math.min(W/(b2-b0),H/(b3-b1)),ox=(W-(b2-b0)*u)/2,oy=(H-(b3-b1)*u)/2,X=v=>ox+(v-b0)*u,Y=v=>oy+(v-b1)*u;
+cx.strokeStyle='#DADDD8';cx.lineWidth=1;cx.beginPath();for(let g=Math.ceil(b0/10)*10;g<=b2;g+=10){cx.moveTo(X(g),0);cx.lineTo(X(g),H)}for(let g=Math.ceil(b1/10)*10;g<=b3;g+=10){cx.moveTo(0,Y(g));cx.lineTo(W,Y(g))}cx.stroke();
+cx.strokeStyle='#474D52';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(12,H-14);cx.lineTo(12+10*u,H-14);cx.stroke();cx.fillStyle='#474D52';cx.font='11px "IBM Plex Mono",monospace';cx.fillText('10 yd',18+10*u,H-10);
+const A=R.actors,on=(a,s)=>!a.w||(s>=a.w[0]&&s<=a.w[1]),alive=(a,s)=>a.d==null||s<=a.d;
+for(let i=0;i<A.length;i++){const a=A[i];if(a.k==='boss'||!on(a,t)||!alive(a,t))continue;cx.strokeStyle=RC[a.k];cx.globalAlpha=.22;cx.lineWidth=1.5;cx.beginPath();const s0=Math.max(0,t-5,a.w?a.w[0]:0);
+for(let s=s0;s<=t;s+=.25){const[p,q]=at(i,s);s===s0?cx.moveTo(X(p),Y(q)):cx.lineTo(X(p),Y(q))}cx.stroke();cx.globalAlpha=1}
+for(let i=0;i<A.length;i++){const a=A[i];if(a.k!=='add'||!on(a,t))continue;const[p,q]=at(i,t);cx.globalAlpha=.6;cx.fillStyle=RC.add;cx.beginPath();cx.arc(X(p),Y(q),5,0,7);cx.fill();cx.globalAlpha=1}
+for(let i=0;i<A.length;i++){const a=A[i];if(a.k!=='boss')continue;const[p,q]=at(i,t),c=X(p),e=Y(q);cx.fillStyle=RC.boss;cx.beginPath();cx.arc(c,e,12,0,7);cx.fill();cx.fillStyle='#FBFBF9';cx.beginPath();
+[[-5,3.5],[-6,-4],[-2.7,-1],[0,-5.5],[2.7,-1],[6,-4],[5,3.5]].forEach(([u2,v2],k)=>k?cx.lineTo(c+u2,e+v2):cx.moveTo(c+u2,e+v2));cx.fill()}
+for(let i=0;i<A.length;i++){const a=A[i];if(a.k==='boss'||a.k==='add')continue;const[p,q]=at(i,t),c=X(p),e=Y(q);
+if(!alive(a,t)){cx.strokeStyle='#7A8187';cx.lineWidth=2;cx.beginPath();cx.moveTo(c-4,e-4);cx.lineTo(c+4,e+4);cx.moveTo(c+4,e-4);cx.lineTo(c-4,e+4);cx.stroke();continue}
+if(ps.s&&ps.s===a.c+':'+a.s){cx.strokeStyle='#14171A';cx.lineWidth=2;cx.beginPath();cx.arc(c,e,10,0,7);cx.stroke()}
+shape(a.k,c,e,5);cx.fillStyle=RC[a.k];cx.fill();cx.strokeStyle='#FBFBF9';cx.lineWidth=1.2;cx.stroke()}
+const now=R.casts.filter(c=>c.t<=t&&t-c.t<3).pop();if(now){cx.font='600 16px "Barlow Condensed","Arial Narrow",sans-serif';cx.fillStyle='#C4301C';cx.fillText(now.n.toUpperCase(),12,24)}};
+const load=()=>{if(R||busy)return;busy=true;fetch(el.dataset.src).then(r=>r.ok?r.json():Promise.reject()).then(j=>{R=j;draw()}).catch(()=>{el.hidden=true}).finally(()=>{busy=false})};
+const stop=()=>{go=false;pl.textContent='▶';pl.setAttribute('aria-label','Play')};
+const step=ts=>{if(!go)return;if(last!=null)t+=(ts-last)/1000*x;last=ts;if(t>=L){t=L;stop()}draw();if(go)requestAnimationFrame(step)};
+pl.addEventListener('click',()=>{if(go){stop();return}if(!R)return;if(t>=L)t=0;go=true;last=null;pl.textContent='❚❚';pl.setAttribute('aria-label','Pause');requestAnimationFrame(step)});
+for(const b of el.querySelectorAll('[data-x]'))b.addEventListener('click',()=>{x=+b.dataset.x;for(const o of el.querySelectorAll('[data-x]'))o.setAttribute('aria-pressed',String(o===b))});
+const seek=e=>{const r=ls.querySelector('.rl .ln').getBoundingClientRect();t=Math.max(0,Math.min(L,(e.clientX-r.left)/r.width*L));draw()};
+ls.addEventListener('pointerdown',e=>{ls.setPointerCapture(e.pointerId);seek(e);ls.onpointermove=seek});ls.addEventListener('pointerup',()=>{ls.onpointermove=null});
+rps.push({el,load,draw,stop})}
+const rpShow=()=>{for(const r of rps){if(r.el.closest('.view.on')){r.load();r.draw()}else r.stop()}};addEventListener('hashchange',rpShow);rpShow();
+addEventListener('resize',()=>{for(const r of rps)r.draw()});
 apply()})();"""
 
 SCRIPT_HASH = "sha256-" + base64.b64encode(hashlib.sha256(JS.encode()).digest()).decode()
 CSP = ("default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
-       f"script-src '{SCRIPT_HASH}'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+       f"script-src '{SCRIPT_HASH}'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 FONTS = "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
 
 
@@ -927,8 +1089,10 @@ def spec_roles(profile_icons: dict, classes: dict[str, list[str]]) -> dict[str, 
 
 
 def page(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home: str = "/", home_label: str = "Home",
-         specs: dict[str, str] | None = None) -> str:
-    """classes = {class: [its roles]} in profile order; specs = {'Class:Spec': role} (web/app.py passes the profile's)."""
+         specs: dict[str, str] | None = None, replays: dict[str, Replay] | None = None, replay_url: str = "/strats/replay/{id}.json") -> str:
+    """classes = {class: [its roles]} in profile order; specs = {'Class:Spec': role} (web/app.py passes the profile's);
+    replays = {encounter id: Replay}, each fetched by the page from replay_url with {id} filled in."""
+    replays = replays or {}
     specs = specs if specs is not None else spec_roles(profile_icons, classes)
     tabs, rails, views = [], [], []
     for raid in guide.raids:
@@ -944,7 +1108,7 @@ def page(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home:
         for i, e in enumerate(seq):
             prev = (seq[i - 1].id, seq[i - 1].name) if i else ((prep_id(raid), "Raid prep") if raid.prep else (raid.id, raid.name))
             nxt = (seq[i + 1].id, seq[i + 1].name) if i + 1 < len(seq) else None
-            views.append(encounter_view(raid, e, prev, nxt, profile_icons))
+            views.append(encounter_view(raid, e, prev, nxt, profile_icons, replays.get(e.id), replay_url.replace("{id}", e.id)))
     key = "".join(f"<span>{chip(t)}{E(w)}</span>" for t, w in TAG_WORDS.items())
     names = ", ".join(r.name for r in guide.raids)
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
@@ -1027,8 +1191,11 @@ def remote_url(profile_root: Path) -> str | None:
 
 
 class Remote:
-    def __init__(self, url: str):
+    """One fetched file kept fresh: `guide` holds the last copy that read (the guide, or with parser=parse_replays
+    the replays)."""
+    def __init__(self, url: str, parser=None):
         self.url, self.guide, self.at, self.task = url, None, 0.0, None
+        self.parser = parser or (lambda text: parse(whole(text)))
 
     async def fetch(self) -> None:
         import httpx
@@ -1037,7 +1204,7 @@ class Remote:
             async with httpx.AsyncClient(timeout=8, follow_redirects=True) as hc:
                 r = await hc.get(self.url)
             if r.status_code == 200 and r.text.strip():
-                self.guide = await asyncio.to_thread(parse, whole(r.text))
+                self.guide = await asyncio.to_thread(self.parser, r.text)
             else:
                 log.warning("boss guide: %s answered %s", self.url, r.status_code)
         except Exception as e:  # noqa: BLE001 — keep the last good copy
@@ -1064,3 +1231,35 @@ async def current(profile_root: Path) -> Guide | None:
         if g is not None:
             return g
     return await asyncio.to_thread(from_file, profile_root)
+
+
+_replay_files: dict[Path, tuple[float, dict[str, Replay]]] = {}
+
+
+def replays_from_file(profile_root: Path) -> dict[str, Replay]:
+    path = Path(profile_root) / REPLAYS
+    try:
+        mtime = path.stat().st_mtime
+    except OSError:
+        return {}
+    hit = _replay_files.get(path)
+    if hit and hit[0] == mtime:
+        return hit[1]
+    try:
+        rp = parse_replays(path.read_text(encoding="utf-8"))
+    except (ValueError, TooLong) as e:  # json.JSONDecodeError is a ValueError
+        log.warning("boss replays: %s doesn't read (%s)", path, type(e).__name__)
+        return {}
+    _replay_files[path] = (mtime, rp)
+    return rp
+
+
+async def current_replays(profile_root: Path) -> dict[str, Replay]:
+    """The replays beside the guide: OIBOT_BOSS_NOTES_URL's folder + boss_replays.json (refreshed like the guide), else
+    the profile folder's file; {} when neither reads."""
+    url = url_for(profile_root)
+    if url:
+        got = await _remote.setdefault("replays:" + url, Remote(url.rsplit("/", 1)[0] + "/" + REPLAYS, parse_replays)).get()
+        if got:
+            return got
+    return await asyncio.to_thread(replays_from_file, profile_root)

@@ -344,3 +344,56 @@ def test_a_guide_past_the_limit_is_refused_whole_never_cut_short(tmp_path, monke
     monkeypatch.setattr(bg, "GUIDE_MAX", len(text) - 1)
     (tmp_path / bg.FILE).write_text(text, encoding="utf-8")
     assert bg.from_file(tmp_path) is None
+
+
+def a_replay(**over) -> dict:
+    """Two seconds of a kill at 2 frames a second: the boss, an add, a tank and a dead ranged player."""
+    frames = 5
+    rp = {"source": "https://forever.warcraftlogs.com/reports/abc#fight=1", "length": 2, "hz": 2, "box": [-20, -20, 20, 20],
+          "actors": [{"k": "boss"}, {"k": "add", "w": [0.5, 1.5]}, {"k": "tank", "c": "Warrior", "s": "Protection"},
+                     {"k": "ranged", "c": "Mage", "s": "Frost", "d": 1.2}],
+          "tracks": [[0, 0] * frames, [10, 10] * frames, [0, 4] * frames, [0, 30] * frames],
+          "casts": [{"t": 0.5, "n": "Shadow <b>Vent"}, {"t": 1.5, "n": "Shadow <b>Vent"}]}
+    rp.update(over)
+    return rp
+
+
+def test_a_boss_with_a_replay_shows_it_in_place_of_the_logged_still():
+    g = with_positions()
+    enc = g.raids[0].encounters[0]
+    hand = bg.Diagram.model_validate({"title": "Hand drawn", "marks": [{"kind": "boss", "x": 50, "y": 50}]})
+    enc.positions = [*enc.positions, hand]
+    classes = {c: sorted({s["role"] for s in specs.values()}) for c, specs in PROFILE.classes.items()}
+    html_ = bg.page(g, PROFILE.icons, classes, replays={enc.id: bg.Replay.model_validate(a_replay())},
+                    replay_url="/strats/replay/{id}.json?game=forever")
+    view = html_.split(f'id="{enc.id}"', 1)[1].split('<article class="view', 1)[0]
+    assert f'data-src="/strats/replay/{enc.id}.json?game=forever"' in view and '<div class="rp"' in view
+    assert view.count("<h3>Positions</h3>") == 2, "the replay, and the hand-drawn diagram beside What hits you"
+    assert "Phase 1" not in view and "Hand drawn" in view, "the logged still gives way; a hand-drawn one stays"
+    assert "Shadow &lt;b&gt;Vent" in view and "<b>Vent" not in view, "cast names are escaped"
+    assert view.count('class="dd"') == 1, "the dead player is on the Deaths lane"
+    art = PROFILE.icons["roles"]["tank"]
+    assert f'/img/icon/{art}.jpg' in view.split('class="rpk"', 1)[1].split("</span></div>", 1)[0], "the key is the role icon and a count"
+    other = html_.split(f'id="{g.raids[0].encounters[1].id}"', 1)[1].split('<article class="view', 1)[0]
+    assert '<div class="rp"' not in other, "a boss without a replay has none"
+
+
+def test_a_replay_that_does_not_read_is_left_out_and_the_rest_stay():
+    import json
+
+    good = a_replay()
+    file = {"good": good, "short": a_replay(tracks=[[0, 0]] * 4), "off-box": a_replay(tracks=[[0, 0] * 5] * 3 + [[999, 0] * 5]),
+            "not-https": a_replay(source="http://x"), "Bad Id": good, "few-tracks": a_replay(tracks=[[0, 0] * 5])}
+    got = bg.parse_replays(json.dumps(file))
+    assert set(got) == {"good"}
+
+
+def test_a_replay_carries_no_names():
+    rp = a_replay()
+    rp["actors"][2]["name"] = "Somebody"
+    out = bg.Replay.model_validate(rp).model_dump_json(exclude_none=True)
+    assert "Somebody" not in out and "name" not in out
+
+
+def test_the_page_may_fetch_its_replays_from_its_own_site_only():
+    assert "connect-src 'self'" in bg.CSP and "connect-src *" not in bg.CSP
