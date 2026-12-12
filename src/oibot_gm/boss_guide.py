@@ -1,5 +1,5 @@
 """The public raid guide (GET /strats): profiles/<game>/boss_guide.yaml — raids, their encounters (facts, the plan by
-role, abilities, damage taken, class/spec tips, evidence) — validated against `Guide` and rendered as a call sheet:
+role, abilities with their casts and damage shares, class/spec tips, evidence) — validated against `Guide` and rendered as a call sheet:
 raid tabs in the top bar, a numbered rail of the raid's bosses, one sheet per raid, prep list or encounter (hash-routed;
 without the script every view shows), and ONE class and spec pick (top bar) that shows that spec's kit and prep list,
 marks its plan column and filters the tips, held across encounters and visits.
@@ -153,7 +153,7 @@ class Cooldown(BaseModel):
 class Timeline(BaseModel):
     """An encounter's timeline from the logs (the sweep's cooldown pull): `length` = the kill it is drawn against, in
     seconds (the median of the fastest kills), the boss's casts, and each spec's cooldowns. No list is capped here and
-    seconds may be fractions — timeline() draws only so many rows and marks and clamps what falls off the axis; a
+    seconds may be fractions — abilities() draws only so many rows and marks and clamps what falls off the axis; a
     timeline that still does not read is dropped by Encounter.readable_timeline, never the whole guide."""
     length: float = Field(ge=10)
     casts: list[Cast] = Field(default_factory=list)
@@ -383,7 +383,7 @@ def facts_strip(facts: dict[str, str], words: dict[str, str], role_icons: dict[s
     return '<dl class="facts">' + "".join(fact(k, str(facts[k]), words, role_icons or {}) for k in keys) + "</dl>"
 
 
-def plan(enc: Encounter, role_icons: dict[str, str]) -> str:
+def plan(enc: Encounter, role_icons: dict[str, str], rows: list[Row] | None = None) -> str:
     cols = []
     for key, word in PLAN_ROLES:
         steps = enc.strategy.get(key) or []
@@ -396,7 +396,7 @@ def plan(enc: Encounter, role_icons: dict[str, str]) -> str:
         else:
             head = f'<h4 class="icons">{icon(role_icons.get(key), word)}</h4>'
         cols.append(f'<section class="role r-{key}" aria-label="{word}">{head}<ol>'
-                    + "".join(f"<li><span>{inline(s)}</span></li>" for s in steps) + "</ol></section>")
+                    + "".join(f"<li><span>{named(inline(s), rows or [], enc.id)}</span></li>" for s in steps) + "</ol></section>")
     return f'<div class="plan">{"".join(cols)}</div>' if cols else ""
 
 
@@ -528,21 +528,6 @@ def replay(enc: Encounter, rp: Replay, url: str, role_icons: dict[str, str]) -> 
             f'<p class="rpc">{cap}</p></div>')
 
 
-def hits(enc: Encounter) -> str:
-    """What hits you: the abilities and the damage-taken shares as ONE table, joined by name, biggest share first; a
-    share with no ability of that name (Melee) gets its own row."""
-    if not enc.abilities and not enc.damage_taken:
-        return ""
-    share = {s.name: s.pct for s in enc.damage_taken}
-    rows = [(a.name, a.text, a.tag, share.pop(a.name, None)) for a in enc.abilities] + [(nm, "", None, p) for nm, p in share.items()]
-    rows.sort(key=lambda r: -(r[3] or 0))
-    top = max((r[3] or 0) for r in rows) or 1
-    body = "".join(
-        '<tr><td class="pc">' + (f'<b>{p:g}%</b><i style="width:{70 * p / top:.0f}px"></i>' if p else "") + "</td>"
-        f'<th scope="row">{E(nm)}</th><td class="tx">{inline(tx)} {chip(tg)}</td></tr>' for nm, tx, tg, p in rows)
-    return f'<div class="hit"><h3>What hits you</h3><table class="hits">{body}</table></div>'
-
-
 TL_ROWS, TL_MARKS = 12, 80  # the most cast rows / cooldown rows per spec, and marks per row, the timeline draws
 
 
@@ -579,35 +564,119 @@ def cooldown_row(c: Cooldown, length: float, profile_icons: dict, who: bool = Fa
             f'<span class="us">{f"{min(c.kills, 100):.0f}%" if c.kills is not None else ""}</span><span class="wh">{first_use(firsts)}</span></div>')
 
 
-def timeline(enc: Encounter, profile_icons: dict) -> str:
-    """Timeline: one time axis from the pull to the kill — the boss's casts as marks, under them the picked spec's
-    cooldowns (a mark per use by the sampled players, the share who used it, where the first use falls), then the
-    cooldowns cast on somebody else (who casts, on whom), which show for every reader."""
+class Row(BaseModel):
+    """One line of Abilities: an ability, a logged cast or a damage share, joined by name."""
+    id: str
+    name: str
+    names: list[str]  # every name a plan step may call it by
+    text: str = ""
+    tag: Tag | None = None
+    pct: float | None = None
+    at: list[float] = Field(default_factory=list)
+
+
+def ability_rows(enc: Encounter) -> list[Row]:
+    """The boss's abilities, the timeline's casts and the damage-taken shares as ONE list, joined by name: an ability
+    named 'A / B' takes the casts of A and of B, 'A (on players)' those of A; a cast or a share with no ability of
+    that name (Melee) gets its own row. Biggest share first, then by first cast, then the file's order."""
+    rows: list[Row] = []
+
+    def add(name: str, **kw) -> Row:
+        base = re.sub(r"\s*\([^)]*\)\s*$", "", name)
+        names = list(dict.fromkeys(n for n in [name, base, *(x.strip() for x in base.split(" / "))] if n))
+        slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "x"
+        rows.append(Row(id=f"{enc.id}--{slug}-{len(rows)}", name=name, names=names, **kw))
+        return rows[-1]
+
+    for a in enc.abilities:
+        add(a.name, text=a.text, tag=a.tag)
+    for sh in enc.damage_taken:
+        row = next((r for r in rows if r.name == sh.name and r.pct is None), None) or add(sh.name)
+        row.pct = sh.pct
+    known, length = len(rows), min(enc.timeline.length, 7200) if enc.timeline else 0
+    for c in (enc.timeline.casts if enc.timeline else []):
+        if not c.at:
+            continue
+        row = next((r for r in rows if r.name == c.name), None) or next((r for r in rows[:known] if c.name in r.names), None)
+        if row is None:
+            if len(rows) - known >= TL_ROWS:
+                continue
+            row = add(c.name)
+        row.at = sorted(row.at + [min(length, a) for a in c.at])
+    order = {r.id: i for i, r in enumerate(rows)}
+    return sorted(rows, key=lambda r: (-(r.pct or 0), r.at[0] if r.at else math.inf, order[r.id]))
+
+
+def named(html_text: str, rows: list[Row], view: str) -> str:
+    """A plan step with each ability it names made a jump to that ability's row (the first mention of each). Only the
+    text between tags is read, so a link's address is never touched; a bare damage share (Melee) is an ordinary word."""
+    by = {html.escape(n, quote=True): r.id for r in rows if r.text or r.at for n in r.names if len(n) >= 4}
+    if not by:
+        return html_text
+    pat = re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in sorted(by, key=len, reverse=True)) + r")(?![\w-])")
+    seen: set[str] = set()
+
+    def jump(m: re.Match) -> str:
+        rid = by[m.group(1)]
+        if rid in seen:
+            return m.group(1)
+        seen.add(rid)
+        return f'<a class="ab" href="#{E(view, quote=True)}" data-ab="{E(rid, quote=True)}">{m.group(1)}</a>'
+
+    out, inside = [], 0
+    for part in re.split(r"(<[^>]+>)", html_text):
+        if part.startswith("<"):
+            inside += 1 if part.startswith("<a") else -1 if part.startswith("</a") else 0
+            out.append(part)
+        else:
+            out.append(part if inside else pat.sub(jump, part))
+    return "".join(out)
+
+
+def abilities(enc: Encounter, rows: list[Row], profile_icons: dict) -> str:
+    """Abilities, right under the Plan (the owner's pick of two, 2026-12-11): each ability with what it does, its share
+    of the damage taken and — where the logs have a timeline — a mark per cast on one time axis from the pull to the
+    kill; under them, on the same axis, the picked spec's cooldowns (a mark per use by the sampled players, the share
+    who used it, where the first use falls), then the cooldowns cast on somebody else, which show for every reader."""
     tl = enc.timeline
-    if not tl or not (tl.casts or tl.cooldowns):
-        return ""
-    length = min(tl.length, 7200)
-    step = 30 if length <= 480 else 60
-    axis = ('<div class="tr ax"><span></span><span class="ln">'
-            + "".join(f'<span style="left:{100 * t / length:.1f}%">{clock(t)}</span>' for t in range(0, int(length) - step // 3, step))
-            + '</span><span class="us">used</span><span class="wh">first</span></div>')
-    casts = "".join(f'<div class="tr boss"><span class="nm">{E(c.name)}</span>{lane([100 * a / length for a in c.at], " class=b")}'
-                    f'<span class="us"></span><span class="wh">{clock(min(length, min(c.at)))}</span></div>' for c in tl.casts[:TL_ROWS] if c.at)
     by: dict[str, list[Cooldown]] = {}
-    for c in tl.cooldowns:
+    for c in (tl.cooldowns if tl else []):
         if any(p.at for p in c.parses):
             by.setdefault(f"{c.cls}:{c.spec}", []).append(c)
+    timed = bool(tl and (by or any(r.at for r in rows)))
+    if not rows and not timed:
+        return ""
+    length = min(tl.length, 7200) if timed else 0
+    step = 30 if length <= 480 else 60
+    top = max((r.pct or 0) for r in rows) if rows else 0
+    body = ""
+    for r in rows:
+        share = f'<u style="width:{36 * r.pct / top:.0f}px"></u>{r.pct:g}%' if r.pct and top else ""
+        what = f"<em>{inline(r.text)} {chip(r.tag)}</em>" if r.text else ""
+        body += (f'<div class="tr ab" id="{E(r.id, quote=True)}"><span class="nm"><b>{E(r.name)}</b>{what}</span>'
+                 + ((lane([100 * a / length for a in r.at], " class=b") if r.at else '<span class="ln off"></span>') if timed else "")
+                 + f'<span class="us">{share}</span>' + (f'<span class="wh">{clock(r.at[0]) if r.at else ""}</span>' if timed else "") + "</div>")
+    head = ""
+    if timed:
+        head = ('<div class="tr ax"><span></span><span class="ln">'
+                + "".join(f'<span style="left:{100 * t / length:.1f}%">{clock(t)}</span>' for t in range(0, int(length) - step // 3, step))
+                + f'</span><span class="us">{"damage" if top else ""}</span><span class="wh">first</span></div>')
+    elif top:
+        head = '<div class="tr ax"><span></span><span class="us">damage</span></div>'
     specs = profile_icons.get("specs", {})
     mine = "".join(
         f'<div class="tl-s" data-k="{E(key, quote=True)}"><div class="tr gp"><b>{icon(specs.get(key), sk_words(key)) or E(sk_words(key))}</b></div>'
-        + "".join(cooldown_row(c, length, profile_icons) for c in rows[:TL_ROWS]) + "</div>" for key, rows in by.items())
-    given = [c for rows in by.values() for c in rows if c.on][:TL_ROWS]
+        + "".join(cooldown_row(c, length, profile_icons) for c in cds[:TL_ROWS]) + "</div>" for key, cds in by.items())
+    given = [c for cds in by.values() for c in cds if c.on][:TL_ROWS]
     raid = ('<div class="tr gp"><b>Raid</b></div>' + "".join(cooldown_row(c, length, profile_icons, who=True) for c in given)) if given else ""
-    cap = " ".join(x for x in (chip(tl.tag), sources(tl.sources)) if x)
-    return (f'<div class="tl" style="--step:{100 * step / length:.2f}%"><h3>Timeline</h3>{axis}{casts}'
-            + ('<div class="mine">' + PICKME.format("Pick your class and spec to see your cooldowns.")
-               + '<p class="nomatch nokit" hidden>The logs have no cooldowns for this spec on this boss yet.</p>' + mine + "</div>" if mine else "")
-            + raid + (f'<p class="cap">{cap}</p>' if cap else "") + "</div>")
+    cap = " ".join(x for x in (chip(tl.tag), sources(tl.sources)) if x) if timed else ""
+    cds_ = ""
+    if mine:
+        cds_ = ('<div class="tr gp cd"><b>Cooldowns</b><span></span><span class="us">used</span><span class="wh">first</span></div>'
+                '<div class="mine">' + PICKME.format("Pick your class and spec to see your cooldowns.")
+                + '<p class="nomatch nokit" hidden>The logs have no cooldowns for this spec on this boss yet.</p>' + mine + "</div>" + raid)
+    return (f'<div class="tl{"" if timed else " nt"}"' + (f' style="--step:{100 * step / length:.2f}%"' if timed else "") + f"><h3>Abilities</h3>{head}{body}"
+            + cds_ + (f'<p class="cap">{cap}</p>' if cap else "") + "</div>")
 
 
 ITEM = re.compile(r"\*\*(.+?)\*\* \(([^)]*)\)")
@@ -785,19 +854,21 @@ def numbers(raid: Raid) -> dict[str, str]:
 
 def encounter_view(raid: Raid, enc: Encounter, prev: tuple[str, str] | None, nxt: tuple[str, str] | None, profile_icons: dict,
                    rp: Replay | None = None, rp_url: str = "") -> str:
-    """With a replay, it is the Positions section (full width under the timeline) and takes the place of the still
-    diagrams drawn from the logs; a hand-drawn diagram (not tagged live) stays beside What hits you."""
+    """Plan, then Abilities (the plan's steps jump to the abilities they name), then Positions. With a replay, it is
+    the Positions section (full width under Abilities) and takes the place of the still diagrams drawn from the logs; a
+    hand-drawn diagram (not tagged live) stays under it."""
     roles = profile_icons.get("roles", {})
     num = numbers(raid)
     no = f'<span class="no">{num[enc.id]} / {len(num):02d}</span>' if enc.id in num else ""
     still = enc.model_copy(update={"positions": [d for d in enc.positions if d.tag != "live"]}) if rp else enc
-    two = hits(enc) + positions(still, roles)
+    rows = ability_rows(enc)
+    two = positions(still, roles)
     return (f'<article class="view enc" id="{E(enc.id, quote=True)}" data-raid="{E(raid.id, quote=True)}">'
             f'<div class="head"><div>{no}<h2>{E(enc.name)}</h2>'
             + (f'<p class="lede">{inline(enc.summary)}</p>' if enc.summary else "") + "</div>"
             + facts_strip(enc.facts, FACT_WORDS, roles) + "</div>"
-            + (f"<h3>Plan</h3>{plan(enc, roles)}" if enc.strategy else "")
-            + timeline(enc, profile_icons)
+            + (f"<h3>Plan</h3>{plan(enc, roles, rows)}" if enc.strategy else "")
+            + abilities(enc, rows, profile_icons)
             + (replay(enc, rp, rp_url, roles) if rp else "")
             + (f'<div class="two">{two}</div>' if two else "")
             + kit(enc, profile_icons) + evidence(enc.notes) + foot(prev, nxt) + "</article>")
@@ -895,13 +966,8 @@ h3{font:600 14px var(--disp);letter-spacing:.14em;text-transform:uppercase;borde
 .role li{counter-increment:s;display:grid;grid-template-columns:22px minmax(0,1fr);padding:8px 0;border-top:1px solid var(--hair);font-size:16.5px;line-height:1.35}
 .role li::before{content:counter(s);font:500 13px/22px var(--mono);color:var(--mute)}
 .role.you{background:linear-gradient(var(--mark),var(--mark)) 0 0/100% 28px no-repeat}.role.you h4{padding-left:6px}.role.you li{font-weight:500}
-.two{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:48px;margin:0 0 38px}.two>:only-child{grid-column:1/-1}.two>.pos:only-child{max-width:760px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:48px;margin:0 0 38px}.two>:only-child{grid-column:1/-1}.two>.pos:only-child{max-width:420px}
 table{border-collapse:collapse;width:100%}
-.hits td,.hits th{padding:8px 12px 8px 0;border-bottom:1px solid var(--hair);vertical-align:top;font-size:15.5px;text-align:left}
-.hits .pc{width:118px;white-space:nowrap}.hits .pc b{font:500 14px var(--mono);display:inline-block;width:42px}
-.hits .pc i{display:inline-block;height:9px;background:var(--hot)}
-.hits th{font:600 18px/1.2 var(--disp);letter-spacing:.01em;width:1%;white-space:nowrap;padding-right:20px}
-.hits .tx{color:var(--ink2)}
 .tag{font:400 11.5px var(--mono);color:var(--mute);white-space:nowrap}
 .tag::before{content:"";display:inline-block;width:7px;height:7px;border:1px solid var(--ink2);margin-right:5px}
 .tag.live::before,.tag.confirmed::before{background:var(--ink2)}.tag.reported::before{background:linear-gradient(90deg,var(--ink2) 50%,transparent 50%)}
@@ -928,9 +994,16 @@ table{border-collapse:collapse;width:100%}
 @keyframes mv{0%{offset-distance:0%;opacity:0}8%{opacity:1}75%{offset-distance:100%;opacity:1}90%,100%{offset-distance:100%;opacity:0}}
 @media(prefers-reduced-motion:reduce){.mv{animation:none;display:none}}
 .tl{margin:0 0 38px}
-.tr{display:grid;grid-template-columns:210px minmax(0,1fr) 44px 64px;gap:0 14px;align-items:center;border-bottom:1px solid var(--hair);min-height:32px}
+.tr{display:grid;grid-template-columns:380px minmax(0,1fr) 84px 52px;gap:0 14px;align-items:center;border-bottom:1px solid var(--hair);min-height:32px}
 .tr .nm{font:600 17px/1.2 var(--disp);letter-spacing:.01em;display:flex;flex-wrap:wrap;gap:3px 6px;align-items:center}.tr .nm .ic{width:20px;height:20px}
-.tr .nm s{text-decoration:none;color:var(--mute);font:400 13px var(--mono)}.tr.boss .nm{color:var(--ink2)}
+.tr .nm s{text-decoration:none;color:var(--mute);font:400 13px var(--mono)}.tr.ab{align-items:start;padding:7px 0;scroll-margin-top:90px}.tr.ab .nm{display:block}.tr.ab .nm b{display:block;font:600 18px/1.2 var(--disp)}
+.tr.ab .nm em{display:block;margin-top:2px;font:400 14.5px/1.35 var(--body);letter-spacing:0;color:var(--ink2)}
+.tr.ab .ln{align-self:stretch;height:auto;min-height:32px}.tr.ab .ln i.b{top:8px}.ln.off{background:none}
+.tr.ab .us{color:var(--ink);padding-top:3px}.tr.ab .wh{padding-top:3px}.tr .us u{display:inline-block;height:9px;margin-right:6px;background:var(--hot);vertical-align:middle}
+.tr.lit{background:var(--mark)}
+.tl.nt .tr{grid-template-columns:minmax(0,1fr) 84px}.tl.nt .tr.ab .nm em{max-width:78ch}
+.tr.gp.cd{display:grid;align-items:end;margin-top:14px;padding:0 0 4px}.tr.gp.cd .us,.tr.gp.cd .wh{font:400 11px var(--mono);color:var(--mute)}
+a.ab{color:inherit;font-weight:600;text-decoration:underline;text-decoration-color:var(--hot);text-decoration-thickness:2px;text-underline-offset:3px}
 .tr .us,.tr .wh{font:500 13px var(--mono);text-align:right;white-space:nowrap}.tr .us{color:var(--mute)}
 .ln{position:relative;display:block;height:32px;background:repeating-linear-gradient(90deg,var(--hair) 0 1px,transparent 1px var(--step))}
 .ln i{position:absolute;top:10px;width:11px;height:11px;margin-left:-5px;background:var(--ink);opacity:.5}
@@ -997,9 +1070,7 @@ table{border-collapse:collapse;width:100%}
 .js .rail a:not(.on) span{display:none}.js .rail a.on{display:flex;gap:8px;align-items:baseline}.rail a span{white-space:nowrap}
 main{padding:0 16px 32px}.head{padding:20px 0 24px}.lede{font-size:17px}h2{margin-left:-2px}
 .plan{grid-template-columns:1fr;gap:22px}.role.you{order:-1}
-.hits tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--hair)}
-.hits td,.hits th{display:block;border:0;padding:0;width:auto;white-space:normal}.hits th{grid-column:1;grid-row:1}.hits .pc{grid-column:2;grid-row:1;width:auto;text-align:right}.hits .pc i{display:none}.hits .pc b{width:auto}.hits .tx{grid-column:1/-1}
-.kcols{grid-template-columns:1fr;gap:14px}.tr{grid-template-columns:minmax(0,1fr) 44px 46px;gap:0 10px;padding:6px 0 0}.tr .ln{grid-column:1/-1;grid-row:2}.tr.ax{padding:0 0 3px}.tr.ax .ln{display:none}.tr.gp{padding:14px 0 5px}.order{columns:1}.spec .gridwrap,.spec .bygrid{display:none}}
+.kcols{grid-template-columns:1fr;gap:14px}.tr{grid-template-columns:minmax(0,1fr) 44px 46px;gap:0 10px;padding:6px 0 0}.tr .ln{grid-column:1/-1;grid-row:2}.tr.ax{padding:0 0 3px}.tr.ax .ln,.ln.off,.tr .us u{display:none}.tr.ab .ln{min-height:26px}.tr.gp.cd>span:empty{display:none}.tl.nt .tr,.tr.gp.cd{grid-template-columns:minmax(0,1fr) 44px 46px}.tl.nt .tr{grid-template-columns:minmax(0,1fr) 46px}.tr.gp{padding:14px 0 5px}.order{columns:1}.spec .gridwrap,.spec .bygrid{display:none}}
 """
 
 # The page's one script. Views: the hash picks one raid, prep or encounter view (else the first raid); the raid tabs and
@@ -1032,6 +1103,7 @@ try{localStorage.setItem('guide.spec',JSON.stringify(ps))}catch(e){}for(const r 
 for(const b of cb)b.addEventListener('click',()=>{if(ps.c===b.dataset.pc)ps={};else{const own=sb.filter(x=>x.dataset.pc===b.dataset.pc);ps={c:b.dataset.pc};if(own.length===1)ps.s=own[0].dataset.ps}
 if(ps.s&&me)me.open=false;apply()});
 for(const b of sb)b.addEventListener('click',()=>{ps.s=b.dataset.ps;if(me)me.open=false;apply()});
+for(const a of $('a.ab'))a.addEventListener('click',e=>{const r=D.getElementById(a.dataset.ab);e.preventDefault();if(!r)return;for(const x of $('.tr.lit'))x.classList.remove('lit');r.classList.add('lit');r.scrollIntoView({block:'center',behavior:'smooth'})});
 for(const b of $('[data-open]'))b.addEventListener('click',()=>{if(me){me.open=true;scrollTo(0,0);(me.querySelector('.pick button')||me).focus()}});
 const boxes=$('input[data-t]');for(const c of boxes){c.checked=!!tk[c.dataset.t];c.addEventListener('change',()=>{if(c.checked)tk[c.dataset.t]=1;else delete tk[c.dataset.t];
 for(const o of boxes)if(o!==c&&o.dataset.t===c.dataset.t)o.checked=c.checked;try{localStorage.setItem('guide.packed',JSON.stringify(tk))}catch(e){}})}
