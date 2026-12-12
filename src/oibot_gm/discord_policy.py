@@ -546,6 +546,18 @@ async def handle_change(interaction_or_message, reg: Registry, ps: policy_mod.Po
 
         return apply_view(reg, author.id, officer=officer, role_ids=role_ids, base=base)
 
+    target = absence_handoff(reg, req, refused, allowed, author.id, channel, raids) if is_msg else None
+    if target is not None:
+        # a member logging someone else's absence ("he is out, log that"): the change is shown for THAT person (or an
+        # officer) to apply, never a refusal pointing at commands (Jon, 2026-12-12)
+        body = await diff_text(reg, req.ops, [], channel, by_id=target.discord_id)
+        e = discord.Embed(title=f"{reg.config.name} · proposed changes" if reg.many_guilds else "Proposed changes", colour=TEAL, description=body[:4000])
+        confirm = ConfigConfirmView(reg, req, ps, ops, target.discord_id, target.display_name, channel)
+        line = f"{target.display_name}, is this right?"
+        sent = await send(line, embed=e, view=confirm)
+        keep(sent, line + "\nProposed changes (shown with Apply; nothing written yet):\n" + body)
+        confirm.bind(sent)
+        return
     if not allowed:
         view = apply_button()
         keep(await send(configops.plain_footer(guild_prefix(reg) + "⛔ " + "\n⛔ ".join(refused))[:1990], ephemeral=True, **({"view": view} if view is not None else {})),
@@ -565,6 +577,29 @@ async def handle_change(interaction_or_message, reg: Registry, ps: policy_mod.Po
     keep(sent, ((req.reply or "") + "\nProposed changes (shown with Apply; nothing written yet):\n" + body).strip())
     # how the view deletes (else edits) its own message when nobody presses: the reply Message, or the interaction's original response
     confirm.bind(sent if is_msg else getattr(interaction_or_message, "edit_original_response", None))
+
+
+def absence_handoff(reg: Registry, req, refused: list, allowed: list, author_id: int, channel, raids=None):
+    """The member whose absence a request records, when the asker may not record it but that member may: every op is
+    an `absence` naming the same one member, not the asker, none was allowed for the asker, and all are allowed for that
+    member here. Then handle_change shows the change for them (or an officer) to apply instead of a refusal. Else None."""
+    if allowed or not refused or not req.ops or any(op.op != "absence" or not op.start for op in req.ops):
+        return None
+    members = {getattr(configops._member(reg, op.member), "discord_id", None) for op in req.ops}
+    if len(members) != 1 or None in members or author_id in members:
+        return None
+    m = reg.members.get(next(iter(members)))
+    if m is None or getattr(m, "test", False):
+        return None
+    ok, no = configops.authorize(reg, [op.model_copy() for op in req.ops], m.discord_id, officer=False, role_ids=[], channel=channel, raids=raids)
+    if no or len(ok) != len(req.ops):
+        return None
+    try:
+        for op in req.ops:
+            configops.describe(reg, op, channel, strict=True, by_id=m.discord_id)
+    except RegistryError:
+        return None
+    return m
 
 
 async def diff_text(reg: Registry, allowed: list, refused: list[str], channel, *, by_id: int | None = None) -> str:

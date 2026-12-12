@@ -3015,7 +3015,11 @@ when is the next raid") counts as speaking to it; talking *about* the bot to oth
   off again, so a 👀 you can still see is one that still works. A message the bot only overheard never gets a change
   proposed under it: when it reads as something to record (an absence, a signup answer), the bot adds 👀 and posts
   nothing. The writer clicks the 👀 to see the proposed change with Apply and Cancel; with no click the 👀 comes off
-  after the hour and nothing was said or changed. An overheard question is answered straight away, as before.
+  after the hour and nothing was said or changed. One exception: when you say plainly that you'll be away, with the
+  days ("I am out Dec 29"), the bot records it at once and answers "Got it, you're out Tue 29 Dec." with an **Undo**
+  only you can press. The bot reads the few messages just before yours, so "he is out, log that" after someone said
+  they'd be away means that person. An officer gets the change with Apply and Cancel; a member's message shows the
+  change for the person who is away, or an officer, to apply. An overheard question is answered straight away, as before.
   After the bot asks you a question, your next message in that channel within five minutes is taken as your answer,
   with no need to tag the bot again; only that one message, and only yours. A restart forgets the question.
   After the bot answers you there, the next messages in the channel are judged knowing what it just told you. That lasts

@@ -98,14 +98,14 @@ def test_an_answer_links_the_page_with_the_full_view_and_keeps_commands_for_doin
     monkeypatch.delenv("OIBOT_WEB_URL")
     out.update(page="professions")
     assert asyncio.run(bot.help_answer(reg, OWNER, True, "q")) == "Mara has 33 Alchemy recipes.", "no site address, no link"
-    # the model's instructions: the answer first, no account of where a fact comes from, a page for more, commands only to act
+    # the model's instructions: the answer first, no account of where a fact comes from, a page for more, commands only for a how-to
     s = help_mod.SYSTEM
     for words in ("the first sentence IS the answer", "never say where a\nfact comes from or how it is kept", "set `page` to the site page with the full view",
-                  "Never point at a slash command for something that only shows data"):
+                  "Never point at a slash command unless the question asks how to do something"):  # Jon, 2026-12-12
         assert words in s, words
     assert "name the exact command or button, and use" not in s
     fields = help_mod.HelpAnswer.model_fields
-    assert "Empty for a question that only reads data" in fields["commands"].description
+    assert "a question that only reads data" in fields["commands"].description
     assert all(k in fields["page"].description for k in help_mod.PAGES)
 
 

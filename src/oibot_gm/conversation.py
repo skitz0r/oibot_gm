@@ -25,7 +25,8 @@ MAX_RINGS = 2000  # a bound on the process's memory: the least recently used rin
 REQUEST_CAP = 1500  # each turn's text in the block
 REPLY_CAP = 1200
 QUESTION_CAP = 300
-FENCE_TAGS = ("conversation", "request", "question", "data", "member-text")
+FENCE_TAGS = ("conversation", "channel-chat", "request", "question", "data", "member-text")
+CHAT_CAP = 300  # each earlier channel message in the <channel-chat> block
 
 DM = "dm"
 FOLLOW_DEPTH = 1  # an untagged follow-up answers a question of at most this depth: one more after the first, never a chain
@@ -163,6 +164,23 @@ def context_block(exchanges) -> str:
     if not rows:
         return ""
     return "<conversation>\n" + "\n".join(rows) + "\n</conversation>"
+
+
+def with_channel_chat(block: str, chat) -> str:
+    """`block` (context_block's <conversation>, or '') followed by ONE <channel-chat> data block: what other people
+    wrote in the listened channel just before this message, oldest first, as `name: text` lines (ListenMixin's
+    `recent` ring, the bot's own lines left out). It lets "he is out, log that" resolve "he" to the person who just
+    said they are out (Jon, 2026-12-12). Every line is fenced; `block` unchanged when there is no chat."""
+    rows = []
+    for r in chat or ():
+        who = unfence(str((r or {}).get("author", "") or "someone").strip()[:80], *FENCE_TAGS).replace("\n", " ")
+        text = unfence(str((r or {}).get("text", "") or "").strip()[:CHAT_CAP], *FENCE_TAGS).replace("\n", " ")
+        if text and who != "bot":
+            rows.append(f"{who}: {text}")
+    if not rows:
+        return block or ""
+    chat_block = "<channel-chat>\n" + "\n".join(rows) + "\n</channel-chat>"
+    return f"{block}\n{chat_block}" if block else chat_block
 
 
 def exchanges_from_client(items, uid: int = 0) -> list[Exchange]:

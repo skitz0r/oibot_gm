@@ -416,7 +416,7 @@ def test_entry_names_reach_the_answers_log(reg, rs, monkeypatch):
 
 # ---------------------------------------------------------------- a change missing a detail (Task 8 fix, the ruling)
 
-OFF_PROMPT_SHA = "febbd43a2d7102a20a1ae81c49c7b41ee66ea2d33f10252f07f15bc063841f65"  # SYSTEM.format(schema=…); backlog 9, the older-words line names pickup template and Who gets a seat, the schema says "a schedule an officer opens" for a pickup template; run_cancel's quiet line is on the sheet's thread; Task 11 added the spec op's from-spec and its never-ask-which-character line; its fix round, the kind=ignore sentence; issue 14, auto_lock / auto_lock_fill on schedule_set and run_reschedule; Task 3, run_lock value=fill ("lock and fill …"); Task 5, run_unlock and run_reopen told apart; Task 6, run_start apart from run_open and the loot council; issue 15, run_answer text = the one raid a spec is for; event channels, sheet_channel / officers_channel / loot_log_channel on schedule_set, run_reschedule and run_open's path; post board, board_channel beside them and on op=set; issue 16, run_board_post / run_board_remove ("post the board for …", "remove the board post …"); the Tentative answer (2026-11-28), run_answer value=join|tentative|bench|no thanks; board assignments Task 8, run_assign (field [<roster>/]row|kit|bless|label; R7, a row taken off with value=off; totems (2026-12-03), a grouped kit named by its group with the choice's words (kit:totems)); multi-assign (PR 35, 2026-12-09), a row holds several people and a give adds ("Brakk and Grom on sunder" → member="Brakk, Grom")
+OFF_PROMPT_SHA = "118713e704325465e0471c0d72a9b6f038c8dac69498f4dee6261f1ae4dca33c"  # SYSTEM.format(schema=…); backlog 9, the older-words line names pickup template and Who gets a seat, the schema says "a schedule an officer opens" for a pickup template; run_cancel's quiet line is on the sheet's thread; Task 11 added the spec op's from-spec and its never-ask-which-character line; its fix round, the kind=ignore sentence; issue 14, auto_lock / auto_lock_fill on schedule_set and run_reschedule; Task 3, run_lock value=fill ("lock and fill …"); Task 5, run_unlock and run_reopen told apart; Task 6, run_start apart from run_open and the loot council; issue 15, run_answer text = the one raid a spec is for; event channels, sheet_channel / officers_channel / loot_log_channel on schedule_set, run_reschedule and run_open's path; post board, board_channel beside them and on op=set; issue 16, run_board_post / run_board_remove ("post the board for …", "remove the board post …"); the Tentative answer (2026-11-28), run_answer value=join|tentative|bench|no thanks; board assignments Task 8, run_assign (field [<roster>/]row|kit|bless|label; R7, a row taken off with value=off; totems (2026-12-03), a grouped kit named by its group with the choice's words (kit:totems)); multi-assign (PR 35, 2026-12-09), a row holds several people and a give adds ("Brakk and Grom on sunder" → member="Brakk, Grom"); absences in chat (2026-12-12), the <channel-chat> line
 
 
 class PromptSpy:
@@ -578,13 +578,15 @@ def test_a_reask_that_still_acts_with_no_words_gets_the_fixed_sentence(reg, rs, 
 
 
 def test_switch_off_a_help_answer_with_acting_off_appends_as_today(reg, rs, monkeypatch):
-    """The twin: switch off, help.answer's `acts` with acting off is ignored and its commands are appended as today."""
+    """The twin: switch off, help.answer's `acts` with acting off is ignored and its commands are appended as today — for a
+    how-to only (Jon, 2026-12-12: no slash commands unless the question asks how or about one)."""
     from oibot_gm import help as help_mod
 
     switch(monkeypatch, False)
     bot = make_bot(reg, rs, ScriptedProvider([]))
     monkeypatch.setattr(help_mod, "answer", lambda *a, **k: help_mod.HelpAnswer(answer="Use the command.", acts=True, commands=["/me absent add"]))
-    assert asyncio.run(bot.help_answer(reg, OWNER, True, "mark me away")) == "Use the command.\n\n`/me absent add`"
+    assert asyncio.run(bot.help_answer(reg, OWNER, True, "how do I mark myself away?")) == "Use the command.\n\n`/me absent add`"
+    assert asyncio.run(bot.help_answer(reg, OWNER, True, "mark me away")) == "Use the command."
 
 
 @pytest.mark.parametrize("on", [True, False])

@@ -534,7 +534,7 @@ class HelpMixin:
             log.info("help answer: the reply said it acts with acting off in %s (%s)", reg.key, entry)
             return ans.answer.strip()[:1950] or ACTS_OFF_EMPTY
         text = ans.answer.strip()
-        if ans.commands:
+        if ans.commands and help_mod.asks_how(question):  # commands only for a how-to or a question about one (Jon, 2026-12-12)
             text += "\n\n" + " · ".join(f"`{c}`" for c in ans.commands[:4])
         page = help_mod.page_link(reg, ans.page, officer and not public) if link else None  # where members read the reply, never an officers' page
         if page:

@@ -187,7 +187,7 @@ class Bot(db.ListenMixin):
         self.user = types.SimpleNamespace(id=BOT_ID)
         self.handled = []
 
-    async def plain_text(self, message, reg, text, channel, memory=None, hold=None):
+    async def plain_text(self, message, reg, text, channel, memory=None, hold=None, **kw):
         self.handled.append((message.id, text, channel))
 
     async def news_message(self, message):
@@ -451,7 +451,7 @@ def test_an_overheard_change_is_only_an_eyes_until_its_writer_clicks(gate, monke
     me, other = gate.g.me.discord_id, gate.g.other.discord_id
     req = configops.ConfigRequest(kind="change", reply="", ops=[ConfigOp(op="dm", value="off")])
 
-    async def plain_text(message, reg, text, channel, memory=None, hold=None):
+    async def plain_text(message, reg, text, channel, memory=None, hold=None, **kw):
         await hold(req)  # what handle_change does with a change when the message was only overheard
 
     monkeypatch.setattr(gate.bot, "plain_text", plain_text)

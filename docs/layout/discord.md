@@ -21,7 +21,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        with LISTEN_QUESTION; ≥ LISTEN_SURE (0.8): reply → plain_text as an @mention, watch → recorded; ≥ LISTEN_MAYBE (0.5): reply →
                        👀 and the AUTHOR's 👀 click (on_raw_reaction_add, LISTEN_ASK_S 1 hour) → plain_text; an overheard message that
                        parses to a CHANGE is never answered with a card (the owner, 2026-11-21): plain_text(hold=) → handle_change(hold=) →
-                       _listen_hold = 👀 only + the parsed request kept, the author's click → handle_change(req=) shows the diff, no click →
+                       _listen_hold = 👀 only + the parsed request kept (except _listen_self_absence: the writer's OWN absence with its days at p ≥
+                       LISTEN_SELF_ABSENCE 0.95 is applied now, "Got it, you're out …" + AbsenceButton undo), the author's click → handle_change(req=) shows the diff, no click →
                        the 👀 comes off, nothing posted; an overheard question is answered as before; listen_followup (Task 11) = run in
                        on_message BEFORE the gate for an untagged message: when the bot's last reply to that person in that channel asked
                        something (conversation.take_open_question, LISTEN_FOLLOWUP_S 5 min, taken once — an @mention takes it too), the
@@ -60,7 +61,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        POLICY_LISTENERS on every committed write → the web's officers-only `policy` topic — design §5.45
   discord_pool.py      dedicated channels the bot keeps current: registration card (public, read-only); analytics channel with one native
                        card per raid (pool_layout: readiness + comp shortfalls, edited in place, no images) + change log (Registry.listeners, debounced);
-                       absences channel (AbsencesMixin: card with I'll be away · I'm back · My absences → AbsenceButton `abs.<gk>:new|back|mine` and a Clear
+                       absences channel (AbsencesMixin: card with I'll be away · I'm back · My absences → AbsenceButton `abs.<gk>:new|back|mine`, an Undo `abs.<gk>:undo:<uid>:<start>` under a chat-recorded absence, and a Clear
                        `abs.<gk>:clear:<uid>:<start>`; announce_absence → sheets updated; puppets never on the card or the channel; AbsencesMixin inherits
                        discord_people.PeopleMixin);
                        SetupMixin: set_channel(…, rev=) = THE channel write (perms.missing_for refusal, "Discord is unreachable" apart, the settings rev
@@ -225,6 +226,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        may_act=False (entry act | change | the caller's), never the parser's words; a change missing a detail keeps its
                        questions; with `hold` (listening) any change verdict is held behind 👀 first; policy_show_messages
                        (≤3 text messages + one Compiled reading embed ≤15 rules); PolicyEditModal append-only past 4000
+                       absence_handoff = a member logging SOMEONE ELSE's absence: the diff is shown for that person (ConfigConfirmView requester = them) instead of a refusal.
   pending_views.py     out/pending_views.jsonl: open wizards and plain-text diffs mirrored while they wait; restore_pending_views on ready edits the
                        last process's leftovers ("The bot restarted; nothing was changed"); live_count for /api/agents/quiet
 ```
