@@ -148,8 +148,9 @@ def test_the_page_needs_no_guild_at_all(duo, env):  # noqa: F811
 def test_a_boss_replay_is_served_beside_the_guide(client, tmp_path, monkeypatch):
     import json
 
-    from oibot_gm import boss_guide
     from test_boss_guide import a_replay
+
+    from oibot_gm import boss_guide
 
     monkeypatch.delenv(bn.URL_ENV, raising=False)
     (tmp_path / boss_guide.REPLAYS).write_text(json.dumps({"kathris-the-haunted": a_replay()}))

@@ -503,7 +503,10 @@ def replay(enc: Encounter, rp: Replay, url: str, role_icons: dict[str, str]) -> 
         count[a.k] = count.get(a.k, 0) + 1
     key = "".join(f'<span class="rk" title="{E(MARK_WORDS[k], quote=True)}"><svg viewBox="0 0 12 12" fill="{RP_COLOURS[k]}">{RP_SHAPES[k]}</svg>'
                   f'{icon(role_icons.get(k), MARK_WORDS[k])}{count[k]}</span>' for k in ROLES if count.get(k))
-    at = lambda t: f"{100 * min(max(t, 0), L) / L:.2f}%"
+
+    def at(t: float) -> str:
+        return f"{100 * min(max(t, 0), L) / L:.2f}%"
+
     step = 30 if L <= 240 else 60 if L <= 600 else 120
     ticks = "".join(f'<em style="left:{at(t)}">{clock(t)}</em>' for t in range(0, int(L), step))
     names = list(dict.fromkeys(c.n for c in rp.casts))[:TL_ROWS]
