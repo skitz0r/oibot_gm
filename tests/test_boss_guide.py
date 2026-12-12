@@ -226,7 +226,7 @@ raids:
     abilities: [{name: Thorns Aura, text: Hits melee., tag: live}, {name: Roots, text: A root.}]
     damage_taken: [{name: Melee, pct: 34}, {name: Thorns Aura, pct: 38}]
     tips:
-    - {classes: [Druid], specs: [Feral], kind: gear, text: "Trinkets worn in the logs: **Blackhand's Breadth** (62% in the fastest kills, 2 of the top 3 parses); **<b>Seal</b>** (25% in the fastest kills, none of the top 3 parses, more than on other bosses). From 8 Feral Druids."}
+    - {classes: [Druid], specs: [Feral], kind: gear, text: "Trinkets worn in the logs: **Blackhand's Breadth** (62% in the fastest kills, 2 of the top 3 parses); **<b>Seal</b>** (25% in the fastest kills, none of the top 3 parses, more than on other bosses); **Rune** (40% in the fastest kills, 7 of the top 10 parses). From 8 Feral Druids."}
     - {classes: [Druid], specs: [Feral], kind: consumable, text: free words, items: [{name: Thistle Tea, kills: 50, top: 3}]}
     - {classes: [Mage], specs: [Fire], kind: gear, text: "Wear **Eye of the Beast** if you have it."}
     - {roles: [melee], kind: consumable, text: Nature potions help.}
@@ -240,6 +240,7 @@ def test_a_specs_logged_items_are_kit_rows_and_other_tips_are_lines():
     row = lambda name: kit.split(name, 1)[1].split("</li>", 1)[0]
     assert "width:62%" in row("Blackhand&#x27;s Breadth") and "2/3" in row("Blackhand&#x27;s Breadth")
     assert "0/3" in row("&lt;b&gt;Seal&lt;/b&gt;") and 'class="swap"' in row("&lt;b&gt;Seal&lt;/b&gt;"), "read from the sentence, escaped"
+    assert "7/10" in row("Rune"), "the sweep says how many top parses it read"
     assert "width:50%" in row("Thistle Tea") and "3/3" in row("Thistle Tea"), "the tip's own items win over its sentence"
     tips = out.split('<ul class="tipl">', 1)[1].split("</ul>", 1)[0]
     assert "Eye of the Beast" in tips and 'data-s="Mage:Fire"' in tips, "a sentence that is not the logs' shape stays a line"
