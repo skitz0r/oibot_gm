@@ -581,9 +581,10 @@ def picker(profile_icons: dict, classes: dict[str, list[str]], specs: dict[str, 
     classes = {class: [its roles]} in profile order; specs = {'Class:Spec': role}."""
     cb = "".join(f'<button type="button" data-pc="{E(c, quote=True)}" aria-pressed="false">'
                  f'{icon(profile_icons.get("classes", {}).get(c), c) or E(c)}</button>' for c in classes)
-    sb = "".join(f'<button type="button" data-ps="{E(k, quote=True)}" data-pc="{E(k.split(":")[0], quote=True)}" data-role="{E(r, quote=True)}" aria-pressed="false">'
-                 f'{icon(profile_icons.get("specs", {}).get(k), words) or E(words)}</button>'
-                 for k, r in specs.items() for words in [f'{PREP_WORDS.get(k.split(":")[1], k.split(":")[1])} {k.split(":")[0]}'])
+    named = [(sk, role, *sk.partition(":")[::2]) for sk, role in specs.items()]  # (key, role, class, spec)
+    sb = "".join(f'<button type="button" data-ps="{E(sk, quote=True)}" data-pc="{E(c, quote=True)}" data-role="{E(role, quote=True)}" aria-pressed="false">'
+                 f'{icon(profile_icons.get("specs", {}).get(sk), words) or E(words)}</button>'
+                 for sk, role, c, sp in named for words in [f"{PREP_WORDS.get(sp, sp)} {c}"])
     mine = "".join(f'<span data-mk="{E(k, quote=True)}" hidden>{icon(profile_icons.get("specs", {}).get(k), k.replace(":", " "))}</span>' for k in specs)
     return (f'<details class="me"><summary aria-label="Your class and spec"><span class="none">Pick your spec</span>{mine}</summary>'
             f'<div class="pick" role="group" aria-label="Your class and spec"><div class="row">{cb}</div><div class="row specs">{sb}</div></div></details>')
@@ -769,8 +770,12 @@ FONTS = "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&
 def spec_roles(profile_icons: dict, classes: dict[str, list[str]]) -> dict[str, str]:
     """{'Class:Spec': role} when the caller has none: the profile's spec icons name the specs, and a class with one role
     gives it to each of its specs (else no role: the pick then marks no plan column)."""
-    return {k: (classes.get(k.split(":")[0]) or [""])[0] if len(classes.get(k.split(":")[0]) or []) == 1 else ""
-            for k in profile_icons.get("specs", {}) if ":" in k and k.split(":")[0] in classes}
+    out = {}
+    for sk in profile_icons.get("specs", {}):
+        roles = classes.get(sk.partition(":")[0])
+        if ":" in sk and roles is not None:
+            out[sk] = roles[0] if len(roles) == 1 else ""
+    return out
 
 
 def page(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home: str = "/", home_label: str = "Home",
