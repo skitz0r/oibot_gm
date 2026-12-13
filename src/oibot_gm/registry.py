@@ -1778,14 +1778,22 @@ def _clabel(c: dict) -> str:
     return f"{c['cls']} ({c['spec']})"
 
 
+def _cdesc(c: dict) -> str:
+    """One character for the change log, class and spec said once: 'main Kaelen, Hunter (Survival)', or
+    'main Hunter (Survival), no name yet' for a planned one (its label already is the class and spec)."""
+    spec = c["spec"] + (f"/{c['offspec']}" if c.get("offspec") else "")
+    head = f"{'main' if c['is_main'] else 'alt'} " + (f"{_clabel(c)}, " if c.get("name") else "") + f"{c['cls']} ({spec})"
+    if not c.get("name"):
+        return head + ", no name yet"
+    return head + (", retired" if c.get("status") == "retired" else "")
+
+
 def diff_member(old: dict | None, new: dict) -> list[str]:
     """Human lines describing what changed between two saved states of a member (for the change log)."""
     who = new["display_name"]
     if old is None:
-        lines = [f"➕ **{who}** registered — one more who could play"]
-        for c in new["characters"]:
-            lines.append(f"➕ {who}: {'main' if c['is_main'] else 'alt'} {_clabel(c)} · {c['cls']} {c['spec']}" + (f"/{c['offspec']}" if c.get("offspec") else "") + f" · {c['status']}")
-        return lines
+        chars = new["characters"]
+        return [f"➕ **{who}** registered" + (": " + " · ".join(_cdesc(c) for c in chars) if chars else "")]
     lines: list[str] = []
     if old["display_name"] != who:
         lines.append(f"{old['display_name']} is now **{who}**")
@@ -1794,7 +1802,7 @@ def diff_member(old: dict | None, new: dict) -> list[str]:
     for k, c in nc.items():
         o = oc.get(k)
         if o is None:
-            lines.append(f"➕ {who}: {'main' if c['is_main'] else 'alt'} {_clabel(c)} · {c['cls']} {c['spec']}" + (f"/{c['offspec']}" if c.get("offspec") else "") + f" · {c['status']}")
+            lines.append(f"➕ {who}: {_cdesc(c)}")
             continue
         ch = []
         if (o.get("name"), o.get("surname")) != (c.get("name"), c.get("surname")):
