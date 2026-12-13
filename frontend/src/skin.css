@@ -38,11 +38,14 @@
 [data-skin] .mantine-Tabs-tab[data-active]{color:var(--ink);border-color:var(--ink)}
 /* corners a page set by hand follow the sheet's square ones; a round mark (50%) stays round */
 [data-skin] .mantine-AppShell-root [style*="border-radius"]:not([style*="50%"]){border-radius:0!important}
-/* the site bar: the guide's own top bar (boss_guide.py .top), the same on both halves of the site */
+/* the site bar: the guide's own top bar (boss_guide.py .top.site), ONE bar on every page of the site — the same edge, order, switch and
+   hairline as there and as web/app.py SITE_DRESS_CSS .sb; a change to one is a change to all three */
 .sitebar{background:var(--bar);display:flex;align-items:stretch;gap:22px;padding:0 24px}
 .sitebar a{font:600 15px/52px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:#fff;opacity:.6;text-decoration:none;white-space:nowrap}
 .sitebar a:hover,.sitebar a.on{opacity:1}.sitebar .grow{flex:1}
 .sitebar .who{max-width:16ch;overflow:hidden;text-overflow:ellipsis}
 .sitebar .thm{align-self:center;display:flex;align-items:center;gap:6px;height:28px;padding:0 9px;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;font:500 12px var(--monof);letter-spacing:.04em;cursor:pointer;white-space:nowrap}
-.sitebar .thm i{width:10px;height:10px;border-radius:50%;border:1.5px solid #fff;background:linear-gradient(90deg,#fff 50%,transparent 50%)}
+.sitebar .thm i{width:11px;height:11px;border-radius:50%;border:1px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+.sitebar .thm[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}.sitebar .thm:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+[data-skin=dark] .sitebar{box-shadow:0 1px 0 var(--hair)}
 @media(max-width:700px){.sitebar{gap:12px;padding:0 12px 0 4px}.sitebar a{font-size:13px;letter-spacing:.1em}.sitebar .who{display:none}}

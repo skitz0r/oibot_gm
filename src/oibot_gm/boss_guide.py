@@ -1004,6 +1004,8 @@ a{color:var(--ink)}
 .raids a{font:600 19px/52px var(--disp);letter-spacing:.04em;text-transform:uppercase;color:#fff;opacity:.6;padding:0 14px;text-decoration:none;white-space:nowrap}
 .raids a:hover{opacity:1}.raids a sup{font:500 11px var(--mono);margin-left:5px;vertical-align:8px;letter-spacing:0}
 .raids a.on{opacity:1;background:var(--sheet);color:var(--ink)}
+/* the site bar is ONE bar on every page of the site (frontend skin.css .sitebar, web/app.py SITE_DRESS_CSS .sb): edge to edge, 24px in, Strats · Guild first, the Dark switch then the name last */
+.top.site .in{max-width:none;padding:0 24px}[data-theme=dark] .top.site{border-bottom:0;box-shadow:0 1px 0 var(--hair)}.top.site .me{order:1}.top.site .in>.thm{order:2}.top.site .who{order:3}
 .top .home.on,.top .home.who{opacity:1}.top .sep{width:1px;background:rgba(255,255,255,.22);margin:14px -6px}
 .top .home.who{max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .upd{display:flex;align-items:center;font:400 12px var(--mono);opacity:.6;white-space:nowrap}

@@ -114,7 +114,7 @@ frontend/              React + Mantine app (Vite). components/board/* (SheetCard
                        Copy / "I've saved it", revoke via useConfirm, presence per token), setupApi.ts (their shapes), hooks/useDirty.ts (EVERY edit mode registers — linted — so the server selector asks
                        "Save or discard your edits first");
                        skin.css = THE guide's look on the app, worn only on the front address (docs/layout/web.md): App.tsx sets html[data-skin=light|dark] when /api/meta `front`
-                       is true and renders the site bar (.sitebar: Strats · Guild · the Dark switch · the name) on every width; the reader's Dark choice is localStorage guide.theme, the SAME
+                       is true and renders the site bar (.sitebar: Strats · Guild · the Dark switch · the name) on every width; the bar is ONE bar with boss_guide's .top.site and web/app.py's .sb (edge, order, switch, hairline: tests/test_front_address.py pins the three); the reader's Dark choice is localStorage guide.theme, the SAME
                        name the guide keeps it under (one choice for both). The look is Mantine's slate / dark scales and teal re-pointed at the guide's tokens under
                        :root[data-skin][data-skin] (twice: Mantine's scheme colours are written after it), so no page is restyled and light is new; theme.classColour mixes a class
                        colour toward ink on the light sheet (Priest is white). Without data-skin nothing in skin.css applies. The three faces load from index.html;

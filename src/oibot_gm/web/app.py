@@ -162,7 +162,8 @@ a.plain{color:#8C97A8}@media(max-width:420px){.card{padding:22px 20px}.btn{flex:
 
 
 # The front address's dress for a PAGE_HEAD page (the guild homepage, the public schedule, not-a-member, Discord didn't
-# answer): the guide's site bar on top (boss_guide.SITE_BAR's twin with Guild lit; Log in or the name through
+# answer): the guide's site bar on top (boss_guide.SITE_BAR's twin with Guild lit — ONE bar, the same edge, order, switch
+# and hairline as boss_guide's .top.site and the app's .sitebar; Log in or the name through
 # /auth/whoami) and the guide's paper, ink and type in place of the dark card — light unless the reader chose Dark, the
 # ONE choice the guide and the app keep (guide.theme). site_dress() is the only place that knows; a page is dressed by
 # the route, on the front address only.
@@ -175,7 +176,7 @@ SITE_DRESS_CSS = (
     ".sb a:hover,.sb a.on{opacity:1}.sb .grow{flex:1}.sb .who{max-width:16ch;overflow:hidden;text-overflow:ellipsis}"
     ".sb .thm{align-self:center;display:flex;align-items:center;gap:6px;height:28px;padding:0 9px;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;"
     "font:500 12px 'IBM Plex Mono',ui-monospace,Menlo,monospace;letter-spacing:.04em;cursor:pointer;white-space:nowrap}"
-    ".sb .thm i{width:10px;height:10px;border-radius:50%;border:1.5px solid #fff;background:linear-gradient(90deg,#fff 50%,transparent 50%)}"
+    ".sb .thm i{width:11px;height:11px;border-radius:50%;border:1px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}.sb .thm[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}.sb .thm:focus-visible{outline:2px solid #FFE23D;outline-offset:2px}:root[data-theme=dark] .sb{box-shadow:0 1px 0 var(--hair)}"
     ".card{background:var(--sheet);border:1px solid var(--hair);border-radius:0;margin:48px auto}.wrap{margin:32px auto}.cards .card{margin:0}"
     ".head img{border-radius:0}h1{font:700 34px/1 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.01em}"
     "h2{font:600 20px 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.03em}h2 .size{font:400 13px 'IBM Plex Mono',monospace;color:var(--mute);text-transform:none;letter-spacing:0}"
@@ -188,7 +189,7 @@ SITE_DRESS_BAR = ('<header class="sb"><a href="/">Strats</a><a class="on" href="
                   '<button type="button" class="thm" aria-pressed="false"><i></i>Dark</button>'
                   '<a class="on who" href="/auth/login?next=/app/me" data-who>Log in</a></header>')
 SITE_DRESS_JS = ("(()=>{const D=document,h=D.documentElement,b=D.querySelector('.thm'),w=D.querySelector('[data-who]');"
-                 "const set=on=>{if(on)h.dataset.theme='dark';else delete h.dataset.theme;b.setAttribute('aria-pressed',on);b.lastChild.textContent=on?'Light':'Dark'};"
+                 "const set=on=>{if(on)h.dataset.theme='dark';else delete h.dataset.theme;b.setAttribute('aria-pressed',on)};"
                  "let on=false;try{on=localStorage.getItem('guide.theme')==='dark'}catch(e){}set(on);"
                  "b.addEventListener('click',()=>{on=!on;try{localStorage.setItem('guide.theme',on?'dark':'light')}catch(e){}set(on)});"
                  "fetch('/auth/whoami',{credentials:'same-origin'}).then(r=>r.ok?r.json():0).then(j=>{if(j&&j.name){w.textContent=j.name;w.href='/app/me'}}).catch(()=>{})})()")
