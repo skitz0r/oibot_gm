@@ -1004,6 +1004,8 @@ a{color:var(--ink)}
 .raids a{font:600 19px/52px var(--disp);letter-spacing:.04em;text-transform:uppercase;color:#fff;opacity:.6;padding:0 14px;text-decoration:none;white-space:nowrap}
 .raids a:hover{opacity:1}.raids a sup{font:500 11px var(--mono);margin-left:5px;vertical-align:8px;letter-spacing:0}
 .raids a.on{opacity:1;background:var(--sheet);color:var(--ink)}
+.top .home.on,.top .home.who{opacity:1}.top .sep{width:1px;background:rgba(255,255,255,.22);margin:14px -6px}
+.top .home.who{max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .upd{display:flex;align-items:center;font:400 12px var(--mono);opacity:.6;white-space:nowrap}
 .me{display:flex;align-items:center}
 .me summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;height:52px;font:600 16px var(--disp);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
@@ -1145,7 +1147,7 @@ a.ab{color:inherit;font-weight:600;text-decoration:underline;text-decoration-col
 .pick .thm{display:none;border-color:var(--ink);color:var(--ink);height:34px;padding:0 12px;font-size:13px}.pick .thm[aria-pressed=true]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
 .key{display:flex;flex-wrap:wrap;gap:6px 20px;padding:16px 4px 0;font:400 12px var(--mono);color:var(--mute)}.key .tag{margin-right:6px}
 @media(max-width:920px){.head{grid-template-columns:1fr;gap:22px}.two{grid-template-columns:1fr;gap:30px}.kgrid{grid-template-columns:1fr;gap:26px}.encs a{grid-template-columns:34px minmax(0,1fr)}.encs .sm{grid-column:2}}
-@media(max-width:700px){.top .in{padding:0 0 0 16px;gap:10px;height:46px}.top .home,.upd{display:none}.raids a{line-height:46px;font-size:16px;padding:0 9px}.raids a sup{display:none}
+@media(max-width:700px){.top .in{padding:0 0 0 16px;gap:10px;height:46px}.top .home,.upd,.top .sep{display:none}.top.site .home{display:block;flex:none;font-size:13px;line-height:46px;letter-spacing:.1em}.top.site .who{display:none}.top.site .raids a{flex:none}.raids a{line-height:46px;font-size:16px;padding:0 9px}.raids a sup{display:none}
 .top .in>.thm{display:none}.pick .thm{display:flex}.me summary{height:46px;padding:0 14px 0 4px}.pick{top:46px;padding:12px 16px;justify-content:flex-start}.pick .specs{padding-left:0;border-left:0}
 .wrap{padding:0 0 48px}.rail{display:flex;overflow-x:auto;scrollbar-width:none}.rail a{flex:0 0 auto;padding:8px 11px}.rail a b{font-size:13px;margin:0}
 .js .rail a:not(.on) span{display:none}.js .rail a.on{display:flex;gap:8px;align-items:baseline}.rail a span{white-space:nowrap}
@@ -1159,6 +1161,7 @@ main{padding:0 16px 32px}.head{padding:20px 0 24px}.lede{font-size:17px}h2{margi
 # marks its plan column, and hides the tips for other classes and roles; a tip for everyone always shows. Ticks on the
 # packing list are kept in guide.packed.
 JS = """(()=>{const D=document;D.documentElement.classList.add('js');const $=(s,r)=>[...(r||D).querySelectorAll(s)];
+const who=D.querySelector('[data-who]');if(who)fetch('/auth/whoami',{credentials:'same-origin'}).then(r=>r.ok?r.json():0).then(j=>{if(j&&j.name){who.textContent=j.name;who.href='/app/me'}}).catch(()=>{});
 const views=$('.view'),rails=$('.rail'),tabs=$('.raids a');
 const show=()=>{const id=decodeURIComponent(location.hash.slice(1));const v=views.find(x=>x.id===id)||views[0];if(!v)return;
 for(const x of views)x.classList.toggle('on',x===v);
@@ -1231,6 +1234,11 @@ theme(D.documentElement.dataset.theme==='dark');
 apply()})();"""
 
 # In the head, before the page paints: a reader who picked Dark never sees the light sheet flash. Its own CSP hash.
+# THE site bar's two ends on the guide (page(site=True)): the sections in the corner, and who is signed in at the far end.
+# The page is the same for every visitor (cacheable, no session read): the script asks /auth/whoami and, for a signed-in
+# member, puts their name there with the way to their own page. The guild app's bar (frontend SiteBar) is its twin.
+SITE_BAR = '<a class="home on" href="/">Strats</a><a class="home" href="/guild">Guild</a><i class="sep"></i>'
+SITE_WHO = '<a class="home who" href="/auth/login?next=/app/me" data-who>Log in</a>'
 THEME_JS = "try{if(localStorage.getItem('guide.theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}"
 
 SCRIPT_HASH = "sha256-" + base64.b64encode(hashlib.sha256(JS.encode()).digest()).decode()
@@ -1252,8 +1260,11 @@ def spec_roles(profile_icons: dict, classes: dict[str, list[str]]) -> dict[str, 
 
 
 def page(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home: str = "/", home_label: str = "Home",
-         specs: dict[str, str] | None = None, replays: dict[str, Replay] | None = None, replay_url: str = "/strats/replay/{id}.json") -> str:
-    """classes = {class: [its roles]} in profile order; specs = {'Class:Spec': role} (web/app.py passes the profile's);
+         specs: dict[str, str] | None = None, replays: dict[str, Replay] | None = None, replay_url: str = "/strats/replay/{id}.json",
+         site: bool = False) -> str:
+    """site = the page is the front page of the whole site (web/app.py, the front address): THE site bar (SITE_BAR's
+    Strats · Guild in the corner in place of the home link, site_who() at the far end, 'Updated' under the page).
+    classes = {class: [its roles]} in profile order; specs = {'Class:Spec': role} (web/app.py passes the profile's);
     replays = {encounter id: Replay}, each fetched by the page from replay_url with {id} filled in."""
     replays = replays or {}
     specs = specs if specs is not None else spec_roles(profile_icons, classes)
@@ -1278,11 +1289,13 @@ def page(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home:
             f'<title>{E(guide.title)}</title><meta name="description" content="{E("Boss plans, abilities and class tips for " + names + ".", quote=True)}">'
             f'<link rel="stylesheet" href="{FONTS}">'
             f"<style>{CSS}</style><script>{THEME_JS}</script></head><body>"
-            f'<header class="top"><div class="in"><a class="home" href="{E(home, quote=True)}">{E(home_label)}</a>'
-            f'<nav class="raids" aria-label="Raids">{"".join(tabs)}</nav>{picker(profile_icons, classes, specs)}'
-            + (f'<span class="upd">Updated {E(guide.updated)}</span>' if guide.updated else "") + "</div></header>"
+            f'<header class="top{" site" if site else ""}"><div class="in">'
+            + (SITE_BAR if site else f'<a class="home" href="{E(home, quote=True)}">{E(home_label)}</a>')
+            + f'<nav class="raids" aria-label="Raids">{"".join(tabs)}</nav>{picker(profile_icons, classes, specs)}'
+            + (SITE_WHO if site else f'<span class="upd">Updated {E(guide.updated)}</span>' if guide.updated else "") + "</div></header>"
             + f'<div class="wrap">{"".join(rails)}<main>{"".join(views)}</main>'
-            + f'<div class="key">{key}<span>{chip("inferred")}worked out, no source yet</span></div></div>'
+            + f'<div class="key">{key}<span>{chip("inferred")}worked out, no source yet</span>'
+            + (f"<span>Updated {E(guide.updated)}</span>" if site and guide.updated else "") + "</div></div>"
             + f"<script>{JS}</script></body></html>")
 
 

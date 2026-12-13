@@ -52,6 +52,11 @@ const OFFICER = [
   { to: "/config", label: "Config", icon: IconListDetails },
 ];
 
+/** The reader's Dark choice, shared with the raid guide (boss_guide THEME_JS keeps it under the same name). */
+function readDark(): boolean {
+  try { return localStorage.getItem("guide.theme") === "dark"; } catch { return false; }
+}
+
 /** A Discord server's icon (or its initials): the selector's rows. Server icons are not in-game icons, so the name
  *  stands beside them (the iconography rule is about class, spec, role and aura icons). */
 function ServerIcon({ g, size = 26 }: { g: Pick<GuildChoice, "name" | "icon">; size?: number }) {
@@ -149,6 +154,15 @@ export default function App() {
   const loc = useLocation();
   const [notMember, setNotMember] = useState(false);
   const [tellOpen, setTellOpen] = useState(false);
+  // the front address (/api/meta `front`): the site bar on every width and the guide's look, light unless the reader
+  // chose Dark — ONE choice with the guide, which keeps it in the same place (guide.theme)
+  const [dark, setDark] = useState(readDark);
+  const front = !!meta?.front;
+  useEffect(() => {
+    const h = document.documentElement;
+    if (front) h.dataset.skin = dark ? "dark" : "light";
+    else delete h.dataset.skin;
+  }, [front, dark]);
   // a first load that failed for another reason (a 503 "Discord didn't answer", the bot restarting, no network): say
   // so and offer Try again, never sit on "Loading…" (K4)
   const [failed, setFailed] = useState<string | null>(null);
@@ -196,14 +210,24 @@ export default function App() {
     <NavLink key={n.to} component={Link} to={n.to} onClick={guardClick(n.to)} label={n.label} leftSection={<n.icon size={18} stroke={1.8} />} active={loc.pathname === n.to || loc.pathname.startsWith(n.to + "/")} variant="light" color="teal" style={{ borderRadius: 7, minHeight: mobile ? 44 : undefined }} />
   );
   return (
-    <AppShell navbar={{ width: 212, breakpoint: "sm", collapsed: { mobile: !opened } }} header={{ height: 52, collapsed: !mobile }} padding="lg">
-      <AppShell.Header hiddenFrom="sm">
+    <AppShell navbar={{ width: 212, breakpoint: "sm", collapsed: { mobile: !opened } }} header={{ height: 52, collapsed: !mobile && !front }} padding="lg">
+      {front && (
+        <AppShell.Header className="sitebar" withBorder={false}>
+          <Burger opened={opened} onClick={toggle} size="sm" aria-label="Pages" color="#fff" hiddenFrom="sm" style={{ width: 44, height: 44, alignSelf: "center" }} />
+          <a href="/">Strats</a>
+          <Link className="on" to="/me" onClick={guardClick("/me")}>Guild</Link>
+          <span className="grow" />
+          <button type="button" className="thm" aria-pressed={dark} onClick={() => { const on = !dark; try { localStorage.setItem("guide.theme", on ? "dark" : "light"); } catch { /* a private window: the choice lasts the visit */ } setDark(on); }}><i />{dark ? "Light" : "Dark"}</button>
+          <Link className="on who" to="/me" onClick={guardClick("/me")}>{meta.viewer.name}</Link>
+        </AppShell.Header>
+      )}
+      {!front && <AppShell.Header hiddenFrom="sm">
         <Group h="100%" px="md"><Burger opened={opened} onClick={toggle} size="sm" aria-label="Pages" style={{ width: 44, height: 44 }} /><Text fw={700} ff="heading">oibot_GM</Text>{several && <Text size="sm" c="dimmed" truncate style={{ minWidth: 0 }}>{meta.guild}</Text>}</Group>
-      </AppShell.Header>
+      </AppShell.Header>}
       <AppShell.Navbar p="sm" style={{ background: "var(--mantine-color-slate-7)" }}>
         <Group gap="sm" px="xs" pb="md" visibleFrom="sm">
-          <Box style={{ width: 30, height: 30, borderRadius: 8, background: "linear-gradient(135deg, var(--mantine-color-teal-4), #1F6F6B)" }} />
-          <Box><Title order={3} size="h5">oibot_GM</Title><Text size="xs" c="dimmed">{meta.guild} · {meta.profile}</Text></Box>
+          {!front && <Box style={{ width: 30, height: 30, borderRadius: 8, background: "linear-gradient(135deg, var(--mantine-color-teal-4), #1F6F6B)" }} />}
+          <Box><Title order={3} size="h5">{front ? meta.guild : "oibot_GM"}</Title><Text size="xs" c="dimmed">{front ? meta.profile : `${meta.guild} · ${meta.profile}`}</Text></Box>
         </Group>
         {several && <GuildSelector meta={meta} />}
         <Stack gap={2}>{nav.map(link)}</Stack>

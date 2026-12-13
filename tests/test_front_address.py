@@ -32,7 +32,8 @@ def test_on_the_front_address_the_guide_is_the_front_page(reg, rs, front):
     c = client(reg, rs)
     r = c.get("/", headers=ON_FRONT)
     assert r.status_code == 200 and r.headers["content-security-policy"] == boss_guide.CSP
-    assert '<a class="home" href="/guild">Guild</a>' in r.text and 'class="raids"' in r.text
+    assert boss_guide.SITE_BAR in r.text and boss_guide.SITE_WHO in r.text and 'class="raids"' in r.text, "the site bar"
+    assert ">Home</a>" not in r.text and 'class="upd"' not in r.text and "<span>Updated " in r.text, "Updated sits under the page"
     assert "set-cookie" not in r.headers and "public" in r.headers["cache-control"], "the same page for every visitor"
     s = c.get("/strats", headers=ON_FRONT)
     assert s.status_code == 301 and s.headers["location"] == "/"
@@ -71,3 +72,32 @@ def test_a_login_returns_to_the_address_it_started_on(reg, rs, front, monkeypatc
     there = parse_qs(urlsplit(c.get("/auth/login", headers={**ON_FRONT, **DESKTOP}).headers["location"]).query)["redirect_uri"][0]
     here = parse_qs(urlsplit(c.get("/auth/login", headers=DESKTOP).headers["location"]).query)["redirect_uri"][0]
     assert there == FRONT + "/auth/callback" and here == "http://127.0.0.1:8788/auth/callback"
+
+
+def test_whoami_names_the_signed_in_person_and_nobody_else(reg, rs, front):
+    import time
+
+    from itsdangerous import URLSafeSerializer
+    from test_web_multiguild import SECRET
+
+    c = client(reg, rs)
+    r = c.get("/auth/whoami", headers=ON_FRONT)
+    assert r.json() == {"name": None} and r.headers["cache-control"] == "no-store"
+    c.cookies.set(web.COOKIE, URLSafeSerializer(SECRET, salt="session").dumps({"uid": "5", "name": "Dana", "iat": time.time()}))
+    assert c.get("/auth/whoami", headers=ON_FRONT).json() == {"name": "Dana"}
+    c.cookies.set(web.COOKIE, "forged")
+    assert c.get("/auth/whoami").json() == {"name": None}
+
+
+def test_the_app_is_told_which_address_it_is_on(reg, rs, front, monkeypatch):
+    from test_mcp import TOKEN
+
+    monkeypatch.setenv(web.MCP_TOKEN_ENV, TOKEN)
+    c, auth = client(reg, rs), {"Authorization": f"Bearer {TOKEN}"}
+    assert c.get("/api/meta", headers={**auth, **ON_FRONT}).json()["front"] is True
+    assert c.get("/api/meta", headers=auth).json()["front"] is False
+
+
+def test_the_guide_on_the_old_address_has_no_site_bar(reg, rs, front):
+    t = client(reg, rs).get("/strats").text
+    assert boss_guide.SITE_BAR not in t and boss_guide.SITE_WHO not in t and 'class="upd"' in t
