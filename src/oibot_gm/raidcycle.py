@@ -6656,11 +6656,12 @@ def close_open_event(reg: Registry, rs: RaidStore, ev: RaidEvent, by: str) -> tu
 # A cancelled event that never ran can be removed for good: its run files leave the data repo (git keeps them), so it
 # leaves History; the Me page notices about it go too. Its Discord card is left as the cancel drew it. Jon (2026-12-13)
 # widened it to a FINISHED event (a duplicate that never really ran): it also leaves attendance and sat-out credit, which
-# read run files only; refused while any loot names it (a council's file, or an award an RC paste tied to it).
+# read run files only; refused while a council is still open on it or a live award names it (a council's Confirm or an RC paste).
 
 DELETE_NOT_CANCELLED = "Only an event that is over can be deleted."
 DELETE_SCHEDULE_AGAIN = "Its schedule would open this night again, so keep it cancelled until its start has passed."
-DELETE_LOOT = "This event has a loot council on record, so it stays."
+DELETE_LOOT = "Loot awards are recorded for this event, so it stays."
+DELETE_COUNCIL_OPEN = "A loot council is still open on this event, so it stays."
 
 
 def _night_of(reg: Registry, ev: RaidEvent) -> datetime:
@@ -6674,35 +6675,34 @@ def _night_of(reg: Registry, ev: RaidEvent) -> datetime:
     return at
 
 
-def _loot_on_record(rs: RaidStore, key: str) -> bool:
-    """A loot council, live or archived, names run `key`."""
+def _council_open_on(rs: RaidStore, key: str) -> bool:
+    """A loot council is still OPEN on run `key` (its live session file; an ended one is archived out of the folder)."""
     d = rs.store.root / rs.key / "events"
-    if not d.exists():
-        return False
-    if (d / f"{key}.json").exists() or any(d.glob(f"{key}-r*.json")):
-        return True
-    needle = f'"{key}"'
-    return any(needle in f.read_text(errors="ignore") for f in (d / "archive").glob("*.json")) if (d / "archive").exists() else False
+    return d.exists() and ((d / f"{key}.json").exists() or any(d.glob(f"{key}-r*.json")))
 
 
-def _awards_on(reg: Registry, key: str) -> bool:
-    """A live award in the ledger is tied to event `key` (LootAward.event, an RC paste's: rc_loot)."""
+def _awards_on(reg: Registry, keys: set[str]) -> bool:
+    """A live award in the ledger names one of `keys` as its event: a council's Confirm writes the raid's run key there,
+    an RC paste the event's id (rc_loot). An ended council with no confirmed award leaves nothing here (Jon,
+    2026-12-13: an archived council file alone, often an empty one from the old Tonight page, never keeps an event)."""
     from .lootctx import fold_ledger
 
     awards, _ = fold_ledger(reg.store.read_jsonl(Path(reg.key) / "ledger.jsonl"))
-    return any(a.event == key and not a.void for a in awards)
+    return any(a.event in keys and not a.void for a in awards)
 
 
 def delete_refusal(reg: Registry, rs: RaidStore, ev: RaidEvent, at: datetime | None = None) -> str | None:
     """Why the event `ev` belongs to can't be deleted, or None: every raid of it must be over (finished or cancelled), no
-    loot may name it (a council's file, an award tied to it), and a schedule that still exists must not be able to open
+    council may still be open on it, no live award may name it, and a schedule that still exists must not be able to open
     its night again (event_of_occurrence finds a closed night, so the scheduler skips it; once the file is gone it would
     open it, until its start has passed)."""
     first = first_part(rs, ev)
     parts = event_parts(rs, first)
     if any(p.state not in ("done", "cancelled") for p in parts):
         return DELETE_NOT_CANCELLED
-    if any(_loot_on_record(rs, p.key) for p in parts) or _awards_on(reg, event_id(first)):
+    if any(_council_open_on(rs, p.key) for p in parts):
+        return DELETE_COUNCIL_OPEN
+    if _awards_on(reg, {p.key for p in parts} | {event_id(first)}):
         return DELETE_LOOT
     sid = run_schedule_id(reg, first)
     if sid and not first.test and any(s["id"] == sid for s in reg.all_schedules()):

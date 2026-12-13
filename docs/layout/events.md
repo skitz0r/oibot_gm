@@ -110,8 +110,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        END_NOT_STARTED / a state sentence) / open_close_at (the latest run_close_at of its raids: the scheduler's close
                        of it) / close_open_event (every open raid → end_run, its pending asks released "ended") = THE end of an open
                        event — RaidMixin.close_open_run is its only caller; never posts. ever_locked(ev) = THE "it ran" (locked, or done holding a roster): last_window (sat-out credit, rotation) and rc_loot.event_choices' tie-break read it, so an event ended open never makes its joiners "sat out". DELETE AN EVENT THAT IS OVER (cancelled; finished too, Jon 2026-12-13): delete_refusal
-                       (DELETE_NOT_CANCELLED unless every raid is done or cancelled, DELETE_LOOT when a live or archived council names a
-                       raid or a live ledger award carries its event_id (_awards_on), DELETE_SCHEDULE_AGAIN while a schedule that still exists could reopen the night — event_of_occurrence
+                       (DELETE_NOT_CANCELLED unless every raid is done or cancelled, DELETE_COUNCIL_OPEN while a council is still open on a
+                       raid, DELETE_LOOT when a live ledger award names a raid key or its event_id (_awards_on; an archived council
+                       alone never blocks, Jon 2026-12-13), DELETE_SCHEDULE_AGAIN while a schedule that still exists could reopen the night — event_of_occurrence
                        finds a cancelled night, so the file IS the tombstone until its start passes) / delete_event (the run files
                        unlinked, rs.events forgets them, every Me page notice with that run goes; one commit; RUN_LISTENERS told);
                        Unlock (issue 14): unlock_refusal(reg, rs, ev, at=None) (UNLOCK_OPEN/DONE/PART_ENDED/CANCELLED/STARTED/LOOT, the first raid decides — PART_ENDED when it is done and a later raid is live;
