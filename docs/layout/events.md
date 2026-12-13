@@ -4,7 +4,15 @@ One entry per module: what it is THE place for, the names other code relies on, 
 Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same commit that changes its module.
 
 ```
-  roster/              solver.py (CP-SAT select+group, pins/forces, per-player bonus; SolveOptions.minimums = slot → per-roster minimum, NEVER a
+  roster/              solver.py — THE GROUP PLAN (the owner, 2026-12-12): comp_rules `group_plan` {one_each, groups [{name, fits}]} — _plan_terms
+                       lets the solve choose which group is which entry (plan_of[g, j]; a hand-built board keeps its numbering) and rewards
+                       PLAN_ONE_EACH per group holding its one_each (earlier entries more) and PLAN_FIT per seat that fits its entry (earlier
+                       slots more): above party buffs and every seat weight, below minimums / EXTRA_ROLE_COST / Bench last / LEAD_SEAT_BONUS;
+                       group_plan(rules, k) = the plan when k is a multiple of its length, else None (party buffs alone); plan_names(profile,
+                       players, groups) = each group's entry name for a board as it stands (Auto-fill's preview); group_caps(rules) = THE
+                       per-group healer / tank caps (none in Forever since 2026-12-12; the constraint, the GROUP_ROLES refusal and meta
+                       group_caps read it).
+                       solver.py (CP-SAT select+group, pins/forces, per-player bonus; SolveOptions.minimums = slot → per-roster minimum, NEVER a
                        constraint: _minimum_terms rewards each seat up to a minimum MINIMUM_REWARD = 2 × EXTRA_ROLE_COST, _extra_role_terms costs a
                        tank / healer past theirs EXTRA_ROLE_COST; no role maximum; SolveOptions.lead_rostered = a follow-on never charges the lead's
                        rostered as extra; scaled_role_minimums = the game's tank / healer minimums, rounded up — design §5.67 phase 2;
@@ -221,7 +229,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        The lock's placement without a lock: event_board_preview(reg, rs, first, parts=, stop=, counts=) = every OPEN raid through
                        _solve_run with the lock's strategy and budget, `earlier` = the earlier raids' locked or previewed rosters (PURE; a raid nobody
                        joined drawn empty) — behind earlier_counts(reg, rs, ev, stop=) (Preview lock and Auto-fill on a later raid); autofill(reg, rs,
-                       ev, earlier=, stop=) → (layout, auto names) = Auto-fill groups' solve (autofill_locked(reg, rs, ev, stop=) = the same press on a
+                       ev, earlier=, stop=, fresh=) → (layout, auto names) = Auto-fill groups' solve (autofill_locked(reg, rs, ev, stop=) = the same press on a
                        LOCKED raid: the solve on a copy whose board is the roster, only the names it ADDS kept, each into an open place — nobody
                        rostered moves, the roster count stands) (the lock's _solve_run, whatif off, on a copy whose board
                        keeps only the HAND placements: ev.auto_placed taken off first; the solve's names in board_names kept, a Bench answer it
@@ -475,7 +483,12 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        from (inputs(): every raid's rc.solve_inputs up to it + auto_placed; else autofill_changed), when no lock or preview
                        stopped it (autofill_stopped / autofill_stopped_preview) and when it differs from the board (else autofill_same); a
                        failure = rc.solver_error_text; state(reg, ev) = the page's {working, words, failed} (an outcome shown while the board is
-                       unchanged); AUTOFILL_LISTENERS → publish('run:<raid key>') at start and end; one ops.audited line per write
+                       unchanged); AUTOFILL_LISTENERS → publish('run:<raid key>') at start and end; one ops.audited line per write.
+                       The site's button PREVIEWS first (the owner's pick C, 2026-12-12): start(preview=True, fresh=) runs the same solve,
+                       writes nothing and keeps `previews[(gk, raid)]` = Preview(layout, auto, rev, fresh, token); apply(reg, rs, ev, token)
+                       writes it through write() (inputs unchanged, else autofill_changed; a preview applies once). fresh = Start over
+                       (rc.autofill fresh=True: hand placements taken off, every name the solve's own; open raids only). The route
+                       (POST /api/run/{key}/autofill `preview` / `apply`) adds solver.plan_names and consequences.autofill_sentences
   schedule_view.py     the Schedules page's read model (§5.67 phase 4), PURE: schedule_list(reg) → {active, paused (each {id, name, repeats}),
                        STORED_FIELDS includes SCHEDULE_CHANNELS; editor_options(reg, names) carries the Channels section; schedule_json's details add channel_facts.
                        reserved_ids (RESERVED_SCHEDULE_IDS: the editor holds no copy), orphans (a removed schedule's leftover regulars with box 18),

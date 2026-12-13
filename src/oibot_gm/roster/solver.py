@@ -186,6 +186,7 @@ class _Model:
     synergy_terms: list = field(default_factory=list)  # objective: party-buff synergy
     roster_syn: dict[int, list] = field(default_factory=dict)  # roster -> its synergy terms (balance step)
     balance_terms: list = field(default_factory=list)  # objective: minus the gaps between rosters
+    plan_of: dict[tuple[int, int], cp_model.IntVar] = field(default_factory=dict)  # (group, plan entry) -> group is that entry
 
     def groups_of(self, r: int) -> range:
         """The flat group indices roster r owns."""
@@ -779,13 +780,14 @@ PLAN_FIT = 200  # a seat in a group that player fits (a healer in Healers, a Mag
 
 
 def group_plan(rules: dict, k: int) -> list[dict] | None:
-    """The plan entry of each of a roster's `k` groups: the plan repeated when `k` is a multiple of its length (a
-    40-man runs it twice), None when there is no plan or it doesn't divide (a 10-man's two groups, a 25's five):
-    those raids group by party buffs alone."""
+    """The plan's groups, each once per copy of the plan a roster of `k` groups holds (a 40-man runs it twice), or None
+    when there is no plan or `k` isn't a multiple of its length (a 10-man's two groups, a 25's five): those raids group
+    by party buffs alone. Which group takes which plan entry is the solve's own choice (`plan_of`), so a board an
+    officer started (the healers placed in Group 4) keeps its numbering."""
     plan = (rules.get("group_plan") or {}).get("groups") or []
     if not plan or k < len(plan) or k % len(plan):
         return None
-    return [plan[i % len(plan)] for i in range(k)]
+    return list(plan)
 
 
 def _fits(slot: str, sp: SpecInfo) -> bool:
@@ -797,31 +799,77 @@ def _fits(slot: str, sp: SpecInfo) -> bool:
 
 
 def _plan_terms(s: _Model) -> None:
-    """The group plan, per roster: each group holding one of `one_each` (a Shaman, signed or switched spec alike)
-    earns PLAN_ONE_EACH, more for a group earlier in the plan (so with fewer shamans than groups they go in plan
-    order); each seat in a group whose `fits` it matches (as the spec it raids as) earns PLAN_FIT, more for a slot earlier
-    in `fits` (when more fit than the group holds, the first slots win: the Shadow Priest over a fifth healer). A group with no
-    `fits` (Everyone else) takes whoever is left. Without a plan for this size it adds nothing."""
+    """The group plan, per roster: `plan_of[g, j]` = group g is plan entry j (each group one entry, each entry
+    k / len(plan) groups of the roster). A group that is entry j and holds one of `one_each` (a Shaman, signed or
+    switched spec alike) earns PLAN_ONE_EACH, more for an entry earlier in the plan (so with fewer shamans than groups
+    they go in plan order); each seat in a group whose entry's `fits` it matches (as the spec it raids as) earns
+    PLAN_FIT, more for a slot earlier in `fits` (when more fit than the group holds, the first slots win: the Shadow
+    Priest over a fifth healer). An entry with no `fits` (Everyone else) takes whoever is left. Without a plan for
+    this size it adds nothing."""
     plan = group_plan(s.rules, s.k)
     if plan is None:
         return
+    m, n_plan = s.m, len(plan)
     one_each = list((s.rules.get("group_plan") or {}).get("one_each") or [])
-    n_plan = len((s.rules.get("group_plan") or {}).get("groups") or [])
+    rep = s.k // n_plan
+    for r in range(s.rosters):
+        for g in s.groups_of(r):
+            for j in range(n_plan):
+                s.plan_of[g, j] = m.NewBoolVar(f"plan_{g}_{j}")
+            m.AddExactlyOne(s.plan_of[g, j] for j in range(n_plan))
+        for j in range(n_plan):
+            m.Add(sum(s.plan_of[g, j] for g in s.groups_of(r)) == rep)
     for g in range(s.n_groups):
-        entry, place = plan[g % s.k], (g % s.k) % n_plan
+        seats = [(v, sp) for p in s.players for v, sp in _presence(s, p, g)]
         for slot in one_each:
-            have = [v for p in s.players for v, sp in _presence(s, p, g) if _fits(slot, sp)]
+            have = [v for v, sp in seats if _fits(slot, sp)]
             if not have:
                 continue
-            got = s.m.NewBoolVar(f"plan_one_{slot}_{g}")
-            s.m.Add(got <= sum(have))
-            s.terms.append((PLAN_ONE_EACH + PLAN_ORDER_STEP * (n_plan - place)) * SCALE * got)
-        fits = list(entry.get("fits") or [])
-        for p in s.players:
-            for v, sp in _presence(s, p, g):
+            got = m.NewBoolVar(f"plan_one_{slot}_{g}")
+            m.Add(got <= sum(have))
+            for j in range(n_plan):
+                both = m.NewBoolVar(f"plan_one_{slot}_{g}_{j}")
+                m.Add(both <= got)
+                m.Add(both <= s.plan_of[g, j])
+                s.terms.append((PLAN_ONE_EACH + PLAN_ORDER_STEP * (n_plan - j)) * SCALE * both)
+        for j, entry in enumerate(plan):
+            fits = list(entry.get("fits") or [])
+            for v, sp in seats:
                 i = next((i for i, slot in enumerate(fits) if _fits(slot, sp)), None)
-                if i is not None:
-                    s.terms.append((PLAN_FIT + PLAN_ORDER_STEP * (len(fits) - i)) * SCALE * v)
+                if i is None:
+                    continue
+                z = m.NewBoolVar(f"plan_fit_{g}_{j}_{v.Name()}")
+                m.Add(z <= v)
+                m.Add(z <= s.plan_of[g, j])
+                s.terms.append((PLAN_FIT + PLAN_ORDER_STEP * (len(fits) - i)) * SCALE * z)
+
+
+def plan_names(profile: GameProfile, players: list[Player], groups: list[list[str]]) -> list[str] | None:
+    """The plan entry's name of each of one roster's `groups` as they stand (a preview, a hand-made board): the
+    assignment of entries to groups that scores best by the solve's own plan terms (PLAN_ONE_EACH, PLAN_FIT, their
+    order steps), ties to the lower group number. None when this size has no plan. Pure counting: at most 8 groups."""
+    from itertools import permutations
+
+    plan = group_plan(profile.comp_rules, len(groups))
+    if plan is None:
+        return None
+    one_each = list((profile.comp_rules.get("group_plan") or {}).get("one_each") or [])
+    by = {p.signup_name: p for p in players}
+    specs = [[profile.spec(by[n].cls, by[n].spec) for n in g if n in by] for g in groups]
+    n_plan = len(plan)
+
+    def score(sp: list[SpecInfo], j: int) -> int:
+        fits = list(plan[j].get("fits") or [])
+        v = sum(PLAN_ONE_EACH + PLAN_ORDER_STEP * (n_plan - j) for slot in one_each if any(_fits(slot, x) for x in sp))
+        for x in sp:
+            i = next((i for i, slot in enumerate(fits) if _fits(slot, x)), None)
+            if i is not None:
+                v += PLAN_FIT + PLAN_ORDER_STEP * (len(fits) - i)
+        return v
+
+    entries = [j for j in range(n_plan) for _ in range(len(groups) // n_plan)]
+    best = max(set(permutations(entries)), key=lambda perm: (sum(score(specs[g], j) for g, j in enumerate(perm)), [-j for j in perm]))
+    return [str(plan[j].get("name") or "") for j in best]
 
 
 def _presence(s: _Model, p: Player, g: int) -> list:
@@ -834,9 +882,9 @@ def _presence(s: _Model, p: Player, g: int) -> list:
 
 def _add_symmetry_break(s: _Model) -> None:
     """Group numbering is arbitrary for a single roster: the first signed player anchors group 0 (unless pins or
-    seeded preferences already fix the numbering, or a group plan gives each group its own purpose)."""
+    seeded preferences already fix the numbering)."""
     opts = s.opts
-    if not opts.pins and not opts.prefer_group and s.rosters == 1 and group_plan(s.rules, s.k) is None:
+    if not opts.pins and not opts.prefer_group and s.rosters == 1:
         first = next((p for p in s.players if p.status == "signed" and p.signup_name not in opts.force_out), None)
         if first:
             s.m.Add(s.y[first.signup_name, 0] == s.x[first.signup_name])

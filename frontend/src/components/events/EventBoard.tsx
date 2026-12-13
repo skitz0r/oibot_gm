@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Button, Group, Loader, Stack, Text, Tooltip } from "@mantine/core";
 import { api, type Board, type Box as ConfirmBoxShape, type EventView, type Meta, type Sheet } from "../../api";
-import { fail, ok } from "../Page";
+import { ok } from "../Page";
 import { useConfirmBox } from "../ConfirmBox";
 import { ViewSection } from "../Facts";
 import { GameIcon } from "../Icons";
 import { BoardView } from "../board/BoardView";
+import { AutofillModal } from "../board/AutofillModal";
 import { boxOf } from "./shared";
 import css from "../../pages/listpage.module.css";
 
@@ -31,9 +32,9 @@ export const pickedPart = (view: EventView, pick: string | null) => { const part
 /** The event's Board (Main.dc.html): the raid switch `{time} · {Raid}` (a row of buttons that wraps on a phone; none
  *  for a one-raid event), the facts Rosters / Placed / Short, then the picked raid's board, drawn by BoardView
  *  `variant="event"`. Before the lock it is the OFFICERS' board (the owner's tweaks C): who they placed, everyone else in
- *  Not placed — nothing is solved until **Auto-fill groups** (beside Not placed) is pressed: POST /api/run/{key}/autofill
- *  answers at once, the button then shows the server's working words until the board updates (`run:` reload), and an
- *  auto-fill that wrote nothing leaves its server sentence under it. The footer sentence (the server's `footer`) and Undo
+ *  Not placed — nothing is solved until **Auto-fill groups** (beside Not placed) is pressed: it opens its preview
+ *  (AutofillModal: POST /api/run/{key}/autofill `preview`, then `apply` with its token — the owner's pick C, 2026-12-12),
+ *  and an auto-fill that wrote nothing elsewhere (MCP) leaves its server sentence under the button. The footer sentence (the server's `footer`) and Undo
  *  my moves (the server's box) while the raid is open or locked — after the lock Auto-fill groups fills only the open
  *  seats and Undo is the officer's last change (2026-11-27). A finished event shows the board as it was locked, read
  *  only. The page places nobody: every move goes to the server and the board is drawn from the move's own answer
@@ -50,7 +51,7 @@ export function EventBoard({ meta, view, onReload, sentAt = 0, pick: shared, onP
   const setPick = onPick || setOwnPick;
   const [answered, setAnswered] = useState<Answered | null>(null);
   const [ask, dialog] = useConfirmBox(["run:"]);
-  const [pressing, setPressing] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   const part = pickedPart(view, pick);
   if (!part || !part.sheet) return null;
   const words = meta.page_words;
@@ -61,12 +62,10 @@ export function EventBoard({ meta, view, onReload, sentAt = 0, pick: shared, onP
   const own = answered && answered.key === part.key && answered.at > sentAt ? answered : null;
   const sheet: Sheet = own ? { ...part.sheet, board: own.board, ...(own.needs ? { needs: own.needs } : {}), ...(own.rev ? { rev: own.rev } : {}) } : part.sheet;
 
-  /** Auto-fill groups: the route answers at once (a refusal is its sentence); the reload draws the server's working line. */
-  async function autofill() {
-    setPressing(true);
-    try { await api.post<{ message: string }>(`/api/run/${encodeURIComponent(part.key)}/autofill`, {}); } catch (e) { fail(e); }
-    finally { setPressing(false); onReload(); }
-  }
+  /** Auto-fill groups opens its preview (AutofillModal, the owner's pick C of 2026-12-12): nothing is written before
+   *  its Apply, whose answer draws the board at once. */
+  const autofill = () => setPreviewing(true);
+  const startOver = sheet.state === "open" && !!sheet.board?.rosters.some((r) => r.groups.some((g) => g.length > 0));
 
   /** Undo my moves: the server's box (its count of this officer's moves); the press sends that box's fp as `seen`, so a
    *  board that changed while it was open brings the fresh box back. */
@@ -108,8 +107,8 @@ export function EventBoard({ meta, view, onReload, sentAt = 0, pick: shared, onP
         onBoard={(key, board, needs, rev) => setAnswered({ key, board, needs, rev, at: performance.now() })}
         bankAction={af ? (
           <Stack gap={4} mt={6}>
-            <Button variant="light" size="sm" mih={44} disabled={af.working || pressing} onClick={autofill}
-              leftSection={af.working || pressing ? <Loader size="xs" /> : undefined}>{words.autofill_button}</Button>
+            <Button variant="light" size="sm" mih={44} disabled={af.working || previewing} onClick={autofill}
+              leftSection={af.working ? <Loader size="xs" /> : undefined}>{words.autofill_button}</Button>
             {af.words && <Text size="xs" c={af.failed ? "red.4" : "dimmed"} role="status">{af.words}</Text>}
           </Stack>
         ) : undefined} />
@@ -124,6 +123,11 @@ export function EventBoard({ meta, view, onReload, sentAt = 0, pick: shared, onP
         </Group>
       )}
       {dialog}
+      {previewing && sheet.board && (
+        <AutofillModal meta={meta} runKey={part.key} title={words.autofill_button} before={sheet.board} canStartOver={startOver}
+          opened={previewing} onClose={() => setPreviewing(false)}
+          onApplied={(a) => { if (a.board) setAnswered({ key: part.key, board: a.board, needs: a.needs as Sheet["needs"], rev: a.rev, at: performance.now() }); if (a.message) ok(a.message); onReload(); }} />
+      )}
     </ViewSection>
   );
 }

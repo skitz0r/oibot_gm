@@ -29,7 +29,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import secrets
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from types import SimpleNamespace
 
 from . import raidcycle as rc
@@ -41,6 +43,18 @@ log = logging.getLogger(__name__)
 
 PREVIEW_WORKERS = 1  # auto-fill solves at once in the process: each is a lock-sized CP-SAT solve (8 search workers)
 AUTOFILL_LISTENERS: list = []  # fn(guild key, raid key): an auto-fill started or ended (the web publishes `run:<raid key>`)
+
+
+@dataclass(frozen=True)
+class Preview:
+    """One preview's answer, kept for its Apply: the whole board, the names the solve placed, the inputs it read
+    (`inputs`), Start over or not, and the token the box sends back (a second preview replaces it)."""
+
+    layout: list[list[str]]
+    auto: list[str]
+    rev: str
+    fresh: bool
+    token: str
 
 
 def snapshot(rs: "rc.RaidStore", ev: "rc.RaidEvent") -> list["rc.RaidEvent"]:
@@ -61,6 +75,7 @@ class AutoFill:
         self.stops: dict[tuple[str, str], solver.Stop] = {}
         self.said: dict[tuple[str, str], tuple[str, str, bool]] = {}  # raid → (the outcome sentence, the board it was about, failed?)
         self.events: dict[tuple[str, str], str] = {}  # a running raid → its event's id (stop_event)
+        self.previews: dict[tuple[str, str], Preview] = {}  # a raid → its last preview, kept for its Apply
         self.solves = 0  # solves started (tests)
         self._pool: ThreadPoolExecutor | None = None
 
@@ -113,9 +128,14 @@ class AutoFill:
             return PAGE_WORDS["autofill_busy"]
         return None
 
-    def start(self, reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", *, by: str, by_id: int | None, via: str) -> asyncio.Task:
+    def start(self, reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", *, by: str, by_id: int | None, via: str,
+              preview: bool = False, fresh: bool = False) -> asyncio.Task:
         """Press Auto-fill groups on raid `ev` (on the loop): RegistryError with the refusal's sentence, else the task
-        (already running → that task). The task's result is the outcome sentence, None when the board was filled."""
+        (already running → that task). The task's result is the outcome sentence, None when the board was filled.
+        `preview` (the site's box, the owner's pick C of 2026-12-12): the same solve, nothing written — its answer is kept
+        in `previews` for `apply`, and the result is None when it is ready. `fresh` = Start over (rc.autofill fresh;
+        never on a locked raid). A press while another for the same raid runs waits for that one (its own answer, its
+        own kind)."""
         key = (reg.key, ev.key)
         if key in self.tasks:
             return self.tasks[key]
@@ -125,20 +145,37 @@ class AutoFill:
         self.stops[key] = stop = solver.Stop()
         self.events[key] = rc.event_id(ev)
         self.solves += 1
-        task = asyncio.get_running_loop().create_task(self._run(reg, rs, ev.key, stop, by, by_id, via))
+        if preview:
+            self.previews.pop(key, None)
+        task = asyncio.get_running_loop().create_task(self._run(reg, rs, ev.key, stop, by, by_id, via, preview=preview,
+                                                                fresh=fresh and ev.state == "open"))
         self.tasks[key] = task
         self._tell(reg.key, ev.key)
         return task
 
-    def _solve(self, reg: Registry, view, part: "rc.RaidEvent", stop: solver.Stop) -> tuple[list[list[str]], list[str]]:
+    def _solve(self, reg: Registry, view, part: "rc.RaidEvent", stop: solver.Stop, fresh: bool = False) -> tuple[list[list[str]], list[str]]:
         """BLOCKING (the executor): who the raids before it will roster, then this raid's own lock solve — on a locked
         raid only its open seats (rc.autofill_locked: nobody rostered moves)."""
         if part.state == "locked":
             return rc.autofill_locked(reg, view, part, stop=stop)
         earlier = rc.earlier_counts(reg, view, part, stop=stop, complete_boards=True)
-        return rc.autofill(reg, view, part, earlier=earlier, stop=stop)
+        return rc.autofill(reg, view, part, earlier=earlier, stop=stop, **({"fresh": True} if fresh else {}))
 
-    async def _run(self, reg: Registry, rs: "rc.RaidStore", key: str, stop: solver.Stop, by: str, by_id: int | None, via: str) -> str | None:
+    async def apply(self, reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", token: str, *, by: str, by_id: int | None,
+                    via: str) -> str | None:
+        """Apply a preview (the box's Apply): its answer written as `write` writes any auto-fill — only when what it
+        read is unchanged. → None when written, else the sentence (a preview gone or replaced: autofill_changed)."""
+        k = (reg.key, ev.key)
+        pv = self.previews.get(k)
+        if pv is None or pv.token != token:
+            return PAGE_WORDS["autofill_changed"]
+        said = await self.write(reg, rs, ev.key, pv.rev, pv.layout, pv.auto, solver.Stop(), by, by_id, via)
+        if said is None:
+            self.previews.pop(k, None)
+        return said
+
+    async def _run(self, reg: Registry, rs: "rc.RaidStore", key: str, stop: solver.Stop, by: str, by_id: int | None, via: str,
+                   preview: bool = False, fresh: bool = False) -> str | None:
         k = (reg.key, key)
         said: str | None = None
         answer = None
@@ -148,7 +185,7 @@ class AutoFill:
             parts = snapshot(rs, live)
             part = next(p for p in parts if p.key == key)
             try:
-                answer = await asyncio.get_running_loop().run_in_executor(self.pool(), self._solve, reg, frozen(rs, parts), part, stop)
+                answer = await asyncio.get_running_loop().run_in_executor(self.pool(), self._solve, reg, frozen(rs, parts), part, stop, fresh)
             except solver.Stopped:
                 said = getattr(stop, "why", None) or PAGE_WORDS["autofill_stopped"]
             except Exception as e:  # noqa: BLE001 — the solver's own failure is its sentence; anything else is logged too
@@ -159,7 +196,15 @@ class AutoFill:
             self.tasks.pop(k, None)
             self.stops.pop(k, None)
             self.events.pop(k, None)
-        if answer is not None:
+        if answer is not None and preview:
+            layout, auto = answer
+            if stop.stopped:
+                said = getattr(stop, "why", None) or PAGE_WORDS["autofill_stopped"]
+            else:
+                self.previews[k] = Preview(layout, auto, rev, fresh, secrets.token_hex(8))
+                self._tell(reg.key, key)
+                return None
+        elif answer is not None:
             layout, auto = answer
             said = await self.write(reg, rs, key, rev, layout, auto, stop, by, by_id, via)
         live = rs.events.get(key)

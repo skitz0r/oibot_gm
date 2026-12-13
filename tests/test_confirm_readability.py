@@ -311,6 +311,19 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
     runs = run_cases(reg, rs, ms)
     dump = Dump(names_of(reg))
 
+    # ---- Auto-fill groups' preview (consequences.autofill_sentences): places, moves, both, many, nothing, locked
+    two = [["Nettle", "Ivy"], ["Rowan"]]
+    for case, after, locked in (("places one", [["Nettle", "Ivy"], ["Rowan", "Sorrel"]], False),
+                                ("moves one", [["Nettle"], ["Rowan", "Ivy"]], False),
+                                ("places and moves", [["Nettle"], ["Rowan", "Ivy", "Sorrel"]], False),
+                                ("places many", [["Nettle", "Ivy", "Sorrel", "Fern"], ["Rowan", "Bramble", "Thistle"]], False),
+                                ("moves many", [["Rowan", "Ivy"], ["Nettle"]], False),
+                                ("nothing changes", two, False),
+                                ("locked, one open seat", [["Nettle", "Ivy"], ["Rowan", "Sorrel"]], True),
+                                ("locked, open seats", [["Nettle", "Ivy", "Fern"], ["Rowan", "Sorrel"]], True)):
+        dump.add("autofill_sentences", case, cq.autofill_sentences(two, after, locked),
+                 extra_names={"Nettle", "Ivy", "Rowan", "Sorrel", "Fern", "Bramble", "Thistle"})
+
     # ---- consequences.consequence: every verb × every run
     for case, ev in runs.items():
         for verb in cq.VERBS:

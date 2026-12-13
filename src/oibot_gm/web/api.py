@@ -471,7 +471,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
     # ---- read
     async def meta_json(v) -> dict:
         reg = v.reg
-        grouping = reg.profile.comp_rules.get("grouping") or {}
+        from ..roster.solver import group_caps as solver_caps
         label = reg.profile.label
         return {
             "guild": reg.config.name, "tz": reg.config.timezone,
@@ -504,7 +504,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             # the vocabulary the pages used to hard-code (C3): answer statuses in order, split philosophies, role order,
             # per-group role caps from the profile, class colours from render.py (tuned for dark surfaces)
             "statuses": list(rc.STATUSES), "split_policies": list(SPLIT_POLICIES), "roles": list(ROLES),
-            "group_caps": {"tank": int(grouping.get("tank_max_per_group", 2)), "healer": int(grouping.get("healer_max_per_group", 3))},
+            "group_caps": solver_caps(reg.profile.comp_rules),
             "class_colours": dict(render.CLASS),
             # professions (design §5.60): the version's list (empty when it has none), the skill cap and the trade slots;
             # `makes` = the profession holds recipes (professions.has_recipes: the game's list where the version has one —
@@ -1615,15 +1615,48 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         (`run:<key>`). A refusal (locked, nobody joined, a lock solving now) → 400 with its sentence. `rev` (the Test
         bench card's Place the rest, as before): the board the officer pressed it on — a board changed since is a 409
         with the current board, nothing solved. `wait: true` (MCP, the Test bench card) waits for the end and answers
-        with what happened: autofill_done and the board, or the sentence of an auto-fill that wrote nothing (409, the board)."""
+        with what happened: autofill_done and the board, or the sentence of an auto-fill that wrote nothing (409, the board).
+        The site's button (the owner's pick C, 2026-12-12) asks first: `preview: true` (and `fresh: true` for Start over)
+        waits for the same solve, writes nothing and answers {preview: {board, names, sentences, token, fresh}} — the
+        board it would write, each group's plan name (solver.plan_names), the Confirm-rule sentences
+        (consequences.autofill_sentences); `apply: <token>` writes that preview when nothing it read changed (409 with
+        the sentence otherwise)."""
+        from .. import consequences as cq
         from .. import event_board
+        from ..roster import solver as solver_mod
 
         v, d = await body(request, officer=True)
         rs, ev, t = live_event(v.reg, key)
+        af = event_board.autofill_of(bot)
+        if d.get("apply"):
+            said = await af.apply(v.reg, rs, ev, str(d["apply"]), by=v.name, by_id=v.uid, via=v.via)
+            if said is not None:
+                return JSONResponse({"error": said, **board_reply(v.reg, ev)}, status_code=409)
+            return {"message": PAGE_WORDS["autofill_done"], **board_reply(v.reg, ev)}
         if d.get("rev") and str(d["rev"]) != rc.board_rev(v.reg, ev):
             return stale(v, ev)
+        if d.get("preview"):
+            try:
+                task = af.start(v.reg, rs, ev, by=v.name, by_id=v.uid, via=v.via, preview=True, fresh=bool(d.get("fresh")))
+            except RegistryError as e:
+                return JSONResponse({"error": str(e), **board_reply(v.reg, ev)}, status_code=400)
+            said = await task
+            pv = af.previews.get((v.reg.key, ev.key))
+            if said is not None or pv is None:
+                return JSONResponse({"error": said or PAGE_WORDS["autofill_changed"], **board_reply(v.reg, ev)}, status_code=409)
+            size = rc.run_size(v.reg, ev)
+            k = rc.groups_per_roster(v.reg, size)
+            players = rc.players_for(v.reg, ev)
+            names: list[str] = []
+            for i in range(0, len(pv.layout), k):
+                names += solver_mod.plan_names(v.reg.profile, players, pv.layout[i:i + k]) or []
+            rosters = rc.board_rosters(v.reg, ev, pv.layout, size)
+            before = rc.board_layout(v.reg, ev)
+            return {"preview": {"board": board_json(v.reg, ev, rosters, [], open_seats=False), "names": names,
+                                "sentences": cq.autofill_sentences(before, pv.layout, ev.state == "locked"),
+                                "token": pv.token, "fresh": pv.fresh}, **board_reply(v.reg, ev)}
         try:
-            task = event_board.autofill_of(bot).start(v.reg, rs, ev, by=v.name, by_id=v.uid, via=v.via)
+            task = af.start(v.reg, rs, ev, by=v.name, by_id=v.uid, via=v.via)
         except RegistryError as e:
             return JSONResponse({"error": str(e), **board_reply(v.reg, ev)}, status_code=400)
         if not d.get("wait"):

@@ -435,6 +435,48 @@ def test_the_route_answers_at_once_and_refuses_a_locked_raid_with_nobody_to_plac
     assert r.status_code == 400 and r.json()["error"] == want
 
 
+def test_the_preview_writes_nothing_and_apply_writes_it(reg, rs, monkeypatch, web_bot):
+    """The owner's pick C (2026-12-12): Auto-fill groups shows the board it would write and the Confirm-rule sentences;
+    nothing is written before Apply, and Apply writes exactly the preview. Start over takes the hand placements off too."""
+    monkeypatch.setattr(rc, "_solve_run", in_order())
+    ev = one_off(reg, rs, lineup=[])
+    ms = reg.test_members()
+    join(reg, rs, ev, ms)
+    n = [m.display_name for m in ms]
+    r = web_bot.c.post(f"/api/run/{ev.key}/autofill", json={"preview": True}, headers=H())
+    assert r.status_code == 200, r.text
+    pv = r.json()["preview"]
+    assert not ev.layout and not ev.auto_placed, "a preview writes nothing"
+    assert pv["sentences"][0].startswith("Auto-fill places") and pv["token"] and pv["fresh"] is False
+    shown = [[s["display_name"] for s in g] for rr in pv["board"]["rosters"] for g in rr["groups"]]
+    r = web_bot.c.post(f"/api/run/{ev.key}/autofill", json={"apply": "not-the-token"}, headers=H())
+    assert r.status_code == 409 and r.json()["error"] == PAGE_WORDS["autofill_changed"] and not ev.layout
+    r = web_bot.c.post(f"/api/run/{ev.key}/autofill", json={"apply": pv["token"]}, headers=H())
+    assert r.status_code == 200 and r.json()["message"] == PAGE_WORDS["autofill_done"], r.text
+    assert [list(g) for g in ev.layout][:len(shown)] == [g for g in shown][:len(ev.layout)] and ev.auto_placed
+    r = web_bot.c.post(f"/api/run/{ev.key}/autofill", json={"apply": pv["token"]}, headers=H())
+    assert r.status_code == 409, "a preview applies once"
+    # a hand placement, then Start over: it is the solve's own afterwards
+    asyncio.run(web_bot.bot.board_move(reg, rs, ev, n[9], (2, 0), "Jon", by_id=OWNER))
+    r = web_bot.c.post(f"/api/run/{ev.key}/autofill", json={"preview": True, "fresh": True}, headers=H())
+    pv = r.json()["preview"]
+    assert pv["fresh"] is True
+    web_bot.c.post(f"/api/run/{ev.key}/autofill", json={"apply": pv["token"]}, headers=H())
+    assert set(ev.auto_placed) == placed(ev), "Start over: every placement is the Auto-fill's"
+
+
+def test_a_board_changed_after_the_preview_is_never_overwritten(reg, rs, monkeypatch, web_bot):
+    monkeypatch.setattr(rc, "_solve_run", in_order())
+    ev = one_off(reg, rs, lineup=[])
+    ms = reg.test_members()
+    join(reg, rs, ev, ms)
+    pv = web_bot.c.post(f"/api/run/{ev.key}/autofill", json={"preview": True}, headers=H()).json()["preview"]
+    ev.pins[str(ms[0].discord_id)] = "out"  # the answers changed while the box was open
+    rs.save(ev, "kept off")
+    r = web_bot.c.post(f"/api/run/{ev.key}/autofill", json={"apply": pv["token"]}, headers=H())
+    assert r.status_code == 409 and r.json()["error"] == PAGE_WORDS["autofill_changed"] and not ev.layout
+
+
 def test_autofill_with_nobody_joined_is_refused(reg, rs, web_bot):
     ev = one_off(reg, rs, lineup=[])
     r = web_bot.c.post(f"/api/run/{ev.key}/autofill", json={}, headers=H())

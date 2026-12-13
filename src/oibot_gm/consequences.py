@@ -2768,3 +2768,32 @@ def pug_join_consequence(reg: Registry, ev: rc.RaidEvent, cls: str, spec: str, s
     with no record, answers a sheet with the class and spec they bring. 'Join Hyjal Summit at Fri 11 Dec 6:30 PM as Holy
     Priest.' under a 'Confirm' title."""
     return [f"{PUG_VERBS.get(status, 'Join')} {_raid(reg, ev.instance)} at {event_title(reg, ev)} as {spec} {cls}."]
+
+
+# ---------------------------------------------------------------- Auto-fill groups' preview (the owner's pick C, 2026-12-12)
+
+def _who(names: list[str]) -> str:
+    """One or two names as they are, more as a count."""
+    return rc.join_words(names) if len(names) <= 2 else _n(len(names), "person", "people")
+
+
+def autofill_sentences(before: list[list[str]], after: list[list[str]], locked: bool) -> list[str]:
+    """The sentences under Auto-fill groups' preview, before its Apply: who it places (or rosters into open seats on a
+    locked raid) and who it moves to another group, then who is told and what can still change. `before` / `after` are
+    the whole board as it is and as the preview would write it."""
+    was = {n: i for i, g in enumerate(before) for n in g}
+    now = {n: i for i, g in enumerate(after) for n in g}
+    placed = [n for g in after for n in g if n not in was]
+    moved = [n for g in after for n in g if n in was and was[n] != now[n]]
+    if not placed and not moved:
+        return ["Every group stays as it is."]
+    if locked:
+        first = f"Auto-fill rosters {_who(placed)} in {'an open seat' if len(placed) == 1 else 'open seats'}."
+        return [first, "Nobody gets a DM.", "Undo my moves puts the roster back."]
+    if placed and moved:
+        first = f"Auto-fill places {_who(placed)} and moves {_who(moved)}."
+    elif placed:
+        first = f"Auto-fill places {_who(placed)}."
+    else:
+        first = f"Auto-fill moves {_who(moved)} to {'another group' if len(moved) == 1 else 'other groups'}."
+    return [first, "You can still move anyone by hand before the lock."]

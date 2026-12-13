@@ -64,9 +64,10 @@ def test_every_joiner_kept_off_solves_to_an_empty_roster():
     (dict(pins={f"p{i}": 0 for i in range(6)}), solver.GROUP_FULL, "Group 1 on the board holds 6 people and has room for 5."),
     (None, solver.GROUP_ROLES, "Group 1 on the board holds more healers than one group may have: 3."),
 ])
-def test_conflicts_the_board_can_make_are_named_before_searching(opts, reason, words):
+def test_conflicts_the_board_can_make_are_named_before_searching(opts, reason, words, monkeypatch):
     ps = pool(8, 4) if reason == solver.GROUP_ROLES else pool(12)
-    if reason == solver.GROUP_ROLES:  # four healers pinned into one group (three may share one)
+    if reason == solver.GROUP_ROLES:  # four healers pinned into one group under a cap of three (a profile may still set one)
+        monkeypatch.setitem(FOREVER.comp_rules, "grouping", {**FOREVER.comp_rules["grouping"], "healer_max_per_group": 3})
         opts = dict(pins={p.signup_name: 0 for p in ps if p.role == "healer"})
     with pytest.raises(solver.Conflict) as e:
         solve(ps, **opts)
@@ -76,6 +77,14 @@ def test_conflicts_the_board_can_make_are_named_before_searching(opts, reason, w
     if reason in (solver.GROUP_FULL, solver.GROUP_ROLES):
         assert all(n in said for n in e.value.names), "the people are named"
     assert rc.solver_error_text(RuntimeError(said)) == said, "a stored lock_error read again is itself"
+
+
+def test_forever_has_no_per_group_healer_cap():
+    """The owner, 2026-12-12: no per-group healer or tank cap in Forever — four healers pinned into one group solve."""
+    assert solver.group_caps(FOREVER.comp_rules) == {}
+    ps = pool(8, 4)
+    r = solve(ps, pins={p.signup_name: 0 for p in ps if p.role == "healer"})[0]
+    assert {p.signup_name for p in ps if p.role == "healer"} <= set(r.groups[0])
 
 
 def test_a_real_timeout_says_time_never_infeasible():
