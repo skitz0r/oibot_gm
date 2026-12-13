@@ -161,6 +161,49 @@ h1{font:700 26px Manrope,sans-serif;margin:0;overflow-wrap:anywhere}p{color:#8C9
 a.plain{color:#8C97A8}@media(max-width:420px){.card{padding:22px 20px}.btn{flex:1 1 100%;text-align:center}}</style></head><body><div class="card">"""
 
 
+# The front address's dress for a PAGE_HEAD page (the guild homepage, the public schedule, not-a-member, Discord didn't
+# answer): the guide's site bar on top (boss_guide.SITE_BAR's twin with Guild lit; Log in or the name through
+# /auth/whoami) and the guide's paper, ink and type in place of the dark card — light unless the reader chose Dark, the
+# ONE choice the guide and the app keep (guide.theme). site_dress() is the only place that knows; a page is dressed by
+# the route, on the front address only.
+SITE_DRESS_CSS = (
+    ":root{--paper:#E9EBE7;--sheet:#FBFBF9;--ink:#14171A;--ink2:#474D52;--mute:#7A8187;--hair:#CDD1CC;--bar:#14171A;color-scheme:light}"
+    ":root[data-theme=dark]{--paper:#0B0C0B;--sheet:#141513;--ink:#ECEDE6;--ink2:#B4B8AF;--mute:#7E847C;--hair:#2D302B;--bar:#000;color-scheme:dark}"
+    "body{display:block;place-items:normal;background:var(--paper);color:var(--ink);font:16px/1.5 Barlow,'Helvetica Neue',Arial,sans-serif}"
+    ".sb{background:var(--bar);display:flex;align-items:stretch;gap:22px;height:52px;padding:0 24px}"
+    ".sb a{font:600 15px/52px 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff;opacity:.6;text-decoration:none;white-space:nowrap}"
+    ".sb a:hover,.sb a.on{opacity:1}.sb .grow{flex:1}.sb .who{max-width:16ch;overflow:hidden;text-overflow:ellipsis}"
+    ".sb .thm{align-self:center;display:flex;align-items:center;gap:6px;height:28px;padding:0 9px;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;"
+    "font:500 12px 'IBM Plex Mono',ui-monospace,Menlo,monospace;letter-spacing:.04em;cursor:pointer;white-space:nowrap}"
+    ".sb .thm i{width:10px;height:10px;border-radius:50%;border:1.5px solid #fff;background:linear-gradient(90deg,#fff 50%,transparent 50%)}"
+    ".card{background:var(--sheet);border:1px solid var(--hair);border-radius:0;margin:48px auto}.wrap{margin:32px auto}.cards .card{margin:0}"
+    ".head img{border-radius:0}h1{font:700 34px/1 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.01em}"
+    "h2{font:600 20px 'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:.03em}h2 .size{font:400 13px 'IBM Plex Mono',monospace;color:var(--mute);text-transform:none;letter-spacing:0}"
+    "p,.when,a.plain{color:var(--mute)}p.about,li{color:var(--ink2)}"
+    ".btn{border-radius:0;font:600 15px 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.08em;text-transform:uppercase}"
+    ".login{background:var(--ink);color:var(--sheet)}.alt{color:var(--ink);border:1px solid var(--ink)}"
+    "@media(max-width:700px){.sb{gap:12px;padding:0 12px;height:46px}.sb a{font-size:13px;line-height:46px;letter-spacing:.1em}.sb .who{display:none}.card{margin:20px auto}}")
+SITE_DRESS_FONTS = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">'
+SITE_DRESS_BAR = ('<header class="sb"><a href="/">Strats</a><a class="on" href="/guild">Guild</a><span class="grow"></span>'
+                  '<button type="button" class="thm" aria-pressed="false"><i></i>Dark</button>'
+                  '<a class="on who" href="/auth/login?next=/app/me" data-who>Log in</a></header>')
+SITE_DRESS_JS = ("(()=>{const D=document,h=D.documentElement,b=D.querySelector('.thm'),w=D.querySelector('[data-who]');"
+                 "const set=on=>{if(on)h.dataset.theme='dark';else delete h.dataset.theme;b.setAttribute('aria-pressed',on);b.lastChild.textContent=on?'Light':'Dark'};"
+                 "let on=false;try{on=localStorage.getItem('guide.theme')==='dark'}catch(e){}set(on);"
+                 "b.addEventListener('click',()=>{on=!on;try{localStorage.setItem('guide.theme',on?'dark':'light')}catch(e){}set(on)});"
+                 "fetch('/auth/whoami',{credentials:'same-origin'}).then(r=>r.ok?r.json():0).then(j=>{if(j&&j.name){w.textContent=j.name;w.href='/app/me'}}).catch(()=>{})})()")
+
+
+def site_dress(page: str) -> str:
+    """A PAGE_HEAD page as the front address shows it (see SITE_DRESS_CSS). A page that is not PAGE_HEAD's comes back as
+    it is. Its 'Home' link, which means the guild homepage, goes to /guild — `/` is the guide there."""
+    if "</style></head><body>" not in page:
+        return page
+    return (page.replace("<style>", SITE_DRESS_FONTS + "<style>", 1)
+            .replace("</style></head><body>", SITE_DRESS_CSS + "</style></head><body>" + SITE_DRESS_BAR + f"<script>{SITE_DRESS_JS}</script>", 1)
+            .replace('<a class="plain" href="/">Home</a>', '<a class="plain" href="/guild">Guild homepage</a>'))
+
+
 def join_button(invite_url: str | None) -> str:
     """The Join our Discord button, or nothing (no invite configured = no button, never a broken link)."""
     return f'<a class="btn join" href="{html.escape(invite_url, quote=True)}" rel="noopener">Join our Discord</a>' if invite_url else ""
@@ -511,6 +554,10 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         """This request came in on the front address (its Host is OIBOT_WEB_FRONT's): the guide is `/` there, the
         guild homepage /guild. Every other host — OIBOT_WEB_URL, localhost — gets the site as it always was."""
         return bool(front_host) and (request.headers.get("host") or "").strip().lower() == front_host
+
+    def dressed(request: Request, page: str) -> str:
+        """A PAGE_HEAD page for this request: site_dress()ed on the front address, as it is everywhere else."""
+        return site_dress(page) if on_front(request) else page
 
     def origin(request: Request) -> str:
         """The address a login returns to: the one it started on (each address has its own session cookie)."""
@@ -886,7 +933,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         return [{**public_card(bot, r), "notes": boss_notes.has_notes(r.profile.root)} for r in listed(bot)]
 
     @app.get("/schedule", response_class=HTMLResponse)
-    async def public_schedule(g: str | None = None):
+    async def public_schedule(request: Request, g: str | None = None):
         """The public raid schedule (PUB-05): no login, words only (the next three runs per schedule, 12-hour guild
         time), nothing about members. `?g=<key>` picks a listed guild; an unknown or unlisted key is the same 404 (an
         unlisted guild is never confirmed to exist). Without `g`: the only listed guild's page, else an index."""
@@ -895,12 +942,12 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
             reg = next((r for r in regs if r.key == g.strip()), None)
         else:
             if len(regs) > 1:
-                return HTMLResponse(schedule_index_page([public_card(bot, r) for r in regs]))
+                return HTMLResponse(dressed(request, schedule_index_page([public_card(bot, r) for r in regs])))
             reg = regs[0] if regs else None
         if reg is None:
-            return HTMLResponse(no_schedule_page(), status_code=404)
+            return HTMLResponse(dressed(request, no_schedule_page()), status_code=404)
         info = {**public_card(bot, reg), "notes": boss_notes.has_notes(reg.profile.root)}
-        return HTMLResponse(await asyncio.to_thread(schedule_page, reg, info))
+        return HTMLResponse(dressed(request, await asyncio.to_thread(schedule_page, reg, info)))
 
     @app.get("/strats", response_class=HTMLResponse)
     async def public_strats(request: Request, game: str | None = None):
@@ -961,7 +1008,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
             from fastapi.responses import JSONResponse
 
             return JSONResponse({"error": exc.detail, "not_member": True, "guild": exc.requested, "guilds": exc.guilds}, status_code=403)
-        return HTMLResponse(not_member_page(guild_infos()), status_code=403)
+        return HTMLResponse(dressed(request, not_member_page(guild_infos())), status_code=403)
 
     @app.exception_handler(DiscordUnsure)
     async def _unsure(request: Request, exc: DiscordUnsure):
@@ -976,7 +1023,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
             retry = "/?" + urlencode({"g": g}) if g else "/"
         else:
             retry = safe_next(request.url.path + (f"?{request.url.query}" if request.url.query else ""))  # in-app paths only
-        return HTMLResponse(unsure_page(retry), status_code=503, headers=exc.headers)
+        return HTMLResponse(dressed(request, unsure_page(retry)), status_code=503, headers=exc.headers)
 
     @app.get("/", response_class=HTMLResponse)
     async def home(request: Request, game: str | None = None):
@@ -1000,7 +1047,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
             # theirs and says so (spa() and the K16 notice) — never the "not in any of these servers" page
             return RedirectResponse("/app/me?" + urlencode({"g": g}), status_code=302)
         if v is None:
-            return HTMLResponse(landing_page(guild_infos()))
+            return HTMLResponse(dressed(request, landing_page(guild_infos())))
         return RedirectResponse("/app/me?" + urlencode({"g": g}) if g else "/app/me", status_code=302)
 
     # old short addresses; the Rosters page is the Events page now (phase 4): /rosters goes to /app/rosters, where the

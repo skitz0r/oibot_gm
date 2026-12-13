@@ -101,3 +101,19 @@ def test_the_app_is_told_which_address_it_is_on(reg, rs, front, monkeypatch):
 def test_the_guide_on_the_old_address_has_no_site_bar(reg, rs, front):
     t = client(reg, rs).get("/strats").text
     assert boss_guide.SITE_BAR not in t and boss_guide.SITE_WHO not in t and 'class="upd"' in t
+
+
+def test_the_guild_homepage_and_the_schedule_wear_the_site_bar_on_the_front_address_only(reg, rs, front):
+    reg.set_schedule("fri", {"kind": "weekly", "slots": "Fri 20:00", "name": "Fridays"}, "t", raid="barrow_deeps")
+    c = client(reg, rs)
+    for path in ("/guild", "/schedule", "/schedule?g=nope"):
+        there, here = c.get(path, headers=ON_FRONT).text, c.get(path).text
+        assert web.SITE_DRESS_BAR in there and web.SITE_DRESS_CSS in there, path
+        assert web.SITE_DRESS_BAR not in here and "guide.theme" not in here, f"{path}: the old address is as it was"
+        assert there.replace(web.SITE_DRESS_FONTS, "").replace(web.SITE_DRESS_CSS, "").replace(web.SITE_DRESS_BAR + f"<script>{web.SITE_DRESS_JS}</script>", "").replace(
+            'href="/guild">Guild homepage</a>', 'href="/">Home</a>') == here, f"{path}: the same page under the dress"
+    assert 'href="/guild">Guild homepage</a>' in c.get("/schedule", headers=ON_FRONT).text, "Home there is the guide, so the link names the guild homepage"
+
+
+def test_a_page_that_is_not_the_shared_card_page_is_left_alone():
+    assert web.site_dress("<html><body>x</body></html>") == "<html><body>x</body></html>"
