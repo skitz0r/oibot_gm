@@ -256,7 +256,7 @@ class ReplayCast(BaseModel):
     n: str = Field(max_length=80)
 
 
-class Replay(BaseModel):
+class Kill(BaseModel):
     """Every player's spot through one kill: `tracks[i]` = actor i's x, y in half-yards, `hz` frames a second, inside
     `box` [x0, y0, x1, y1] (yards). Bounded throughout: the file is fetched and handed to browsers."""
     source: str = Field(max_length=300, pattern=r"^https://")
@@ -281,6 +281,25 @@ class Replay(BaseModel):
             if any(v < 2 * min(x0, y0) - 1 or v > 2 * max(x1, y1) + 1 for v in tr):
                 raise ValueError("a spot outside the box")
         return self
+
+
+KILLS = 3  # the kills a boss's replay offers, fastest first
+
+
+class Replay(Kill):
+    """A boss's fastest logged kill, and in `more` the next fastest (the reader picks among them)."""
+    more: list[Kill] = Field(default_factory=list, max_length=KILLS - 1)
+
+    @property
+    def kills(self) -> list[Kill]:
+        return [self, *self.more]
+
+
+def kill_json(rp: Replay, i: int) -> str | None:
+    """The i-th fastest kill as the page fetches it (one kill, never its `more`); None when there is no such kill."""
+    if not 0 <= i < len(rp.kills):
+        return None
+    return rp.kills[i].model_dump_json(exclude_none=True, exclude={"more"} if i == 0 else None)
 
 
 def parse_replays(text: str) -> dict[str, Replay]:
@@ -493,25 +512,49 @@ RP_SHAPES = {"tank": '<rect x="1" y="1" width="10" height="10"/>', "healer": '<p
              "melee": '<path d="M6 0l6 6-6 6-6-6z"/>', "ranged": '<circle cx="6" cy="6" r="5.5"/>'}
 
 
+KILL_WORDS = ["Fastest", "2nd fastest", "3rd fastest"]
+
+
+def kill_url(url: str, i: int) -> str:
+    return url if i == 0 else f"{url}{'&' if '?' in url else '?'}kill={i}"
+
+
+def kv(i: int) -> str:
+    """Marks a piece of the page that belongs to the i-th kill: the first shows, the others wait for the pick."""
+    return f' data-kv="{i}"' + (" hidden" if i else "")
+
+
 def replay(enc: Encounter, rp: Replay, url: str, role_icons: dict[str, str]) -> str:
     """Positions as a replay of one kill: a canvas the page's script draws from `url` (the tracks, fetched when the
     sheet opens), the play controls and the role key (shape + role icon + count). Its time line is the Abilities
-    section right under it (abilities(rp=…)): the boss's casts and the deaths are rows there, not repeated here."""
+    section right under it (abilities(rp=…)): the boss's casts and the deaths are rows there, not repeated here.
+    With more than one kill logged (the owner's ask, 2026-12-13) the bar picks among the 3 fastest: each pick fetches
+    its kill (`url` + ?kill=i) and swaps the key, the caption and the Abilities lanes marked data-kv."""
+    kills = rp.kills
+    keys, caps, picks = "", "", ""
+    for i, k in enumerate(kills):
+        count: dict[str, int] = {}
+        for a in k.actors:
+            count[a.k] = count.get(a.k, 0) + 1
+        keys += f'<span class="rpk"{kv(i)}>' + "".join(
+            f'<span class="rk" title="{E(MARK_WORDS[r], quote=True)}"><svg viewBox="0 0 12 12" style="fill:var(--c-{r})">{RP_SHAPES[r]}</svg>'
+            f'{icon(role_icons.get(r), MARK_WORDS[r])}{count[r]}</span>' for r in ROLES if count.get(r)) + "</span>"
+        word = KILL_WORDS[i] if i < len(KILL_WORDS) else f"{i + 1}th fastest"
+        cap = " ".join(x for x in (E(f"{word} logged kill, {clock(k.length)}"), chip("live"), sources([Source(name="Warcraft Logs", url=k.source)])) if x)
+        caps += f'<p class="rpc"{kv(i)}>{cap}</p>'
+        x0, y0, x1, y1 = k.box
+        picks += (f'<button type="button" data-kv="{i}" data-src="{E(kill_url(url, i), quote=True)}" data-len="{k.length:g}" '
+                  f'data-ar="{x1 - x0:g}/{y1 - y0:g}" aria-pressed="{"true" if i == 0 else "false"}">'
+                  f'{E(word.split()[0])} {clock(k.length)}</button>')
     L = rp.length
-    count: dict[str, int] = {}
-    for a in rp.actors:
-        count[a.k] = count.get(a.k, 0) + 1
-    key = "".join(f'<span class="rk" title="{E(MARK_WORDS[k], quote=True)}"><svg viewBox="0 0 12 12" style="fill:var(--c-{k})">{RP_SHAPES[k]}</svg>'
-                  f'{icon(role_icons.get(k), MARK_WORDS[k])}{count[k]}</span>' for k in ROLES if count.get(k))
-
     x0, y0, x1, y1 = rp.box
-    cap = " ".join(x for x in (E(f"Fastest logged kill, {clock(L)}"), chip("live"), sources([Source(name="Warcraft Logs", url=rp.source)])) if x)
+    pick = f'<span class="rpv" role="group" aria-label="Kill">{picks}</span>' if len(kills) > 1 else ""
     return (f'<div class="rp" data-src="{E(url, quote=True)}" data-len="{L:g}"><h3>Positions</h3>'
             f'<div class="rpf" style="aspect-ratio:{x1 - x0:g}/{y1 - y0:g}"><canvas role="img" aria-label="Every player through the kill, by role"></canvas></div>'
             f'<div class="rpb"><button type="button" class="rpp" aria-label="Play">▶</button><span class="rpt">0:00 / {clock(L)}</span>'
             '<span class="rps"><button type="button" data-x="1">1×</button><button type="button" data-x="4" aria-pressed="true">4×</button>'
-            f'<button type="button" data-x="10">10×</button></span><span class="rpk">{key}</span></div>'
-            f'<p class="rpc">{cap}</p></div>')
+            f'<button type="button" data-x="10">10×</button></span>{pick}{keys}</div>'
+            f'{caps}</div>')
 
 
 TL_ROWS, TL_MARKS = 12, 80  # the most cast rows / cooldown rows per spec, and marks per row, the timeline draws
@@ -529,9 +572,9 @@ def first_use(firsts: list[float]) -> str:
     return "pull" if mid <= 5 else clock(mid)
 
 
-def lane(marks: list[float], cls: str = "") -> str:
+def lane(marks: list[float], cls: str = "", attrs: str = "") -> str:
     """marks = each use as a share (0-100) of the kill."""
-    return '<span class="ln">' + "".join(f'<i{cls} style="left:{max(0.0, min(100.0, m)):.1f}%"></i>' for m in marks[:TL_MARKS]) + "</span>"
+    return f'<span class="ln"{attrs}>' + "".join(f'<i{cls} style="left:{max(0.0, min(100.0, m)):.1f}%"></i>' for m in marks[:TL_MARKS]) + "</span>"
 
 
 def sk_words(sk: str) -> str:
@@ -559,6 +602,11 @@ class Row(BaseModel):
     tag: Tag | None = None
     pct: float | None = None
     at: list[float] = Field(default_factory=list)
+    more: list[list[float]] = Field(default_factory=list)  # the casts in each of the replay's other kills
+
+    def kills(self, n: int) -> list[list[float]]:
+        """The marks of each of n kills: the fastest first."""
+        return [self.at, *(self.more + [[]] * n)[: n - 1]]
 
 
 def ability_rows(enc: Encounter, rp: Replay | None = None) -> list[Row]:
@@ -581,30 +629,37 @@ def ability_rows(enc: Encounter, rp: Replay | None = None) -> list[Row]:
         row = next((r for r in rows if r.name == sh.name and r.pct is None), None) or add(sh.name)
         row.pct = sh.pct
     known = len(rows)
-    if rp:
-        length, casts = rp.length, {}
-        for c in rp.casts:
+    kills: list[tuple[float, dict[str, list[float]]]] = []
+    for k in (rp.kills if rp else []):
+        casts: dict[str, list[float]] = {}
+        for c in k.casts:
             casts.setdefault(c.n, []).append(c.t)
-    else:
-        length = min(enc.timeline.length, 7200) if enc.timeline else 0
-        casts = {c.name: c.at for c in (enc.timeline.casts if enc.timeline else [])}
-    for name, at in casts.items():
-        if not at:
-            continue
-        row = next((r for r in rows if r.name == name), None) or next((r for r in rows[:known] if name in r.names), None)
-        if row is None:
-            if len(rows) - known >= TL_ROWS:
+        kills.append((k.length, casts))
+    if not rp:
+        kills = [(min(enc.timeline.length, 7200) if enc.timeline else 0, {c.name: c.at for c in (enc.timeline.casts if enc.timeline else [])})]
+    marks: dict[str, list[list[float]]] = {}
+    for ki, (length, casts) in enumerate(kills):
+        for name, at in casts.items():
+            if not at:
                 continue
-            row = add(name)
-        row.at = sorted(row.at + [min(length, a) for a in at])
+            row = next((r for r in rows if r.name == name), None) or next((r for r in rows[:known] if name in r.names), None)
+            if row is None:
+                if len(rows) - known >= TL_ROWS:
+                    continue
+                row = add(name)
+            got = marks.setdefault(row.id, [[] for _ in kills])
+            got[ki] = sorted(got[ki] + [min(length, a) for a in at])
+    for r in rows:
+        if r.id in marks:
+            r.at, r.more = marks[r.id][0], marks[r.id][1:]
     order = {r.id: i for i, r in enumerate(rows)}
-    return sorted(rows, key=lambda r: (-(r.pct or 0), r.at[0] if r.at else math.inf, order[r.id]))
+    return sorted(rows, key=lambda r: (-(r.pct or 0), min(m[0] for m in [r.at, *r.more] if m) if (r.at or any(r.more)) else math.inf, order[r.id]))
 
 
 def named(html_text: str, rows: list[Row], view: str) -> str:
     """A plan step with each ability it names made a jump to that ability's row (the first mention of each). Only the
     text between tags is read, so a link's address is never touched; a bare damage share (Melee) is an ordinary word."""
-    by = {html.escape(n, quote=True): r.id for r in rows if r.text or r.at for n in r.names if len(n) >= 4}
+    by = {html.escape(n, quote=True): r.id for r in rows if r.text or r.at or any(r.more) for n in r.names if len(n) >= 4}
     if not by:
         return html_text
     pat = re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in sorted(by, key=len, reverse=True)) + r")(?![\w-])")
@@ -642,26 +697,41 @@ def abilities(enc: Encounter, rows: list[Row], profile_icons: dict, rp: Replay |
     timed = bool(rp or (tl and (by or any(r.at for r in rows))))
     if not rows and not timed:
         return ""
-    length = rp.length if rp else min(tl.length, 7200) if timed else 0
-    step = 30 if length <= 480 else 60
+    kills = rp.kills if rp else []
+    lens = [k.length for k in kills] or [min(tl.length, 7200) if timed else 0]
+    length = lens[0]
+    steps = [30 if n <= 480 else 60 for n in lens]
+    step = steps[0]
+    many = len(lens) > 1
+    at = (lambda i: kv(i)) if many else (lambda i: "")
+
+    def lanes(per: list[list[float]], mk=lambda d, n: lane([100 * a / n for a in d], " class=b")) -> str:
+        return "".join(mk(d, n).replace('<span class="ln">', f'<span class="ln"{at(i)}>', 1) if d else f'<span class="ln off"{at(i)}></span>'
+                       for i, (d, n) in enumerate(zip(per, lens)))
+
+    def firsts(per: list[list[float]]) -> str:
+        return "".join(f'<span class="wh"{at(i)}>{clock(d[0]) if d else ""}</span>' for i, d in enumerate(per))
+
     top = max((r.pct or 0) for r in rows) if rows else 0
     body = ""
     for r in rows:
         share = f'<u style="width:{36 * r.pct / top:.0f}px"></u>{r.pct:g}%' if r.pct and top else ""
         what = f"<em>{inline(r.text)} {chip(r.tag)}</em>" if r.text else ""
+        per = r.kills(len(lens))
         body += (f'<div class="tr ab" id="{E(r.id, quote=True)}"><span class="nm"><b>{E(r.name)}</b>{what}</span>'
-                 + ((lane([100 * a / length for a in r.at], " class=b") if r.at else '<span class="ln off"></span>') if timed else "")
-                 + f'<span class="us">{share}</span>' + (f'<span class="wh">{clock(r.at[0]) if r.at else ""}</span>' if timed else "") + "</div>")
-    dead = sorted(min(a.d, length) for a in rp.actors if a.d is not None and a.k in ROLES) if rp else []
-    if dead:
-        body += ('<div class="tr ab"><span class="nm"><b>Deaths</b></span><span class="ln">'
-                 + "".join(f'<i class="dd" style="left:{100 * d / length:.1f}%">×</i>' for d in dead[:TL_MARKS])
-                 + f'</span><span class="us"></span><span class="wh">{clock(dead[0])}</span></div>')
+                 + (lanes(per) if timed else "")
+                 + f'<span class="us">{share}</span>' + (firsts(per) if timed else "") + "</div>")
+    dead = [sorted(min(a.d, k.length) for a in k.actors if a.d is not None and a.k in ROLES) for k in kills]
+    if any(dead):
+        body += ('<div class="tr ab"><span class="nm"><b>Deaths</b></span>'
+                 + lanes(dead, lambda d, n: '<span class="ln">' + "".join(f'<i class="dd" style="left:{100 * x / n:.1f}%">×</i>' for x in d[:TL_MARKS]) + "</span>")
+                 + '<span class="us"></span>' + firsts(dead) + "</div>")
     head = ""
     if timed:
-        head = ('<div class="tr ax"><span></span><span class="ln">'
-                + "".join(f'<span style="left:{100 * t / length:.1f}%">{clock(t)}</span>' for t in range(0, int(length) - step // 3, step))
-                + f'</span><span class="us">{"damage" if top else ""}</span><span class="wh">first</span></div>')
+        head = ('<div class="tr ax"><span></span>'
+                + "".join(f'<span class="ln"{at(i)}>' + "".join(f'<span style="left:{100 * t / n:.1f}%">{clock(t)}</span>' for t in range(0, int(n) - st // 3, st)) + "</span>"
+                          for i, (n, st) in enumerate(zip(lens, steps)))
+                + f'<span class="us">{"damage" if top else ""}</span><span class="wh">first</span></div>')
     elif top:
         head = '<div class="tr ax"><span></span><span class="us">damage</span></div>'
     specs = profile_icons.get("specs", {})
@@ -676,7 +746,8 @@ def abilities(enc: Encounter, rows: list[Row], profile_icons: dict, rp: Replay |
         cds_ = ('<div class="tr gp cd"><b>Cooldowns</b><span></span><span class="us">used</span><span class="wh">first</span></div>'
                 '<div class="mine">' + PICKME.format("Pick your class and spec to see your cooldowns.")
                 + '<p class="nomatch nokit" hidden>The logs have no cooldowns for this spec on this boss yet.</p>' + mine + "</div>" + raid)
-    return (f'<div class="tl{"" if timed else " nt"}"' + (" data-rp" if rp else "") + (f' style="--step:{100 * step / length:.2f}%"' if timed else "") + f"><h3>Abilities</h3>{head}{body}"
+    return (f'<div class="tl{"" if timed else " nt"}"' + (" data-rp" if rp else "") + (f' style="--step:{100 * step / length:.2f}%"' if timed else "")
+            + (f' data-steps="{",".join(f"{100 * st / n:.2f}%" for st, n in zip(steps, lens))}"' if many else "") + f"><h3>Abilities</h3>{head}{body}"
             + cds_ + (f'<p class="cap">{cap}</p>' if cap else "") + "</div>")
 
 
@@ -987,7 +1058,7 @@ table{border-collapse:collapse;width:100%}
 .rpb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;border:1px solid var(--ink);border-top:0;padding:8px 10px;font:500 13px var(--mono)}
 .rpb button{font:500 13px var(--mono);background:none;border:1px solid var(--ink);color:var(--ink);height:30px;min-width:38px;padding:0 8px;cursor:pointer}
 .rpb button[aria-pressed=true]{background:var(--ink);color:var(--sheet)}.rpb button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.rps{display:flex}.rps button+button{border-left:0}.rpt{min-width:96px}
+.rps,.rpv{display:flex}.rps button+button,.rpv button+button{border-left:0}.rpt{min-width:96px}[data-kv][hidden]{display:none!important}
 .rpk{margin-left:auto;display:flex;flex-wrap:wrap;gap:14px;align-items:center;color:var(--ink2)}.rk{display:inline-flex;align-items:center;gap:4px}.rk svg{width:11px;height:11px}.rk .ic{width:18px;height:18px}
 .tl[data-rp] .ln{cursor:pointer;touch-action:pan-y;user-select:none}.tl[data-rp] .ln.off{background:repeating-linear-gradient(90deg,var(--hair) 0 1px,transparent 1px var(--step))}
 .tl[data-rp] .tr:not(.ax) .ln::after{content:"";position:absolute;top:0;bottom:0;left:var(--ph,0%);border-left:1.5px solid var(--ink);pointer-events:none}
@@ -1121,8 +1192,8 @@ const boxes=$('input[data-t]');for(const c of boxes){c.checked=!!tk[c.dataset.t]
 for(const o of boxes)if(o!==c&&o.dataset.t===c.dataset.t)o.checked=c.checked;try{localStorage.setItem('guide.packed',JSON.stringify(tk))}catch(e){}})}
 const rps=[],P={},pal=()=>{const cs=getComputedStyle(D.documentElement),v=n=>cs.getPropertyValue(n).trim();Object.assign(P,{sheet:v('--sheet'),grid:v('--grid'),ink:v('--ink'),ink2:v('--ink2'),mute:v('--mute'),boss:v('--hot'),add:v('--hot'),tank:v('--c-tank'),healer:v('--c-healer'),melee:v('--c-melee'),ranged:v('--c-ranged')})},RC=P;pal();
 const clk=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-for(const el of $('.rp')){const cv=el.querySelector('canvas'),cx=cv.getContext('2d'),pl=el.querySelector('.rpp'),tt=el.querySelector('.rpt'),ls=el.parentElement.querySelector('.tl[data-rp]'),L=+el.dataset.len;
-let R=null,t=0,go=false,x=4,last=null,busy=false;
+for(const el of $('.rp')){const cv=el.querySelector('canvas'),cx=cv.getContext('2d'),pl=el.querySelector('.rpp'),tt=el.querySelector('.rpt'),ls=el.parentElement.querySelector('.tl[data-rp]'),pk=[...el.querySelectorAll('.rpv button')];
+let L=+el.dataset.len,R=null,t=0,go=false,x=4,last=null,busy=false,K=0;const C={};
 const at=(i,s)=>{const tr=R.tracks[i],n=tr.length/2,f=Math.min(n-1.001,Math.max(0,s*R.hz)),j=Math.floor(f),k=f-j;return[(tr[2*j]*(1-k)+tr[2*j+2]*k)/2,(tr[2*j+1]*(1-k)+tr[2*j+3]*k)/2]};
 const shape=(k,p,q,r)=>{cx.beginPath();if(k==='ranged')cx.arc(p,q,r,0,7);else if(k==='melee'){cx.moveTo(p,q-r*1.25);cx.lineTo(p+r*1.25,q);cx.lineTo(p,q+r*1.25);cx.lineTo(p-r*1.25,q);cx.closePath()}
 else if(k==='healer'){const a=r*.42,b=r*1.15;[[-a,-b],[a,-b],[a,-a],[b,-a],[b,a],[a,a],[a,b],[-a,b],[-a,a],[-b,a],[-b,-a],[-a,-a]].forEach(([u,v],i)=>i?cx.lineTo(p+u,q+v):cx.moveTo(p+u,q+v));cx.closePath()}else cx.rect(p-r,q-r,2*r,2*r)};
@@ -1143,13 +1214,16 @@ if(!alive(a,t)){cx.strokeStyle=P.mute;cx.lineWidth=2;cx.beginPath();cx.moveTo(c-
 if(ps.s&&ps.s===a.c+':'+a.s){cx.strokeStyle=P.ink;cx.lineWidth=2;cx.beginPath();cx.arc(c,e,10,0,7);cx.stroke()}
 shape(a.k,c,e,5);cx.fillStyle=RC[a.k];cx.fill();cx.strokeStyle=P.sheet;cx.lineWidth=1.2;cx.stroke()}
 const now=R.casts.filter(c=>c.t<=t&&t-c.t<3).pop();if(now){cx.font='600 16px "Barlow Condensed","Arial Narrow",sans-serif';cx.fillStyle=P.boss;cx.fillText(now.n.toUpperCase(),12,24)}};
-const load=()=>{if(R||busy)return;busy=true;fetch(el.dataset.src).then(r=>r.ok?r.json():Promise.reject()).then(j=>{R=j;draw()}).catch(()=>{el.hidden=true}).finally(()=>{busy=false})};
+const load=()=>{if(R||busy)return;busy=true;const k=K;fetch(pk.length?pk[k].dataset.src:el.dataset.src).then(r=>r.ok?r.json():Promise.reject()).then(j=>{C[k]=j;if(k===K){R=j;draw()}}).catch(()=>{if(!k)el.hidden=true}).finally(()=>{busy=false;if(k!==K)load()})};
 const stop=()=>{go=false;pl.textContent='▶';pl.setAttribute('aria-label','Play')};
 const step=ts=>{if(!go)return;if(last!=null)t+=(ts-last)/1000*x;last=ts;if(t>=L){t=L;stop()}draw();if(go)requestAnimationFrame(step)};
 pl.addEventListener('click',()=>{if(go){stop();return}if(!R)return;if(t>=L)t=0;go=true;last=null;pl.textContent='❚❚';pl.setAttribute('aria-label','Pause');requestAnimationFrame(step)});
 for(const b of el.querySelectorAll('[data-x]'))b.addEventListener('click',()=>{x=+b.dataset.x;for(const o of el.querySelectorAll('[data-x]'))o.setAttribute('aria-pressed',String(o===b))});
 if(ls){let ln=null;const seek=e=>{const r=ln.getBoundingClientRect();t=Math.max(0,Math.min(L,(e.clientX-r.left)/r.width*L));draw()},end=()=>{ls.onpointermove=null};
 let sx=0,sy=0,drag=false;ls.addEventListener('pointerdown',e=>{ln=e.target.closest('.ln');if(!ln)return;ls.setPointerCapture(e.pointerId);sx=e.clientX;sy=e.clientY;drag=e.pointerType!=='touch';if(drag)seek(e);ls.onpointermove=m=>{if(!drag&&Math.abs(m.clientX-sx)>6&&Math.abs(m.clientX-sx)>Math.abs(m.clientY-sy))drag=true;if(drag)seek(m)}});ls.addEventListener('pointerup',e=>{if(ln&&ls.onpointermove&&(drag||Math.abs(e.clientY-sy)<8))seek(e);end()});ls.addEventListener('pointercancel',end)}
+for(const b of pk)b.addEventListener('click',()=>{const k=+b.dataset.kv;if(k===K)return;stop();K=k;L=+b.dataset.len;t=0;R=C[k]||null;el.querySelector('.rpf').style.aspectRatio=b.dataset.ar;
+for(const o of pk)o.setAttribute('aria-pressed',String(o===b));for(const o of [...el.querySelectorAll('[data-kv]:not(button)'),...(ls?ls.querySelectorAll('[data-kv]'):[])])o.hidden=+o.dataset.kv!==k;
+if(ls&&ls.dataset.steps)ls.style.setProperty('--step',ls.dataset.steps.split(',')[k]);load();draw()});
 rps.push({el,load,draw,stop})}
 const rpShow=()=>{for(const r of rps){if(r.el.closest('.view.on')){r.load();r.draw()}else r.stop()}};addEventListener('hashchange',rpShow);rpShow();
 addEventListener('resize',()=>{for(const r of rps)r.draw()});

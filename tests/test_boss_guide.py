@@ -473,3 +473,32 @@ def test_the_replay_map_takes_its_colours_from_the_theme():
     import re
     assert not re.search(r"'#[0-9A-Fa-f]{6}'", draw), "no fixed colour on the map: it redraws in the theme's"
     assert "style=\"fill:var(--c-tank)\"" in bg.replay(bg.Encounter(id="b", name="B"), bg.Replay.model_validate(a_replay()), "/x", {})
+
+
+def test_a_replay_with_more_kills_lets_the_reader_pick_among_the_three_fastest():
+    g = with_positions()
+    enc = g.raids[0].encounters[0]
+    second = a_replay(length=3, tracks=[[0, 0] * 7] * 4, casts=[{"t": 2.5, "n": "Late Slam"}],
+                      source="https://forever.warcraftlogs.com/reports/def#fight=2")
+    third = a_replay(length=4, tracks=[[0, 0] * 9] * 4, source="https://forever.warcraftlogs.com/reports/ghi#fight=3")
+    rp = bg.Replay.model_validate(a_replay(more=[second, third]))
+    classes = {c: sorted({s["role"] for s in specs.values()}) for c, specs in PROFILE.classes.items()}
+    html_ = bg.page(g, PROFILE.icons, classes, replays={enc.id: rp}, replay_url="/strats/replay/{id}.json?game=forever")
+    view = html_.split(f'id="{enc.id}"', 1)[1].split('<article class="view', 1)[0]
+    assert f'data-src="/strats/replay/{enc.id}.json?game=forever&amp;kill=2"' in view, "each pick fetches its own kill"
+    assert ">Fastest 0:02</button>" in view and ">2nd 0:03</button>" in view and ">3rd 0:04</button>" in view
+    assert view.count('<p class="rpc"') == 3 and "3rd fastest logged kill, 0:04" in view and "reports/ghi" in view
+    tl = view.split('<div class="tl" data-rp', 1)[1]
+    assert "Late Slam" in tl and tl.count('data-kv="1" hidden') >= 3, "a cast only the 2nd kill has is a row; its lanes wait for the pick"
+    assert 'data-steps="' in tl
+    one = bg.Replay.model_validate(a_replay())
+    assert 'class="rpv"' not in bg.replay(enc, one, "/x", {}), "one kill: nothing to pick"
+    import json
+    assert json.loads(bg.kill_json(rp, 0))["length"] == 2 and "more" not in bg.kill_json(rp, 0)
+    assert json.loads(bg.kill_json(rp, 2))["source"].endswith("ghi#fight=3") and bg.kill_json(rp, 3) is None and bg.kill_json(rp, -1) is None
+
+
+def test_a_replay_file_from_before_more_kills_still_reads():
+    import json
+    got = bg.parse_replays(json.dumps({"a": a_replay(), "b": a_replay(more=[a_replay(length=3, tracks=[[0, 0] * 7] * 4)])}))
+    assert len(got["a"].kills) == 1 and len(got["b"].kills) == 2

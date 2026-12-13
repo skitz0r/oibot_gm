@@ -153,11 +153,13 @@ def test_a_boss_replay_is_served_beside_the_guide(client, tmp_path, monkeypatch)
     from oibot_gm import boss_guide
 
     monkeypatch.delenv(bn.URL_ENV, raising=False)
-    (tmp_path / boss_guide.REPLAYS).write_text(json.dumps({"kathris-the-haunted": a_replay()}))
+    (tmp_path / boss_guide.REPLAYS).write_text(json.dumps({"kathris-the-haunted": a_replay(more=[a_replay(length=3, tracks=[[0, 0] * 7] * 4)])}))
     monkeypatch.setattr(boss_guide, "replays_from_file", lambda root: boss_guide.parse_replays((tmp_path / boss_guide.REPLAYS).read_text()))
     r = client.get("/strats/replay/kathris-the-haunted.json")
     assert r.status_code == 200 and r.json()["hz"] == 2 and len(r.json()["tracks"]) == 4
     assert client.get("/strats/replay/nobody.json").status_code == 404
+    assert "more" not in r.json() and client.get("/strats/replay/kathris-the-haunted.json?kill=1").json()["length"] == 3
+    assert client.get("/strats/replay/kathris-the-haunted.json?kill=2").status_code == 404
     assert client.get("/strats/replay/kathris-the-haunted.json?game=nope").status_code == 404
     page = client.get("/strats").text
     assert 'data-src="/strats/replay/kathris-the-haunted.json"' in page
