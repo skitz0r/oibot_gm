@@ -21,7 +21,7 @@ import re
 import secrets
 import time
 from pathlib import Path
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -67,6 +67,16 @@ CONFIRM_PAGE = """<!doctype html><meta charset="utf-8"><meta name="viewport" con
 def web_config() -> tuple[str | None, str]:
     """(bind, public url); bind None disables the dashboard."""
     return os.environ.get("OIBOT_WEB_BIND") or None, os.environ.get("OIBOT_WEB_URL", "http://127.0.0.1:8788")
+
+
+def front_url() -> str | None:
+    """OIBOT_WEB_FRONT: the address where the raid guide is the front page (https://earlyandoften.gg), served by this
+    same program BESIDE OIBOT_WEB_URL (the owner, 2026-12-13: gm.earlyandoften.gg stays exactly as it is while the
+    base domain is built; the move later is OIBOT_WEB_URL). Unset = no such address, nothing changes. Only a bare
+    http(s) origin is read; anything else is no front address."""
+    raw = (os.environ.get("OIBOT_WEB_FRONT") or "").strip().rstrip("/")
+    u = urlsplit(raw)
+    return raw if u.scheme in ("http", "https") and u.netloc and not (u.path or u.query or u.fragment) else None
 
 
 def session_epoch() -> float:
@@ -494,6 +504,18 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
     app = FastAPI(title="oibot_GM", docs_url=None, redoc_url=None)
     signer = URLSafeSerializer(os.environ.get("OIBOT_WEB_SECRET") or secrets.token_hex(32), salt="session")
     _, public_url = web_config()
+    front = front_url()
+    front_host = urlsplit(front).netloc.lower() if front else None
+
+    def on_front(request: Request) -> bool:
+        """This request came in on the front address (its Host is OIBOT_WEB_FRONT's): the guide is `/` there, the
+        guild homepage /guild. Every other host — OIBOT_WEB_URL, localhost — gets the site as it always was."""
+        return bool(front_host) and (request.headers.get("host") or "").strip().lower() == front_host
+
+    def origin(request: Request) -> str:
+        """The address a login returns to: the one it started on (each address has its own session cookie)."""
+        return front if on_front(request) else public_url
+
     client_id, client_secret = os.environ.get("DISCORD_CLIENT_ID"), os.environ.get("DISCORD_CLIENT_SECRET")
     # Dev login (no Discord OAuth) only when explicitly switched on AND the site is not public: never behind the tunnel.
     _bind, _url = web_config()
@@ -659,7 +681,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         # captured elsewhere can't complete a login here, and a stale one expires with the cookie.
         nonce = secrets.token_urlsafe(24)
         state = signer.dumps({"next": safe_next(next), "t": time.time(), "n": hashlib.sha256(nonce.encode()).hexdigest()})
-        q = urlencode({"client_id": client_id, "redirect_uri": f"{public_url}/auth/callback", "response_type": "code", "scope": "identify", "state": state, "prompt": "none"})
+        q = urlencode({"client_id": client_id, "redirect_uri": f"{origin(request)}/auth/callback", "response_type": "code", "scope": "identify", "state": state, "prompt": "none"})
         # Phones hand a discord.com link to the Discord app only when it is TAPPED (universal / app links ignore
         # redirects), so on mobile show a button instead of redirecting: one tap, and the app's "Authorize" sheet
         # opens with the account already signed in. Desktop keeps the straight redirect.
@@ -688,7 +710,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         if not code:
             return HTMLResponse(login_problem_page(LOGIN_REFUSED), status_code=400)
         async with httpx.AsyncClient(timeout=15) as hc:
-            tok = await hc.post(f"{DISCORD_API}/oauth2/token", data={"client_id": client_id, "client_secret": client_secret, "grant_type": "authorization_code", "code": code, "redirect_uri": f"{public_url}/auth/callback"})
+            tok = await hc.post(f"{DISCORD_API}/oauth2/token", data={"client_id": client_id, "client_secret": client_secret, "grant_type": "authorization_code", "code": code, "redirect_uri": f"{origin(request)}/auth/callback"})
             if tok.status_code != 200:
                 return HTMLResponse(login_problem_page(LOGIN_REFUSED), status_code=400)
             me = await hc.get(f"{DISCORD_API}/users/@me", headers={"Authorization": f"Bearer {tok.json()['access_token']}"})
@@ -871,7 +893,14 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         return HTMLResponse(await asyncio.to_thread(schedule_page, reg, info))
 
     @app.get("/strats", response_class=HTMLResponse)
-    async def public_strats(game: str | None = None):
+    async def public_strats(request: Request, game: str | None = None):
+        """/strats. On the front address the guide IS the front page, so /strats goes there (a #boss in the link
+        stays with the browser); everywhere else the page itself, as always."""
+        if on_front(request):
+            return RedirectResponse("/" + (f"?{urlencode({'game': game})}" if game else ""), status_code=301)
+        return await guide_page(game)
+
+    async def guide_page(game: str | None = None, home: str = "/", home_label: str = "Home"):
         """The public raid guide (boss_guide.py: a game profile's boss_guide.yaml) or, with no guide, the boss notes
         (boss_notes.py: boss_notes.md); both also from OIBOT_BOSS_NOTES_URL's folder. No login, and NO guild: the
         owner shares this page with anyone (2026-12-10), so it names no server and reads no guild — an old `?g=` is
@@ -890,7 +919,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
             replays = await boss_guide.current_replays(roots[0])
             rp_url = "/strats/replay/{id}.json" + (f"?game={roots[0].name}" if game else "")
             return HTMLResponse(await asyncio.to_thread(boss_guide.page, guide, prof.icons, classes, specs=specs,
-                                                        replays=replays, replay_url=rp_url),
+                                                        replays=replays, replay_url=rp_url, home=home, home_label=home_label),
                                 headers={"Content-Security-Policy": boss_guide.CSP, "Cache-Control": "public, max-age=300"})
         notes = await boss_notes.current(roots[0])
         if notes is None or not notes.raids:
@@ -939,7 +968,17 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         return HTMLResponse(unsure_page(retry), status_code=503, headers=exc.headers)
 
     @app.get("/", response_class=HTMLResponse)
-    async def home(request: Request):
+    async def home(request: Request, game: str | None = None):
+        """The homepage; on the front address, the raid guide for everyone, signed in or not (the same page for every
+        visitor, so it stays cacheable and reads no session), its corner link the guild homepage."""
+        if on_front(request):
+            return await guide_page(game, home="/guild", home_label="Guild")
+        return await guild_home(request)
+
+    @app.get("/guild", response_class=HTMLResponse)
+    async def guild_home(request: Request):
+        """The guild homepage (who we are, Join, Log in; a signed-in member goes on to Me): `/` everywhere but on the
+        front address, and /guild on every address."""
         g = (request.query_params.get("g") or "").strip()
         try:
             v = await viewer(request)
