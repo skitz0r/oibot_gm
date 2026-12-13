@@ -764,6 +764,10 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
         quiet = edit and sheet_state(ev) == "locked"  # an officer's answer after the lock tells nobody (2026-11-27)
         if not edit and sheet_state(ev) == "locked" and status in ("in", "maybe", "sub"):
             raise ValueError(rc.LOCKED_JOIN)  # the lock closes the sheet to members: only Can't make it is left to them
+        low = rc.raid_level_words(reg, rc.answer_character(reg, m, character), rc.RAID_LEVEL_REFUSAL if not edit else rc.RAID_LEVEL_WARNING) \
+            if status in ("in", "maybe", "sub") else None
+        if low and not edit:
+            raise ValueError(low)  # a member's own answer: a character below the raid level can't join (Registry.can_raid)
         was = ev.signups.get(str(m.discord_id))
         # their ask covers nothing now: No thanks, or a fresh Tentative (the bot never asks a tentative person, 2026-11-28)
         released = ((status == "out" and await self.release_asks_of(reg, rs, ev, m, "answered No thanks"))
@@ -828,6 +832,8 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
             note = rc.join_while_away(reg, ev, m, mine=mine)
             if note:
                 line += f"\n{note}"
+        if low and line.startswith("✅"):  # an officer's answer below the raid level stands, with the warning (warn, not block)
+            line += f"\n{low}"
         s = ev.signups.get(str(m.discord_id))
         if spec and status != "out" and s is not None:  # a role switch: who made it, in the audit format every run verb uses
             await ops_mod.audited(self.ops, reg, by, f"switched {m.display_name} to {s.spec} ({rc.LABELS[status]}) on {run_title(reg, ev)}", via=via, by_id=by_id)

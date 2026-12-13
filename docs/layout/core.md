@@ -56,7 +56,7 @@ src/oibot_gm/
                        running client for configops' consequence hook. set_channel's refusal, the hourly check and the Setup card all read it
   presets.py           shared presets: raid cadence PRESETS (standard/short/same_week), test-run TEMPOS, absence DURATIONS (the wizard's For how long
                        and /api/meta.durations); used by the wizards, plain text and the web
-  profiles.py          loader; Buff.benefit(spec); GameProfile.assignments: AssignDefs (rows / kits / blessings of AssignRow, AssignOption,
+  profiles.py          loader; GameProfile.raid_level (profile.yaml `raid_level`: the event level floor, Registry.can_raid); Buff.benefit(spec); GameProfile.assignments: AssignDefs (rows / kits / blessings of AssignRow, AssignOption,
                        AssignKit (`group` = its card's id, "" = its own line; `short`), AssignGroup {id, name}, AssignChoice (`short`: the board post's blessing / totem name, "Might", "Stoneskin"; "" = `name`, never in the view JSON); row(id), kit(id), grouped(group id); parse refuses a kit naming a group `groups` does not list); option_for(row, spec) = the spell a spec brings to a row (the same provider
                        match as Buff.provided_by: "Class:Spec" or "Class:*"); Item.tier_for; equippable() guard; recipes (§5.64): RecipeDef (frozen: id, name, profession,
                        category, makes, reagents, key = norm_recipe, effect = Blizzard's description on one line, '' when it sends none — what tells

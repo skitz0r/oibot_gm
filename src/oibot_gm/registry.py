@@ -4127,6 +4127,37 @@ class Registry:
         self.save(m, f"{name} signs up as a pug: {cls} {spec}{'/' + offspec if offspec else ''}")
         return m, c
 
+    def level_of(self, c: RegisteredCharacter) -> int | None:
+        """A character's level as the armory last read it: its link's check, else (not linked) the linked guild's
+        roster row of the same name. None = not known (never read, or a name the roster holds twice)."""
+        if c.armory is not None and c.armory.level is not None:
+            return int(c.armory.level)
+        if not c.name:
+            return None
+        from . import discord_armory  # lazy: discord_armory imports this module
+
+        try:
+            rows = discord_armory.roster_snapshot(self)[0]
+        except Exception:  # noqa: BLE001 — a roster that can't be read means the level isn't known
+            return None
+        want = ((c.name or "").lower(), (c.surname or "").lower())
+        hits = [r.level for r in rows if (r.name.lower(), (r.surname or "").lower()) == want]
+        return int(hits[0]) if len(hits) == 1 else None
+
+    def can_raid(self, c: RegisteredCharacter) -> bool:
+        """THE event eligibility check (Jon, 2026-12-13): a character the armory reads below the profile's `raid_level`
+        is never offered for an event — not in a Join or answer-for list, not as a fill ask, swap or alt, and auto-fill
+        never places it. A level nobody has read counts as eligible (a planned or unlinked character)."""
+        floor = self.profile.raid_level
+        if not floor:
+            return True
+        lv = self.level_of(c)
+        return lv is None or lv >= floor
+
+    def raid_characters(self, m: Member) -> list[RegisteredCharacter]:
+        """A member's active characters an event may offer (can_raid), in stored order."""
+        return [c for c in m.active() if self.can_raid(c)]
+
     def character_of(self, discord_id: int | str | None, label: str | None) -> tuple[Member, RegisteredCharacter] | None:
         """Whose character a signup's label is, by the MEMBER first (the signup's Discord id): two pugs, or two members
         planning one spec, share a label, and a lookup by label alone lands on whoever comes first. Falls back to `find`."""

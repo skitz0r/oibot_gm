@@ -415,6 +415,7 @@ class GameProfile:
     plurals: dict[str, str] = field(default_factory=dict)  # classes.yaml `plurals`: class → its people in a sentence ("warriors"); missing = the class name
     families: dict[str, Family] = field(default_factory=dict)  # stacking families; buffs without one get a family of their own
     label: str = ""  # display name for people ("WoW: Forever"): profiles/<version>/profile.yaml `label`, else the name titled
+    raid_level: int | None = None  # profile.yaml `raid_level`: a character below it is never offered for an event; None = no floor
     guides: dict[str, Any] = field(default_factory=dict)  # guides.yaml: the leveling-guide tool's zone / continent / dungeon tables (§5.55); empty = no tool for this version
     professions: dict[str, ProfessionDef] = field(default_factory=dict)  # professions.yaml (§5.60); empty = the version has none
     profession_rules: dict[str, int] = field(default_factory=lambda: {"skill_cap": 300, "trade_slots": 2})
@@ -465,6 +466,7 @@ class GameProfile:
         return cls(
             name=c["profile"],
             label=str((meta or {}).get("label") or c["profile"].title()),
+            raid_level=int((meta or {})["raid_level"]) if (meta or {}).get("raid_level") is not None else None,
             root=root,
             classes=c["classes"],
             spec_aliases=c.get("spec_aliases", {}),

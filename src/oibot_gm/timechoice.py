@@ -261,7 +261,7 @@ def set_answer(reg: Registry, cs: ChoiceStore, c: TimeChoice, m: Member, charact
             raise RegistryError(f"{m.display_name} has no character named {character}.")
     elif old is not None:
         ch = next((x for x in m.active() if x.label == old.character), None)
-    ch = ch or m.main or next(iter(m.active()), None)
+    ch = ch or rc.answer_character(reg, m, None) or next(iter(m.active()), None)
     if ch is None:
         raise RegistryError(f"{m.display_name} has no character to answer with.")
     if spec is None and old is not None and old.character == ch.label:
@@ -760,9 +760,10 @@ def list_rows(reg: Registry, cs: ChoiceStore) -> list[dict]:
 
 
 def characters(reg: Registry, m: Member) -> list[dict]:
-    """The characters `m` may answer with and the specs each may play, the main first."""
+    """The characters `m` may answer with (Registry.raid_characters: never one below the raid level) and the specs each
+    may play, the main first."""
     return [{"label": ch.label, "cls": ch.cls, "spec": ch.spec, "main": ch.is_main, "specs": rc.specs_of(reg, ch)}
-            for ch in sorted(m.active(), key=lambda x: (not x.is_main, x.label.lower()))]
+            for ch in sorted(reg.raid_characters(m), key=lambda x: (not x.is_main, x.label.lower()))]
 
 
 def answerable(reg: Registry, c: TimeChoice) -> list[dict]:
@@ -772,7 +773,7 @@ def answerable(reg: Registry, c: TimeChoice) -> list[dict]:
     if c.state != "open":
         return []
     out = []
-    for m in sorted((m for m in reg.members.values() if m.active()), key=lambda m: (m.test, m.display_name.lower())):
+    for m in sorted((m for m in reg.members.values() if reg.raid_characters(m)), key=lambda m: (m.test, m.display_name.lower())):
         a = c.answers.get(str(m.discord_id))
         out.append({"uid": str(m.discord_id), "display_name": m.display_name, "chars": characters(reg, m),
                     "answer": {"character": a.character, "spec": a.spec, "times": list(a.times)} if a else None})

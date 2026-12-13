@@ -83,6 +83,11 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        add_pug = THE write of a pug's record (the sheet's PugWizard, POST /api/me/run/{key}/pug); member_rank turns a pug's
                        first registered main into trial (Accept); character_of(uid, label) = a signup's character by its MEMBER first
                        (two pugs, or two planners of one spec, share a label) — players_for, seat_bonus and the sheet's seat line use it;
+                       level_of(c) (the armory link's level, else the linked guild's roster row of the same name, else None) and
+                       can_raid(c) = THE event eligibility check (Jon, 2026-12-13: below GameProfile.raid_level is never offered; unknown
+                       counts as eligible); raid_characters(m) = m.active() filtered by it — every list that OFFERS a character for an
+                       event reads it (answer boxes, member_actions, timechoice.characters, the sheet's picker, role_plan's alts and
+                       bodies); lookups of a character already answered stay on m.active();
                        PlainPolicy on GuildConfig.plain (who per PLAIN_GROUPS, mode per channel / DMs / default), may_plain = THE plain-text check;
                        PlainPolicy.listen {channel id: watch|reply} (LISTEN_MODES / LISTEN_WORDS, §5.59; merge listen / set_listen, refused in an ignore
                        channel), listen_mode(channel) / listen_channels()

@@ -1,1 +1,3 @@
 label: "WoW: Forever"
+# the level a character must have reached to raid: a lower one is never offered for an event (Jon, 2026-12-13)
+raid_level: 60

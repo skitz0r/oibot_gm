@@ -227,9 +227,10 @@ def plays_of(reg: Registry, c) -> list[str]:
 
 
 def character_rows(reg: Registry, m) -> list[dict]:
-    """A member's active characters as an answer box offers them, the main first: {label, cls, spec, role, is_main, plays}."""
+    """A member's characters an event may offer (Registry.raid_characters: never one below the raid level) as an answer
+    box offers them, the main first: {label, cls, spec, role, is_main, plays}."""
     return [{"label": c.label, "cls": c.cls, "spec": c.spec, "role": reg.profile.spec(c.cls, c.spec).role, "is_main": c.is_main,
-             "plays": plays_of(reg, c)} for c in sorted(m.active(), key=lambda c: (not c.is_main, c.label.lower()))]
+             "plays": plays_of(reg, c)} for c in sorted(reg.raid_characters(m), key=lambda c: (not c.is_main, c.label.lower()))]
 
 
 def _who(s) -> dict:
@@ -408,7 +409,7 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
     activity.sort(key=lambda r: r["at"] or "", reverse=True)
     people = [{"uid": str(m.discord_id), "display_name": m.display_name, "characters": character_rows(reg, m)}
               for m in sorted(reg.members.values(), key=lambda m: m.display_name.lower())
-              if not m.test and m.active() and str(m.discord_id) not in first.signups] if answering else []
+              if not m.test and reg.raid_characters(m) and str(m.discord_id) not in first.signups] if answering else []
     started = first.start <= reg.now_local() or first.state in CLOSED  # an ended first raid: the event has started
     timing = rc.run_timing(reg, first)
     can_move = live and not started

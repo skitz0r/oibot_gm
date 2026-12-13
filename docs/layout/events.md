@@ -68,7 +68,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (the legacy stored "tentative" reads as "in": RaidEvent._legacy, and the old sheet id raid…:tentative is Join;
                        Tentative's id is raid…:maybe). A Tentative answer is never rostered, asked, reminded or counted by the bot:
                        tentative_kept(ev, s) = placed by an officer's hand (on the open board, pinned in, or rostered) — only then is it a
-                       players_for Player (as Bench; `tentative=True` = every one, for an officer's edit of a locked roster);
+                       players_for Player (as Bench; `tentative=True` = every one, for an officer's edit of a locked roster); an answer
+                       on a character below the raid level (Registry.can_raid) is left out of players_for the same way unless tentative_kept;
+                       answer_character(reg, m, character) = set_signup's character (the main, else their first one that can raid);
+                       RAID_LEVEL_REFUSAL (a member's own Join, RaidMixin.set_answer) / RAID_LEVEL_WARNING (an officer's, appended) via raid_level_words;
                        TENTATIVE_OPEN / TENTATIVE_LOCKED = its receipt (answer_receipt); "potential swaps" are READ-ONLY:
                        Plan.tentative = tentative_cover(reg, ev, short) (not part of seats, asks or the rev, so pick_asks / send_plan /
                        fill_batch never reach it), tentative_cover_lines(plan) = the one line Suggest… / Fill seats…, the Suggested
