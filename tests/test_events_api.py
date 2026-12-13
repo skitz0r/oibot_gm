@@ -192,7 +192,8 @@ def test_an_open_event_reads_by_its_sections(officer_client, reg, rs):
     assert j["boxes"]["lock"]["verb"] == "Lock" and j["boxes"]["lock"]["choice"]["value"] is False and j["actions"]["edit_lineup"] is True
     assert j["boxes"]["lock"] == cq.lock_box(reg, ev, rs) and j["boxes"]["cancel"] == cq.cancel_box(reg, ev, rs)
     assert (j["kind"], j["schedule"], j["state"], j["chip"], j["title"]) == ("one_off", None, "open", rc.RUN_STATE_WORDS["open"], reg.local12(ev.start))
-    assert j["actions"] == {"reschedule": True, "edit": True, "edit_lineup": True, "lock": True, "cancel": True, "open_now": False, "clear": True}
+    assert j["actions"] == {"reschedule": True, "edit": True, "edit_lineup": True, "lock": True, "cancel": True, "open_now": False, "clear": True,
+                            "end_open": False, "delete": False, "delete_note": None}
     assert [p["key"] for p in j["parts"]] == [p.key for p in rc.event_parts(rs, ev)]
     hy, bd = j["parts"]
     assert hy["label"] == f"6:30 PM · Hyjal Summit" and bd["raid_name"] == "Barrow Deeps"

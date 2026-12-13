@@ -239,6 +239,15 @@ class RaidSchedulerMixin:
             officer_ch = self.officer_channel(reg, ev)
             soft, hard, confirm = run_times(reg, ev, team)
             state = sheet_state(ev)
+            if state == "open" and not rc.is_follow(ev) and now >= rc.open_close_at(reg, rs, ev):
+                # an event nobody locked (Auto Lock off, or a lock that kept failing) is over once its raids' close has
+                # passed (the owner, 2026-12-13): ended quietly, its sheet edited to its final state, nothing posted
+                try:
+                    await self.close_open_run(reg, rs, ev, by="scheduler")
+                    log.info("[%s] %s: ended, it was never locked", reg.key, rc.run_words(reg, ev))
+                except RegistryError:
+                    pass
+                continue
             if state == "open" and not ev.health_posted and now >= soft:
                 await self.post_health(reg, rs, ev, officer_ch, nudge=True)
                 await self.ops.emit(cfg, "info", f"{rc.run_words(reg, ev)}: health check posted, nudged {len(ev.nudged)}")

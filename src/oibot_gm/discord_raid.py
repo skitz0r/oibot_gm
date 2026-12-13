@@ -2389,6 +2389,50 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
             told.append("a line went to the thread on the sheet" if posted else "no line on the sheet's thread")
         return f"Cancelled {run_title(reg, ev)}. Nobody was DMed" + (": " + ", ".join(told) if told else "") + "."
 
+    async def close_open_run(self, reg, rs, ev, *, by: str) -> str:
+        """End an event still open for signup once it has started (the owner, 2026-12-13: Auto Lock off and nobody locked
+        it, so End — locked only — and the scheduler's close never reached it). The site's End the event and the
+        scheduler's close of such an event come here. QUIET: every raid of it is marked done (rc.close_open_event), the
+        sheet and any ask card still out are EDITED to their final state, and nothing new is posted, pinged or DMed.
+        RegistryError with rc.close_open_refusal's sentence otherwise. Returns a plain line."""
+        first = rc.first_part(rs, ev)
+        async with self.board_lock(reg, first.key):
+            if (why := rc.close_open_refusal(rs, first)):
+                raise RegistryError(why)
+            ended, asks = rc.close_open_event(reg, rs, first, by)
+        for p in ended:  # taken AFTER the flip, as cancel_run does: an ask a fan-out in flight added meanwhile closes too
+            async with self.plan_lock(reg, p.key):
+                late = [a for a in p.fill_asks if a.pending]
+                for a in late:
+                    rc.release_ask(a, "ended")
+                if late:
+                    rs.save(p, f"ended: {len(late)} ask(s) closed")
+                asks += late
+        for a in asks:
+            if a.dm_channel_id and a.dm_message_id:
+                await self.close_ask_card(reg, first, a, "the event ended before you answered")
+        for p in ended:
+            try:
+                await self.refresh_sheet(reg, p)
+            except Exception as e:  # noqa: BLE001 — the event is done; the redraw is the surfaces'
+                log.warning("sheet refresh after close failed (%s): %s", p.key, e)
+        try:
+            await self.refresh_cards(reg, first)
+        except Exception as e:  # noqa: BLE001
+            log.warning("cards refresh after close failed (%s): %s", first.key, e)
+        return f"{run_title(reg, first)} is finished."
+
+    async def delete_event(self, reg, rs, ev, *, by: str) -> str:
+        """Remove a cancelled event for good (the owner, 2026-12-13): rc.delete_refusal, then rc.delete_event — its run
+        files and its Me page notices go; nothing is posted, DMed or edited in Discord. Returns a plain line."""
+        first = rc.first_part(rs, ev)
+        title = run_title(reg, first)
+        async with self.board_lock(reg, first.key):
+            if (why := rc.delete_refusal(reg, rs, first)):
+                raise RegistryError(why)
+            rc.delete_event(reg, rs, first, by)
+        return f"{title} is deleted."
+
     async def reopen_run(self, reg, rs, ev, *, by: str, by_id: int | None = None, via: str = "discord") -> str:
         """Undo an end by mistake, within the hour (design B6; never a cancelled run, D19): rc.reopen_run restores the
         state it ended from, then the sheet and the officer cards are redrawn live and the thread hears it. The loot

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ActionIcon, Menu, Text, Tooltip } from "@mantine/core";
 import { IconBell, IconDiamond, IconDots, IconEraser, IconFlagCheck, IconLockOpen, IconPlayerPause, IconPlayerPlay, IconPlayerTrackNext, IconRotate, IconSend, IconTrash, IconUsersPlus } from "@tabler/icons-react";
 import { api, type Box, type EventView, type Meta, type Sheet } from "../../api";
@@ -28,6 +28,7 @@ export function EventMore({ ev, meta, onChanged }: { ev: EventView; meta: Meta; 
   const [fill, setFill] = useState<NightSheet | null>(null);
   const [repost, setRepost] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);  // "more" while a press is being written
+  const navigate = useNavigate();
   const L = meta.run_labels;
   const live = ev.state === "open" || ev.state === "locked";
   const parts = ev.parts.filter((p) => p.sheet).map((p) => ({ p, s: p.sheet as unknown as NightSheet }));
@@ -40,7 +41,7 @@ export function EventMore({ ev, meta, onChanged }: { ev: EventView; meta: Meta; 
   /** Remind and End the run print the SERVER's box (§7b; consequences.remind_box, LootMixin.end_box — the run named as
    *  Discord names it): the preview asks the route, the press sends the box's fp as `seen`, a run or council that changed
    *  while the box was open comes back as the fresh box (409) and waits again; a refusal is its box, Back alone. */
-  async function boxed(url: string) {
+  async function boxed(url: string, after?: () => void) {
     const preview = async (): Promise<Box> => {
       try { return (await api.post<{ box: Box }>(url, { preview: true })).box; } catch (e) { const b = boxOf_(e); if (b) return b; throw e; }
     };
@@ -53,13 +54,17 @@ export function EventMore({ ev, meta, onChanged }: { ev: EventView; meta: Meta; 
         try { said.text = (await api.post<{ message: string }>(url, { seen: fp })).message; return null; } catch (e) { const b = boxOf_(e); if (b) return b; throw e; }
       },
     });
-    if (done) { if (said.text) ok(said.text); onChanged(); }
+    if (done) { if (said.text) ok(said.text); onChanged(); after?.(); }
   }
   const remind = (s: NightSheet) => boxed(`/api/run/${encodeURIComponent(s.key)}/remind`);
   const clear = () => boxed(`/api/event/${encodeURIComponent(ev.key)}/clear`);
   const end = (s: NightSheet) => boxed(`/api/loot/${encodeURIComponent(s.key)}/end`);
   const unlock = (s: NightSheet) => boxed(`/api/run/${encodeURIComponent(s.key)}/unlock`);
   const start = (s: NightSheet) => boxed(`/api/run/${encodeURIComponent(s.key)}/start`);
+  // an event nobody locked, once it has started: End the event quietly (RaidMixin.close_open_run)
+  const endOpen = () => boxed(`/api/event/${encodeURIComponent(ev.key)}/end`);
+  // a cancelled event removed for good (RaidMixin.delete_event): the page goes back to the list
+  const remove = () => boxed(`/api/event/${encodeURIComponent(ev.key)}/delete`, () => navigate("/events", { replace: true }));
 
   /** one raid's items */
   const items = ({ p, s }: (typeof parts)[number], i: number) => {
@@ -102,6 +107,12 @@ export function EventMore({ ev, meta, onChanged }: { ev: EventView; meta: Meta; 
   const head = parts[0]?.s;
   if (live && head && (head.may_unlock || head.unlock_note)) {
     all.push(<Menu.Divider key="unlock:div" />, <Menu.Item key="unlock" leftSection={<IconLockOpen size={14} />} disabled={!head.may_unlock} onClick={() => unlock(head)}>{L.unlock}{head.may_unlock ? null : <Text size="xs" c="dimmed">{head.unlock_note}</Text>}</Menu.Item>);
+  }
+  if (ev.actions.end_open) {  // an event still open for signup once it has started: nobody locked it (consequences.close_open_box)
+    all.push(<Menu.Divider key="endopen:div" />, <Menu.Item key="endopen" color="red" leftSection={<IconFlagCheck size={14} />} onClick={endOpen}>{L.end}</Menu.Item>);
+  }
+  if (ev.actions.delete) {  // a cancelled event, removed for good (consequences.delete_box); greyed with the reason it stays
+    all.push(<Menu.Item key="delete" color="red" leftSection={<IconTrash size={14} />} disabled={!!ev.actions.delete_note} onClick={remove}>Delete event{ev.actions.delete_note ? <Text size="xs" c="dimmed">{ev.actions.delete_note}</Text> : null}</Menu.Item>);
   }
   if (ev.board_post?.remove) {  // Post board's messages taken down and the updates stopped (the server's word)
     all.push(<Menu.Divider key="board:div" />, <Menu.Item key="board" leftSection={<IconTrash size={14} />} onClick={() => post(`/api/event/${encodeURIComponent(ev.key)}/board/remove`)}>{ev.board_post.remove}</Menu.Item>);

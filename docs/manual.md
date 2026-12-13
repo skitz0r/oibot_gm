@@ -1417,11 +1417,13 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    several, each named as on the Discord card: **Suggest…** before the lock and **Fill seats…** after it (the fill
    screen: each seat with its alternates, then *Send N asks*), **Remind the unanswered** and **Pause Automated Fill Requests** /
    **Resume Automated Fill Requests** once locked, **Re-post the sheet…** (it moves the sheet to another channel), **Loot** (open
-   the loot council; once open, a link to Loot › Tonight) and **End the event** once locked. The fill asks and the
+   the loot council; once open, a link to Loot › Tonight) and **End the event** once locked, or once an event nobody
+   locked has started (quiet: its sheet is edited, nobody is told). The fill asks and the
    callouts are on the **Bot activity** tab (below), no longer in this menu. What can't be pressed
    yet is greyed with the bot's reason under it. Remind and End show the bot's own box first; when it changed while open
    (someone answered, a drop was distributed) the new box comes back and waits again, and nothing is sent or ended; on a finished event
-   **More** has **Reopen** for an end made by mistake, within the hour. A scheduled lock that failed shows its
+   **More** has **Reopen** for an end made by mistake, within the hour; on a cancelled event, **Delete event** removes
+   it from History for good (refused while its schedule would open that night again). A scheduled lock that failed shows its
    sentence in red under the header. How each raid's rosters are split — *Balanced*, *Raid one first* or *Rotation* —
    is picked in **Edit event** (before the lock), with the event's other own settings; once locked it says *The roster
    is locked, so its split can't change.* Not here, by design: another layout (*Propose roster* /
@@ -1925,6 +1927,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    locked with its roster and asks as they were (the loot council stays archived — open it again with /raid loot).
    Never a cancelled event, and not after its scheduled close.
 8. **Close** — 3 h after its scheduled end (start + the raid's length) the event is **done** and the sheet says so.
+   An event nobody locked (Auto Lock off) closes the same way, quietly: the sheet is edited, nothing new is posted.
 
 **Reading an event.** `/raid health` works at any time: on an open sheet the health card, on a locked event a brief with
 rostered against the seats, what is short (role icon + number), the confirmations tally and the fill state in words —

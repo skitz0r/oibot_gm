@@ -1453,6 +1453,20 @@ def box_cases(reg, rs, runs, ms, dump):
         quiet.signups.pop(str(m_.discord_id), None)
     rs.save(quiet, "back to nobody joined")
     add("clear_board_box", "locked", cq.clear_board_box(reg, rs, lk))
+    # More › End the event on an event nobody locked, and Delete event on a cancelled one (the owner, 2026-12-13)
+    add("close_open_box", "not started yet", cq.close_open_box(reg, rs, quiet))
+    add("close_open_box", "locked", cq.close_open_box(reg, rs, lk))
+    late = open_test_run(reg, rs, days=6)
+    late.starts_at = (reg.now_local() - timedelta(hours=1)).isoformat()
+    rs.save(late, "started")
+    add("close_open_box", "started, Reopen still works", cq.close_open_box(reg, rs, late))
+    late.starts_at = (reg.now_local() - timedelta(hours=30)).isoformat()
+    rs.save(late, "long over")
+    add("close_open_box", "long over", cq.close_open_box(reg, rs, late))
+    add("delete_box", "not cancelled", cq.delete_box(reg, rs, late))
+    late.state = "cancelled"
+    rs.save(late, "cancelled")
+    add("delete_box", "cancelled", cq.delete_box(reg, rs, late))
     # an event with a choice of times (design §5.71): Confirm plan and Cancel these times
     from datetime import timedelta as _td
 

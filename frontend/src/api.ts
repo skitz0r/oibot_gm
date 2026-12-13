@@ -368,7 +368,11 @@ export interface EventView {
   boxes: { lock: Box | null; cancel: Box | null; reschedule: Box | null };
   actions: { reschedule: boolean; edit: boolean; edit_lineup: boolean; lock: boolean; cancel: boolean; open_now: boolean;
     /** More › Clear the board: a raid of the event is still open (its box from POST /api/event/{key}/clear) */
-    clear: boolean };
+    clear: boolean;
+    /** More › End the event on an event still open for signup once it has started (its box from POST /api/event/{key}/end) */
+    end_open: boolean;
+    /** More › Delete event on a cancelled event (its box from POST /api/event/{key}/delete), greyed with `delete_note` */
+    delete: boolean; delete_note: string | null };
   lineup: { raid: string; rosters: number; starts: number }[]; start_iso: string;
   /** the event's own sheet timing by setting (rc.EVENT_TIMING), what POST /api/run/{key}/reschedule takes back */
   timing: Record<string, number | boolean>;
