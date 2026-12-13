@@ -9,7 +9,7 @@ import { RcImport, RcTable } from "../loot/RcImport";
 
 interface Batch { batch: string; at_label: string; by: string | null; rows: number; live: number; box: Box }
 
-/** The event's Loot (design §5.72): the awards an RC paste tied to this event, by boss, and Paste RC export (the Loot
+/** The event's Loot (design §5.72): the awards an RC paste tied to this event, in the export's order, and Paste RC export (the Loot
  *  log's Add from RC with this event fixed). Each paste can be undone (Registry.undo_import: void rows, never a delete).
  *  Officers; nothing here posts in Discord. */
 export function EventLoot({ ev, meta }: { ev: EventView; meta: Meta }) {

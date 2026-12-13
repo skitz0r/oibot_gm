@@ -21,7 +21,8 @@ tool → rows Registry.import_awards appends to the guild's ledger (deduped, nev
   award's unix time (`1796969165-8`), the one moment in the file that names its zone: it is `received_at` and finds the
   event. The date and time cells are the game client's clock, read only when the id has no stamp. `player` loses its
   realm (`Name-Realm`), `item` its brackets; `response` is kept as the council saw it ("Offspec/PvP" → offspec) and
-  `gear1`'s item name becomes `replaces`. The `instance` cell is not trusted (an export can name the wrong raid).
+  `gear1`'s item name becomes `replaces`. The `boss` and `instance` cells are not read: RC writes the last boss it
+  saw, so a second raid's loot carries the first raid's boss (Jon, 2026-12-12: the boss isn't worth recording).
 
 Gargul exports are NOT read (D13 settled on RCLootCouncil for the officers' paste, 2026-12-12). `kind="auto"` tells the
 four apart by their headers. Code only reads the file: nothing here writes, decides a weight or judges an award."""
@@ -294,7 +295,7 @@ def _rclc(text: str) -> Parsed:
         response = clean(r.get("response"), 40) or None
         worn = LINK_NAME.search(str(r.get("gear1") or ""))
         out.rows.append(ImportRow(line=n, raider=raider, item_id=iid, item_name=nm, received=when, received_at=at,
-                                  boss=clean(r.get("boss"), ITEM_MAX), instance=clean(r.get("instance"), ITEM_MAX),
+                                  # boss and instance are not read (Jon, 2026-12-12): RC writes the last boss it saw
                                   offspec=bool(response and OFFSPEC.search(response)), note=clean(r.get("note"), NOTE_MAX) or None,
                                   response=response, replaces=clean(worn.group(1), ITEM_MAX) if worn else None))
     return out

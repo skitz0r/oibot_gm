@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge, Button, Group, Modal, Select, Stack, Table, Text, Textarea } from "@mantine/core";
 import { api, type Meta } from "../../api";
 import { ItemName } from "../ItemName";
@@ -23,16 +23,6 @@ function responseColour(r: string | null | undefined): string {
   if (t.includes("off") || t.includes("pvp")) return "yellow";
   if (t.includes("pass")) return "red";
   return "gray";
-}
-
-/** The awards grouped by boss, in the export's order: [boss, rows]. */
-function byBoss<T extends { boss: string | null }>(rows: T[]): [string, T[]][] {
-  const out = new Map<string, T[]>();
-  for (const r of rows) {
-    const b = r.boss || "Boss not named";
-    out.set(b, [...(out.get(b) || []), r]);
-  }
-  return [...out];
 }
 
 /** "Brugnar was not rostered for this event." — the warning beside Add; the add still goes (warn, don't refuse). */
@@ -83,7 +73,6 @@ export function RcImport({ meta, fixed, onClose, onDone }: {
   }
   const options = [{ value: "", label: "No event" }, ...(pv?.events || []).map((e) => ({ value: e.key, label: e.label }))];
   const rows = pv?.groups.new || [];
-  const bosses = byBoss(rows);
   const warn = notRosteredLine(pv?.not_rostered || []);
   return (
     <Modal opened onClose={onClose} title="Add loot from RCLootCouncil" size="xl">
@@ -97,7 +86,7 @@ export function RcImport({ meta, fixed, onClose, onDone }: {
                 onChange={(v) => { const k = v || null; setEvent(k); preview(csv, k); }} />
             )}
             <Text size="sm" c="dimmed">
-              {pv.new} award{pv.new === 1 ? "" : "s"} · {bosses.length} boss{bosses.length === 1 ? "" : "es"}
+              {pv.new} award{pv.new === 1 ? "" : "s"}
               {pv.duplicates ? ` · ${pv.duplicates} already in the loot log` : ""}
             </Text>
             {pv.errors.map((x) => <Text key={x} size="xs" c="red">{x}</Text>)}
@@ -117,30 +106,25 @@ export function RcImport({ meta, fixed, onClose, onDone }: {
   );
 }
 
-/** The awards of a paste or of an event, grouped by boss: item, character, response, (replaces), note. */
+/** The awards of a paste or of an event, in the export's order: item, character, response, (replaces), note. The boss
+ *  isn't shown: RC writes the last boss it saw, and the guild doesn't record it (Jon, 2026-12-12). */
 export function RcTable({ meta, rows, withReplaces }: {
   meta: Meta; withReplaces?: boolean;
-  rows: { item: string; item_id: number; character: string; cls: string | null; spec: string | null; boss: string | null; response?: string | null; replaces?: string | null; note?: string | null }[];
+  rows: { item: string; item_id: number; character: string; cls: string | null; spec: string | null; response?: string | null; replaces?: string | null; note?: string | null }[];
 }) {
-  const cols = withReplaces ? 5 : 4;
   return (
     <Table.ScrollContainer minWidth={620}>
       <Table verticalSpacing={4}>
         <Table.Thead><Table.Tr><Table.Th>Item</Table.Th><Table.Th>Character</Table.Th><Table.Th>Response</Table.Th>{withReplaces && <Table.Th>Replaces</Table.Th>}<Table.Th>Note</Table.Th></Table.Tr></Table.Thead>
         <Table.Tbody>
-          {byBoss(rows).map(([boss, rs]) => (
-            <Fragment key={boss}>
-              <Table.Tr><Table.Td colSpan={cols}><Text size="xs" fw={700} c="dimmed" tt="uppercase">{boss} · {rs.length}</Text></Table.Td></Table.Tr>
-              {rs.map((r, i) => (
-                <Table.Tr key={`${boss}-${i}`}>
-                  <Table.Td><Text size="sm"><ItemName id={r.item_id} name={r.item} /></Text></Table.Td>
-                  <Table.Td><Who meta={meta} name={r.character} cls={r.cls} spec={r.spec} /></Table.Td>
-                  <Table.Td style={{ whiteSpace: "nowrap" }}>{r.response ? <Badge size="sm" variant="light" color={responseColour(r.response)} tt="none" styles={{ root: { maxWidth: "none" }, label: { overflow: "visible" } }}>{r.response}</Badge> : <Text size="xs" c="dimmed">-</Text>}</Table.Td>
-                  {withReplaces && <Table.Td><Text size="xs" c="dimmed">{r.replaces || "-"}</Text></Table.Td>}
-                  <Table.Td><Text size="xs" style={{ overflowWrap: "anywhere" }}>{r.note || ""}</Text></Table.Td>
-                </Table.Tr>
-              ))}
-            </Fragment>
+          {rows.map((r, i) => (
+            <Table.Tr key={i}>
+              <Table.Td><Text size="sm"><ItemName id={r.item_id} name={r.item} /></Text></Table.Td>
+              <Table.Td><Who meta={meta} name={r.character} cls={r.cls} spec={r.spec} /></Table.Td>
+              <Table.Td style={{ whiteSpace: "nowrap" }}>{r.response ? <Badge size="sm" variant="light" color={responseColour(r.response)} tt="none" styles={{ root: { maxWidth: "none" }, label: { overflow: "visible" } }}>{r.response}</Badge> : <Text size="xs" c="dimmed">-</Text>}</Table.Td>
+              {withReplaces && <Table.Td><Text size="xs" c="dimmed">{r.replaces || "-"}</Text></Table.Td>}
+              <Table.Td><Text size="xs" style={{ overflowWrap: "anywhere" }}>{r.note || ""}</Text></Table.Td>
+            </Table.Tr>
           ))}
         </Table.Tbody>
       </Table>
