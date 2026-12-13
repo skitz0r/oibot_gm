@@ -117,3 +117,20 @@ def test_the_guild_homepage_and_the_schedule_wear_the_site_bar_on_the_front_addr
 
 def test_a_page_that_is_not_the_shared_card_page_is_left_alone():
     assert web.site_dress("<html><body>x</body></html>") == "<html><body>x</body></html>"
+
+
+def test_the_site_bar_is_one_bar_on_the_guide_the_app_and_the_card_pages():
+    """The owner, 2026-12-13: the top bar must not differ between the strats and the guild pages. Its three homes keep the
+    same edge (24px in, edge to edge), the same Dark switch (the word stays, pressed = filled) and the same dark hairline."""
+    from pathlib import Path
+
+    skin = (Path(__file__).resolve().parents[1] / "frontend" / "src" / "skin.css").read_text()
+    app_tsx = (Path(__file__).resolve().parents[1] / "frontend" / "src" / "App.tsx").read_text()
+    assert ".top.site .in{max-width:none;padding:0 24px}" in boss_guide.CSS and "padding:0 24px" in web.SITE_DRESS_CSS and ".sitebar{" in skin and "padding:0 24px}" in skin
+    icon = " i{width:11px;height:11px;border-radius:50%;border:1px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}"
+    pressed = "[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}"
+    assert ".thm" + icon in boss_guide.CSS and ".sb .thm" + icon in web.SITE_DRESS_CSS and ".sitebar .thm" + icon in skin
+    assert ".thm" + pressed in boss_guide.CSS and ".sb .thm" + pressed in web.SITE_DRESS_CSS and ".sitebar .thm" + pressed in skin
+    assert "'Light'" not in web.SITE_DRESS_JS and '"Light"' not in app_tsx, "the switch reads Dark in both states, as the guide's does"
+    for css in (boss_guide.CSS, web.SITE_DRESS_CSS, skin):
+        assert "box-shadow:0 1px 0 var(--hair)" in css

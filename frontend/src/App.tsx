@@ -217,7 +217,7 @@ export default function App() {
           <a href="/">Strats</a>
           <Link className="on" to="/me" onClick={guardClick("/me")}>Guild</Link>
           <span className="grow" />
-          <button type="button" className="thm" aria-pressed={dark} onClick={() => { const on = !dark; try { localStorage.setItem("guide.theme", on ? "dark" : "light"); } catch { /* a private window: the choice lasts the visit */ } setDark(on); }}><i />{dark ? "Light" : "Dark"}</button>
+          <button type="button" className="thm" aria-pressed={dark} onClick={() => { const on = !dark; try { localStorage.setItem("guide.theme", on ? "dark" : "light"); } catch { /* a private window: the choice lasts the visit */ } setDark(on); }}><i />Dark</button>
           <Link className="on who" to="/me" onClick={guardClick("/me")}>{meta.viewer.name}</Link>
         </AppShell.Header>
       )}
