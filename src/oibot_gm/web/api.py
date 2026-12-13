@@ -468,6 +468,12 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
 
         return await http_exception_handler(request, exc)
 
+    def on_front(request: Request) -> bool:
+        """/api/meta `front`: this request came in on the front address (web/app.py on_front) — the app then wears the
+        site bar and the guide's look (frontend SiteBar, skin.css)."""
+        f = getattr(app.state, "on_front", None)
+        return bool(f and f(request))
+
     # ---- read
     async def meta_json(v) -> dict:
         reg = v.reg
@@ -540,7 +546,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
     @app.get("/api/meta")
     async def meta(request: Request):
         v = await who(request)
-        out = JSONResponse(await meta_json(v))
+        out = JSONResponse({**await meta_json(v), "front": on_front(request)})
         if v.moved:  # landed on another guild: remember it, so the notice shows once
             set_guild_cookie(out, v.reg.key)
         return out
@@ -593,7 +599,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         if v.via != "web":
             raise HTTPException(400, "the MCP server names its guild on every call")
         request.state.oibot_guild = v.reg.key
-        out = JSONResponse(await meta_json(v))
+        out = JSONResponse({**await meta_json(v), "front": on_front(request)})
         set_guild_cookie(out, v.reg.key)
         return out
 

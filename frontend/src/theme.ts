@@ -8,7 +8,18 @@ const slate: MantineColorsTuple = ["#EAEFF5", "#C2CAD6", "#8C97A8", "#5D687A", "
 export const CLASS_COLOURS: Record<string, string> = {
   Warrior: "#C79C6E", Paladin: "#F58CBA", Hunter: "#ABD473", Rogue: "#FFF569", Priest: "#FFFFFF", Shaman: "#3F7CEE", Mage: "#69CCF0", Warlock: "#9482C9", Druid: "#FF7D0A",
 };
-export const classColour = (meta: { class_colours?: Record<string, string> } | null | undefined, cls: string): string | undefined => meta?.class_colours?.[cls] ?? CLASS_COLOURS[cls];
+/** A class colour as ink on the light sheet (skin.css, html[data-skin=light]): the game's colours are made for a dark
+ *  panel — Priest is white, Rogue pale yellow — so each is mixed halfway toward the sheet's ink. Elsewhere, as given. */
+const onPaper = (hex: string): string => {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16), ink = [0x14, 0x17, 0x1a];
+  return "#" + [n >> 16, (n >> 8) & 255, n & 255].map((c, i) => Math.round(c * 0.55 + ink[i] * 0.45).toString(16).padStart(2, "0")).join("");
+};
+export const classColour = (meta: { class_colours?: Record<string, string> } | null | undefined, cls: string): string | undefined => {
+  const c = meta?.class_colours?.[cls] ?? CLASS_COLOURS[cls];
+  return c && typeof document !== "undefined" && document.documentElement.dataset.skin === "light" ? onPaper(c) : c;
+};
 export const ROLE_COLOURS: Record<string, string> = { tank: "#6FA8DC", healer: "#7CCB8F", melee: "#E0A448", ranged: "#C9A4FF" };
 
 export const theme = createTheme({

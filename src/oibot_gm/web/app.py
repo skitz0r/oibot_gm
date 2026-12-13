@@ -516,6 +516,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         """The address a login returns to: the one it started on (each address has its own session cookie)."""
         return front if on_front(request) else public_url
 
+    app.state.on_front = on_front  # api.py: /api/meta `front` (the guild app wears the site bar and the guide's look there)
     client_id, client_secret = os.environ.get("DISCORD_CLIENT_ID"), os.environ.get("DISCORD_CLIENT_SECRET")
     # Dev login (no Discord OAuth) only when explicitly switched on AND the site is not public: never behind the tunnel.
     _bind, _url = web_config()
@@ -743,6 +744,15 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         resp.set_cookie(COOKIE, signer.dumps({"uid": t["uid"], "name": t["name"], "iat": time.time()}), httponly=True, secure=public_url.startswith("https"), samesite="lax", max_age=SESSION_MAX_AGE_S)
         return resp
 
+    @app.get("/auth/whoami")
+    async def whoami(request: Request):
+        """The signed-in person's display name, or none: what the guide's site bar asks (boss_guide.SITE_WHO), so the
+        guide itself stays one page for every visitor. Nothing about a guild; never cached."""
+        from fastapi.responses import JSONResponse
+
+        s = session(request)
+        return JSONResponse({"name": str(s.get("name") or "") or None if s else None}, headers={"Cache-Control": "no-store"})
+
     @app.get("/auth/logout")
     async def logout():
         resp = RedirectResponse("/", status_code=303)
@@ -900,7 +910,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
             return RedirectResponse("/" + (f"?{urlencode({'game': game})}" if game else ""), status_code=301)
         return await guide_page(game)
 
-    async def guide_page(game: str | None = None, home: str = "/", home_label: str = "Home"):
+    async def guide_page(game: str | None = None, home: str = "/", home_label: str = "Home", site: bool = False):
         """The public raid guide (boss_guide.py: a game profile's boss_guide.yaml) or, with no guide, the boss notes
         (boss_notes.py: boss_notes.md); both also from OIBOT_BOSS_NOTES_URL's folder. No login, and NO guild: the
         owner shares this page with anyone (2026-12-10), so it names no server and reads no guild — an old `?g=` is
@@ -919,7 +929,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
             replays = await boss_guide.current_replays(roots[0])
             rp_url = "/strats/replay/{id}.json" + (f"?game={roots[0].name}" if game else "")
             return HTMLResponse(await asyncio.to_thread(boss_guide.page, guide, prof.icons, classes, specs=specs,
-                                                        replays=replays, replay_url=rp_url, home=home, home_label=home_label),
+                                                        replays=replays, replay_url=rp_url, home=home, home_label=home_label, site=site),
                                 headers={"Content-Security-Policy": boss_guide.CSP, "Cache-Control": "public, max-age=300"})
         notes = await boss_notes.current(roots[0])
         if notes is None or not notes.raids:
@@ -973,7 +983,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         """The homepage; on the front address, the raid guide for everyone, signed in or not (the same page for every
         visitor, so it stays cacheable and reads no session), its corner link the guild homepage."""
         if on_front(request):
-            return await guide_page(game, home="/guild", home_label="Guild")
+            return await guide_page(game, site=True)
         return await guild_home(request)
 
     @app.get("/guild", response_class=HTMLResponse)

@@ -314,6 +314,7 @@ def main() -> None:
     ap.add_argument("--seed", action="store_true", help="add a schedule, minimums, an open and a locked event")
     ap.add_argument("--member", action="store_true", help="also write <data>/member_cookie.txt: a member's session (not an officer)")
     ap.add_argument("--pug", action="store_true", help="with --member: the session is someone in the server with no record (a pug)")
+    ap.add_argument("--front", action="store_true", help="also answer as the front address on http://localhost:<port> (OIBOT_WEB_FRONT): the guide at /, the site bar and the guide's look in the app")
     args = ap.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
     if os.environ.get("DISCORD_TOKEN"):
@@ -343,6 +344,8 @@ def main() -> None:
     sandbox(out)
     os.environ["OIBOT_USAGE_LOG"] = str(out / "llm_usage.jsonl")
     os.environ[web.MCP_TOKEN_ENV] = TOKEN
+    if args.front:  # this machine's other name: 127.0.0.1 stays the usual address, localhost is the front one
+        os.environ["OIBOT_WEB_FRONT"] = f"http://localhost:{args.port}"
     if args.member:  # a throw-away cookie secret, this process only (scrub_env took any real one out above)
         import secrets
         os.environ["OIBOT_WEB_SECRET"] = secrets.token_hex(16)

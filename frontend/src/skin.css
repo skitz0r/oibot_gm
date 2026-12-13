@@ -1,0 +1,48 @@
+/* The guide's look on the guild app, worn only on the front address (App.tsx sets html[data-skin=light|dark] from
+   /api/meta `front`; without it nothing here applies and the app is as it always was). The tokens are boss_guide.py's
+   (:root there): paper, sheet, ink, hair, the yellow marker. The app's own colours all come from Mantine's slate / dark
+   scales and its teal, so the look is those scales re-pointed at the tokens — light and dark alike, no page restyled. The three faces are index.html's (a font file is fetched only where it is used). */
+:root[data-skin]{--disp:"Barlow Condensed","Arial Narrow",sans-serif;--bodyf:"Barlow","Helvetica Neue",Arial,sans-serif;--monof:"IBM Plex Mono",ui-monospace,Menlo,monospace;--mark:#FFE23D;--onmark:#14171A}
+:root[data-skin=light]{color-scheme:light;--paper:#E9EBE7;--sheet:#FBFBF9;--ink:#14171A;--ink2:#474D52;--mute:#7A8187;--hair:#CDD1CC;--bar:#14171A}
+:root[data-skin=dark]{color-scheme:dark;--paper:#0B0C0B;--sheet:#141513;--ink:#ECEDE6;--ink2:#B4B8AF;--mute:#7E847C;--hair:#2D302B;--bar:#000}
+/* [data-skin] twice: Mantine writes its scheme's colours in a style tag AFTER this file, under :root[data-mantine-color-scheme] */
+:root[data-skin][data-skin]{
+  --mantine-font-family:var(--bodyf);--mantine-font-family-headings:var(--disp);--mantine-font-family-monospace:var(--monof);
+  --mantine-color-body:var(--paper);--mantine-color-text:var(--ink);--mantine-color-dimmed:var(--mute);--mantine-color-white:var(--sheet);
+  --mantine-color-default:var(--sheet);--mantine-color-default-border:var(--hair);--mantine-color-default-hover:var(--paper);--mantine-color-default-color:var(--ink);
+  --mantine-radius-default:0px;--mantine-radius-xs:0px;--mantine-radius-sm:0px;--mantine-radius-md:0px;--mantine-radius-lg:0px;--mantine-radius-xl:0px;
+  --mantine-primary-color-filled:var(--ink);--mantine-primary-color-filled-hover:var(--ink2);
+  --mantine-color-teal-filled:var(--ink);--mantine-color-teal-filled-hover:var(--ink2);--mantine-color-teal-light:var(--mark);--mantine-color-teal-light-hover:var(--mark);
+  --mantine-color-teal-light-color:var(--onmark);--mantine-color-teal-text:var(--ink);--mantine-color-teal-outline:var(--ink);
+  --mantine-color-teal-4:var(--ink);--mantine-color-teal-5:var(--ink);--mantine-color-teal-6:var(--ink);--mantine-color-teal-7:var(--ink2);
+  --mantine-color-slate-0:var(--ink);--mantine-color-slate-1:var(--ink);--mantine-color-slate-2:var(--ink2);--mantine-color-slate-3:var(--mute);--mantine-color-slate-4:var(--hair);
+  --mantine-color-slate-5:var(--hair);--mantine-color-slate-6:var(--sheet);--mantine-color-slate-7:var(--paper);--mantine-color-slate-8:var(--paper);--mantine-color-slate-9:var(--paper);
+  --mantine-color-dark-0:var(--ink);--mantine-color-dark-1:var(--ink);--mantine-color-dark-2:var(--ink2);--mantine-color-dark-3:var(--mute);--mantine-color-dark-4:var(--hair);
+  --mantine-color-dark-5:var(--hair);--mantine-color-dark-6:var(--sheet);--mantine-color-dark-7:var(--paper);--mantine-color-dark-8:var(--paper);--mantine-color-dark-9:var(--paper);
+  --mantine-color-gray-5:var(--mute);--mantine-color-gray-6:var(--mute);
+}
+[data-skin] body{background:var(--paper);color:var(--ink);font-family:var(--bodyf)}
+[data-skin] .mantine-AppShell-navbar{border-right:1px solid var(--hair)}
+[data-skin] .mantine-NavLink-root{color:var(--ink2);border-radius:0!important}
+[data-skin] .mantine-NavLink-label{font:500 15px var(--bodyf)}
+[data-skin] .mantine-NavLink-root[data-active],[data-skin] .mantine-NavLink-root[data-active] *{background:var(--mark);color:var(--onmark)}
+[data-skin] .mantine-Title-root{font-family:var(--disp);text-transform:uppercase;letter-spacing:.01em;font-weight:700;color:var(--ink)}
+[data-skin] h1.mantine-Title-root,[data-skin] h2.mantine-Title-root{font-size:44px;line-height:1}
+[data-skin] :is(.mantine-Card-root,.mantine-Paper-root,.mantine-Modal-content,.mantine-AppShell-navbar) .mantine-Title-root{font-size:22px;line-height:1.1;letter-spacing:.03em}
+[data-skin] .mantine-Button-root{font:600 15px var(--disp);letter-spacing:.08em;text-transform:uppercase}
+[data-skin] .mantine-Button-root[data-variant=filled]:not([data-disabled]){background:var(--ink);color:var(--sheet)}
+[data-skin] .mantine-Button-root[data-variant=filled][style*="red"]:not([data-disabled]){background:var(--mantine-color-red-7);color:#fff}
+[data-skin] .mantine-Button-root[data-variant=default]{background:transparent;border:1px solid var(--ink);color:var(--ink)}
+[data-skin] .mantine-Badge-root{font-family:var(--monof);text-transform:none;letter-spacing:0;font-weight:500;background:transparent;color:var(--ink2);border:1px solid var(--hair)}
+[data-skin] .mantine-Tabs-tab{font:600 15px var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
+[data-skin] .mantine-Tabs-tab[data-active]{color:var(--ink);border-color:var(--ink)}
+/* corners a page set by hand follow the sheet's square ones; a round mark (50%) stays round */
+[data-skin] .mantine-AppShell-root [style*="border-radius"]:not([style*="50%"]){border-radius:0!important}
+/* the site bar: the guide's own top bar (boss_guide.py .top), the same on both halves of the site */
+.sitebar{background:var(--bar);display:flex;align-items:stretch;gap:22px;padding:0 24px}
+.sitebar a{font:600 15px/52px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:#fff;opacity:.6;text-decoration:none;white-space:nowrap}
+.sitebar a:hover,.sitebar a.on{opacity:1}.sitebar .grow{flex:1}
+.sitebar .who{max-width:16ch;overflow:hidden;text-overflow:ellipsis}
+.sitebar .thm{align-self:center;display:flex;align-items:center;gap:6px;height:28px;padding:0 9px;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;font:500 12px var(--monof);letter-spacing:.04em;cursor:pointer;white-space:nowrap}
+.sitebar .thm i{width:10px;height:10px;border-radius:50%;border:1.5px solid #fff;background:linear-gradient(90deg,#fff 50%,transparent 50%)}
+@media(max-width:700px){.sitebar{gap:12px;padding:0 12px 0 4px}.sitebar a{font-size:13px;letter-spacing:.1em}.sitebar .who{display:none}}

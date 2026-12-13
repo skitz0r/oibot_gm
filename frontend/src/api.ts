@@ -90,6 +90,8 @@ export interface GuildChoice { key: string; name: string; icon: string | null; r
 export interface Meta {
   guild: string; tz: string;
   /** the selected guild's key; every guild this person may open; `moved` = the guild they had selected and lost; the game version's label */
+  /** this page was opened on the front address: the site bar and the guide's look (App.tsx, skin.css) */
+  front?: boolean;
   guild_key: string; guilds: GuildChoice[]; moved: string | null; profile: string; game: string; classes: Record<string, Record<string, string>>; icons: { classes: Record<string, string>; roles: Record<string, string>; specs: Record<string, string> };
   raids: { id: string; name: string; size: number; lockout_days: number }[];
   viewer: { uid: string; name: string; officer: boolean; owner: boolean };
