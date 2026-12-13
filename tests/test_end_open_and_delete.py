@@ -184,3 +184,22 @@ def test_ever_locked_is_what_ran(reg, rs):
     assert not rc.ever_locked(ev)
     run(NightBot(reg, rs).close_open_run(reg, rs, ev, by="Jon"))
     assert rs.events[ev.key].state == "done" and not rc.ever_locked(rs.events[ev.key])
+
+
+def test_history_shows_the_board_as_it_stood_for_an_event_never_locked(reg, rs, web_bot):
+    """Jon, 2026-12-13: an event ended (or cancelled) while still open shows the officers' board as it stood — Placed,
+    not an empty roster of open seats — and Details says how many were placed, not "Rostered 0"."""
+    from conftest import join
+
+    ev = started_open(reg, rs, hours_ago=30)
+    join(reg, rs, ev, reg.test_members()[:6])
+    names = [s.display_name for s in ev.by_status("in")]
+    ev.layout = [names[:4]]
+    rs.save(ev, "harness: placed")
+    run(NightBot(reg, rs).close_open_run(reg, rs, ev, by="Jon"))
+    j = web_bot.c.get(f"/api/event/{ev.key}", headers=H()).json()
+    part = j["parts"][0]
+    assert part["board_state"] == "open" and part["rostered_words"] is None and "4" in part["placed_words"]
+    facts = {f["label"]: f["value"] for f in j["details"]}
+    assert facts.get("Placed") == "4" and "Rostered" not in facts
+    assert part["sheet"]["board"], "the board as it stood"

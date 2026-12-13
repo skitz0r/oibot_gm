@@ -256,14 +256,18 @@ def _part_view(reg: Registry, rs, p: "rc.RaidEvent", sheet: Callable | None, vie
     before the lock, `undo_box` their Undo my moves box, `layout` the officers' placements."""
     name = reg.raid_def(p.instance).get("name", p.instance) if p.instance in reg.profile.raids else str(p.instance)
     locked = p.state != "open" and bool(p.all_rosters)
+    # ended or cancelled before any lock (Jon, 2026-12-13): its board is the officers' layout as it stood — placed counts,
+    # no roster, no open seats — never an empty "as it was locked" roster
+    never = p.state in CLOSED and not p.all_rosters
     joined = p.by_status("in")
     names = {s.display_name for s in joined}
-    state = "locked" if locked or p.state in CLOSED else "open"
+    state = "locked" if locked or (p.state in CLOSED and not never) else "open"
     on_board = [] if locked else [n for g in rc.board_layout(reg, p) for n in g]
     placed = len(p.seated()) if locked else sum(1 for n in on_board if n in names)
     benched = {s.display_name for s in p.by_status("sub")}
     from_bench = sum(1 for n in on_board if n in benched)  # Bench names on the officers' board: Placed counts them apart
-    n = len(p.all_rosters) if locked else rc.run_rosters(reg, p)
+    per = rc.groups_per_roster(reg, rc.run_size(reg, p))
+    n = len(p.all_rosters) if locked else max(1, -(-len(rc.board_layout(reg, p)) // per)) if never else rc.run_rosters(reg, p)
     live = p.state == "open"
     editable = p.state in ("open", "locked")  # the lock closes the sheet to members, not to officers (2026-11-27)
     mine = rc.own_moves(p, viewer) if live else []
@@ -394,7 +398,11 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
         details += channel_facts(reg, rc.own_channels(reg, first), names, schedule=rc.schedule_channels(reg, first))
     else:
         rostered = {rc.player_uid(part, p) or p.signup_name for part in parts for p in part.seated()}  # a person once, whatever they played
-        details = [_fact("Lineup", rc.lineup_words(reg, lineup)), came, _fact("Rostered", str(len(rostered)))]
+        if any(part.all_rosters for part in parts):
+            details = [_fact("Lineup", rc.lineup_words(reg, lineup)), came, _fact("Rostered", str(len(rostered)))]
+        else:  # never locked (Jon, 2026-12-13): nobody was rostered, so it says how many the officers had placed
+            placed = {n for part in parts for g in rc.board_layout(reg, part) for n in g if n in rc.board_names(part)}
+            details = [_fact("Lineup", rc.lineup_words(reg, lineup)), came, _fact("Placed", str(len(placed)))]
         if first.closed_at:
             details.append(_fact("Ended", reg.local12(first.closed_at)))
     rows = {st: [_who(s) for s in sorted(first.by_status(st), key=lambda s: s.updated_at)] for st in ("in", "maybe", "sub", "out")}
