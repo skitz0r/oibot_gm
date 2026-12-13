@@ -1079,9 +1079,15 @@ def _auras(ask: Ask) -> list[str]:
         f_lines.append((named(fid, fid.replace("_", " "), f.name), f"family {fid} “{f.name}”: " + ", ".join(f"{k} {v:g}" if isinstance(v, (int, float)) else f"{k} {v}" for k, v in dict(f.value).items()) + f" · {f.status}" + (f" · *{','.join(over)}" if over else "")))
     r = prof.comp_rules
     roles = r.get("roles", {})
-    grp = r.get("grouping", {})
+    from .roster.solver import group_caps
+    caps = group_caps(r)
+    plan = (r.get("group_plan") or {})
+    plan_line = ("; group plan (Auto-fill fills it first): " + ", ".join(
+        f"{g.get('name')} ({', '.join(g.get('fits') or []) or 'whoever is left'})" for g in plan.get("groups") or [])
+        + (f", one {', '.join(plan.get('one_each') or [])} per group" if plan.get("one_each") else "")) if plan.get("groups") else ""
     out = ["### Auras (the game's defaults + the guild's changes; * = a field the guild changed)",
-           f"comp rules: raid size {r.get('raid_size')}, groups of {r.get('group_size')}, " + ", ".join(f"at least {slot_words(k, int(v.get('min') or 0))}" for k, v in roles.items()) + (f", per group at most {grp.get('healer_max_per_group')} healers / {grp.get('tank_max_per_group')} tanks" if grp else "")]
+           f"comp rules: raid size {r.get('raid_size')}, groups of {r.get('group_size')}, " + ", ".join(f"at least {slot_words(k, int(v.get('min') or 0))}" for k, v in roles.items())
+           + (", per group at most " + " / ".join(f"{n} {role}s" for role, n in caps.items()) if caps else ", no per-group healer or tank cap") + plan_line]
     # what the question names first, so a cut never loses it
     out += [l for hit, l in b_lines + f_lines if hit] + [l for hit, l in b_lines if not hit] + [l for hit, l in f_lines if not hit]
     return out

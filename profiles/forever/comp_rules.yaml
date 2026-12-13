@@ -19,9 +19,22 @@ selection:
   loot_hunger_weight: 0     # placeholder: prefer players owed loot (not for MVP)
 
 grouping:
-  healer_max_per_group: 3
-  tank_max_per_group: 2
-  # Soft: keep at most one *shaman* per group so Bloodlust covers everyone.
-  # (Falls out of bloodlust being unique+party in buffs.yaml, so no rule here.)
+  # No per-group healer or tank cap (the owner, 2026-12-12): the group plan below decides who shares a group.
+  # healer_max_per_group / tank_max_per_group still work here if a cap is ever wanted again.
   keep_together: []          # [[Name, Name], ...] soft pairs, from standing instructions
   keep_apart: []
+
+# The group plan (an officer's, adopted by the owner 2026-12-12): what each group of 5 is for, in priority order.
+# Auto-fill fills it first; party buffs, signup order, attendance and the other seat weights only break ties. The
+# minimums, the extra tank / healer cost and Bench last still come before it. It runs when the groups are a multiple
+# of its length (a 20-man once, a 40-man twice); other sizes group by party buffs alone.
+#   one_each: a class (or role, or Class:Spec) wanted once in every group; with fewer, the earlier groups get one.
+#   fits:     who belongs in that group, first wins when more fit than it holds: a role (tank, healer, melee, ranged),
+#             a class or Class:Spec. A group with no fits takes whoever is left.
+group_plan:
+  one_each: [Shaman]
+  groups:
+    - {name: Healers, fits: ["Priest:Shadow", healer]}
+    - {name: Casters, fits: [Mage, Warlock, "Shaman:Elemental", "Druid:Balance"]}
+    - {name: Tanks and melee, fits: [tank, Warrior, Rogue, "Druid:Feral", "Shaman:Enhancement"]}
+    - {name: Everyone else, fits: []}

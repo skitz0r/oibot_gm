@@ -1629,8 +1629,18 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    you lock again in a moment.
    **On the Events page** the board before the lock is the officers' own: who they placed, and everyone else who
    joined in *Not placed* — nothing is worked out until someone presses **Auto-fill groups** (the lock's own placement
-   for that raid, written into its groups; on a later raid of the evening it reads who the raids before it will roster,
-   as the lock does). Each raid has its own board and its own button. A drag keeps that person where you put them when
+   for that raid; on a later raid of the evening it reads who the raids before it will roster, as the lock does). It
+   opens a preview first: the groups it would make, each named by the group plan, the people it places or moves
+   tinted, and what changes (*Auto-fill places Sorrel and moves Ivy.*). **Keep my placements** fills around the
+   people placed by hand; **Start over** places everyone again. Nothing is written until **Apply**; if the board or
+   the answers changed while the preview was open, Apply writes nothing and says so.
+   **The group plan** (the game's, in Forever): one Shaman in every group; a *Healers* group with the Shadow Priest; a
+   *Casters* group (Mages, Warlocks, Elemental Shamans, Balance Druids); a *Tanks and melee* group (tanks, Warriors,
+   Rogues, Feral Druids, an Enhancement Shaman); and *Everyone else* (mostly Hunters). Auto-fill and the lock fill it
+   first, after the minimums; party buffs, signup order, attendance and the other weights only break ties. With fewer
+   than four Shamans the earlier groups get one. A 40-man uses the plan twice; a 10-man groups by party buffs alone.
+   There is no limit on healers or tanks in one group. The plan also decides who is rostered when more join than fit:
+   someone who fits it (a fourth Shaman, a Rogue for the melee group) is rostered over a higher-ranked player who doesn't. Each raid has its own board and its own button. A drag keeps that person where you put them when
    the lock comes; dropping on someone swaps the two, and dropping on *Not placed* only takes them out of their group —
    a lock that fills can still seat them. A Bench answer is listed apart under *Bench* and can be dragged into a group too. A
    lock that fills takes the open seats from *Not placed*, then from *Bench*. **Undo my moves** takes back only your

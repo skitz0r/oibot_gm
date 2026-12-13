@@ -4,7 +4,9 @@ One entry per module: what it is THE place for, the names other code relies on, 
 Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same commit that changes its module.
 
 ```
-  consequences.py      consequence(verb, reg, ev) for lock / cancel / clear / release, the board's move / roster / swap / substitute ({name} / {other} /
+  consequences.py      autofill_sentences(before, after, locked) = Auto-fill groups' preview (2026-12-12): who it places (rosters into open seats
+                       when locked) and who it moves, then the hand-move line (open) or Nobody gets a DM. + Undo (locked).
+                       consequence(verb, reg, ev) for lock / cancel / clear / release, the board's move / roster / swap / substitute ({name} / {other} /
                        Post board (2026-11-27): board_post_box(reg, rs, ev, options, where) = the ONE box with no sentences (the owner's exception
                        to the Confirm rule, registered narrowly in tests/test_confirm_readability.py): title Post board | Update board post, `channel`
                        {label "Post to", value, options}, verb Post; refusal BOARD_OVER. channel_move_sentence names a board post's move too.

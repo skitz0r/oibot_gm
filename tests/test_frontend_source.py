@@ -1407,7 +1407,10 @@ def test_the_event_board_draws_the_servers_picture_and_never_fights_a_drag():
     assert "page_words.open_seat" in view and "r.open" in view and "page_words.kept_off" in view
     assert "not_placed_off" not in view and "board_working" not in board and "board_error" not in board
     assert "bankAction={af ?" in board and "words.autofill_button" in board and "af.words" in board and "<Loader" in board
-    assert "/autofill`" in board and "af.working" in board
+    assert "<AutofillModal" in board and "af.working" in board, "Auto-fill groups opens its preview (the owner's pick C)"
+    modal = _code_only((SRC / "components" / "board" / "AutofillModal.tsx").read_text())
+    assert "/autofill`" in modal and "preview: true" in modal and "apply: preview.token" in modal and "fresh" in modal
+    assert "preview.sentences" in modal and "names={preview.names}" in modal, "the server's sentences and plan names"
     assert "undo: true" in board and "seen: fp" in board and "preview: true" in board and "useConfirmBox(" in board
     assert '"Board, as it was locked"' in board and "<EventBoard" in hist
     assert "afterDrag(" in page, "a reload answered mid-drag is drawn after the drop"

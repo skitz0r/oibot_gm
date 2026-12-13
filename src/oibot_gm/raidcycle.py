@@ -6259,7 +6259,7 @@ def open_seat_roles(reg: Registry, ev: RaidEvent, rosters: list[RosterResult]) -
 
 
 def autofill(reg: Registry, rs: RaidStore, ev: RaidEvent, earlier: dict[int, int] | None = None,
-             stop=None) -> tuple[list[list[str]], list[str]]:
+             stop=None, fresh: bool = False) -> tuple[list[list[str]], list[str]]:
     """Auto-fill groups (the owner's tweaks C): the LOCK's own solve once (_solve_run with the run's strategy and the
     lock's budget SOLVE_TIME_LIMIT_S; `earlier` for a later raid — earlier_counts, as Preview lock reads it), on a copy
     whose board keeps only the HAND placements: a previous Auto-fill's names (ev.auto_placed) are taken off first, so
@@ -6267,10 +6267,11 @@ def autofill(reg: Registry, rs: RaidStore, ev: RaidEvent, earlier: dict[int, int
     (BLOCKING: a thread). → (the whole board — each group's hand placements in their order, then the names the solve
     put there —, the names the solve placed). Nothing about `ev` changes; the caller writes it under the board lock
     (event_board.AutoFill). RuntimeError / solver.Conflict for a solve that fails (rc.solver_error_text says why),
-    solver.Stopped when `stop` is told to (a lock started)."""
+    solver.Stopped when `stop` is told to (a lock started). `fresh` (Start over, 2026-12-12): the hand placements are
+    taken off too, so every name on the board is the solve's own and recorded as placed by it."""
     trial = ev.model_copy(deep=True)
     auto = set(ev.auto_placed)
-    hand = [[n for n in g if n not in auto] for g in (ev.layout or [])]
+    hand = [] if fresh else [[n for n in g if n not in auto] for g in (ev.layout or [])]
     trial.layout = hand if any(hand) else None
     _players, rosters, _ = _solve_run(reg, rs, trial, time_limit=SOLVE_TIME_LIMIT_S, whatif=False, earlier=earlier, stop=stop)
     k = groups_per_roster(reg, run_size(reg, ev))
