@@ -63,7 +63,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
   rc_loot.py           THE place for an award's EVENT (design §5.72, LootAward.event = rc.event_id): the officers' RCLootCouncil paste on the
                        Loot page (Add from RC) or an event (Paste RC export) → event_choices (the menu: events started within a week of the
                        awards; suggested = the one whose time — an hour before its start to its close — holds the most awards, a tie to an
-                       event that ran over a sheet still open, then to more rostered names; the export's instance cell is never read),
+                       event that rostered more of the export's names, then to one that ran; the export's instance cell is never read),
                        not_rostered (a warning; the add still goes), event_parts / event_label / rostered. Reads only: Registry.import_awards
                        (event=) is the write, POST /api/loot/import carries `event`, GET /api/loot/event/{key} reads the event's loot.
                        importers/ledger_csv.py's `rclc` kind reads the export (the id's unix time = received_at; response, replaces, note)
