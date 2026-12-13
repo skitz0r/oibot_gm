@@ -100,8 +100,8 @@ def test_biscouncil_parser_reuses_its_importer_and_keeps_the_files_weights(reg):
     assert demo.kind == "biscouncil" and len(demo.rows) == 106 and not demo.errors
 
 
-def test_gargul_and_rclc_are_not_read_and_a_formatless_file_is_refused():
-    with pytest.raises(ValueError, match="Gargul and RCLootCouncil"):
+def test_gargul_is_not_read_and_a_formatless_file_is_refused():
+    with pytest.raises(ValueError, match="Gargul exports aren't read"):
         ledger_csv.parse("a,b\n1,2\n", "gargul")
     with pytest.raises(ValueError, match="character,item,received"):
         ledger_csv.parse("who,what\nx,y\n", "generic")

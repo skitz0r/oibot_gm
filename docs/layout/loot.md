@@ -56,8 +56,17 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        phase 4 (§5.48): the `loot_weights` op's words (weight_rows / weight_part / WEIGHT_GROUPS) + apply_weights, received_map
                        (the Me page's and /me wishlist's "received" marks), last_council (what re-score reads);
                        THE award log's rows: log_rows(reg, ctx, member_uid=, item=, limit=, officer=, scores=, viewer_uid=) over log_row / log_day /
-                       award_is_members (moved out of web/api_loot.py: GET /api/loot/log and /api/me/loot call them; the answer loop's
+                       award_is_members (moved out of web/api_loot.py: GET /api/loot/log and /api/me/loot call them; a row carries
+                       event / event_label (log_rows(rs=) — rc_loot.event_label; event= keeps one event's) and, for officers with scores,
+                       response / replaces / note; the answer loop's
                        `loot` lookup reads the members' fields only — scores, picks and reasons need officer AND scores)
+  rc_loot.py           THE place for an award's EVENT (design §5.72, LootAward.event = rc.event_id): the officers' RCLootCouncil paste on the
+                       Loot log (Add from RC) or an event (Paste RC export) → event_choices (the menu: events started within a week of the
+                       awards; suggested = the one whose time — an hour before its start to its close — holds the most awards, a tie to an
+                       event that ran over a sheet still open, then to more rostered names; the export's instance cell is never read),
+                       not_rostered (a warning; the add still goes), event_parts / event_label / rostered. Reads only: Registry.import_awards
+                       (event=) is the write, POST /api/loot/import carries `event`, GET /api/loot/event/{key} reads the event's loot.
+                       importers/ledger_csv.py's `rclc` kind reads the export (the id's unix time = received_at; response, replaces, note)
   feed.py              companion listener: aiohttp WebSocket on the tailnet (OIBOT_FEED_TOKEN/BIND; OIBOT_FEED_TOKEN_<KEY> binds a companion to one guild), hello+token;
                        dedupe is per loot SESSION (seen_idem), an `error` reply is not an ack; presence(guild) live | quiet | disconnected; status(guild) one line;
                        ts = epoch seconds (ts_kind); refuse_event = a clock-only KILL refused + warn_once → on_warn (ops_warner: "companion too old", once);

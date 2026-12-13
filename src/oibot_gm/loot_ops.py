@@ -554,20 +554,39 @@ def log_row(reg: Registry, a, memo: dict, officer: bool, scores: bool, ctx, view
     cls, spec = (c.cls, c.spec) if c is not None else (None, None)
     row = {"item": name, "item_id": a.item_id, "key": item_key(a.item_id, name), "character": "disenchant" if a.raider == DISENCHANT else a.raider,
            "disenchant": a.raider == DISENCHANT, "cls": cls, "spec": spec, "boss": a.boss, "instance": a.instance, "received": a.received.isoformat(),
-           "date_label": log_day(reg, a.received.isoformat()), "offspec": a.offspec, "mine": award_is_members(reg, a, viewer_uid, memo)}
+           "date_label": log_day(reg, a.received.isoformat()), "offspec": a.offspec, "mine": award_is_members(reg, a, viewer_uid, memo),
+           "event": a.event, "event_label": _event_label(reg, a.event, memo)}
     if officer and scores:
         prec = ctx.precedent_for(a.import_id) if a.import_id else None
         row.update({"tier": a.tier, "weight": a.total_weight, "source": a.source, "bot": a.bot_pick, "by": a.by, "import_id": a.import_id,
-                    "candidates": list(a.candidates_snapshot), "reason": (prec or {}).get("reason")})
+                    "candidates": list(a.candidates_snapshot), "reason": (prec or {}).get("reason"), "response": a.response,
+                    "replaces": a.replaces, "note": a.note})
     return row
 
 
+def _event_label(reg: Registry, key: str | None, memo: dict) -> str | None:
+    """The event an award is tied to, as the log prints it (rc_loot.event_label), once per event; None = no event, or
+    one that is gone (its key stays on the award). Reads the run store log_rows put in `memo` (`_rs`)."""
+    rs = memo.get("_rs")
+    if not key or rs is None:
+        return None
+    labels = memo.setdefault("_events", {})
+    if key not in labels:
+        from . import rc_loot
+
+        parts = rc_loot.event_parts(rs, key)
+        labels[key] = rc_loot.event_label(reg, parts) if parts else None
+    return labels[key]
+
+
 def log_rows(reg: Registry, ctx, *, member_uid: int | None = None, item: str | None = None, limit: int = LOG_MAX,
-             officer: bool = False, scores: bool = False, viewer_uid: int | None = None) -> list[dict]:
+             officer: bool = False, scores: bool = False, viewer_uid: int | None = None, rs=None, event: str | None = None) -> list[dict]:
     """The award log, newest first, at most `limit` rows: `member_uid` keeps that member's awards (award_is_members),
     `item` the rows whose item name holds the text (case-folded). log_row decides the fields."""
-    memo: dict = {}
+    memo: dict = {"_rs": rs}  # rs: the run store, so a row names its event (event_label); `event`: that event's awards only
     rows = sorted(ctx.ledger, key=lambda a: (a.received, a.confirmed_at or ""), reverse=True)
+    if event is not None:
+        rows = [a for a in rows if a.event == event]
     if member_uid is not None:
         rows = [a for a in rows if award_is_members(reg, a, member_uid, memo)]
     out = []

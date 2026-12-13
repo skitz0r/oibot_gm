@@ -5056,9 +5056,18 @@ def seat_uid(ev: RaidEvent, who) -> int | None:
 
 
 def last_window(reg: Registry, rs: RaidStore, ev: RaidEvent) -> list[RaidEvent]:
-    """Done runs of the same raid within one lockout before this one: what sat-out credit and rotation look back on."""
+    """Done runs of the same raid within one lockout before this one: what sat-out credit and rotation look back on. Only
+    a run that LOCKED (it holds a roster): an event ended while still open for signup (close_open_event) seated nobody,
+    so it never makes everyone who joined it "sat out"."""
     lockout = int(reg.raid_def(ev.instance)["lockout_days"])
-    return [e for e in rs.events.values() if e.instance == ev.instance and e.key != ev.key and e.state == "done" and ev.start - timedelta(days=lockout) <= e.start < ev.start]
+    return [e for e in rs.events.values() if e.instance == ev.instance and e.key != ev.key and e.state == "done" and ever_locked(e)
+            and ev.start - timedelta(days=lockout) <= e.start < ev.start]
+
+
+def ever_locked(ev: RaidEvent) -> bool:
+    """The run locked (it is locked now, or finished holding a roster): it RAN. An event ended while still open for
+    signup (close_open_event) never did — last_window and rc_loot's tie-break read this."""
+    return ev.state == "locked" or (ev.state == "done" and bool(ev.all_rosters))
 
 
 def sat_out_last_window(reg: Registry, rs: RaidStore, ev: RaidEvent, first_only: bool = False) -> set[int]:

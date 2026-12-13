@@ -19,13 +19,14 @@ const KINDS = [
   { value: "biscouncil", label: "BisCouncil loot summary" },
   { value: "tmb", label: "ThatsMyBIS export (received rows)" },
   { value: "generic", label: "Generic CSV" },
+  { value: "rclc", label: "RCLootCouncil export" },
 ];
 const GENERIC = "character,item,received,boss,ms_os,note";
 
 /** Loot › Items › Import loot history (L07, design §5.48): a CSV from another tool — upload or paste — previewed as three
  *  groups (new rows · duplicates · unknown items, recorded by name) with the server's own counts, then Confirm appends exactly
  *  the new rows; an unknown or untiered item is learned onto Loot › Items › Untiered, where it is tiered like a learned drop. An import never edits or deletes a ledger row; a row the ledger already holds (same character, item and day)
- *  is a duplicate. Gargul / RCLootCouncil aren't read yet (which addon is still open): the generic columns are the fallback. */
+ *  is a duplicate. An RCLootCouncil export is read too (the Loot log's Add from RC ties it to an event); Gargul isn't: the generic columns are the fallback. */
 export function LedgerImport({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const [csv, setCsv] = useState("");
   const [kind, setKind] = useState<string>("auto");
@@ -84,7 +85,7 @@ export function LedgerImport({ onClose, onDone }: { onClose: () => void; onDone:
     <Modal opened onClose={onClose} title="Import loot history" size="xl">
       {dialog}
       <Stack gap="sm">
-        <Text size="xs" c="dimmed">A BisCouncil loot summary, a ThatsMyBIS export (its received rows), or a generic CSV with the columns <b>{GENERIC}</b> (item = an id or the item's name; received = the day, 2026-12-09). Gargul and RCLootCouncil exports aren't read yet — export to the generic columns. Nothing is written before Confirm, and an import only adds rows.</Text>
+        <Text size="xs" c="dimmed">A BisCouncil loot summary, a ThatsMyBIS export (its received rows), an RCLootCouncil export, or a generic CSV with the columns <b>{GENERIC}</b> (item = an id or the item's name; received = the day, 2026-12-09). Gargul exports aren't read — export to the generic columns. Nothing is written before Confirm, and an import only adds rows.</Text>
         <Group gap="xs" wrap="wrap">
           <Select size="xs" w={260} data={KINDS} value={kind} allowDeselect={false} onChange={(v) => { const k = v || "auto"; setKind(k); if (csv.trim()) preview(csv, k); }} />
           <FileButton onChange={pick} accept=".csv,text/csv">{(props) => <Button size="xs" variant="default" {...props}>Pick a file…</Button>}</FileButton>

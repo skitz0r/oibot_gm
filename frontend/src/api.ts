@@ -970,6 +970,10 @@ export interface LogRow {
   tier?: string; weight?: number; source?: string; bot?: string | null; by?: string | null; import_id?: string | null; candidates?: { character: string; spec?: string; tier?: string; base?: number }[]; reason?: string | null;
   /** My loot only: the award's id (what a question is asked about) and my question about it, if any (L32) */
   award?: string; appeal?: MyAppeal | null;
+  /** the event an RC paste tied it to (part 0's key) and how the log prints it; null = no event */
+  event?: string | null; event_label?: string | null;
+  /** officers' fields of an RC paste: the raider's response, what they wore, the export's note */
+  response?: string | null; replaces?: string | null; note?: string | null;
 }
 /** A member's own question about one of their awards (L32) — as THEY see it: never the officer's note or who resolved it. */
 export interface MyAppeal { id: string; item: string; character: string; award: string; text: string; state: "open" | "resolved"; outcome: string | null; outcome_label: string | null; state_text: string }

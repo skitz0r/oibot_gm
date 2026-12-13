@@ -71,7 +71,7 @@ a new module also gets its name in the list below.
 - **`docs/layout/events.md`** — Raids, events, schedules: the solver, the signup cycle, lock / fill, the Events / Schedules / Raids read models and their routes, the Discord raid cards and buttons.
   `roster/` · `raidcycle.py` · `assignments.py` · `discord_raid.py` · `board_post.py` · `event_view.py` · `event_activity.py` · `event_board.py` · `schedule_view.py` · `raid_page.py` · `raid_views.py` · `jobs_post.py` · `raid_buttons.py` · `raid_scheduler.py` · `raid_commands.py` · `web/api_me.py` · `web/api_events.py` · `web/api_schedules.py` · `timechoice.py` · `discord_times.py` · `web/api_times.py`
 - **`docs/layout/loot.md`** — The loot council, appeals, the ledger context, the companion feed.
-  `loot/` · `discord_loot.py` · `discord_loot_surface.py` · `flows_loot.py` · `appeals.py` · `flows_appeal.py` · `lootctx.py` · `loot_ops.py` · `feed.py` · `discord_feed.py` · `companion/` · `web/api_loot.py`
+  `loot/` · `discord_loot.py` · `discord_loot_surface.py` · `flows_loot.py` · `appeals.py` · `flows_appeal.py` · `lootctx.py` · `loot_ops.py` · `rc_loot.py` · `feed.py` · `discord_feed.py` · `companion/` · `web/api_loot.py`
 - **`docs/layout/armory-prices.md`** — The armory link, professions, auction prices and the price watch.
   `battlenet.py` · `armory.py` · `discord_armory.py` · `auctions.py` · `discord_auctions.py` · `price_history.py` · `price_reference.py` · `holdings.py` · `armory_seed.py` · `professions.py` · `prices.py` · `web/api_armory.py` · `web/api_professions.py` · `web/api_prices.py`
 - **`docs/layout/discord.md`** — The Discord client, the wizard core and every flows_* file, the kept-current channels, the test bench, help, policy.

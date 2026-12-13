@@ -162,3 +162,25 @@ def test_a_loot_council_on_record_keeps_it(reg, rs):
     arch.mkdir(parents=True, exist_ok=True)
     (arch / "x-2026-12-10.json").write_text(f'{{"run_key": "{ev.key}"}}')
     assert rc.delete_refusal(reg, rs, ev) == rc.DELETE_LOOT
+
+
+def test_an_event_ended_open_gives_nobody_sat_out_credit(reg, rs):
+    """Review of PR 60: an event that never locked seated nobody, so ending it never counts its joiners as sat out
+    (rc.last_window looks back on locked runs only)."""
+    from conftest import join
+
+    ev = started_open(reg, rs, hours_ago=30)
+    join(reg, rs, ev, reg.test_members()[:6])
+    run(NightBot(reg, rs).close_open_run(reg, rs, ev, by="Jon"))
+    assert rs.events[ev.key].state == "done"
+    nxt = open_test_run(reg, rs, days=1)
+    assert rc.last_window(reg, rs, nxt) == [] and rc.sat_out_last_window(reg, rs, nxt) == set()
+
+
+def test_ever_locked_is_what_ran(reg, rs):
+    """rc.ever_locked: locked, or finished holding a roster. An event ended from open never ran (last_window, and
+    rc_loot's tie-break between two events at one hour)."""
+    ev = started_open(reg, rs)
+    assert not rc.ever_locked(ev)
+    run(NightBot(reg, rs).close_open_run(reg, rs, ev, by="Jon"))
+    assert rs.events[ev.key].state == "done" and not rc.ever_locked(rs.events[ev.key])

@@ -3570,7 +3570,8 @@ back as the same item.
 
 **Import loot history…** (on Items) brings in the awards your guild recorded before the bot, from a file — pick it or
 paste it: a **BisCouncil** loot summary (its detailed table; each row keeps the tier and weight BisCouncil gave it), a
-**ThatsMyBIS** export (its *received* rows; wishlist and prio rows are skipped), or a **generic CSV** any spreadsheet can
+**ThatsMyBIS** export (its *received* rows; wishlist and prio rows are skipped), an **RCLootCouncil** export (below,
+*After the raid*), or a **generic CSV** any spreadsheet can
 make, one award per row:
 
     character,item,received,boss,ms_os,note
@@ -3629,6 +3630,17 @@ confirm. The member gets a notice, never a DM; the card is edited to *Resolved* 
 got the item, use **Correct…** as usual and resolve the question as *Corrected*. Over MCP, `list_appeals` reads the
 same list and `resolve_appeal` closes one — that needs `OIBOT_MCP_ACTOR` (sent as the `X-Oibot-Actor` header: an
 officer's decision about a person; its `preview` doesn't); MCP never opens one.
+
+### After the raid: the RCLootCouncil export
+
+Officers log a night's loot from the RCLootCouncil export, no live council needed. On the **Loot log** press **Add from
+RC**, or on the event's page (locked or finished) press **Paste RC export** in its **Loot** section, and paste the
+export. The bot shows every award by boss (item, character, response, what it replaces, note) and picks the event by
+when the loot dropped and who was rostered, never by the export's instance name. From the Loot log you can pick
+another event or **No event**. A character the event didn't roster is named in yellow; you can still add them.
+**Add** records exactly what the preview shows. Pasting the same export twice adds nothing new, an item the tables
+don't know lands on Loot › Items › Untiered, and **Undo this paste** on the event takes a paste back. Nothing is posted
+in Discord. The Loot log shows each award's event.
 
 ### Members: your loot and your wishlist
 
