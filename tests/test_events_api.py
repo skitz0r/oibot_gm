@@ -314,7 +314,8 @@ def test_a_finished_event_reads_as_history(officer_client, reg, rs):
     facts = {f["label"]: f["value"] for f in j["details"]}
     assert (facts["Lineup"], facts["Rostered"], facts["Ended"]) == ("Barrow Deeps", "10", reg.local12(ev.closed_at))
     assert j["chip"] == "finished" and j["boxes"] == {"lock": None, "cancel": None, "reschedule": None}
-    assert not any(v for k, v in j["actions"].items())
+    assert not any(v for k, v in j["actions"].items() if k != "delete"), "only Delete event is offered on a finished event"
+    assert j["actions"]["delete"] is True
 
 
 def mains_unanswered(reg, ev) -> set[str]:

@@ -371,7 +371,7 @@ export interface EventView {
     clear: boolean;
     /** More › End the event on an event still open for signup once it has started (its box from POST /api/event/{key}/end) */
     end_open: boolean;
-    /** More › Delete event on a cancelled event (its box from POST /api/event/{key}/delete), greyed with `delete_note` */
+    /** More › Delete event on an event that is over, finished or cancelled (its box from POST /api/event/{key}/delete), greyed with `delete_note` */
     delete: boolean; delete_note: string | null };
   lineup: { raid: string; rosters: number; starts: number }[]; start_iso: string;
   /** the event's own sheet timing by setting (rc.EVENT_TIMING), what POST /api/run/{key}/reschedule takes back */

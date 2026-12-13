@@ -111,7 +111,8 @@ export function EventMore({ ev, meta, onChanged }: { ev: EventView; meta: Meta; 
   if (ev.actions.end_open) {  // an event still open for signup once it has started: nobody locked it (consequences.close_open_box)
     all.push(<Menu.Divider key="endopen:div" />, <Menu.Item key="endopen" color="red" leftSection={<IconFlagCheck size={14} />} onClick={endOpen}>{L.end}</Menu.Item>);
   }
-  if (ev.actions.delete) {  // a cancelled event, removed for good (consequences.delete_box); greyed with the reason it stays
+  if (ev.actions.delete) {  // an event that is over, removed for good (consequences.delete_box); greyed with the reason it stays
+    if (all.length) all.push(<Menu.Divider key="delete:div" />);
     all.push(<Menu.Item key="delete" color="red" leftSection={<IconTrash size={14} />} disabled={!!ev.actions.delete_note} onClick={remove}>Delete event{ev.actions.delete_note ? <Text size="xs" c="dimmed">{ev.actions.delete_note}</Text> : null}</Menu.Item>);
   }
   if (ev.board_post?.remove) {  // Post board's messages taken down and the updates stopped (the server's word)

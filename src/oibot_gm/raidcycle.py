@@ -6654,9 +6654,11 @@ def close_open_event(reg: Registry, rs: RaidStore, ev: RaidEvent, by: str) -> tu
 
 # ---------------------------------------------------------------- delete a cancelled event (the owner, 2026-12-13)
 # A cancelled event that never ran can be removed for good: its run files leave the data repo (git keeps them), so it
-# leaves History; the Me page notices about it go too. Its Discord card is left as the cancel drew it.
+# leaves History; the Me page notices about it go too. Its Discord card is left as the cancel drew it. Jon (2026-12-13)
+# widened it to a FINISHED event (a duplicate that never really ran): it also leaves attendance and sat-out credit, which
+# read run files only; refused while any loot names it (a council's file, or an award an RC paste tied to it).
 
-DELETE_NOT_CANCELLED = "Only a cancelled event can be deleted."
+DELETE_NOT_CANCELLED = "Only an event that is over can be deleted."
 DELETE_SCHEDULE_AGAIN = "Its schedule would open this night again, so keep it cancelled until its start has passed."
 DELETE_LOOT = "This event has a loot council on record, so it stays."
 
@@ -6683,15 +6685,24 @@ def _loot_on_record(rs: RaidStore, key: str) -> bool:
     return any(needle in f.read_text(errors="ignore") for f in (d / "archive").glob("*.json")) if (d / "archive").exists() else False
 
 
+def _awards_on(reg: Registry, key: str) -> bool:
+    """A live award in the ledger is tied to event `key` (LootAward.event, an RC paste's: rc_loot)."""
+    from .lootctx import fold_ledger
+
+    awards, _ = fold_ledger(reg.store.read_jsonl(Path(reg.key) / "ledger.jsonl"))
+    return any(a.event == key and not a.void for a in awards)
+
+
 def delete_refusal(reg: Registry, rs: RaidStore, ev: RaidEvent, at: datetime | None = None) -> str | None:
-    """Why the event `ev` belongs to can't be deleted, or None: every raid of it must be cancelled, no loot council may
-    name it, and a schedule that still exists must not be able to open its night again (event_of_occurrence finds a
-    cancelled night, so the scheduler skips it; once the file is gone it would open it, until its start has passed)."""
+    """Why the event `ev` belongs to can't be deleted, or None: every raid of it must be over (finished or cancelled), no
+    loot may name it (a council's file, an award tied to it), and a schedule that still exists must not be able to open
+    its night again (event_of_occurrence finds a closed night, so the scheduler skips it; once the file is gone it would
+    open it, until its start has passed)."""
     first = first_part(rs, ev)
     parts = event_parts(rs, first)
-    if any(p.state != "cancelled" for p in parts):
+    if any(p.state not in ("done", "cancelled") for p in parts):
         return DELETE_NOT_CANCELLED
-    if any(_loot_on_record(rs, p.key) for p in parts):
+    if any(_loot_on_record(rs, p.key) for p in parts) or _awards_on(reg, event_id(first)):
         return DELETE_LOOT
     sid = run_schedule_id(reg, first)
     if sid and not first.test and any(s["id"] == sid for s in reg.all_schedules()):
