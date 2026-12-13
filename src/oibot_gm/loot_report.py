@@ -8,7 +8,7 @@ fill. THE place for an award's slot word (`slot_of`), its response kind (`respon
 - A response kind is major | minor | offspec | pass | other, read from RC's button text (a guild may rename the buttons;
   "BiS" counts as major). An award from before RC pastes has no response: offspec when it was marked so, else other.
 - Raids per raider: the done runs they attended in the window (Registry.attendance_runs, the bench counts) and the
-  events their awards are tied to, each once; an award tied to no event counts its day, unless they raided that day. Upgrades = major + minor. Overdue = raids attended after the last major."""
+  events their awards are tied to, each once (an event counts once when they attended any of its raids); an award tied to no event counts its day, unless they raided that day. Upgrades = major + minor. Overdue = raids attended after the last major."""
 from __future__ import annotations
 
 import re
@@ -89,6 +89,15 @@ def raiders(reg: Registry, ctx, *, window: str | None = "8", rs=None) -> dict:
     w, since, days = since_of(reg, window)
     memo: dict = {}
     people: dict[str, dict] = {}
+    held: dict[str, set] = {}
+
+    def parts_of(key: str) -> set:
+        """Every run key of the event an award is tied to (part 0's key names it), once per event."""
+        if key not in held:
+            from . import rc_loot
+
+            held[key] = {key} | ({pt.key for pt in rc_loot.event_parts(rs, key)} if rs is not None else set())
+        return held[key]
 
     def person(key: str, name: str, cls, spec, uid) -> dict:
         return people.setdefault(key, {"key": key, "member": str(uid) if uid is not None else None, "name": name, "cls": cls, "spec": spec, "raids": {}, "awards": 0,
@@ -118,7 +127,9 @@ def raiders(reg: Registry, ctx, *, window: str | None = "8", rs=None) -> dict:
         k = response_kind(a.response, a.offspec)
         p[k] += 1
         if a.event:
-            p["raids"].setdefault(a.event, a.received.isoformat())
+            parts = parts_of(a.event)
+            if not any(k in p["raids"] for k in parts):  # attended another part of that event: one raid, not two
+                p["raids"].setdefault(a.event, a.received.isoformat())
         else:
             p.setdefault("_days", set()).add(a.received.isoformat())
         if k == "major" and (p["last_major"] is None or a.received.isoformat() > p["last_major"]):
