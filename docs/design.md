@@ -6608,7 +6608,8 @@ are learned onto Loot › Items › Untiered, one commit, Undo voids the rows. N
 stamps `LootAward.event` (rc.event_id, part 0's key) and the award keeps `response`, `replaces` and `note`. Nothing is
 posted in Discord: no loot channel line, no DM, no card.
 
-**Surfaces.** Loot log: **Add from RC** (officers) opens the paste; the log gains an Event column (a link for
+**Surfaces.** Loot (officers' page): **Add from RC** opens the paste — first on the Loot log, moved to Loot on Jon's
+pick (2026-12-12: the Loot log is the members' read-only page). The Loot log gains an Event column (a link for
 officers) once any award has one. Event page (locked or finished): a **Loot** section with the event's awards by
 boss (item, character, response, note), **Paste RC export** (the same paste, the event fixed) and **Undo this paste**
 per paste. Routes: POST /api/loot/import {csv, event} (absent on a preview = the suggestion; "" = no event; the

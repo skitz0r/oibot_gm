@@ -61,7 +61,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        response / replaces / note; the answer loop's
                        `loot` lookup reads the members' fields only — scores, picks and reasons need officer AND scores)
   rc_loot.py           THE place for an award's EVENT (design §5.72, LootAward.event = rc.event_id): the officers' RCLootCouncil paste on the
-                       Loot log (Add from RC) or an event (Paste RC export) → event_choices (the menu: events started within a week of the
+                       Loot page (Add from RC) or an event (Paste RC export) → event_choices (the menu: events started within a week of the
                        awards; suggested = the one whose time — an hour before its start to its close — holds the most awards, a tie to an
                        event that ran over a sheet still open, then to more rostered names; the export's instance cell is never read),
                        not_rostered (a warning; the add still goes), event_parts / event_label / rostered. Reads only: Registry.import_awards
