@@ -8,7 +8,8 @@ fill. THE place for an award's slot word (`slot_of`), its response kind (`respon
 - A response kind is major | minor | offspec | pass | other, read from RC's button text (a guild may rename the buttons;
   "BiS" counts as major). An award from before RC pastes has no response: offspec when it was marked so, else other.
 - Raids per raider: the done runs they attended in the window (Registry.attendance_runs, the bench counts) and the
-  events their awards are tied to, each once (an event counts once when they attended any of its raids); an award tied to no event counts its day, unless they raided that day. Upgrades = major + minor. Overdue = raids attended after the last major."""
+  events their awards are tied to, each once (an event counts once when they attended any of its raids); an award tied to no event counts its day, unless they raided that day. Only raids with imported loot count (Jon, 2026-12-12): a raid nobody pasted an export for says nothing about who is due.
+  Overdue = raids attended after the last major."""
 from __future__ import annotations
 
 import re
@@ -81,8 +82,9 @@ def raiders(reg: Registry, ctx, *, window: str | None = "8", rs=None) -> dict:
     """The Raiders tab: one row per person (a member by Discord id, every character of theirs; anyone else by name) who
     attended a raid or received an award in the window. Each row: {key, member (the Discord id as text, None for someone
     nobody registered), name, cls, spec, raids, awards, major, minor,
-    offspec, pass, other, upgrades_per_raid (None: no raids), last_major (ISO day or None), last_major_label, since_major
-    (raids after the last major; every raid when there is none)}; the awards themselves come from GET /api/loot/log?member=…
+    offspec, pass, other, last_major (ISO day or None), last_major_label, since_major (raids after the last major; every
+    raid when there is none), per_raid (each raid oldest first: {day, day_label, items: [{item, item_id, kind}]}, [] items =
+    nothing that raid)}; the awards themselves come from GET /api/loot/log?member=…
     when a row is opened. Sorted: the most raids since a major first (who is overdue)."""
     from .loot_ops import _log_owner, log_day
 
@@ -101,7 +103,7 @@ def raiders(reg: Registry, ctx, *, window: str | None = "8", rs=None) -> dict:
 
     def person(key: str, name: str, cls, spec, uid) -> dict:
         return people.setdefault(key, {"key": key, "member": str(uid) if uid is not None else None, "name": name, "cls": cls, "spec": spec, "raids": {}, "awards": 0,
-                                       "major": 0, "minor": 0, "offspec": 0, "pass": 0, "other": 0, "last_major": None})
+                                       "major": 0, "minor": 0, "offspec": 0, "pass": 0, "other": 0, "last_major": None, "_loot": {}})
 
     for m in reg.members.values():
         if m.test:
@@ -126,23 +128,37 @@ def raiders(reg: Registry, ctx, *, window: str | None = "8", rs=None) -> dict:
         p["awards"] += 1
         k = response_kind(a.response, a.offspec)
         p[k] += 1
+        name = a.item_name or (it.name if (it := reg.item(a.item_id or None, None)) is not None else f"item {a.item_id}")
+        got = {"item": name, "item_id": a.item_id, "kind": k}
         if a.event:
             parts = parts_of(a.event)
-            if not any(k in p["raids"] for k in parts):  # attended another part of that event: one raid, not two
-                p["raids"].setdefault(a.event, a.received.isoformat())
+            hit = next((x for x in parts if x in p["raids"]), None)  # attended another part of that event: one raid, not two
+            if hit is None:
+                hit = a.event
+                p["raids"][hit] = a.received.isoformat()
+            p["_loot"].setdefault(hit, []).append(got)
         else:
-            p.setdefault("_days", set()).add(a.received.isoformat())
+            p.setdefault("_days", {}).setdefault(a.received.isoformat(), []).append(got)
         if k == "major" and (p["last_major"] is None or a.received.isoformat() > p["last_major"]):
             p["last_major"] = a.received.isoformat()
+    looted: set = set()  # every run key of an event some loot was imported to (Jon, 2026-12-12: a raid nobody pasted doesn't count)
+    for e in {a.event for a in ctx.ledger if a.event and not a.void}:
+        looted |= parts_of(e)
     out = []
     for p in people.values():
-        for d in p.pop("_days", ()):  # an award tied to no event: its day is a raid, unless a raid of theirs that day holds it
-            if d not in p["raids"].values():
-                p["raids"][f"day:{d}"] = d
+        p["raids"] = {k: d for k, d in p["raids"].items() if k in looted}
+        loot = p.pop("_loot")
+        for d, got in p.pop("_days", {}).items():  # an award tied to no event: its day is a raid, unless a raid of theirs that day holds it
+            key = next((x for x, day in p["raids"].items() if day == d), f"day:{d}")
+            p["raids"].setdefault(key, d)
+            loot.setdefault(key, []).extend(got)
         n = len(p["raids"])
-        up = p["major"] + p["minor"]
+        if not n and not p["awards"]:
+            continue  # they only attended raids nobody pasted loot for
         after = sum(1 for d in p["raids"].values() if p["last_major"] is None or d > p["last_major"])
-        out.append({**p, "raids": n, "since_major": after, "upgrades_per_raid": round(up / n, 2) if n else None,
+        per_raid = [{"day": d, "day_label": log_day(reg, d), "items": loot.get(key, [])}
+                    for key, d in sorted(p["raids"].items(), key=lambda kv: (kv[1], kv[0]))]
+        out.append({**p, "raids": n, "since_major": after, "per_raid": per_raid,
                     "last_major_label": log_day(reg, p["last_major"]) if p["last_major"] else ""})
     out.sort(key=lambda r: (-r["since_major"], r["last_major"] or "", r["name"].lower()))
     return {"window": w, "since": since.isoformat() if since else None, "rows": out}

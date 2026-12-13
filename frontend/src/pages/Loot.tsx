@@ -11,7 +11,7 @@ import { RcImport } from "../components/loot/RcImport";
 const TABS = ["raiders", "awards", "imports"] as const;
 
 /** Loot (officers, design §5.73): the loot RC pastes recorded, to read and to query. Raiders (who is due: raids since a
- *  major, upgrades per raid; a row opens to their awards), Awards (every award with a search and filters) and Imports
+ *  major, a stack per raid; a row opens to their awards), Awards (every award with a search and filters) and Imports
  *  (each paste, with Undo); Add from RC pastes an export (design §5.72). The live council's tabs (Tonight, History,
  *  Precedents, Items, Wishlists, Appeals, Companions) are hidden for now (Jon, 2026-12-12); their data and routes stay. */
 export function LootPage({ meta }: { meta: Meta }) {
