@@ -47,3 +47,30 @@ def test_a_paste_keeps_the_slot_and_the_raiders_table_counts_it(w):
     imp = w.c.get("/api/loot/imports", headers=officer).json()["batches"][0]
     assert imp["event_label"] and imp["box"]["verb"] == "Undo"
     assert w.c.get("/api/loot/raiders", headers=as_user(w.c, w.ms[3].discord_id)).status_code == 403, "officers only"
+
+
+def test_loot_on_an_event_whose_other_raid_they_attended_is_one_raid(w, monkeypatch):
+    """A two-raid event: they attended only part 1 (its own run key) and won loot tied to the event (part 0's key) —
+    one raid, not two (the gatekeeper's review of PR 69)."""
+    import types
+
+    from oibot_gm import rc_loot
+
+    a, _b = names(w)
+    at = w.ev.start + timedelta(minutes=40)
+    text = export([(a, at, "Thunderwake Handguards", 278510, "Minor Upgrade", "")])
+    officer = as_user(w.c, OFFICER)
+    pv = w.c.post("/api/loot/import", json={"csv": text}, headers=officer).json()["preview"]
+    assert w.c.post("/api/loot/import", json={"csv": text, "preview": False, "rev": pv["rev"], "event": w.ev.key}, headers=officer).status_code == 200
+    holder = w.reg.named_holder(a)
+    uid = holder[0].discord_id
+    monkeypatch.setattr(holder[0], "test", False)  # the fixture's members are test-bench puppets, which the table leaves out
+    real = w.reg.attendance_runs
+    monkeypatch.setattr(w.reg, "attendance_runs", lambda m, days=None, at=None: (
+        [{"key": "part-1", "start": at_iso, "attended_view": True}] if m.discord_id == uid else real(m, days, at)))
+    at_iso = w.ev.starts_at
+    monkeypatch.setattr(rc_loot, "event_parts", lambda rs, key: [types.SimpleNamespace(key=w.ev.key), types.SimpleNamespace(key="part-1")]
+                        if key == w.ev.key else [])
+    rows = w.c.get("/api/loot/raiders?window=all", headers=officer).json()["rows"]
+    mine = next(r for r in rows if r["member"] == str(uid))
+    assert mine["raids"] == 1 and mine["minor"] == 1

@@ -6634,7 +6634,7 @@ reads RC's button text loosely (major, minor, offspec, pass, other); no response
 
 **Raiders** (`loot_report.raiders`, GET /api/loot/raiders?window=4|8|12|all, officers): one row per member (every
 character) or per name for someone nobody registered, who attended a done run or received loot in the window. Raids =
-the runs they attended (Registry.attendance_runs, bench counts) and the events their loot is tied to, each once; loot
+the runs they attended (Registry.attendance_runs, bench counts) and the events their loot is tied to, each once (a two-raid event they attended part of counts once); loot
 tied to no event counts its day unless they raided that day. Since major = raids after the last major (all of them with
 none). Sorted most overdue first. A row opens to GET /api/loot/log?member= (or ?raider= by name).
 
