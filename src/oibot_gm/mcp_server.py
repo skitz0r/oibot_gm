@@ -1860,8 +1860,8 @@ def import_ledger(csv: str | None = None, path: str | None = None, kind: str = "
     """Import a loot history file into the ledger (Loot › Items › Import): `csv` = the file's text, or `path` = a CSV
     file on this machine. `kind` = auto | biscouncil (the BisCouncil loot summary) | tmb (a ThatsMyBIS export: its
     received rows) | generic (columns character,item,received,boss,ms_os,note — item = an id or a name, received =
-    YYYY-MM-DD). Gargul and RCLootCouncil exports aren't read yet (which addon the council runs is still open): export to
-    the generic columns. `preview=true` (default) writes nothing: it answers 'N rows, M duplicates, K unknown items
+    YYYY-MM-DD) | rclc (an RCLootCouncil export; the site ties it to an event — here it goes to the guild's log only).
+    Gargul exports aren't read: export to the generic columns. `preview=true` (default) writes nothing: it answers 'N rows, M duplicates, K unknown items
     (recorded by name)', the groups and a `rev` — show the person, then call again with preview=false and that rev
     (needs OIBOT_MCP_ACTOR: the rows are awards in people's names). An import only appends new rows; it never edits or
     deletes one, and a row the ledger already holds (same character, item and guild day — a day either side when the file

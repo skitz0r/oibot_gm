@@ -4753,7 +4753,10 @@ class Registry:
             label = it.name if it is not None else (r.item_name or f"item {r.item_id}")
             shown = {"line": r.line, "character": c.label if c is not None else r.raider, "item": label, "received": d.isoformat(),
                      "received_label": self.day_label(d.isoformat(), with_year=True),  # what a person reads (ISO stays for machines)
-                     "boss": r.boss or None, "offspec": r.offspec, "known_item": it is not None, "known_character": hit is not None}
+                     "boss": r.boss or None, "offspec": r.offspec, "known_item": it is not None, "known_character": hit is not None,
+                     "item_id": int(it.id or 0) if it is not None else int(r.item_id or 0), "cls": c.cls if c is not None else None,
+                     "spec": c.spec if c is not None else None, "response": getattr(r, "response", None),
+                     "replaces": getattr(r, "replaces", None), "note": r.note}
             if n in matched:
                 on = held_day[matched[n]]
                 why = "already in the ledger" if on == d else (f"already in the ledger on {self.day_label(on.isoformat(), with_year=True)} "
@@ -4781,7 +4784,8 @@ class Registry:
             award = LootAward(raider=c.label if c is not None else r.raider, item_id=int(it.id or 0) if it is not None else int(r.item_id or 0),
                               item_name=it.name if it is not None else r.item_name, tier=tier, total_weight=weight, offspec=r.offspec,
                               received=d, instance=r.instance or "", boss=r.boss or "", discord_id=m.discord_id if m is not None else None,
-                              tiered=tiered, by=by, source="import")
+                              tiered=tiered, by=by, source="import", response=getattr(r, "response", None),
+                              replaces=getattr(r, "replaces", None), note=r.note)
             new.append((award, r, {**shown, "tier": tier, "weight": round(weight, 3)}))
         new_rev = hashlib.sha1(json.dumps([[a.raider, a.item_id, a.item_name, a.received.isoformat()] for a, _, _ in new],
                                           sort_keys=True).encode()).hexdigest()[:12]
@@ -4806,7 +4810,7 @@ class Registry:
                 "them twice. Import after the council ends, and use the preview meanwhile.")
 
     def import_awards(self, rows, by: str, by_id: int | None = None, *, preview: bool = False, kind: str = "generic", rev: str | None = None,
-                      live_councils=()) -> dict:
+                      live_councils=(), event: str | None = None) -> dict:
         """A loot history file's rows (importers/ledger_csv.ImportRow) into the guild's ledger — Loot › Items › Import,
         MCP import_ledger. For IMPORTS only, a row is a duplicate when it matches a live award row of the ledger
         (_import_plan: same character, item by id or name, and guild day — a day either side when the file gave no zone;
@@ -4820,7 +4824,8 @@ class Registry:
         One commit. `rev` (an apply): the preview's rev — when the rows that would be added differ now (the ledger moved
         since the preview), nothing is written and the report says `changed`. `live_councils` (the caller's live,
         non-test councils of this guild, by run name): an apply is refused while any is live (live_council_refusal);
-        a preview is not. The dedupe runs on a snapshot of the ledger outside `config_lock`; the lock is held only to
+        a preview is not. `event` (an RC paste on the Loot log or an event, design §5.72): every new row is tied to that
+        event (LootAward.event = rc.event_id); the caller checked it exists; None = the guild's log only. The dedupe runs on a snapshot of the ledger outside `config_lock`; the lock is held only to
         check the ledger is still that snapshot (else the dedupe runs again on what is there) and append. Returns
         {rows, new, duplicates,
         unknown_items, unknown_characters, groups{new, duplicates, unknown_items} (each row with `received` ISO and
@@ -4862,8 +4867,9 @@ class Registry:
             with self.store.batch(f"{self.key}: {len(new)} award(s) imported from a {kind} file by {by}"):
                 for n, (a, r, _) in enumerate(new, 1):
                     a.import_id = f"{batch}-{n}"
+                    a.event = event or None
                     row = a.model_dump(mode="json", exclude_none=True)
-                    row.update(imported=kind, imported_at=stamp, import_batch=batch, **({"note": r.note} if r.note else {}),
+                    row.update(imported=kind, imported_at=stamp, import_batch=batch,
                                **({"by_id": by_id} if by_id else {}))
                     self.store.append_jsonl(rel, row)
                 for iid, nm, boss, inst, n in learn.values():
@@ -4873,10 +4879,10 @@ class Registry:
             report["batch"] = batch
         return report
 
-    def import_batches(self, limit: int = 20) -> list[dict]:
+    def import_batches(self, limit: int = 20, event: str | None = None) -> list[dict]:
         """The ledger's imports, newest first (Loot › Items › Import's 'Earlier imports', MCP import_ledger_batches):
-        {batch, kind, at (ISO), at_label (what a person reads), by, rows, live (rows not voided), consequence (the Undo
-        confirm's sentence, composed here)}. Only rows written since imports carry an import_id (imp-<stamp>-<rev>-<n>)."""
+        {batch, kind, at (ISO), at_label (what a person reads), by, rows, live (rows not voided), event (the event an RC
+        paste tied it to, or None), consequence (the Undo confirm's sentence, composed here)}; `event`: that event's only. Only rows written since imports carry an import_id (imp-<stamp>-<rev>-<n>)."""
         from .lootctx import fold_ledger
 
         rows = self.store.read_jsonl(Path(self.key) / "ledger.jsonl")
@@ -4887,7 +4893,10 @@ class Registry:
             b = r.get("import_batch")
             if r.get("kind") or not b:
                 continue
-            o = out.setdefault(b, {"batch": b, "kind": r.get("imported"), "at": r.get("imported_at"), "by": r.get("by"), "rows": 0, "live": 0})
+            if event is not None and r.get("event") != event:
+                continue
+            o = out.setdefault(b, {"batch": b, "kind": r.get("imported"), "at": r.get("imported_at"), "by": r.get("by"), "rows": 0, "live": 0,
+                                   "event": r.get("event")})
             o["rows"] += 1
             o["live"] += 1 if r.get("import_id") in live else 0
         res = sorted(out.values(), key=lambda o: str(o["at"] or ""), reverse=True)[:limit]

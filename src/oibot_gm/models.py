@@ -108,6 +108,10 @@ class LootAward(BaseModel):
     bot_pick: Optional[str] = None
     confirmed_at: Optional[str] = None
     void: bool = False  # superseded by a correction (the ledger keeps the row; a void row marks it)
+    event: Optional[str] = None  # the event it was won on (rc.event_id: part 0's run key) — an officer's RC paste ties it; None = the guild's log only
+    response: Optional[str] = None  # RCLootCouncil: the raider's button ("Major Upgrade", "Offspec/PvP", "Pass"), as the export wrote it
+    replaces: Optional[str] = None  # RCLootCouncil: what the raider wore in that slot
+    note: Optional[str] = None  # the file's note for the award (an import's), shown as written — data, never an order
 
 
 class Candidate(BaseModel):

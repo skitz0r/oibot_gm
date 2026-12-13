@@ -33,7 +33,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
-from .. import appeals
+from .. import appeals, rc_loot
 from .. import ops as ops_mod
 from ..raid_views import run_title
 from ..raidcycle import NOT_STARTED_YET, end_refusal, is_test_run, start_now_refusal
@@ -549,8 +549,26 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         ctx = ctx_of(reg)
         m = resolve_member(reg, member) if member else None
         out = log_rows(reg, ctx, member_uid=m.discord_id if m else None, limit=max(1, min(int(limit), LOG_MAX)),
-                       officer=v.officer, scores=scores, viewer_uid=v.uid)
+                       officer=v.officer, scores=scores, viewer_uid=v.uid, rs=bot.raids.store(reg))
         return {"rows": out, "scores": bool(v.officer and scores), "officer": v.officer}
+
+    @app.get("/api/loot/event/{key}")
+    async def loot_event(request: Request, key: str):
+        """An event's own loot (design §5.72; the event page's Loot section): the awards an RC paste tied to it, newest day
+        first, with the officers' fields (response, replaces, note), and the imports that added them (each with its Undo
+        box). Officers."""
+        v = await who(request, officer=True)
+        reg = v.reg
+        rs = bot.raids.store(reg)
+        if not rc_loot.event_parts(rs, key):
+            raise HTTPException(404, "That event is gone.")
+        rows = await asyncio.to_thread(log_rows, reg, ctx_of(reg), limit=LOG_MAX, officer=True, scores=True, viewer_uid=v.uid, rs=rs, event=key)
+        from ..consequences import box
+
+        imports = await asyncio.to_thread(reg.import_batches, 50, key)
+        for b in imports:  # Undo this paste's box: the import's own Undo sentence
+            b["box"] = box("Undo this paste?", [b["consequence"]], "Undo", danger=True)
+        return {"rows": rows, "imports": imports}
 
     @app.get("/api/me/loot")
     async def me_loot(request: Request, limit: int = 50, offset: int = 0, q: str = ""):
@@ -853,14 +871,24 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
             parsed = await asyncio.to_thread(ledger_csv.parse, text, str(d.get("kind") or "auto"))
         except ValueError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
+        rs = bot.raids.store(reg)
+        # the event the rows are tied to (an RC paste, design §5.72): a key, "" / null = none; absent on a preview = the suggestion
+        choices = await asyncio.to_thread(rc_loot.event_choices, reg, rs, parsed.rows) if preview else None
+        event = d.get("event") if "event" in d else (choices or {}).get("suggested")
+        event = str(event).strip() if event else None
+        if event and not rc_loot.event_parts(rs, event):
+            return JSONResponse({"error": "That event is gone. Pick another or No event."}, status_code=400)
         try:  # an apply while a council of this guild is live is refused (it writes tonight's rows as it confirms them)
             report = await asyncio.to_thread(reg.import_awards, parsed.rows, by_of(v), v.uid, preview=preview, kind=parsed.kind,
-                                             rev=None if preview else d.get("rev"), live_councils=live_councils(reg))
+                                             rev=None if preview else d.get("rev"), live_councils=live_councils(reg), event=event)
         except (RegistryError, ValueError) as e:
             from ..configops import user_error
 
             return JSONResponse({"error": user_error(e)}, status_code=400)
-        report.update(errors=parsed.errors[:100], skipped=parsed.skipped, kind_words=ledger_csv.KIND_WORDS[parsed.kind])
+        report.update(errors=parsed.errors[:100], skipped=parsed.skipped, kind_words=ledger_csv.KIND_WORDS[parsed.kind], event=event)
+        if choices is not None:
+            report.update(events=choices["events"], suggested=choices["suggested"],
+                          not_rostered=rc_loot.not_rostered(reg, rs, event, [g["character"] for g in report["groups"]["new"]]))
         if preview:  # a live council: the preview says Confirm waits until it ends
             return {"preview": report, "message": report["line"] + (f" — {report['live_council']}" if report.get("live_council") else "")}
         if report.get("changed"):
@@ -870,6 +898,8 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
                 + (f" (import {report['batch']}: Undo on Loot › Items › Import)" if report.get("batch") else ""))
         if report.get("learned"):
             line += f"; {report['learned']} untiered item(s) now on Loot › Items › Untiered to tier"
+        if event:
+            line += f"; tied to {rc_loot.event_label(reg, rc_loot.event_parts(rs, event))}"
         if report["new"]:
             ctx_of(reg).reload()  # the council reads the new rows at its next judgement (recent loot, already-has)
             await ops_mod.audited(bot.ops, reg, by_of(v), line, via=v.via, by_id=v.uid)

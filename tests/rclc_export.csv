@@ -1,0 +1,6 @@
+player,date,time,id,item,itemID,itemString,response,votes,class,instance,boss,difficultyID,mapID,groupSize,gear1,gear2,responseID,isAwardReason,subType,equipLoc,note,owner
+{A}-Realm,2026/12/11,00:05:00,1796969165-8,[Thunderwake Handguards],278510,item:278510::::::::60:1484,Minor Upgrade,0,SHAMAN,Hyjal Summit-20 Player,Kathris the Haunted,242,2981,20,|cnIQ4:|Hitem:20133:931:::::::60:1484::11:::::::|h[Skyfury Gauntlets]|h|r,,2,false,Mail,Hands,,{B}
+{B},2026/12/11,00:06:00,1796969216-9,[Gloves of Unbound Thought],279485,item:279485::::::::60:1484,Offspec/PvP,0,DRUID,Hyjal Summit-20 Player,Kathris the Haunted,242,2981,20,|cnIQ3:|Hitem:13184:906:::::::60:1484::1::1:28:5239:::::|h[Fallbrush Handgrips]|h|r,,3,false,Leather,Hands,"double, at night",{B}
+Strangerdanger,2026/12/11,00:07:00,1796969284-11,[Frost Giant Belt],279517,item:279517::::::::60:1484,Pass,0,WARRIOR,Hyjal Summit-20 Player,Kathris the Haunted,242,2981,20,|cnIQ3:|Hitem:13142::::::::60:1484::1:::::::|h[Brigam Girdle]|h|r,,PASS,false,Plate,Waist,,{B}
+{A},11/12/26,00:08:00,,[Moonwake Bands],278210,item:278210::::::::60:1484,Major Upgrade,0,MAGE,Hyjal Summit-20 Player,Kathris the Haunted,242,2981,20,,,1,false,Cloth,Wrist,,{B}
+,2026/12/11,00:09:00,1796969300-12,[Nobody's Ring],278999,,Major Upgrade,0,MAGE,,Kathris the Haunted,,,,,,1,false,,,,{B}

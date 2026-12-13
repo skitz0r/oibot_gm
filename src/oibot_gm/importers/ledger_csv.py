@@ -16,9 +16,15 @@ tool → rows Registry.import_awards appends to the guild's ledger (deduped, nev
   Header names are matched case-insensitively (aliases: raider / name, item_id / item_name, date / received_at,
   offspec / kind).
 
-Gargul and RCLootCouncil exports are NOT read: which addon the council runs is still open (owner decision D13), so their
-formats wait for that answer — export to the generic columns meanwhile. `kind="auto"` tells the three apart by their
-headers. Code only reads the file: nothing here writes, decides a weight or judges an award."""
+- **rclc** — an RCLootCouncil history export (the addon's CSV: player, date, time, id, item, itemID, response, boss,
+  gear1, note …), what the officer pastes on the Loot log or an event (design §5.72). The `id` cell starts with the
+  award's unix time (`1796969165-8`), the one moment in the file that names its zone: it is `received_at` and finds the
+  event. The date and time cells are the game client's clock, read only when the id has no stamp. `player` loses its
+  realm (`Name-Realm`), `item` its brackets; `response` is kept as the council saw it ("Offspec/PvP" → offspec) and
+  `gear1`'s item name becomes `replaces`. The `instance` cell is not trusted (an export can name the wrong raid).
+
+Gargul exports are NOT read (D13 settled on RCLootCouncil for the officers' paste, 2026-12-12). `kind="auto"` tells the
+four apart by their headers. Code only reads the file: nothing here writes, decides a weight or judges an award."""
 from __future__ import annotations
 
 import csv
@@ -30,8 +36,9 @@ from pydantic import BaseModel, Field
 
 from . import biscouncil
 
-KINDS = ("biscouncil", "tmb", "generic")
-KIND_WORDS = {"biscouncil": "BisCouncil loot summary", "tmb": "ThatsMyBIS export", "generic": "generic CSV (character,item,received,boss,ms_os,note)"}
+KINDS = ("biscouncil", "tmb", "generic", "rclc")
+KIND_WORDS = {"biscouncil": "BisCouncil loot summary", "tmb": "ThatsMyBIS export", "generic": "generic CSV (character,item,received,boss,ms_os,note)",
+              "rclc": "RCLootCouncil export"}
 MAX_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 5000
 NAME_MAX = 40
@@ -64,6 +71,8 @@ class ImportRow(BaseModel):
     note: str | None = None
     tier: str | None = None  # the file's own tier (BisCouncil); None = the bot weighs it
     total_weight: float | None = None
+    response: str | None = None  # RCLootCouncil: the button the raider pressed ("Major Upgrade", "Pass", …), as written
+    replaces: str | None = None  # RCLootCouncil: the item the raider wore in that slot (gear1's name)
 
 
 class Parsed(BaseModel):
@@ -137,6 +146,8 @@ def detect(text: str) -> str:
         return "biscouncil"
     if "character_name" in head and ("received_at" in head or "type" in head):
         return "tmb"
+    if {"player", "itemid", "response"} <= head:
+        return "rclc"
     return "generic"
 
 
@@ -149,8 +160,8 @@ def parse(text: str, kind: str = "auto") -> Parsed:
     if k == "auto":
         k = detect(text)
     if k not in KINDS:
-        raise ValueError(f"kind is one of {', '.join(KINDS)} (or auto) — Gargul and RCLootCouncil exports aren't read yet (which addon is still open); use the generic columns: {GENERIC_HEADER}")
-    out = {"biscouncil": _biscouncil, "tmb": _tmb, "generic": _generic}[k](text)
+        raise ValueError(f"kind is one of {', '.join(KINDS)} (or auto) — Gargul exports aren't read; use the generic columns: {GENERIC_HEADER}")
+    out = {"biscouncil": _biscouncil, "tmb": _tmb, "generic": _generic, "rclc": _rclc}[k](text)
     if len(out.rows) > MAX_ROWS:
         raise ValueError(f"That file has {len(out.rows)} awards — import at most {MAX_ROWS} at a time.")
     return out
@@ -227,6 +238,68 @@ def _generic(text: str) -> Parsed:
     return out
 
 
+RC_ID = re.compile(r"\s*(\d{9,11})-\d+\s*$")
+RC_DAY = re.compile(r"\s*(\d{4})[/-](\d{1,2})[/-](\d{1,2})\s*$|\s*(\d{1,2})/(\d{1,2})/(\d{2})\s*$")
+LINK_NAME = re.compile(r"\|h\[([^\]]+)\]\|h")
+OFFSPEC = re.compile(r"off\s*-?\s*spec|\bos\b|pvp", re.I)
+
+
+def rc_moment(rc_id) -> datetime | None:
+    """An RCLootCouncil row id ('1796969165-8') → the award's moment (UTC), the id's unix seconds; None when it has none."""
+    m = RC_ID.match(str(rc_id or ""))
+    if not m:
+        return None
+    try:
+        return datetime.fromtimestamp(int(m.group(1)), tz=timezone.utc)
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def rc_day(value) -> date | None:
+    """RCLootCouncil's date cell: '2026/12/11' (newer clients) or '11/12/26' (day/month/year, older ones); else None."""
+    m = RC_DAY.match(str(value or ""))
+    if not m:
+        return None
+    try:
+        if m.group(1):
+            return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        return date(2000 + int(m.group(6)), int(m.group(5)), int(m.group(4)))
+    except ValueError:
+        return None
+
+
+def _rclc(text: str) -> Parsed:
+    out = Parsed(kind="rclc")
+    fields, rows = _rows(text)
+    if not {"player", "response"} <= set(fields) or not ({"itemid", "item"} & set(fields)):
+        raise ValueError("Not an RCLootCouncil export: no player, item / itemID and response columns.")
+    for n, r in rows:
+        if not any(str(v or "").strip() for v in r.values()):
+            continue
+        raider = clean(str(r.get("player") or "").split("-")[0], NAME_MAX)
+        if not raider:
+            out.errors.append(f"line {n}: no character")
+            continue
+        iid_text = clean(r.get("itemid"), 20)
+        iid = int(iid_text) if iid_text.isdigit() else 0
+        nm = clean(str(r.get("item") or "").strip().strip("[]"), ITEM_MAX) or None
+        if not iid and not nm:
+            out.errors.append(f"line {n}: no item (an id or a name)")
+            continue
+        at = rc_moment(r.get("id"))
+        when = at.date() if at is not None else rc_day(r.get("date"))
+        if when is None:
+            out.errors.append(f"line {n}: no date (the id's time or the date column)")
+            continue
+        response = clean(r.get("response"), 40) or None
+        worn = LINK_NAME.search(str(r.get("gear1") or ""))
+        out.rows.append(ImportRow(line=n, raider=raider, item_id=iid, item_name=nm, received=when, received_at=at,
+                                  boss=clean(r.get("boss"), ITEM_MAX), instance=clean(r.get("instance"), ITEM_MAX),
+                                  offspec=bool(response and OFFSPEC.search(response)), note=clean(r.get("note"), NOTE_MAX) or None,
+                                  response=response, replaces=clean(worn.group(1), ITEM_MAX) if worn else None))
+    return out
+
+
 def _row(out: Parsed, n: int, who, item_id, item_name, received, boss, offspec, note) -> None:
     raider = clean(who, NAME_MAX)
     if not raider:
@@ -246,4 +319,4 @@ def _row(out: Parsed, n: int, who, item_id, item_name, received, boss, offspec, 
                               offspec=clean(offspec, 20).lower() in TRUE_WORDS, note=clean(note, NOTE_MAX) or None))
 
 
-__all__ = ["KINDS", "KIND_WORDS", "GENERIC_HEADER", "ImportRow", "Parsed", "detect", "parse", "stamp"]
+__all__ = ["KINDS", "KIND_WORDS", "GENERIC_HEADER", "ImportRow", "Parsed", "detect", "parse", "rc_day", "rc_moment", "stamp"]

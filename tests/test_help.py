@@ -555,7 +555,8 @@ def test_the_manuals_loot_section_is_one_text_true_to_the_code():
     sec = discord_help.manual_section("## 9")
     heads = [ln[4:] for ln in sec.splitlines() if ln.startswith("### ")]
     assert heads == ["In Discord: the thread and its cards", "The companion", "Asking the bot in the thread", "End",
-                     "On the site: Loot › Tonight, History, Precedents, Items and tiers, Wishlists", "Members: your loot and your wishlist",
+                     "On the site: Loot › Tonight, History, Precedents, Items and tiers, Wishlists",
+                     "After the raid: the RCLootCouncil export", "Members: your loot and your wishlist",
                      "The public loot log", "Plain text and MCP"], heads
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", " ".join(sec.split())) if len(s.strip()) > 60]
     twice = {s for s in sentences if sentences.count(s) > 1}
