@@ -143,6 +143,7 @@ def _build_model(profile: GameProfile, players: list[Player], raid_id: str, opts
     _preference_terms(s)
     _synergy_terms(s)
     _raid_cover_terms(s)
+    _plan_terms(s)
     _add_symmetry_break(s)
     _balance_terms(s)
     s.m.Maximize(sum(s.terms) + sum(s.synergy_terms) + sum(s.balance_terms))
@@ -321,8 +322,8 @@ def _slot_expr(s: _Model, slot: str, r: int | None = None, skip: frozenset[str] 
 def _add_seat_and_group_constraints(s: _Model) -> None:
     """Exactly `seats_total` players raid (the seats, or every player the solve may seat when they are fewer); a seated
     player sits in exactly one group; a roster holds at most `target` (exactly `target` when the players it may seat
-    can fill every roster); a group holds at most `gsize` and respects the per-group healer/tank caps from the comp
-    rules."""
+    can fill every roster); a group holds at most `gsize` and respects any per-group healer/tank cap the comp rules
+    set (group_caps: none in the Forever profile since 2026-12-12)."""
     m = s.m
     m.Add(sum(s.x.values()) == s.seats_total)
     for p in s.players:
@@ -331,10 +332,11 @@ def _add_seat_and_group_constraints(s: _Model) -> None:
         m.Add(sum(s.xr[p.signup_name, r] for p in s.players) <= s.target)
         if s.seatable >= s.target * s.rosters:
             m.Add(sum(s.xr[p.signup_name, r] for p in s.players) == s.target)
+    caps = group_caps(s.rules)
     for g in range(s.n_groups):
         m.Add(sum(s.y[p.signup_name, g] for p in s.players) <= s.gsize)
-        m.Add(sum(_group_role_expr(s, "healer", g)) <= s.rules["grouping"]["healer_max_per_group"])
-        m.Add(sum(_group_role_expr(s, "tank", g)) <= s.rules["grouping"]["tank_max_per_group"])
+        for role, cap in caps.items():
+            m.Add(sum(_group_role_expr(s, role, g)) <= cap)
 
 
 # what blocks a roster before any search, named so the officers' sentence can say it (raidcycle.solver_error_text)
@@ -351,6 +353,14 @@ class Conflict(RuntimeError):
         super().__init__(f"no roster found: {reason}")
         self.reason, self.names, self.group, self.roster, self.role = reason, tuple(names), group, roster, role
         self.have, self.seats = have, seats
+
+
+def group_caps(rules: dict) -> dict[str, int]:
+    """THE per-group role caps the comp rules set: {role: at most per group} for `healer_max_per_group` /
+    `tank_max_per_group` under `grouping`, only the ones present (the solver, its refusal and the board's red count read
+    it). The Forever profile sets none (the owner, 2026-12-12: the group plan decides who shares a group)."""
+    grp = rules.get("grouping") or {}
+    return {role: int(grp[f"{role}_max_per_group"]) for role in ("healer", "tank") if grp.get(f"{role}_max_per_group") is not None}
 
 
 def _refuse_conflicts(s: _Model) -> None:
@@ -370,8 +380,7 @@ def _refuse_conflicts(s: _Model) -> None:
         if len(held) > s.gsize:
             raise Conflict(GROUP_FULL, names=tuple(p.signup_name for p in held), group=g % s.k + 1,
                            roster=g // s.k + 1 if s.rosters > 1 else None, have=len(held), seats=s.gsize)
-        for role in ("healer", "tank"):
-            cap = s.rules["grouping"][f"{role}_max_per_group"]
+        for role, cap in group_caps(s.rules).items():
             if sum(1 for p in held if p.role == role) > cap:
                 raise Conflict(GROUP_ROLES, names=tuple(p.signup_name for p in held if p.role == role), group=g % s.k + 1,
                                roster=g // s.k + 1 if s.rosters > 1 else None, role=role, seats=cap)
@@ -759,11 +768,75 @@ def _synergy_terms(s: _Model) -> None:
         m.Add(sum(prov for prov, _ in entries) <= sum(provider_vars.values()))
 
 
+# The group plan (comp_rules `group_plan`; the owner adopted an officer's, 2026-12-12): what each group is for. It is
+# filled before party buffs and every seat weight (signup order, attendance, rank, main, sat out), which only break
+# ties, and after the minimums, the extra tank / healer cost and Bench last, which it never out-bids: PLAN_ONE_EACH
+# plus PLAN_FIT per seat stays under LEAD_SEAT_BONUS (raidcycle, 1000), so a follow-on still keeps its lead's
+# players, and far under SHORT_ROLE_MARGIN. PLAN_FIT is more than the party buffs one seat can add to a group.
+PLAN_ONE_EACH = 400  # a group holding its one of `one_each` (a Shaman), plus PLAN_ORDER_STEP per place earlier in the plan
+PLAN_ORDER_STEP = 10
+PLAN_FIT = 200  # a seat in a group that player fits (a healer in Healers, a Mage in Casters), plus PLAN_ORDER_STEP per earlier slot
+
+
+def group_plan(rules: dict, k: int) -> list[dict] | None:
+    """The plan entry of each of a roster's `k` groups: the plan repeated when `k` is a multiple of its length (a
+    40-man runs it twice), None when there is no plan or it doesn't divide (a 10-man's two groups, a 25's five):
+    those raids group by party buffs alone."""
+    plan = (rules.get("group_plan") or {}).get("groups") or []
+    if not plan or k < len(plan) or k % len(plan):
+        return None
+    return [plan[i % len(plan)] for i in range(k)]
+
+
+def _fits(slot: str, sp: SpecInfo) -> bool:
+    """A spec fits a plan slot: a role (tank, healer, melee, ranged), a class (Mage) or Class:Spec (Priest:Shadow)."""
+    if slot in ROLES:
+        return sp.role == slot
+    cls, _, spec = slot.partition(":")
+    return sp.cls == cls and (not spec or sp.spec == spec)
+
+
+def _plan_terms(s: _Model) -> None:
+    """The group plan, per roster: each group holding one of `one_each` (a Shaman, signed or switched spec alike)
+    earns PLAN_ONE_EACH, more for a group earlier in the plan (so with fewer shamans than groups they go in plan
+    order); each seat in a group whose `fits` it matches (as the spec it raids as) earns PLAN_FIT, more for a slot earlier
+    in `fits` (when more fit than the group holds, the first slots win: the Shadow Priest over a fifth healer). A group with no
+    `fits` (Everyone else) takes whoever is left. Without a plan for this size it adds nothing."""
+    plan = group_plan(s.rules, s.k)
+    if plan is None:
+        return
+    one_each = list((s.rules.get("group_plan") or {}).get("one_each") or [])
+    n_plan = len((s.rules.get("group_plan") or {}).get("groups") or [])
+    for g in range(s.n_groups):
+        entry, place = plan[g % s.k], (g % s.k) % n_plan
+        for slot in one_each:
+            have = [v for p in s.players for v, sp in _presence(s, p, g) if _fits(slot, sp)]
+            if not have:
+                continue
+            got = s.m.NewBoolVar(f"plan_one_{slot}_{g}")
+            s.m.Add(got <= sum(have))
+            s.terms.append((PLAN_ONE_EACH + PLAN_ORDER_STEP * (n_plan - place)) * SCALE * got)
+        fits = list(entry.get("fits") or [])
+        for p in s.players:
+            for v, sp in _presence(s, p, g):
+                i = next((i for i, slot in enumerate(fits) if _fits(slot, sp)), None)
+                if i is not None:
+                    s.terms.append((PLAN_FIT + PLAN_ORDER_STEP * (len(fits) - i)) * SCALE * v)
+
+
+def _presence(s: _Model, p: Player, g: int) -> list:
+    """[(var, spec)] the ways player p sits in group g: as their signed spec, or switched to their offspec."""
+    out = [(s.ym[p.signup_name, g], s.specs[p.signup_name])]
+    if (p.signup_name, g) in s.yo:
+        out.append((s.yo[p.signup_name, g], s.off_specs[p.signup_name]))
+    return out
+
+
 def _add_symmetry_break(s: _Model) -> None:
     """Group numbering is arbitrary for a single roster: the first signed player anchors group 0 (unless pins or
-    seeded preferences already fix the numbering)."""
+    seeded preferences already fix the numbering, or a group plan gives each group its own purpose)."""
     opts = s.opts
-    if not opts.pins and not opts.prefer_group and s.rosters == 1:
+    if not opts.pins and not opts.prefer_group and s.rosters == 1 and group_plan(s.rules, s.k) is None:
         first = next((p for p in s.players if p.status == "signed" and p.signup_name not in opts.force_out), None)
         if first:
             s.m.Add(s.y[first.signup_name, 0] == s.x[first.signup_name])
