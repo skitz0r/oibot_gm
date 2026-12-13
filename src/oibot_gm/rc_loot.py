@@ -101,7 +101,7 @@ def event_choices(reg: Registry, rs: "rc.RaidStore", rows) -> dict:
         if not inside:
             continue
         ids, names = rostered(parts)
-        ran = any(p.state in ("locked", "done") for p in parts)  # a sheet never locked didn't run, even at the same hour
+        ran = any(rc.ever_locked(p) for p in parts)  # a sheet never locked didn't run, even at the same hour (nor one ended open)
         score = (inside, ran, sum(1 for r in rows if _was_rostered(reg, r.raider, ids, names)))
         if score > best_score:
             best, best_score = first.key, score

@@ -12,6 +12,10 @@ existing topics `run:` (any run saved), `member` and `config` (a schedule edited
   for the event and what came back; reads only)
 - POST /api/event/{key}/clear → More › Clear the board: every open raid's groups back to Not placed (pins stay), through
   consequences.clear_board_box (`preview` → {box}; `seen` → 409 with the fresh box; refused → 400 with the refusal box)
+- POST /api/event/{key}/end → More › End the event on an event still open for signup once it has started
+  (consequences.close_open_box → RaidMixin.close_open_run; quiet). POST /api/event/{key}/delete → More › Delete event on a
+  cancelled event (consequences.delete_box → RaidMixin.delete_event). Both: `preview` → {box}; `seen` (required) → 409
+  with the fresh box; refused → 400 with the refusal box.
 - POST /api/event/{key}/board → Post board (design 2026-11-27-post-board): `preview` → {box} (consequences.board_post_box:
   the title, one select, one tick, Back · Post — no sentences); `seen` + `channel` (+ `ping`: the tick) →
   BoardPostMixin.post_board (first post, update, or move; `ping` → one message mentioning everyone on the roster); POST /api/event/{key}/board/remove → More › Remove board post (BoardPostMixin.remove_board_post)
@@ -131,6 +135,39 @@ def install_events_api(app: FastAPI, bot, *, who, body, ev_json) -> None:
                 return JSONResponse({"error": CONFIRM_WORDS["changed"], "box": again}, status_code=409)
         await ops_mod.audited(bot.ops, v.reg, v.name, f"cleared the board of {rv.run_title(v.reg, first)}", via=v.via, by_id=v.uid)
         return {"message": cq.CLEARED}
+
+    async def _boxed(request: Request, key: str, make, go):
+        """A More item asked first with the server's box: `preview` → {box}; a refusal → 400 with its box; `seen` = the
+        box's fp (required) → 409 with the fresh box when the event changed meanwhile; else `go(v, rs, ev)` → {message}."""
+        v, d = await body(request, officer=True)
+        rs = bot.raids.store(v.reg)
+        ev = rs.events.get(key)
+        if ev is None or ev.dropped:
+            return JSONResponse({"error": NO_EVENT}, status_code=404)
+        fresh = make(v.reg, rs, ev)
+        if fresh["verb"] is None:
+            return JSONResponse({"error": fresh["sentences"][0], "box": fresh}, status_code=400)
+        if d.get("preview"):
+            return {"box": fresh}
+        if str(d.get("seen") or "") != fresh["fp"]:
+            return JSONResponse({"error": CONFIRM_WORDS["changed"], "box": fresh}, status_code=409)
+        try:
+            return {"message": await go(v, rs, ev)}
+        except RegistryError as e:
+            return _refused(e)
+
+    @app.post("/api/event/{key}/end")
+    async def event_end_open(request: Request, key: str):
+        """More › End the event on an event still open for signup once it has started (nobody locked it — the owner,
+        2026-12-13): consequences.close_open_box, then RaidMixin.close_open_run. Quiet: the sheet card is edited to its
+        final state; nothing is posted, pinged or DMed, and no ops line goes out."""
+        return await _boxed(request, key, cq.close_open_box, lambda v, rs, ev: bot.close_open_run(v.reg, rs, ev, by=v.name))
+
+    @app.post("/api/event/{key}/delete")
+    async def event_delete(request: Request, key: str):
+        """More › Delete event on a cancelled event (the owner, 2026-12-13): consequences.delete_box, then
+        RaidMixin.delete_event — its run files and Me page notices go; Discord is left as it is."""
+        return await _boxed(request, key, cq.delete_box, lambda v, rs, ev: bot.delete_event(v.reg, rs, ev, by=v.name))
 
     def board_options(reg) -> list[dict]:
         """The Post board box's channels: the server's text channels as the other channel pickers list them."""

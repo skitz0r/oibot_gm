@@ -56,7 +56,8 @@ RELEASED = {"lock": "closed by the lock",
             "tentative": "closed because they answered Tentative",
             "away": "closed because they are away that day", "out": "closed because they can't come any more",
             "taken": "closed because someone else took the seat first",
-            "changed": "closed because the event changed while it was being sent"}
+            "changed": "closed because the event changed while it was being sent",
+            "ended": "closed when the event ended"}
 # an officer's Confirm / Can't make it for them (the placement ask's "officer")
 FOR_THEM = {"yes": "confirmed for them by {by}", "no": "can't make it, answered for them by {by}"}
 TONE = {"yes": "yes", "no": "no", "expired": "no"}

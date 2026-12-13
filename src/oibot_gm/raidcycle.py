@@ -166,7 +166,7 @@ class FillAsk(BaseModel):
     parallel_of: Optional[int] = None
     # the Bot activity tab (design 2026-11-28-event-activity-tab): the DM could not be delivered (the ask waits on the
     # site), and why a `released` ask closed (release_ask: lock | partner_no | partner_expired | partner_withdrawn |
-    # partner_out | partner | callout | no_thanks | away | out | taken | changed, "held_" before it when a yes held for the
+    # partner_out | partner | callout | no_thanks | away | out | taken | changed | ended, "held_" before it when a yes held for the
     # tied half was let go). None on an ask closed before these were kept
     dm_failed: bool = False
     closed_why: Optional[str] = None
@@ -5056,9 +5056,18 @@ def seat_uid(ev: RaidEvent, who) -> int | None:
 
 
 def last_window(reg: Registry, rs: RaidStore, ev: RaidEvent) -> list[RaidEvent]:
-    """Done runs of the same raid within one lockout before this one: what sat-out credit and rotation look back on."""
+    """Done runs of the same raid within one lockout before this one: what sat-out credit and rotation look back on. Only
+    a run that LOCKED (it holds a roster): an event ended while still open for signup (close_open_event) seated nobody,
+    so it never makes everyone who joined it "sat out"."""
     lockout = int(reg.raid_def(ev.instance)["lockout_days"])
-    return [e for e in rs.events.values() if e.instance == ev.instance and e.key != ev.key and e.state == "done" and ev.start - timedelta(days=lockout) <= e.start < ev.start]
+    return [e for e in rs.events.values() if e.instance == ev.instance and e.key != ev.key and e.state == "done" and ever_locked(e)
+            and ev.start - timedelta(days=lockout) <= e.start < ev.start]
+
+
+def ever_locked(ev: RaidEvent) -> bool:
+    """The run locked (it is locked now, or finished holding a roster): it RAN. An event ended while still open for
+    signup (close_open_event) never did — last_window and rc_loot's tie-break read this."""
+    return ev.state == "locked" or (ev.state == "done" and bool(ev.all_rosters))
 
 
 def sat_out_last_window(reg: Registry, rs: RaidStore, ev: RaidEvent, first_only: bool = False) -> set[int]:
@@ -6577,6 +6586,122 @@ def end_run(reg: Registry, rs: RaidStore, ev: RaidEvent, by: str) -> bool:
     ev.log.append(f"done ({by})")
     rs.save(ev, f"done ({by})")
     return True
+
+
+# ---------------------------------------------------------------- an open event that never locked, once it has started
+# (the owner, 2026-12-13): an event with Auto Lock off that nobody locked stays open for signup forever — End refuses
+# it (end_refusal: locked only) and the scheduler closes only locked runs. End on the site and the scheduler's close
+# both come here for it, quietly: the sheet card is edited to its final state, nothing new is posted or DMed.
+
+def close_open_refusal(rs: RaidStore, ev: RaidEvent, at: datetime | None = None) -> str | None:
+    """Why the event `ev` belongs to can't be ended as an OPEN event now, or None: its first raid must still be open
+    for signup and the event must have started (before the start, Cancel is the verb — END_NOT_STARTED)."""
+    first = first_part(rs, ev)
+    if first.state != "open":
+        return (f"This event is already {RUN_STATE_WORDS[first.state]}." if first.state in ("done", "cancelled") else
+                "This event is locked, so End the event closes it.")
+    if (at or datetime.now(first.start.tzinfo)) < first.start:
+        return END_NOT_STARTED
+    return None
+
+
+def open_close_at(reg: Registry, rs: RaidStore, ev: RaidEvent) -> datetime:
+    """When the scheduler ends an open event nobody locked: the latest close (run_close_at) of its raids."""
+    return max(run_close_at(reg, p) for p in event_parts(rs, first_part(rs, ev)))
+
+
+def close_open_event(reg: Registry, rs: RaidStore, ev: RaidEvent, by: str) -> tuple[list[RaidEvent], list[FillAsk]]:
+    """End an event that is still open for signup (close_open_refusal is the caller's): every raid of it still open
+    goes `done` through end_run, and every ask still out on it (Suggest… / pre-lock) closes `released` ("ended"). Returns
+    (the raids ended, the asks closed) — the caller edits the sheet and the ask cards in place. Nobody is DMed."""
+    ended: list[RaidEvent] = []
+    asks: list[FillAsk] = []
+    for p in event_parts(rs, first_part(rs, ev)):
+        if p.state != "open":
+            continue
+        out = [a for a in p.fill_asks if a.pending]
+        for a in out:
+            release_ask(a, "ended")
+        asks += out
+        if end_run(reg, rs, p, by):
+            ended.append(p)
+    return ended, asks
+
+
+# ---------------------------------------------------------------- delete a cancelled event (the owner, 2026-12-13)
+# A cancelled event that never ran can be removed for good: its run files leave the data repo (git keeps them), so it
+# leaves History; the Me page notices about it go too. Its Discord card is left as the cancel drew it.
+
+DELETE_NOT_CANCELLED = "Only a cancelled event can be deleted."
+DELETE_SCHEDULE_AGAIN = "Its schedule would open this night again, so keep it cancelled until its start has passed."
+DELETE_LOOT = "This event has a loot council on record, so it stays."
+
+
+def _night_of(reg: Registry, ev: RaidEvent) -> datetime:
+    """The later of a run's start and the schedule night it stands for (its `occurrence`, guild wall time)."""
+    at = ev.start
+    if ev.occurrence:
+        try:
+            at = max(at, datetime.fromisoformat(ev.occurrence).replace(tzinfo=reg.tz))
+        except ValueError:
+            pass
+    return at
+
+
+def _loot_on_record(rs: RaidStore, key: str) -> bool:
+    """A loot council, live or archived, names run `key`."""
+    d = rs.store.root / rs.key / "events"
+    if not d.exists():
+        return False
+    if (d / f"{key}.json").exists() or any(d.glob(f"{key}-r*.json")):
+        return True
+    needle = f'"{key}"'
+    return any(needle in f.read_text(errors="ignore") for f in (d / "archive").glob("*.json")) if (d / "archive").exists() else False
+
+
+def delete_refusal(reg: Registry, rs: RaidStore, ev: RaidEvent, at: datetime | None = None) -> str | None:
+    """Why the event `ev` belongs to can't be deleted, or None: every raid of it must be cancelled, no loot council may
+    name it, and a schedule that still exists must not be able to open its night again (event_of_occurrence finds a
+    cancelled night, so the scheduler skips it; once the file is gone it would open it, until its start has passed)."""
+    first = first_part(rs, ev)
+    parts = event_parts(rs, first)
+    if any(p.state != "cancelled" for p in parts):
+        return DELETE_NOT_CANCELLED
+    if any(_loot_on_record(rs, p.key) for p in parts):
+        return DELETE_LOOT
+    sid = run_schedule_id(reg, first)
+    if sid and not first.test and any(s["id"] == sid for s in reg.all_schedules()):
+        if (at or reg.now_local()) < _night_of(reg, first):
+            return DELETE_SCHEDULE_AGAIN
+    return None
+
+
+def delete_event(reg: Registry, rs: RaidStore, ev: RaidEvent, by: str) -> list[str]:
+    """Remove a cancelled event for good (delete_refusal is the caller's): every raid's run file is deleted, the run
+    store forgets it, and every Me page notice about it goes. One commit in the data repo. Returns the raid keys gone."""
+    first = first_part(rs, ev)
+    keys = [p.key for p in event_parts(rs, first)]
+    with rs.store.batch(f"{rs.key}: event {first.key} deleted by {by}"):
+        for k in keys:
+            p = rs.events.pop(k, None)
+            if p is None:
+                continue
+            f = rs.store.root / p.rel_path(rs.key)
+            if f.exists():
+                f.unlink()
+            for m in list(reg.members.values()):
+                keep = [n for n in m.notices if n.get("run") != k]
+                if len(keep) != len(m.notices):
+                    m.notices = keep
+                    reg.save_quiet(m, f"{m.display_name}'s notices about {k} removed")
+        rs.store.commit(f"{rs.key}: event {first.key} deleted by {by}")
+    for k in keys:
+        for fn in list(RUN_LISTENERS):
+            try:
+                fn(rs.key, k)
+            except Exception:  # noqa: BLE001 — a listener must never break a delete
+                log.exception("run listener failed")
+    return keys
 
 
 # a run dict with no run file this long after ensure_run made it is an open cut off before its file was written (a

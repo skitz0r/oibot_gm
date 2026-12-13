@@ -1481,6 +1481,35 @@ def end_box(reg: Registry, ev: rc.RaidEvent, sentences: list[str], rev: str = ""
     return box(f"End {event_title(reg, ev)}?", sentences, "End the event", rev=rev)
 
 
+CLOSE_OPEN_FIRST = "The event is finished and its sheet stops taking answers."
+NO_UNDO = "This can't be undone."
+
+
+def close_open_box(reg: Registry, rs, ev: rc.RaidEvent) -> dict:
+    """More › End the event on an event still open for signup once it has started (RaidMixin.close_open_run; the owner,
+    2026-12-13): what changes, that nobody is told, and Reopen's window while rc.reopen_refusal would allow it (before
+    the raid's close), else that it can't be undone. Refused with rc.close_open_refusal's sentence."""
+    first = rc.first_part(rs, ev)
+    if (why := rc.close_open_refusal(rs, first)):
+        return refusal_box_for(why)
+    undo = reopen_sentence() if reg.now_local() < rc.run_close_at(reg, first) else NO_UNDO
+    return box(f"End {event_title(reg, first)}?", [CLOSE_OPEN_FIRST, "Nobody is told.", undo], "End the event",
+               rev=rc.event_rev(reg, rs, first))
+
+
+DELETE_FIRST = "The event leaves History for good."
+DELETE_CARD = "Its card in Discord stays as it is."
+
+
+def delete_box(reg: Registry, rs, ev: rc.RaidEvent) -> dict:
+    """More › Delete event on a cancelled event (RaidMixin.delete_event; the owner, 2026-12-13): red, it can't be
+    undone. Refused with rc.delete_refusal's sentence."""
+    first = rc.first_part(rs, ev)
+    if (why := rc.delete_refusal(reg, rs, first)):
+        return refusal_box_for(why)
+    return box(f"Delete {event_title(reg, first)}?", [DELETE_FIRST, DELETE_CARD, NO_UNDO], "Delete event", danger=True)
+
+
 UNLOCK_VERB = "Unlock"
 UNLOCK_AGAIN = "Auto Lock is turned off, so an officer locks it again."
 

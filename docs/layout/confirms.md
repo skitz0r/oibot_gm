@@ -122,3 +122,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
   (consequences.py)    pug_join_consequence(reg, ev, cls, spec, status) (Jon, 2026-12-08): a pug's first answer, one line under a
                        "Confirm" title (Jon, 2026-12-09: no more) — "Join Hyjal Summit at Fri 11 Dec 6:30 PM as Holy Priest."
                        Shown by the sheet's PugWizard and the site's PugAnswer (POST /api/me/run/{key}/pug with preview).
+  (consequences.py)    close_open_box (the owner, 2026-12-13): More › End the event on an event nobody locked, once started —
+                       CLOSE_OPEN_FIRST, "Nobody is told.", then reopen_sentence() before the raid's close or NO_UNDO after it;
+                       refused with rc.close_open_refusal. delete_box: More › Delete event on a cancelled event, red — DELETE_FIRST,
+                       DELETE_CARD (Discord is left as it is), NO_UNDO; refused with rc.delete_refusal.
