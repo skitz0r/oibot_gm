@@ -67,10 +67,11 @@ def test_loot_on_an_event_whose_other_raid_they_attended_is_one_raid(w, monkeypa
     monkeypatch.setattr(holder[0], "test", False)  # the fixture's members are test-bench puppets, which the table leaves out
     real = w.reg.attendance_runs
     monkeypatch.setattr(w.reg, "attendance_runs", lambda m, days=None, at=None: (
-        [{"key": "part-1", "start": at_iso, "attended_view": True}] if m.discord_id == uid else real(m, days, at)))
+        [{"key": "part-1", "start": at_iso, "attended_view": True}, {"key": "quiet-run", "start": "2026-01-01T20:00:00", "attended_view": True}] if m.discord_id == uid else real(m, days, at)))
     at_iso = w.ev.starts_at
     monkeypatch.setattr(rc_loot, "event_parts", lambda rs, key: [types.SimpleNamespace(key=w.ev.key), types.SimpleNamespace(key="part-1")]
                         if key == w.ev.key else [])
     rows = w.c.get("/api/loot/raiders?window=all", headers=officer).json()["rows"]
     mine = next(r for r in rows if r["member"] == str(uid))
-    assert mine["raids"] == 1 and mine["minor"] == 1
+    assert mine["raids"] == 1 and mine["minor"] == 1, "a raid with no loot pasted (quiet-run) doesn't count"
+    assert [(r["day"], [x["kind"] for x in r["items"]]) for r in mine["per_raid"]] == [(at_iso[:10], ["minor"])]

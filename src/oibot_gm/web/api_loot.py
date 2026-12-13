@@ -555,7 +555,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
     @app.get("/api/loot/raiders")
     async def loot_raiders(request: Request, window: str = "8"):
         """Loot › Raiders (design §5.73): per raider over the window ('4' | '8' | '12' weeks | 'all') — raids, major / minor /
-        offspec awards, upgrades per raid, the last major and the raids since it (loot_report.raiders). Officers."""
+        offspec awards, the last major, the raids since it and a row per raid (loot_report.raiders). Officers."""
         v = await who(request, officer=True)
         reg = v.reg
         return await asyncio.to_thread(loot_report.raiders, reg, ctx_of(reg), window=window, rs=bot.raids.store(reg))

@@ -3666,7 +3666,8 @@ export.
 
 The officers' **Loot** page is for reading what the pastes recorded. **Raiders** has one row per raider over the last 4,
 8 or 12 weeks or all time: raids, **raids since major** (raids attended after their last Major Upgrade, or every raid
-when they never had one), Major, Minor and Offspec awards, upgrades per raid and the day of the last major. It opens
+when they never had one), Major, Minor and Offspec awards, the day of the last major, and a small stack per raid with one
+block per item in its response's colour (hover a block for the item); a flat dash is a raid where they got nothing. Only raids with pasted loot count. It opens
 with the most raids since a major on top, so who is overdue reads first; press a header to sort by it. Press a raider to
 see their awards: date, item, slot, response, what it replaced, the note and the event. **Awards** is every award, newest
 first, with a search (item, character or note) and filters for the window, response, slot and event. **Imports** lists

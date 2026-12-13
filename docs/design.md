@@ -6636,7 +6636,8 @@ reads RC's button text loosely (major, minor, offspec, pass, other); no response
 character) or per name for someone nobody registered, who attended a done run or received loot in the window. Raids =
 the runs they attended (Registry.attendance_runs, bench counts) and the events their loot is tied to, each once (a two-raid event they attended part of counts once); loot
 tied to no event counts its day unless they raided that day. Since major = raids after the last major (all of them with
-none). Sorted most overdue first. A row opens to GET /api/loot/log?member= (or ?raider= by name).
+none). Only raids that some loot was pasted for count (Jon, 2026-12-12). Upgrades per raid was replaced by a stack per raid, one block
+per item in its response's colour, hover names the item (Jon picked C of three mockups: squares, trend line, stacks). Sorted most overdue first. A row opens to GET /api/loot/log?member= (or ?raider= by name).
 
 **Pages.** Loot (officers): Raiders (default) · Awards · Imports, Add from RC. Awards and the members' Loot log are one
 component (search, window, response for officers, slot, event, Mine; client-side over the newest 1,000). Imports is

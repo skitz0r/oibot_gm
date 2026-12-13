@@ -980,7 +980,9 @@ export interface LogRow {
 /** Loot › Raiders (loot_report.raiders): one person over the window. `key` m<discord id> | n<name>; `member` the Discord id (text) or null. */
 export interface RaiderRow {
   key: string; member: string | null; name: string; cls: string | null; spec: string | null; raids: number; awards: number;
-  major: number; minor: number; offspec: number; pass: number; other: number; upgrades_per_raid: number | null;
+  major: number; minor: number; offspec: number; pass: number; other: number;
+  /** each raid that counts, oldest first, with what they got there ([] = nothing) */
+  per_raid: { day: string; day_label: string; items: { item: string; item_id: number; kind: string }[] }[];
   last_major: string | null; last_major_label: string; since_major: number;
 }
 /** A member's own question about one of their awards (L32) — as THEY see it: never the officer's note or who resolved it. */

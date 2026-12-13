@@ -72,7 +72,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
   loot_report.py       THE place for an award's SLOT word (slot_of / award_slot / SLOTS: an RC equipLoc and the item tables' slot land on
                        one of 15 words; LootAward.slot), its RESPONSE KIND (response_kind: major | minor | offspec | pass | other) and
                        the council's Raiders table (raiders: per member or name over WINDOWS 4/8/12/all weeks — raids, since_major,
-                       major/minor/offspec, upgrades_per_raid, last_major; GET /api/loot/raiders), design §5.73. Reads only.
+                       major/minor/offspec, last_major, per_raid; only raids with pasted loot count; GET /api/loot/raiders), design §5.73. Reads only.
   feed.py              companion listener: aiohttp WebSocket on the tailnet (OIBOT_FEED_TOKEN/BIND; OIBOT_FEED_TOKEN_<KEY> binds a companion to one guild), hello+token;
                        dedupe is per loot SESSION (seen_idem), an `error` reply is not an ack; presence(guild) live | quiet | disconnected; status(guild) one line;
                        ts = epoch seconds (ts_kind); refuse_event = a clock-only KILL refused + warn_once → on_warn (ops_warner: "companion too old", once);
