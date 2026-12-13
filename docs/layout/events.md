@@ -573,7 +573,15 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        an ended or cancelled event is left as it was. Rides the board post's listener (_board_schedule fires when
                        has_jobs, _board_redraw calls it after refresh_board_post) and boards_restore (every live event at startup).
                        board_post_embeds draws the groups only. Nobody DMed, told or mentioned; no log or ops line.
+                       MESSAGE THE ROSTER (Jon, 2026-12-13) lives in board_post.py: BoardPostMixin.message_roster posts an officer's
+                       words in roster_thread (the same thread), mentioning roster_ids only (AllowedMentions users = them).
   board_post.py        BoardPostMixin (design 2026-11-27-post-board; RaidMixin's base, so every client and test bot has it) = THE event's board post:
+                       MESSAGE THE ROSTER (Jon, 2026-12-13): message_roster(reg, rs, ev, text, by, by_id, via) = THE officer's
+                       words in the roster thread (jobs_post.roster_thread) followed by the mentions of roster_ids and nobody
+                       else (typed mentions stay text), roster_message_texts splits words and mentions past 2000 characters;
+                       message_refusal (ROSTER_MESSAGE_OVER / _NO_POST / _NOBODY) is read by consequences.roster_message_box
+                       (POST /api/event/{key}/board/message, flow raid_message = /raid message, MCP message_roster); one ops
+                       line, nothing stored, no DM.
                        post_board(reg, rs, ev, channel=, by, by_id, via) = the box's Post (first post: every raid's board_post_embeds sent, a picked channel
                        that is not the resolved one written as the event's own by rc.set_own_channel once posted; a post up there → redrawn now; up
                        elsewhere → RaidMixin.reschedule_event(timing={"board_channel"}) = the move); remove_board_post; move_board (move_channels' fourth
@@ -664,6 +672,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (reschedule / edit → flows_event, no arguments; unlock → flows_raid's raid_unlock: the locked-event picker, first raids only,
                        then unlock_decide; start → flows_raid's raid_start, the same picker, then start_decide; board → flows_raid's
                        raid_board: the live-event picker, first raids only, then board_post_decide — no argument, the channel is picked inside)
+                       raid_message (/raid message, Jon 2026-12-13): the live-event picker, then a Form (one paragraph field, prose), then
+                       decide_box over consequences.roster_message_box with the words as an embed; Send = BoardPostMixin.message_roster
   web/api_me.py        install_me_api (called from api.py): the inbox routes — asks/notices on GET /api/me (api.py), POST /api/me/run/{key}/answer|out|pug (pug: a first answer with class and spec, preview → the confirm sentences; role_ids_of from api.py),
                        /api/me/fill/{key}, /api/me/ask/{id}, /api/me/notices/read (a member's own answers through the RaidMixin verbs, by_id = me);
                        officers: GET /api/admin/inbox|actions, POST /api/admin/action (rev → 409; `spec`; §5.67 phase 4: `preview` → {box} =

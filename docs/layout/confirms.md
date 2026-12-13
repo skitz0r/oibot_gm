@@ -7,6 +7,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
   consequences.py      autofill_sentences(before, after, locked) = Auto-fill groups' preview (2026-12-12): who it places (rosters into open seats
                        when locked) and who it moves, then the hand-move line (open) or Nobody gets a DM. + Undo (locked).
                        consequence(verb, reg, ev) for lock / cancel / clear / release, the board's move / roster / swap / substitute ({name} / {other} /
+                       Message the roster (Jon, 2026-12-13): roster_message_box(reg, rs, ev, channel_name=None) = where the words go,
+                       who is pinged, Only Discord deletes it; ONE text field `text` {label, max, empty}; refused by board_post.message_refusal.
                        Post board (2026-11-27): board_post_box(reg, rs, ev, options, where) = the ONE box with no sentences (the owner's exception
                        to the Confirm rule, registered narrowly in tests/test_confirm_readability.py): title Post board | Update board post, `channel`
                        {label "Post to", value, options}, verb Post; refusal BOARD_OVER. channel_move_sentence names a board post's move too.

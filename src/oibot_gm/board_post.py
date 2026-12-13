@@ -21,7 +21,8 @@ true as the event changes, until the event ends or is cancelled.
 Discipline: the event's own post lock (one writer of its messages at a time), and each raid's board lock only around a
 render and around writing the ids — never across Discord calls — so a lock, an unlock, a move or a board drag never
 waits on Discord here. A redraw that finds the post moved or removed while it was editing takes back what it posted.
-Nobody is DMed, told or mentioned by any of it, except the one ping an officer ticks (post_board's `ping`); the first post, a move and a removal write one line in the event's log
+Nobody is DMed, told or mentioned by any of it, except the one ping an officer ticks (post_board's `ping`) and an
+officer's Message the roster (`message_roster`: their words in the roster thread, mentioning the roster); the first post, a move and a removal write one line in the event's log
 and the ops feed (a live update writes none)."""
 from __future__ import annotations
 
@@ -63,6 +64,18 @@ BOARD_PINGED = "{n} people on the roster are pinged in {channel}."
 BOARD_PINGED_ONE = "1 person on the roster is pinged in {channel}."
 BOARD_PING_NOBODY = "Nobody is on the roster, so nobody is pinged."
 BOARD_PING_FAILED = "The bot couldn't ping the roster in {channel}."
+# Message the roster (Jon, 2026-12-13): an officer's own words in the roster thread, pinging everyone on the roster
+ROSTER_MESSAGE = "Message the roster"
+ROSTER_MESSAGE_LABEL = "Message"  # the box's one text field
+ROSTER_MESSAGE_MAX = 1500
+ROSTER_MESSAGE_SENT = "Your message is posted in the roster thread and pings {n} people."
+ROSTER_MESSAGE_SENT_ONE = "Your message is posted in the roster thread and pings 1 person."
+ROSTER_MESSAGE_NO_POST = "This event has no board post, so post the board first to start its roster thread."
+ROSTER_MESSAGE_NOBODY = "Nobody is on the roster, so there is nobody to message."
+ROSTER_MESSAGE_EMPTY = "Write a message to send."
+ROSTER_MESSAGE_LONG = "A message can be at most 1500 characters."
+ROSTER_MESSAGE_FAILED = "The bot couldn't post in the roster thread, so nobody was pinged."
+ROSTER_MESSAGE_OVER = "This event is over, so its roster can't be messaged."
 # the ops line when the post's own channel was deleted (or closed to the bot) and it went up again where Board posts go now
 BOARD_GONE = "{title}: the board post's channel is gone, so it is posted again in {channel}."
 
@@ -101,6 +114,28 @@ def roster_ids(reg, rs, first) -> list[int]:
                 if x.discord_id and int(x.discord_id) not in out:
                     out.append(int(x.discord_id))
     return out
+
+
+def message_refusal(reg, rs, first) -> str | None:
+    """Why Message the roster can't be sent on `first`'s event (one sentence), else None: the event is over, no board
+    post is up (the roster thread starts on it), or nobody is on the roster. The box and the press read it."""
+    if all(_closed(p) for p in rc.event_parts(rs, first)):
+        return ROSTER_MESSAGE_OVER
+    if not first.board_channel_id or not first.board_posts:
+        return ROSTER_MESSAGE_NO_POST
+    if not roster_ids(reg, rs, first):
+        return ROSTER_MESSAGE_NOBODY
+    return None
+
+
+def roster_message_texts(by: str, text: str, uids: list[int]) -> list[str]:
+    """The messages Message the roster sends: the officer's name and words, then the mentions — in one message when it
+    fits Discord's 2000 characters, else the words first and the mentions after."""
+    head = f"**{by}:** {text}"
+    mentions = _mention_chunks(uids)
+    if len(mentions) == 1 and len(head) + 1 + len(mentions[0]) <= 2000:
+        return [f"{head}\n{mentions[0]}"]
+    return [head, *mentions]
 
 
 def _mention_chunks(uids: list[int], limit: int = 1900) -> list[str]:
@@ -236,6 +271,35 @@ class BoardPostMixin:
             return BOARD_PING_FAILED.format(channel=where)
         await ops_mod.audited(self.ops, reg, by, f"pinged {len(uids)} on the roster of {run_title(reg, first)} in {where}", via=via, by_id=by_id)
         return (BOARD_PINGED_ONE if len(uids) == 1 else BOARD_PINGED).format(n=len(uids), channel=where)
+
+    async def message_roster(self, reg, rs, ev, text: str, *, by: str, by_id: int | None = None, via: str = "web") -> str:
+        """Message the roster (Jon, 2026-12-13): the officer's words posted in the roster thread (jobs_post.roster_thread,
+        the thread on the board post's first message), mentioning everyone on the roster (roster_ids) and nobody else —
+        the typed words can't ping a role, @everyone or anyone off the roster. Refused (RegistryError, one sentence) by
+        message_refusal, an empty or too long message, or a thread the bot can't post in. One ops line; nothing stored.
+        → the answer."""
+        first = rs.events.get(rc.first_part(rs, ev).key) or rc.first_part(rs, ev)
+        words = str(text or "").strip()
+        if (why := message_refusal(reg, rs, first)):
+            raise RegistryError(why)
+        if not words:
+            raise RegistryError(ROSTER_MESSAGE_EMPTY)
+        if len(words) > ROSTER_MESSAGE_MAX:
+            raise RegistryError(ROSTER_MESSAGE_LONG)
+        uids = roster_ids(reg, rs, first)
+        thread = await self.roster_thread(reg, first)
+        if thread is None:
+            raise RegistryError(ROSTER_MESSAGE_FAILED)
+        allowed = discord.AllowedMentions(everyone=False, roles=False, users=[discord.Object(u) for u in uids])
+        try:
+            for body in roster_message_texts(by, words, uids):
+                await thread.send(body, allowed_mentions=allowed)
+        except Exception as e:  # noqa: BLE001 — told as one sentence, logged with the event key
+            log.warning("roster message failed (%s): %s", first.key, e)
+            raise RegistryError(ROSTER_MESSAGE_FAILED) from e
+        await ops_mod.audited(self.ops, reg, by, f"messaged {len(uids)} on the roster of {run_title(reg, first)} in its roster thread",
+                              via=via, by_id=by_id)
+        return ROSTER_MESSAGE_SENT_ONE if len(uids) == 1 else ROSTER_MESSAGE_SENT.format(n=len(uids))
 
     async def _post_board(self, reg, rs, ev, *, channel: int | None = None, by: str, by_id: int | None = None, via: str = "web",
                           seen: str | None = None, fp=None) -> str:

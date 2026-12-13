@@ -1531,6 +1531,16 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
      Tuesday"*, *"post the board for tonight in #raid-boards"*, *"update the board post"* or *"remove the board post for
      Tuesday"* (always reviewed first: the review names the box's title, the event and the channel); MCP `post_board`
      (an optional `channel`) and `remove_board_post`. Each is the same post, with the same refusals and the same one line.
+   **Message the roster** (beside **Update board post** while a post is up) sends your own words to the roster thread
+   on the board post, the thread the assignments go in. The bot posts them as *Kara: your words*, then mentions everyone
+   on the roster: the people placed in a group before the lock, the locked roster after it. Only they are pinged; a
+   mention typed in the words, a role or @everyone stays plain text. The box says where it goes and how many it pings
+   (*It pings the 8 people on the roster.*), then **Send**; the answer says how many were pinged. Up to 1500
+   characters; a long roster gets its mentions in the messages after the words. Refused with no board post up (*This
+   event has no board post, so post the board first to start its roster thread.*), with nobody on the roster, and once
+   the event is over. Nothing is DMed and nothing is stored; one line goes to the ops feed. A message once sent can only
+   be deleted in Discord. In Discord, `/raid message` (officers; it asks which event when several are live) opens a
+   form for the words, then the same box with **Send** · **Back**; MCP `message_roster`.
    **Edit lineup** (until the roster locks) opens the lineup builder on the event, `/events/<event>/lineup`: its first
    raid is fixed, every later raid has **Move earlier** / **Move later** / **Remove**, the palette adds a raid, and each
    step's **Starts** and **Rosters** change as on New event — a raid that stays keeps its start unless the change moves

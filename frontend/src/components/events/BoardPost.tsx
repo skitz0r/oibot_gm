@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Group, Select, Button, Checkbox, Stack } from "@mantine/core";
+import { Group, Select, Button, Checkbox, Stack, Textarea } from "@mantine/core";
 import { api, type Box, type EventView } from "../../api";
 import { useConfirmBox } from "../ConfirmBox";
 import { fail, ok } from "../Page";
@@ -56,16 +56,57 @@ export function useBoardPost(ev: EventView, onChanged: () => void): [() => Promi
   return [open, dialog];
 }
 
-/** The button under the board (open or locked events): the server's word, Post board or Update board post. */
+/** Message the roster's one text box (`box.text`), kept as the box's own field and read at the press. */
+function MessageText({ text, onType }: { text: NonNullable<Box["text"]>; onType: (value: string) => void }) {
+  const [value, setValue] = useState("");
+  return (
+    <Textarea label={text.label} value={value} maxLength={text.max} autosize minRows={3} maxRows={10} data-autofocus
+      onChange={(e) => { const v = e.currentTarget.value; setValue(v); onType(v); }} />
+  );
+}
+
+/** Message the roster (Jon, 2026-12-13): the SERVER's box (consequences.roster_message_box) — where the words go, who
+ *  is pinged — with its one text box, Back · Send. Send with nothing written says the box's `empty` sentence and
+ *  waits; a roster or post that changed meanwhile comes back fresh (409); a refusal is its one sentence. */
+export function useRosterMessage(ev: EventView, onChanged: () => void): [() => Promise<void>, React.ReactNode] {
+  const [ask, dialog] = useConfirmBox(["run:"]);
+  const url = `/api/event/${encodeURIComponent(ev.key)}/board/message`;
+  async function open() {
+    const preview = async (): Promise<Box> => {
+      try { return (await api.post<{ box: Box }>(url, { preview: true })).box; } catch (e) { const b = boxOf(e); if (b) return b; throw e; }
+    };
+    let first: Box;
+    try { first = await preview(); } catch (e) { fail(e); return; }
+    const typed = { text: "" };
+    const said = { text: "" };
+    const done = await ask({
+      box: first, refresh: preview,
+      fields: first.text ? <MessageText text={first.text} onType={(v) => { typed.text = v; }} /> : undefined,
+      act: async (fp) => {
+        if (first.text && !typed.text.trim()) throw new Error(first.text.empty);
+        try { said.text = (await api.post<{ message: string }>(url, { seen: fp, text: typed.text })).message; return null; }
+        catch (e) { const b = boxOf(e); if (b) return b; throw e; }
+      },
+    });
+    if (done) { if (said.text) ok(said.text); onChanged(); }
+  }
+  return [open, dialog];
+}
+
+/** The buttons under the board (open or locked events): the server's words — Message the roster while a post is up,
+ *  then Post board or Update board post. */
 export function BoardPostButton({ ev, onChanged }: { ev: EventView; onChanged: () => void }) {
   const [open, dialog] = useBoardPost(ev, onChanged);
+  const [message, messageDialog] = useRosterMessage(ev, onChanged);
   if (!ev.board_post?.button) return null;
   return (
     <>
-      <Group justify="flex-end" mt="xs" mb="md">
+      <Group justify="flex-end" mt="xs" mb="md" gap="sm">
+        {ev.board_post.message && <Button variant="default" onClick={message}>{ev.board_post.message}</Button>}
         <Button variant="default" onClick={open}>{ev.board_post.button}</Button>
       </Group>
       {dialog}
+      {messageDialog}
     </>
   );
 }

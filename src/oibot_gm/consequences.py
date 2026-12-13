@@ -1699,6 +1699,29 @@ def board_post_box(reg: Registry, rs, ev: rc.RaidEvent, options: list[dict], whe
     return b
 
 
+def roster_message_box(reg: Registry, rs, ev: rc.RaidEvent, channel_name=None) -> dict:
+    """Message the roster (Jon, 2026-12-13): the box before an officer's words go in the roster thread — where they go,
+    who is pinged, that only Discord takes them back — with ONE text field `text` {label, max, empty (the sentence a Send with nothing written shows)}. Refused (one sentence,
+    Back alone) by board_post.message_refusal. `channel_name(cid)` names the board post's channel. Its fp carries the
+    post's channel and who is on the roster: a change while the box is open answers 409 with the fresh box."""
+    from .board_post import ROSTER_MESSAGE, ROSTER_MESSAGE_EMPTY, ROSTER_MESSAGE_LABEL, ROSTER_MESSAGE_MAX, message_refusal, roster_ids
+
+    first = rc.first_part(rs, ev)
+    if (why := message_refusal(reg, rs, first)):
+        return refusal_box(ROSTER_MESSAGE, why)
+    uids = roster_ids(reg, rs, first)
+    where = channel_name(first.board_channel_id) if channel_name else None
+    head = f"Your message goes in the roster thread under the board post in {where}." if where else \
+        "Your message goes in the roster thread under the board post."
+    who = "It pings the 1 person on the roster." if len(uids) == 1 else f"It pings the {len(uids)} people on the roster."
+    b = box(ROSTER_MESSAGE, [head, who, "Only Discord can delete it after it is posted."], ROSTER_MESSAGE_VERB,
+            rev=":".join([str(first.board_channel_id), *map(str, uids)]))
+    b["text"] = {"label": ROSTER_MESSAGE_LABEL, "max": ROSTER_MESSAGE_MAX, "empty": ROSTER_MESSAGE_EMPTY}
+    return b
+
+
+ROSTER_MESSAGE_VERB = "Send"
+
 CLEARED = "The board is clear, so nobody is placed in a group now."  # the Clear the board route's answer
 
 

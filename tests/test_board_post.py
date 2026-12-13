@@ -471,7 +471,7 @@ def test_the_box_opens_on_the_resolved_channel_posts_and_a_stale_box_is_409(reg,
     ev, ms = one_raid(reg, rs, site.bot)
     url = f"/api/event/{ev.key}/board"
     j = site.c.get(f"/api/event/{ev.key}", headers=H()).json()
-    assert j["board_post"] == {"button": "Post board", "remove": None}
+    assert j["board_post"] == {"button": "Post board", "remove": None, "message": None}
     b = site.c.post(url, json={"preview": True}, headers=H()).json()["box"]
     assert b["title"] == "Post board" and b["verb"] == "Post" and b["sentences"] == [] and b["diff"] == []
     assert b["channel"]["label"] == "Post to" and b["channel"]["value"] == str(BOARD)
@@ -483,7 +483,7 @@ def test_the_box_opens_on_the_resolved_channel_posts_and_a_stale_box_is_409(reg,
     assert ok.status_code == 200 and "posted in #board" in ok.json()["message"], ok.text
     assert rs.events[ev.key].board_posts and len(site.bot.rooms[BOARD].sent) == 1, "unticked: nobody is mentioned"
     j = site.c.get(f"/api/event/{ev.key}", headers=H()).json()
-    assert j["board_post"] == {"button": "Update board post", "remove": "Remove board post"}
+    assert j["board_post"] == {"button": "Update board post", "remove": "Remove board post", "message": "Message the roster"}
     b2 = site.c.post(url, json={"preview": True}, headers=H()).json()["box"]
     assert b2["title"] == "Update board post" and b2["fp"] != b["fp"]
     gone = site.c.post(f"/api/event/{ev.key}/board/remove", json={}, headers=H())
