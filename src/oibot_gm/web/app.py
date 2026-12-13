@@ -898,18 +898,19 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         return HTMLResponse(boss_notes.page(notes), headers={"Content-Security-Policy": boss_notes.CSP, "Cache-Control": "public, max-age=300"})
 
     @app.get("/strats/replay/{eid}.json")
-    async def public_strats_replay(eid: str, game: str | None = None):
-        """One boss's replay for the /strats Positions section (boss_guide.Replay: roles, classes, specs, tracks; no
-        names). The game is picked as /strats picks it."""
+    async def public_strats_replay(eid: str, game: str | None = None, kill: int = 0):
+        """One kill of a boss's replay for the /strats Positions section (boss_guide.Kill: roles, classes, specs,
+        tracks; no names): kill 0 is the fastest, 1 and 2 the next. The game is picked as /strats picks it."""
         from fastapi.responses import JSONResponse, Response
 
         roots = boss_guide.games()
         if game:
             roots = [r for r in roots if r.name == game.strip()]
         rp = (await boss_guide.current_replays(roots[0])).get(eid) if len(roots) == 1 else None
-        if rp is None:
+        body = boss_guide.kill_json(rp, kill) if rp is not None else None
+        if body is None:
             return JSONResponse({"error": "no replay for that boss"}, status_code=404)
-        return Response(rp.model_dump_json(exclude_none=True), media_type="application/json",
+        return Response(body, media_type="application/json",
                         headers={"Cache-Control": "public, max-age=300"})
 
     @app.exception_handler(NotMember)
