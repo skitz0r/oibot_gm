@@ -77,8 +77,8 @@ def not_rostered(reg: Registry, rs: "rc.RaidStore", key: str | None, raiders) ->
 def event_choices(reg: Registry, rs: "rc.RaidStore", rows) -> dict:
     """The event menu for an export's rows: {events: [{key, label}] newest first — the events (part 0's, never a rehearsal
     or a cancelled one) that started within AROUND of the awards —, suggested: the event whose time holds the most awards
-    (EARLY before its start to its close); a tie goes to an event that ran (locked or finished) over a sheet still open
-    at the same hour, then to more of its rostered characters; None when no award falls in
+    (EARLY before its start to its close); a tie goes to the event that rostered more of the export's characters, then
+    to one that ran (locked or finished) over a sheet never locked; None when no award falls in
     any event's time}. Rows with no moment (an export without RC ids) match by the guild day."""
     rows = list(rows)
     moments = [r.received_at for r in rows if getattr(r, "received_at", None) is not None]
@@ -86,7 +86,7 @@ def event_choices(reg: Registry, rs: "rc.RaidStore", rows) -> dict:
     if not days:
         return {"events": [], "suggested": None}
     lo_day, hi_day = min(days), max(days)
-    out, best, best_score = [], None, (0, False, 0)
+    out, best, best_score = [], None, (0, 0, False)
     for first in sorted(rs.events.values(), key=lambda e: e.starts_at, reverse=True):
         if not rc._first_part(first) or first.dropped or first.state == "cancelled" or rc.rehearsal_run(reg, first):
             continue
@@ -101,8 +101,10 @@ def event_choices(reg: Registry, rs: "rc.RaidStore", rows) -> dict:
         if not inside:
             continue
         ids, names = rostered(parts)
-        ran = any(rc.ever_locked(p) for p in parts)  # a sheet never locked didn't run, even at the same hour (nor one ended open)
-        score = (inside, ran, sum(1 for r in rows if _was_rostered(reg, r.raider, ids, names)))
+        ran = any(rc.ever_locked(p) for p in parts)
+        # who was there outranks "it locked" (Jon, 2026-12-12): the night's real run was a sheet never locked, and the
+        # locked event at the same hour was a leftover test with fewer of the export's names
+        score = (inside, sum(1 for r in rows if _was_rostered(reg, r.raider, ids, names)), ran)
         if score > best_score:
             best, best_score = first.key, score
     return {"events": out, "suggested": best}

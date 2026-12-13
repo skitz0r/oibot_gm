@@ -81,17 +81,20 @@ def test_the_route_previews_the_event_then_ties_the_awards_to_it(w):
     assert w.c.get("/api/loot/event/nope", headers=officer).status_code == 404
 
 
-def test_a_finished_event_wins_over_a_sheet_still_open_at_the_same_hour(w):
-    """Jon's case (2026-12-12): the export's night had a finished event and a never-locked sheet at the same start. The
-    one that ran is suggested; the open one stays in the menu."""
+def test_the_event_with_more_of_the_exports_names_wins_then_the_one_that_ran(w):
+    """Jon's night (2026-12-12): a locked event and a never-locked sheet started at the same hour. The real run was the
+    sheet, which rostered the export's names; the locked one was a leftover test. Who was there decides first; "it ran"
+    only breaks what is still tied. Both stay in the menu."""
     from oibot_gm import raidcycle as rc
 
     from test_loot_verbs import join
 
     other = rc.open_run(w.reg, w.rs, "hyjal_summit", w.ev.start, by="t")
     extra = w.reg.test_members()[10:12]
-    join(w.reg, w.rs, other, extra)  # the open sheet even has MORE of the export's names: only "it ran" picks the finished one
+    join(w.reg, w.rs, other, extra)
     at = w.ev.start + timedelta(minutes=40)
     rows = ledger_csv.parse(export([(m.main.label, at, "Thunderwake Handguards", 278510, "Minor Upgrade", "") for m in extra])).rows
     got = rc_loot.event_choices(w.reg, w.rs, rows)
-    assert got["suggested"] == w.ev.key and other.key in [e["key"] for e in got["events"]]
+    assert got["suggested"] == other.key and w.ev.key in [e["key"] for e in got["events"]]
+    nobody = ledger_csv.parse(export([("Strangerdanger", at, "Thunderwake Handguards", 278510, "Minor Upgrade", "")])).rows
+    assert rc_loot.event_choices(w.reg, w.rs, nobody)["suggested"] == w.ev.key, "a tie on names: the event that ran"

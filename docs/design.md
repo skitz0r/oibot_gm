@@ -6599,8 +6599,9 @@ named Hyjal Summit and Kathris the Haunted for loot from the Barrow Deeps half o
 
 **The event.** `rc_loot.event_choices` lists every event (part 0, not a rehearsal, not cancelled) that started within
 a week of the awards and suggests the one whose time, an hour before its start to its close, holds the most awards.
-A tie goes to an event that ran (locked or finished) over a sheet still open at the same hour (Jon's night had both),
-then to more of its rostered characters. The officer can pick another event or No event. `not_rostered` names the
+A tie goes to the event that rostered more of the export's characters, then to one that ran (locked or finished).
+Jon's night had both at the same hour: the real run was a sheet never locked, the locked one a leftover test, so who was
+there outranks "it locked" (2026-12-12). The officer can pick another event or No event. `not_rostered` names the
 export's characters the event did not roster; it is a warning beside Add and never blocks it (warn, don't refuse).
 
 **The write.** The paste goes through the history import unchanged (§5.48): preview → rev → Add appends exactly the
