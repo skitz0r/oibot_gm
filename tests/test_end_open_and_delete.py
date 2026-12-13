@@ -142,8 +142,6 @@ def test_only_a_cancelled_event_can_be_deleted(reg, rs, web_bot):
     assert rc.delete_refusal(reg, rs, ev) == rc.DELETE_NOT_CANCELLED
     r = post(web_bot, f"/api/event/{ev.key}/delete", {"preview": True})
     assert r.status_code == 400 and ev.key in rs.events
-    rc.end_run(reg, rs, ev, "t")
-    assert rc.delete_refusal(reg, rs, ev) == rc.DELETE_NOT_CANCELLED
 
 
 def test_a_future_night_its_schedule_would_open_again_stays(reg, rs):
@@ -203,3 +201,19 @@ def test_history_shows_the_board_as_it_stood_for_an_event_never_locked(reg, rs, 
     facts = {f["label"]: f["value"] for f in j["details"]}
     assert facts.get("Placed") == "4" and "Rostered" not in facts
     assert part["sheet"]["board"], "the board as it stood"
+
+
+def test_a_finished_event_can_be_deleted_too(reg, rs, web_bot):
+    """Jon, 2026-12-13: a finished duplicate that never really ran goes too, from History and from attendance; its box
+    says so. An award an RC paste tied to it keeps it."""
+    ev = open_one_off(reg, rs, days=4)
+    rc.end_run(reg, rs, ev, "t")
+    assert rc.delete_refusal(reg, rs, ev) is None
+    box = post(web_bot, f"/api/event/{ev.key}/delete", {"preview": True}).json()["box"]
+    assert box["danger"] and box["sentences"] == [cq.DELETE_FIRST_DONE, cq.DELETE_CARD, cq.NO_UNDO]
+    j = web_bot.c.get(f"/api/event/{ev.key}", headers=H()).json()
+    assert j["actions"]["delete"] is True and j["actions"]["delete_note"] is None
+    reg.store.append_jsonl(f"{reg.key}/ledger.jsonl", {"raider": "Someone", "item_id": 0, "tier": "", "total_weight": 0,
+                                                        "offspec": False, "received": "2026-12-10", "instance": "barrow_deeps",
+                                                        "boss": "", "event": rc.event_id(ev)})
+    assert rc.delete_refusal(reg, rs, ev) == rc.DELETE_LOOT

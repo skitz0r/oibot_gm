@@ -439,10 +439,10 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
                         # More › End the event on an event still open for signup once it has started (nobody locked it):
                         # its box from POST /api/event/{key}/end (consequences.close_open_box) — quiet, nothing posted
                         "end_open": first.state == "open" and rc.close_open_refusal(rs, first) is None,
-                        # More › Delete event on a cancelled event: offered while every raid of it is cancelled, greyed with
+                        # More › Delete event on an event that is over (finished or cancelled; Jon, 2026-12-13): greyed with
                         # rc.delete_refusal's sentence (`delete_note`) when it must stay; its box from POST /api/event/{key}/delete
-                        "delete": all(p.state == "cancelled" for p in parts),
-                        "delete_note": rc.delete_refusal(reg, rs, first) if all(p.state == "cancelled" for p in parts) else None},
+                        "delete": not live,
+                        "delete_note": rc.delete_refusal(reg, rs, first) if not live else None},
             # Post board (design 2026-11-27-post-board): the button under the board while the event is live — Post board,
             # or Update board post while a post is up (its box: POST /api/event/{key}/board) — and More › Remove board post
             # while a post is up

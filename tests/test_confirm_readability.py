@@ -1480,6 +1480,9 @@ def box_cases(reg, rs, runs, ms, dump):
     late.state = "cancelled"
     rs.save(late, "cancelled")
     add("delete_box", "cancelled", cq.delete_box(reg, rs, late))
+    late.state = "done"
+    rs.save(late, "finished")
+    add("delete_box", "finished", cq.delete_box(reg, rs, late))
     # an event with a choice of times (design §5.71): Confirm plan and Cancel these times
     from datetime import timedelta as _td
 

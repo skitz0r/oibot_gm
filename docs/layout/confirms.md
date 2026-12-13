@@ -126,5 +126,5 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        Shown by the sheet's PugWizard and the site's PugAnswer (POST /api/me/run/{key}/pug with preview).
   (consequences.py)    close_open_box (the owner, 2026-12-13): More › End the event on an event nobody locked, once started —
                        CLOSE_OPEN_FIRST, "Nobody is told.", then reopen_sentence() before the raid's close or NO_UNDO after it;
-                       refused with rc.close_open_refusal. delete_box: More › Delete event on a cancelled event, red — DELETE_FIRST,
+                       refused with rc.close_open_refusal. delete_box: More › Delete event on a cancelled or finished event, red — DELETE_FIRST (DELETE_FIRST_DONE when a raid finished),
                        DELETE_CARD (Discord is left as it is), NO_UNDO; refused with rc.delete_refusal.
