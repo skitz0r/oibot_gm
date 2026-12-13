@@ -1,0 +1,73 @@
+"""The front address (OIBOT_WEB_FRONT; the owner, 2026-12-13): the same site answers on a second address where the raid
+guide is the front page and the guild homepage is /guild, while OIBOT_WEB_URL's address stays exactly as it was. A login
+returns to the address it started on. Unset, no address behaves differently."""
+from __future__ import annotations
+
+from urllib.parse import parse_qs, urlsplit
+
+import pytest
+from fastapi.testclient import TestClient
+from test_mcp import FakeBot
+from test_web_multiguild import env  # noqa: F401 — a fixture
+
+from oibot_gm import boss_guide
+from oibot_gm.web import app as web
+
+FRONT = "https://front.example"
+ON_FRONT = {"host": "front.example"}
+DESKTOP = {"user-agent": "Mozilla/5.0 (Macintosh)"}
+
+
+def client(reg, rs) -> TestClient:
+    return TestClient(web.create_app(FakeBot(reg, rs)), follow_redirects=False)
+
+
+@pytest.fixture
+def front(monkeypatch, env):  # noqa: F811
+    monkeypatch.setenv("OIBOT_WEB_FRONT", FRONT)
+    monkeypatch.delenv("OIBOT_BOSS_NOTES_URL", raising=False)
+
+
+def test_on_the_front_address_the_guide_is_the_front_page(reg, rs, front):
+    c = client(reg, rs)
+    r = c.get("/", headers=ON_FRONT)
+    assert r.status_code == 200 and r.headers["content-security-policy"] == boss_guide.CSP
+    assert '<a class="home" href="/guild">Guild</a>' in r.text and 'class="raids"' in r.text
+    assert "set-cookie" not in r.headers and "public" in r.headers["cache-control"], "the same page for every visitor"
+    s = c.get("/strats", headers=ON_FRONT)
+    assert s.status_code == 301 and s.headers["location"] == "/"
+    assert c.get("/strats?game=forever", headers=ON_FRONT).headers["location"] == "/?game=forever"
+    g = c.get("/guild", headers=ON_FRONT)
+    assert g.status_code == 200 and "Log in with Discord" in g.text
+
+
+def test_the_old_address_is_exactly_as_it_was(reg, rs, front):
+    c = client(reg, rs)
+    home = c.get("/")
+    assert home.status_code == 200 and "Log in with Discord" in home.text and 'class="raids"' not in home.text
+    s = c.get("/strats")
+    assert s.status_code == 200 and '<a class="home" href="/">Home</a>' in s.text
+    assert c.get("/guild").text == home.text, "/guild is the homepage on every address"
+
+
+def test_with_no_front_address_set_a_host_changes_nothing(reg, rs, env, monkeypatch):  # noqa: F811
+    monkeypatch.delenv("OIBOT_WEB_FRONT", raising=False)
+    c = client(reg, rs)
+    assert "Log in with Discord" in c.get("/", headers=ON_FRONT).text
+    assert c.get("/strats", headers=ON_FRONT).status_code == 200
+
+
+@pytest.mark.parametrize("raw", ["front.example", "ftp://front.example", "https://front.example/app", "https://front.example?x=1", ""])
+def test_only_a_bare_origin_is_a_front_address(raw, monkeypatch):
+    monkeypatch.setenv("OIBOT_WEB_FRONT", raw)
+    assert web.front_url() is None
+    monkeypatch.setenv("OIBOT_WEB_FRONT", FRONT + "/")
+    assert web.front_url() == FRONT
+
+
+def test_a_login_returns_to_the_address_it_started_on(reg, rs, front, monkeypatch):
+    monkeypatch.setenv("DISCORD_CLIENT_ID", "1")
+    c = client(reg, rs)
+    there = parse_qs(urlsplit(c.get("/auth/login", headers={**ON_FRONT, **DESKTOP}).headers["location"]).query)["redirect_uri"][0]
+    here = parse_qs(urlsplit(c.get("/auth/login", headers=DESKTOP).headers["location"]).query)["redirect_uri"][0]
+    assert there == FRONT + "/auth/callback" and here == "http://127.0.0.1:8788/auth/callback"

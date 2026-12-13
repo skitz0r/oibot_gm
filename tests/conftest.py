@@ -123,6 +123,7 @@ def _no_host_env(monkeypatch, _answers_logs):
     answer tools' switch is off and their answers log is the test's own (a fresh file name in the session's folder).
     A test that wants one sets it itself."""
     monkeypatch.delenv("OIBOT_WEB_URL", raising=False)
+    monkeypatch.delenv("OIBOT_WEB_FRONT", raising=False)
     monkeypatch.delenv("OIBOT_ANSWER_TOOLS", raising=False)
     monkeypatch.setenv("OIBOT_ANSWERS_LOG", str(_answers_logs / f"{next(_ANSWERS_LOG_SEQ)}" / "answers.jsonl"))
     for name in list(os.environ):
