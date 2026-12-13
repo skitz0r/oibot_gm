@@ -3260,8 +3260,7 @@ def set_signup(reg: Registry, rs: RaidStore, ev: RaidEvent, m: Member, character
         raise RegistryError(FOLLOW_ANSWER_REFUSAL.format(lead=reg.raid_def(lead.instance if lead else None).get("name", "first raid")))
     if status not in STATUSES:
         raise ValueError(f"status must be one of {STATUSES}")
-    want = (character or "").strip().lower()
-    c = (next((c for c in m.active() if c.label.lower() == want), None) or next((c for c in m.active() if (c.name or "").lower() == want), None)) if want else m.main
+    c = answer_character(reg, m, character)
     if not c:
         raise ValueError("no such active character")
     # no curated-roster demotion here (roster redesign Phase 0): it keyed on the run key, which lock used to fill with
@@ -3336,6 +3335,28 @@ def tentative_off(ev: RaidEvent, names) -> bool:
     who = ev.signups[uid].display_name if uid is not None else sorted(names)[0]
     ev.log.append(f"off the board: {who} ({LABELS['maybe']})" if placed or pinned else f"switch dropped: {who} ({LABELS['maybe']})")
     return True
+
+
+RAID_LEVEL_REFUSAL = "{label} is below level {level}, so it can't join an event yet."
+RAID_LEVEL_WARNING = "{label} is below level {level}, so auto-fill never places them."
+
+
+def answer_character(reg: Registry, m: Member, character: str | None) -> RegisteredCharacter | None:
+    """The character an answer is recorded as (set_signup): the one named (label, else first name), else the main —
+    or, when the main is below the raid level (Registry.can_raid), their first character that isn't."""
+    want = (character or "").strip().lower()
+    if want:
+        return next((c for c in m.active() if c.label.lower() == want), None) or next((c for c in m.active() if (c.name or "").lower() == want), None)
+    if m.main is None or reg.can_raid(m.main):
+        return m.main
+    return next(iter(sorted(reg.raid_characters(m), key=lambda c: c.label.lower())), m.main)
+
+
+def raid_level_words(reg: Registry, c: RegisteredCharacter | None, words: str) -> str | None:
+    """RAID_LEVEL_REFUSAL / RAID_LEVEL_WARNING for a character below the raid level, else None."""
+    if c is None or reg.can_raid(c):
+        return None
+    return words.format(label=c.label, level=reg.profile.raid_level)
 
 
 def tentative_kept(ev: RaidEvent, s: Signup) -> bool:
@@ -4019,17 +4040,17 @@ def role_plan(reg: Registry, rs: "RaidStore | None", ev: RaidEvent, team: dict |
         m = reg.members.get(s.discord_id)
         if s.display_name not in seated_names and m:
             c = next((c for c in m.active() if c.label == s.character), m.main)
-            if c:
+            if c and reg.can_raid(c):  # never a character below the raid level (Registry.can_raid)
                 bodies.append(("sub", m, c, "joined, not rostered" if s.status == "in" else "on the Bench"))
     if not projecting:  # projecting: the unanswered regulars are already counted as coming
         word = {"regulars": "a regular, hasn't answered", "test": "test bench, hasn't answered"}.get(exp_from, "hasn't answered")
         # "regular" only where the run has regulars (a test run's puppets stand in for them); an ad hoc run or a series
         # nobody curated yet has none — there the pool is every main, and the ask says only that they haven't answered
         tier = "regular" if exp_from in ("regulars", "test") else "unanswered"
-        bodies += [(tier, m, c, word) for m, c in pool if c and str(m.discord_id) not in ev.signups]
+        bodies += [(tier, m, c, word) for m, c in pool if c and reg.can_raid(c) and str(m.discord_id) not in ev.signups]
     if not is_test_run(reg, ev):
         # everyone else with a main — never a test puppet on a real run (a test run's pool is the puppets + the tester)
-        others = sorted([(m, m.main) for m in reg.members.values() if m.main and not m.test and m.discord_id not in pool_ids and str(m.discord_id) not in ev.signups], key=lambda mc: _rank_key(reg, mc[0]))
+        others = sorted([(m, m.main) for m in reg.members.values() if m.main and reg.can_raid(m.main) and not m.test and m.discord_id not in pool_ids and str(m.discord_id) not in ev.signups], key=lambda mc: _rank_key(reg, mc[0]))
         bodies += [("other", m, c, "not a regular, no answer") for m, c in others]
 
     def char_of(p: dict) -> RegisteredCharacter | None:
@@ -4053,7 +4074,7 @@ def role_plan(reg: Registry, rs: "RaidStore | None", ev: RaidEvent, team: dict |
                     return "offspec", p["character"], p["offspec"], f"{first}'s offspec {p['offspec']}"
             except KeyError:
                 pass
-        alt = next((a for a in p["m"].active() if a.label != p["character"] and role_of(a.cls, a.spec) == role and a.label not in saved), None)
+        alt = next((a for a in reg.raid_characters(p["m"]) if a.label != p["character"] and role_of(a.cls, a.spec) == role and a.label not in saved), None)
         if alt:
             return "alt", alt.label, alt.spec, f"{first} brings {alt.label} ({alt.spec} alt, not saved this lockout)"
         return None
@@ -5005,13 +5026,15 @@ def players_for(reg: Registry, ev: RaidEvent, *, tentative: bool = False) -> lis
             continue
         s = plays_in(reg, ev, s)  # what they play in THIS raid (a per-raid switch, an unlocked offspec seat)
         c = reg.character_of(s.discord_id, s.character)
+        if c and not reg.can_raid(c[1]) and not tentative and not tentative_kept(ev, s):
+            continue  # below the raid level: the bot never rosters them; only an officer's hand puts them on (Registry.can_raid)
         rank = c[1].rank if c else "unknown"
         tank_alt = None
         if s.offspec and reg.profile.spec(s.cls, s.offspec).role == "tank" and s.role != "tank":
             tank_alt = f"{s.character} offspec {s.offspec}"
         else:
             m = reg.members.get(s.discord_id)
-            alt = next((c for c in (m.active() if m else []) if not c.is_main and reg.profile.spec(c.cls, c.spec).role == "tank"), None)
+            alt = next((c for c in (reg.raid_characters(m) if m else []) if not c.is_main and reg.profile.spec(c.cls, c.spec).role == "tank"), None)
             if alt:
                 tank_alt = f"{alt.label} ({alt.cls} {alt.spec})"
         attended, total = attendance_of(s.discord_id)
@@ -8182,7 +8205,7 @@ def member_actions(reg: Registry, ev: RaidEvent, m: Member) -> list[dict]:
         return []
     s = ev.signups.get(str(m.discord_id))
     seat = ev.seat_of(m) if ev.state != "open" else None
-    chars = [c.label for c in m.active()]
+    chars = [c.label for c in reg.raid_characters(m)]  # never one below the raid level (Registry.can_raid)
     out: list[dict] = []
 
     def add(key: str, needs: str | None = None, label: str | None = None, **extra) -> None:

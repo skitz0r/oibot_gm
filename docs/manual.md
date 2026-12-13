@@ -1049,6 +1049,14 @@ A **slot** is a weekly event time in the guild's timezone (US Pacific), e.g. Tue
 several. One **event** = one slot occurrence = one sheet. An event is **open**, then **locked**, then **done**
 (or **cancelled**). Members never keep standing availability; they answer each sheet.
 
+**Raid level.** A character must have reached the game's top level (60 on WoW: Forever) to play an event. The level is
+what the armory last read: a linked character's own check, else the guild's roster in the armory under the same name. A
+character the armory shows below it is never offered for an event: not in the sheet's character picker, the Events
+page's answer boxes and *Answer for someone*, a choice of times, a role switch, a fill ask or Auto-fill. Your own Join on
+it is refused (*"Nyx is below level 60, so it can't join an event yet."*); **No thanks** still works. An officer may still
+record it or drag it onto the board, and the bot adds *"… is below level 60, so auto-fill never places them."* A
+character whose level nobody has read counts as able to raid.
+
 **Schedules** say *when* a raid is played; the raid itself keeps what it is (size, minimums, lockout, weights, split
 policy) and has no event times of its own. Each schedule has a name and an **id** that no other schedule of the guild has
 — two raids can't both have a *tuesday*. A guild whose raid had event times of its own before keeps them as an ordinary

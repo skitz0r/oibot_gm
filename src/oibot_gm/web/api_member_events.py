@@ -33,7 +33,7 @@ def _event(reg, rs, key: str, uid: int, pug_ok: bool = False) -> dict:
     j["answers"] = [me_sheet_row(reg, rs, p, m, uid) for p in parts if p.state in LIVE]
     j["asks"] = [a for a in inbox.asks_of(reg, rs, uid) if a["run"] in j["part_keys"]]
     j["characters"] = [{"label": c.label, "is_main": c.is_main}
-                       for c in sorted(m.active(), key=lambda c: (not c.is_main, c.label.lower()))] if m else []
+                       for c in sorted(reg.raid_characters(m), key=lambda c: (not c.is_main, c.label.lower()))] if m else []
     # someone from outside the guild with no record (Jon, 2026-12-08): the answer buttons first ask class and spec
     j["pug_ok"] = bool(pug_ok and m is None)
     return j

@@ -1,1 +1,3 @@
 label: "WoW: TBC Anniversary"
+# the level a character must have reached to raid: a lower one is never offered for an event
+raid_level: 70

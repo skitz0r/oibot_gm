@@ -589,7 +589,8 @@ class SignupButton(discord.ui.DynamicItem[discord.ui.Button], template=r"raid(?:
         if sheet_state(ev) != "open":
             await interaction.response.send_message(rc.LOCKED_JOIN, ephemeral=True)
             return
-        if len(m.active()) > 1:  # Join, Tentative, Bench and No thanks all take the character (a Bench on an alt is a different fill candidate)
+        chars = m.active() if self.status == "out" else reg.raid_characters(m)  # a Join never offers one below the raid level
+        if len(chars) > 1:  # Join, Tentative, Bench and No thanks all take the character (a Bench on an alt is a different fill candidate)
             await interaction.response.send_message(f"**{rc.LABELS[self.status]}** as which character?", view=fade(character_picker(bot, reg, rs, ev, m, self.status), interaction), ephemeral=True)
             return
         await bot.apply_signup(interaction, reg, rs, ev, m, None, self.status)
@@ -684,7 +685,7 @@ def character_picker(bot, reg, rs, ev, m, status: str) -> discord.ui.View:
     """The sheet's character picker (design B1): ≤ PICKER_BUTTONS characters → one button each, main first (one press);
     more → one select of every character with the main preselected, plus "<label> as <main>" so the main is still one
     press (picking another option in the select answers at once). Nothing is dropped (the old picker cut at five)."""
-    chars = sorted(m.active(), key=lambda c: (not c.is_main, c.label.lower()))
+    chars = sorted(m.active() if status == "out" else reg.raid_characters(m), key=lambda c: (not c.is_main, c.label.lower()))
     label = rc.LABELS[status]
     view = discord.ui.View(timeout=120)
 
