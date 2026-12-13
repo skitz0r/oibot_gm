@@ -6619,3 +6619,27 @@ preview adds `events`, `suggested`, `not_rostered`), GET /api/loot/event/{key} (
 
 **Known limits.** A paste while a council of the guild is live is still refused (§5.48). MCP `import_ledger` reads
 `rclc` but ties no event. Members see the event's name on the Loot log, not the officers' response or note.
+
+### 5.73 Loot pages for import and query (built 2026-12-12)
+
+**Why.** Jon (2026-12-12): with loot coming from RC pastes (§5.72), the Loot and Loot log pages should be about importing
+and finding things, with a clean interface and reports that help the council. He cut the interface for precedents,
+wishlists, appeals, companions and the rest "for now": the UI hides, the data and routes stay. Of three mockups he took
+B (tabs: Awards, Raiders, Imports), with a raider opening to their awards, and dropped the per-slot grid. His use case:
+"if I'm on loot council and want to see if anyone's overdue for a larger item, how do I check?" → Raids since major.
+
+**Data.** An RC paste keeps the export's `equipLoc` as `LootAward.slot` (`loot_report.slot_of`: one of 15 slot words;
+a learned item's file gets the slot too). An award without one takes its item's slot. `loot_report.response_kind`
+reads RC's button text loosely (major, minor, offspec, pass, other); no response falls back to the offspec flag.
+
+**Raiders** (`loot_report.raiders`, GET /api/loot/raiders?window=4|8|12|all, officers): one row per member (every
+character) or per name for someone nobody registered, who attended a done run or received loot in the window. Raids =
+the runs they attended (Registry.attendance_runs, bench counts) and the events their loot is tied to, each once; loot
+tied to no event counts its day unless they raided that day. Since major = raids after the last major (all of them with
+none). Sorted most overdue first. A row opens to GET /api/loot/log?member= (or ?raider= by name).
+
+**Pages.** Loot (officers): Raiders (default) · Awards · Imports, Add from RC. Awards and the members' Loot log are one
+component (search, window, response for officers, slot, event, Mine; client-side over the newest 1,000). Imports is
+GET /api/loot/imports with each paste's event and Undo box. Hidden behind `LOOT_EXTRAS` (frontend loot/shared.tsx):
+the Me page's wishlist card and Ask the council; the old tabs are no longer routed from the Loot page. Discord's loot
+commands are unchanged.

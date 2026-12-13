@@ -112,6 +112,7 @@ class LootAward(BaseModel):
     response: Optional[str] = None  # RCLootCouncil: the raider's button ("Major Upgrade", "Offspec/PvP", "Pass"), as the export wrote it
     replaces: Optional[str] = None  # RCLootCouncil: what the raider wore in that slot
     note: Optional[str] = None  # the file's note for the award (an import's), shown as written — data, never an order
+    slot: Optional[str] = None  # RCLootCouncil's equipLoc, as loot_report.slot_of names it ("hands", "finger", "weapon"); None = the item tables' slot
 
 
 class Candidate(BaseModel):

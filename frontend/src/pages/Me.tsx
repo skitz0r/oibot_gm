@@ -11,6 +11,7 @@ import { useConfirm } from "../components/ConfirmModal";
 import { usePoll } from "../hooks/usePoll";
 import { useLive } from "../hooks/useLive";
 import { MyLootCard, WishlistCard } from "../components/loot/MyLoot";
+import { LOOT_EXTRAS } from "../components/loot/shared";
 import { CharacterTable } from "../components/CharacterTable";
 import { AbsencesCard } from "../components/AbsencesCard";
 import { AttendanceCard } from "../components/AttendanceCard";
@@ -111,7 +112,7 @@ export function MePage({ meta }: { meta: Meta }) {
       <div className={css.layout}>
         <Stack gap="lg" style={{ minWidth: 0 }}>
           <CharacterTable meta={meta} me={me} onChanged={load} onEditing={setEditing} />
-          {!me.must_apply && me.characters.length > 0 && <WishlistCard meta={meta} />}
+          {LOOT_EXTRAS && !me.must_apply && me.characters.length > 0 && <WishlistCard meta={meta} />}
         </Stack>
 
         <Stack gap="lg" style={{ minWidth: 0 }}>

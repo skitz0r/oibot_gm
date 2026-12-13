@@ -33,7 +33,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
-from .. import appeals, rc_loot
+from .. import appeals, loot_report, rc_loot
 from .. import ops as ops_mod
 from ..raid_views import run_title
 from ..raidcycle import NOT_STARTED_YET, end_refusal, is_test_run, start_now_refusal
@@ -540,7 +540,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
 
     # ------------------------------------------------------------ the award log (members, logged in — D2)
     @app.get("/api/loot/log")
-    async def loot_log(request: Request, limit: int = LOG_LIMIT, scores: bool = False, member: str | None = None):
+    async def loot_log(request: Request, limit: int = LOG_LIMIT, scores: bool = False, member: str | None = None, raider: str | None = None):
         """The guild award log for anyone logged in to this guild: item, character (spec), date, boss, MS/OS — newest
         first. Officers asking `scores` also get tier, weight, source, the bot's pick, who recorded it, the candidates
         at the time and the precedent's reason; members never do (filtered here, not in the browser)."""
@@ -549,8 +549,16 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         ctx = ctx_of(reg)
         m = resolve_member(reg, member) if member else None
         out = log_rows(reg, ctx, member_uid=m.discord_id if m else None, limit=max(1, min(int(limit), LOG_MAX)),
-                       officer=v.officer, scores=scores, viewer_uid=v.uid, rs=bot.raids.store(reg))
+                       officer=v.officer, scores=scores, viewer_uid=v.uid, rs=bot.raids.store(reg), raider=(raider or "").strip() or None)
         return {"rows": out, "scores": bool(v.officer and scores), "officer": v.officer}
+
+    @app.get("/api/loot/raiders")
+    async def loot_raiders(request: Request, window: str = "8"):
+        """Loot › Raiders (design §5.73): per raider over the window ('4' | '8' | '12' weeks | 'all') — raids, major / minor /
+        offspec awards, upgrades per raid, the last major and the raids since it (loot_report.raiders). Officers."""
+        v = await who(request, officer=True)
+        reg = v.reg
+        return await asyncio.to_thread(loot_report.raiders, reg, ctx_of(reg), window=window, rs=bot.raids.store(reg))
 
     @app.get("/api/loot/event/{key}")
     async def loot_event(request: Request, key: str):
@@ -911,11 +919,20 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         return {"message": line, "report": report}
 
     @app.get("/api/loot/imports")
-    async def loot_imports(request: Request):
+    async def loot_imports(request: Request, limit: int = 20):
         """Loot › Items › Import's 'Earlier imports' (MCP import_batches): the ledger's imports, newest first, each with
         its batch id, who, when (a time a person reads), how many rows are still live and the Undo confirm's sentence."""
         v = await who(request, officer=True)
-        return {"batches": await asyncio.to_thread(v.reg.import_batches)}
+        reg = v.reg
+        batches = await asyncio.to_thread(reg.import_batches, max(1, min(int(limit), 200)))
+        from ..consequences import box
+
+        rs = bot.raids.store(reg)
+        for b in batches:  # Loot › Imports: the event a paste was tied to, and its Undo box (the event page's own)
+            parts = rc_loot.event_parts(rs, b["event"]) if b.get("event") else []
+            b["event_label"] = rc_loot.event_label(reg, parts) if parts else None
+            b["box"] = box("Undo this paste?", [b["consequence"]], "Undo", danger=True)
+        return {"batches": batches}
 
     @app.post("/api/loot/import/undo")
     async def loot_import_undo(request: Request):

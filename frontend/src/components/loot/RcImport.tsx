@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Badge, Button, Group, Modal, Select, Stack, Table, Text, Textarea } from "@mantine/core";
+import { Button, Group, Modal, Select, Stack, Table, Text, Textarea } from "@mantine/core";
 import { api, type Meta } from "../../api";
 import { ItemName } from "../ItemName";
 import { fail, ok } from "../Page";
-import { Who } from "./shared";
+import { ResponseBadge, Who } from "./shared";
 
 /** One row of the paste's preview (Registry.import_awards' `groups.new`, with the RC fields). */
 export interface RcRow {
@@ -15,15 +15,6 @@ interface RcPreview {
   groups: { new: RcRow[] }; event: string | null; events: { key: string; label: string }[]; suggested: string | null; not_rostered: string[];
 }
 
-/** RCLootCouncil's buttons as a colour: Major / Minor upgrade, Offspec, Pass; anything else (a guild's own button) grey. */
-function responseColour(r: string | null | undefined): string {
-  const t = (r || "").toLowerCase();
-  if (t.includes("major") || t.includes("bis")) return "teal";
-  if (t.includes("minor")) return "blue";
-  if (t.includes("off") || t.includes("pvp")) return "yellow";
-  if (t.includes("pass")) return "red";
-  return "gray";
-}
 
 /** "Brugnar was not rostered for this event." — the warning beside Add; the add still goes (warn, don't refuse). */
 function notRosteredLine(names: string[]): string {
@@ -121,7 +112,7 @@ export function RcTable({ meta, rows, withReplaces }: {
             <Table.Tr key={i}>
               <Table.Td><Text size="sm"><ItemName id={r.item_id} name={r.item} /></Text></Table.Td>
               <Table.Td><Who meta={meta} name={r.character} cls={r.cls} spec={r.spec} /></Table.Td>
-              <Table.Td style={{ whiteSpace: "nowrap" }}>{r.response ? <Badge size="sm" variant="light" color={responseColour(r.response)} tt="none" styles={{ root: { maxWidth: "none" }, label: { overflow: "visible" } }}>{r.response}</Badge> : <Text size="xs" c="dimmed">-</Text>}</Table.Td>
+              <Table.Td style={{ whiteSpace: "nowrap" }}>{r.response ? <ResponseBadge response={r.response} /> : <Text size="xs" c="dimmed">-</Text>}</Table.Td>
               {withReplaces && <Table.Td><Text size="xs" c="dimmed">{r.replaces || "-"}</Text></Table.Td>}
               <Table.Td><Text size="xs" style={{ overflowWrap: "anywhere" }}>{r.note || ""}</Text></Table.Td>
             </Table.Tr>

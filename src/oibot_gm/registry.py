@@ -4566,12 +4566,13 @@ class Registry:
         return it.tier_for(spec)
 
     def learn_item(self, item_id: int | None, name: str | None, *, boss: str | None = None, instance: str | None = None,
-                   run: str | None = None, source: str = "companion", times: int = 1):
+                   run: str | None = None, source: str = "companion", times: int = 1, slot: str | None = None):
         """A drop the item tables don't know (or know untiered): remember it in <guild>/items/<key>.yaml as learned
         (first seen, times dropped, boss, the run) so it can be tiered later on Loot › Items. Returns the Item
         (untiered until someone tiers it). An item the profile knows WITH tiers is returned as is and nothing is
         written. Commits (inside the caller's GitStore.batch, one commit with the drop). `times`: how many drops this
-        call records (a loot history import learns an item once for all its rows; source 'import')."""
+        call records (a loot history import learns an item once for all its rows; source 'import'). `slot`: the slot the
+        file stated (an RC export's equipLoc, loot_report.slot_of), written when the item's file has none yet."""
         known = self.item(item_id, name)
         if known is not None and known.tiers:
             return known
@@ -4586,6 +4587,8 @@ class Registry:
             doc["boss"] = boss
         if instance and not doc.get("instance"):
             doc["instance"] = instance
+        if slot and not doc.get("slot"):
+            doc["slot"] = slot
         learned = doc.setdefault("learned", {})
         stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
         learned.setdefault("first_seen", stamp)
@@ -4816,7 +4819,7 @@ class Registry:
                               item_name=it.name if it is not None else r.item_name, tier=tier, total_weight=weight, offspec=r.offspec,
                               received=d, instance=r.instance or "", boss=r.boss or "", discord_id=m.discord_id if m is not None else None,
                               tiered=tiered, by=by, source="import", response=getattr(r, "response", None),
-                              replaces=getattr(r, "replaces", None), note=r.note)
+                              replaces=getattr(r, "replaces", None), note=r.note, slot=getattr(r, "slot", None))
             new.append((award, r, {**shown, "tier": tier, "weight": round(weight, 3)}))
         new_rev = hashlib.sha1(json.dumps([[a.raider, a.item_id, a.item_name, a.received.isoformat()] for a, _, _ in new],
                                           sort_keys=True).encode()).hexdigest()[:12]
@@ -4893,7 +4896,7 @@ class Registry:
                 if it is not None and it.tiers:
                     continue
                 k = item_key(a.item_id or (it.id if it is not None else 0), a.item_name or (it.name if it is not None else None))
-                hold = learn.setdefault(k, [a.item_id or None, a.item_name, a.boss or None, a.instance or None, 0])
+                hold = learn.setdefault(k, [a.item_id or None, a.item_name, a.boss or None, a.instance or None, 0, a.slot])
                 hold[4] += 1
             with self.store.batch(f"{self.key}: {len(new)} award(s) imported from a {kind} file by {by}"):
                 for n, (a, r, _) in enumerate(new, 1):
@@ -4903,8 +4906,8 @@ class Registry:
                     row.update(imported=kind, imported_at=stamp, import_batch=batch,
                                **({"by_id": by_id} if by_id else {}))
                     self.store.append_jsonl(rel, row)
-                for iid, nm, boss, inst, n in learn.values():
-                    self.learn_item(iid, nm, boss=boss, instance=inst, source="import", times=n)
+                for iid, nm, boss, inst, n, slot in learn.values():
+                    self.learn_item(iid, nm, boss=boss, instance=inst, source="import", times=n, slot=slot)
                 self.store.commit(f"{self.key}: {len(new)} award(s) imported from a {kind} file by {by}")
             report["learned"] = len(learn)
             report["batch"] = batch

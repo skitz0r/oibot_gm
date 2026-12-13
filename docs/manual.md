@@ -3658,14 +3658,28 @@ export. The bot shows every award (item, character, response, what it replaces, 
 when the loot dropped and who was rostered, never by the export's instance name. From the Loot page you can pick
 another event or **No event**. A character the event didn't roster is named in yellow; you can still add them.
 **Add** records exactly what the preview shows. Pasting the same export twice adds nothing new, an item the tables
-don't know lands on Loot › Items › Untiered, and **Undo this paste** on the event takes a paste back. Nothing is posted
-in Discord. The Loot log shows each award's event.
+don't know lands on Loot › Items › Untiered, and **Undo this paste** on the event (or **Undo** on Loot › Imports) takes a
+paste back. Nothing is posted in Discord. The Loot log shows each award's event. Each award also keeps its slot from the
+export.
+
+### On the site: Loot › Raiders, Awards, Imports
+
+The officers' **Loot** page is for reading what the pastes recorded. **Raiders** has one row per raider over the last 4,
+8 or 12 weeks or all time: raids, **raids since major** (raids attended after their last Major Upgrade, or every raid
+when they never had one), Major, Minor and Offspec awards, upgrades per raid and the day of the last major. It opens
+with the most raids since a major on top, so who is overdue reads first; press a header to sort by it. Press a raider to
+see their awards: date, item, slot, response, what it replaced, the note and the event. **Awards** is every award, newest
+first, with a search (item, character or note) and filters for the window, response, slot and event. **Imports** lists
+each paste with who added it, the event and **Undo**. A raid counts when they attended it, or when their loot is tied to
+it; loot tied to no event counts its day. Tonight, History, Precedents, Items, Wishlists, Appeals and Companions are
+hidden for now; their data stays.
 
 ### Members: your loot and your wishlist
 
 Every logged-in member sees **Me › My loot** (what your characters received: item, date, main or offspec) and the
-**Loot log** page (every award the council recorded: item, character, boss, date — never scores, the bot's pick,
-reasons or who recorded it; officers can switch the scores on). `/me view` shows your last ten awards, and asking the
+**Loot log** page (every award the council recorded: date, item, character, slot and event, with the same search and
+filters as Loot › Awards; officers also see the response, what it replaced and the note). The wishlist and Ask the
+council below are hidden on the site for now. `/me view` shows your last ten awards, and asking the
 bot about your loot ("what did I get this month?") answers from your own awards only. Your **wishlist** is per
 character, up to 10 items, in the order you want them, each main spec or offspec with an optional note: build it on
 **Me › Wishlist** (Edit, add items by name — an item the tables don't know yet is kept by name — reorder, one

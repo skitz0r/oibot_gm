@@ -58,7 +58,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        THE award log's rows: log_rows(reg, ctx, member_uid=, item=, limit=, officer=, scores=, viewer_uid=) over log_row / log_day /
                        award_is_members (moved out of web/api_loot.py: GET /api/loot/log and /api/me/loot call them; a row carries
                        event / event_label (log_rows(rs=) — rc_loot.event_label; event= keeps one event's) and, for officers with scores,
-                       response / replaces / note; the answer loop's
+                       response / replaces / note / response_kind; every row carries `slot` (loot_report.award_slot); raider= keeps one
+                       name's (someone nobody registered); the answer loop's
                        `loot` lookup reads the members' fields only — scores, picks and reasons need officer AND scores)
   rc_loot.py           THE place for an award's EVENT (design §5.72, LootAward.event = rc.event_id): the officers' RCLootCouncil paste on the
                        Loot page (Add from RC) or an event (Paste RC export) → event_choices (the menu: events started within a week of the
@@ -66,7 +67,12 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        event that rostered more of the export's names, then to one that ran; the export's instance cell is never read),
                        not_rostered (a warning; the add still goes), event_parts / event_label / rostered. Reads only: Registry.import_awards
                        (event=) is the write, POST /api/loot/import carries `event`, GET /api/loot/event/{key} reads the event's loot.
-                       importers/ledger_csv.py's `rclc` kind reads the export (the id's unix time = received_at; response, replaces, note)
+                       importers/ledger_csv.py's `rclc` kind reads the export (the id's unix time = received_at; response, replaces, note,
+                       equipLoc → slot)
+  loot_report.py       THE place for an award's SLOT word (slot_of / award_slot / SLOTS: an RC equipLoc and the item tables' slot land on
+                       one of 15 words; LootAward.slot), its RESPONSE KIND (response_kind: major | minor | offspec | pass | other) and
+                       the council's Raiders table (raiders: per member or name over WINDOWS 4/8/12/all weeks — raids, since_major,
+                       major/minor/offspec, upgrades_per_raid, last_major; GET /api/loot/raiders), design §5.73. Reads only.
   feed.py              companion listener: aiohttp WebSocket on the tailnet (OIBOT_FEED_TOKEN/BIND; OIBOT_FEED_TOKEN_<KEY> binds a companion to one guild), hello+token;
                        dedupe is per loot SESSION (seen_idem), an `error` reply is not an ack; presence(guild) live | quiet | disconnected; status(guild) one line;
                        ts = epoch seconds (ts_kind); refuse_event = a clock-only KILL refused + warn_once → on_warn (ops_warner: "companion too old", once);

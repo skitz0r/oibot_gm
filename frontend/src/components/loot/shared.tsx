@@ -17,6 +17,42 @@ export function Who({ meta, name, cls, spec, dim }: { meta: Meta; name: string; 
   );
 }
 
+/** The loot council's older tools on the site (wishlists, the members' "ask the council", the live council's tabs):
+ *  hidden while the guild records loot from RC pastes (Jon, 2026-12-12). Their data and routes stay; true shows them. */
+export const LOOT_EXTRAS = false;
+
+/** RCLootCouncil's buttons as a colour: Major / Minor upgrade, Offspec, Pass; anything else (a guild's own button) grey. */
+export function responseColour(r: string | null | undefined): string {
+  const t = (r || "").toLowerCase();
+  if (t.includes("off") || t.includes("pvp")) return "yellow";
+  if (t.includes("major") || t.includes("bis")) return "teal";
+  if (t.includes("pass")) return "red";
+  if (t.includes("minor") || t.includes("upgrade")) return "blue";
+  return "gray";
+}
+
+/** The raider's RC response as the export wrote it, in its colour (the caller's cell prints a bare dash for none). */
+export function ResponseBadge({ response }: { response: string }) {
+  return <Badge size="sm" variant="light" color={responseColour(response)} tt="none" styles={{ root: { maxWidth: "none" }, label: { overflow: "visible" } }}>{response}</Badge>;
+}
+
+/** loot_report.SLOTS in order, as a person reads them. */
+export const SLOT_WORDS: Record<string, string> = {
+  head: "Head", neck: "Neck", shoulders: "Shoulder", back: "Back", chest: "Chest", wrist: "Wrist", hands: "Hands", waist: "Waist",
+  legs: "Legs", feet: "Feet", finger: "Finger", trinket: "Trinket", weapon: "Weapon", off_hand: "Off hand", ranged: "Ranged",
+};
+
+/** The window menus of the Awards and Raiders tabs (loot_report.WINDOWS). */
+export const WINDOWS = [{ value: "4", label: "Last 4 weeks" }, { value: "8", label: "Last 8 weeks" }, { value: "12", label: "Last 12 weeks" }, { value: "all", label: "All time" }];
+
+/** The first day a window menu value keeps (ISO), or "" for all time. */
+export function windowStart(w: string): string {
+  if (w === "all") return "";
+  const d = new Date();
+  d.setDate(d.getDate() - Number(w) * 7);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 export const STATE_MARK: Record<string, string> = { ticked: "▫️", proposed: "🟡", awarded: "✅" };
 export const COMPANION_COLOUR: Record<string, string> = { live: "teal", quiet: "yellow", disconnected: "red" };
 

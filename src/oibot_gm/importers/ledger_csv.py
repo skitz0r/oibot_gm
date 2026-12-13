@@ -74,6 +74,7 @@ class ImportRow(BaseModel):
     total_weight: float | None = None
     response: str | None = None  # RCLootCouncil: the button the raider pressed ("Major Upgrade", "Pass", …), as written
     replaces: str | None = None  # RCLootCouncil: the item the raider wore in that slot (gear1's name)
+    slot: str | None = None  # RCLootCouncil: the equipLoc cell as loot_report.slot_of names it ("hands"); None = not stated
 
 
 class Parsed(BaseModel):
@@ -270,6 +271,8 @@ def rc_day(value) -> date | None:
 
 
 def _rclc(text: str) -> Parsed:
+    from ..loot_report import slot_of
+
     out = Parsed(kind="rclc")
     fields, rows = _rows(text)
     if not {"player", "response"} <= set(fields) or not ({"itemid", "item"} & set(fields)):
@@ -297,7 +300,8 @@ def _rclc(text: str) -> Parsed:
         out.rows.append(ImportRow(line=n, raider=raider, item_id=iid, item_name=nm, received=when, received_at=at,
                                   # boss and instance are not read (Jon, 2026-12-12): RC writes the last boss it saw
                                   offspec=bool(response and OFFSPEC.search(response)), note=clean(r.get("note"), NOTE_MAX) or None,
-                                  response=response, replaces=clean(worn.group(1), ITEM_MAX) if worn else None))
+                                  response=response, replaces=clean(worn.group(1), ITEM_MAX) if worn else None,
+                                  slot=slot_of(r.get("equiploc"))))
     return out
 
 
