@@ -280,7 +280,7 @@ def test_homepage_login_link_round_trips_the_guild(bot, monkeypatch):
     state = r.headers["location"].split("state=")[1].split("&")[0]
     from urllib.parse import unquote
 
-    assert URLSafeSerializer(SECRET, salt="session").loads(unquote(state))["next"] == f"/app/me?g={GUILD2}"
+    assert URLSafeSerializer(SECRET, salt="oauth-state").loads(unquote(state))["next"] == f"/app/me?g={GUILD2}"
 
 
 def test_deep_link_keeps_its_guild_through_login(bot):

@@ -33,6 +33,11 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        GuildConfig.public — an unlisted guild is never named on the homepage, the not-a-member page, /api/public or /schedule);
                        no invite → INVITES_CLOSED; GET /schedule[?g=<key>] = the PUBLIC raid schedule (no login: raid name + size, next three runs per
                        schedule in Registry.local12 words, nothing about members; schedule_sections, now schedule_view's, re-exported here) — design §5.49
+                       Hardening (security review 2026-12-13; tests/test_web_auth.py): one salt per token kind (`session`, `oauth-state`, `confirm`); a "continue as" ticket is bound to
+                       the browser its page was shown in (CONFIRM_COOKIE, hashed nonce in the ticket), spent once (used_tickets), refused on a cross-site Sec-Fetch-Site;
+                       the security_headers middleware adds SECURITY_HEADERS (frame-ancestors 'none' / X-Frame-Options DENY, nosniff, Referrer-Policy) wherever a route set none of its
+                       own (a page with its own CSP keeps its framing); with an https OIBOT_WEB_URL, TrustedHostMiddleware answers only OIBOT_WEB_URL's and OIBOT_WEB_FRONT's hosts,
+                       127.0.0.1, localhost and OIBOT_WEB_HOSTS (comma list), every other Host gets 400.
                        The front address (the owner, 2026-12-13; tests/test_front_address.py): OIBOT_WEB_FRONT (front_url(): a bare http(s) origin, else none) = a SECOND address of this
                        same site, beside OIBOT_WEB_URL, where the guide is the front page — on_front(request) is the Host check, THE one place a route asks which address it is on:
                        `/` there = guide_page(home="/guild", home_label="Guild") for everyone (no session read, cacheable), /strats → 301 `/`, /guild = guild_home (the homepage, on every

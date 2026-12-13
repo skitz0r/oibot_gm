@@ -112,12 +112,11 @@ def test_the_login_round_trip_keeps_the_event_address(reg, rs, monkeypatch):
     assert login.path == "/auth/login" and unquote(parse_qs(login.query)["next"][0]) == here
     d = c.get(r.headers["location"], headers={"user-agent": "Mozilla/5.0 (Macintosh)"})
     state = parse_qs(urlparse(d.headers["location"]).query)["state"][0]
-    sign = URLSafeSerializer("s" * 40, salt="session")
+    sign = URLSafeSerializer("s" * 40, salt="oauth-state")
     assert sign.loads(state)["next"] == here
-    import time
+    from test_web_auth import confirm_ticket
 
-    ticket = sign.dumps({"uid": "42", "name": "Tester", "next": sign.loads(state)["next"], "t": time.time(), "k": "confirm"})
-    done = c.post("/auth/confirm", data={"ticket": ticket})
+    done = c.post("/auth/confirm", data={"ticket": confirm_ticket(c, next=sign.loads(state)["next"])})
     assert done.status_code == 303 and done.headers["location"] == here
 
 
