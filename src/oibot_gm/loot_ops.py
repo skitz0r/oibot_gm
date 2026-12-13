@@ -545,6 +545,7 @@ def log_row(reg: Registry, a, memo: dict, officer: bool, scores: bool, ctx, view
     character (class, spec), day, boss, MS/OS and whether it is the viewer's — for everyone. Only `officer` AND `scores`
     add tier, weight, source, the bot's pick, who recorded it, the candidates at the time and the precedent's reason."""
     from .loot.session import DISENCHANT
+    from .loot_report import award_slot, response_kind
     from .registry import item_key
 
     it = reg.item(a.item_id or None, a.item_name)
@@ -555,12 +556,12 @@ def log_row(reg: Registry, a, memo: dict, officer: bool, scores: bool, ctx, view
     row = {"item": name, "item_id": a.item_id, "key": item_key(a.item_id, name), "character": "disenchant" if a.raider == DISENCHANT else a.raider,
            "disenchant": a.raider == DISENCHANT, "cls": cls, "spec": spec, "boss": a.boss, "instance": a.instance, "received": a.received.isoformat(),
            "date_label": log_day(reg, a.received.isoformat()), "offspec": a.offspec, "mine": award_is_members(reg, a, viewer_uid, memo),
-           "event": a.event, "event_label": _event_label(reg, a.event, memo)}
+           "event": a.event, "event_label": _event_label(reg, a.event, memo), "slot": award_slot(reg, a)}
     if officer and scores:
         prec = ctx.precedent_for(a.import_id) if a.import_id else None
         row.update({"tier": a.tier, "weight": a.total_weight, "source": a.source, "bot": a.bot_pick, "by": a.by, "import_id": a.import_id,
                     "candidates": list(a.candidates_snapshot), "reason": (prec or {}).get("reason"), "response": a.response,
-                    "replaces": a.replaces, "note": a.note})
+                    "replaces": a.replaces, "note": a.note, "response_kind": response_kind(a.response, a.offspec)})
     return row
 
 
@@ -580,8 +581,10 @@ def _event_label(reg: Registry, key: str | None, memo: dict) -> str | None:
 
 
 def log_rows(reg: Registry, ctx, *, member_uid: int | None = None, item: str | None = None, limit: int = LOG_MAX,
-             officer: bool = False, scores: bool = False, viewer_uid: int | None = None, rs=None, event: str | None = None) -> list[dict]:
+             officer: bool = False, scores: bool = False, viewer_uid: int | None = None, rs=None, event: str | None = None,
+             raider: str | None = None) -> list[dict]:
     """The award log, newest first, at most `limit` rows: `member_uid` keeps that member's awards (award_is_members),
+    `raider` the rows recorded under that name (case-folded: someone nobody registered, loot_report's Raiders row),
     `item` the rows whose item name holds the text (case-folded). log_row decides the fields."""
     memo: dict = {"_rs": rs}  # rs: the run store, so a row names its event (event_label); `event`: that event's awards only
     rows = sorted(ctx.ledger, key=lambda a: (a.received, a.confirmed_at or ""), reverse=True)
@@ -589,6 +592,8 @@ def log_rows(reg: Registry, ctx, *, member_uid: int | None = None, item: str | N
         rows = [a for a in rows if a.event == event]
     if member_uid is not None:
         rows = [a for a in rows if award_is_members(reg, a, member_uid, memo)]
+    if raider:
+        rows = [a for a in rows if a.raider.casefold() == raider.casefold()]
     out = []
     needle = (item or "").strip().casefold()
     for a in rows:

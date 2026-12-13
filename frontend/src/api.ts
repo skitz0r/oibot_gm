@@ -974,6 +974,14 @@ export interface LogRow {
   event?: string | null; event_label?: string | null;
   /** officers' fields of an RC paste: the raider's response, what they wore, the export's note */
   response?: string | null; replaces?: string | null; note?: string | null;
+  /** the slot it fills (loot_report.slot_of: the RC export's, else the item's; "" unknown); officers: the response read as one kind */
+  slot?: string; response_kind?: "major" | "minor" | "offspec" | "pass" | "other";
+}
+/** Loot › Raiders (loot_report.raiders): one person over the window. `key` m<discord id> | n<name>; `member` the Discord id (text) or null. */
+export interface RaiderRow {
+  key: string; member: string | null; name: string; cls: string | null; spec: string | null; raids: number; awards: number;
+  major: number; minor: number; offspec: number; pass: number; other: number; upgrades_per_raid: number | null;
+  last_major: string | null; last_major_label: string; since_major: number;
 }
 /** A member's own question about one of their awards (L32) — as THEY see it: never the officer's note or who resolved it. */
 export interface MyAppeal { id: string; item: string; character: string; award: string; text: string; state: "open" | "resolved"; outcome: string | null; outcome_label: string | null; state_text: string }

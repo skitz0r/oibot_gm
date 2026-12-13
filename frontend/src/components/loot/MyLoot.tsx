@@ -5,7 +5,7 @@ import { IconArrowDown, IconArrowUp, IconMessageQuestion, IconPencil, IconTrash 
 import { api, ApiError, type LogRow, type Meta, type MyAppeal, type WishCharacter, type WishEntry } from "../../api";
 import { CardHeader, fail, ok } from "../Page";
 import { useLive } from "../../hooks/useLive";
-import { Who } from "./shared";
+import { LOOT_EXTRAS, Who } from "./shared";
 import { ItemName } from "../ItemName";
 
 type MyLootPage = { rows: LogRow[]; total?: number; more?: boolean; appeals: MyAppeal[]; appeal_text: { min: number; max: number } };
@@ -61,7 +61,7 @@ export function MyLootCard({ meta }: { meta: Meta }) {
       <Stack p="md" gap={4}>
         {(total > PAGE || q) && <TextInput size="xs" mb={6} placeholder="Search your awards — item, character or boss" value={q} maxLength={60} onChange={(e) => setQ(e.currentTarget.value)} />}
         {rows === null && <Text size="sm" c="dimmed">Loading…</Text>}
-        {rows?.length === 0 && <Text size="sm" c="dimmed">{q ? "None of your awards match." : "Nothing yet. Say what you want on your wishlist below."}</Text>}
+        {rows?.length === 0 && <Text size="sm" c="dimmed">{q ? "None of your awards match." : (LOOT_EXTRAS ? "Nothing yet. Say what you want on your wishlist below." : "No loot recorded for you yet.")}</Text>}
         {rows?.map((r, i) => (
           <Group key={i} gap="xs" wrap="nowrap" justify="space-between">
             <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
@@ -70,17 +70,17 @@ export function MyLootCard({ meta }: { meta: Meta }) {
             </Group>
             <Group gap={6} wrap="nowrap">
               <Text size="xs" c="dimmed" style={{ whiteSpace: "nowrap" }}>{r.date_label} · {r.offspec ? "OS" : "MS"}</Text>
-              {r.award && !r.appeal && (
+              {LOOT_EXTRAS && r.award && !r.appeal && (
                 <Tooltip label="Ask the council about this award">
                   <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Ask the council" onClick={() => start(r)}><IconMessageQuestion size={14} /></ActionIcon>
                 </Tooltip>
               )}
-              {r.appeal && <Tooltip label={r.appeal.state_text}><Badge size="xs" variant="light" color={r.appeal.state === "open" ? "yellow" : "gray"}>{r.appeal.state === "open" ? "asked" : "answered"}</Badge></Tooltip>}
+              {LOOT_EXTRAS && r.appeal && <Tooltip label={r.appeal.state_text}><Badge size="xs" variant="light" color={r.appeal.state === "open" ? "yellow" : "gray"}>{r.appeal.state === "open" ? "asked" : "answered"}</Badge></Tooltip>}
             </Group>
           </Group>
         ))}
         {more && <Group justify="center" mt={4}><Button size="compact-xs" variant="default" onClick={showMore}>Show more ({total - (rows?.length || 0)} older)</Button></Group>}
-        {asked.length > 0 && (
+        {LOOT_EXTRAS && asked.length > 0 && (
           <Stack gap={6} mt="sm">
             <Text size="xs" fw={600} c="dimmed">Your questions to the council</Text>
             {asked.map((a) => (

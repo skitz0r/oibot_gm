@@ -21,8 +21,8 @@ from oibot_gm import loot_ops
 from oibot_gm.lootctx import RegistryLootContext
 
 MEMBER_FIELDS = ["item", "item_id", "key", "character", "disenchant", "cls", "spec", "boss", "instance", "received", "date_label",
-                 "offspec", "mine", "event", "event_label"]
-SCORE_FIELDS = ["tier", "weight", "source", "bot", "by", "import_id", "candidates", "reason", "response", "replaces", "note"]
+                 "offspec", "mine", "event", "event_label", "slot"]
+SCORE_FIELDS = ["tier", "weight", "source", "bot", "by", "import_id", "candidates", "reason", "response", "replaces", "note", "response_kind"]
 OTHER_ITEM = "Cloak of Quiet Steps"
 
 
