@@ -37,7 +37,7 @@ export const pickedPart = (view: EventView, pick: string | null) => { const part
  *  and an auto-fill that wrote nothing elsewhere (MCP) leaves its server sentence under the button. The footer sentence (the server's `footer`) and Undo
  *  my moves (the server's box) while the raid is open or locked — after the lock Auto-fill groups fills only the open
  *  seats and Undo is the officer's last change (2026-11-27). A finished event shows the board as it was locked, read
- *  only. The page places nobody: every move goes to the server and the board is drawn from the move's own answer
+ *  only; one that never locked (board_state "open") the officers' board as it stood. The page places nobody: every move goes to the server and the board is drawn from the move's own answer
  *  at once (issue #12: one round trip, not the move then a whole-event read). The rest of the page (Placed, Signups,
  *  Role switches) follows on the live `run:` reload the write sets off — the page fetches nothing of its own after a
  *  move, so a drop costs one event read, not two. `sentAt` = when the GET behind `view` was SENT (performance.now): the
@@ -95,7 +95,7 @@ export function EventBoard({ meta, view, onReload, sentAt = 0, pick: shared, onP
   ) : undefined;
 
   return (
-    <ViewSection title={finished ? "Board, as it was locked" : "Board"} action={raidSwitch}>
+    <ViewSection title={finished ? (part.board_state === "open" ? "Board, as it stood" : "Board, as it was locked") : "Board"} action={raidSwitch}>
       <dl className={css.facts} style={{ marginBottom: 12 }}>
         <div><dt>Rosters</dt><dd>{part.rosters_words}</dd></div>
         {part.placed_words && <div><dt>Placed</dt><dd>{part.placed_words}</dd></div>}

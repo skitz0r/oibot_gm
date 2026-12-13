@@ -76,6 +76,7 @@ class AutoFill:
         self.said: dict[tuple[str, str], tuple[str, str, bool]] = {}  # raid → (the outcome sentence, the board it was about, failed?)
         self.events: dict[tuple[str, str], str] = {}  # a running raid → its event's id (stop_event)
         self.previews: dict[tuple[str, str], Preview] = {}  # a raid → its last preview, kept for its Apply
+        self.kinds: dict[tuple[str, str], bool] = {}  # a running raid → whether its task is a preview
         self.solves = 0  # solves started (tests)
         self._pool: ThreadPoolExecutor | None = None
 
@@ -135,9 +136,11 @@ class AutoFill:
         `preview` (the site's box, the owner's pick C of 2026-12-12): the same solve, nothing written — its answer is kept
         in `previews` for `apply`, and the result is None when it is ready. `fresh` = Start over (rc.autofill fresh;
         never on a locked raid). A press while another for the same raid runs waits for that one (its own answer, its
-        own kind)."""
+        own kind; a press of the other kind is refused with autofill_busy)."""
         key = (reg.key, ev.key)
         if key in self.tasks:
+            if self.kinds.get(key) != preview:  # a preview never hands back a write, nor a write a preview
+                raise RegistryError(PAGE_WORDS["autofill_busy"])
             return self.tasks[key]
         if (why := self.refusal(reg, ev)):
             raise RegistryError(why)
@@ -147,6 +150,7 @@ class AutoFill:
         self.solves += 1
         if preview:
             self.previews.pop(key, None)
+        self.kinds[key] = preview
         task = asyncio.get_running_loop().create_task(self._run(reg, rs, ev.key, stop, by, by_id, via, preview=preview,
                                                                 fresh=fresh and ev.state == "open"))
         self.tasks[key] = task

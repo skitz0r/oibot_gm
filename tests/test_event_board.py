@@ -913,3 +913,20 @@ def test_a_bench_answer_the_solve_seats_is_written_to_the_board_once(reg, rs, mo
     assert fill(bot, reg, rs, ev) is None and placed(ev) == {m.display_name for m in ms}
     assert ms[5].display_name in rs.events[ev.key].auto_placed
     assert fill(bot, reg, rs, ev) == PAGE_WORDS["autofill_same"], "an unchanged press writes nothing"
+
+
+def test_a_press_of_the_other_kind_while_one_runs_is_refused(reg, rs):
+    """A preview never hands back a running write (MCP, the Test bench), nor a waited write a running preview."""
+    from oibot_gm.registry import RegistryError
+
+    ev = one_off(reg, rs, lineup=[])
+    join(reg, rs, ev, reg.test_members())
+    af = eb.autofill_of(NightBot(reg, rs))
+    k = (reg.key, ev.key)
+    for running, pressed in ((False, True), (True, False)):
+        af.tasks[k], af.kinds[k] = object(), running
+        with pytest.raises(RegistryError) as e:
+            af.start(reg, rs, ev, by="Jon", by_id=OWNER, via="web", preview=pressed)
+        assert str(e.value) == PAGE_WORDS["autofill_busy"]
+        assert af.start(reg, rs, ev, by="Jon", by_id=OWNER, via="web", preview=running) is af.tasks[k], "the same kind waits for it"
+    af.tasks.clear()

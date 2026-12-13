@@ -1631,7 +1631,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    Rogues, Feral Druids, an Enhancement Shaman); and *Everyone else* (mostly Hunters). Auto-fill and the lock fill it
    first, after the minimums; party buffs, signup order, attendance and the other weights only break ties. With fewer
    than four Shamans the earlier groups get one. A 40-man uses the plan twice; a 10-man groups by party buffs alone.
-   There is no limit on healers or tanks in one group. Each raid has its own board and its own button. A drag keeps that person where you put them when
+   There is no limit on healers or tanks in one group. The plan also decides who is rostered when more join than fit:
+   someone who fits it (a fourth Shaman, a Rogue for the melee group) is rostered over a higher-ranked player who doesn't. Each raid has its own board and its own button. A drag keeps that person where you put them when
    the lock comes; dropping on someone swaps the two, and dropping on *Not placed* only takes them out of their group —
    a lock that fills can still seat them. A Bench answer is listed apart under *Bench* and can be dragged into a group too. A
    lock that fills takes the open seats from *Not placed*, then from *Bench*. **Undo my moves** takes back only your
@@ -1937,6 +1938,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    Never a cancelled event, and not after its scheduled close.
 8. **Close** — 3 h after its scheduled end (start + the raid's length) the event is **done** and the sheet says so.
    An event nobody locked (Auto Lock off) closes the same way, quietly: the sheet is edited, nothing new is posted.
+   In History it shows *Board, as it stood* (the officers' groups, *Placed*) instead of a locked roster.
 
 **Reading an event.** `/raid health` works at any time: on an open sheet the health card, on a locked event a brief with
 rostered against the seats, what is short (role icon + number), the confirmations tally and the fill state in words —
