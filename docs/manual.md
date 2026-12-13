@@ -1431,7 +1431,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    yet is greyed with the bot's reason under it. Remind and End show the bot's own box first; when it changed while open
    (someone answered, a drop was distributed) the new box comes back and waits again, and nothing is sent or ended; on a finished event
    **More** has **Reopen** for an end made by mistake, within the hour; on a finished or cancelled event, **Delete event** removes
-   it from History for good, and a finished one from attendance too (refused while loot is tied to it, or while its schedule would open that night again). A scheduled lock that failed shows its
+   it from History for good, and a finished one from attendance too (refused while loot awards are recorded for it or a loot council is still open on it, or while its schedule would open that night again). A scheduled lock that failed shows its
    sentence in red under the header. How each raid's rosters are split — *Balanced*, *Raid one first* or *Rotation* —
    is picked in **Edit event** (before the lock), with the event's other own settings; once locked it says *The roster
    is locked, so its split can't change.* Not here, by design: another layout (*Propose roster* /

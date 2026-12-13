@@ -153,13 +153,24 @@ def test_a_future_night_its_schedule_would_open_again_stays(reg, rs):
     assert rc.delete_refusal(reg, rs, ev, at=start + timedelta(hours=1)) is None, "once its start has passed it may go"
 
 
-def test_a_loot_council_on_record_keeps_it(reg, rs):
+def test_only_real_loot_or_an_open_council_keeps_it(reg, rs):
+    """Jon, 2026-12-13: an archived council with no award (the old Tonight page's) never keeps an event; a council still
+    open does, and so does a live award the council's Confirm wrote with the raid's key; a voided one does not."""
     ev = open_one_off(reg, rs, days=4)
     run(NightBot(reg, rs).cancel_run(reg, rs, ev, "Jon", None))
-    arch = rs.store.root / rs.key / "events" / "archive"
-    arch.mkdir(parents=True, exist_ok=True)
-    (arch / "x-2026-12-10.json").write_text(f'{{"run_key": "{ev.key}"}}')
+    d = rs.store.root / rs.key / "events"
+    (d / "archive").mkdir(parents=True, exist_ok=True)
+    (d / "archive" / "x-2026-12-10.json").write_text(f'{{"run_key": "{ev.key}", "awards": []}}')
+    assert rc.delete_refusal(reg, rs, ev) is None, "an ended council with no award"
+    (d / f"{ev.key}.json").write_text("{}")
+    assert rc.delete_refusal(reg, rs, ev) == rc.DELETE_COUNCIL_OPEN
+    (d / f"{ev.key}.json").unlink()
+    row = {"raider": "Someone", "item_id": 0, "tier": "", "total_weight": 0, "offspec": False, "received": "2026-12-10",
+           "instance": "barrow_deeps", "boss": "", "event": ev.key, "import_id": f"{ev.key}-d1"}
+    reg.store.append_jsonl(f"{reg.key}/ledger.jsonl", row)
     assert rc.delete_refusal(reg, rs, ev) == rc.DELETE_LOOT
+    reg.store.append_jsonl(f"{reg.key}/ledger.jsonl", {"kind": "void", "import_id": f"{ev.key}-d1"})
+    assert rc.delete_refusal(reg, rs, ev) is None, "a voided award no longer keeps it"
 
 
 def test_an_event_ended_open_gives_nobody_sat_out_credit(reg, rs):
