@@ -1,4 +1,4 @@
-updated: Sat 12 Dec, 11:28 PM PT
+updated: Sat 12 Dec, 11:29 PM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -2361,13 +2361,6 @@ raids:
     - name: Spore Explosion
       pct: 7
     tips:
-    - classes:
-      - Paladin
-      kind: utility
-      text: In an emergency, bubble (Divine Shield) and run through the small brown mushrooms to clear them.
-      tag: confirmed
-      sources:
-      - name: guild raid notes, first-hand
     - classes:
       - Druid
       specs:
