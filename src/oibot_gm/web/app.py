@@ -44,6 +44,11 @@ UNSURE = "Discord didn't answer whether you're in that server; try again in a mo
 UNSURE_RETRY_S = 5
 SAFE_METHODS = ("GET", "HEAD", "OPTIONS")  # reads: a stale membership keeps them going (§2.9)
 CONFIRM_TTL_S = 300  # the "continue as <name>" page (login finished in another browser than it started in)
+CONFIRM_COOKIE = "oibot_confirm"  # binds a "continue as" ticket to the browser its page was shown in (no login CSRF)
+# Defaults for every response that sets none of its own: no framing by other pages, no type sniffing, no full
+# addresses in Referer. The guide, the notes and the explorer send their own CSP / X-Frame-Options and keep them.
+SECURITY_HEADERS = {"Content-Security-Policy": "frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+                    "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin"}
 MOBILE_LOGIN_PAGE = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>oibot_GM · sign in</title>
 <body style="margin:0;background:#171a1c;color:#e6e2d8;font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh">
@@ -545,7 +550,12 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
     """The site. `icon_dir` = where the CDN icons are cached; `icon_cdn` None = never fetch one (a missing icon is drawn
     as a generated badge) — scripts/serve_scratch.py passes both, so a scratch server writes and fetches nothing real."""
     app = FastAPI(title="oibot_GM", docs_url=None, redoc_url=None)
-    signer = URLSafeSerializer(os.environ.get("OIBOT_WEB_SECRET") or secrets.token_hex(32), salt="session")
+    _secret = os.environ.get("OIBOT_WEB_SECRET") or secrets.token_hex(32)
+    signer = URLSafeSerializer(_secret, salt="session")
+    # One salt per kind of token, so a login state or a "continue as" ticket can never read as a session (or the reverse).
+    state_signer = URLSafeSerializer(_secret, salt="oauth-state")
+    confirm_signer = URLSafeSerializer(_secret, salt="confirm")
+    used_tickets: dict[str, float] = {}  # "continue as" ticket ids already spent -> when they expire
     _, public_url = web_config()
     front = front_url()
     front_host = urlsplit(front).netloc.lower() if front else None
@@ -562,6 +572,24 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
     def origin(request: Request) -> str:
         """The address a login returns to: the one it started on (each address has its own session cookie)."""
         return front if on_front(request) else public_url
+
+    allowed_hosts = sorted({h for h in (urlsplit(public_url).hostname, urlsplit(front).hostname if front else None,
+                                        "127.0.0.1", "localhost", *(os.environ.get("OIBOT_WEB_HOSTS") or "").split(",")) if h and h.strip()})
+    if public_url.startswith("https"):
+        # Behind the tunnel: answer only the configured addresses (and loopback for local tools); any other Host,
+        # say a DNS-rebinding page or a stray tunnel route, gets a 400 instead of the gm site.
+        from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+        app.add_middleware(TrustedHostMiddleware, allowed_hosts=[h.strip().lower() for h in allowed_hosts])
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        resp = await call_next(request)
+        own_csp = "content-security-policy" in resp.headers  # a page with its own policy decides its own framing
+        for k, v in SECURITY_HEADERS.items():
+            if k.lower() not in resp.headers and not (own_csp and k == "X-Frame-Options"):
+                resp.headers[k] = v
+        return resp
 
     app.state.on_front = on_front  # api.py: /api/meta `front` (the guild app wears the site bar and the guide's look there)
     client_id, client_secret = os.environ.get("DISCORD_CLIENT_ID"), os.environ.get("DISCORD_CLIENT_SECRET")
@@ -728,7 +756,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         # The signed state carries a hash of a nonce that only this browser holds (short-lived cookie): a state
         # captured elsewhere can't complete a login here, and a stale one expires with the cookie.
         nonce = secrets.token_urlsafe(24)
-        state = signer.dumps({"next": safe_next(next), "t": time.time(), "n": hashlib.sha256(nonce.encode()).hexdigest()})
+        state = state_signer.dumps({"next": safe_next(next), "t": time.time(), "n": hashlib.sha256(nonce.encode()).hexdigest()})
         q = urlencode({"client_id": client_id, "redirect_uri": f"{origin(request)}/auth/callback", "response_type": "code", "scope": "identify", "state": state, "prompt": "none"})
         # Phones hand a discord.com link to the Discord app only when it is TAPPED (universal / app links ignore
         # redirects), so on mobile show a button instead of redirecting: one tap, and the app's "Authorize" sheet
@@ -744,7 +772,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
     @app.get("/auth/callback")
     async def callback(request: Request, code: str = "", state: str = ""):
         try:
-            st = signer.loads(state)
+            st = state_signer.loads(state)
         except BadSignature:
             return HTMLResponse(login_problem_page(LOGIN_BROKEN), status_code=400)
         try:
@@ -768,8 +796,14 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
             # Phones: the login often starts in an in-app browser and Discord finishes it in the Discord app or the
             # system browser — a different cookie jar, so the nonce isn't here. The nonce exists to stop someone being
             # signed into an account silently; an explicit "continue as <name>" does the same job, so ask instead of failing.
-            ticket = signer.dumps({"uid": u["id"], "name": name, "next": safe_next(st.get("next")), "t": time.time(), "k": "confirm"})
-            return HTMLResponse(CONFIRM_PAGE.format(name=html.escape(name), ticket=html.escape(ticket, quote=True)))
+            # The ticket only works in THIS browser (a hashed nonce in a cookie set with the page) and only once, so a
+            # ticket copied out of someone's own confirm page can't sign another person's browser into their account.
+            cnonce = secrets.token_urlsafe(24)
+            ticket = confirm_signer.dumps({"uid": u["id"], "name": name, "next": safe_next(st.get("next")), "t": time.time(), "k": "confirm",
+                                           "cn": hashlib.sha256(cnonce.encode()).hexdigest(), "j": secrets.token_hex(8)})
+            page = HTMLResponse(CONFIRM_PAGE.format(name=html.escape(name), ticket=html.escape(ticket, quote=True)))
+            page.set_cookie(CONFIRM_COOKIE, cnonce, max_age=CONFIRM_TTL_S, httponly=True, secure=public_url.startswith("https"), samesite="lax", path="/auth")
+            return page
         resp = RedirectResponse(safe_next(st.get("next")), status_code=303)
         resp.set_cookie(COOKIE, signer.dumps({"uid": u["id"], "name": u.get("global_name") or u["username"], "iat": time.time()}), httponly=True, secure=public_url.startswith("https"), samesite="lax", max_age=SESSION_MAX_AGE_S)
         resp.delete_cookie(NONCE_COOKIE, path="/auth")
@@ -780,14 +814,28 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         """Second half of a login that finished in a different browser than it started in: the person pressed Continue."""
         from urllib.parse import parse_qs
 
+        if request.headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
+            return HTMLResponse(login_problem_page(LOGIN_BROKEN), status_code=403)  # posted from another site's page
         form = parse_qs((await request.body()).decode("utf-8", "replace"))
         try:
-            t = signer.loads((form.get("ticket") or [""])[0])
+            t = confirm_signer.loads((form.get("ticket") or [""])[0])
         except BadSignature:
             return HTMLResponse(login_problem_page(LOGIN_BROKEN), status_code=400)
         if t.get("k") != "confirm" or not (0 <= time.time() - float(t.get("t") or 0) <= CONFIRM_TTL_S):
             return HTMLResponse(login_problem_page(LOGIN_SLOW), status_code=400)
+        cn = request.cookies.get(CONFIRM_COOKIE) or ""
+        if not cn or not secrets.compare_digest(hashlib.sha256(cn.encode()).hexdigest(), str(t.get("cn") or "")):
+            return HTMLResponse(login_problem_page(LOGIN_BROKEN), status_code=400)  # not the browser the page was shown in
+        now = time.time()
+        for j, until in list(used_tickets.items()):
+            if until < now:
+                used_tickets.pop(j, None)
+        jti = str(t.get("j") or "")
+        if not jti or jti in used_tickets:
+            return HTMLResponse(login_problem_page(LOGIN_BROKEN), status_code=400)  # spent already
+        used_tickets[jti] = now + CONFIRM_TTL_S
         resp = RedirectResponse(safe_next(t.get("next")), status_code=303)
+        resp.delete_cookie(CONFIRM_COOKIE, path="/auth")
         resp.set_cookie(COOKIE, signer.dumps({"uid": t["uid"], "name": t["name"], "iat": time.time()}), httponly=True, secure=public_url.startswith("https"), samesite="lax", max_age=SESSION_MAX_AGE_S)
         return resp
 

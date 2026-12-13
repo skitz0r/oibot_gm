@@ -30,6 +30,22 @@ def test_session_valid_age_and_epoch(monkeypatch):
 
 
 
+def confirm_ticket(c, *, next: str = "/app/rosters", t: float | None = None, cookie: bool = True, secret: str = "s" * 40, **extra) -> str:
+    """A "continue as" ticket as the callback makes one, its browser cookie set on the client `c` (cookie=False: not)."""
+    import hashlib
+    import secrets
+    import time
+
+    from itsdangerous import URLSafeSerializer
+
+    cnonce = secrets.token_urlsafe(8)
+    if cookie:
+        c.cookies.set(web.CONFIRM_COOKIE, cnonce, path="/auth")
+    body = {"uid": "42", "name": "Tester", "next": next, "t": time.time() if t is None else t, "k": "confirm",
+            "cn": hashlib.sha256(cnonce.encode()).hexdigest(), "j": secrets.token_hex(8)} | extra
+    return URLSafeSerializer(secret, salt="confirm").dumps(body)
+
+
 def test_login_finished_in_another_browser_asks_to_continue(reg, rs, monkeypatch):
     """Phones: the OAuth callback can land in a browser without the nonce cookie. The callback then offers
     'Continue as <name>' and POST /auth/confirm sets the session; an old, forged or wrong-kind ticket is refused."""
@@ -40,17 +56,64 @@ def test_login_finished_in_another_browser_asks_to_continue(reg, rs, monkeypatch
     from test_mcp import FakeBot
 
     monkeypatch.setenv("OIBOT_WEB_SECRET", "s" * 40)
-    sign = URLSafeSerializer("s" * 40, salt="session")
     c = TestClient(web.create_app(FakeBot(reg, rs)), follow_redirects=False)
-    good = sign.dumps({"uid": "42", "name": "Tester", "next": "/app/rosters", "t": time.time(), "k": "confirm"})
-    r = c.post("/auth/confirm", data={"ticket": good})
+    r = c.post("/auth/confirm", data={"ticket": confirm_ticket(c)})
     assert r.status_code == 303 and r.headers["location"] == "/app/rosters" and web.COOKIE in r.headers.get("set-cookie", "")
     assert c.post("/auth/confirm", data={"ticket": "forged"}).status_code == 400
-    old = sign.dumps({"uid": "42", "name": "Tester", "next": "/app", "t": time.time() - web.CONFIRM_TTL_S - 5, "k": "confirm"})
+    old = confirm_ticket(c, next="/app", t=time.time() - web.CONFIRM_TTL_S - 5)
     assert c.post("/auth/confirm", data={"ticket": old}).status_code == 400
-    session_like = sign.dumps({"uid": "42", "name": "Tester", "iat": time.time()})  # a session cookie is not a ticket
-    assert c.post("/auth/confirm", data={"ticket": session_like}).status_code == 400
+    session_like = URLSafeSerializer("s" * 40, salt="session").dumps({"uid": "42", "name": "Tester", "iat": time.time()})
+    assert c.post("/auth/confirm", data={"ticket": session_like}).status_code == 400, "a session cookie is not a ticket"
     assert "Continue as" in web.CONFIRM_PAGE and "{name}" in web.CONFIRM_PAGE
+
+
+def test_a_continue_ticket_works_only_in_its_own_browser_and_once(reg, rs, monkeypatch):
+    """Login CSRF: a ticket copied out of someone's own confirm page can't sign another browser into their account.
+    It needs the cookie set with the page, a same-site post, and it works one time."""
+    from fastapi.testclient import TestClient
+    from test_mcp import FakeBot
+
+    monkeypatch.setenv("OIBOT_WEB_SECRET", "s" * 40)
+    c = TestClient(web.create_app(FakeBot(reg, rs)), follow_redirects=False)
+    assert c.post("/auth/confirm", data={"ticket": confirm_ticket(c, cookie=False)}).status_code == 400, "no browser cookie"
+    other = confirm_ticket(c)  # cookie for this ticket...
+    confirm_ticket(c)  # ...replaced by a later page's cookie
+    assert c.post("/auth/confirm", data={"ticket": other}).status_code == 400, "another page's cookie"
+    t = confirm_ticket(c)
+    assert c.post("/auth/confirm", data={"ticket": t}, headers={"sec-fetch-site": "cross-site"}).status_code == 403
+    assert c.post("/auth/confirm", data={"ticket": t}, headers={"sec-fetch-site": "same-site"}).status_code == 403
+    assert c.post("/auth/confirm", data={"ticket": t}, headers={"sec-fetch-site": "same-origin"}).status_code == 303
+    c.cookies.clear()
+    c.cookies.set(web.CONFIRM_COOKIE, "x", path="/auth")
+    assert c.post("/auth/confirm", data={"ticket": t}).status_code == 400, "spent (and the cookie no longer matches)"
+
+
+def test_every_page_refuses_framing_and_sniffing_unless_it_sets_its_own(reg, rs, monkeypatch):
+    from fastapi.testclient import TestClient
+    from test_mcp import FakeBot
+
+    c = TestClient(web.create_app(FakeBot(reg, rs)), follow_redirects=False)
+    for path in ("/schedule", "/auth/whoami", "/healthz", "/api/meta"):
+        h = c.get(path).headers
+        assert "frame-ancestors 'none'" in h.get("content-security-policy", ""), path
+        assert h.get("x-frame-options") == "DENY" and h.get("x-content-type-options") == "nosniff", path
+        assert h.get("referrer-policy") == "strict-origin-when-cross-origin", path
+
+
+def test_behind_the_tunnel_only_the_configured_addresses_answer(reg, rs, monkeypatch):
+    from fastapi.testclient import TestClient
+    from test_mcp import FakeBot
+
+    monkeypatch.setenv("OIBOT_WEB_URL", "https://gm.example")
+    monkeypatch.setenv("OIBOT_WEB_FRONT", "https://front.example")
+    c = TestClient(web.create_app(FakeBot(reg, rs)), follow_redirects=False)
+    for host in ("gm.example", "front.example", "front.example:443", "127.0.0.1:8788", "localhost"):
+        assert c.get("/healthz", headers={"host": host}).status_code == 200, host
+    for host in ("evil.example", "www.gm.example", "gm.example.evil.example"):
+        assert c.get("/healthz", headers={"host": host}).status_code == 400, host
+    monkeypatch.setenv("OIBOT_WEB_HOSTS", "extra.example")
+    c = TestClient(web.create_app(FakeBot(reg, rs)), follow_redirects=False)
+    assert c.get("/healthz", headers={"host": "extra.example"}).status_code == 200
 
 
 def test_mobile_login_is_a_tappable_link_desktop_is_a_redirect(reg, rs, monkeypatch):
