@@ -18,7 +18,8 @@ existing topics `run:` (any run saved), `member` and `config` (a schedule edited
   with the fresh box; refused → 400 with the refusal box.
 - POST /api/event/{key}/board → Post board (design 2026-11-27-post-board): `preview` → {box} (consequences.board_post_box:
   the title, one select, one tick, Back · Post — no sentences); `seen` + `channel` (+ `ping`: the tick) →
-  BoardPostMixin.post_board (first post, update, or move; `ping` → one message mentioning everyone on the roster); POST /api/event/{key}/board/remove → More › Remove board post (BoardPostMixin.remove_board_post)
+  BoardPostMixin.post_board (first post, update, or move; `ping` → one message mentioning everyone on the roster); POST /api/event/{key}/board/remove → More › Remove board post (BoardPostMixin.remove_board_post); POST
+  /api/event/{key}/board/message → Message the roster (consequences.roster_message_box, BoardPostMixin.message_roster)
 - GET /api/event/{key}/lineup → event_view.lineup_edit_json (Edit lineup's start); POST it {lineup} →
   event_view.lineup_draft_json (its "What this makes" and Save box, nothing written — the Save is POST /api/run/{key}/lineup)
 - GET /api/event/coming/{sid}/{occurrence} → event_view.coming_json; 404 {error, key} when the night has an event now
@@ -206,6 +207,34 @@ def install_events_api(app: FastAPI, bot, *, who, body, ev_json) -> None:
             return JSONResponse({"error": CONFIRM_WORDS["changed"], "box": again}, status_code=409)
         except RegistryError as e:
             return _refused(e)
+        return {"message": line}
+
+    @app.post("/api/event/{key}/board/message")
+    async def event_roster_message(request: Request, key: str):
+        """Message the roster (Jon, 2026-12-13): `preview` → {box} (consequences.roster_message_box: where the words go,
+        who is pinged, its one text field); `seen` = its fp (the roster or the post changed meanwhile → 409 with the
+        fresh box) with `text` → BoardPostMixin.message_roster: the officer's words in the roster thread, mentioning
+        everyone on the roster. A refusal (no board post, nobody rostered, over, empty) → 400 with its one-sentence box."""
+        from ..board_post import ROSTER_MESSAGE
+        from ..discord_pool import channel_name
+
+        v, d = await body(request, officer=True)
+        rs = bot.raids.store(v.reg)
+        ev = rs.events.get(key)
+        if ev is None or ev.dropped:
+            return JSONResponse({"error": NO_EVENT}, status_code=404)
+        fresh = cq.roster_message_box(v.reg, rs, ev, lambda cid: channel_name(bot, cid))
+        if fresh["verb"] is None:
+            return JSONResponse({"error": fresh["sentences"][0], "box": fresh}, status_code=400)
+        if d.get("preview"):
+            return {"box": fresh}
+        if str(d.get("seen") or "") != fresh["fp"]:
+            return JSONResponse({"error": CONFIRM_WORDS["changed"], "box": fresh}, status_code=409)
+        try:
+            line = await bot.message_roster(v.reg, rs, ev, str(d.get("text") or ""), by=v.name, by_id=v.uid, via=v.via)
+        except RegistryError as e:
+            why = str(e)
+            return JSONResponse({"error": why, "box": cq.refusal_box(ROSTER_MESSAGE, why)}, status_code=400)
         return {"message": line}
 
     @app.post("/api/event/{key}/board/remove")

@@ -1185,7 +1185,7 @@ def box_cases(reg, rs, runs, ms, dump):
         # the ONE box with a select and no sentences: Post board (the owner, 2026-11-27: "none of this text is needed" —
         # its title, the select "Post to", the tick "Ping everyone on the roster", Back · Post); its refusal still says its
         # one sentence
-        own = {"channel", "ping"} if generator == "board_post_box" else set()
+        own = {"channel", "ping"} if generator == "board_post_box" else {"text"} if generator == "roster_message_box" else set()
         assert set(b) - {"choice"} - own == {"title", "sentences", "verb", "danger", "diff", "fp"}, generator
         assert "choice" not in b or (generator == "lock_box" and set(b["choice"]) == {"label", "value"}), generator
         assert b["verb"] is not None or len(b["sentences"]) == 1, f"{generator} · {case}: a refusal is one sentence"
@@ -1466,6 +1466,13 @@ def box_cases(reg, rs, runs, ms, dump):
         quiet.signups.pop(str(m_.discord_id), None)
     rs.save(quiet, "back to nobody joined")
     add("clear_board_box", "locked", cq.clear_board_box(reg, rs, lk))
+    # Message the roster (Jon, 2026-12-13): refused with no board post; with one up, where it goes and who is pinged
+    add("roster_message_box", "no board post", cq.roster_message_box(reg, rs, lk))
+    first = rc.first_part(rs, lk)
+    first.board_channel_id, first.board_posts = 61001, [61002]
+    add("roster_message_box", "a post is up, locked roster", cq.roster_message_box(reg, rs, lk, lambda cid: "#board"))
+    add("roster_message_box", "a post is up, no channel name", cq.roster_message_box(reg, rs, lk))
+    first.board_channel_id, first.board_posts = None, []
     # More › End the event on an event nobody locked, and Delete event on a cancelled one (the owner, 2026-12-13)
     add("close_open_box", "not started yet", cq.close_open_box(reg, rs, quiet))
     add("close_open_box", "locked", cq.close_open_box(reg, rs, lk))

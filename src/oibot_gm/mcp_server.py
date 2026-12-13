@@ -881,6 +881,18 @@ def remove_board_post(run: str, guild: Guild = None) -> str:
     return msg(api(guild).post(f"/api/event/{run}/board/remove"))
 
 
+@mcp.tool()
+def message_roster(run: str, text: str, guild: Guild = None) -> str:
+    """Post an officer's message in an event's roster thread (the thread on its board post) that pings everyone on the
+    roster (the event page's Message the roster). `run` = the event's key. `text` = the words exactly as the person
+    gave them, at most 1500 characters; send only when the person asked for this message. Nobody else is mentioned.
+    Refused with no board post up, nobody on the roster, or once the event has ended."""
+    a = api(guild)
+    url = f"/api/event/{run}/board/message"
+    box = a.post(url, {"preview": True})["box"]
+    return msg(a.post(url, {"seen": box["fp"], "text": text}))
+
+
 # ---------------------------------------------------------------- writes: raids and schedules (officers), auras (owner)
 
 @mcp.tool()

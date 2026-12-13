@@ -463,14 +463,16 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
 
 def _board_post_words(first: "rc.RaidEvent", live: bool) -> dict | None:
     """event_json's `board_post`: {button (Post board | Update board post), remove (Remove board post while a post is
-    up, else null)} on a live event; null once it has ended or is cancelled (a post up keeps its last state: nothing
+    up, else null), message (Message the roster while a post is up, else null — its box: POST
+    /api/event/{key}/board/message)} on a live event; null once it has ended or is cancelled (a post up keeps its last state: nothing
     could post it again, so it can't be removed either)."""
-    from .board_post import BOARD_POST, BOARD_REMOVE, BOARD_UPDATE
+    from .board_post import BOARD_POST, BOARD_REMOVE, BOARD_UPDATE, ROSTER_MESSAGE
 
     if not live:
         return None
     up = bool(first.board_channel_id)
-    return {"button": BOARD_UPDATE if up else BOARD_POST, "remove": BOARD_REMOVE if up else None}
+    return {"button": BOARD_UPDATE if up else BOARD_POST, "remove": BOARD_REMOVE if up else None,
+            "message": ROSTER_MESSAGE if up else None}
 
 
 # what Edit event offers once the roster is locked (rc.AFTER_LOCK, in the settings' names): automatic asks and an ask's wait

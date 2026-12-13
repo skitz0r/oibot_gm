@@ -748,6 +748,63 @@ async def open_raid_board(interaction: discord.Interaction, reg: Registry, **_se
     await with_run(interaction, reg, title="Post an event's board", then=body, officer=True, prefer=lambda e: not rc.is_follow(e))
 
 
+@flow("raid_message")
+async def open_raid_message(interaction: discord.Interaction, reg: Registry, **_seed) -> None:
+    """/raid message (officers; Jon, 2026-12-13) — the event picker when several are live (an event once: its first
+    raid), then a form with one text box (prose: validated, never parsed), then THE Message the roster box
+    (consequences.roster_message_box — where the words go, who is pinged) with the words under it, Send · Back. Send
+    presses BoardPostMixin.message_roster, the site's press. A refusal (no board post, nobody rostered, over) is its one
+    sentence before any form opens."""
+    if not await officer_only(interaction, reg):
+        return
+    from .board_post import ROSTER_MESSAGE, ROSTER_MESSAGE_EMPTY
+    from .discord_pool import channel_name
+
+    async def body(i: discord.Interaction, wiz: Wizard, rs, ev) -> None:
+        if not ev:
+            await wiz.finish(i, "No event is live, so there is no roster to message.")
+            return
+        key = rc.first_part(rs, ev).key
+        wiz.title = ROSTER_MESSAGE
+
+        def box() -> dict:
+            return cq.roster_message_box(reg, rs, rs.events.get(key) or ev, lambda cid: channel_name(i.client, cid))
+
+        first_box = box()
+        if first_box["verb"] is None:
+            await wiz.decide_box(i, first_box, do=_nothing)
+            return
+        field = Field("text", first_box["text"]["label"], paragraph=True, max_length=int(first_box["text"]["max"]))
+
+        async def submitted(si: discord.Interaction, values: dict[str, str]) -> None:
+            if si.user.id != wiz.owner_id:
+                await si.response.send_message("This belongs to someone else's wizard.", ephemeral=True)
+                return
+            why = await wiz.guard(si) if wiz.guard else None
+            if why:
+                await wiz.finish(si, why)
+                return
+            text = values.get("text", "").strip()
+            if not text:
+                await wiz.finish(si, ROSTER_MESSAGE_EMPTY)
+                return
+
+            async def send(di: discord.Interaction, _values: dict) -> None:
+                try:
+                    line = await di.client.message_roster(reg, rs, rs.events.get(key) or ev, text, by=di.user.display_name,
+                                                          by_id=di.user.id, via="discord")
+                except RegistryError as e:
+                    line = str(e)
+                await wiz.finish(di, line)
+            await wiz.decide_box(si, box(), do=send, refresh=box, embed=discord.Embed(description=text))
+        await wiz.open_form(i, Form(ROSTER_MESSAGE, [field], submitted))
+    await with_run(interaction, reg, title="Message an event's roster", then=body, officer=True, prefer=lambda e: not rc.is_follow(e))
+
+
+async def _nothing(_i: discord.Interaction, _values: dict) -> None:
+    """A refusal box's `do`: never pressed (a refusal has Back alone)."""
+
+
 @flow("raid_loot")
 async def open_raid_loot(interaction: discord.Interaction, reg: Registry, *, key: str | None = None, **_seed) -> None:
     """/raid loot (the run picker when several are locked) or the lock card's Loot button (`key`: that card's run,

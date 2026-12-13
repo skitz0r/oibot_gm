@@ -228,7 +228,10 @@ export interface Box { title: string; sentences: string[]; verb: string | null; 
   /** Post board's one select (consequences.board_post_box): where it opens and the server's text channels */
   channel?: { label: string; value: string | null; options: { value: string; label: string }[] };
   /** Post board's one tick (consequences.board_post_box): ping everyone on the roster, unticked */
-  ping?: { label: string; value: boolean } }
+  ping?: { label: string; value: boolean };
+  /** Message the roster's one text field (consequences.roster_message_box): its label, the most characters, and the
+   *  sentence a Send with nothing written shows */
+  text?: { label: string; max: number; empty: string } }
 /** A Details line (event_view): the label, its value in words, and where it links (a site path or a Discord jump link).
  *  `links` = several places at once (the Raids page's Played in: each schedule with its href); `level` = a chip's level. */
 /** a Details row; `help` = the editors' (?) for the setting it names (constants.field_help: key, the sentence, its screen-reader name) */
@@ -396,7 +399,7 @@ export interface EventView {
   edit: EventEdit | null;
   /** Post board (design 2026-11-27-post-board): the button under the board (Post board | Update board post) and More's
    *  Remove board post while a post is up; null once the event is over */
-  board_post: { button: string; remove: string | null } | null;
+  board_post: { button: string; remove: string | null; message: string | null } | null;
 }
 export interface EventEdit {
   fields: string[]; values: Record<string, number | boolean | Record<string, number>>;
