@@ -35,6 +35,7 @@ def test_the_rclc_kind_reads_the_export():
     assert p.rows[0].received_at.isoformat() == "2026-12-11T06:06:05+00:00", "the id's unix time, not the client's clock"
     assert p.rows[3].received_at is None and p.rows[3].received.isoformat() == "2026-12-11", "no id: the day/month/year cell"
     assert p.rows[1].note == "double, at night" and p.errors == ["line 6: no character"]
+    assert {r.boss for r in p.rows} == {""}, "the boss cell is not read: RC writes the last boss it saw (Jon, 2026-12-12)"
 
 
 def test_the_menu_suggests_the_event_by_time_and_names_who_was_not_rostered(w):

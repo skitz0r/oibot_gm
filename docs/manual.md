@@ -3654,7 +3654,7 @@ officer's decision about a person; its `preview` doesn't); MCP never opens one.
 
 Officers log a night's loot from the RCLootCouncil export, no live council needed. On the officers' **Loot** page press **Add from
 RC**, or on the event's page (locked or finished) press **Paste RC export** in its **Loot** section, and paste the
-export. The bot shows every award by boss (item, character, response, what it replaces, note) and picks the event by
+export. The bot shows every award (item, character, response, what it replaces, note), skipping the export's boss column, and picks the event by
 when the loot dropped and who was rostered, never by the export's instance name. From the Loot page you can pick
 another event or **No event**. A character the event didn't roster is named in yellow; you can still add them.
 **Add** records exactly what the preview shows. Pasting the same export twice adds nothing new, an item the tables

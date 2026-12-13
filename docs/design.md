@@ -6590,11 +6590,12 @@ of three mockups (A: Add from RC on the Loot log with an event menu; B: Paste RC
 command, not built).
 
 **Reading the export.** `importers/ledger_csv.py` kind `rclc` (auto-detected by player + itemID + response). Each row:
-`player` without its realm, `item` without brackets, `itemID`, `boss`, `response` as written ("Offspec/PvP" and the
+`player` without its realm, `item` without brackets, `itemID`, `response` as written ("Offspec/PvP" and the
 like → offspec), `gear1`'s item name → `replaces`, `note`. The award's moment is the unix time that starts the `id`
 cell (`1796969165-8`); it is the only time in the file with a known zone. The date and time cells are the game client's
 clock (Jon's sample read 00:05 for a 10:05 PM Pacific award) and are read only when the id has no stamp (day only).
-The `instance` cell is never trusted: Jon's sample named Hyjal Summit for loot from the Barrow Deeps half of a night.
+The `boss` and `instance` cells are not read (Jon, 2026-12-12): RC writes the last boss and zone it saw, so Jon's sample
+named Hyjal Summit and Kathris the Haunted for loot from the Barrow Deeps half of a night.
 
 **The event.** `rc_loot.event_choices` lists every event (part 0, not a rehearsal, not cancelled) that started within
 a week of the awards and suggests the one whose time, an hour before its start to its close, holds the most awards.
@@ -6610,8 +6611,8 @@ posted in Discord: no loot channel line, no DM, no card.
 
 **Surfaces.** Loot (officers' page): **Add from RC** opens the paste — first on the Loot log, moved to Loot on Jon's
 pick (2026-12-12: the Loot log is the members' read-only page). The Loot log gains an Event column (a link for
-officers) once any award has one. Event page (locked or finished): a **Loot** section with the event's awards by
-boss (item, character, response, note), **Paste RC export** (the same paste, the event fixed) and **Undo this paste**
+officers) once any award has one. Event page (locked or finished): a **Loot** section with the event's awards in
+the export's order (item, character, response, note), **Paste RC export** (the same paste, the event fixed) and **Undo this paste**
 per paste. Routes: POST /api/loot/import {csv, event} (absent on a preview = the suggestion; "" = no event; the
 preview adds `events`, `suggested`, `not_rostered`), GET /api/loot/event/{key} (rows + that event's imports).
 
