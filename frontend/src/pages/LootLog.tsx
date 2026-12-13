@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Anchor, Button, Card, Group, Stack, Switch, Table, Text, TextInput } from "@mantine/core";
+import { Anchor, Card, Group, Stack, Switch, Table, Text, TextInput } from "@mantine/core";
 import { Link } from "react-router-dom";
 import { api, type LogRow, type Meta } from "../api";
 import { CardHeader, PageTitle, fail } from "../components/Page";
@@ -7,19 +7,16 @@ import { useLive } from "../hooks/useLive";
 import { usePoll } from "../hooks/usePoll";
 import { SourceBadge, Who } from "../components/loot/shared";
 import { ItemName } from "../components/ItemName";
-import { RcImport } from "../components/loot/RcImport";
 
 /** The guild's award log, for everyone logged in to this guild (D2; nothing of it is public). Officers can switch on
  *  the scores — tier, source, the bot's pick, who recorded it, the precedent's reason — which the server sends only to
- *  them (never hidden in the browser). Officers add a night's loot with Add from RC (design §5.72): an RCLootCouncil
- *  export, tied to an event or to no event. */
+ *  them (never hidden in the browser). Read only: officers add a night's loot on Loot (Add from RC, design §5.72). */
 export function LootLogPage({ meta }: { meta: Meta }) {
   const officer = meta.viewer.officer;
   const [scores, setScores] = useState(false);
   const [mine, setMine] = useState(false);
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<LogRow[] | null>(null);
-  const [adding, setAdding] = useState(false);
   const load = () => api.get<{ rows: LogRow[]; scores: boolean }>(`/api/loot/log?limit=500${scores ? "&scores=true" : ""}`).then((d) => setRows(d.rows)).catch(fail);
   useEffect(() => { load(); }, [scores]);
   usePoll(load);
@@ -28,8 +25,7 @@ export function LootLogPage({ meta }: { meta: Meta }) {
   const events = shown.some((r) => r.event_label);
   return (
     <Stack gap="lg">
-      <PageTitle title="Loot log" intro="Every award the council recorded, newest first." right={officer && <Button onClick={() => setAdding(true)}>Add from RC</Button>} />
-      {adding && <RcImport meta={meta} onClose={() => setAdding(false)} onDone={load} />}
+      <PageTitle title="Loot log" intro="Every award the council recorded, newest first." />
       <Card>
         <CardHeader title={`${shown.length} award${shown.length === 1 ? "" : "s"}`} action={
           <Group gap="md">
