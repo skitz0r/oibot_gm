@@ -11,6 +11,7 @@ import { SignupsSection } from "../components/events/SignupsSection";
 import { ActivitySection } from "../components/events/ActivitySection";
 import { ComingUpView } from "../components/events/ComingUpView";
 import { HistoryView } from "../components/events/HistoryView";
+import { EventLoot } from "../components/events/EventLoot";
 import { RoleSwitches } from "../components/events/RoleSwitches";
 import { EventBoard, pickedPart } from "../components/events/EventBoard";
 import { Assignments } from "../components/events/Assignments";
@@ -190,6 +191,8 @@ function LiveEvent({ ev, meta, onChanged, sentAt }: { ev: EventView; meta: Meta;
         <Assignments meta={meta} part={pickedPart(ev, raid)} onReload={onChanged} />
         {/* Post board (design 2026-11-27-post-board): under the board, the server's word and box */}
         <BoardPostButton ev={ev} onChanged={onChanged} />
+        {/* Loot (design §5.72): a locked event's RC paste — the night can be logged before the bot closes the event */}
+        {ev.state === "locked" && <EventLoot ev={ev} meta={meta} />}
         <ActivitySection activity={ev.activity}
           action={ev.actions.cancel && ev.boxes.cancel ? <Button variant="subtle" color="gray" size="xs" onClick={cancel}>Cancel event</Button> : undefined} />
       </EventTabs>

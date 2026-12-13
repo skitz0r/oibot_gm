@@ -6581,3 +6581,38 @@ a table.
 **Known limits.** The plan shows who plays each time, not their groups; the board is the event's after Confirm. The
 spread seats by first answer, not by the raid's priority weights. A person left out of every held time is benched on
 each held time they ticked.
+
+### 5.72 The loot log from an RCLootCouncil paste (built 2026-12-12)
+
+**Why.** Jon (2026-12-12): the guild moves away from logging loot live. After the raid an officer pastes the
+RCLootCouncil export into the bot, either into the guild's Loot log or tied to the event. Jon picked "A and B together"
+of three mockups (A: Add from RC on the Loot log with an event menu; B: Paste RC export on the event; C: a Discord
+command, not built).
+
+**Reading the export.** `importers/ledger_csv.py` kind `rclc` (auto-detected by player + itemID + response). Each row:
+`player` without its realm, `item` without brackets, `itemID`, `boss`, `response` as written ("Offspec/PvP" and the
+like → offspec), `gear1`'s item name → `replaces`, `note`. The award's moment is the unix time that starts the `id`
+cell (`1796969165-8`); it is the only time in the file with a known zone. The date and time cells are the game client's
+clock (Jon's sample read 00:05 for a 10:05 PM Pacific award) and are read only when the id has no stamp (day only).
+The `instance` cell is never trusted: Jon's sample named Hyjal Summit for loot from the Barrow Deeps half of a night.
+
+**The event.** `rc_loot.event_choices` lists every event (part 0, not a rehearsal, not cancelled) that started within
+a week of the awards and suggests the one whose time, an hour before its start to its close, holds the most awards.
+A tie goes to an event that ran (locked or finished) over a sheet still open at the same hour (Jon's night had both),
+then to more of its rostered characters. The officer can pick another event or No event. `not_rostered` names the
+export's characters the event did not roster; it is a warning beside Add and never blocks it (warn, don't refuse).
+
+**The write.** The paste goes through the history import unchanged (§5.48): preview → rev → Add appends exactly the
+previewed rows, dedupe on (character, item, guild day) so pasting the same export twice adds nothing, unknown items
+are learned onto Loot › Items › Untiered, one commit, Undo voids the rows. New: `Registry.import_awards(event=)`
+stamps `LootAward.event` (rc.event_id, part 0's key) and the award keeps `response`, `replaces` and `note`. Nothing is
+posted in Discord: no loot channel line, no DM, no card.
+
+**Surfaces.** Loot log: **Add from RC** (officers) opens the paste; the log gains an Event column (a link for
+officers) once any award has one. Event page (locked or finished): a **Loot** section with the event's awards by
+boss (item, character, response, note), **Paste RC export** (the same paste, the event fixed) and **Undo this paste**
+per paste. Routes: POST /api/loot/import {csv, event} (absent on a preview = the suggestion; "" = no event; the
+preview adds `events`, `suggested`, `not_rostered`), GET /api/loot/event/{key} (rows + that event's imports).
+
+**Known limits.** A paste while a council of the guild is live is still refused (§5.48). MCP `import_ledger` reads
+`rclc` but ties no event. Members see the event's name on the Loot log, not the officers' response or note.
