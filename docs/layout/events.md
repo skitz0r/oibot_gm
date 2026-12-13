@@ -416,6 +416,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        send_plan(…, seats=) (one ask: the Events page's Switch after the lock); open_run_and_post(…, lock_hours=, first_rosters=, sheet=False: no sheet posted — a choice of times' Roster / Don't post yet);
                        the lock's failure line names its conflict (escaped for Discord)
   event_view.py        the Events page's read model (§5.67 phase 4), PURE builders over the existing readers (nothing solves, writes or composes
+                       NEVER LOCKED (Jon, 2026-12-13): a done / cancelled raid with no roster draws the officers' layout as it stood —
+                       _part_view board_state "open", placed_words, no open seats (EventBoard: "Board, as it stood") — and Details says
+                       Placed (names on its boards) instead of Rostered 0.
                        Post board (2026-11-27): event_json's `board_post` {button: Post board | Update board post, remove: Remove board post
                        while a post is up | null} on a live event, null once over (board_post's words).
                        Channels (2026-11-27): channel_section(reg, values, names, back=) = THE Channels section (labels, (?), the empty choice naming the fallback — the guild's, or the schedule's — and the server's text channels from web/api_setup.channel_names); channel_facts = Details rows only for a channel that differs from the guild's (the schedule's / this event's own); edit_options carries `channels` and `note` and, once started, empty `fields` (Edit event = the channels alone until the event ends); new_event_options carries a one-off's channels.

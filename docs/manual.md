@@ -1928,6 +1928,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    Never a cancelled event, and not after its scheduled close.
 8. **Close** — 3 h after its scheduled end (start + the raid's length) the event is **done** and the sheet says so.
    An event nobody locked (Auto Lock off) closes the same way, quietly: the sheet is edited, nothing new is posted.
+   In History it shows *Board, as it stood* (the officers' groups, *Placed*) instead of a locked roster.
 
 **Reading an event.** `/raid health` works at any time: on an open sheet the health card, on a locked event a brief with
 rostered against the seats, what is short (role icon + number), the confirmations tally and the fill state in words —
