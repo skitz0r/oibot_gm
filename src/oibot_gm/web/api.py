@@ -1432,6 +1432,28 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             return stale(v, ev)
         return board_written(v, ev, was_open, line)
 
+    @app.post("/api/run/{key}/remove_roster")
+    async def run_remove_roster(request: Request, key: str):
+        """Remove roster N (the owner, 2026-12-14): the last roster of a locked raid goes, its people wait in Not rostered,
+        nobody is told (RaidMixin.remove_roster). `preview` → {box} (consequences.remove_roster_box); `seen` = that box's
+        fp → 409 with the fresh box when the board changed while it was open."""
+        v, d = await body(request, officer=True)
+        rs, ev, _t = live_event(v.reg, key)
+        fresh = cq.remove_roster_box(v.reg, ev)
+        if fresh is None:
+            return box_refused(PAGE_WORDS["no_roster_to_remove"])
+        if d.get("preview"):
+            return {"box": fresh}
+        if (r := box_stale(d, fresh)) is not None:
+            return r
+        try:
+            line = await bot.remove_roster(v.reg, rs, ev, v.name, rev=rc.board_rev(v.reg, ev), via=v.via)
+        except rc.BoardChanged:
+            return stale(v, ev)
+        except rc.NoRosterToRemove as e:
+            return box_refused(e)
+        return board_written(v, ev, False, line)
+
     @app.post("/api/run/{key}/move")
     async def run_move(request: Request, key: str):
         """One drag, applied to the board as it is NOW: {member, to: {r, g, i} | null (= bank), state}. Two officers

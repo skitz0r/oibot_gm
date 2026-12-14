@@ -1669,6 +1669,19 @@ def undo_box_for(reg: Registry, ev: rc.RaidEvent, viewer: int | None) -> dict | 
                     tentative=sum(1 for x in mine if x in maybe)) if n else None
 
 
+def remove_roster_box(reg: Registry, ev: rc.RaidEvent) -> dict | None:
+    """Remove roster N (rc.remove_last_roster, the owner 2026-12-14): the last roster of a locked raid goes and its
+    people wait in Not rostered, nobody told. None when the raid has no roster to remove (rc.removable_roster)."""
+    i = rc.removable_roster(ev)
+    if i is None:
+        return None
+    k, bank = len(ev.rosters[i].selected), rc.BANK_WORDS["locked"]
+    head = (f"Roster {i + 1} is removed, and nobody is on it." if k == 0 else
+            f"Roster {i + 1} is removed, and its one person waits in {bank}." if k == 1 else
+            f"Roster {i + 1} is removed, and its {k} people wait in {bank}.")
+    return box(f"Remove roster {i + 1}?", [head, QUIET_TOLD, NO_UNDO], f"Remove roster {i + 1}", danger=True, rev=rc.board_rev(reg, ev))
+
+
 CLEAR_LOCKED = "The roster is locked, so Unlock the event first to clear the board."
 CLEAR_EMPTY = "Nobody is placed on the board, so there is nothing to clear."
 BOARD_POST_TO = "Post to"  # the Post board box's one select

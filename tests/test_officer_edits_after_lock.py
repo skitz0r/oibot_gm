@@ -405,3 +405,44 @@ def test_an_event_locked_before_this_change_loads(reg, rs):
     raw.pop("board_undo")
     old = rc.RaidEvent.model_validate(raw)
     assert old.held_seats == [] and old.board_undo == {}
+
+
+# ---- Remove roster N (the owner, 2026-12-14): a lock that grew the event by itself is undone by hand
+
+def test_remove_the_last_roster_of_a_locked_event(reg, rs):
+    bot = NightBot(reg, rs)
+    ev = open_test_run(reg, rs)
+    reg.config.team(ev.team)["rosters"] = 2  # the event expects two
+    pool = reg.test_members()
+    join(reg, rs, ev, pool)
+    lock_with_board(reg, rs, ev, [m.display_name for m in pool])  # 16 names: two rosters (10 + 6)
+    assert rc.removable_roster(ev) == 1
+    second = [p.signup_name for p in ev.all_rosters[1].selected]
+    box = cq.remove_roster_box(reg, ev)
+    assert box["title"] == "Remove roster 2?" and box["verb"] == "Remove roster 2"
+    assert box["sentences"][0] == f"Roster 2 is removed, and its {len(second)} people wait in Not rostered."
+    bot.dms.clear()
+    before = snapshot(reg, ev)
+    line = run(bot.remove_roster(reg, rs, ev, "Officer", rev=rc.board_rev(reg, ev)))
+    assert line.startswith("Roster 2 is removed.")
+    assert len(ev.all_rosters) == 1 and len(ev.all_rosters[0].selected) == 10
+    assert set(second) <= {p.signup_name for p in ev.all_rosters[0].benched}, "they wait in Not rostered"
+    assert all(ev.signups[str(m.discord_id)].status == "in" for m in pool), "their answers stay"
+    assert len(rc.board_layout(reg, ev)) == rc.groups_per_roster(reg, rc.run_size(reg, ev))
+    assert ev.board_undo == {} and not any(int(h.get("roster") or 0) >= 1 for h in ev.held_seats)
+    assert_told_nobody(bot, reg, ev, before, closed=[uid for uid in before])
+    assert rc.removable_roster(ev) is None and cq.remove_roster_box(reg, ev) is None
+    assert rc.run_rosters(reg, ev) == 1, "a relock never builds the removed roster again"
+    with pytest.raises(rc.NoRosterToRemove):
+        rc.remove_last_roster(reg, rs, ev, by="Officer")
+
+
+def test_remove_roster_refuses_a_stale_box(reg, rs):
+    bot = NightBot(reg, rs)
+    ev = open_test_run(reg, rs)
+    pool = reg.test_members()
+    join(reg, rs, ev, pool)
+    lock_with_board(reg, rs, ev, [m.display_name for m in pool])
+    with pytest.raises(rc.BoardChanged):
+        run(bot.remove_roster(reg, rs, ev, "Officer", rev="stale"))
+    assert len(ev.all_rosters) == 2
