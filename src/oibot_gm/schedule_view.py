@@ -311,6 +311,7 @@ def schedule_json(reg: Registry, rs: "rc.RaidStore", sid: str, now: datetime | N
     from .event_view import auto_lock_facts
 
     details += auto_lock_facts(bool(sd.get("auto_lock", True)), bool(sd.get("auto_lock_fill")))  # issue 14
+    details.append(_fact(F["extra_rosters"], switch_words("extra_rosters", bool(sd.get("extra_rosters"))), hint="extra_rosters"))
     if not pickup:
         details.append(_fact(F["autofill"], switch_words("autofill", sd.get("autofill")), hint="autofill"))
     if len(lineup) > 1:

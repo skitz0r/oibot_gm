@@ -1954,6 +1954,22 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
             # `undo_id`: the acting officer (site, MCP, plain text) — after the lock their one-step Undo of this write
             return await self._write_board(reg, rs, ev, groups, by, via=via, auto=rc.board_write_auto(ev, groups), by_id=undo_id)
 
+    async def add_roster(self, reg, rs, ev, by: str, *, rev: str | None = None, via: str = "web") -> str:
+        """Add roster N (rc.add_roster, the owner 2026-12-14): an empty roster joins a locked raid, its seats held from the
+        automatic asks, nobody told. Its lock card is posted in the officers' channel. `rev` as remove_roster."""
+        async with self.board_lock(reg, ev.key):
+            if rev and rev != rc.board_rev(reg, ev):
+                raise rc.BoardChanged()
+            i = rc.add_roster(reg, rs, ev, by=by)
+            ch = self.officer_channel(reg, ev)
+            if ch is not None:
+                await self.post_lock_cards(reg, rs, ev, rc.run_team(reg, ev), ch, only_missing=True)
+            await self.post_run_update(reg, ev, f"✏️ roster {i + 1} added by {by}")
+            await self.refresh_sheet(reg, ev)
+            await self.refresh_cards(reg, ev)
+            await ops_mod.audited(self.ops, reg, by, f"added roster {i + 1} to {run_title(reg, ev)}", via=via)
+        return f"Roster {i + 1} is added."
+
     async def remove_roster(self, reg, rs, ev, by: str, *, rev: str | None = None, via: str = "web") -> str:
         """Remove roster N (rc.remove_last_roster, the owner 2026-12-14): the last roster of a locked raid goes, its people
         wait in Not rostered and nobody is told (the quiet path's after_board_change). Its lock card is deleted. `rev` =
@@ -2292,7 +2308,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
     # ---- opening and cancelling runs (commands, the web and plain-text ops share these)
     async def open_run_and_post(self, reg, rs, instance: str, start: datetime, by: str, schedule: str | None = None, follow: dict | None = None,
                                 lineup: list[dict] | None = None, lock_hours: float | None = None, first_rosters: int | None = None,
-                                auto_lock: bool | None = None, auto_lock_fill: bool | None = None, channels: dict | None = None,
+                                auto_lock: bool | None = None, auto_lock_fill: bool | None = None, channels: dict | None = None, extra_rosters: bool | None = None,
                                 beside: bool = False, sheet: bool = True) -> rc.RaidEvent:
         """Open (or find) the run for `instance` at `start` (`beside`: rc.open_run's — always a new one-off) (from `schedule`, None = the schedule with a run at exactly
         that start, else a one-off — rc.open_run), post its
@@ -2311,7 +2327,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
         if channels and (why := await self.channel_setting_refusal(reg, channels)):  # the bot can post there (Setup's check)
             raise RegistryError(why)
         ev = rc.open_run(reg, rs, instance, start, by=by, schedule=schedule, follow=follow, lineup=lineup, lock_hours=lock_hours, first_rosters=first_rosters,
-                         auto_lock=auto_lock, auto_lock_fill=auto_lock_fill, channels=channels, beside=beside)
+                         auto_lock=auto_lock, auto_lock_fill=auto_lock_fill, channels=channels, beside=beside, extra_rosters=extra_rosters)
         channel = self.sheet_channel(reg, ev) if sheet else None
         if channel and not ev.message_id:
             await self.post_sheet(reg, rs, ev, channel)
