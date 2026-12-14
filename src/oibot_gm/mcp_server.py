@@ -496,6 +496,7 @@ def reschedule_run(run: str, when: str | None = None, timing: dict | None = None
     {setting: value} from nudge_hours_before | lock_hours_before | confirm_hours_before (hours before the start) |
     nudge | confirm (on/off) | auto_lock (on/off: Auto Lock — off = no lock by the clock, an officer locks it) |
     auto_lock_fill (on/off: Auto-fill on Auto Lock — off = the clock's lock rosters the board as it stands) |
+    extra_rosters (on/off: Extra Rosters — on = the lock may add full rosters from extra signups) |
     first_come (on = first to join, off = by priority) | weights ({regular, rank, main,
     sat_out, signup_order: 0-6}, the ones to change) | split_policy (balanced | first | rotation for the raid `run`
     names, or {run key: strategy}) — before the lock only — and fill_ask_hours (hours) | autofill (on/off), which still

@@ -117,6 +117,10 @@ understands; it answers in the words below.
     whole before any raid of it locks: if any of its raids has people signed up and nobody on its board, nothing locks
     and the line names that raid (*"Nobody is on the Barrow Deeps board, so place someone or lock with auto-fill."*).
     An event nobody signed up for still locks. Later raids of the event lock the same way as its first. It is greyed out (in Discord, not offered) while Auto Lock is off.
+  - **Extra Rosters** (*Off* until an officer turns it on, an event's own: **Edit event**, `/raid edit`) — when more
+    people join than the event's rosters seat, the lock builds another full roster from them, each with its tank and
+    healer minimums. A character already rostered for the same raid on another event in the same lockout isn't counted.
+    With it off, the lock never builds more rosters than the event expects, and the extra people wait in *Not rostered*.
   - **An event nobody locks** is still open at its start, and the bot leaves it open: past its start and past its
     close the scheduler neither locks it nor ends it, sends no confirmations and no fill asks, and the sheet keeps
     taking answers. **End** is refused (*"End is for a locked event, and this sheet is still open."*). An officer locks
@@ -1091,7 +1095,8 @@ stop the lock: the rosters are built and the empty seats wait to be filled. That
 can switch between tanking and healing are needed as both at once too: they take one role each and the rest waits.
 With one roster's worth of joiners or fewer it builds a second
 roster only when the tanks and healers allow two. The lock never builds more rosters than the event expects: more
-joiners than its seats are leftovers, and an officer raises its rosters in **Edit lineup** to make another. A
+joiners than its seats are leftovers, and an officer raises its rosters in **Edit lineup** to make another, or turns on
+the event's **Extra Rosters**. A
 schedule can be **paused** (nothing opens from it). The bot finds a schedule's event by the schedule and the start it
 was opened for, never by its key, so two schedules starting at the same minute are two events, and a start whose event is
 already open, finished or cancelled never gets a second sheet — also after the guild's timezone changes. A schedule
@@ -1324,8 +1329,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    *Moving an event, and its own sheet timing* below) and **Lock now** (open only) and **More** (below). **Details** has
    the lineup, its *Schedule* (the schedule's name, a link; *N/A* for a one-off), the event's own priority, *Lock
    Confirmation* (*Yes* or *No*), when the sheet opened, the *Reminder* (before the lock), when it locks (*An officer
-   locks it.* when its Auto Lock is off), *Auto Lock* and, while it is *On*, *Auto-fill on Auto Lock* (before the lock,
-   §1a), *Automated
+   locks it.* when its Auto Lock is off), *Auto Lock* and, while it is *On*, *Auto-fill on Auto Lock*, then *Extra
+   Rosters* (before the lock, §1a), *Automated
    Fill Requests* (before the lock: *On*, the bot asks people for an open seat itself, or *Off*, an officer sends the
    asks) — *Lock Confirmation*, *Reminder*, *Auto Lock*, *Auto-fill on Auto Lock* and *Automated Fill Requests* each with the editor's **(?)**, the same
    sentence as in **Edit event** — *Confirm by* (when the rostered are asked to

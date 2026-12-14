@@ -55,6 +55,7 @@ export function TimingFields({ words, values, hours, shown, onChange, presets, o
           {shown("auto_lock_fill") && <div style={{ paddingLeft: 24 }}>{toggle("auto_lock_fill", values.auto_lock === false)}</div>}
         </Stack>
       )}
+      {shown("extra_rosters") && toggle("extra_rosters")}
       {row(shown("nudge") && toggle("nudge"), shown("nudge_hours_before") && values.nudge === true && hourSelect("nudge_hours_before"))}
       {row(shown("confirm") && toggle("confirm"), shown("confirm_hours_before") && values.confirm === true && hourSelect("confirm_hours_before"))}
       {row(shown("autofill") && toggle("autofill"), shown("fill_ask_hours") && hourSelect("fill_ask_hours"))}

@@ -426,12 +426,19 @@ def run_settings(rd: dict) -> dict:
             "reminders": "dm" if rd.get("nudge", RAID_DEFAULTS["nudge"]) else OFF,
             "open_dm": bool(rd.get("open_dm", RAID_DEFAULTS["open_dm"])), "autofill": bool(rd.get("autofill", RAID_DEFAULTS["autofill"])),
             "auto_lock": bool(rd.get("auto_lock", RAID_DEFAULTS["auto_lock"])),
-            "auto_lock_fill": bool(rd.get("auto_lock_fill", RAID_DEFAULTS["auto_lock_fill"]))}
+            "auto_lock_fill": bool(rd.get("auto_lock_fill", RAID_DEFAULTS["auto_lock_fill"])),
+            "extra_rosters": False}  # an event's own only (Edit event): never from a raid or schedule
 
 
 def team_setting(team: dict, key: str):
     """A run's setting: the run dict's own value, else the guild-wide RAID_DEFAULTS in the run dict's words."""
     return team[key] if key in team else run_settings(RAID_DEFAULTS).get(key)
+
+
+def extra_rosters(reg: Registry, ev: "RaidEvent") -> bool:
+    """Extra Rosters (the owner, 2026-12-14): the lock may build more rosters than the event expects, from the joiners
+    past its seats (extra_roster_count). An event's own setting, on its first raid's dict; off when unset."""
+    return bool(run_team(reg, ev).get("extra_rosters", False))
 
 
 def auto_lock(reg: Registry, ev: "RaidEvent") -> bool:
@@ -1694,7 +1701,10 @@ EVENT_TIMING = {"nudge_hours_before": "cutoff_soft_hours", "lock_hours_before": 
                 # (first to join or by the weights, and the five weights) — on the first raid's dict, the weights on every
                 # live raid's — and `split_policy`, each raid's split (the run FILE's split_strategy: a value for the raid
                 # the request names, or {raid key: strategy}; named_split)
-                "confirm": "confirm", "first_come": "first_come", "weights": "weights", "split_policy": "split_strategy"}
+                "confirm": "confirm", "first_come": "first_come", "weights": "weights", "split_policy": "split_strategy",
+                # the owner, 2026-12-14: the lock may build more rosters than the event expects from extra signups (off by
+                # default: an event never grows by itself — how_many_rosters)
+                "extra_rosters": "extra_rosters"}
 # what still means something once the roster is locked: who asks for open seats and how long an ask waits (the start too)
 AFTER_LOCK = ("fill_ask_hours", "autofill")
 class Refusal(str):
@@ -1879,7 +1889,7 @@ def run_timing(reg: Registry, first: "RaidEvent") -> dict:
     team = run_team(reg, first)
     out = {k: team_setting(team, v) for k, v in EVENT_TIMING.items() if v not in _OWN_READ}
     out["nudge"] = out["nudge"] not in (None, OFF, False)
-    for k in ("autofill", "auto_lock", "auto_lock_fill"):
+    for k in ("autofill", "auto_lock", "auto_lock_fill", "extra_rosters"):
         out[k] = bool(out[k])
     out.update({"confirm": run_confirms(reg, first), "first_come": run_first_come(reg, first), "weights": run_weights(reg, first)})
     return out
@@ -1953,11 +1963,11 @@ def _timing_values(timing: dict | None) -> dict:
         key = EVENT_TIMING.get(k)
         if key is None:
             raise RegistryError(TIMING_UNKNOWN)
-        if k in ("nudge", "autofill", "confirm", "first_come", "auto_lock", "auto_lock_fill") and (v is None or (isinstance(v, str) and not v.strip())):
+        if k in ("nudge", "autofill", "confirm", "first_come", "auto_lock", "auto_lock_fill", "extra_rosters") and (v is None or (isinstance(v, str) and not v.strip())):
             raise RegistryError(SWITCH_EMPTY)  # never on by default: an empty value is no answer
         if k == "nudge":
             out[key] = OFF if not _switch(v) else "dm"
-        elif k in ("autofill", "confirm", "first_come", "auto_lock", "auto_lock_fill"):
+        elif k in ("autofill", "confirm", "first_come", "auto_lock", "auto_lock_fill", "extra_rosters"):
             out[key] = _switch(v)
         elif k == "weights":
             out[key] = {**out.get(key, {}), **_weights_value(v)}
@@ -5390,24 +5400,50 @@ def first_come_bench_out(profile, players: list[Player], seats: int, role_min: d
     return {p.signup_name for p in bench} - keep
 
 
-def _roster_count(reg: Registry, ev: RaidEvent, players: list[Player], layout_groups_used: int) -> int:
-    """How many rosters the lock builds: as many as the joiners support up to the event's own (how_many_rosters: a Bench answer never adds
-    one), or as many as the board's groups up to the last one holding someone reach, whichever is more."""
+def extra_roster_count(reg: Registry, rs: "RaidStore | None", ev: RaidEvent, players: list[Player]) -> int:
+    """Extra Rosters on (extra_rosters): how many FULL rosters the joiners make on their own — Join answers only, never a
+    character already rostered on another run of this raid in the same lockout (saved_this_lockout), each roster with
+    its tank and healer minimums from them. 0 with the setting off."""
+    if not extra_rosters(reg, ev):
+        return 0
+    raid_id = ev.instance if ev.instance in reg.profile.raids else next(iter(reg.profile.raids))
+    size = run_size(reg, ev)
+    rb = reg.role_bounds(raid_id, size)
+    saved = saved_this_lockout(reg, rs, ev)
+    free = [p for p in players if p.status == "signed" and not (p.character and p.character in saved)]
+    n = min(MAX_ROSTERS_PER_SLOT, len(free) // size)
+    for role in ("tank", "healer"):
+        if rb[role]["min"]:
+            n = min(n, _capable(free, role, reg) // rb[role]["min"])
+    return n
+
+
+def lock_rosters_want(reg: Registry, rs: "RaidStore | None", ev: RaidEvent, players: list[Player]) -> int:
+    """The rosters the lock aims at: the event's own (run_rosters), or more when Extra Rosters is on and the joiners make
+    more full rosters by themselves (extra_roster_count)."""
+    return max(run_rosters(reg, ev), extra_roster_count(reg, rs, ev, players))
+
+
+def _roster_count(reg: Registry, ev: RaidEvent, players: list[Player], layout_groups_used: int, rs: "RaidStore | None" = None) -> int:
+    """How many rosters the lock builds: as many as the joiners support up to the event's own (how_many_rosters: a Bench
+    answer never adds one; Extra Rosters may raise the event's own, lock_rosters_want), or as many as the board's groups
+    up to the last one holding someone reach, whichever is more."""
     raid_id = ev.instance if ev.instance in reg.profile.raids else next(iter(reg.profile.raids))
     size = run_size(reg, ev)
     k = groups_per_roster(reg, size)
     used = layout_groups_used
-    return max(how_many_rosters(reg, players, size, reg.role_bounds(raid_id, size), want=run_rosters(reg, ev)),
+    return max(how_many_rosters(reg, players, size, reg.role_bounds(raid_id, size), want=lock_rosters_want(reg, rs, ev, players)),
                -(-used // k) if used else 1)
 
 
-def lock_seat_count(reg: Registry, ev: RaidEvent, players: list[Player] | None = None, forces: "LockForces | None" = None) -> int:
+def lock_seat_count(reg: Registry, ev: RaidEvent, players: list[Player] | None = None, forces: "LockForces | None" = None,
+                    rs: "RaidStore | None" = None) -> int:
     """The seats the lock builds: run size × the rosters it builds (_roster_count with `used` = the board's highest
     kept place, as _solve_run reads it — a hand placement in a second roster's group makes two). The lock box reads
     it to know whether the board is the whole roster."""
     players = players if players is not None else players_for(reg, ev)
     forces = forces if forces is not None else lock_forces(reg, None, ev, players)
-    return run_size(reg, ev) * _roster_count(reg, ev, players, max(forces.placed.values(), default=-1) + 1)
+    return run_size(reg, ev) * _roster_count(reg, ev, players, max(forces.placed.values(), default=-1) + 1, rs)
 
 
 def bench_short_roles(reg: Registry, rs, ev: RaidEvent) -> list[str]:
@@ -5426,7 +5462,7 @@ def bench_short_roles(reg: Registry, rs, ev: RaidEvent) -> list[str]:
         return []
     raid_id = ev.instance if ev.instance in reg.profile.raids else next(iter(reg.profile.raids))
     size = run_size(reg, ev)
-    n_rosters = _roster_count(reg, ev, players, max(forces.placed.values(), default=-1) + 1)
+    n_rosters = _roster_count(reg, ev, players, max(forces.placed.values(), default=-1) + 1, rs)
     if len(set(forces.kept_on)) >= size * n_rosters:  # the names kept on hold every seat: none is left for the exception
         return []
     cc = PolicyStore(rs.store if rs is not None else reg.store, rs.key if rs is not None else reg.key).comp_constraints()
@@ -5547,7 +5583,7 @@ def _solve_run(reg: Registry, rs: RaidStore, ev: RaidEvent, strategy: str | None
     k = groups_per_roster(reg, size)
     placed = forces.placed  # the board as the lock keeps it (lock_forces: an Auto-fill Bench place is not kept)
     used = max(placed.values(), default=-1) + 1  # groups up to the last one holding someone: empty rosters drawn on the board force nothing
-    n_rosters = _roster_count(reg, ev, players, used)
+    n_rosters = _roster_count(reg, ev, players, used, rs)
     strategy = strategy or run_strategy(reg, ev)
     bonus = seat_bonus(reg, rs, ev, players)
     lead_rostered: tuple[str, ...] = ()
