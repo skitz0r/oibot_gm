@@ -50,7 +50,7 @@ APP_DIR = HERE / "static" / "app"
 FRONT_HEAD = ('<script>(()=>{const h=document.documentElement;h.dataset.front="1";let d=false;'
               'try{d=localStorage.getItem("guide.theme")==="dark"}catch(e){}h.dataset.skin=d?"dark":"light"})()</script>'
               '<style>html[data-skin=light]{background:#E9EBE7}html[data-skin=dark]{background:#0B0C0B}</style>')
-FRONT_ROOT = ('<header class="sitebar shell"><span class="sp"></span><a href="/">Strats</a><a class="on" href="/app/me">Guild</a>'
+FRONT_ROOT = ('<header class="sitebar shell"><a href="/">Strats</a><a class="on" href="/app/me">Guild</a>'
               '<span class="grow"></span><button type="button" class="thm" tabindex="-1"><i></i>Dark</button></header>')
 
 

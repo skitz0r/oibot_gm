@@ -51,11 +51,29 @@
 .sitebar .thm i{width:11px;height:11px;border-radius:50%;border:1px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
 [data-skin=dark] .sitebar.shell .thm,.sitebar .thm[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}.sitebar .thm:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
 [data-skin=dark] .sitebar{box-shadow:0 1px 0 var(--hair)}
-/* the bar before the app has drawn its own (web/api.py FRONT_ROOT, App.tsx while it starts): the same place and height; .sp holds the phone's menu button's room */
-.sitebar.shell{position:fixed;top:0;left:0;right:0;height:52px;z-index:100}.sitebar .sp{width:44px}
-@media(min-width:48em){.sitebar .sp{display:none}}
+/* the bar before the app has drawn its own (web/api.py FRONT_ROOT, App.tsx while it starts): the same place and height */
+.sitebar.shell{position:fixed;top:0;left:0;right:0;height:52px;z-index:100}
+/* the guild's frame is the guide's (the owner, 2026-12-14, option A): no rail. The guild's areas sit in the bar where the guide has
+   its raids (boss_guide .raids), an area's pages in the strip where it has its bosses (.rail), on one centred sheet (.wrap / main) */
+.sitebar .sep{width:1px;background:rgba(255,255,255,.22);margin:14px -6px;flex:none}
+.sitebar .areas{display:flex;gap:2px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.sitebar .areas a{font-size:19px;letter-spacing:.04em;padding:0 14px}
+.sitebar .areas a.on{background:var(--sheet);color:var(--ink)}
+[data-skin] .sheet{max-width:1264px;margin:0 auto;background:var(--sheet);padding:0 32px 48px;min-height:calc(100vh - 52px)}
+[data-skin] .strip{display:flex;align-items:stretch;margin:0 -32px 26px;border-bottom:3px solid var(--ink);overflow-x:auto;scrollbar-width:none}
+[data-skin] .strip a{flex:none;min-width:150px;padding:12px 12px 11px;border-right:1px solid var(--hair);font:600 15px/1.1 var(--disp);letter-spacing:.01em;color:var(--ink2);text-decoration:none;white-space:nowrap}
+[data-skin] .strip a:hover{color:var(--ink);background:var(--paper)}
+[data-skin] .strip a.on{background:var(--mark);color:var(--onmark)}
+[data-skin] .strip .grow{flex:1;min-width:12px}
+[data-skin] .strip button,[data-skin] .strip a[href^="/auth"]{flex:none;min-width:0;border:0;border-left:1px solid var(--hair);background:none;cursor:pointer;padding:0 14px;font:500 12px var(--monof);color:var(--mute);display:flex;align-items:center}
+[data-skin] .strip button:hover,[data-skin] .strip a[href^="/auth"]:hover{color:var(--ink);background:var(--paper)}
+[data-skin] .kick{font:500 13px var(--monof);color:var(--mute);margin-bottom:6px}
+[data-skin] .kick>*+span::before{content:"\00a0·\00a0"}
+[data-skin] .kick button{width:auto!important;margin:0!important}
 /* Strats <-> Guild is a move between two pages: where the browser can, the old page fades into the new one and the bar
    (one name on the guide, the app and the card pages: boss_guide.py .top.site, web/app.py .sb) stays put */
 @media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
 .sitebar{view-transition-name:sitebar}
-@media(max-width:700px){.sitebar{gap:12px;padding:0 12px 0 4px}.sitebar a{font-size:13px;letter-spacing:.1em}.sitebar .who{display:none}}
+@media(max-width:700px){.sitebar{gap:10px;padding:0 0 0 14px}.sitebar a{font-size:13px;letter-spacing:.1em}.sitebar .who,.sitebar .sep,.sitebar .grow{display:none}
+  .sitebar .areas{flex:1}.sitebar .areas a{font-size:16px;padding:0 9px}
+  [data-skin] .sheet{padding:0 16px 32px}[data-skin] .strip{margin:0 -16px 18px}[data-skin] .strip a{min-width:0;padding:11px 12px 10px}}
