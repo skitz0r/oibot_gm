@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 import yaml
+from test_web_multiguild import env  # noqa: F401 — a fixture
 
 from oibot_gm import boss_guide as bg
 from oibot_gm.profiles import GameProfile
@@ -459,7 +460,8 @@ def test_dark_is_a_switch_the_reader_presses_and_light_is_what_everyone_else_see
     assert "<html lang=\"en\"><head>" in out and "data-theme" not in out.split("<body>", 1)[0].split("<style>", 1)[0], "light until pressed"
     assert out.count(bg.THEME_BUTTON) == 2 and 'class="thm" aria-pressed="false"' in bg.THEME_BUTTON, "the top bar's, and the pick panel's for a phone"
     assert f"<script>{bg.THEME_JS}</script></head>" in out, "the pick is applied before the page paints"
-    import base64, hashlib
+    import base64
+    import hashlib
     digest = base64.b64encode(hashlib.sha256(bg.THEME_JS.encode()).digest()).decode()
     assert f"'sha256-{digest}'" in bg.CSP and "script-src 'unsafe-inline'" not in bg.CSP and bg.CSP.count("'sha256-") == 2
     assert ":root[data-theme=dark]{color-scheme:dark;" in bg.CSS and "prefers-color-scheme" not in bg.CSS, "never from the device's setting"
@@ -502,3 +504,70 @@ def test_a_replay_file_from_before_more_kills_still_reads():
     import json
     got = bg.parse_replays(json.dumps({"a": a_replay(), "b": a_replay(more=[a_replay(length=3, tracks=[[0, 0] * 7] * 4)])}))
     assert len(got["a"].kills) == 1 and len(got["b"].kills) == 2
+
+
+# ---------------------------------------------------------------- the picked spec, fetched (production-readiness audit)
+
+def parts(g: bg.Guide | None = None) -> tuple[str, dict[str, str]]:
+    classes = {c: sorted({s["role"] for s in specs.values()}) for c, specs in PROFILE.classes.items()}
+    return bg.page_parts(g or guide(), PROFILE.icons, classes)
+
+
+SPECCED = ("PREP", "TIMELINE", "KIT")  # the guides above that hold spec blocks (the checked-in one has few)
+
+
+@pytest.mark.parametrize("src", SPECCED)
+def test_the_served_page_holds_no_specs_blocks_and_each_spec_fetches_its_own(src):
+    g = bg.Guide.model_validate(yaml.safe_load(globals()[src]))
+    full = page(g)
+    pg, frags = parts(g)
+    assert frags, "the guide has spec blocks to cut"
+    for cls in ('class="kit-s"', 'class="tl-s"', 'class="spec"'):
+        assert cls not in pg, f"{cls}: no spec's copy in the served page"
+    assert 'data-specs="/strats/spec/{sk}.html"' in pg and "<!--" not in pg and "<!--" not in full
+    for sk, frag in frags.items():
+        assert re.fullmatch(r"(<div data-slot=\"[^\"]+\">.*?</div>)+", frag, re.S), sk
+        assert all(f'data-k="{sk}"' in b for b in re.findall(r'<(?:div|section) class="(?:kit-s|tl-s|spec)"[^>]*>', frag)), "only its own blocks"
+        for name in re.findall(r'<div data-slot="([^"]+)">', frag):
+            assert f'<div data-slot="{name}"></div>' in pg, "every block has its place in the page"
+
+
+@pytest.mark.parametrize("src", SPECCED)
+def test_every_spec_put_back_is_the_whole_page(src):
+    """Nothing is lost in the cut: each slot refilled with every spec's blocks, in the page's order, is page()."""
+    g = bg.Guide.model_validate(yaml.safe_load(globals()[src]))
+    full = page(g)
+    pg, frags = parts(g)
+    pg = pg.replace(' data-specs="/strats/spec/{sk}.html"', "")
+    fill: dict[str, list[tuple[int, str]]] = {}
+    for frag in frags.values():
+        for name, block in re.findall(r'<div data-slot="([^"]+)">(.*?)</div>(?=<div data-slot=|$)', frag, re.S):
+            fill.setdefault(name, []).append((full.index(block), block))
+    for name, blocks in fill.items():
+        pg = pg.replace(f'<div data-slot="{name}"></div>', "".join(b for _, b in sorted(blocks)))
+    assert pg == full
+
+
+def test_a_spec_comes_from_its_own_route_and_an_unknown_one_is_refused(reg, rs, env, monkeypatch, tmp_path):  # noqa: F811
+    from fastapi.testclient import TestClient
+    from test_mcp import FakeBot
+
+    from oibot_gm.web import app as web
+
+    g = bg.Guide.model_validate(yaml.safe_load(PREP))
+    monkeypatch.delenv("OIBOT_BOSS_NOTES_URL", raising=False)
+    monkeypatch.setattr(bg, "games", lambda: [ROOT / "profiles" / "forever"])
+
+    async def current(_root):
+        return g
+    monkeypatch.setattr(bg, "current", current)
+    c = TestClient(web.create_app(FakeBot(reg, rs)), follow_redirects=False)
+    pg = c.get("/strats")
+    assert pg.status_code == 200 and 'class="spec"' not in pg.text and "data-specs=" in pg.text
+    _, frags = parts(g)
+    sk = max(frags, key=lambda k: len(frags[k]))
+    r = c.get("/strats/spec/" + sk.replace(":", "%3A") + ".html")
+    assert r.status_code == 200 and f'data-k="{sk}"' in r.text and "public" in r.headers["cache-control"]
+    assert r.headers["content-security-policy"] == bg.CSP
+    assert c.get("/strats/spec/Warrior%3ANope.html").status_code == 404
+    assert c.get("/strats/spec/Nope%3AArms.html").status_code == 404

@@ -1074,6 +1074,29 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
             return RedirectResponse("/" + (f"?{urlencode({'game': game})}" if game else ""), status_code=301)
         return await guide_page(game)
 
+    guide_parts: dict[tuple, tuple] = {}  # (game, home, label, site, ?game) → (guide, replays, page, {spec: fragment})
+
+    async def guide_render(root: Path, game: str | None, home: str = "/", home_label: str = "Home", site: bool = False):
+        """The guide as the site serves it (boss_guide.page_parts: the page, and each spec's blocks to fetch), or None
+        with no guide. Built once per guide and replays (both are replaced, not changed, when they refresh)."""
+        guide = await boss_guide.current(root)
+        if guide is None or not guide.raids:
+            return None
+        replays = await boss_guide.current_replays(root)
+        key = (root.name, home, home_label, site, bool(game))
+        hit = guide_parts.get(key)
+        if hit and hit[0] is guide and (hit[1] is replays or not (hit[1] or replays)):
+            return hit[2], hit[3]
+        prof = await asyncio.to_thread(boss_guide.profile_of, root)
+        classes = {c: sorted({str(s.get("role")) for s in specs.values() if s.get("role")}) for c, specs in prof.classes.items()}
+        specs = {f"{c}:{s}": str(v.get("role") or "") for c, sp in prof.classes.items() for s, v in sp.items()}
+        q = f"?game={root.name}" if game else ""
+        pg, frags = await asyncio.to_thread(boss_guide.page_parts, guide, prof.icons, classes, specs=specs, replays=replays,
+                                            replay_url="/strats/replay/{id}.json" + q, home=home, home_label=home_label, site=site,
+                                            spec_url="/strats/spec/{sk}.html" + q)
+        guide_parts[key] = (guide, replays, pg, frags)
+        return pg, frags
+
     async def guide_page(game: str | None = None, home: str = "/", home_label: str = "Home", site: bool = False):
         """The public raid guide (boss_guide.py: a game profile's boss_guide.yaml) or, with no guide, the boss notes
         (boss_notes.py: boss_notes.md); both also from OIBOT_BOSS_NOTES_URL's folder. No login, and NO guild: the
@@ -1085,20 +1108,27 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         empty = HTMLResponse(boss_notes.empty_page(), status_code=404, headers={"Content-Security-Policy": boss_notes.CSP})
         if len(roots) != 1:
             return empty
-        guide = await boss_guide.current(roots[0])
-        if guide is not None and guide.raids:
-            prof = await asyncio.to_thread(boss_guide.profile_of, roots[0])
-            classes = {c: sorted({str(s.get("role")) for s in specs.values() if s.get("role")}) for c, specs in prof.classes.items()}
-            specs = {f"{c}:{s}": str(v.get("role") or "") for c, sp in prof.classes.items() for s, v in sp.items()}
-            replays = await boss_guide.current_replays(roots[0])
-            rp_url = "/strats/replay/{id}.json" + (f"?game={roots[0].name}" if game else "")
-            return HTMLResponse(await asyncio.to_thread(boss_guide.page, guide, prof.icons, classes, specs=specs,
-                                                        replays=replays, replay_url=rp_url, home=home, home_label=home_label, site=site),
-                                headers={"Content-Security-Policy": boss_guide.CSP, "Cache-Control": "public, max-age=300"})
+        parts = await guide_render(roots[0], game, home, home_label, site)
+        if parts is not None:
+            return HTMLResponse(parts[0], headers={"Content-Security-Policy": boss_guide.CSP, "Cache-Control": "public, max-age=300"})
         notes = await boss_notes.current(roots[0])
         if notes is None or not notes.raids:
             return empty
         return HTMLResponse(boss_notes.page(notes), headers={"Content-Security-Policy": boss_notes.CSP, "Cache-Control": "public, max-age=300"})
+
+    @app.get("/strats/spec/{sk}.html")
+    async def public_strats_spec(sk: str, game: str | None = None):
+        """One class and spec's blocks of the guide (its prep lists, kits and cooldowns, boss_guide.page_parts), fetched by
+        the guide when that spec is picked. A spec with nothing logged answers empty; a spec the game lacks is a 404."""
+        roots = boss_guide.games()
+        if game:
+            roots = [r for r in roots if r.name == game.strip()]
+        parts = await guide_render(roots[0], game) if len(roots) == 1 else None
+        prof = await asyncio.to_thread(boss_guide.profile_of, roots[0]) if parts else None
+        c, _, sp = sk.partition(":")
+        if parts is None or sp not in (prof.classes.get(c) or {}):
+            raise HTTPException(404)
+        return HTMLResponse(parts[1].get(sk, ""), headers={"Content-Security-Policy": boss_guide.CSP, "Cache-Control": "public, max-age=300"})
 
     @app.get("/strats/replay/{eid}.json")
     async def public_strats_replay(eid: str, game: str | None = None, kill: int = 0):
