@@ -84,6 +84,30 @@ def front_url() -> str | None:
     return raw if u.scheme in ("http", "https") and u.netloc and not (u.path or u.query or u.fragment) else None
 
 
+def old_url() -> str | None:
+    """OIBOT_WEB_OLD: the address the site has MOVED FROM (https://gm.earlyandoften.gg), read like OIBOT_WEB_FRONT (a bare
+    http(s) origin, else none). With a front address set, a page asked for on the old address is sent to the same page
+    on the front one (create_app `moved`), so a link the bot posted before the move still lands. Unset = nothing moves."""
+    raw = (os.environ.get("OIBOT_WEB_OLD") or "").strip().rstrip("/")
+    u = urlsplit(raw)
+    return raw if u.scheme in ("http", "https") and u.netloc and not (u.path or u.query or u.fragment) else None
+
+
+# the pages that move with the site (old_url): the public pages and the app. Never /api, /auth, /img, /healthz or the MCP
+# endpoint — a tool posting there would break on a redirect — and never the app's own files (/app/assets/…)
+MOVED_PAGES = ("/", "/strats", "/schedule", "/guild")
+
+
+def moved_to(path: str) -> str | None:
+    """Where a page of the old address lives on the front one (the same path; /strats is the front page there), or None
+    for a path that is not a page."""
+    if path in MOVED_PAGES:
+        return "/" if path == "/strats" else path
+    if path == "/app" or (path.startswith("/app/") and not path.startswith("/app/assets/")):
+        return path
+    return None
+
+
 def session_epoch() -> float:
     """OIBOT_WEB_SESSION_EPOCH: sessions issued before this moment are invalid (a way to log everyone out).
     A unix timestamp or an ISO datetime; unset or unparsable = no cutoff."""
@@ -566,6 +590,19 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         guild homepage /guild. Every other host — OIBOT_WEB_URL, localhost — gets the site as it always was."""
         return bool(front_host) and (request.headers.get("host") or "").strip().lower() == front_host
 
+    _old = old_url() if front else None
+    old_host = urlsplit(_old).netloc.lower() if _old else None
+    if old_host and old_host != front_host:
+        @app.middleware("http")
+        async def moved(request: Request, call_next):
+            """The move (OIBOT_WEB_OLD → OIBOT_WEB_FRONT): a page asked for on the old address goes to the same page on
+            the front one, query and all (302: the move can be taken back; a #fragment stays with the browser)."""
+            if request.method in ("GET", "HEAD") and (request.headers.get("host") or "").strip().lower() == old_host:
+                to = moved_to(request.url.path)
+                if to is not None:
+                    return RedirectResponse(front + to + (f"?{request.url.query}" if request.url.query else ""), status_code=302)
+            return await call_next(request)
+
     def dressed(request: Request, page: str) -> str:
         """A PAGE_HEAD page for this request: site_dress()ed on the front address, as it is everywhere else."""
         return site_dress(page) if on_front(request) else page
@@ -575,6 +612,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         return front if on_front(request) else public_url
 
     allowed_hosts = sorted({h for h in (urlsplit(public_url).hostname, urlsplit(front).hostname if front else None,
+                                        urlsplit(_old).hostname if _old else None,  # the old address still answers: its pages move, the rest replies
                                         "127.0.0.1", "localhost", *(os.environ.get("OIBOT_WEB_HOSTS") or "").split(",")) if h and h.strip()})
     if public_url.startswith("https"):
         # Behind the tunnel: answer only the configured addresses (and loopback for local tools); any other Host,
