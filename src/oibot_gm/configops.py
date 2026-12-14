@@ -59,15 +59,9 @@ async def report_error(ops, cfg, e: BaseException, where: str) -> str:
     return text
 
 
-# every plain-text refusal ends with where the whole policy is (§2.7; D37: Discord reads it with /gm config plain)
-PLAIN_POLICY_FOOTER = "-# `/gm config plain` shows the whole policy."
-
-
-def plain_footer(text: str) -> str:
-    """A plain-text refusal (a ⛔ line, the 'switched off here' answer, a refused op in an Apply result) with the one
-    footer that says where the whole plain-text policy is read. Idempotent."""
-    text = (text or "").rstrip()
-    return text if text.endswith(PLAIN_POLICY_FOOTER) else f"{text}\n{PLAIN_POLICY_FOOTER}"
+class AlreadySet(RegistryError):
+    """A change asked for what the record already reads ('make Trun Dead Holy' when it is Holy): the reply states what
+    is set, plainly, never a ⛔ refusal or 'nothing changed' (Jon, 2026-12-14)."""
 
 SCHEMA_TEXT = """## Settable things (whitelist; anything else → ask, never guess)
 Words: {old_words}
@@ -605,7 +599,7 @@ RUN_OPS = {"run_open", "run_answer", "run_lock", "run_cancel", "run_fill", "run_
 EVENT_OPS = {"run_reschedule", "run_lineup"}
 # the ops that write a run's board: Apply passes the board fingerprint seen at preview (a changed board is refused)
 BOARD_OPS = {"run_board", "run_move", "run_autofill", "run_propose"}
-NEEDS_BOT = "needs the bot (Discord side effects): apply it from /gm change or an @mention, not offline"
+NEEDS_BOT = "needs the bot (Discord side effects): apply it from Discord or the site, not offline"
 ANSWER_VALUES = {"in": "in", "join": "in", "joined": "in", "yes": "in", "sub": "sub", "bench": "sub", "benched": "sub", "maybe": "maybe", "tentative": "maybe", "tentatively": "maybe", "unsure": "maybe", "not sure": "maybe", "out": "out", "no thanks": "out", "nothanks": "out", "no": "out", "decline": "out", "declined": "out"}
 
 
@@ -632,10 +626,10 @@ OP_GROUP = {
     "test": "test",
     "loot": "loot", "tier": "loot", "wishlist": "members",  # the loot council and item tiers (officers); a wishlist: one's own is "self"
 }
-APPLY_FIRST = "New here? Apply first with `/apply` (or *Apply to Join* on the registration card) — the officers take it from there."
+APPLY_FIRST = "Apply to join first. The officers take it from there."
 SELF_OPS = {"absence", "absence_clear", "dm", "character", "set_main", "run_answer", "confirm_for", "regular", "wishlist"}  # regular: only a remove (stepping down, D7)
 ANYONE_OPS = {"run_sheet"}  # touch nobody's record, open to anyone like their slash command (/raid sheet): always "self"
-SHEET_HERE = "A sheet is re-posted in the channel you ask in — ask in a server channel, or use /raid sheet."
+SHEET_HERE = "A sheet is posted in the channel you ask in, so ask in a server channel."
 OP_NOUN = {  # op -> (own record, someone else's) for the refusal line; other ops use their group's label
     "absence": ("your absences", "someone else's absence"), "absence_clear": ("your absences", "someone else's absence"),
     "dm": ("your DM setting", "someone else's DM setting"), "character": ("your characters", "someone else's characters"),
@@ -1589,7 +1583,7 @@ def _flex_roles(value: str) -> list[str]:
 # are refused in code too, should the parser still write one — the editors are /me professions and the Me page
 PROFESSION_FIELDS = ("profession", "profession_remove", "recipe_add", "recipe_remove")
 PROFESSIONS_NOT_HERE = ("Professions and recipes aren't changed by message. A character linked to the armory updates by itself. "
-                        "Edit any other with /me professions or on the Me page.")
+                        "Edit any other on the Me page.")
 CHARACTER_FIELDS = "Say what to change on the character: add | spec | offspec | name | rank | main | retire | delete | flex."
 
 
@@ -1605,6 +1599,10 @@ def _character_rows(reg: Registry, m, op: ConfigOp) -> tuple[list[dict], str]:
     if f in PROFESSION_FIELDS:
         raise RegistryError(PROFESSIONS_NOT_HERE)
     cur = next((c for c in m.active() if c.matches(label)), None) if (label and m) else None
+    if f == "spec" and cur is not None and _spec_named(reg, cur.cls, value) == cur.spec:
+        raise AlreadySet(f"{cur.label} is already {cur.spec}.")
+    if f == "offspec" and cur is not None and value and _spec_named(reg, cur.cls, value) == cur.offspec:
+        raise AlreadySet(f"{cur.label}'s offspec is already {cur.offspec}.")
     if f == "add":
         cls, spec, off = _class_spec(reg, value)
         slot = (op.text or "").strip().lower()
@@ -1778,8 +1776,6 @@ def narrow_characters(reg: Registry, req: ConfigRequest, author_id: int, *, may=
         if len(fits) == 1:
             c = fits[0]
             op.character, op.value = final.character, final.value
-            if c.spec == op.value:
-                op._no_fit = f"{c.label} is already {c.spec}."
             keep.append(op)
         elif not fits:
             op.character = final.character
@@ -2748,7 +2744,7 @@ def _plain_warning(reg: Registry, patch: dict, channel) -> str:
     before, after = reg.plain_mode(channel), sh.plain_mode(channel)
     where = "in DMs" if channel is None else ("here" if channel == PLAIN_WEB else "in this channel")
     if after == "ignore" and before != "ignore":
-        return f" ⚠ {where} the bot would ignore @mentions, yours too — undo it with /gm change or from another channel"
+        return f" ⚠ {where} the bot would ignore @mentions, yours too — undo it from another channel"
     if before == "act" and after != "act":
         return f" ⚠ plain text would stop acting {where} (it becomes {after}); you, the owner, still can"
     return ""
@@ -3259,7 +3255,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         rs = rc.RaidStore(reg.store, reg.key)
         have = None if rc.one_off_on_night(reg, rid, start, sid) else rc.find_run(reg, rs, rid, start, sid)  # a one-off there is a new one
         posts = rc.schedule_sheet_channel(reg, rid, sid) if sid != rc.ADHOC_SCHEDULE else cfg.signup_channel_id  # the schedule's own, else the guild's
-        where = f"<#{posts}>" if posts else "nowhere (no signup channel set — /raid sheet can place it)"
+        where = f"<#{posts}>" if posts else "nowhere (no signup channel set)"
         sname = next((f" · {s['name']}" for s in reg.schedules(rid) if s["id"] == sid and len(reg.schedules(rid)) > 1), "")
         fw = lineup_of_op(reg, rid, op.text)  # the later raids asked for (up to three), each at its start
         then = "".join(f", then {reg.follow_words(e)} at {reg.local12(rc.after_minutes(start, at))}"
@@ -3729,7 +3725,7 @@ def apply(reg: Registry, op: ConfigOp, by: str, is_owner: bool, policy_store=Non
         m = reg.members.get(uid) or m
         who = m.display_name if m else by
         if not lines:
-            raise RegistryError(f"{who}: nothing changed")
+            raise AlreadySet(f"{who}'s characters already read that.")
         return f"{who}: " + "; ".join(lines)
     if op.op == "absence_clear":
         m = _need_member(reg, op.member)
@@ -4109,7 +4105,7 @@ async def _apply_policy(reg: Registry, op: ConfigOp, by: str, bot, ps, by_id: in
     line = await asyncio.to_thread(apply, reg, op, by, True, ps, None, None, by_id) if text is not None else f"{doc} policy: compiling the current text"
     provider = getattr(getattr(bot, "ctx", None), "provider", None)
     if provider is None and doc != "persona":
-        return line + " — the bot can't read sentences right now, so there is no reading yet (`/gm policy reload` makes one once it can)"
+        return line + " — the bot can't read sentences right now, so there is no reading yet"
     try:
         compiled, _ = await asyncio.to_thread(policy_mod.compile_pending, ps, doc, provider)
     except policy_mod.PolicyPendingError as e:  # someone edited the doc while it compiled: their text stays, compile again
@@ -4178,7 +4174,7 @@ async def _apply_with_bot(reg: Registry, op: ConfigOp, by: str, bot, by_id: int 
         rows, _ = _character_rows(reg, m, op)
         res = await discord_people.save_characters(bot, reg, uid, rows, by, by_id=by_id, officer=True, via=via)  # authorize() decided who may
         if not res["lines"]:
-            raise RegistryError(f"{m.display_name if m else by}: nothing changed")
+            raise AlreadySet(f"{m.display_name if m else by}'s characters already read that.")
         return res["message"].replace("\n", " — ", 1).replace("\n", "; ")
     if op.op in ROWS_OF:  # the same verb: a one-row table (rank on the main, D25; set_main; one character's confirm)
         from . import discord_people
@@ -4198,7 +4194,7 @@ async def _apply_with_bot(reg: Registry, op: ConfigOp, by: str, bot, by_id: int 
         chans = _open_channels(op.path) if rc.which_run(reg, rid, start, sid)["schedule"] == rc.ADHOC_SCHEDULE else {}  # a one-off's own
         ev = await bot.open_run_and_post(reg, rs, rid, start, by, follow=later[0] if len(later) == 1 else None, schedule=sid,
                                          **({"lineup": later} if len(later) > 1 else {}), **({"channels": chans} if chans else {}))
-        return f"opened {run_words(reg, ev)}" + ("" if ev.message_id else " (no signup channel set — sheet not posted; /raid sheet places it)")
+        return f"opened {run_words(reg, ev)}" + ("" if ev.message_id else " (no signup channel set, so the sheet was not posted)")
     if op.op == "absence_clear":  # THE "I'm back" verb (discord_people.im_back): the absence goes, its sheets re-open
         from . import discord_people
 
@@ -4458,11 +4454,11 @@ def invite_words(url: str | None) -> str:
     """The recruitment invite in words, with what the homepage does with it (the shape is checked; the bot doesn't call
     Discord for it here)."""
     if not url:
-        return "Invite link: none — the homepage shows no Join button (/gm config recruitment makes one)."
+        return "Invite link: none, so the homepage shows no Join button."
     u = url.strip()
     if re.match(r"^https://(discord\.gg|(www\.)?discord(app)?\.com/invite)/[A-Za-z0-9-]+/?$", u):
         return f"Invite link: {u} — the homepage's Join our Discord button opens it."
-    return f"Invite link: {u} — not a Discord invite link, so the Join button may not work; make one with /gm config recruitment."
+    return f"Invite link: {u} — not a Discord invite link, so the Join button may not work."
 
 
 def listed_words(public: bool) -> str:
@@ -4544,7 +4540,7 @@ def config_summary(reg: Registry, bot=None, audience: str = "officer") -> list[S
     if puppets:
         tests = [t for t in cfg.rosters if t.get("test")]
         bench = [f"{len(puppets)} test member{'s' if len(puppets) != 1 else ''} · {len(tests)} test event{'s' if len(tests) != 1 else ''}",
-                 "The analytics cards are paused while test members exist — /gm test clear ends the rehearsal."]
+                 "The analytics cards are paused while test members exist. Clearing the test bench ends the rehearsal."]
     else:
         bench = ["Idle: no test members."]
     out.append(SummarySection(key="test_bench", title="Test bench", lines=bench))
@@ -4578,7 +4574,7 @@ def host_facts(reg: Registry, bot=None) -> list[str]:
     parked guild, and a .env edited since the bot started (restart to apply). Never a secret."""
     from .registry import superusers
 
-    lines = [f"Error alerts: {reg.error_dm_words()} (one DM per distinct error per 30 min; /gm config errors-to)"]
+    lines = [f"Error alerts: {reg.error_dm_words()} (one DM per distinct error per 30 min)"]
     supers = sorted(superusers())
     lines.append(("Host superusers (they can act as the owner of every guild here): " + ", ".join(_person(reg, bot, u) for u in supers))
                  if supers else "No host superusers: only you act as this guild's owner.")
@@ -5120,9 +5116,9 @@ def ops_from_changes(reg: Registry, changes, raw_ops=None, *, channels: list[dic
 # ---- who may: by privilege (the chat policy governs chat, not a UI table)
 
 GROUP_WHERE = {
-    "members": "on the site's Members page or with /roster", "runs": "on the site's Events page or with /raid",
-    "comp": "on the site's Raids and Policy pages or with /gm config raid, /roster comp and /gm policy", "raids": "on the site's Auras page or with /gm config aura",
-    "setup": "on the site's Config page or with /gm config", "test": "on the Members page's Test bench or with /gm test",
+    "members": "on the site's Members page", "runs": "on the site's Events page",
+    "comp": "on the site's Raids and Policy pages", "raids": "on the site's Auras page",
+    "setup": "on the site's Config page", "test": "on the Members page's Test bench",
     "loot": "on the site's Loot page or in the council thread",
 }
 
@@ -5414,7 +5410,7 @@ def op_consequences(reg: Registry, op: ConfigOp, roles_after: list[int] | None =
             if reg.config.officer_role_ids and not left:
                 out.append(NO_OFFICER_ROLES)
         elif op.op == "recruit" and is_warn(reg, op):
-            out.append("The /apply command and the Apply button say applications are closed. Open applications stay open.")
+            out.append("Anyone who applies is told applications are closed. Open applications stay open.")
         elif op.op == "set" and op.path in CHANNEL_PATHS and _clear_word(op.value) and getattr(reg.config, f"{op.path}_id", None):
             if op.path == "signup_channel":
                 out.append("Sheets will have nowhere to post until a signup channel is set.")

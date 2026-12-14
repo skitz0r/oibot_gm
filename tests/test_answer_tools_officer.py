@@ -202,7 +202,7 @@ def test_attendance_tool_own_and_officers_only_for_others(reg, rs):
     for v in (viewer(reg, rs, WREN, public=True), viewer(reg, rs, MARROW, True, True)):
         for args in ({}, {"member": "me"}, {"member": "Thornwick" if v.user_id == WREN else "Marrowby"}):
             assert inner(at.run_tool(v, "attendance", args)) == at.ATTENDANCE_PRIVATE, (v.user_id, args)
-    assert "/me view" in at.ATTENDANCE_PRIVATE
+    assert "Me page" in at.ATTENDANCE_PRIVATE and "/me" not in at.ATTENDANCE_PRIVATE
     for v in (viewer(reg, rs, WREN), viewer(reg, rs, WREN, public=True), viewer(reg, rs, MARROW, True, True)):
         assert inner(at.run_tool(v, "attendance", {"member": "Briarwood"})) == at.OFFICERS_ONLY
         assert inner(at.run_tool(v, "attendance", {"member": "Nobodyhere"})) == at.OFFICERS_ONLY, "never says who exists"

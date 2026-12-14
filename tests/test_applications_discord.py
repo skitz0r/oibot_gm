@@ -257,7 +257,7 @@ def test_a_registered_member_still_adds_alts(reg):
 def test_plain_text_character_add_sends_a_newcomer_to_apply(reg):
     op = lambda: ConfigOp(op="character", field="add", character="Kessa Dawnfire", value="Mage Frost")  # noqa: E731
     allowed, refused = configops.authorize(reg, [op()], NEW_ID, officer=False, role_ids=[])
-    assert not allowed and refused == [configops.APPLY_FIRST] and "/apply" in refused[0]
+    assert not allowed and refused == [configops.APPLY_FIRST] and "/apply" not in refused[0]
     reg.set_recruitment("t", member_role_ids=[4242])
     _, refused = configops.authorize(reg, [op()], NEW_ID, officer=False, role_ids=[4242])
     assert configops.APPLY_FIRST not in refused

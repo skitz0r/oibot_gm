@@ -413,7 +413,7 @@ def test_roster_armory_fits_discords_limits(reg):
 
 def test_the_empty_states_and_the_lookup_limit_are_the_cores_and_name_both_ways():
     assert api_armory.NO_GUILD_YET is NO_GUILD_YET and api_armory.NOT_READ_YET is NOT_READ_YET
-    assert "Config page" in NO_GUILD_YET and "/gm config armory" in NO_GUILD_YET
+    assert "Config page" in NO_GUILD_YET and "/gm" not in NO_GUILD_YET
     assert api_armory.TOO_MANY_LOOKUPS is discord_armory.TOO_MANY_LOOKUPS
     assert api_armory.LOOKUPS_PER_MINUTE is discord_armory.LOOKUPS_PER_MINUTE
 

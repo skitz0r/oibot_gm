@@ -88,6 +88,26 @@ def test_apply_acknowledges_before_a_slow_op_and_edits_the_original(reg, monkeyp
     asyncio.run(go())
 
 
+def test_an_apply_that_finds_it_already_set_says_what_is_set(reg, monkeypatch):
+    """Paulie, 2026-12-14: an officer's save on the site landed four seconds before his Apply, and the reply read
+    "⛔ Trun Dead: spec Holy → Holy — Paulie Walnuts: nothing changed" under a slash-command footer. Now: what is set."""
+    feed, log = Feed(), []
+
+    async def already(reg_, op, by, is_owner, ps=None, bot=None, by_id=None, **_kw):
+        raise configops.AlreadySet("Trun Dead is already Holy.")
+
+    monkeypatch.setattr(configops, "apply_async", already)
+
+    async def go():
+        req = ConfigRequest(kind="change", reply="", ops=[ConfigOp(op="dm", value="off")])
+        me = reg.test_members()[0]
+        view = discord_policy.ConfigConfirmView(reg, req, None, feed, me.discord_id, me.display_name, OPS_CH)
+        await view.apply.callback(interaction(me.discord_id, log))
+        assert log[-1][1] == "Trun Dead is already Holy."
+
+    asyncio.run(go())
+
+
 def test_a_refused_presser_is_answered_without_deferring(reg):
     feed, log = Feed(), []
 
@@ -200,12 +220,12 @@ def test_apply_first_refusal_carries_the_apply_button(reg):
         req = ConfigRequest(kind="change", reply="", ops=[ConfigOp(op="character", field="add", character="Nyx Starfall", value="Priest Holy", text="main")])
         await discord_policy.handle_change(it, reg, None, None, Feed(), "add my main Nyx", bot=it.client, channel=GENERAL_CH, req=req)
         kind, content, kw = log[-1]
-        assert content == configops.plain_footer("⛔ " + configops.APPLY_FIRST), "every plain-text refusal ends with where the policy is read"
+        assert content == "⛔ " + configops.APPLY_FIRST, "the refusal alone: no slash-command footer"
         assert [getattr(c, "custom_id", None) for c in kw["view"].children] == [f"reg.{reg.key}:apply"]
         # applications closed: the refusal alone, no button
         reg.set_recruitment("t", open=False)
         await discord_policy.handle_change(it, reg, None, None, Feed(), "add my main Nyx", bot=it.client, channel=GENERAL_CH, req=req)
-        assert log[-1] == ("followup", configops.plain_footer("⛔ " + configops.APPLY_FIRST), {"ephemeral": True})
+        assert log[-1] == ("followup", "⛔ " + configops.APPLY_FIRST, {"ephemeral": True})
 
     asyncio.run(go())
 

@@ -611,7 +611,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   - **Alts**: the *Register a character* button once you have a main, `/me char action:Add an alt` (first and last name, like the button), `/me plan alt`.
   - **Spec/offspec**: a sheet you answered shows the new spec at once (sheets keep the spec you answered with) — a
     planned character without a name too, whose name on the sheet follows ("Priest (Holy)" becomes "Priest (Shadow)"). On a
-    locked roster, a change in the same role follows your seat; a change of role (healer → damage) on a **schedule's
+    locked roster, a change in the same role follows your seat, and a place on its bench reads the new spec too; a change of role (healer → damage) on a **schedule's
     event** keeps the seat as the roster was built and tells the officers on the event's card — they decide; on a
     **one-off** event it hands the seat back (Join again to queue). Nobody is DMed.
   - **Main**: your rank moves with it (below). **Retire** keeps history; **Delete** removes a character outright
@@ -3055,8 +3055,8 @@ channel the bot doesn't read @mentions at all, the owner's included; there the o
 **Reading it in Discord (D37).** `/gm config plain` (owner and officers) shows the policy as words: first where you
 are — "Here (#raid-chat): Answers only — listed" (or *the default for other channels*, *the ops channel acts unless
 listed*, the DMs setting in a DM) — then who may change what, then every other listed channel and "The site and MCP:
-Acts (not configurable)". It is read-only: the table is edited on the site. Every plain-text refusal ends with
-"`/gm config plain` shows the whole policy". On the site the table shows the site/MCP row greyed (it always acts; what
+Acts (not configurable)". It is read-only: the table is edited on the site. A plain-text refusal is the refusal
+alone, with no pointer to a command. On the site the table shows the site/MCP row greyed (it always acts; what
 it may do is the person's own rights), and saving a table that would ignore plain text in the ops channel or in DMs
 asks first.
 
@@ -3179,7 +3179,9 @@ only ends the wait, and so does a sticker or a picture on its own.
 A spec change that names a member but not which character goes to the one character whose class has that spec (and
 that plays the spec named as the old one); only when several fit does the bot ask, and it lists just those. A
 character's name means that character, even when a member is called the same; if both could be meant, the bot asks
-which. If the named character can't take that spec, or already has it, the bot says so. The bot keeps this only in memory (a
+which. If the named character can't take that spec, the bot says so; if it already has it, the bot says what is set,
+plainly ("Trun Dead is already Holy."), even when someone else's change landed first. The bot names a slash command
+only when you ask how to do something or ask about a command; its other replies never point at one. The bot keeps this only in memory (a
 restart forgets it) and only for the last few exchanges, per person and per place: someone else writing in the same
 channel is never read as continuing your conversation. On the site, the Tell the bot box remembers its own last few
 exchanges while the page is open.

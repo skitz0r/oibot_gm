@@ -38,10 +38,10 @@ __all__ = ["RaidContext", "RaidMixin", "RaidSchedulerMixin", "BotProto", "regist
            "_aura_line", "_group_block", "_group_summaries", "_header", "_raidwide_line", "_role_counts"]
 
 
-NO_TEST_CHANNEL = ("No signup channel is set, so a test event's sheet has nowhere to go: set the signup channel (Config › Channels, "
-                   "or /gm config signup-channel), or use `/gm test run` in a server channel.")
+NO_TEST_CHANNEL = ("No signup channel is set, so a test event's sheet has nowhere to go: set the signup channel "
+                   "on the Config page's Channels, or open the test event from a server channel.")
 UNREACHABLE_TEST_CHANNEL = ("The signup channel is set but the bot can't reach it (deleted, or hidden from the bot), so a test event's sheet "
-                            "has nowhere to go: pick the signup channel again (Config › Channels, or /gm config signup-channel), "
+                            "has nowhere to go: pick the signup channel again on the Config page's Channels, "
                             "or use `/gm test run` in a server channel.")
 
 
@@ -204,7 +204,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
         names = d["names"]
         who = ", ".join(names[:10]) + (f" +{len(names) - 10}" if len(names) > 10 else "")
         head = f"🧪 {guild_prefix(reg)}**{run_title(reg, ev)}** (test event) · " if ev is not None else f"🧪 {guild_prefix(reg)}"
-        text = head + testfeed.digest_line(d["counts"]) + f"\n-# {who}\n-# Answer as them below, with `/gm test answer`, or on the site's Test bench (its feed shows each DM)."
+        text = head + testfeed.digest_line(d["counts"]) + f"\n-# {who}\n-# Answer as them below, or on the site's Test bench (its feed shows each DM)."
         view = None
         if ev is not None and ev.state in ("open", "locked"):
             from .flows_test import TestAnswerButton

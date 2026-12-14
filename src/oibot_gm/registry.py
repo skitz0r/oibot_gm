@@ -194,7 +194,7 @@ class Absence(BaseModel):
 
 WATCH_MAX = 100  # 25 at first, Discord's select (price watch C7); the owner, 2026-11-15: /price shows the newest 25 (flows_prices.LIST_SHOWN), the site all
 WATCH_FULL = "Your watch list holds 100 items. Stop watching one first."
-WATCH_REGISTER_FIRST = "Register first with /register to keep a watch list."
+WATCH_REGISTER_FIRST = "Register a character first to keep a watch list."
 
 
 class Member(BaseModel):
@@ -2445,7 +2445,7 @@ class Registry:
         and how to fill it."""
         a = self.config.armory
         if a is None:
-            return "no guild linked yet — the owner links one with /gm config armory or on the Config page's Settings"
+            return "no guild linked yet. The owner links one on the Config page's Settings"
         return f"{a.name} · {a.faction} · linked by {a.linked_by} on {self.local12(a.linked_at, '%a %d %b %Y')}"
 
     def _armory_owner(self, by_id) -> None:
@@ -2507,9 +2507,9 @@ class Registry:
         if m is not None:
             return f"{m.name} · picked by {m.picked_by} on {self.local12(m.picked_at, '%a %d %b %Y')}"
         if self.config.armory is None:
-            return ("no auction house picked yet — the owner links the guild first with /gm config armory, "
-                    "then picks its auction house there or on the Config page")
-        return "no auction house picked yet — the owner picks it with /gm config armory or on the Config page"
+            return ("no auction house picked yet. The owner links the guild first, "
+                    "then picks its auction house on the Config page")
+        return "no auction house picked yet. The owner picks it on the Config page"
 
     # ---- the member's watch list (price watch §4.2, C7, C9, C13, C14): their own, read by nobody else
     def _watcher(self, discord_id: int) -> Member | None:
@@ -3324,7 +3324,7 @@ class Registry:
         if not self.config.recruitment.open:
             raise RegistryError(f"{self.config.name} isn't taking applications right now.")
         if discord_id in self.members and self.members[discord_id].active() and not self.members[discord_id].pug:  # a pug applies like anyone new
-            raise RegistryError("You're already a member; use /register or /me char → Add an alt for more characters.")
+            raise RegistryError("You're already a member. Add more characters on the Me page or the registration card.")
         name = self.normalise_name(name)
         surname = self.normalise_name(surname) if surname else None
         if cls not in self.profile.classes:
@@ -3533,7 +3533,7 @@ class Registry:
         m = self.members.get(discord_id)
         if m is None:
             if not create:
-                raise RegistryError("You have no registered characters yet. Use /register first.")
+                raise RegistryError("You have no registered characters yet. Register one first.")
             m = Member(discord_id=discord_id, display_name=display_name or str(discord_id))
         return m
 
@@ -4504,7 +4504,7 @@ class Registry:
         m = self.member(discord_id)
         c = next((c for c in m.planned() if c.matches(label)), None) if label else next((c for c in m.planned() if c.is_main == (slot == "main")), None)
         if not c:
-            raise RegistryError(f"You have no planned {slot} to name. Use /register instead.")
+            raise RegistryError(f"You have no planned {slot} to name. Register the character with its name instead.")
         c.name, c.surname, c.status, c.updated_at = name, surname, "active", now()
         self.save(m, f"{m.display_name} named planned {slot} → {c.label}")
         return m, c
@@ -5298,7 +5298,7 @@ class Registry:
         m = self.members.get(discord_id)
         chars = [c for c in (m.characters if m else []) if c.status in ("active", "planned")]
         if not chars:
-            raise RegistryError("You have no registered characters yet. Use /register first.")
+            raise RegistryError("You have no registered characters yet. Register one first.")
         r = str(ref or "").strip()
         if r:
             c = (next((c for c in chars if c.label == r), None) or self.own_character(chars, r))
@@ -6674,9 +6674,9 @@ class Registry:
         owner = self.is_owner_id(author_id)
         where = "in DMs" if channel is None else f"in <#{channel}>"
         act = self.plain_act_channels()
-        go = ("use " + " or ".join(f"<#{c}>" for c in act)) if act else "use the slash commands or the site"
+        go = ("use " + " or ".join(f"<#{c}>" for c in act)) if act else "use the site"
         if not (self.plain_allows(group, author_id, officer, role_ids) or (fallback and self.plain_allows(fallback, author_id, officer, role_ids))):
-            hint = " — /register first" if group == "self" and "registered" in self.plain_who(group) and self.verification(author_id) == "unregistered" else ""
+            hint = ". Register a character first" if group == "self" and "registered" in self.plain_who(group) and self.verification(author_id) == "unregistered" else ""
             return f"Only {self.plain_who_text(group)} can change {what}{hint}."  # who first: it holds in every channel
         if mode in ("ignore", "answer") and not owner:  # the owner can always do everything, anywhere the bot listens
             return f"Plain text only answers questions {where} — {go}."

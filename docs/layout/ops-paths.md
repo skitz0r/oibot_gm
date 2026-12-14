@@ -11,7 +11,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        OP_GROUP (every op in one capability group), bind_self (own-record scope decided in code, never by the model),
                        narrow_characters (Task 11: a `character` spec op naming a member but not which character binds the one whose class has
                        the new spec in the profile and holds the from-spec in `text`; none → ConfigOp._no_fit = the one-sentence refusal
-                       _character_rows raises; several → a question listing only those; a name in `character` with no member means the
+                       _character_rows raises; a spec or offspec the character already has → AlreadySet (a RegistryError) "<label> is
+                       already <spec>.", which the chat diff and the Apply reply print plainly, never as ⛔ (Jon, 2026-12-14); several → a question listing only those; a name in `character` with no member means the
                        character somebody holds by it (_named_character over Registry.find, a shared first name left alone), a member's
                        display name only when no character has it, both for different members → "<character> (<member>)" asked unless
                        the specs decide; a named character is the only one checked ("<X> is a Warrior, which has no Holy spec." / "<X> is already Shadow."); a

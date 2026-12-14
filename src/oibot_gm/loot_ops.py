@@ -129,7 +129,7 @@ def _pick(sessions: list, ev, idx: int | None, ended_ok: bool = False, reg: Regi
     if not sessions:
         if ended_ok:
             return ev.key
-        raise RegistryError(f"No loot council is open on {run} — open it first (loot open, /raid loot or the site).")
+        raise RegistryError(f"No loot council is open on {run} — open it first (loot open, or on the site).")
     raise RegistryError(f"{run} has one council per roster — say which: " + " or ".join(f"roster {(s.roster_index or 0) + 1}" for s in sessions) + ".")
 
 
@@ -427,7 +427,7 @@ def apply_sync(reg: Registry, op, by: str, ctx=None) -> str:
             else:
                 line += " — past awards kept their weight"
         return line
-    raise RegistryError("loot needs the bot (Discord side effects): apply it from /gm change, an @mention or the site, not offline")
+    raise RegistryError("loot needs the bot (Discord side effects): apply it from Discord or the site, not offline")
 
 
 async def apply_async(reg: Registry, op, by: str, bot, by_id: int | None, via: str, rev: str | None = None) -> str:

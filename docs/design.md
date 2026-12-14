@@ -2619,11 +2619,12 @@ saying "continued on the site").
 **Plain text (D37, D41, §2.7).** `SetupMixin.plain_table(reg)` + `discord_pool.plain_read_text(reg, table, here)` →
 `/gm config plain` (owner and officers, registered from discord_policy; no editor): "Here (#x): <mode> — <why: listed | the
 ops / analytics channel acts unless listed | the default for other channels | the DMs setting>", the groups, the other
-listed channels, "The site and MCP: Acts (not configurable)". `configops.plain_footer` / `PLAIN_POLICY_FOOTER` = the
-one footer on every plain-text refusal (handle_change's refusals and diff, ConfigConfirmView's result, /gm change in an
-ignored channel). The diff embed and the Apply result carry the guild's name when the bot serves several. The DM picker
+listed channels, "The site and MCP: Acts (not configurable)". A plain-text refusal carries no footer: the one that named /gm config
+plain went 2026-12-14 (Jon: slash-command pointers are not valuable; a reply names a command only when asked how).
+A change that asks for what is already set (`configops.AlreadySet`) is one plain sentence, "Trun Dead is already
+Holy.", never a ⛔ line. The diff embed and the Apply result carry the guild's name when the bot serves several. The DM picker
 (`OibotGM.dm_guild`, `guild_picker.choose_guild(marks=)`) lists EVERY guild the person belongs to, an ignore-DM one
-marked "(plain text off here)"; picking it answers once "DMs are off for <server> — ask in one of its channels instead (/gm change works there)". PlainPermissions
+marked "(plain text off here)"; picking it answers once "DMs are off for <server> — ask in one of its channels instead ". PlainPermissions
 gains the greyed site/MCP row and asks before saving `ignore` on the ops channel or DMs.
 
 **LLM budget (D45).** `provider.CURRENT_GUILD` (a context variable; `for_guild(key)`) tags each usage row with its guild —

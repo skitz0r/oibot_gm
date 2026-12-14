@@ -927,7 +927,7 @@ def test_channel_shortcut_confirm_then_set_channel(reg):
     ch = bot.add(50, "raids")
     h = owner_harness(reg, bot)
     run(FLOWS["channel_set"](h.command(), reg, kind="signup"))
-    assert h.text.endswith("Pick a channel or tick clear. `/gm config channels` shows them all.")
+    assert h.text.endswith("Pick a channel or tick clear.")
     run(FLOWS["channel_set"](h.command(), reg, kind="signup", channel=ch))
     assert "Use <#50> for this?" in h.text and "New sheets post in #raids." in h.text and h.buttons() == ["Save", "Back"]
     run(h.press("Save"))

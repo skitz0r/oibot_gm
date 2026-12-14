@@ -166,7 +166,7 @@ def test_authorize_ops_by_privilege(reg):
     buff = configops.ops_from_fields(reg, "buff", "blood_pact", {"note": "x"})
     for role in ("member", "officer"):
         allowed, refused = configops.authorize_ops(reg, list(buff), m.discord_id, role=role)
-        assert not allowed and refused == ["Only the owner can change auras — on the site's Auras page or with /gm config aura."]
+        assert not allowed and refused == ["Only the owner can change auras — on the site's Auras page."]
     assert configops.authorize_ops(reg, list(buff), OWNER, role="owner")[0]
     rank = ConfigOp(op="rank", member=other.display_name, rank="core")
     allowed, refused = configops.authorize_ops(reg, [rank], m.discord_id, role="member")

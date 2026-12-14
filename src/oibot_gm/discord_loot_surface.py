@@ -223,7 +223,7 @@ class LootSurfaceMixin:
         from .raidcycle import event_channel
 
         if not (cfg.roster_channel_id or cfg.ops_channel_id or event_channel(reg, ev, "officers_channel")):  # the event's own counts
-            raise RegistryError("Set a roster or ops channel first — the loot council's thread goes there (/gm config roster-channel).")
+            raise RegistryError("Set a roster or ops channel first on the Config page. The loot council's thread goes there.")
         ch = self.officer_channel(reg, ev)
         if ch is None:
             return None  # configured but unreachable (Discord down): the council opens, its thread is pending
@@ -526,7 +526,7 @@ class LootSurfaceMixin:
             view.add_item(LootStartButton(reg.key))
             try:
                 msg = await ch.send(f"{guild_prefix(reg)}📡 Drops arriving from {who}'s log but no event is live — start a one-off event for tonight? "
-                                    "They're held 10 minutes; a loot council opened by then takes them (/raid loot).", view=view)
+                                    "They're held 10 minutes; a loot council opened by then takes them.", view=view)
             except Exception as e:  # noqa: BLE001
                 log.warning("loot no-run prompt failed: %s", e)
         st[reg.key] = {"since": w["since"], "channel": ch, "message": getattr(msg, "id", None)}
@@ -587,7 +587,7 @@ class LootSurfaceMixin:
         run = ended.get("run_key") or ended.get("id")
         url = loot_site_url(reg, run)  # the key only inside the link, never in the words (self.loot_where names the run)
         text = (f"{guild_prefix(reg)}In-game awards arrived after the loot council for {self.loot_where(reg, ended.get('id') or run)} ended: {what}. They are not recorded yet — "
-                + (f"record or correct them on the site: {url}" if url else "open a council (/raid loot) to record them, or record them on the site")
+                + (f"record or correct them on the site: {url}" if url else "open a loot council to record them, or record them on the site")
                 + " (held 10 minutes, then listed in the ops channel).")
         n = 0
         for uid in self.loot_officer_ids(reg):

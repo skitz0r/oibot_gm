@@ -150,7 +150,7 @@ class Ops:
         if n >= OPS_FAIL_ALERT and key not in self._fail_alerted and getattr(self.client, "is_ready", lambda: True)():
             self._fail_alerted.add(key)
             text = (f"✖ I can't post in the ops channel <#{cfg.ops_channel_id}> ({n} tries in a row: {err[:200]}). Give the bot View Channel, "
-                    "Send Messages and Embed Links there, or pick another with `/gm config ops-channel`.")
+                    "Send Messages and Embed Links there, or pick another on the Config page.")
             stamp = datetime.now(ZoneInfo(getattr(cfg, "timezone", "UTC"))).strftime("%I:%M %p").lstrip("0")
             await self._alert(cfg, key, stamp, text, text, None, sig=OPS_CHANNEL_SIG)  # one per 30 min however it flaps (D46)
 
