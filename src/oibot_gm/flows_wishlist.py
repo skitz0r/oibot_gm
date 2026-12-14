@@ -45,7 +45,7 @@ class WishlistWizard(Wizard):
         m = self.member()
         chars = [c for c in (m.characters if m else []) if c.status in ("active", "planned")]
         if not chars:
-            await self.finish(interaction, "Your wishlist belongs to a character — register one first with `/register`.")
+            await self.finish(interaction, "Your wishlist belongs to a character. Register one first.")
             return
         if item:
             it = self.reg.items().get(item) or self.reg.item(item, item)

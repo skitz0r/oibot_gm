@@ -452,7 +452,7 @@ def channel_consequences(reg: Registry, kind: str, channel_id: int | None, bot=N
                 out.append("Sheets will have nowhere to post until a signup channel is set.")
         elif kind == "applications":
             out.append(f"Applications fall back to the ops channel {channel_name(bot, cfg.ops_channel_id)}." if cfg.ops_channel_id
-                       else "Application cards have nowhere to go; officers find them under /roster applicants.")
+                       else "Application cards have nowhere to go. Officers find them on the Members page.")
         elif kind == "roster":
             out.append(f"Officer cards and the loot council's thread fall back to the ops channel {channel_name(bot, cfg.ops_channel_id)}." if cfg.ops_channel_id
                        else "Officer cards and the loot council have nowhere to go until a roster or ops channel is set.")
@@ -864,7 +864,7 @@ class SetupMixin:
             ops = getattr(self, "ops", None)
             if ops is not None:
                 level = "error" if any(k in REQUIRED_KINDS for k in fresh) else "warn"
-                await ops.emit(reg.config, level, "Channel check: " + " · ".join(fresh.values()) + " — /gm config channels or the Config page fixes it.")
+                await ops.emit(reg.config, level, "Channel check: " + " · ".join(fresh.values()) + " — the Config page fixes it.")
                 if "ops" in fresh and getattr(ops, "known", None) is not None:  # the posts that fail next say the same thing: no second DM
                     from .ops import OPS_CHANNEL_SIG
 
@@ -889,7 +889,7 @@ class SetupMixin:
                 dead: set = self.__dict__.setdefault("_invite_dead_warned", set())
                 if st["state"] == "dead" and (reg.key, reg.config.invite_url) not in dead:
                     dead.add((reg.key, reg.config.invite_url))
-                    await self.ops.emit(reg.config, "warn", st["text"] + " (/gm config recruitment or the Config page)")
+                    await self.ops.emit(reg.config, "warn", st["text"] + " (the Config page)")
             except Exception:  # noqa: BLE001 — a check never stops the scheduler
                 log.exception("setup check failed for %s", reg.key)
 
@@ -900,7 +900,7 @@ class SetupMixin:
         g = self.get_guild(cfg.discord_guild_id) if getattr(self, "get_guild", None) else None
         rows = []
         rows.append({"key": "owner", "label": "Owner", "state": "ok" if cfg.owner_discord_id else "bad",
-                     "text": f"<@{cfg.owner_discord_id}>" if cfg.owner_discord_id else "nobody — /gm config owner", "test": "config.owner_discord_id"})
+                     "text": f"<@{cfg.owner_discord_id}>" if cfg.owner_discord_id else "nobody", "test": "config.owner_discord_id"})
         if cfg.detached_at:
             rows.append({"key": "detached", "label": "Server", "state": "bad", "text": "the bot is no longer in this guild's Discord server — invite it back",
                          "test": "config.detached_at (on_guild_remove)"})
@@ -909,7 +909,7 @@ class SetupMixin:
             cid = getattr(cfg, attr, None)
             label = CHANNEL_LABELS[kind][0]
             if not cid:
-                how = f"/gm config {kind}-channel or the site's Config › Channels"
+                how = "the site's Config › Channels"
                 text = f"not set — the bot can't post without it: {how}" if kind in REQUIRED_KINDS else f"not set — pick one with {how}"
                 rows.append({"key": f"channel:{kind}", "label": label, "state": "bad" if kind in REQUIRED_KINDS else "warn", "text": text,
                              "test": f"config.{attr}"})
@@ -1304,7 +1304,7 @@ class LootLogMixin:
             if guild_key not in warned:
                 warned.add(guild_key)
                 note = ("The public loot log is on but no loot channel is set — award lines go to each event's updates thread. "
-                        "Pick one with /gm config loot-channel or on the Config page.")
+                        "Pick one on the Config page.")
                 ops = getattr(self, "ops", None)
                 if ops is not None:
                     await ops.emit(reg.config, "warn", note)

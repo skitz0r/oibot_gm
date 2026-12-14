@@ -574,7 +574,7 @@ class SignupButton(discord.ui.DynamicItem[discord.ui.Button], template=r"raid(?:
             await PugWizard(bot, reg, rs, ev, interaction.user.id, self.status).start(interaction)
             return
         if not m or not m.active():
-            where = f"in <#{reg.config.registration_channel_id}>" if reg.config.registration_channel_id else "with `/register`"
+            where = f"in <#{reg.config.registration_channel_id}>" if reg.config.registration_channel_id else "on the Me page"
             await interaction.response.send_message(f"Register a character {where} first.", ephemeral=True)
             return
         if self.status == "cant":

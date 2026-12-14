@@ -630,7 +630,7 @@ def test_a_guild_that_ignores_dms_is_listed_marked_and_never_silent(duo, monkeyp
     duo.a.config.plain.dm = "ignore"
     assert run(OibotGM.dm_guild(bot, msg)) is None
     assert asked == [([duo.a.key, duo.b.key], {duo.a.key: guild_picker.OFF_MARK})], "both listed, the ignoring one marked"
-    assert out == ["DMs are off for **Demo Guild** — ask in one of its channels instead (`/gm change` works there)."], "never silent"
+    assert out == ["DMs are off for **Demo Guild**. Ask in one of its channels instead."], "never silent"
     v = guild_picker.GuildPicker(duo.guilds.ordered(), 1, {duo.a.key: guild_picker.OFF_MARK})
     assert [b.label for b in v.children] == ["Demo Guild (plain text off here)", "Duo Guild"]
     stranger = dm_bot(duo, members={})

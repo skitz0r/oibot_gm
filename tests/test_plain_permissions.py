@@ -91,7 +91,7 @@ def test_refusals_say_who_and_where(g):
     assert one(g.reg, SAMPLE["runs"](g), member, officer=True, channel=GENERAL_CH) == f"Plain text can't change events in <#{GENERAL_CH}> — use <#{OPS_CH}> or <#{ANALYTICS_CH}>."
     assert one(g.reg, SAMPLE["raids"](g), member, officer=True, channel=OPS_CH) == "Only the owner can change auras."
     assert "in DMs" in one(g.reg, SAMPLE["runs"](g), member, officer=True, channel=None)
-    assert one(g.reg, SAMPLE["self"](g), 424242, channel=GENERAL_CH) == "Only registered members can change your absences — /register first."
+    assert one(g.reg, SAMPLE["self"](g), 424242, channel=GENERAL_CH) == "Only registered members can change your absences. Register a character first."
 
 
 def test_custom_policy_roles_and_channels(g):
@@ -503,7 +503,7 @@ def test_handle_change_and_apply(g):
         log.clear()
         req = ConfigRequest(kind="change", reply="", ops=[ConfigOp(op="raid_set", target="barrow_deeps", field="notes", value="x")])
         await handle_change(it, reg, None, None, Feed(), "x", bot=it.client, channel=GENERAL_CH, req=req)
-        assert log == [("followup", "⛔ Only officers can change raids, schedules and policy.\n-# `/gm config plain` shows the whole policy.", {"ephemeral": True})]
+        assert log == [("followup", "⛔ Only officers can change raids, schedules and policy.", {"ephemeral": True})]
 
     asyncio.run(go())
 

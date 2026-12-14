@@ -54,7 +54,7 @@ OUTCOMES: dict[str, str] = {
 }
 OUTCOME_LABELS: dict[str, str] = {"stands": "The award stands", "corrected": "Corrected", "noted": "Noted for next time", "withdrawn": "Withdrawn"}
 NOT_YOURS = "That award isn't one of yours — you can ask about your own loot only, under My loot on the Me page."
-FROM_MCP = "A loot question is a member's own words: they ask from /me loot-ask or the Me page. MCP can read and resolve them."
+FROM_MCP = "A loot question is a member's own words: they ask from the Me page. MCP can read and resolve them."
 # fn(guild_key, appeal_id) after every appeal save (open, card posted, resolved): the web's `loot:appeals` topic
 APPEAL_LISTENERS: list = []
 _LOCKS: dict[str, threading.Lock] = {}
@@ -275,7 +275,7 @@ def find_award(reg: Registry, ctx, uid: int, aid: str):
     """One of the member's own live awards by id; anything else (someone else's, voided, unknown) is NOT_YOURS."""
     m = reg.members.get(int(uid))
     if m is None:
-        raise AppealError("Nothing registered yet — /register to start.")
+        raise AppealError("You have no characters yet. Register one on the Me page or with Register a character on the registration card.")
     hit = next((a for i, a in own_awards(reg, ctx, m) if i == aid), None)
     if hit is None:
         raise AppealError(NOT_YOURS)
@@ -381,7 +381,7 @@ async def open_appeal(bot, reg: Registry, uid: int, aid: str, text, *, by: str, 
     words = check_text(text)
     m = reg.members.get(int(uid))
     if m is None:
-        raise AppealError("Nothing registered yet — /register to start.")
+        raise AppealError("You have no characters yet. Register one on the Me page or with Register a character on the registration card.")
     award = find_award(reg, guild_ctx(bot, reg), uid, aid)
     ap = await asyncio.to_thread(record_open, reg, m, award, words, via=via, aid=aid)
     posted = await post_card(bot, reg, ap)

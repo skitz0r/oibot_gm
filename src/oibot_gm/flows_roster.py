@@ -173,7 +173,7 @@ class CharWizard(CharArmory, MemberWizard):
     async def start(self, interaction: discord.Interaction, action: str | None = None) -> None:
         m = self.member()
         if not m or not m.active():
-            await self.finish(interaction, "No characters yet — `/register` (or the registration card) adds your main." if self.self_mode
+            await self.finish(interaction, "You have no characters yet. Register your main on the registration card or the Me page." if self.self_mode
                               else f"{self.member_name} has no registered characters.")
             return
         self.draft = {"rev": self.reg.characters_rev(m)}
@@ -222,7 +222,7 @@ class CharWizard(CharArmory, MemberWizard):
         chars = self.eligible(action)
         if not chars:
             text = {"link": "Every named character is linked to the armory already.", "move": "There is no named character to move.",
-                    "main": "There is no other character to make the main — `/me char` can add an alt with Add (or `/register`)." if self.self_mode
+                    "main": "There is no other character to make the main. Add an alt first, on the Me page or the registration card." if self.self_mode
                     else f"{self.member_name} has no other character to make main."}.get(action, "No character to change.")
             await self.finish(interaction, text)
             return
@@ -603,7 +603,7 @@ class RegularsWizard(OfficerWizard):
     async def pick_series(self, interaction: discord.Interaction) -> None:
         opts = self.series_opts()
         if not opts:
-            await self.finish(interaction, "No recurring schedule yet. An officer adds weekly event times on the Schedules page or with /gm config raid. "
+            await self.finish(interaction, "No recurring schedule yet. An officer adds weekly event times on the Schedules page. "
                                            "One-off events have no regulars: first come, first rostered.")
             return
         if len(opts) == 1:
@@ -632,7 +632,7 @@ class RegularAddWizard(RegularsWizard):
     async def start(self, interaction: discord.Interaction) -> None:
         m = self.member()
         if self.preset and (m is None or not m.active()):
-            await self.finish(interaction, "They have no registered characters — they register first (the registration card or /register).")
+            await self.finish(interaction, "They have no registered characters. They register first, on the registration card or the Me page.")
             return
         await self.pick_series(interaction)
 
@@ -808,7 +808,7 @@ async def open_regular_step_down(interaction: discord.Interaction, reg: Registry
     """A member steps down from a series' regulars (D7) — /me view's Step down button. Self-service: no officer check."""
     m = reg.members.get(interaction.user.id)
     if m is None:
-        await interaction.response.send_message("Nothing registered yet — /register to start.", ephemeral=True)
+        await interaction.response.send_message("You have no characters yet. Register one on the Me page or with Register a character on the registration card.", ephemeral=True)
         return
 
     class _Self(RegularRemoveWizard):
@@ -836,8 +836,8 @@ class RegularListWizard(RegularsWizard):
         rid = self.reg.first_raid(key)
         rd = self.reg.raid_def(rid)
         if not regs:
-            text = (f"**{self.label()}** has no regulars yet — until it does, every registered main counts as expected on its sheets."
-                    "\n-# `/roster add` picks them (or the Schedules page).")
+            text = (f"**{self.label()}** has no regulars yet, so every registered main counts as expected on its sheets."
+                    " Pick them on the Schedules page.")
         else:
             by_role: dict[str, list[str]] = {}
             for m, c in regs:
@@ -969,8 +969,8 @@ class SetWizard(OfficerWizard):
         self.title = f"Set for {m.display_name}"
         runs = self.runs(m)
         if not runs and self.runs(m, test=True):
-            await self.finish(interaction, f"{m.display_name} is only on a test event, and `/raid set` leaves test events alone — answer for "
-                                           "puppets with `/gm test answer` (or the Test bench on the Members page).")
+            await self.finish(interaction, f"{m.display_name} is only on a test event, which this leaves alone. Answer for "
+                                           "puppets on the Members page's Test bench.")
             return
         if not runs:
             what = SET_WHAT.get(self.draft["what"] or "", "")

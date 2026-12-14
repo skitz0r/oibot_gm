@@ -439,7 +439,7 @@ def test_an_unregistered_server_member_can_search_but_not_watch(w, market_on):
     d = w.c.get("/api/prices/watching", headers=h).json()
     assert d["rows"] == [] and d["registered"] is False
     r = w.c.post("/api/prices/watch", json={"id": PLAGUEBLOOM, "on": True}, headers=h)
-    assert r.status_code == 400 and r.json()["error"] == WATCH_REGISTER_FIRST == "Register first with /register to keep a watch list."
+    assert r.status_code == 400 and r.json()["error"] == WATCH_REGISTER_FIRST == "Register a character first to keep a watch list."
     assert u not in w.reg.members, "a watch never creates a record"
 
 

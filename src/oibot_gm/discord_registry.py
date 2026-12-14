@@ -350,7 +350,7 @@ def config_show_embed(reg: Registry, sections) -> discord.Embed:
         value = "\n".join(shown)[:FIELD_MAX] or "Nothing set in this section yet — the Config page sets it."
         left -= len(value) + len(s.title)
         e.add_field(name=s.title, value=value, inline=False)
-    e.set_footer(text="Everything here is on the site's Config page (Overview); /gm config … changes it.")
+    e.set_footer(text="Everything here is on the site's Config page (Overview).")
     return e
 
 
@@ -431,7 +431,7 @@ def overview_post_view(reg: Registry, ico) -> discord.ui.View:
         ch = i.client.get_channel(reg.config.roster_channel_id) if reg.config.roster_channel_id else None
         e = overview_embed(reg, ico, officer=True)
         if ch is None or e is None:
-            await i.response.send_message("No roster channel the bot can see — the owner sets it with `/gm config roster-channel`.", ephemeral=True)
+            await i.response.send_message("No roster channel the bot can see. The owner sets it on the Config page.", ephemeral=True)
             return
         try:
             await ch.send(embed=e, allowed_mentions=discord.AllowedMentions.none())
@@ -499,7 +499,7 @@ class RegisterButton(discord.ui.DynamicItem[discord.ui.Button], template=r"reg(?
                 lines.append("Rosters: " + rostered_text(reg, held))
             regular = reg.regular_series_of(m)
             if regular:
-                lines.append("Regular on: " + "; ".join(f"{reg.series_label(k)} ({c.label})" for k, c in regular) + " — `/me view` to step down")
+                lines.append("Regular on: " + "; ".join(f"{reg.series_label(k)} ({c.label})" for k, c in regular) + "")
             await interaction.response.send_message("\n".join(lines), ephemeral=True)
             return
         if self.action == "apply":
@@ -559,7 +559,7 @@ def application_embed(reg: Registry, a, ico=None) -> discord.Embed:
     prior = reg.prior_decision_line(a)
     if prior:
         desc += f"\n-# {_clip(prior, 300)}"
-    footer = f"status: {a.status}" + (f" · {a.decided_by}: {a.decision_note or ''}" if a.decided_by else " · officers: Accept / Decline below, or /roster applicant")
+    footer = f"status: {a.status}" + (f" · {a.decided_by}: {a.decision_note or ''}" if a.decided_by else " · officers: Accept / Decline below")
     if a.role_note:
         footer += f" · {a.role_note}"
     fixed: list[tuple[str, str]] = []
@@ -668,7 +668,7 @@ async def remove_record_decide(interaction: discord.Interaction, reg: Registry, 
         await interaction.response.send_message("No record for that member.", ephemeral=True)
         return
     if not m.left_at:
-        await interaction.response.send_message(f"{m.display_name} is still in the server — retire their characters instead (`/roster char`).", ephemeral=True)
+        await interaction.response.send_message(f"{m.display_name} is still in the server. Retire their characters instead.", ephemeral=True)
         return
 
     async def guard(i: discord.Interaction) -> str | None:
@@ -817,8 +817,8 @@ async def post_application(client, reg: Registry, a) -> str:
     ch_id = reg.config.applications_channel_id or reg.config.ops_channel_id
     ch = client.get_channel(ch_id) if ch_id else None
     if not ch:
-        await client.ops.emit(reg.config, "warn", f"application from {a.display_name} ({a.name}, {a.cls} {a.spec}) — no applications/ops channel configured; use /roster applicants")
-        return "no applications channel is set, so officers will find it under /roster applicants"
+        await client.ops.emit(reg.config, "warn", f"application from {a.display_name} ({a.name}, {a.cls} {a.spec}) — no applications/ops channel configured; it is on the Members page")
+        return "no applications channel is set, so officers will find it on the Members page"
     msg = await ch.send(embed=application_embed(reg, a, getattr(client, "ico", None)), view=ApplicationView(reg, a.discord_id))
     a.message_id = msg.id
     reg.save_applicant(a, f"application card posted for {a.name}")
@@ -1089,7 +1089,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         m = reg.members.get(interaction.user.id)
         ups = m.upcoming_absences(reg.now_local().date().isoformat()) if m else []
         if not ups:
-            await interaction.response.send_message("No upcoming absences. Add one with `/me absent add`.", ephemeral=True)
+            await interaction.response.send_message("No upcoming absences. Add one on the Me page.", ephemeral=True)
             return
         await interaction.response.send_message(my_absences_text(reg, ups), view=clear_absences_view(reg, m, ups), ephemeral=True)
 
@@ -1121,7 +1121,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         m = reg.members.get(interaction.user.id)
         own = reg.application_state(interaction.user.id)  # their own application first (design §3.3 D)
         if not m:
-            await interaction.response.send_message((own["text"] + "\n") if own else "Nothing registered yet — /register to start.", ephemeral=True)
+            await interaction.response.send_message((own["text"] + "\n") if own else "You have no characters yet. Register one on the Me page or with Register a character on the registration card.", ephemeral=True)
             return
         today = reg.now_local().date().isoformat()
         e = discord.Embed(title=f"{m.display_name} · {reg.config.name}", colour=TEAL)
@@ -1153,7 +1153,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         e.add_field(name="Loot", value=loot_block(reg, got, ico) or "Nothing received yet.", inline=False)
         wished = sum(len(c.wishlist) for c in m.active())
         if wished:
-            e.add_field(name="Wishlist", value=f"{wished} item(s) across your characters · `/me wishlist`", inline=True)
+            e.add_field(name="Wishlist", value=f"{wished} item(s) across your characters", inline=True)
         if link := help_mod.page_link(reg, "me", False):  # the full record: one link, no standing how-to (2026-11-18)
             e.add_field(name="\u200b", value=link, inline=False)
         view = None
@@ -1185,7 +1185,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         if not reg:
             return
         if interaction.user.id not in reg.members:
-            await interaction.response.send_message("Nothing registered yet — /register to start.", ephemeral=True)
+            await interaction.response.send_message("You have no characters yet. Register one on the Me page or with Register a character on the registration card.", ephemeral=True)
             return
         on = state.value == "on"
         line = reg.set_dm(interaction.user.id, on, reg.members[interaction.user.id].display_name)
@@ -1330,7 +1330,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         officer_view = is_officer(interaction, reg)
         e = overview_embed(reg, ico, officer=officer_view)
         if e is None:
-            await interaction.response.send_message("Nobody has planned a main yet — point people at the registration card (`/gm config registration-channel`) or `/me plan main`.", ephemeral=True)
+            await interaction.response.send_message("Nobody has planned a main yet. Point people at the registration card.", ephemeral=True)
             return
         # always ephemeral (design §2.8): officers get *Post to #roster* for the officer version, never a public reply by accident
         view = overview_post_view(reg, ico) if officer_view and reg.config.roster_channel_id else None
@@ -1678,7 +1678,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         checklist = getattr(interaction.client, "setup_checklist", None)
         if checklist is not None:  # the Setup card's rows the runtime marks red (perms.missing_for, a required channel unset …)
             bad = [r for r in checklist(reg) if r["state"] == "bad"]
-            e.add_field(name="Setup", value=("\n".join(f"✗ {r['label']}: {r['text']}" for r in bad)[:1000] + "\n-# /gm config channels · the Config page's Setup card")
+            e.add_field(name="Setup", value=("\n".join(f"✗ {r['label']}: {r['text']}" for r in bad)[:1000] + "\n-# the Config page's Setup card")
                         if bad else "✓ ready — every channel the bot uses passes its permission check", inline=False)
         parked = guilds.detached_list() if is_superuser(interaction.user.id) and hasattr(guilds, "detached_list") else []
         if parked:  # the host only: guilds whose server removed the bot (nothing runs; nothing deleted)

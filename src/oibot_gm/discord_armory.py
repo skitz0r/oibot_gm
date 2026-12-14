@@ -57,7 +57,7 @@ MISSING_AFTER = timedelta(hours=24)  # "the armory no longer finds it" is shown 
 NOT_FOUND = "The armory has no character by that name. Reach level 10 and log out once, then try again."
 SYNC_LIMITED = "Updated a moment ago. Try again in a few minutes."
 # a read view's empty state (the site's map / seed, Discord's /roster armory): what is missing and how it fills
-NO_GUILD_YET = "No guild in the game is linked to this server yet. The owner links it on the Config page or with /gm config armory."
+NO_GUILD_YET = "No guild in the game is linked to this server yet. The owner links it on the Config page."
 NOT_READ_YET = "The guild's roster hasn't been read from the armory yet, and the bot keeps trying."
 LOOKUPS_PER_MINUTE = 6  # armory lookups per person a minute (the site's find / link, Discord's link box): never the host's quota
 TOO_MANY_LOOKUPS = "Wait a moment before looking up another name."

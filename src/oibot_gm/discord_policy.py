@@ -199,8 +199,8 @@ class CompileConfirmView(PendingView):
             return False
         held = self.ps.load_pending(self.doc)
         who = f" ({policy_mod.waiting_words(held, self.reg.local12)})" if held and held.get("by") else ""
-        await interaction.response.edit_message(content=f"The {self.doc} policy changed since this reading{who} — nothing done. Compile it again "
-                                                        f"(`/gm policy reload`, or ask me to) and confirm that reading.", embed=None, view=None)
+        await interaction.response.edit_message(content=f"The {self.doc} policy changed since this reading{who}, so this reading was not saved. "
+                                                        f"Ask me to read it again, then confirm that reading.", embed=None, view=None)
         self.stop()
         return True
 
@@ -244,7 +244,7 @@ async def compile_and_confirm(interaction: discord.Interaction, reg: Registry, p
     pending reading (policy.compile_pending, off the loop) and show it with Confirm / Discard."""
     send = interaction.followup.send if followup or interaction.response.is_done() else interaction.response.send_message
     if provider is None and doc != "persona":  # the persona's reading is its own text: no model needed
-        await send("Saved as a draft. The bot can't read sentences right now, so there is no reading to confirm yet. `/gm policy reload` makes one once it can.", ephemeral=True)
+        await send("Saved as a draft. The bot can't read sentences right now, so there is no reading to confirm yet.", ephemeral=True)
         return
     try:
         await asyncio.to_thread(policy_mod.compile_pending, ps, doc, provider)
@@ -252,7 +252,7 @@ async def compile_and_confirm(interaction: discord.Interaction, reg: Registry, p
         await send(f"⛔ {e}", ephemeral=True)
         return
     if not await pending_reading(send, reg, ps, doc, ops, ephemeral=True):
-        await send(f"The {doc} policy changed while I was reading it — use `/gm policy reload`.", ephemeral=True)
+        await send(f"The {doc} policy changed while I was reading it. Ask me to read it again.", ephemeral=True)
 
 
 async def pending_reading(send, reg: Registry, ps: policy_mod.PolicyStore, doc: str, ops: Ops, **kw) -> bool:
@@ -364,7 +364,7 @@ class ConfigConfirmView(PendingView):
         await interaction.response.edit_message(content="⏳ Applying…", view=None)
         me = self.reg.members.get(interaction.user.id)
         by = me.display_name if me else interaction.user.display_name  # the registry's name: a member's own answer counts as theirs
-        done, docs, stale = [], [], set()
+        done, same, docs, stale = [], [], [], set()
         for op in configops.coalesce(allowed):  # consecutive raid/schedule settings save as one write
             key = configops.op_run_key(self.reg, op, raids)
             if op.op in configops.BOARD_OPS and key in stale:  # an earlier step found someone else's change on this board
@@ -377,16 +377,17 @@ class ConfigConfirmView(PendingView):
                                                                   self_id=self.requester_id)))
                 if op.op in ("policy", "policy_append") and (op.doc or "").strip().lower() in policy_mod.DOCS:
                     docs.append((op.doc or "").strip().lower())
+            except configops.AlreadySet as e:  # the record already reads what was asked: say what is set, plainly
+                same.append(str(e))
+                continue
             except (RegistryError, ValueError, Exception) as e:  # noqa: BLE001
                 refused.append(typed(op, f"{configops.describe(self.reg, op, self.channel)} — {e}"))
                 if isinstance(e, rc.BoardChanged) and key:
                     stale.add(key)  # keep the old rev: the rest of this request can't overwrite that change either
                 continue
             configops.refresh_revs(self.reg, self.revs, raids, stale, before)  # this request's own write (a pin, a move…) is not someone else's change
-        text = ("✅ " + "; ".join(done) if done else "") + ("\n⛔ " + "\n⛔ ".join(refused) if refused else "")
+        text = "\n".join(([("✅ " + "; ".join(done))] if done else []) + same + [f"⛔ {r}" for r in refused])
         text = guild_prefix(self.reg) + (text or "None of these changes could be applied.")
-        if refused:
-            text = configops.plain_footer(text[:1850])
         try:
             await interaction.edit_original_response(content=text[:1950], view=None, embed=None)
         except discord.HTTPException:  # the change is made either way; the ops line below still records it
@@ -529,11 +530,13 @@ async def handle_change(interaction_or_message, reg: Registry, ps: policy_mod.Po
     allowed, refused = configops.authorize(reg, req.ops, author.id, officer=officer, role_ids=role_ids, channel=channel, raids=raids)
     # a people or run action the registry already refuses (an unknown field, a character that isn't theirs) is a refusal,
     # never a proposed change with an Apply button under it
-    sound = []
+    sound, same = [], []
     for op in allowed:
         try:
             configops.describe(reg, op, channel, strict=True, by_id=author.id)
             sound.append(op)
+        except configops.AlreadySet as e:  # asked for what is already set: one plain sentence, no Apply, no ⛔
+            same.append(str(e))
         except RegistryError as e:
             if typed(op, e) not in refused:
                 refused.append(typed(op, e))
@@ -560,16 +563,17 @@ async def handle_change(interaction_or_message, reg: Registry, ps: policy_mod.Po
         return
     if not allowed:
         view = apply_button()
-        keep(await send(configops.plain_footer(guild_prefix(reg) + "⛔ " + "\n⛔ ".join(refused))[:1990], ephemeral=True, **({"view": view} if view is not None else {})),
-             "Refused: " + "; ".join(refused))
+        text = "\n".join(same + [f"⛔ {r}" for r in refused])
+        keep(await send((guild_prefix(reg) + text)[:1990], ephemeral=True, **({"view": view} if view is not None else {})),
+             "; ".join(same + (["Refused: " + "; ".join(refused)] if refused else [])))
         return
     req.ops = allowed
     body = await diff_text(reg, allowed, refused, channel, by_id=author.id)
-    if refused:
-        body = configops.plain_footer(body[:3900])
+    if same:
+        body = "\n".join(same) + "\n" + body
     e = discord.Embed(title=f"{reg.config.name} · proposed changes" if reg.many_guilds else "Proposed changes", colour=TEAL, description=body[:4000])
     if any(op.op in configops.RUN_OPS or op.op == "test" for op in allowed):
-        e.set_footer(text="Event actions happen at once on Apply: DMs, cards and the sheet, exactly as the /raid command would.")
+        e.set_footer(text="Event actions happen at once on Apply: DMs, cards and the sheet.")
     revs = configops.board_revs(reg, allowed, raids)  # the boards as this diff shows them
     confirm = ConfigConfirmView(reg, req, ps, ops, author.id, name, channel, revs=revs)
     view = apply_button(confirm)
@@ -675,7 +679,7 @@ def policy_show_messages(reg: Registry, ps: policy_mod.PolicyStore, doc: str) ->
             lines.append(f"+{len(items) - RULES_SHOWN} more on the site" + (f" — [the Policy page]({url})" if url else ""))
         e.description = ("\n".join(lines) or "(no rules)")[:3800] + (f"\n\n_{st['summary']}_" if st.get("summary") else "")
     else:
-        e.description = "No confirmed reading yet: `/gm policy reload` compiles the text and shows the reading to confirm."
+        e.description = "No confirmed reading yet. Ask me to read the policy, then confirm that reading."
     foot = []
     if st["compiled"] and st["compiled_label"]:
         foot.append(f"compiled {st['compiled_label']}" + (f" by {st['confirmed_by']}" if st.get("confirmed_by") else ""))
@@ -777,7 +781,7 @@ def register_policy_commands(tree: app_commands.CommandTree, guilds: Guilds, ops
             return
         where = None if interaction.guild_id is None else interaction.channel_id  # a DM is the policy's DMs entry, not an unlisted channel (stage C L9)
         if reg.plain_mode(where) == "ignore" and not is_owner(interaction, reg):
-            await interaction.response.send_message(configops.plain_footer("Plain text is switched off " + ("in DMs." if where is None else "in this channel.")), ephemeral=True)
+            await interaction.response.send_message("Plain text is switched off " + ("in DMs." if where is None else "in this channel."), ephemeral=True)
             return
         await interaction.response.defer(ephemeral=True, thinking=True)
         await handle_change(interaction, reg, pctx.store(reg), bot.ctx.provider, ops, text, bot=bot, channel=where)

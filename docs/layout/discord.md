@@ -220,7 +220,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        compiled_at) and is deleted too; words only where Discord won't delete: TIMED_OUT / READING_TIMED_OUT / READING_DROPPED /
                        EXPIRED_RESTART / BUTTON_GONE each say what happened and what is true now, never "Expired — say it again"; diff_text = the diff's body: setup ops as configops.describe_ops(…).as_discord(),
                        other ops their preview_line; typed(op, line) escapes a run_assign line's markdown (an officer's label) in preview_line, the
-                       refusals and the Apply reply — the site and MCP print configops' sentence as typed; refusals end with configops.plain_footer;
+                       refusals and the Apply reply — the site and MCP print configops' sentence as typed; refusals carry no slash-command footer; an already-set change (configops.AlreadySet) is one plain sentence;
                        guild name when many_guilds); the question rule (design §5.68, switch on — answer_loop.enabled): the parser's verdict
                        question (with or without its own questions), or a change with no ops and no questions, goes to help_answer once with
                        may_act=False (entry act | change | the caller's), never the parser's words; a change missing a detail keeps its

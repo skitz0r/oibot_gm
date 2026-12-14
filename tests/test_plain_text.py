@@ -325,7 +325,7 @@ def test_character_ops(reg):
     assert m.main.label == "Jonny"
     assert configops.apply(reg, ConfigOp(op="character", member=m.display_name, character="Jonny", field="retire"), "Officer", is_owner=False) == f"{m.display_name}: retired Jonny"
     assert c.status == "retired" and m.main.label == main, "the old main comes back"
-    with pytest.raises(RegistryError, match="nothing changed"):
+    with pytest.raises(configops.AlreadySet, match=rf"^{main} is already {m.main.spec}\.$"):  # what is set, plainly
         configops.apply(reg, ConfigOp(op="character", member=m.display_name, character=main, field="spec", value=m.main.spec), "Officer", is_owner=False)
     with pytest.raises(RegistryError, match="class is fixed"):
         configops.apply(reg, ConfigOp(op="character", member=m.display_name, character=main, field="cls", value="Mage"), "Officer", is_owner=False)

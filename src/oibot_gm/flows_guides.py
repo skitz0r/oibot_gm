@@ -37,8 +37,8 @@ log = logging.getLogger(__name__)
 
 SELECT_MAX = 25
 LIST_PER_LINE = 5  # the latest and up to four older versions per faction on /guide list
-EMPTY = "No guild guide yet. Upload one with /guide upload or on the Me page."
-GET_HINT = "Get one locked to your BattleTag with /guide get."
+EMPTY = "No guild guide yet. Upload one on the Me page."
+GET_HINT = "Get one locked to your BattleTag on the Me page."
 NOT_TXT = "Attach the guide as a text file: the RestedXP import string saved as text."
 EMPTY_FILE = "That file is empty. Attach the RestedXP import string saved as a text file."
 _EXT = re.compile(r"\.([A-Za-z0-9]{1,5})$")
@@ -52,7 +52,7 @@ def is_text_file(file) -> bool:
     if name.lower().endswith(".txt") or str(getattr(file, "content_type", "") or "").lower().startswith("text/"):
         return True
     return bool(name) and not _EXT.search(name)
-NOTHING_TO_WITHDRAW = "No guild guide is in members' reach to withdraw. Members upload them with /guide upload or on the Me page."
+NOTHING_TO_WITHDRAW = "No guild guide is in members' reach to withdraw. Members upload them on the Me page."
 NOTHING_TO_RESTORE = "No guild guide is withdrawn, so there is nothing to restore."
 OFFICERS_ONLY = "Officers only."
 UPLOAD_HINT = "Upload only a guide the guild made itself, never one bought from RestedXP."  # the Me page's upload card says the same
@@ -147,7 +147,7 @@ def list_text(reg: Registry) -> str:
             blocks.append("\n".join([f"**{lib.FACTION_WORDS[f]}**"] + [f"• {lib.when(reg, v)}{' · Latest' if i == 0 else ''} — by {esc(v.by_name)}"
                                                                        for i, v in enumerate(vs)]))
     url = site_link(reg)
-    tail = (GET_HINT + (f" On the site: {url}" if url else "")) if blocks else (EMPTY + (f"\n{url}" if url else ""))
+    tail = (GET_HINT + (f" {url}" if url else "")) if blocks else (EMPTY + (f"\n{url}" if url else ""))
     return "\n\n".join(blocks + [tail])
 
 

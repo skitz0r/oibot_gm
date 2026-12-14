@@ -203,7 +203,7 @@ def guide_intro(reg) -> str:
     aud = reg.config.ask_audience
     who = {"officers": "officers", "confirmed": "members with a confirmed character", "registered": "registered members", "everyone": "everyone"}[aud]
     where = f" in <#{reg.config.registration_channel_id}>" if reg.config.registration_channel_id else ""
-    unlock = f" New here? Press **Apply to Join**{where} or use `/apply`." if aud != "officers" else ""
+    unlock = f" To join, press **Apply to Join**{where}." if aud != "officers" else ""
     return f"I'm the {reg.config.name} raid bot. Pick a topic below. Free-form questions are open to {who}.{unlock}"
 
 
@@ -233,7 +233,7 @@ def register_help_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: 
         if topic:
             text = manual_section(TOPICS[topic.value][0])
             if not text:
-                await interaction.response.send_message("That section is missing from the manual. `/ask` can still answer.", ephemeral=True)
+                await interaction.response.send_message("That section is missing from the manual. Ask me in plain words instead.", ephemeral=True)
                 return
             parts = topic_parts(reg, TOPICS[topic.value][0], text)
             await interaction.response.send_message(parts[0], ephemeral=True)

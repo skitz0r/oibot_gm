@@ -112,7 +112,7 @@ async def loot_press(interaction: discord.Interaction, btn) -> None:
         return
     handler = ACTIONS.get(btn.action)
     if handler is None:
-        await say(interaction, "This card is from before a bot update, so its buttons no longer work. `/raid loot` posts current cards.")
+        await say(interaction, "This card is from before a bot update, so its buttons no longer work. Opening the loot council again posts current cards.")
         return
     await handler(interaction, bot, reg, session if session is not None else btn.sid, btn)
 
@@ -372,7 +372,7 @@ async def loot_pick(interaction: discord.Interaction, pick, values: list[str]) -
         p = session.pending(kind.split(".", 1)[1])
         await say(interaction, why_not_text(p, value) if p is not None else "That pick isn't pending any more.")
         return
-    await say(interaction, "This card is from before a bot update, so its menu no longer works. `/raid loot` posts current cards.")
+    await say(interaction, "This card is from before a bot update, so its menu no longer works. Opening the loot council again posts current cards.")
 
 
 # ---------------------------------------------------------------- the reason modals (persistent ids)

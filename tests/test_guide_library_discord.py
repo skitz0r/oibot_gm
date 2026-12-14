@@ -239,7 +239,7 @@ def test_get_refuses_a_bad_battletag_and_lets_the_person_fix_it(people, clock):
 def test_get_with_an_empty_library_says_how_to_fill_it(people):
     h = harness(people, READER, "Marrow")
     asyncio.run(FLOWS["guide_get"](h.command(), people))
-    assert h.text == flows_guides.EMPTY and "/guide upload" in h.text
+    assert h.text == flows_guides.EMPTY and "Me page" in h.text and "/guide" not in h.text
 
 
 def test_an_unexpected_failure_logs_the_type_alone(people, clock, monkeypatch, caplog):
@@ -367,7 +367,7 @@ def test_list_shows_the_latest_and_four_older_per_faction_with_the_uploader_esca
     assert t.count("\n• ") == 5, "the latest and four older"
     assert "Q\\_uill\\*" in t and "Latest" in t
     assert "https://gm.example/app/me?g=" in t and "tab=guide" in t
-    assert "/guide get" in t
+    assert flows_guides.GET_HINT in t and "/guide" not in t
 
 
 def test_list_with_an_empty_library_says_how_to_fill_it(people):

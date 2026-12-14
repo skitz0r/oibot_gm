@@ -19,7 +19,7 @@ from .raid_views import run_title
 from .registry import Registry, RegistryError, join_words
 from .wizard import MAX_OPTIONS, Field, Form, Opt, Wizard, box_text, flow, week_opts, when_fields
 
-NO_EVENT = "No event is open. Open one with /raid open."
+NO_EVENT = "No event is open. Open one on the Events page."
 PICK_WHEN = "Pick the day and time"
 PICK_AGAIN = "Pick another time"
 CHANGE = "Change a setting"

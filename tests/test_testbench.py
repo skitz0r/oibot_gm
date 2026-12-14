@@ -615,7 +615,7 @@ def test_comp_wizard_without_puppets_says_how_to_add_them(reg, rs, officer):
     reg.clear_test_members("t")
     h = Harness(reg, rs, client=TBot(reg, rs))
     run(FLOWS["test_comp"](h.command(), reg))
-    assert "/gm test compose" in h.text and h.screen["view"] is None
+    assert "Test bench" in h.text and h.screen["view"] is None
 
 
 def test_clear_wizard_shows_the_consequence_from_code(reg, rs, officer):
