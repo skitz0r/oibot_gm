@@ -42,6 +42,9 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        same site, beside OIBOT_WEB_URL, where the guide is the front page — on_front(request) is the Host check, THE one place a route asks which address it is on:
                        `/` there = guide_page(home="/guild", home_label="Guild") for everyone (no session read, cacheable), /strats → 301 `/`, /guild = guild_home (the homepage, on every
                        address); origin(request) = the address a login returns to (redirect_uri). OIBOT_WEB_URL's address is untouched and stays what Discord links carry.
+                       The move (step 4 of the plan): OIBOT_WEB_OLD (old_url()) = the address the site moved FROM; with a front address set, the `moved` middleware sends a GET / HEAD for
+                       a page on that Host (moved_to(): MOVED_PAGES and /app/… but its assets; /strats → /) to the same page on the front address, 302 with its query. /api, /auth,
+                       /img, /healthz and the MCP endpoint answer where they are asked. The links Discord carries move with OIBOT_WEB_URL, set to the front address at the same time.
                        THE site bar there: boss_guide.page(site=True) = SITE_BAR (Strats · Guild in the corner) + SITE_WHO (Log in; the page's script asks GET /auth/whoami → {name} or none,
                        no-store, and puts the name and /app/me there — the guide stays one page for every visitor), 'Updated' under the page; the app's twin is App.tsx's
                        .sitebar, switched on by /api/meta `front` (api.on_front ← app.state.on_front). scripts/serve_scratch.py --front = the front address on http://localhost:<port>.

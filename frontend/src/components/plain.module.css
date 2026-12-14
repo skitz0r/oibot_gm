@@ -14,7 +14,7 @@
 @media (max-width: 48em) {
   .head { display: none; }
   .row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "meta meta" "text text" "bar did";
-         margin: 0 12px 10px; border: 1px solid var(--mantine-color-slate-5); border-radius: 8px; padding: 10px 12px; }
+         margin: 0 12px 10px; border: 1px solid var(--mantine-color-slate-5); border-radius: var(--skin-r, 8px); padding: 10px 12px; }
   .meta { display: flex; flex-wrap: wrap; gap: 2px 10px; grid-area: meta; }
   .text { grid-area: text; }
   .bar { grid-area: bar; }

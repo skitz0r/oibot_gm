@@ -11,7 +11,7 @@
 .step.stepLast { transform: translateX(-100%); align-items: flex-end; text-align: right; }
 .stepDot { width: 14px; height: 14px; border-radius: 50%; background: var(--mantine-color-teal-4); flex: none; box-shadow: 0 0 0 3px var(--mantine-color-body); }
 .todo .stepDot { background: var(--mantine-color-slate-4); }
-.stepEnd { width: 14px; height: 14px; border-radius: 3px; background: var(--mantine-color-slate-0); flex: none; box-shadow: 0 0 0 3px var(--mantine-color-body); }
+.stepEnd { width: 14px; height: 14px; border-radius: var(--skin-r, 3px); background: var(--mantine-color-slate-0); flex: none; box-shadow: 0 0 0 3px var(--mantine-color-body); }
 .stepLabel { font-size: 12px; font-weight: 600; }
 .todo .stepLabel { color: var(--mantine-color-dimmed); }
 .stepWhen { font-size: 11px; color: var(--mantine-color-dimmed); }
