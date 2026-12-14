@@ -271,7 +271,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        first_come_bench_out's `fixed`: the solve decides again, so a Join after the Auto-fill comes first; one an officer placed
                        by hand is kept (task 5 fix); _solve_run's groups used = lock_forces.placed's;
                        ALL_KEPT_OFF raised before solving when every joiner is kept off; Bench last (2026-11-25): _roster_count(reg, ev, players,
-                       layout_groups_used) = _solve_run's roster count (how_many_rosters counts joiners only: Bench never adds a roster), and on a
+                       layout_groups_used) = _solve_run's roster count (how_many_rosters counts joiners only: Bench never adds a roster; never more than run_rosters, 2026-12-14 — only an officer's own place in a later roster's group or a raised Rosters adds one), and on a
                        first-to-join event first_come_bench_out(profile, players, seats, role_min, fixed, late, kept_off) forces out the Bench
                        answers past the seats the joiners leave, in answer order (Player.pos — a Bench answer's place is when its Bench began:
                        Signup.benched_at, kept by carry_joined like joined_at, absent on older files = updated_at; Signup.order_at), keeping a
