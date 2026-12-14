@@ -95,12 +95,12 @@ def test_roster_rows_from_the_fixture():
     assert modified == STAMP
     assert len(rows) == 8 and all(isinstance(r, RosterRow) for r in rows)
     by = {r.slug: r for r in rows}
-    assert by["bram-kettle"] == RosterRow(id=700101, name="Bram", surname="Kettle", slug="bram-kettle", level=60, cls="Warrior")
+    assert by["bram-kettle"] == RosterRow(id=700101, name="Bram", surname="Kettle", slug="bram-kettle", level=60, cls="Warrior", rank=1)
     assert by["bram-ashvale"].cls == "Priest"  # same first name, another class
     assert by["pip-wobble"].level == 1
     assert by["ébba-thistle"].name == "Ébba" and by["ébba-thistle"].cls == "Mage"
     assert {r.cls for r in rows} == {"Warrior", "Priest", "Druid", "Mage", "Rogue", "Shaman", "Warlock", "Hunter"}
-    assert not hasattr(rows[0], "rank")  # D7: the rank is never read
+    assert {r.rank for r in rows} <= {1, 2, 3, 4}  # the index, for the Members page only
 
 
 def test_roster_class_missing_from_the_table_reads_as_none():

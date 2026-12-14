@@ -4762,7 +4762,8 @@ section is the record as built; where it differs from the spec it says so.
   (hand-edited from the list). An unlinked character is always kept by hand.
 - **D6 Recipes are game data.** The definitive recipe list replaces the catalog derived from typed names.
 - **D7 The in-game rank is ignored.** Discord roles stay the authority for officer / member; the bot's own per-member rank
-  stays an officer setting. The client never reads the rank.
+  stays an officer setting. The client never reads the rank. *Revised (Jon, 2026-12-14):* the roster's rank INDEX is read for display only — the Members page
+  shows Member (a linked character on the roster) or Guest and the in-game rank (index 0 = Guild Master, the API names no rank); it decides nothing.
 - **D8 Sure matches link on one confirm.** A registered character whose first name and class match exactly one roster
   entry is proposed as sure and linked on the officer's one confirm; everything else is linked by a person.
 - **D9 Officers see the map and fix it.** The member → character → armory map is visible; an officer links / unlinks for

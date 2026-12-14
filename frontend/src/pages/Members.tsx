@@ -41,12 +41,16 @@ function Item({ label, why, onClick, color }: { label: string; why?: string | nu
 
 /** The Members page (officers; design §5.58): find a person, fix one thing on their record, confirm their characters.
  *  A header of counts that are also filters, a search over member and character names and Confirm characters… (a walk).
- *  One row per member — characters as icon lines, rank as a word, a standing line only when there is one — with a
+ *  One row per member — characters as icon lines, Member / Guest with the in-game rank under it, a standing line only when there is one — with a
  *  member ⋮ (Rank…, Record an absence…, DMs, Edit characters, Remove record…) and a character ⋮ (Spec…, Extra roles…,
  *  Make main, Confirm, Retire…, Delete…). Every press previews through POST /api/members/set (or /dm, /save) and the
  *  confirm prints ONLY the server's sentences; the page writes none. Editing is one member in place. Not in the server,
  *  no character yet and the test bench's puppets fold at the foot. Tabs: Members · Absences · Test bench. Below the sm
  *  breakpoint every member is a card (members.module.css) and every control is 44 px. */
+/** Member: a linked character is on the guild's armory roster; Guest: none is (the owner, 2026-12-14). Display only. */
+const STANDING: Record<"member" | "guest", string> = { member: "Member", guest: "Guest" };
+const guildWords = (r: MemberRow) => [r.standing ? STANDING[r.standing] : null, r.guild_rank].filter(Boolean).join(" · ");
+
 export function MembersPage({ meta }: { meta: Meta }) {
   const [data, setData] = useState<MembersData | null>(null);
   const [tab, setTab] = useState<string | null>(window.location.hash === "#test-bench" ? "test" : "members");
@@ -164,7 +168,7 @@ export function MembersPage({ meta }: { meta: Meta }) {
   ].filter((f) => f.rows.length);
   const standing = (r: MemberRow) => !!(r.away || r.asks.length || r.test || r.dm === false);
   const withStanding = [...shown, ...folds.flatMap((f) => f.rows)].some(standing);
-  const cols = `minmax(150px, 1.1fr) minmax(0, 2.4fr) 76px ${withStanding ? "minmax(0, 1.6fr) " : ""}44px`;
+  const cols = `minmax(150px, 1.1fr) minmax(0, 2.4fr) 96px ${withStanding ? "minmax(0, 1.6fr) " : ""}44px`;
 
   const memberMenu = (r: MemberRow) => (
     <Menu shadow="md" width={260} position="bottom-end" classNames={{ item: css.menuItem }}>
@@ -235,7 +239,7 @@ export function MembersPage({ meta }: { meta: Meta }) {
             <Text fw={700} truncate title={r.display_name} style={{ minWidth: 0 }}>{r.display_name}</Text>
             {BADGE.has(r.privilege) && <Badge size="sm" variant="outline" color="teal" tt="none">{r.privilege}</Badge>}
             {r.test && <Badge size="sm" variant="outline" color="grape" tt="none">puppet</Badge>}
-            {r.rank && r.characters.length > 0 && <Text size="sm" c="dimmed" className={css.rankInline}>· {r.rank}</Text>}
+            {r.standing && <Text size="sm" c="dimmed" className={css.rankInline}>· {guildWords(r)}</Text>}
           </Group>
           {r.left_line && <Text size="xs" c="dimmed">{r.left_line}</Text>}
           {r.attendance && !r.left && <Text size="xs" c="dimmed">attended {r.attendance}</Text>}
@@ -245,7 +249,10 @@ export function MembersPage({ meta }: { meta: Meta }) {
           {r.characters.map((c) => charLine(r, c))}
           {!r.characters.length && <Text size="sm" c="dimmed">No character yet. Add one with Edit characters, or they register with /register.</Text>}
         </Stack>
-        <Text size="sm" className={css.rank}>{r.characters.length ? r.rank || "" : ""}</Text>
+        <Box className={css.rank}>
+          {r.standing && <Text size="sm">{STANDING[r.standing]}</Text>}
+          {r.guild_rank && <Text size="xs" c="dimmed">{r.guild_rank}</Text>}
+        </Box>
         {withStanding && (
           <Stack gap={4} className={css.standing}>
             {r.away && <Group gap={6} wrap="nowrap"><IconCalendarOff size={15} color="var(--mantine-color-gray-5)" /><Text size="sm" c="dimmed">{r.away}</Text></Group>}
@@ -299,7 +306,7 @@ export function MembersPage({ meta }: { meta: Meta }) {
           <Card p={0}>
             <div className={css.list} style={{ ["--cols" as string]: cols }}>
               <div className={css.head}>
-                <Text size="xs" c="dimmed">Member</Text><Text size="xs" c="dimmed">Characters</Text><Text size="xs" c="dimmed">Rank</Text>
+                <Text size="xs" c="dimmed">Member</Text><Text size="xs" c="dimmed">Characters</Text><Text size="xs" c="dimmed">Guild</Text>
                 {withStanding && <Text size="xs" c="dimmed">Standing</Text>}<span />
               </div>
               {shown.map(row)}
