@@ -32,6 +32,10 @@ attendance:
   weight: 1.0          # factor = 0.5 + 0.5 * ratio  (never zero, never >1)
 
 rank_factor:
+  # the in-game rank decides where the guild's roster is read (Jon, 2026-12-14): every rank in the guild reads `member`,
+  # a registered person with no character on the roster `guest`; core / raider / trial are for a guild with no roster read
+  member: 1.0
+  guest: 0.7
   core: 1.0
   raider: 1.0
   trial: 0.7

@@ -175,7 +175,7 @@ export function MembersPage({ meta }: { meta: Meta }) {
       <Menu.Target><ActionIcon variant="subtle" color="gray" loading={busy === r.uid} aria-label={`${r.display_name}'s record`}><IconDotsVertical size={17} /></ActionIcon></Menu.Target>
       <Menu.Dropdown>
         <Menu.Label>{r.display_name}</Menu.Label>
-        <Item label="Rank…" why={r.uid === me && own.rank ? own.rank : !r.characters.length ? "rank lives on the main: add a character first" : null} onClick={() => setPick({ kind: "rank", r })} />
+        <Item label="Rank…" why={r.uid === me && own.rank ? own.rank : !r.characters.length ? "rank lives on the main: add a character first" : data.guild_ranks && !r.test && r.rank !== "pug" ? "their in-game rank decides" : null} onClick={() => setPick({ kind: "rank", r })} />
         <Item label="Record an absence…" onClick={() => setAbsFor(r)} />
         <Item label={`Turn DMs ${r.dm === false ? "on" : "off"} for ${r.display_name}…`} why={r.test ? "a puppet answers through the test bench" : null} onClick={() => setDm(r, r.dm === false)} />
         <Item label="Edit characters" why={editing && editing !== r.uid ? "save or cancel the member you're editing first" : null} onClick={() => setEditing(r.uid)} />

@@ -24,7 +24,7 @@ from pydantic import BaseModel, ValidationError
 from .. import comp as comp_mod, inbox, ops as ops_mod, raid_views as dr, raidcycle as rc, render
 from .. import consequences as cq
 from .. import event_view, raid_page
-from .. import armory as armory_mod, discord_armory
+from .. import armory as armory_mod, discord_armory, standing as standing_mod
 from .api_prices import prices_meta
 from .api_armory import char_extras as armory_extras
 from .. import professions as professions_mod
@@ -2710,7 +2710,8 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
                          "remove_consequence": remove_record_consequence(reg, m) if left else None})
         pending = sum(1 for r in rows if not r["test"] and not r["left"] for c in r["characters"] if c["status"] == "active" and c["name"] and not c["confirmed"])
         own = {} if v.owner else {"rank": cq.OWN_RANK, "confirm": cq.OWN_CONFIRM}
-        return {"rows": rows, "members": len(reg.members), "tz": reg.config.timezone, "rank_choices": list(cq.RANK_CHOICES), "pending": pending, "own": own}
+        return {"rows": rows, "members": len(reg.members), "tz": reg.config.timezone, "rank_choices": list(cq.RANK_CHOICES), "pending": pending, "own": own,
+                "guild_ranks": standing_mod.guild_ranks_in_use(reg)}  # the in-game rank seats them: Rank… only for a pug or a puppet
 
     NOT_IN_SERVER = "That person is not in the Discord server. Only someone in the server can be added."
 

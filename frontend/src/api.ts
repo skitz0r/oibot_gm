@@ -854,7 +854,8 @@ export interface AbsenceRow { uid: string; display_name: string; start: string; 
 export interface AbsencePreview { preview: true; message: string; lines: string[]; span: string; start?: string; end?: string; sentences?: string[] }
 /** GET /api/members: `rank_choices` = the ranks an officer gives (never alt); `pending` = characters waiting for an officer's
  *  confirm; `own` = the refusals on the viewer's own record ({} for the owner). */
-export interface Members { rows: MemberRow[]; members: number; tz: string; rank_choices?: string[]; pending?: number; own?: { rank?: string; confirm?: string } }
+export interface Members { rows: MemberRow[]; members: number; tz: string; rank_choices?: string[]; pending?: number; own?: { rank?: string; confirm?: string };
+  /** the guild's in-game ranks seat them (standing.guild_ranks_in_use): Rank… stays only for a pug or a puppet */ guild_ranks?: boolean }
 /** Clearing an absence: `message` is the headline plus the ripple; `lines` is the ripple alone (sheets re-opened, seat that had been freed). */
 export interface AbsenceCleared { message: string; lines: string[] }
 /** `scope: "bot"` (several guilds only): head, push, llm and uptime are the whole bot's, the rest is this guild's. */

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from ..constants import RANK_ORDER
+from ..constants import rank_order
 from ..models import Player, RosterResult
 from ..profiles import GameProfile
 from .solver import SolveOptions, solve
@@ -71,7 +71,7 @@ def annotate(profile: GameProfile, players: list[Player], raid_id: str, result: 
     # solve far more than any joiner, a number no person reads), so the joiners are tried first and listed first
     bench = {p.signup_name for p in players if p.status == "bench"}
     candidates = (sorted((p for p in result.benched if p.signup_name not in kept_off),
-                         key=lambda p: (p.signup_name in bench, RANK_ORDER.get(p.rank, 9), p.pos))[:max(0, whatif_limit)]
+                         key=lambda p: (p.signup_name in bench, rank_order(p.rank, 9), p.pos))[:max(0, whatif_limit)]
                   if whatif else [])
     for p in candidates:
         try:

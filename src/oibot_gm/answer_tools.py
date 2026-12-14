@@ -448,7 +448,7 @@ def _players(v: Viewer, cls_text: str, role_text: str) -> str:
         for c in help_mod.who_chars(m):
             if cls and c.cls != cls:
                 continue
-            row = help_mod.safe_text(f"- {m.display_name}: {help_mod.who_char_words(reg, c)}")
+            row = help_mod.safe_text(f"- {m.display_name}: {help_mod.who_char_words(reg, c, m)}")
             if not role or help_mod.role_of(reg, c) == role:
                 main.append(row)
             elif c.offspec and help_mod.role_of(reg, c, c.offspec) == role:

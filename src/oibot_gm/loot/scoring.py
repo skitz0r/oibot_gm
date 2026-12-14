@@ -22,6 +22,14 @@ from ..profiles import GameProfile, Item, equippable
 UNTIERED_WEIGHT = 0.5
 
 
+def rank_key(rank: str | None, factors: dict) -> str | None:
+    """The rank_factor key a priority rank reads (standing.seat_rank): an in-game rank 'g<index>' reads 'member' (one
+    weight for everyone in the guild, Jon 2026-12-14), unless the guild set a factor for that exact index."""
+    if rank and rank not in factors and rank[0] == "g" and rank[1:].isdigit():
+        return "member"
+    return rank
+
+
 def same_item(a: LootAward, item: Item) -> bool:
     """Is award `a` of this item? By id when the item has one; an item known only by name (id 0) matches by name, so
     two unknown items never collide on id 0."""
@@ -206,7 +214,7 @@ def candidates(
                 p = p.model_copy(update={"attended": 0, "attendance_total": 0})
         known_att = bool(p.attendance_total)
         att_factor = attendance_factor(p.attended, p.attendance_total, cfg)  # unknown attendance is neutral (decision 10)
-        rank_factor = cfg["rank_factor"].get("unknown" if p.unmapped else p.rank, cfg["rank_factor"]["unknown"])
+        rank_factor = cfg["rank_factor"].get("unknown" if p.unmapped else rank_key(p.rank, cfg["rank_factor"]), cfg["rank_factor"]["unknown"])
         wl_bonus = cfg["wishlist"]["rank_bonus"].get(wl["rank"], 0.0) if wl else 0.0
         ld = cfg["loot_divisor"]
         eff = max(0.0, recent_power - ld["free_allowance_power"])
