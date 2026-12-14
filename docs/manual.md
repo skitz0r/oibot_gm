@@ -72,12 +72,15 @@ understands; it answers in the words below.
   *Automated Fill Requests* and *Auto-fill on Auto Lock* start *Off* on a new schedule and a new one-off, so the lock
   rosters the board as it stands, asks nobody to confirm and DMs nobody for an open seat until an officer turns one on.
   When this version first starts, the bot turns all three off once on every schedule and live event (on a locked
-  event only Automated Fill Requests); one an officer turns back on after that stays on. The *Details* of an event, a coming-up night and a schedule name them the
+  event only Automated Fill Requests); one an officer turns back on after that stays on. **No DM goes out about an
+  event unless one of these switches allows it**: *Signup Reminder* and *Sheet Opening DM* start *Off* too, on a new
+  schedule and a new one-off. A schedule saved before keeps what it holds. Someone the bot has marked as not in the
+  Discord server is never DMed and is never expected on a sheet; an ask for them waits on their Me page. The *Details* of an event, a coming-up night and a schedule name them the
   same way, with the same **(?)**: *Lock Confirmation* (*Yes* / *No*), *Automated Fill Requests* (*On* / *Off*) and
   the *Reminder*'s time:
   - **Signup Reminder** — when the reminder goes out (**Goes out**), each regular with no answer gets a DM with Join,
-    Bench and No thanks. With no regulars yet, every member with no answer gets it, and nobody with DMs off is sent
-    one. One-off events remind nobody, and the officers' health card goes out at that time either way. A Save box
+    Bench and No thanks. With no regulars yet, every member in the server without an answer gets it, except those
+    with DMs off. It starts *Off*. One-off events remind nobody, and the officers' health card goes out at that time either way. A Save box
     names its time *Signup Reminder goes out*.
   - **Lock Confirmation** — at the lock, everyone rostered on the event's first raid gets a DM to Confirm or say Can't
     make it (later raids of the event never ask). With DMs off the ask waits on their Me page, and a seat unanswered
@@ -85,11 +88,12 @@ understands; it answers in the words below.
     the roster stands as locked and nobody is asked.
   - **Automated Fill Requests** — after the lock, the bot DMs players of each open seat's role, the bench first, then
     anyone with no answer. It asks one more person than there are open seats, up to three at once, and the first
-    Confirm wins. Can't make it, or no answer for as long as **An ask waits**, asks the next person. A role switch waits
+    Confirm wins. Can't make it, or no answer for as long as **An ask waits**, asks the next person. With it off, a
+    No to an ask an officer sent asks nobody else. A role switch waits
     for an officer; with Automated Fill Requests off, officers use **More › Fill seats…**.
   - **Sheet Opening DM** (the Schedules page only) — when the sheet opens, each regular gets a DM with their answer so
-    far and the sheet's buttons, and when the roster locks. With no regulars yet, every member gets it, and nobody
-    with DMs off is sent one.
+    far and the sheet's buttons, and when the roster locks. With no regulars yet, every member in the server gets it,
+    and nobody with DMs off is sent one. It starts *Off*.
 - **Auto Lock** and, under it, **Auto-fill on Auto Lock** (*On* / *Off*; Auto Lock starts *On* and Auto-fill on Auto Lock
   starts *Off*, so by default the lock only closes signups). A schedule holds them for its events, and
   each event takes them when its sheet opens, like the sheet timing. They sit under *Locks* in the Schedules page's
@@ -1191,8 +1195,9 @@ the one character they raid on there. Regulars are the people the bot *expects* 
   health card's **No answer** names them; MCP `get_run` and an officer's `/ask` carry the same list. The list is
   officer-only: a member's `/ask` gets the count of who hasn't answered, never the names (nor the names of who could
   cover a short role but hasn't signed).
-- **The reminder** (the nudge DM) goes to the regulars who haven't answered. While a schedule has no regulars yet,
-  every main counts as expected (exactly as before regulars existed).
+- **The reminder** (the nudge DM) goes to the regulars who haven't answered, only on a schedule or event whose
+  *Signup Reminder* is on (it starts off). While a schedule has no regulars yet, every main still in the Discord server
+  counts as expected.
 - **At lock** being a regular on your regular character is a seat weight (`regular`, 4 by default — more than one rank
   step): between equals the regular sits, but a much better fit for the comp can still win a seat. A regular who agreed
   to an officer's ask to bring an alt (or play an offspec) keeps that weight, and the main weight, on what they were
@@ -1622,7 +1627,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    card from the sheet's opening is replaced by this one) and those regulars (every main while the schedule has none) are nudged once by
    DM. A one-off event reminds nobody; its health card comes an hour before its lock. The tiles count against the seats and tank/healer minimums of the
    rosters the event expects (1, or its schedule's *Rosters*) — the same numbers Fill works from; when the
-   tanks and healers don't cover them all, the "Enough people for 2 rosters …" line says what the last roster is short. `nudge` [on] switches the DM off per raid; the health card
+   tanks and healers don't cover them all, the "Enough people for 2 rosters …" line says what the last roster is short. `nudge` [off] switches the DM on per schedule; the health card
    still comes.
 3. **Officers shape the roster** (before lock; the Events page's Board — see *On the Events page* below — and, for a
    test event, its card on the Test bench, which this paragraph describes): the event's card shows its week as a strip (the steps
@@ -2920,8 +2925,8 @@ by name — the bot converts them to ids the first time it sees the server (one 
 then, the names still work so nobody is locked out; a name it can't find in the server is shown on the Config page
 and in the ops channel so it can be re-added by picking the role.
 
-Per-raid switches: `nudge` [on] — DM mains who haven't answered, once, at `nudge_hours_before`; `autofill`
-[on] — after lock the bot fills released seats by DM on its own; `open_dm` [off] — DM every main when a sheet
+Per-raid switches: `nudge` [off] — DM mains who haven't answered, once, at `nudge_hours_before`; `autofill`
+[off] — after lock the bot fills released seats by DM on its own; `open_dm` [off] — DM every main when a sheet
 opens; `fill_ask_hours` [4] — how long a fill DM waits before silence counts as no.
 
 **Times.** The guild's timezone is US Pacific (`America/Los_Angeles`, the default). Every schedule, lock time,

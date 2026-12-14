@@ -101,6 +101,8 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
         guild (the bot was removed from its server: Guilds.detach) sends nothing — its runs' pending asks stop here."""
         if getattr(getattr(reg, "config", None), "detached_at", None):
             return False, None
+        if getattr(m, "left_at", None):  # someone who left the server is never DMed (2026-12-14): an ask waits on the site
+            return False, None
         if text and not str(text).startswith(str(reg.config.name)):
             text = guild_prefix(reg) + text
         target, prefix = m.discord_id, None
@@ -708,7 +710,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
             line = await self.set_answer(reg, rs, ev, m, status, character, by=m.display_name, by_id=m.discord_id, spec=spec,
                                          said_from="dm" if getattr(interaction, "guild_id", 0) is None else "sheet")  # a DM card's buttons, or the sheet's
             if open_before and sheet_state(ev) == "open":  # the receipt renders state (design §2.7): what they are now, as which character
-                line = "✅ " + rc.answer_receipt(reg, ev, m)
+                line = "✅ " + rc.answer_receipt(reg, ev, m, stamp=True)
         except ValueError as e:
             line = f"❌ {e}"
         away = status == "in" and not line.startswith("❌") and m.absent_on(rc.run_day(reg, ev)) is not None
@@ -1326,7 +1328,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
                     a = reg.add_placement_ask(m.discord_id, ev.team, done.character, "fill")
                     a["answer"], a["answered_at"] = "yes", rc.now()
                     reg.save(m, f"{m.display_name} rostered on {ev.team} via fill")
-        if ask.answer == "no":
+        if ask.answer == "no" and rc.team_setting(team, "autofill"):  # the next ask goes out on its own only with Automated Fill Requests on
             await self.run_fill(reg, rs, ev, team, by="answer")
 
     async def is_officer_anywhere(self, reg, uid: int) -> bool:
