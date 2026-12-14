@@ -10,7 +10,7 @@ def test_raid_def_defaults_from_profile(reg):
     assert rd["size"] == 10 and rd["lockout_days"] == 3 and rd["duration_hours"] == 2.5
     assert rd["signup_lead_hours"] == 48 and rd["lock_hours_before"] == 24 and rd["confirm_hours_before"] == 6
     assert rd["slots"] == [] and rd["split_policy"] == "balanced"
-    assert rd["nudge"] is True and rd["autofill"] is True and rd["open_dm"] is False
+    assert rd["nudge"] is True and rd["autofill"] is False and rd["open_dm"] is False and rd["confirm"] is False
     assert rd["fill_ask_hours"] == 4
     assert rd["weights"] == RAID_WEIGHT_DEFAULTS
     assert rd["nudge_hours_before"] == default_nudge_hours(48, 24) == 36

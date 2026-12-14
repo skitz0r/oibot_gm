@@ -981,6 +981,9 @@ def lock_choice_cases(reg, rs, add):
     assert rc.run_team(reg, one)["schedule_id"] == rc.ADHOC_SCHEDULE, "a one-off, not a schedule's run"
     join(reg, rs, one, ms[:8])
     one.layout = [names[:5]]
+    rc.reschedule(reg, rs, one, timing={"autofill": True}, by="t")  # Automated Fill Requests on: off by default
+    one = rs.events[one.key]
+    one.layout = [names[:5]]
     both("one-off, five of eight placed", one, ["The roster has 5 open slots.",
          "Only the 5 people on the board are rostered, and nobody is asked to confirm.", cq.LOCK_PAUSE])
     rc.reschedule(reg, rs, one, timing={"confirm": True}, by="t")
@@ -992,6 +995,8 @@ def lock_choice_cases(reg, rs, add):
     reg.set_raid_overrides("hyjal_summit_forever", {"first_open": "2026-01-01T00:00"}, "t")
     lead = rc.open_run(reg, rs, "hyjal_summit_forever", (now + timedelta(days=11)).replace(hour=18, minute=30, second=0, microsecond=0),
                        by="t", schedule=rc.ADHOC_SCHEDULE, follow={"raid": RID, "rosters": 2})
+    rc.reschedule(reg, rs, lead, timing={"autofill": True}, by="t")  # Automated Fill Requests on: off by default
+    lead = rs.events[lead.key]
     join(reg, rs, lead, ms)
     fev = rs.events[lead.followed_by]
     lead.layout = [names[:5]]
@@ -1247,6 +1252,8 @@ def box_cases(reg, rs, runs, ms, dump):
     for m in ms:
         m.dm_opt_out = False
     b1 = fresh_run()
+    rc.reschedule(reg, rs, b1, timing={"confirm": True}, by="t")  # its schedule asks for confirmations (off by default)
+    b1 = rs.events[b1.key]
     join(reg, rs, b1, ms[:8])
     join(reg, rs, b1, ms[8:11], "sub")
     bench_case("open recurring, empty board, Bench answers", b1,

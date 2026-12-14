@@ -137,7 +137,7 @@ class OpenWizard(Wizard, LineupBlock):
         super().__init__(reg, owner_id, title="Open an event", guard=officer_guard(reg))
         self.rs = rs
         self.draft = {"raid": None, "start": None, "note": "", "day0": reg.now_local().date(), "schedule": None,
-                      "lock": event_view.NEW_EVENT_LOCKS[0], "here": False, "auto_lock": True, "auto_lock_fill": True,
+                      "lock": event_view.NEW_EVENT_LOCKS[0], "here": False, "auto_lock": True, "auto_lock_fill": False,
                       "channels": {}}  # a one-off's own channels (the Channels step, skippable): {field: id as text}
         self.lineup: list[dict] = []
         self.lineup_page = 0

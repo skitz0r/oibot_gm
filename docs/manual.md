@@ -68,7 +68,11 @@ understands; it answers in the words below.
   schedule — each schedule holds its own — on the Schedules page or with `/gm config raid`; a new schedule starts with the
   game's suggestion. A one-off locks 2 hours before and, by default, asks nobody to confirm.
 - **The four switches** of *Sheet timing* (the Schedules page's editor and **Edit event**; each has a **(?)** that says
-  the same — hover it, tab to it or tap it). The *Details* of an event, a coming-up night and a schedule name them the
+  the same — hover it, tab to it or tap it). **By default the lock only closes signups**: *Lock Confirmation*,
+  *Automated Fill Requests* and *Auto-fill on Auto Lock* start *Off* on a new schedule and a new one-off, so the lock
+  rosters the board as it stands, asks nobody to confirm and DMs nobody for an open seat until an officer turns one on.
+  When this version first starts, the bot turns all three off once on every schedule and live event (on a locked
+  event only Automated Fill Requests); one an officer turns back on after that stays on. The *Details* of an event, a coming-up night and a schedule name them the
   same way, with the same **(?)**: *Lock Confirmation* (*Yes* / *No*), *Automated Fill Requests* (*On* / *Off*) and
   the *Reminder*'s time:
   - **Signup Reminder** — when the reminder goes out (**Goes out**), each regular with no answer gets a DM with Join,
@@ -86,8 +90,8 @@ understands; it answers in the words below.
   - **Sheet Opening DM** (the Schedules page only) — when the sheet opens, each regular gets a DM with their answer so
     far and the sheet's buttons, and when the roster locks. With no regulars yet, every member gets it, and nobody
     with DMs off is sent one.
-- **Auto Lock** and, under it, **Auto-fill on Auto Lock** (*On* / *Off*; both *On* until an officer switches one off,
-  so every schedule and event from before them behaves as it always did). A schedule holds them for its events, and
+- **Auto Lock** and, under it, **Auto-fill on Auto Lock** (*On* / *Off*; Auto Lock starts *On* and Auto-fill on Auto Lock
+  starts *Off*, so by default the lock only closes signups). A schedule holds them for its events, and
   each event takes them when its sheet opens, like the sheet timing. They sit under *Locks* in the Schedules page's
   editor, on the New event page for a one-off, and in **Edit event** until the roster locks (*"Auto Lock and its
   auto-fill are fixed once the roster locks."*), each with its **(?)**. The *Details* of an event, a coming-up night and
@@ -111,16 +115,12 @@ understands; it answers in the words below.
     Everyone left under *Not placed* gets the usual *Not rostered* notice. If seats stay open and Automated Fill
     Requests are on, the lock pauses them on every raid of that event, so nobody is DMed for those seats; the notice
     then says *"An officer decides who takes an open seat."* One press of **Resume Automated Fill Requests** — on any
-    raid of the event, on the site, the lock card, plain text or MCP — resumes every raid of it. With people signed up and nobody on the board, this lock (the clock's) fails: the sheet stays open, the
-    officers get one line (*"Nobody is on the board, so place someone or lock with auto-fill to fill the open
-    slots."*) and the bot tries again after 15 minutes, not every minute. An event of several raids is checked as a
-    whole before any raid of it locks: if any of its raids has people signed up and nobody on its board, nothing locks
-    and the line names that raid (*"Nobody is on the Barrow Deeps board, so place someone or lock with auto-fill."*).
-    An event nobody signed up for still locks. Later raids of the event lock the same way as its first. It is greyed out (in Discord, not offered) while Auto Lock is off.
-  - **An event nobody locks** is still open at its start, and the bot leaves it open: past its start and past its
-    close the scheduler neither locks it nor ends it, sends no confirmations and no fill asks, and the sheet keeps
-    taking answers. **End** is refused (*"End is for a locked event, and this sheet is still open."*). An officer locks
-    it (it then ends at the next minute if its close has passed) or cancels it.
+    raid of the event, on the site, the lock card, plain text or MCP — resumes every raid of it. With nobody on the board, this lock still closes signups: that raid's roster
+    locks empty, and officers place people on it after the lock. An event of several raids locks whole. Later raids of the event lock the same way as its first. It is greyed out (in Discord, not offered) while Auto Lock is off.
+  - **An event nobody locks** is still open at its start: the scheduler neither locks it nor sends confirmations or
+    fill asks, and the sheet keeps taking answers. An officer can lock it, cancel it or end it (**More › End the
+    event**). Once its close has passed the bot ends it quietly. **Reopen** undoes that for a day, and an event
+    reopened after its close is never ended by the bot again: an officer ends it.
 - **When it runs** — the events themselves: a sheet open for signup or locked right now (the Events page's *Open*), the
   next nights an active schedule opens (its *Coming up*), and (before any sheet has opened) when the first one does.
   A raid with none says so and how to change it (add a schedule; make a New event on the Events page).
@@ -1097,7 +1097,7 @@ removed, the ops feed says so once an hour, naming the schedule and the raid; bo
 
 **A schedule's event or a one-off.** Every event is one or the other, and nobody sets it by hand — it follows the schedule's kind:
 - **A schedule's event** — weekly nights and days of each lockout. Opens by itself on its
-  week, has **regulars**, and its lock weighs being a regular (below). Confirmations on by default.
+  week, has **regulars**, and its lock weighs being a regular (below). Confirmations off by default, like every one-off.
 - **One-off** — the event of a schedule opened by an officer, or an event with no schedule at a time an officer picks (*One-off event* › *Own settings* in `/raid open`, **New event** on the site, or plain text / MCP with a time that is none of the
   raid's upcoming events).
   It takes the raid's size, comp, lockout and length but none of its schedules' timing — its own lighter defaults: no
@@ -1430,7 +1430,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    callouts are on the **Bot activity** tab (below), no longer in this menu. What can't be pressed
    yet is greyed with the bot's reason under it. Remind and End show the bot's own box first; when it changed while open
    (someone answered, a drop was distributed) the new box comes back and waits again, and nothing is sent or ended; on a finished event
-   **More** has **Reopen** for an end made by mistake, within the hour; on a finished or cancelled event, **Delete event** removes
+   **More** has **Reopen** for an end made by mistake, within the hour (within a day when the bot ended it at its close); on a finished or cancelled event, **Delete event** removes
    it from History for good, and a finished one from attendance too (refused while loot awards are recorded for it or a loot council is still open on it, or while its schedule would open that night again). A scheduled lock that failed shows its
    sentence in red under the header. How each raid's rosters are split — *Balanced*, *Raid one first* or *Rotation* —
    is picked in **Edit event** (before the lock), with the event's other own settings; once locked it says *The roster
@@ -1574,7 +1574,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    before it ends", and the times shown are the bot's at once). On a desktop you can also drag a raid onto the track
    and drag a step onto another to reorder; on a phone the steps stack and the buttons do it all. *When* is the
    **Day** (a calendar, from the guild's today), **Starts** (quarter hours, 12-hour clock) and **Locks** (*2 hours
-   before* or *24 hours before*), then **Auto Lock** and **Auto-fill on Auto Lock** under it (both *On* to begin with,
+   before* or *24 hours before*), then **Auto Lock** and **Auto-fill on Auto Lock** under it (Auto Lock *On*, its auto-fill *Off* to begin with,
    §1a). *What this makes* is the bot's answer, asked again on every change: **One signup
    sheet** (the whole lineup), **Seats** (*20, then 10 + 10*), **Priority** (*First to join* for a one-off),
    **Lock Confirmation** (*No*), and any note — the daylight-saving line, a raid that first opens after the event
@@ -1953,7 +1953,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    lock card close and no more fill asks go out. Reopen works for an hour if this was a mistake."*). Ended by mistake? The closed
    officer card keeps a **Reopen** button (and the event under History on the Events page has **More › Reopen**) for an hour: the event goes back to
    locked with its roster and asks as they were (the loot council stays archived — open it again with /raid loot).
-   Never a cancelled event, and not after its scheduled close.
+   Never a cancelled event, and not after its scheduled close. An event the bot ended itself at its close can be
+   reopened for a day, and the bot never ends it again: an officer does.
 8. **Close** — 3 h after its scheduled end (start + the raid's length) the event is **done** and the sheet says so.
    An event nobody locked (Auto Lock off) closes the same way, quietly: the sheet is edited, nothing new is posted.
    In History it shows *Board, as it stood* (the officers' groups, *Placed*) instead of a locked roster.

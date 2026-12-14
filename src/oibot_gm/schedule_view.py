@@ -16,6 +16,7 @@ from .presets import CADENCE_FIELDS, PRESETS
 from .registry import (
     ADHOC_DEFAULTS,
     ADHOC_WEIGHTS,
+    RAID_DEFAULTS,
     RAID_WEIGHT_DEFAULTS,
     RESERVED_SCHEDULE_IDS,
     SCHEDULE_CADENCE,
@@ -166,9 +167,9 @@ def stored_entry(s: dict) -> dict:
     """One schedule in machine form for the editor: every STORED_FIELDS value as the schedule holds it (the lineup as
     parse_lineup reads it). Sent back unchanged it is no edit (configops._schedule_ops leaves out what equals this)."""
     out = {f: s.get(f) for f in STORED_FIELDS if f != "lineup"}
-    for f in ("auto_lock", "auto_lock_fill"):  # a schedule stored before issue 14 holds neither: both read On
+    for f in ("auto_lock", "auto_lock_fill"):  # a schedule stored before issue 14 holds neither: each reads its default
         if out.get(f) is None:
-            out[f] = True
+            out[f] = RAID_DEFAULTS[f]
     out["slots"], out["days"] = list(s.get("slots") or []), list(s.get("days") or [])
     try:
         out["lineup"] = parse_lineup(row_lineup(s["raid"], s))
@@ -309,7 +310,7 @@ def schedule_json(reg: Registry, rs: "rc.RaidStore", sid: str, now: datetime | N
                 _fact(F["confirm"], rc.confirmation_words(bool(sd.get("confirm"))), hint="confirm")]
     from .event_view import auto_lock_facts
 
-    details += auto_lock_facts(bool(sd.get("auto_lock", True)), bool(sd.get("auto_lock_fill", True)))  # issue 14
+    details += auto_lock_facts(bool(sd.get("auto_lock", True)), bool(sd.get("auto_lock_fill")))  # issue 14
     if not pickup:
         details.append(_fact(F["autofill"], switch_words("autofill", sd.get("autofill")), hint="autofill"))
     if len(lineup) > 1:

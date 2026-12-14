@@ -71,7 +71,7 @@ def test_a_schedule_is_stored_at_guild_level(reg):
 def test_run_times_are_an_ordinary_schedule(reg):
     """Phase 3: a raid has no run times of its own — weekly() makes a schedule with an id of its own."""
     sid = weekly(reg, RID, "Tue 19:30")
-    assert stored(reg, RID) == [{"id": sid, "lineup": [{"raid": RID, "rosters": 1}], "kind": "weekly", "slots": ["Tue 19:30"], "name": "Raid nights", **reg.timing_suggestion(RID)}]
+    assert stored(reg, RID) == [{"id": sid, "lineup": [{"raid": RID, "rosters": 1}], "kind": "weekly", "slots": ["Tue 19:30"], "name": "Raid nights", **reg.timing_suggestion(RID), **SWITCHES_ON}]
     assert reg.raid_def(RID)["slots"] == [] and [s["id"] for s in reg.schedules(RID)] == [sid] == ["barrow-deeps"]
 
 
@@ -188,7 +188,7 @@ import subprocess  # noqa: E402
 
 import yaml  # noqa: E402
 
-from conftest import GUILD, OFFICER_ROLE, OWNER, weekly  # noqa: E402
+from conftest import SWITCHES_ON, GUILD, OFFICER_ROLE, OWNER, weekly  # noqa: E402
 from oibot_gm.registry import Registry  # noqa: E402
 from oibot_gm.store import GitStore  # noqa: E402
 

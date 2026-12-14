@@ -235,6 +235,12 @@ def first_slot(reg: Registry, instance: str, horizon_days: float = 21, min_lead_
     return next(t for _, t in rc.upcoming(reg, instance, now, 24 * horizon_days) if t - now >= timedelta(hours=min_lead_hours))
 
 
+# A schedule the suite makes turns the lock's extras on, as every guild schedule saved before 2026-12-14 holds them:
+# Jon's rule (the lock only closes signups) made them OFF by default, and tests/test_lock_defaults.py pins that. The
+# tests of confirmations, fill requests and the auto-fill lock exercise a schedule that chose them.
+SWITCHES_ON = {"confirm": True, "autofill": True, "auto_lock_fill": True}
+
+
 def weekly(reg: Registry, raid: str = "barrow_deeps", slots="Tue 19:30", sid: str | None = None) -> str:
     """A weekly schedule of `raid` at `slots` (phase 3: a raid has no run times of its own) → its id: `sid`, else the
     raid's id the way an older file's own run times are lifted ('barrow-deeps'), made unique across the guild; named
@@ -242,7 +248,7 @@ def weekly(reg: Registry, raid: str = "barrow_deeps", slots="Tue 19:30", sid: st
     from oibot_gm.registry import DEFAULT_SCHEDULE_NAME, lifted_schedule_id
 
     sid = sid or lifted_schedule_id(raid, {s["id"] for s in reg.all_schedules()})
-    reg.set_schedule(sid, {"kind": "weekly", "slots": slots, "name": DEFAULT_SCHEDULE_NAME}, "t", raid=raid)
+    reg.set_schedule(sid, {"kind": "weekly", "slots": slots, "name": DEFAULT_SCHEDULE_NAME, **SWITCHES_ON}, "t", raid=raid)
     return sid
 
 
@@ -256,7 +262,7 @@ def at_schedule(reg: Registry, start, raid: str = "barrow_deeps") -> str:
     from oibot_gm.registry import lifted_schedule_id
 
     sid = lifted_schedule_id(raid, {s["id"] for s in reg.all_schedules()})
-    reg.set_schedule(sid, {"kind": "weekly", "slots": slot}, "t", raid=raid)
+    reg.set_schedule(sid, {"kind": "weekly", "slots": slot, **SWITCHES_ON}, "t", raid=raid)
     return sid
 
 

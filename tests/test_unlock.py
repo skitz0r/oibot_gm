@@ -327,9 +327,10 @@ def test_unlock_run_takes_down_the_lock_cards_and_line_withdraws_fill_asks_and_d
 
 # ---------------------------------------------------------------- a person's lock refuses instead of failing
 
-def test_a_persons_lock_on_a_board_emptied_since_locks_it_empty_and_the_clocks_fails(reg, rs):
+def test_a_board_emptied_since_locks_it_empty_for_a_person_and_the_clock(reg, rs):
     """F3: an empty board is the officer's choice. A board emptied between the box and the press: the site's `seen`
-    refuses the changed box (409); the engine itself locks a person's lock empty, and the clock's lock still fails."""
+    refuses the changed box (409); the engine itself locks a person's lock empty, and since 2026-12-14 (Jon: the lock
+    only closes signups) the clock's lock too."""
     bot = NightBot(reg, rs)
     ev = schedule_event(reg, rs)
     ms = base_eight(reg)
@@ -343,8 +344,8 @@ def test_a_persons_lock_on_a_board_emptied_since_locks_it_empty_and_the_clocks_f
     ev = rs.events[ev.key]
     assert ev.state == "locked" and not ev.seated() and ev.lock_error is None and not bot.updates, "locked empty, no failure"
     lead, _fev, _ms = _pair_empty_later(reg, rs)  # the clock: a lineup whose later board is empty
-    lock(bot, reg, rs, lead, fill=False)  # the scheduler keeps the failure path
-    assert rs.events[lead.key].state == "open" and rs.events[lead.key].lock_error.startswith("Nobody is on the")
+    lock(bot, reg, rs, lead, fill=False)  # the scheduler's lock closes signups too
+    assert rs.events[lead.key].state == "locked" and rs.events[lead.key].lock_error is None
 
 
 def _pair_empty_later(reg, rs):

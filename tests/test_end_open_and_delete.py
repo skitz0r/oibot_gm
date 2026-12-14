@@ -116,6 +116,45 @@ def test_the_scheduler_ends_an_open_event_once_its_close_has_passed(reg, rs):
     assert rs.events[soon.key].state == "open", "its raid could still be playing"
 
 
+def test_an_event_the_clock_ended_can_be_reopened_for_a_day_and_stays_open(reg, rs):
+    """Jon, 2026-12-14: ending events after their time is fine, but it must be reversible. The clock's close can be
+    reopened for a day (rc.REOPEN_AUTO_HOURS); a reopened event is never ended by the clock again, an officer ends it."""
+    bot = NightBot(reg, rs)
+    over = started_open(reg, rs, hours_ago=30)
+    run(bot.scheduler_tick_guild(reg))
+    ev = rs.events[over.key]
+    assert ev.state == "done" and rc.ended_by_clock(ev) and ev.closed_by == rc.CLOCK
+    assert rc.reopen_refusal(reg, ev) is None, "past its close, but the clock ended it: Reopen works"
+    assert rc.reopen_window(ev) == "a day"
+    assert reg.config.team(ev.team), "its settings outlive the grace hour while Reopen works"
+    assert rc.reopen_run(reg, rs, ev, "Jon") == "open"
+    ev = rs.events[over.key]
+    assert ev.keep_after_close and ev.closed_by is None
+    run(bot.scheduler_tick_guild(reg))
+    assert rs.events[over.key].state == "open", "the clock never ends a reopened event again"
+    rc.close_open_event(reg, rs, rs.events[over.key], "Jon")
+    assert rs.events[over.key].state == "done" and not rc.ended_by_clock(rs.events[over.key])
+
+
+def test_reopen_after_the_clocks_close_lapses_after_a_day(reg, rs):
+    from datetime import datetime
+
+    bot = NightBot(reg, rs)
+    over = started_open(reg, rs, hours_ago=30)
+    run(bot.scheduler_tick_guild(reg))
+    ev = rs.events[over.key]
+    later = datetime.fromisoformat(ev.closed_at) + timedelta(hours=rc.REOPEN_AUTO_HOURS, minutes=1)
+    assert rc.reopen_refusal(reg, ev, at=later) == "It ended more than a day ago. Reopen is only for an event ended by mistake."
+
+
+def test_an_officers_end_keeps_the_hour_and_the_close(reg, rs):
+    ev = started_open(reg, rs, hours_ago=30)
+    rc.close_open_event(reg, rs, ev, "Jon")
+    ev = rs.events[ev.key]
+    assert ev.closed_by == "Jon" and not rc.ended_by_clock(ev) and rc.reopen_window(ev) == "an hour"
+    assert rc.reopen_refusal(reg, ev) == "Its scheduled close has passed, so the event is over."
+
+
 # ---------------------------------------------------------------- Delete a cancelled event
 
 def test_a_cancelled_event_is_deleted_for_good(reg, rs, web_bot):

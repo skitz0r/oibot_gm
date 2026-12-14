@@ -125,8 +125,9 @@ def test_two_raids_lead_with_the_raid_that_has_open_slots(reg, rs):
     fev.layout = [[m.display_name for m in ms[5:10]], [m.display_name for m in ms[10:15]]]
     b = cq.lock_box(reg, lead, rs)
     assert b["choice"]["value"] is False
+    # a one-off: Automated Fill Requests off by default (Jon, 2026-12-14), so nothing pauses
     assert b["sentences"] == [f"The {cq._raid(reg, lead.instance)} roster has 15 open slots.",
-                              "Only the people on each raid's board are rostered, and nobody is asked to confirm.", cq.LOCK_PAUSE], b
+                              "Only the people on each raid's board are rostered, and nobody is asked to confirm."], b
     fev.layout = [[m.display_name for m in ms[5:8]]]
     assert cq.lock_box(reg, lead, rs)["sentences"][0] == "The rosters have 22 open slots across 2 raids."
     # ticked, the open slots lead only where they are the board's for certain: the second Barrow Deeps roster is the solve's

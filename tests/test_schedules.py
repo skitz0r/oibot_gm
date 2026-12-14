@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
-from conftest import by_role, join, weekly
+from conftest import SWITCHES_ON, by_role, join, weekly
 from fastapi.testclient import TestClient
 from test_mcp import TOKEN, FakeBot, bearer
 from wizard_harness import Harness
@@ -64,7 +64,7 @@ def test_run_times_are_an_ordinary_schedule_with_an_id_of_its_own(reg, rs):
     assert (ev.schedule, ev.occurrence) == (sid, rc.occurrence_stamp(reg, t)) and rc.event_of_occurrence(rs, sid, ev.occurrence) is ev
     assert (team["schedule_id"], team["kind"], team["series"]) == (sid, "recurring", sid) and team["rosters"] == 1
     assert (ev.kind, ev.series) == ("recurring", sid)
-    assert rc.run_rosters(reg, ev) == 1 and reg.raid_rows(RID) == [{"id": sid, "kind": "weekly", "slots": ["Tue 19:30", "Thu 20:00"], "name": "Raid nights", **reg.timing_suggestion(RID)}]
+    assert rc.run_rosters(reg, ev) == 1 and reg.raid_rows(RID) == [{"id": sid, "kind": "weekly", "slots": ["Tue 19:30", "Thu 20:00"], "name": "Raid nights", **reg.timing_suggestion(RID), **SWITCHES_ON}]
     lead = float(reg.schedule_def(RID, sid)["signup_lead_hours"])
     assert [t for _s, t in rc.upcoming(reg, RID, now, lead=True)] == [t for _s, t in rc.upcoming(reg, RID, now, lead)]
     one_off = rc.open_run(reg, rs, RID, t + timedelta(hours=1), by="t")  # a time no schedule runs at: a one-off

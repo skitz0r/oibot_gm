@@ -3,8 +3,8 @@ choice." A PERSON's lock as it stands (the site's box, Discord's Lock as it stan
 answered and nobody on a raid's board is no longer refused: the box warns in one sentence within its three
 ("Nobody is on the Hyjal Summit board, so its roster locks empty.") and Lock stays pressable; the lock writes that
 raid's roster empty (every joiner Not rostered, with the existing notice; Automated Fill Requests paused as for any lock
-as it stands with open slots). A lineup with one raid empty and another placed locks whole. The CLOCK's lock (Auto-fill
-on Auto Lock off, an empty board) still fails once and the sheet stays open (tests/test_lock_as_it_stands.py).
+as it stands with open slots). A lineup with one raid empty and another placed locks whole. Since 2026-12-14 (Jon: the
+lock only closes signups) the CLOCK's lock with an empty board locks it empty too (tests/test_lock_as_it_stands.py).
 
 A deliberately empty locked raid is told from a crashed lock by what the lock writes in the same save as its flip — its
 roster list, one roster even when nobody is on it (rc.lock_unfinished): the scheduler's crash recovery and recover_lock
@@ -46,7 +46,6 @@ def not_rostered(reg, ev, m) -> list[dict]:
 
 def test_the_box_warns_in_one_sentence_and_lock_stays_pressable(reg, rs):
     ev, _ms = empty_board(reg, rs)
-    assert rc.lock_empty_refusal(reg, rs, ev) == rc.LOCK_EMPTY_BOARD, "the clock's lock still refuses it"
     b = cq.lock_box(reg, ev, rs)
     assert b["verb"] == "Lock" and b["choice"] == {"label": b["choice"]["label"], "value": False}
     # "locks empty" says the slots; who is told takes their place in the three (Confirm rule order)

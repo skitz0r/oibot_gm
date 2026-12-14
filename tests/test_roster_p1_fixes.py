@@ -113,7 +113,8 @@ def test_raid_wizard_toggles_confirmations_for_each_schedule(reg, rs, monkeypatc
     monkeypatch.setattr(discord_registry, "is_owner", lambda i, r: False)  # an officer (D8)
     monkeypatch.setattr(discord_registry, "is_officer", lambda i, r: True)
     opened(reg)
-    reg.set_schedule("alt", {"slots": "Sat 20:00", "name": "Alt run"}, "t", raid=RID)
+    reg.set_schedule("alt", {"slots": "Sat 20:00", "name": "Alt run", "confirm": True}, "t", raid=RID)
+    reg.set_schedule("barrow-deeps", {"confirm": True}, "t")
     assert reg.schedule_def(RID, "barrow-deeps")["confirm"] is True and reg.schedule_def(RID, "alt")["confirm"] is True
     h = Harness(reg, rs, user=SimpleNamespace(id=OFFICER_ID, display_name="Officer", mention="@Officer"))
 
@@ -272,7 +273,7 @@ def test_a_run_without_its_run_dict_reads_the_raids_settings(reg, rs, monkeypatc
     team = rc.run_team(reg, ev)
     assert rc.team_setting(team, "cutoff_hard_hours") == 12 and rc.team_setting(team, "reminders") == "none"
     assert rc.team_setting(team, "autofill") is False
-    assert rc.team_setting({}, "cutoff_hard_hours") == 24 and rc.team_setting({}, "autofill") is True  # RAID_DEFAULTS
+    assert rc.team_setting({}, "cutoff_hard_hours") == 24 and rc.team_setting({}, "autofill") is False  # RAID_DEFAULTS (Jon, 2026-12-14)
 
 
 # ---------------------------------------------------------------- regulars coverage per series: one computation, four readers

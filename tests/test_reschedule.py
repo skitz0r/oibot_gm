@@ -750,9 +750,9 @@ def test_the_run_thread_line_names_the_run_and_counts_cards(reg, rs):
     new = ev.start + timedelta(days=1)
     run(bot.reschedule_event(reg, rs, ev, start=new, by="Officer", by_id=OFFICER_ID))
     assert bot.updates[-1] == f"🕒 Barrow Deeps moved by Officer to {reg.local12(new)}" and ev.key not in bot.updates[-1]
-    run(bot.reschedule_event(reg, rs, ev, timing={"autofill": False}, by="Officer", by_id=OFFICER_ID))
+    run(bot.reschedule_event(reg, rs, ev, timing={"autofill": True}, by="Officer", by_id=OFFICER_ID))
     assert bot.updates[-1] == "🕒 Barrow Deeps: its own sheet timing set by Officer"
-    assert rc.reschedule_refusal(reg, rs, ev, ev.start, {"autofill": False}) == rc.TIMING_SAME
+    assert rc.reschedule_refusal(reg, rs, ev, ev.start, {"autofill": True}) == rc.TIMING_SAME
 
 
 # ---------------------------------------------------------------- fix round 3
