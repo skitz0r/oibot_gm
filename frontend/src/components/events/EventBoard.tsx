@@ -85,6 +85,25 @@ export function EventBoard({ meta, view, onReload, sentAt = 0, pick: shared, onP
     if (done) { if (said) ok(said); onReload(); }
   }
 
+  /** Remove roster N (the owner, 2026-12-14): the server's box for the last roster of a locked raid; nothing is written
+   *  before its press, and a board that changed while it was open brings the fresh box back. */
+  async function removeRoster() {
+    if (!part.remove_roster_box) return;
+    const rurl = `/api/run/${encodeURIComponent(part.key)}/remove_roster`;
+    let said = "";
+    const done = await ask({
+      box: part.remove_roster_box,
+      refresh: async (): Promise<ConfirmBoxShape> => {
+        try { return (await api.post<{ box: ConfirmBoxShape }>(rurl, { preview: true })).box; } catch (e) { const b = boxOf(e); if (b) return b; throw e; }
+      },
+      act: async (fp) => {
+        try { said = (await api.post<{ message?: string }>(rurl, { seen: fp })).message || ""; return null; }
+        catch (e) { const b = boxOf(e); if (b) return b; throw e; }
+      },
+    });
+    if (done) { if (said) ok(said); onReload(); }
+  }
+
   const raidSwitch = parts.length > 1 ? (
     <Group gap="xs" wrap="wrap" role="group" aria-label="Which raid">
       {parts.map((p) => (
@@ -115,11 +134,14 @@ export function EventBoard({ meta, view, onReload, sentAt = 0, pick: shared, onP
       {!finished && part.footer && (
         <Group justify="space-between" wrap="wrap" gap="sm" mt="md">
           <Text size="sm" c="dimmed">{part.footer}</Text>
+          <Group gap="xs">
+          {part.remove_roster_box && <Button variant="default" color="red" size="sm" onClick={removeRoster}>{part.remove_roster_box.verb}</Button>}
           {part.undo_box ? <Button variant="default" size="sm" onClick={undo}>Undo my moves</Button> : part.undo_why && (
             <Tooltip label={part.undo_why} multiline w={260}>
               <span tabIndex={0} aria-label={part.undo_why}><Button variant="default" size="sm" disabled style={{ pointerEvents: "none" }}>Undo my moves</Button></span>
             </Tooltip>
           )}
+          </Group>
         </Group>
       )}
       {dialog}

@@ -320,6 +320,8 @@ export interface PartView {
    *  sentence of an auto-fill that wrote nothing (`failed`), shown while the board is the one it was about */
   autofill: { working: boolean; words: string | null; failed: boolean } | null;
   mine: string[]; undo_box: Box | null;
+  /** Remove roster N: a locked raid's last roster (POST /api/run/{key}/remove_roster {preview | seen}); null when it has one roster */
+  remove_roster_box?: Box | null;
   /** the officers' own placements (open raids; null once locked). Undo my moves is POST /api/run/{key}/layout {undo, seen}. */
   layout: string[][] | null;
   /** the split strategy this raid uses now (rc.run_strategy); null once locked — More › Split strategy… */
