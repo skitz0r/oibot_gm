@@ -322,6 +322,8 @@ export interface PartView {
   mine: string[]; undo_box: Box | null;
   /** Remove roster N: a locked raid's last roster (POST /api/run/{key}/remove_roster {preview | seen}); null when it has one roster */
   remove_roster_box?: Box | null;
+  /** Add roster N: an empty roster on a locked raid (POST /api/run/{key}/add_roster {preview | seen}); null at four rosters or before the lock */
+  add_roster_box?: Box | null;
   /** the officers' own placements (open raids; null once locked). Undo my moves is POST /api/run/{key}/layout {undo, seen}. */
   layout: string[][] | null;
   /** the split strategy this raid uses now (rc.run_strategy); null once locked — More › Split strategy… */

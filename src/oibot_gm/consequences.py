@@ -1682,6 +1682,18 @@ def remove_roster_box(reg: Registry, ev: rc.RaidEvent) -> dict | None:
     return box(f"Remove roster {i + 1}?", [head, QUIET_TOLD, NO_UNDO], f"Remove roster {i + 1}", danger=True, rev=rc.board_rev(reg, ev))
 
 
+def add_roster_box(reg: Registry, ev: rc.RaidEvent) -> dict | None:
+    """Add roster N (rc.add_roster, the owner 2026-12-14): an empty roster joins a locked raid, every seat held from the
+    automatic asks. None when the raid can't take one (rc.addable_roster)."""
+    i = rc.addable_roster(ev)
+    if i is None:
+        return None
+    size = rc.run_size(reg, ev)
+    return box(f"Add roster {i + 1}?", [f"Roster {i + 1} is added with {size} open seats for you to fill.",
+                                        "Nobody gets a DM or a fill request for them.", f"Remove roster {i + 1} takes it away again."],
+               f"Add roster {i + 1}", rev=rc.board_rev(reg, ev))
+
+
 CLEAR_LOCKED = "The roster is locked, so Unlock the event first to clear the board."
 CLEAR_EMPTY = "Nobody is placed on the board, so there is nothing to clear."
 BOARD_POST_TO = "Post to"  # the Post board box's one select

@@ -5609,7 +5609,7 @@ def _amount(v, unit: str) -> str:
 
 
 _HOUR_FIELDS = ("signup_lead_hours", "nudge_hours_before", "lock_hours_before", "confirm_hours_before", "fill_ask_hours")
-_SWITCH_FIELDS = ("nudge", "autofill", "open_dm", "confirm", "auto_lock", "auto_lock_fill")
+_SWITCH_FIELDS = ("nudge", "autofill", "open_dm", "confirm", "auto_lock", "auto_lock_fill", "extra_rosters")
 
 
 def _schedule_value_words(reg: Registry, rid: str, setting: str, value, s: dict | None):

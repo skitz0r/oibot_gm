@@ -117,7 +117,8 @@ understands; it answers in the words below.
     whole before any raid of it locks: if any of its raids has people signed up and nobody on its board, nothing locks
     and the line names that raid (*"Nobody is on the Barrow Deeps board, so place someone or lock with auto-fill."*).
     An event nobody signed up for still locks. Later raids of the event lock the same way as its first. It is greyed out (in Discord, not offered) while Auto Lock is off.
-  - **Extra Rosters** (*Off* until an officer turns it on, an event's own: **Edit event**, `/raid edit`) — when more
+  - **Extra Rosters** (*Off* until an officer turns it on: a schedule's on the site's **Schedules** page, a one-off's on
+    **New event**, and each event's own in **Edit event** and `/raid edit`) — when more
     people join than the event's rosters seat, the lock builds another full roster from them, each with its tank and
     healer minimums. A character already rostered for the same raid on another event in the same lockout isn't counted.
     With it off, the lock never builds more rosters than the event expects, and the extra people wait in *Not rostered*.
@@ -1407,6 +1408,9 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    the roster but does not reopen a Confirm ask the move closed: they are rostered with no ask, so nothing expires for
    them. A locked event with more than one roster has **Remove roster N** beside it, for its last roster: its people wait
    in *Not rostered* with their answers kept, its assignments and lock card go, the event's *Rosters* comes down to match, nobody is told, and it can't be undone.
+   A locked event with fewer than four rosters has **Add roster N**: an empty roster comes after the last one and the event's
+   *Rosters* goes up to match. Its seats are open for you to fill by hand: nobody gets a DM or a fill request for them, and
+   **Remove roster N** takes it away again.
    Assignments (a debuff to keep up, what a person brings, a blessing row, a label) belong to a person on one roster,
    before and after the lock. A swap, or a drop onto someone's place, hands that person's assignments to whoever takes
    the place, as far as they can do them: each debuff they have a spell for, what they bring and their blessing row when

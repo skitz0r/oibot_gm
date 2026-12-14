@@ -62,10 +62,10 @@ def test_a_schedule_reads_by_its_sections(officer_client, reg, rs):
     tuesday(reg)
     j = officer_client.get("/api/schedules/tue").json()
     assert [f["label"] for f in j["details"]] == ["Repeats", "First event", "Priority", "Lock Confirmation", "Auto Lock", "Auto-fill on Auto Lock",
-                                                  "Automated Fill Requests", "Answers"]
+                                                  "Extra Rosters", "Automated Fill Requests", "Answers"]
     assert {f["label"]: f["help"]["key"] for f in j["details"] + j["timing"] if "help" in f} == \
         {"Lock Confirmation": "confirm", "Automated Fill Requests": "autofill", "Reminder": "nudge", "Auto Lock": "auto_lock",
-         "Auto-fill on Auto Lock": "auto_lock_fill"}, "the editor's (?) keys, on those rows only"
+         "Auto-fill on Auto Lock": "auto_lock_fill", "Extra Rosters": "extra_rosters"}, "the editor's (?) keys, on those rows only"
     assert j["details"][0]["value"] == "Every Tuesday at 6:30 PM" and j["details"][-1]["value"] == PAGE_WORDS["answers_one"]
     assert j["chip"] == "active" and j["gone"] is None
     assert [(s["name"], s["seats"], s["rosters"], s["time_words"]) for s in j["lineup"]] == [("Hyjal Summit", 20, 1, "6:30 PM"), ("Barrow Deeps", 10, 2, "9:30 PM")]

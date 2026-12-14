@@ -1454,6 +1454,27 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             return box_refused(e)
         return board_written(v, ev, False, line)
 
+    @app.post("/api/run/{key}/add_roster")
+    async def run_add_roster(request: Request, key: str):
+        """Add roster N (the owner, 2026-12-14): an empty roster joins a locked raid, its seats held from the automatic
+        asks, nobody told (RaidMixin.add_roster). `preview` → {box} (consequences.add_roster_box); `seen` as remove_roster."""
+        v, d = await body(request, officer=True)
+        rs, ev, _t = live_event(v.reg, key)
+        fresh = cq.add_roster_box(v.reg, ev)
+        if fresh is None:
+            return box_refused(PAGE_WORDS["no_roster_to_add"])
+        if d.get("preview"):
+            return {"box": fresh}
+        if (r := box_stale(d, fresh)) is not None:
+            return r
+        try:
+            line = await bot.add_roster(v.reg, rs, ev, v.name, rev=rc.board_rev(v.reg, ev), via=v.via)
+        except rc.BoardChanged:
+            return stale(v, ev)
+        except rc.NoRosterToAdd as e:
+            return box_refused(e)
+        return board_written(v, ev, False, line)
+
     @app.post("/api/run/{key}/move")
     async def run_move(request: Request, key: str):
         """One drag, applied to the board as it is NOW: {member, to: {r, g, i} | null (= bank), state}. Two officers
@@ -2158,7 +2179,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         true or false → {setting: bool} for those sent. Anything else is refused in one sentence."""
         t = d.get("timing")
         out = {}
-        for k in ("auto_lock", "auto_lock_fill"):
+        for k in ("auto_lock", "auto_lock_fill", "extra_rosters"):
             if isinstance(t, dict) and k in t:
                 if not isinstance(t[k], bool):
                     raise RegistryError(rc.SWITCH_EMPTY)

@@ -446,3 +446,34 @@ def test_remove_roster_refuses_a_stale_box(reg, rs):
     with pytest.raises(rc.BoardChanged):
         run(bot.remove_roster(reg, rs, ev, "Officer", rev="stale"))
     assert len(ev.all_rosters) == 2
+
+
+# ---- Add roster N (the owner, 2026-12-14): an officer grows a locked event on purpose
+
+def test_add_a_roster_to_a_locked_event(reg, rs):
+    bot = NightBot(reg, rs)
+    ev, seated = locked_ten(reg, rs)
+    assert rc.addable_roster(ev) == 1
+    box = cq.add_roster_box(reg, ev)
+    assert box["title"] == "Add roster 2?" and box["sentences"][0] == "Roster 2 is added with 10 open seats for you to fill."
+    bot.dms.clear()
+    before = snapshot(reg, ev)
+    line = run(bot.add_roster(reg, rs, ev, "Officer", rev=rc.board_rev(reg, ev)))
+    assert line == "Roster 2 is added."
+    assert len(ev.all_rosters) == 2 and ev.all_rosters[1].selected == []
+    assert rc.run_rosters(reg, ev) == 2, "the event's own Rosters go up to match"
+    assert rc.held_in(reg, ev) == [0, 10], "every new seat is held from the automatic asks"
+    assert len(rc.board_layout(reg, ev)) == 2 * rc.groups_per_roster(reg, rc.run_size(reg, ev))
+    assert_told_nobody(bot, reg, ev, before)
+    assert cq.remove_roster_box(reg, ev)["title"] == "Remove roster 2?"
+    run(bot.remove_roster(reg, rs, ev, "Officer", rev=rc.board_rev(reg, ev)))
+    assert len(ev.all_rosters) == 1 and rc.run_rosters(reg, ev) == 1 and ev.held_seats == []
+
+
+def test_add_roster_stops_at_four(reg, rs):
+    ev, _seated = locked_ten(reg, rs)
+    for _ in range(3):
+        rc.add_roster(reg, rs, ev, by="Officer")
+    assert len(ev.all_rosters) == 4 and rc.addable_roster(ev) is None and cq.add_roster_box(reg, ev) is None
+    with pytest.raises(rc.NoRosterToAdd):
+        rc.add_roster(reg, rs, ev, by="Officer")

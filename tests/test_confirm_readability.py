@@ -1452,6 +1452,7 @@ def box_cases(reg, rs, runs, ms, dump):
     for k in (0, 1, 10):  # Remove roster 2 (the owner, 2026-12-14)
         two = lk.model_copy(update={"rosters": [lk.rosters[0], lk.rosters[0].model_copy(update={"selected": (lk.rosters[0].selected * 2)[:k]})]})
         add("remove_roster_box", f"roster 2 with {k} people", cq.remove_roster_box(reg, two))
+    add("add_roster_box", "a locked raid of one roster", cq.add_roster_box(reg, lk))
     add("strategy_box", "nothing picked yet", cq.strategy_box(reg, quiet, None))
     for st in ("balanced", "first", "rotation"):
         add("strategy_box", f"to {st}", cq.strategy_box(reg, quiet, st))
