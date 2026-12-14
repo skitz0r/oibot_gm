@@ -66,7 +66,7 @@ function NewEvent({ meta }: { meta: Meta }) {
   const [time, setTime] = useState<string | null>(null);
   const [lock, setLock] = useState<string>("2");
   // a one-off's Auto Lock and its auto-fill (issue 14): both On until the officer switches one off
-  const [auto, setAuto] = useState<{ auto_lock: boolean; auto_lock_fill: boolean }>({ auto_lock: true, auto_lock_fill: true });
+  const [auto, setAuto] = useState<{ auto_lock: boolean; auto_lock_fill: boolean; extra_rosters: boolean }>({ auto_lock: true, auto_lock_fill: true, extra_rosters: false });
   // a one-off's own channels by place (null = the guild's); a schedule's night posts where its schedule says
   const [chans, setChans] = useState<Record<string, string | null>>({});
   // what the page started with (the first schedule's lineup, no day or time, the first Locks choice): the leave guard
@@ -91,7 +91,7 @@ function NewEvent({ meta }: { meta: Meta }) {
   }, []);
   useLive(() => setTick((t) => t + 1), ["run:", "config"]);  // an event opened elsewhere, a schedule edited: ask again
   const channels = Object.fromEntries(Object.entries(chans).filter(([, v]) => v)) as Record<string, string>;
-  const changes = !seed ? 0 : [from !== seed.from, day !== null, time !== null, lock !== seed.lock, !auto.auto_lock, !auto.auto_lock_fill].filter(Boolean).length
+  const changes = !seed ? 0 : [from !== seed.from, day !== null, time !== null, lock !== seed.lock, !auto.auto_lock, !auto.auto_lock_fill, auto.extra_rosters].filter(Boolean).length
     + Object.keys(channels).length
     + Array.from({ length: Math.max(lineup.length, seed.lineup.length) }, (_, k) => k)
       .filter((k) => JSON.stringify(lineup[k] ?? null) !== JSON.stringify(seed.lineup[k] ?? null)).length;
@@ -184,7 +184,7 @@ function NewEvent({ meta }: { meta: Meta }) {
           </WhenPicker>
           {!scheduled && (  /* the schedule editor's own Auto Lock pair: the same labels, (?) and greyed auto-fill */
             <div style={{ marginTop: 12 }}>
-              <TimingFields words={meta.page_words} values={auto} hours={{}} shown={(k) => k === "auto_lock" || k === "auto_lock_fill"}
+              <TimingFields words={meta.page_words} values={auto} hours={{}} shown={(k) => k === "auto_lock" || k === "auto_lock_fill" || k === "extra_rosters"}
                 onChange={(k, v) => setAuto((a) => ({ ...a, [k]: v === true }))} />
             </div>
           )}
@@ -378,7 +378,7 @@ type SchedDraft = {
 /** The places the server's Channels section names (opts.channels.fields): never a hand-kept list (Post board review I1). */
 const channelKeys = (o: Opts): string[] => o.channels.fields.map((f) => f.key);
 const TIMING_HOURS = ["signup_lead_hours", "nudge_hours_before", "lock_hours_before", "confirm_hours_before", "fill_ask_hours"] as const;
-const TIMING_SWITCHES = ["nudge", "autofill", "open_dm", "confirm", "auto_lock", "auto_lock_fill"] as const;
+const TIMING_SWITCHES = ["nudge", "autofill", "open_dm", "confirm", "auto_lock", "auto_lock_fill", "extra_rosters"] as const;
 /** a pickup template opens when an officer opens it and reminds nobody: these mean nothing there */
 const PICKUP_HIDDEN = new Set<string>(["signup_lead_hours", "nudge_hours_before", "nudge", "open_dm"]);
 const SCHEDULES = "/schedules";

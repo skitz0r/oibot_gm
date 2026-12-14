@@ -53,3 +53,24 @@ def test_the_edit_box_names_it(reg, rs):
     ev = _two_rosters_worth(reg, rs)
     said = " ".join(cq.reschedule_consequence(reg, rs, ev, ev.start, {"extra_rosters": True}))
     assert "the lock may add rosters from extra signups" in said
+
+
+def test_a_schedule_with_it_on_opens_events_with_it_on(reg, rs):
+    from conftest import first_slot, weekly
+
+    sid = weekly(reg)
+    assert reg.schedule_def("barrow_deeps", sid).get("extra_rosters") is False, "off on a schedule unless turned on"
+    reg.set_schedule(sid, {"extra_rosters": True}, "t")
+    assert reg.schedule_def("barrow_deeps", sid)["extra_rosters"] is True
+    ev = rc.open_run(reg, rs, "barrow_deeps", first_slot(reg, "barrow_deeps"), by="t", schedule=sid)
+    assert rc.extra_rosters(reg, ev) is True
+
+
+def test_a_one_off_takes_it_from_the_new_event_form(reg, rs):
+    from datetime import timedelta
+
+    start = (reg.now_local() + timedelta(days=4)).replace(second=0, microsecond=0)
+    off = rc.open_run(reg, rs, "barrow_deeps", start, by="t")
+    assert rc.extra_rosters(reg, off) is False
+    on = rc.open_run(reg, rs, "barrow_deeps", start + timedelta(days=1), by="t", extra_rosters=True)
+    assert rc.extra_rosters(reg, on) is True

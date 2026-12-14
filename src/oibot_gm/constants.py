@@ -147,6 +147,8 @@ PAGE_WORDS = {
     "no_undo_locked": "You have no change of your own on this roster to undo.",
     # Remove roster N greyed out / refused: only a locked event with two or more rosters has one to remove
     "no_roster_to_remove": "Only a locked event with more than one roster can lose its last roster.",
+    # Add roster N refused: only a locked event below four rosters can take one more
+    "no_roster_to_add": "Only a locked event with fewer than four rosters can take another roster.",
     # Schedules (schedule_view): a pickup's Repeats, a schedule with no run times, no reminder, the regulars' words and
     # the next four weeks, and the empty Next events of a paused schedule
     # what a schedule repeats (the schedule editor's Repeats choice on the site, flows_schedule's select in Discord)

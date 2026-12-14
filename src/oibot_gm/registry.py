@@ -822,6 +822,9 @@ def hours_label(field: str) -> str:
 # `auto_lock_fill`: that clock's lock fills the open seats with the solver (off: it rosters the board as it stands —
 # issue 14; both default on, so a schedule or event stored before them reads as it always did)
 RAID_BOOL_FIELDS = ("nudge", "autofill", "open_dm", "confirm", "auto_lock", "auto_lock_fill")
+# `extra_rosters` (the owner, 2026-12-14): the lock may add full rosters from extra signups (raidcycle.extra_roster_count);
+# OFF unless a schedule or an event turns it on — never part of a schedule's written-out sheet timing
+RAID_BOOL_FIELDS += ("extra_rosters",)
 # loot, per raid (not per schedule): loot_auto_distribute = a companion's drops are distributed ~20 s after a boss's last
 # drop (design §3.1 decision 6, default on — raid_def fills the default)
 RAID_LOOT_FIELDS = ("loot_auto_distribute",)
@@ -837,6 +840,7 @@ RAID_DEFAULTS = {"lockout_days": 7, "duration_hours": 3, "signup_lead_hours": 12
 ADHOC_DEFAULTS = {"signup_lead_hours": 168, "nudge_hours_before": 3, "lock_hours_before": 2, "confirm_hours_before": 1, "fill_ask_hours": 1,
                   "nudge": False, "open_dm": False, "confirm": False, "autofill": True, "split_policy": "balanced",
                   "auto_lock": True, "auto_lock_fill": True}
+RAID_DEFAULTS["extra_rosters"] = ADHOC_DEFAULTS["extra_rosters"] = False  # Extra Rosters: off unless turned on (2026-12-14)
 ADHOC_WEIGHTS = {"rank": 0, "main": 1, "sat_out": 0, "signup_order": 6, "regular": 0}
 RAID_IDENTITY = ("name", "size", "minimums", "lockout_days", "duration_hours", "first_open", "notes", "comp_groups", "schedules")
 SPLIT_POLICIES = ("balanced", "first", "rotation")  # how a slot with more joiners than one run seats is split at the scheduled lock
@@ -929,6 +933,7 @@ SCHEDULE_EXISTS = "The schedule called {sid} already exists. To change it, name 
 SCHEDULE_KINDS = ("weekly", "lockout", "pickup")  # weekly slots · day N of each lockout · a template opened on demand
 SCHEDULE_CADENCE = ("signup_lead_hours", "nudge_hours_before", "lock_hours_before", "confirm_hours_before", "fill_ask_hours",
                     "nudge", "autofill", "open_dm", "confirm", "auto_lock", "auto_lock_fill", "split_policy")  # unset = the raid's value (ad hoc: ADHOC_DEFAULTS)
+SCHEDULE_CADENCE += ("extra_rosters",)  # a schedule's own Extra Rosters (2026-12-14), stamped on each event it opens
 # `weights`: a partial seat-order map {rank, main, sat_out, signup_order, regular} merged per key over the raid's (ad hoc: ADHOC_WEIGHTS)
 # a schedule's and an event's own Discord channels (design 2026-11-27-event-channels): where its signup sheet, its officers'
 # cards and its loot log lines post. Unset = the guild's (GUILD_CHANNEL_OF); a schedule's are stamped on each event it

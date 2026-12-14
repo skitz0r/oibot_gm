@@ -427,7 +427,7 @@ def run_settings(rd: dict) -> dict:
             "open_dm": bool(rd.get("open_dm", RAID_DEFAULTS["open_dm"])), "autofill": bool(rd.get("autofill", RAID_DEFAULTS["autofill"])),
             "auto_lock": bool(rd.get("auto_lock", RAID_DEFAULTS["auto_lock"])),
             "auto_lock_fill": bool(rd.get("auto_lock_fill", RAID_DEFAULTS["auto_lock_fill"])),
-            "extra_rosters": False}  # an event's own only (Edit event): never from a raid or schedule
+            "extra_rosters": bool(rd.get("extra_rosters", False))}  # off unless a schedule (or the event itself) turns it on
 
 
 def team_setting(team: dict, key: str):
@@ -1305,7 +1305,8 @@ def fit_cutoffs(available_h: float, nudge_h: float, lock_h: float, confirm_h: fl
 def ensure_run(reg: Registry, instance: str, start: datetime, by: str = "scheduler", cutoffs: dict | None = None, schedule: str | None = None,
                follow: dict | None = None, *, occurrence: str | None = None, rs: "RaidStore | None" = None,
                lineup: list[dict] | None = None, lock_hours: float | None = None, first_rosters: int | None = None,
-               auto_lock: bool | None = None, auto_lock_fill: bool | None = None, channels: dict | None = None) -> dict:
+               auto_lock: bool | None = None, auto_lock_fill: bool | None = None, channels: dict | None = None,
+               extra_rosters: bool | None = None) -> dict:
     """CREATE the run dicts of one run — one per raid of its lineup — that carry its settings (size, cutoffs from its
     schedule's cadence, how many rosters it expects) under new keys (new_run_key; finding an existing run is the
     caller's: find_run). `schedule` = the schedule id it comes from (None: the schedule with a run at exactly `start`,
@@ -1366,6 +1367,8 @@ def ensure_run(reg: Registry, instance: str, start: datetime, by: str = "schedul
          "reminders": "dm" if c.get("nudge", rd["nudge"]) else OFF, "open_dm": bool(c.get("open_dm", rd["open_dm"])), "autofill": bool(rd["autofill"]),
          "auto_lock": bool(rd.get("auto_lock", True) if auto_lock is None else auto_lock),
          "auto_lock_fill": bool(rd.get("auto_lock_fill", True) if auto_lock_fill is None else auto_lock_fill), "ephemeral": True,
+         # Extra Rosters (the owner, 2026-12-14): the schedule's, else the one-off form's; off unless one turns it on
+         "extra_rosters": bool(rd.get("extra_rosters", False) if extra_rosters is None or test else extra_rosters),
          "created_at": now()}  # cleanup_ephemeral drops a dict whose open was cut off before its run file (DICT_WITHOUT_RUN_HOURS)
     # every run carries its class and series (roster redesign Phase 1): a one-off (ADHOC_SCHEDULE) and a pickup template
     # are ad hoc; anything else is a run of a recurring series whose regulars it expects
@@ -1447,7 +1450,8 @@ def closed_run_refusal(rs: "RaidStore", ev: "RaidEvent | None") -> str | None:
 def open_run(reg: Registry, rs: "RaidStore", instance: str, start: datetime, by: str = "scheduler", cutoffs: dict | None = None,
              schedule: str | None = None, follow: dict | None = None, lineup: list[dict] | None = None,
              lock_hours: float | None = None, first_rosters: int | None = None, auto_lock: bool | None = None,
-             auto_lock_fill: bool | None = None, channels: dict | None = None, beside: bool = False) -> "RaidEvent":
+             auto_lock_fill: bool | None = None, channels: dict | None = None, beside: bool = False,
+             extra_rosters: bool | None = None) -> "RaidEvent":
     """Open (or find the live) run for `instance` at `start` (`beside`: a one-off is always a NEW run, also at a minute
     a live one-off already holds — a choice of times' Confirm, the New event page's one-off beside one; a one-off asked
     on a schedule's night is always beside; never a schedule's run or a test run): a schedule's run is found by its occurrence (live: handed
@@ -1479,7 +1483,7 @@ def open_run(reg: Registry, rs: "RaidStore", instance: str, start: datetime, by:
         return have
     with reg.config_lock:  # one step for a box re-described under the lock (configops.apply_ops `expect`): never half an open
         t = ensure_run(reg, instance, start, by, cutoffs, schedule, follow=follow, rs=rs, lineup=lineup, lock_hours=lock_hours, first_rosters=first_rosters,
-                       auto_lock=auto_lock, auto_lock_fill=auto_lock_fill, channels=channels)
+                       auto_lock=auto_lock, auto_lock_fill=auto_lock_fill, channels=channels, extra_rosters=extra_rosters)
         ev = open_event(reg, rs, t, start)
         complete_parts(reg, rs, ev)
     return ev
@@ -6503,18 +6507,57 @@ def removable_roster(ev: RaidEvent) -> int | None:
     return len(ev.rosters) - 1 if ev.state == "locked" and len(ev.rosters) > 1 else None
 
 
-def _lower_expected_rosters(reg: Registry, ev: RaidEvent, n: int) -> None:
-    """After Remove roster: the event's own Rosters (its run dict, and the first raid's lineup row for it) come down to
-    `n` when they were more, so an unlock and relock never builds the removed roster again (how_many_rosters' `want`)."""
+def _set_expected_rosters(reg: Registry, ev: RaidEvent, n: int, why: str) -> None:
+    """The event's own Rosters (its run dict, and the first raid's lineup row for it) set to `n`, so an unlock and relock
+    builds what the officers left on the roster (how_many_rosters' `want`). Nothing written when it already is `n`."""
     t = reg.config.team(ev.team)
-    if t is None or int(t.get("rosters") or 1) <= n:
+    if t is None or int(t.get("rosters") or 1) == n:
         return
     t["rosters"] = n
     first = reg.config.team(t["follows"]) if t.get("follows") else t
     row = (first or {}).get("lineup") or []
     if part_no(ev) < len(row) and isinstance(row[part_no(ev)], dict):
         row[part_no(ev)]["rosters"] = n
-    reg.save_config(f"event {ev.key}: rosters {n} (roster {n + 1} removed)", notify=False)
+    reg.save_config(f"event {ev.key}: rosters {n} ({why})", notify=False)
+
+
+def _lower_expected_rosters(reg: Registry, ev: RaidEvent, n: int) -> None:
+    """After Remove roster: the event's own Rosters come down to `n` when they were more (_set_expected_rosters)."""
+    t = reg.config.team(ev.team)
+    if t is not None and int(t.get("rosters") or 1) > n:
+        _set_expected_rosters(reg, ev, n, f"roster {n + 1} removed")
+
+
+class NoRosterToAdd(RegistryError):
+    """add_roster on a raid that is not locked, or already holds MAX_ROSTERS_PER_SLOT rosters."""
+
+
+def addable_roster(ev: RaidEvent) -> int | None:
+    """The roster an officer can add to this raid (add_roster): the next one, on a locked raid below
+    MAX_ROSTERS_PER_SLOT; None otherwise."""
+    return len(ev.rosters) if ev.state == "locked" and ev.rosters and len(ev.rosters) < MAX_ROSTERS_PER_SLOT else None
+
+
+def add_roster(reg: Registry, rs: RaidStore, ev: RaidEvent, *, by: str = "an officer") -> int:
+    """An officer adds an empty roster to a locked raid (the owner, 2026-12-14): its groups wait for the officers' drags
+    or Auto-fill groups. Every seat on it is held from the automatic asks (hold_seat), so nobody is DMed for them until an
+    officer asks; the event's own Rosters go up to match. Nobody is told. → the new roster's index."""
+    i = addable_roster(ev)
+    if i is None:
+        from .constants import PAGE_WORDS
+
+        raise NoRosterToAdd(PAGE_WORDS["no_roster_to_add"])
+    n = groups_per_roster(reg, run_size(reg, ev))
+    with rs.store.batch(f"{rs.key}: raid {ev.key}: roster {i + 1} added"):
+        ev.rosters.append(RosterResult(selected=[], benched=[], groups=[[] for _ in range(n)], group_reports=[], objective=0,
+                                       synergy_value=0, role_counts={r: 0 for r in ROLES}, advisories=[]))
+        for _ in range(run_size(reg, ev)):
+            hold_seat(ev, None, i)
+        _set_expected_rosters(reg, ev, max(i + 1, run_rosters(reg, ev)), f"roster {i + 1} added")
+        ev.board_undo = {}  # an Undo from before would cut the board back to the rosters it had
+        ev.log.append(f"roster {i + 1} added (by {by})")
+        rs.save(ev, f"roster {i + 1} added")
+    return i
 
 
 def remove_last_roster(reg: Registry, rs: RaidStore, ev: RaidEvent, *, by: str = "an officer") -> list[str]:
