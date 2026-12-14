@@ -1,18 +1,21 @@
 import { useEffect, useState } from "react";
 import { useDirty } from "../hooks/useDirty";
-import { ActionIcon, Button, Card, Group, Menu, MultiSelect, Select, Stack, Table, Text, TextInput, Tooltip } from "@mantine/core";
-import { IconCrown, IconDots, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react";
+import { ActionIcon, Button, Card, Group, Menu, Modal, MultiSelect, SegmentedControl, Select, Stack, Table, Text, TextInput, Tooltip } from "@mantine/core";
+import { IconCrown, IconDots, IconPlus, IconTrash } from "@tabler/icons-react";
 import { api, ApiError, type Character, type Me, type Meta, type TableSaved } from "../api";
 import { ProfessionLine } from "./ProfessionLine";
 import { ProfessionsEditor } from "./ProfessionsEditor";
 import { armoryWords, EDITING_FIRST, linkable, synced, syncedSentence, useArmoryActions } from "./ArmoryLink";
 import { GameIcon } from "./Icons";
-import { CharacterCell, SpecCell, StatusBadge } from "./Cells";
+import { CharacterCell, SpecCell } from "./Cells";
 import { CardHeader, fail, ok } from "./Page";
 import { useConfirm } from "./ConfirmModal";
-import { classColour } from "../theme";
 
-type Draft = { label: string | null; cls: string; spec: string; offspec: string | null; name: string; surname: string; slot: "main" | "alt"; flex: string[]; isNew?: boolean };
+/** A character dialog opened from the card: a new character (the header's Add a character), or one row's ⋮ → Spec…,
+ *  Extra roles… or Name… (a planned character). */
+type Dialog = { kind: "add" } | { kind: "spec" | "flex" | "name"; c: Character };
+
+const STANDING: Record<"member" | "guest", string> = { member: "Member", guest: "Guest" };
 
 /** The roles a character could ALSO play: every role its spec and offspec don't already give (the server's set_flex rule). */
 export function flexChoices(meta: Meta, cls: string, spec: string, offspec: string | null): string[] {
@@ -31,87 +34,76 @@ function sentencesOf(p: TableSaved): string[] {
   return (p.sentences || []).filter((x): x is string => typeof x === "string");
 }
 
-/** The Me page's characters card (design §3.3 cluster A, §5.58 phase 3): view with a row ⋮ menu (Make main · Retire ·
- *  Delete) and a Flex column; Edit for the whole table. Every write is POST /api/me/characters — THE character verb, one
- *  HTTP face — with the table's base `rev` (a change made elsewhere meanwhile is refused, 409, and the draft is kept).
- *  Every press asks the server first (`preview`) and the confirm prints ONLY its `sentences`: a row verb's are the
- *  people confirm in "your" voice (consequences.people_consequence, never empty), a Save's the ripple into the runs
- *  (save_consequence) — `[]` = nothing beyond the record changes, and the first press saves. `onEditing` tells the page
- *  not to reload under an edit. */
+/** The Me page's characters card (design §3.3 cluster A, §5.58 phase 3): a view with one ⋮ per row for everything
+ *  that changes a character (Make main · Spec… · Extra roles… · Name… · Professions… · the armory's · Retire · Delete)
+ *  and Add a character in the header. Every write is POST /api/me/characters — THE character verb, one HTTP face — with
+ *  the table's base `rev` (a change made elsewhere meanwhile is refused, 409). Every press asks the server first
+ *  (`preview`) and the confirm prints ONLY its `sentences` (consequences.people_consequence / save_consequence) — `[]` =
+ *  nothing beyond the record changes, and the first press saves. The header names the member's standing as the Members
+ *  page does (Member / Guest · in-game rank). `onEditing` tells the page not to reload under the professions editor. */
 export function CharacterTable({ meta, me, onChanged, onEditing }: { meta: Meta; me: Me; onChanged: () => void; onEditing?: (editing: boolean) => void }) {
-  const [editing, setEditing] = useState(false);
-  useDirty("characters", editing);
-  const [drafts, setDrafts] = useState<Draft[]>([]);
+  const [open, setOpen] = useState<Dialog | null>(null);
+  useDirty("characters", open !== null);
   const [busy, setBusy] = useState<string | null>(null);
   const [ask, dialog] = useConfirm();
   const [prof, setProf] = useState<Character | null>(null);  // the one character whose professions are edited in place (it registers its own useDirty)
   const hasProfs = !!meta.professions?.list.length;
   const armory = useArmoryActions(meta, "/api/me/armory", onChanged);  // Link to the armory… · Sync now · the switch · Unlink…
   const armoryOn = (c: Character) => !!meta.armory && !!c.armory && linkable(c);
-  useEffect(() => { onEditing?.(editing || prof !== null); }, [editing, prof]);  // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onEditing?.(open !== null || prof !== null); }, [open, prof]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {  // the editor's character renamed, moved away or now kept by the armory: the editor closes with it
     if (prof === null) return;
     const now = me.characters.find((c) => c.label === prof.label);
     if (!now || synced(now)) setProf(null);
   }, [me]);  // eslint-disable-line react-hooks/exhaustive-deps
-  const specsOf = (cls: string) => Object.entries(meta.classes[cls] || {}).map(([s, role]) => ({ value: s, label: `${s} · ${role}` }));
 
-  function startEdit() {
-    setDrafts(me.characters.map((c) => ({ label: c.label, cls: c.cls, spec: c.spec, offspec: c.offspec, name: c.name || "", surname: c.surname || "", slot: c.is_main ? "main" : "alt", flex: [...(c.flex || [])] })));
-    setEditing(true);
-  }
-  function upd(i: number, patch: Partial<Draft>) { setDrafts(drafts.map((d, j) => (j === i ? { ...d, ...patch } : d))); }
   function stale(e: unknown): boolean {
-    if (e instanceof ApiError && e.status === 409) { fail(new Error(`${e.message} Your edit is kept — Cancel to see the latest.`)); return true; }
+    if (e instanceof ApiError && e.status === 409) { fail(new Error(`${e.message} Nothing was saved. Try again on the latest.`)); return true; }
     return false;
   }
-  /** Save the edited table: the server's preview first — its sentences (the ripple into the runs) → the confirm; [] → save. */
-  async function save() {
-    setBusy("save");
-    try {
-      const p = await api.post<TableSaved>("/api/me/characters", { rows: drafts, rev: me.characters_rev, preview: true });
-      const said = sentencesOf(p);
-      if (said.length && !(await ask({ title: "Save your characters?", message: said.join("\n"), confirmLabel: "Save changes" }))) return;
-      const r = await api.post<TableSaved>("/api/me/characters", { rows: drafts, rev: me.characters_rev });
-      ok(r.message); setEditing(false); onChanged();
-    } catch (e) { if (!stale(e)) fail(e); } finally { setBusy(null); }
-  }
-  /** One row through the verb: the server's preview → its sentences in the confirm → save. */
-  async function act(c: Character, row: Record<string, unknown>, title: string, confirmLabel: string, color?: string) {
-    setBusy(c.label);
+  /** One row through the verb: the server's preview → its sentences in the confirm → save. True when it saved. */
+  async function act(key: string, row: Record<string, unknown>, title: string, confirmLabel: string, color?: string): Promise<boolean> {
+    setBusy(key);
     try {
       const p = await api.post<TableSaved>("/api/me/characters", { rows: [row], rev: me.characters_rev, preview: true });
       const said = sentencesOf(p);
-      if (said.length && !(await ask({ title, message: said.join("\n"), confirmLabel, color }))) return;
+      if (said.length && !(await ask({ title, message: said.join("\n"), confirmLabel, color }))) return false;
       const r = await api.post<TableSaved>("/api/me/characters", { rows: [row], rev: me.characters_rev });
-      ok(r.message); onChanged();
-    } catch (e) { if (stale(e)) onChanged(); else fail(e); } finally { setBusy(null); }
+      ok(r.message); onChanged(); return true;
+    } catch (e) { if (stale(e)) onChanged(); else fail(e); return false; } finally { setBusy(null); }
   }
-  const makeMain = (c: Character) => act(c, { label: c.label, main: true }, `Make ${c.label} your main?`, "Make it my main");
-  const retire = (c: Character) => act(c, { label: c.label, retire: true }, `Retire ${c.label}?`, "Retire", "orange");
-  const del = (c: Character) => act(c, { label: c.label, delete: true }, `Delete ${c.label}?`, "Delete", "red");
+  const makeMain = (c: Character) => act(c.label, { label: c.label, main: true }, `Make ${c.label} your main?`, "Make it my main");
+  const retire = (c: Character) => act(c.label, { label: c.label, retire: true }, `Retire ${c.label}?`, "Retire", "orange");
+  const del = (c: Character) => act(c.label, { label: c.label, delete: true }, `Delete ${c.label}?`, "Delete", "red");
+  const standing = [me.standing ? STANDING[me.standing] : null, me.guild_rank].filter(Boolean).join(" · ");
+  // a character not yet confirmed says so under its name (the Members page's words): there is no Status column
+  const waits = (c: Character) => (!c.name ? "Planned: no name yet." : !c.confirmed ? "Waits for an officer's confirm." : null);
 
   return (
     <Card>
-      <CardHeader title="Characters" hint={me.rank ? `your rank is ${me.rank}` : undefined}
-        action={!editing && !me.must_apply ? <Button size="xs" variant="default" leftSection={<IconPencil size={13} />} disabled={prof !== null} onClick={startEdit}>Edit</Button> : undefined} />
-      <Table.ScrollContainer minWidth={680}>
+      <CardHeader title="Characters" hint={standing || undefined}
+        action={!me.must_apply ? <Button size="xs" variant="default" leftSection={<IconPlus size={13} />} disabled={prof !== null} onClick={() => setOpen({ kind: "add" })}>Add a character</Button> : undefined} />
+      <Table.ScrollContainer minWidth={560}>
         <Table style={{ tableLayout: "fixed" }}>
-          <Table.Thead><Table.Tr><Table.Th w={editing ? 84 : 44} /><Table.Th>Character</Table.Th><Table.Th w={editing ? "22%" : "14%"}>Spec</Table.Th><Table.Th w={editing ? "22%" : "14%"}>Offspec</Table.Th><Table.Th w={editing ? "20%" : "14%"}>Flex</Table.Th>{!editing && <Table.Th w={120}>Status</Table.Th>}<Table.Th w={48} /></Table.Tr></Table.Thead>
+          <Table.Thead><Table.Tr><Table.Th w={44} /><Table.Th>Character</Table.Th><Table.Th w="16%">Spec</Table.Th><Table.Th w="16%">Offspec</Table.Th><Table.Th w="16%">Flex</Table.Th><Table.Th w={48} /></Table.Tr></Table.Thead>
           <Table.Tbody>
-            {!editing && me.characters.map((c) => [
-              <Table.Tr key={c.label} style={hasProfs || armoryOn(c) ? { borderBottom: "none" } : undefined}>
+            {me.characters.map((c) => {
+              const below = hasProfs || armoryOn(c) || !!waits(c);
+              return [
+              <Table.Tr key={c.label} style={below ? { borderBottom: "none" } : undefined}>
                 <Table.Td>{c.is_main && <Tooltip label="your main"><IconCrown size={18} color="var(--mantine-color-slate-2)" /></Tooltip>}</Table.Td>
                 <Table.Td><CharacterCell meta={meta} cls={c.cls} label={c.label} size={34} /></Table.Td>
                 <Table.Td><SpecCell meta={meta} cls={c.cls} spec={c.spec} role={c.role} /></Table.Td>
                 <Table.Td>{c.offspec ? <SpecCell meta={meta} cls={c.cls} spec={c.offspec} role={c.off_role || ""} /> : <Text c="dimmed">—</Text>}</Table.Td>
                 <Table.Td><FlexIcons meta={meta} flex={c.flex} /></Table.Td>
-                <Table.Td><StatusBadge named={!!c.name} confirmed={!!c.confirmed} /></Table.Td>
                 <Table.Td>
                   <Menu position="bottom-end" withinPortal>
                     <Menu.Target><ActionIcon variant="subtle" color="gray" loading={busy === c.label || armory.isBusy(c)} aria-label={`${c.label} actions`}><IconDots size={17} /></ActionIcon></Menu.Target>
                     <Menu.Dropdown>
                       {!c.is_main && <Menu.Item leftSection={<IconCrown size={14} />} onClick={() => makeMain(c)}>Make main</Menu.Item>}
+                      <Menu.Item onClick={() => setOpen({ kind: "spec", c })}>Spec…</Menu.Item>
+                      <Menu.Item onClick={() => setOpen({ kind: "flex", c })}>Extra roles…</Menu.Item>
+                      {!c.name && <Menu.Item onClick={() => setOpen({ kind: "name", c })}>Name…</Menu.Item>}
                       {hasProfs && <Menu.Item disabled={synced(c) || (prof !== null && prof.label !== c.label)} onClick={() => setProf(c)}>
                         <Text size="sm" inherit>Professions…</Text>
                         {synced(c) && <Text size="xs" c="dimmed">the armory keeps them: Keep professions by hand first</Text>}
@@ -119,16 +111,18 @@ export function CharacterTable({ meta, me, onChanged, onEditing }: { meta: Meta;
                       {armory.actions(c).map((a) => prof?.label === c.label
                         ? <Menu.Item key={a.key} disabled><Text size="sm" inherit>{a.label}</Text><Text size="xs" c="dimmed">{EDITING_FIRST}</Text></Menu.Item>
                         : <Menu.Item key={a.key} color={a.color} onClick={a.run}>{a.label}</Menu.Item>)}
+                      <Menu.Divider />
                       <Menu.Item onClick={() => retire(c)}>Retire</Menu.Item>
                       <Menu.Item color="red" leftSection={<IconTrash size={14} />} onClick={() => del(c)}>Delete</Menu.Item>
                     </Menu.Dropdown>
                   </Menu>
                 </Table.Td>
               </Table.Tr>,
-              (hasProfs || armoryOn(c)) && (
+              below && (
                 <Table.Tr key={`${c.label}:professions`}>
                   <Table.Td />
-                  <Table.Td colSpan={6} pt={0}>
+                  <Table.Td colSpan={5} pt={0}>
+                    {waits(c) && <Text size="xs" c="dimmed" mb={hasProfs || armoryOn(c) ? 4 : 0}>{waits(c)}</Text>}
                     {armoryOn(c) && (
                       <Text size="xs" c="dimmed" mb={hasProfs ? 4 : 0}>
                         {c.armory?.linked ? armoryWords(c) : "Not linked to the armory yet. Link to the armory… in this row's ⋮ looks it up first."}
@@ -142,43 +136,96 @@ export function CharacterTable({ meta, me, onChanged, onEditing }: { meta: Meta;
                   </Table.Td>
                 </Table.Tr>
               ),
-            ])}
-            {editing && drafts.map((d, i) => (
-              <Table.Tr key={d.label ?? `new${i}`} style={{ background: "var(--mantine-color-slate-6)" }}>
-                <Table.Td>{d.isNew ? <Select size="xs" w={68} value={d.slot} data={[{ value: "main", label: "main" }, { value: "alt", label: "alt" }]} onChange={(v) => upd(i, { slot: (v as "main" | "alt") || "alt" })} /> : d.slot === "main" ? <IconCrown size={18} color="var(--mantine-color-slate-2)" /> : null}</Table.Td>
-                <Table.Td>
-                  <Stack gap={6}>
-                    {d.isNew
-                      ? <Select size="sm" placeholder="Class" value={d.cls || null} data={Object.keys(meta.classes)} onChange={(v) => upd(i, { cls: v || "", spec: v ? Object.keys(meta.classes[v])[0] : "", offspec: null, flex: [] })} />
-                      : <Group gap="sm" wrap="nowrap"><GameIcon meta={meta} kind="class" id={d.cls} size={34} title={d.cls} /><Text fw={600} c={classColour(meta, d.cls)} truncate>{d.label}</Text></Group>}
-                    {(d.isNew || !me.characters.find((c) => c.label === d.label)?.name) && (
-                      <Group gap={6} wrap="nowrap" grow><TextInput size="sm" placeholder="First" maxLength={12} value={d.name} onChange={(e) => upd(i, { name: e.currentTarget.value })} /><TextInput size="sm" placeholder="Last" maxLength={12} value={d.surname} onChange={(e) => upd(i, { surname: e.currentTarget.value })} /></Group>
-                    )}
-                    {d.isNew && <Text size="xs" c="dimmed">{d.name ? "A new character waits for an officer's confirm." : "Without a name it stays planned. Name it before the first raid so an officer can confirm it."}</Text>}
-                  </Stack>
-                </Table.Td>
-                <Table.Td><Select size="sm" data={specsOf(d.cls)} value={d.spec || null} onChange={(v) => upd(i, { spec: v || d.spec })} disabled={!d.cls} /></Table.Td>
-                <Table.Td><Select size="sm" placeholder="No offspec" data={specsOf(d.cls)} value={d.offspec} onChange={(v) => upd(i, { offspec: v || null })} disabled={!d.cls} clearable /></Table.Td>
-                <Table.Td><MultiSelect size="sm" placeholder="No extra roles" data={d.cls ? flexChoices(meta, d.cls, d.spec, d.offspec) : []} value={d.flex.filter((r) => flexChoices(meta, d.cls, d.spec, d.offspec).includes(r))} onChange={(v) => upd(i, { flex: v })} disabled={!d.cls} /></Table.Td>
-                <Table.Td>{d.isNew && <ActionIcon variant="subtle" color="red" onClick={() => setDrafts(drafts.filter((_, j) => j !== i))}><IconTrash size={17} /></ActionIcon>}</Table.Td>
-              </Table.Tr>
-            ))}
-            {editing && (
-              <Table.Tr><Table.Td /><Table.Td colSpan={5}><Button size="xs" variant="subtle" leftSection={<IconPlus size={14} />} onClick={() => setDrafts([...drafts, { label: null, cls: "", spec: "", offspec: null, name: "", surname: "", slot: me.characters.length ? "alt" : "main", flex: [], isNew: true }])}>Add a character</Button></Table.Td></Table.Tr>
-            )}
-            {!editing && me.characters.length === 0 && <Table.Tr><Table.Td colSpan={7}><Text c="dimmed">No character yet. Press <b>Edit</b> and add your main.</Text></Table.Td></Table.Tr>}
+            ];
+            })}
+            {me.characters.length === 0 && <Table.Tr><Table.Td colSpan={6}><Text c="dimmed">No character yet. Press <b>Add a character</b> and add your main.</Text></Table.Td></Table.Tr>}
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
-      {editing && (
-        <Group p="sm" px="md" justify="flex-end" gap="sm" style={{ borderTop: "1px solid var(--mantine-color-slate-5)", background: "var(--mantine-color-slate-6)" }}>
-          <Text size="sm" c="dimmed" mr="auto">Nothing changes until you save, and the bot says first what it does to your events.</Text>
-          <Button variant="default" size="sm" onClick={() => { setEditing(false); onChanged(); }}>Cancel</Button>
-          <Button size="sm" loading={busy === "save"} onClick={save}>Save changes</Button>
-        </Group>
-      )}
+      <CharacterDialog meta={meta} me={me} open={open} onClose={() => setOpen(null)} act={act} />
       {armory.dialogs}
       {dialog}
     </Card>
+  );
+}
+
+type Act = (key: string, row: Record<string, unknown>, title: string, confirmLabel: string) => Promise<boolean>;
+
+/** The card's one dialog: Add a character (class, spec, offspec, first + last name, main or alt), or a row's Spec…
+ *  (spec + offspec), Extra roles… (flex) or Name… (a planned character's first + last name). Its button runs the row
+ *  through `act` — the server's preview, its sentences if any, then the write — and closes on a save. */
+function CharacterDialog({ meta, me, open, onClose, act }: { meta: Meta; me: Me; open: Dialog | null; onClose: () => void; act: Act }) {
+  const [cls, setCls] = useState<string | null>(null);
+  const [spec, setSpec] = useState<string | null>(null);
+  const [off, setOff] = useState<string | null>(null);
+  const [flex, setFlex] = useState<string[]>([]);
+  const [name, setName] = useState("");
+  const [surname, setSurname] = useState("");
+  const [slot, setSlot] = useState<"main" | "alt">("alt");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const c = open.kind === "add" ? null : open.c;
+    setCls(c?.cls ?? null); setSpec(c?.spec ?? null); setOff(c?.offspec ?? null); setFlex([...(c?.flex || [])]);
+    setName(""); setSurname(""); setSlot(me.characters.length ? "alt" : "main");
+  }, [open]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const specsOf = (k: string | null) => (k ? Object.entries(meta.classes[k] || {}).map(([s, role]) => ({ value: s, label: `${s} · ${role}` })) : []);
+  const choices = cls && spec ? flexChoices(meta, cls, spec, off) : [];
+
+  let title = "", label = "", asks = "", row: Record<string, unknown> | null = null;
+  if (open?.kind === "add") {
+    title = "Add a character"; label = "Add it"; asks = "Add this character?";
+    row = cls && spec ? { label: null, cls, spec, offspec: off, name: name.trim(), surname: surname.trim(), slot } : null;
+  } else if (open?.kind === "spec") {
+    title = `${open.c.label}'s spec`; label = "Save the spec"; asks = `Change ${open.c.label}'s spec?`;
+    row = spec && (spec !== open.c.spec || (off || null) !== (open.c.offspec || null)) ? { label: open.c.label, spec, offspec: off || "" } : null;
+  } else if (open?.kind === "flex") {
+    title = `${open.c.label}'s extra roles`; label = "Save the extra roles"; asks = `Change ${open.c.label}'s extra roles?`;
+    const now = flex.filter((x) => choices.includes(x)), was = (open.c.flex || []).filter((x) => choices.includes(x));
+    row = now.length !== was.length || now.some((x) => !was.includes(x)) ? { label: open.c.label, flex: now } : null;
+  } else if (open?.kind === "name") {
+    title = `Name ${open.c.label}`; label = "Save the name"; asks = `Name ${open.c.label}?`;
+    row = name.trim() ? { label: open.c.label, name: name.trim(), surname: surname.trim() } : null;
+  }
+
+  async function go() {
+    if (!open || !row) return;
+    setBusy(true);
+    const key = open.kind === "add" ? "add" : open.c.label;
+    const saved = await act(key, row, asks, label);
+    setBusy(false);
+    if (saved) onClose();
+  }
+
+  const names = (
+    <Group gap={6} wrap="nowrap" grow>
+      <TextInput label="First name" maxLength={12} value={name} onChange={(e) => setName(e.currentTarget.value)} />
+      <TextInput label="Last name" maxLength={12} value={surname} onChange={(e) => setSurname(e.currentTarget.value)} />
+    </Group>
+  );
+  return (
+    <Modal opened={open !== null} onClose={onClose} title={title} centered>
+      <Stack gap="md">
+        {open?.kind === "add" && (
+          <>
+            {me.characters.length > 0 && <SegmentedControl value={slot} onChange={(v) => setSlot(v as "main" | "alt")} data={[{ value: "alt", label: "Alt" }, { value: "main", label: "Main" }]} />}
+            <Select label="Class" data={Object.keys(meta.classes)} value={cls} allowDeselect={false}
+              onChange={(v) => { setCls(v); setSpec(v ? Object.keys(meta.classes[v])[0] : null); setOff(null); }} />
+          </>
+        )}
+        {(open?.kind === "add" || open?.kind === "spec") && (
+          <>
+            <Select label="Spec" data={specsOf(cls)} value={spec} onChange={(v) => setSpec(v || spec)} allowDeselect={false} disabled={!cls} />
+            <Select label="Offspec" placeholder="No offspec" data={specsOf(cls)} value={off} onChange={setOff} clearable disabled={!cls} />
+          </>
+        )}
+        {open?.kind === "flex" && <MultiSelect label="Could also play" placeholder="No extra roles" data={choices} value={flex.filter((x) => choices.includes(x))} onChange={setFlex} />}
+        {(open?.kind === "add" || open?.kind === "name") && names}
+        <Group justify="flex-end" gap="sm">
+          <Button variant="default" size="sm" onClick={onClose}>Back</Button>
+          <Button size="sm" loading={busy} disabled={!row} onClick={go}>{label}</Button>
+        </Group>
+      </Stack>
+    </Modal>
   );
 }
