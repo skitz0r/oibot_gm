@@ -85,6 +85,7 @@ def test_me_characters_preview_rev_and_save(w):
     me = w.c.get("/api/me", headers=h).json()
     rev = me["characters_rev"]
     assert rev and me["rank"] == "trial"
+    assert me["standing"] is None and me["guild_rank"] is None, "no guild linked: the Me header shows no standing"
     row = {"label": m.main.label, "cls": "Priest", "spec": "Shadow"}
     p = w.c.post("/api/me/characters", json={"rows": [row], "rev": rev, "preview": True}, headers=h).json()
     assert p["preview"] and any("now reads Shadow" in x for x in p["ripple"]) and w.reg.members[m.discord_id].main.spec == "Holy"

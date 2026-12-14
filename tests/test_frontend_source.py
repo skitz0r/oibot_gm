@@ -72,7 +72,7 @@ def test_no_page_posts_to_an_admin_translator_route_directly():
 
 
 # a file whose edit state only mirrors a child's edit mode (the child registers it) — and why
-DIRTY_MIRRORS = {"pages/Me.tsx": "its `editing` mirrors CharacterTable's edit mode (onEditing={setEditing}); CharacterTable registers it"}
+DIRTY_MIRRORS = {"pages/Me.tsx": "its `editing` mirrors CharacterTable's open dialog or professions editor (onEditing={setEditing}); CharacterTable registers it"}
 EDIT_MODE = re.compile(r"useOpsSave\(\)|const \[(?:editing|edit|draft|drafts), set")
 
 
@@ -139,18 +139,19 @@ def test_one_host_card_and_no_raw_key_value_dump():
     assert re.search(r'filter\(\(x\) => !\(skipHost && x\.key === "host"\)\)', page)
 
 
-def test_character_status_is_one_badge_in_full_words():
-    """UI audit: the Status badges read 'CONFIRM…' / 'UNCONFI…' / 'PLAN…' — upper case in a column too narrow. One
-    StatusBadge (Cells.tsx) for Me › Characters: lower case, the word never clipped, a fixed-width column. (Members marks
-    an unconfirmed character with a quiet outline instead — test_members_page_reads_by_its_shape.)"""
-    cells = (SRC / "components" / "Cells.tsx").read_text()
-    badge = cells[cells.index("export function StatusBadge"):]
-    assert 'tt="none"' in badge and 'textOverflow: "clip"' in badge and "flexShrink: 0" in badge
-    for f in ("components/CharacterTable.tsx",):
-        text = (SRC / f).read_text()
-        assert "<StatusBadge " in text and ">unconfirmed</Badge>" not in text and ">planned</Badge>" not in text, f
-    assert '<Table.Th w={120}>Status</Table.Th>' in (SRC / "components" / "CharacterTable.tsx").read_text()
-
+def test_me_characters_edit_from_the_row_menu_without_a_status_column():
+    """Jon, 2026-12-14: spec, offspec and extra roles are edited from each character's ⋮ (with Sync now, Unlink, Retire,
+    Delete), not a whole-table Edit mode; the Status column ("confirmed") is gone — a character not confirmed yet says so
+    under its name in the Members page's words; the header names Member / Guest and the in-game rank, never "your rank
+    is trial"."""
+    src = (SRC / "components" / "CharacterTable.tsx").read_text()
+    assert ">Status</Table.Th>" not in src and "StatusBadge" not in src and "StatusBadge" not in (SRC / "components" / "Cells.tsx").read_text()
+    for item in (">Spec…</Menu.Item>", ">Extra roles…</Menu.Item>", ">Name…</Menu.Item>"):
+        assert item in src, item
+    assert "startEdit" not in src and "Save changes" not in src and ">Add a character</Button>" in src
+    assert "your rank is" not in src and "me.standing" in src and "me.guild_rank" in src
+    assert "Waits for an officer's confirm." in src
+    assert "me.rank" not in src
 
 def test_absence_row_wraps_instead_of_overflowing_the_card():
     """UI audit: on the Me page's side column the row 'Wed 4 Nov → Fri 6 Nov · vacati… · I'm back' ran past the card's
@@ -477,7 +478,7 @@ def test_absences_and_the_me_page_read_the_servers_words():
     assert "Record an absence for ${who.display_name}" in modal and "Add the absence" in modal and "touches" not in modal
     assert "preview.sentences" in modal and "No live sheet falls" not in modal and "preview.lines" not in modal
     chars = _code_only((SRC / "components" / "CharacterTable.tsx").read_text())
-    assert not re.search(r"message:\s*[`\"'\[]", chars) and chars.count("preview: true") == 2 and chars.count("sentencesOf(p)") == 2
+    assert not re.search(r"message:\s*[`\"'\[]", chars) and chars.count("preview: true") == 1 and chars.count("sentencesOf(p)") == 1
     for said in ("It leaves sheets and rosters", "Deleting removes it outright", "Nothing else changes", "your next character becomes main", "p.ripple"):
         assert said not in chars, said
     assert 'tt="uppercase"' not in chars and "yellow" not in chars

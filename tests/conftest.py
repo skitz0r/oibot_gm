@@ -238,8 +238,9 @@ def first_slot(reg: Registry, instance: str, horizon_days: float = 21, min_lead_
 
 # A schedule the suite makes turns the lock's extras on, as every guild schedule saved before 2026-12-14 holds them:
 # Jon's rule (the lock only closes signups) made them OFF by default, and tests/test_lock_defaults.py pins that. The
-# tests of confirmations, fill requests and the auto-fill lock exercise a schedule that chose them.
-SWITCHES_ON = {"confirm": True, "autofill": True, "auto_lock_fill": True}
+# tests of confirmations, fill requests and the auto-fill lock exercise a schedule that chose them. The Signup Reminder
+# joined them the same day (no DM without a switch, tests/test_dm_gates.py).
+SWITCHES_ON = {"confirm": True, "autofill": True, "auto_lock_fill": True, "nudge": True}
 
 
 def weekly(reg: Registry, raid: str = "barrow_deeps", slots="Tue 19:30", sid: str | None = None) -> str:

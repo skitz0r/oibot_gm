@@ -672,7 +672,7 @@ class PugWizard(Wizard):
         self.mark_saved()
         try:
             line = await self.bot.set_answer(self.reg, self.rs, self.ev, m, self.status, None, by=m.display_name, by_id=m.discord_id, said_from="sheet")
-            line = "✅ " + rc.answer_receipt(self.reg, self.ev, m) if sheet_state(self.ev) == "open" else line
+            line = "✅ " + rc.answer_receipt(self.reg, self.ev, m, stamp=True) if sheet_state(self.ev) == "open" else line
         except (RegistryError, ValueError) as e:
             line = f"❌ {e}"
         await self.finish(interaction, line)

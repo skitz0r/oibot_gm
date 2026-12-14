@@ -670,9 +670,11 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         sheets = [me_sheet_row(reg, rs, ev, m, v.uid) for ev in rs.live()]  # My sheets: one row per live raid (api_me.me_sheet_row)
         primary, flex = reg.roles_of(m) if m else (None, [])
         today = reg.now_local().date().isoformat()
+        standing, grank = discord_armory.guild_standing(reg, m) if m and not m.test else (None, None)  # Member / Guest + in-game rank, as Members shows it
         return {
             "display_name": m.display_name if m else v.name, "registered": m is not None,
             "characters_rev": reg.characters_rev(m) if m else None, "rank": m.rank if m else None,  # the table's base (a stale save is refused, 409)
+            "standing": standing, "guild_rank": discord_armory.rank_words(grank),
             "must_apply": must_apply(v),  # a newcomer: the page points to the Discord application instead of the character table
             "characters": [char_json(reg, c, seat_runs(reg, rs, m)) for c in (m.active() if m else [])],
             "roles": {"primary": primary, "flex": list(flex)},
