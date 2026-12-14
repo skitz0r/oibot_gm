@@ -3155,19 +3155,20 @@ def run_regulars(reg: Registry, ev: RaidEvent) -> list[tuple[Member, RegisteredC
     if is_test_run(reg, ev):
         return _test_pool(reg, ev)
     series = run_series(reg, ev)
-    return [(m, c) for m, c in reg.regulars(series) if not m.test] if series else []
+    return [(m, c) for m, c in reg.regulars(series) if not m.test and not m.left_at] if series else []
 
 
 def run_pool(reg: Registry, ev: RaidEvent) -> list[tuple[Member, RegisteredCharacter]]:
     """Who a run is FOR, with the character each would bring: a test run → the puppets + the tester; a recurring run
     whose series has regulars → those regulars; otherwise (ad hoc, or a series nobody curated yet) → every main —
+    never someone who left the server (left_at: an import can list people who were never in it, 2026-12-14) and
     never a test puppet on a real run (puppets belong to test runs only, so they are never suggested, asked, nudged
     or listed as "No answer" there). Keyed on the series, never the run key, so it doesn't change at lock. The fill
     engine's first tier after the bench, health's "not on sheet", another_run_hint and the open DMs read it."""
     if is_test_run(reg, ev):
         return _test_pool(reg, ev)
     regs = run_regulars(reg, ev)
-    return regs if regs else [(m, m.main) for m in reg.members.values() if m.main and not m.test]
+    return regs if regs else [(m, m.main) for m in reg.members.values() if m.main and not m.test and not m.left_at]
 
 
 def expected(reg: Registry, ev: RaidEvent) -> list[tuple[Member, RegisteredCharacter]]:
@@ -8295,13 +8296,15 @@ def bench_promise(reg: Registry, s: Signup) -> str:
     return f"you may be rostered if a seat would otherwise stay empty{short}, and you're among the first asked when a seat opens later."
 
 
-def answer_receipt(reg: Registry, ev: RaidEvent, m: Member) -> str:
+def answer_receipt(reg: Registry, ev: RaidEvent, m: Member, *, stamp: bool = False) -> str:
     """THE receipt for an answer (design §2.7: it renders STATE, not the action) — the sheet button's ephemeral reply, the
     Me page's toast: what they are now on this run, as which character, and what happens next. On an ad hoc run the
     queue position only past the last seat ('21st for 20 seats…'; a Join is otherwise the answer alone, the owner
     2026-11-29); after lock rostered / confirmed / in line. Markdown bold; the web strips it. A Join on a day
-    they are recorded away carries join_while_away's sentence (the absence stands for the other sheets; I'm back)."""
-    text = _answer_state(reg, ev, m)
+    they are recorded away carries join_while_away's sentence (the absence stands for the other sheets; I'm back).
+    `stamp` (Discord only): the run's time is a native `<t:unix:f>` stamp so it reads in the member's own time zone
+    (the Clock rule; the site keeps the guild's words)."""
+    text = _answer_state(reg, ev, m, stamp=stamp)
     s = ev.signups.get(str(m.discord_id))
     if s is not None and s.status == "in" and ev.state not in ("done", "cancelled"):
         note = join_while_away(reg, ev, m)
@@ -8310,10 +8313,11 @@ def answer_receipt(reg: Registry, ev: RaidEvent, m: Member) -> str:
     return text
 
 
-def _answer_state(reg: Registry, ev: RaidEvent, m: Member) -> str:
+def _answer_state(reg: Registry, ev: RaidEvent, m: Member, *, stamp: bool = False) -> str:
     """answer_receipt without the away note: the state line alone."""
     s = ev.signups.get(str(m.discord_id))
-    run = run_words(reg, ev)
+    run = (f"{reg.raid_def(ev.instance).get('name', ev.instance or ev.team)} <t:{int(ev.start.timestamp())}:f>" if stamp
+           else run_words(reg, ev))
     dm = "you'd get a DM" if reachable(m) else "it would wait on your Me page"
     if ev.state in ("done", "cancelled"):
         return f"{run} is {ev.state}."

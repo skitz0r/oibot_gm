@@ -206,7 +206,7 @@ PAGE_WORDS = {
     # (FILL_OVERASK one more than the shortfall, FILL_MAX_OPEN asks out at once) and expire_confirmation_asks
     "schedule_field_help": {
         "nudge": "When the reminder goes out, each regular with no answer gets a DM with Join, Bench and No thanks. "
-                 "With no regulars yet, every member with no answer gets it, and nobody with DMs off is sent one. "
+                 "With no regulars yet, every member in the server without an answer gets it, except those with DMs off. "
                  "One-off events remind nobody, and the officers' health card goes out then either way.",
         "confirm": "At the lock, everyone rostered on the event's first raid gets a DM to Confirm or say Can't make it. "
                    "With DMs off the ask waits on their Me page, and a seat unanswered by Confirm by is freed. "
@@ -218,7 +218,7 @@ PAGE_WORDS = {
                     "A role switch waits for an officer; with Automated Fill Requests off, officers use More › Fill seats.",
         "open_dm": "When the sheet opens, each regular gets a DM with their answer so far and the sheet's buttons. "
                    "The DM also says when the roster locks. "
-                   "With no regulars yet, every member gets it, and nobody with DMs off is sent one.",
+                   "With no regulars yet, every member in the server gets it, and nobody with DMs off is sent one.",
         # read from raid_scheduler (the lock step skips an event with Auto Lock off) and the lock's fill choice (issue 14)
         "auto_lock": "At the lock time, the bot locks the roster by itself. "
                      "With Auto Lock off, nothing happens at the lock time and the sheet stays open until an officer locks it. "

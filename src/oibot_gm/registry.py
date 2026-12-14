@@ -835,9 +835,10 @@ RAID_LOOT_FIELDS = ("loot_auto_distribute",)
 # effective defaults under profiles/<game>/raids.yaml and guild overrides (nudge_hours_before is derived: halfway between open and lock)
 # THE LOCK ONLY CLOSES SIGNUPS by default (Jon, 2026-12-14): it rosters the board as it stands, asks nobody to confirm and
 # sends no fill requests. Auto-fill on Auto Lock, Lock Confirmation and Automated Fill Requests are each a schedule's or
-# an event's own choice, off until an officer turns them on.
+# an event's own choice, off until an officer turns them on. NO DM WITHOUT A SWITCH (Jon, 2026-12-14): the Signup Reminder
+# (nudge) and the Sheet Opening DM start off too; every DM a member gets about an event is a switch an officer turned on.
 RAID_DEFAULTS = {"lockout_days": 7, "duration_hours": 3, "signup_lead_hours": 120, "lock_hours_before": 24, "confirm_hours_before": 6,
-                 "split_policy": "balanced", "nudge": True, "fill_ask_hours": 4, "autofill": False, "open_dm": False, "confirm": False,
+                 "split_policy": "balanced", "nudge": False, "fill_ask_hours": 4, "autofill": False, "open_dm": False, "confirm": False,
                  "auto_lock": True, "auto_lock_fill": False}
 # ---- ad hoc (roster redesign §2, D4/D5/D17): a pickup template or a one-off run takes the raid's IDENTITY (size, comp,
 # lockout, duration, first opening) but none of its recurring timing — Barrow Deeps' 24 h lock and 36 h reminder are
