@@ -18,7 +18,7 @@ from typing import Optional, TypeVar
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, ValidationError
 
 from .. import comp as comp_mod, inbox, ops as ops_mod, raid_views as dr, raidcycle as rc, render
@@ -41,6 +41,25 @@ from .app import GUILD_COOKIE, NotMember, login_href, owner_name, set_guild_cook
 
 HERE = Path(__file__).parent
 APP_DIR = HERE / "static" / "app"
+
+# The app's page on the front address (web/app.py on_front): the site bar and the guide's paper are IN the page, so a
+# reader coming from the guide sees the same bar at once and never the old dark page while the app starts. FRONT_HEAD
+# runs before anything paints (html[data-front] = App.tsx knows the address before /api/meta answers; data-skin = the
+# reader's Dark choice, guide.theme); FRONT_ROOT is what #root holds until the app mounts and draws the same bar itself
+# (frontend SiteBar; skin.css .sitebar). The colours are skin.css's paper and bar.
+FRONT_HEAD = ('<script>(()=>{const h=document.documentElement;h.dataset.front="1";let d=false;'
+              'try{d=localStorage.getItem("guide.theme")==="dark"}catch(e){}h.dataset.skin=d?"dark":"light"})()</script>'
+              '<style>html[data-skin=light]{background:#E9EBE7}html[data-skin=dark]{background:#0B0C0B}</style>')
+FRONT_ROOT = ('<header class="sitebar shell"><span class="sp"></span><a href="/">Strats</a><a class="on" href="/app/me">Guild</a>'
+              '<span class="grow"></span><button type="button" class="thm" tabindex="-1"><i></i>Dark</button></header>')
+
+
+def front_shell(index: str) -> str:
+    """index.html as the front address serves it: FRONT_HEAD first in <head>, FRONT_ROOT inside #root. A page without
+    those two marks is returned as it is (the app still works; it only starts as it did before)."""
+    if "<head>" not in index or '<div id="root"></div>' not in index:
+        return index
+    return index.replace("<head>", "<head>" + FRONT_HEAD, 1).replace('<div id="root"></div>', f'<div id="root">{FRONT_ROOT}</div>', 1)
 STARTED = time.time()  # fallback when the bot has no start stamp
 from ..constants import CONFIRM_WORDS, LEVEL_WORDS, MARK, MARK_WORDS, PAGE_WORDS, ROLES  # noqa: E402 — the order role counts are shown in; the run vocabulary (meta)
 from ..raid_buttons import RUN_WORDS  # noqa: E402 — the run verbs' labels, the Discord buttons' own
@@ -3281,7 +3300,10 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
 
             here = request.url.path + (f"?{request.url.query}" if request.url.query else "")
             return RedirectResponse(login_href(here), status_code=307)  # the query (?g=) survives the login (K14)
-        resp = FileResponse(APP_DIR / "index.html", headers={"Cache-Control": "no-cache"})
+        if on_front(request):
+            resp = HTMLResponse(front_shell((APP_DIR / "index.html").read_text()), headers={"Cache-Control": "no-cache"})
+        else:
+            resp = FileResponse(APP_DIR / "index.html", headers={"Cache-Control": "no-cache"})
         if g and v.reg.key == g and v.via == "web" and request.cookies.get(GUILD_COOKIE) != g:
             set_guild_cookie(resp, g)  # a deep link selects its guild for the pages that follow
         return resp

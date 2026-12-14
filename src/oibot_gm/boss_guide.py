@@ -1036,7 +1036,7 @@ a{color:var(--ink)}
 .raids a:hover{opacity:1}.raids a sup{font:500 11px var(--mono);margin-left:5px;vertical-align:8px;letter-spacing:0}
 .raids a.on{opacity:1;background:var(--sheet);color:var(--ink)}
 /* the site bar is ONE bar on every page of the site (frontend skin.css .sitebar, web/app.py SITE_DRESS_CSS .sb): edge to edge, 24px in, Strats · Guild first, the Dark switch then the name last */
-.top.site .in{max-width:none;padding:0 24px}[data-theme=dark] .top.site{border-bottom:0;box-shadow:0 1px 0 var(--hair)}.top.site .me{order:1}.top.site .in>.thm{order:2}.top.site .who{order:3}
+.top.site .in{max-width:none;padding:0 24px}[data-theme=dark] .top.site{border-bottom:0;box-shadow:0 1px 0 var(--hair)}@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}.top.site{view-transition-name:sitebar}.top.site .me{order:1}.top.site .in>.thm{order:2}.top.site .who{order:3}
 .top .home.on,.top .home.who{opacity:1}.top .sep{width:1px;background:rgba(255,255,255,.22);margin:14px -6px}
 .top .home.who{max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .upd{display:flex;align-items:center;font:400 12px var(--mono);opacity:.6;white-space:nowrap}
@@ -1195,7 +1195,7 @@ main{padding:0 16px 32px}.head{padding:20px 0 24px}.lede{font-size:17px}h2{margi
 # packing list are kept in guide.packed. A page from page_parts() (<main data-specs>) holds no spec's blocks: the pick
 # fetches that spec's fragment once and drops each block into its <div data-slot>; until it lands, no 'nothing logged' line.
 JS = """(()=>{const D=document;D.documentElement.classList.add('js');const $=(s,r)=>[...(r||D).querySelectorAll(s)];
-const who=D.querySelector('[data-who]');if(who)fetch('/auth/whoami',{credentials:'same-origin'}).then(r=>r.ok?r.json():0).then(j=>{if(j&&j.name){who.textContent=j.name;who.href='/app/me'}}).catch(()=>{});
+const who=D.querySelector('[data-who]');if(who)fetch('/auth/whoami',{credentials:'same-origin'}).then(r=>r.ok?r.json():0).then(j=>{if(j&&j.name){who.textContent=j.name;who.href='/app/me';const g=D.querySelector('.top.site a[href="/guild"]');if(g)g.href='/app/me'}}).catch(()=>{});
 const views=$('.view'),rails=$('.rail'),tabs=$('.raids a');
 const show=()=>{const id=decodeURIComponent(location.hash.slice(1));const v=views.find(x=>x.id===id)||views[0];if(!v)return;
 for(const x of views)x.classList.toggle('on',x===v);

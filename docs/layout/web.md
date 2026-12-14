@@ -48,6 +48,11 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        same site, beside OIBOT_WEB_URL, where the guide is the front page — on_front(request) is the Host check, THE one place a route asks which address it is on:
                        `/` there = guide_page(home="/guild", home_label="Guild") for everyone (no session read, cacheable), /strats → 301 `/`, /guild = guild_home (the homepage, on every
                        address); origin(request) = the address a login returns to (redirect_uri). OIBOT_WEB_URL's address is untouched and stays what Discord links carry.
+                       Strats <-> Guild without a flash (the owner, 2026-12-14): on the front address web/api.py spa() serves front_shell(index.html) = FRONT_HEAD
+                       (first in <head>: html[data-front] + data-skin from guide.theme before anything paints, the paper behind it) and FRONT_ROOT (the bar inside
+                       #root until the app mounts); App.tsx reads html[data-front] and draws the same bar while /api/meta is out. The three bars (boss_guide
+                       .top.site, SITE_DRESS_CSS .sb, skin.css .sitebar) share view-transition-name sitebar and opt in to @view-transition, so a browser that
+                       can fades the page under a still bar. The guide's script points a signed-in reader's Guild link at /app/me (no /guild redirect).
                        The move (step 4 of the plan): OIBOT_WEB_OLD (old_url()) = the address the site moved FROM; with a front address set, the `moved` middleware sends a GET / HEAD for
                        a page on that Host (moved_to(): MOVED_PAGES and /app/… but its assets; /strats → /) to the same page on the front address, 302 with its query. /api, /auth,
                        /img, /healthz and the MCP endpoint answer where they are asked. The links Discord carries move with OIBOT_WEB_URL, set to the front address at the same time.

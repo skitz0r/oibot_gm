@@ -157,7 +157,8 @@ export default function App() {
   // the front address (/api/meta `front`): the site bar on every width and the guide's look, light unless the reader
   // chose Dark — ONE choice with the guide, which keeps it in the same place (guide.theme)
   const [dark, setDark] = useState(readDark);
-  const front = !!meta?.front;
+  // the address is known before /api/meta answers: the front page says so itself (web/api.py FRONT_HEAD, html[data-front])
+  const front = meta ? !!meta.front : document.documentElement.dataset.front === "1";
   useEffect(() => {
     const h = document.documentElement;
     if (front) h.dataset.skin = dark ? "dark" : "light";
@@ -201,7 +202,13 @@ export default function App() {
       <Button leftSection={<IconRefresh size={16} />} onClick={() => setAttempt((n) => n + 1)}>Try again</Button>
     </Stack>
   );
-  if (!meta) return <Box p="xl"><Text c="dimmed">Loading…</Text></Box>;
+  const thm = (
+    <button type="button" className="thm" aria-pressed={dark} onClick={() => { const on = !dark; try { localStorage.setItem("guide.theme", on ? "dark" : "light"); } catch { /* a private window: the choice lasts the visit */ } setDark(on); }}><i />Dark</button>
+  );
+  // the front address while the app starts: the site bar stays where the guide had it (the page came with it, web/api.py FRONT_ROOT)
+  if (!meta) return front
+    ? <header className="sitebar shell"><span className="sp" /><a href="/">Strats</a><a className="on" href="/app/me">Guild</a><span className="grow" />{thm}</header>
+    : <Box p="xl"><Text c="dimmed">Loading…</Text></Box>;
 
   const officer = (el: React.ReactElement) => (meta.viewer.officer ? el : <Navigate to="/me" replace />);
   // the Tell the bot box sits on the rail of OFFICER pages only — never on Me (owner decision D40) or the members' Loot log
@@ -222,7 +229,7 @@ export default function App() {
           <a href="/">Strats</a>
           <Link className="on" to="/me" onClick={guardClick("/me")}>Guild</Link>
           <span className="grow" />
-          <button type="button" className="thm" aria-pressed={dark} onClick={() => { const on = !dark; try { localStorage.setItem("guide.theme", on ? "dark" : "light"); } catch { /* a private window: the choice lasts the visit */ } setDark(on); }}><i />Dark</button>
+          {thm}
           <Link className="on who" to="/me" onClick={guardClick("/me")}>{meta.viewer.name}</Link>
         </AppShell.Header>
       )}
