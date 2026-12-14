@@ -10,17 +10,19 @@
   --mantine-font-family:var(--bodyf);--mantine-font-family-headings:var(--disp);--mantine-font-family-monospace:var(--monof);
   --mantine-color-body:var(--paper);--mantine-color-text:var(--ink);--mantine-color-dimmed:var(--mute);--mantine-color-white:var(--sheet);
   --mantine-color-default:var(--sheet);--mantine-color-default-border:var(--hair);--mantine-color-default-hover:var(--paper);--mantine-color-default-color:var(--ink);
-  --mantine-radius-default:0px;--mantine-radius-xs:0px;--mantine-radius-sm:0px;--mantine-radius-md:0px;--mantine-radius-lg:0px;--mantine-radius-xl:0px;
+  --mantine-radius-default:0px;--mantine-radius-xs:0px;--mantine-radius-sm:0px;--mantine-radius-md:0px;--mantine-radius-lg:0px;--mantine-radius-xl:0px;--skin-r:0px;
   --mantine-primary-color-filled:var(--ink);--mantine-primary-color-filled-hover:var(--ink2);
   --mantine-color-teal-filled:var(--ink);--mantine-color-teal-filled-hover:var(--ink2);--mantine-color-teal-light:var(--mark);--mantine-color-teal-light-hover:var(--mark);
   --mantine-color-teal-light-color:var(--onmark);--mantine-color-teal-text:var(--ink);--mantine-color-teal-outline:var(--ink);
   --mantine-color-teal-4:var(--ink);--mantine-color-teal-5:var(--ink);--mantine-color-teal-6:var(--ink);--mantine-color-teal-7:var(--ink2);
   --mantine-color-slate-0:var(--ink);--mantine-color-slate-1:var(--ink);--mantine-color-slate-2:var(--ink2);--mantine-color-slate-3:var(--mute);--mantine-color-slate-4:var(--hair);
-  --mantine-color-slate-5:var(--hair);--mantine-color-slate-6:var(--sheet);--mantine-color-slate-7:var(--paper);--mantine-color-slate-8:var(--paper);--mantine-color-slate-9:var(--paper);
+  --mantine-color-slate-5:var(--hair);--mantine-color-slate-6:var(--sheet);--mantine-color-slate-7:var(--sheet);--mantine-color-slate-8:var(--paper);--mantine-color-slate-9:var(--paper);
   --mantine-color-dark-0:var(--ink);--mantine-color-dark-1:var(--ink);--mantine-color-dark-2:var(--ink2);--mantine-color-dark-3:var(--mute);--mantine-color-dark-4:var(--hair);
   --mantine-color-dark-5:var(--hair);--mantine-color-dark-6:var(--sheet);--mantine-color-dark-7:var(--paper);--mantine-color-dark-8:var(--paper);--mantine-color-dark-9:var(--paper);
   --mantine-color-gray-5:var(--mute);--mantine-color-gray-6:var(--mute);
 }
+/* the guide's layering (the owner, 2026-12-13): what a person reads sits on the grey SHEET, the page behind it is the darker PAPER.
+   The app's steps: slate-8 = the page (paper); slate-7 = its panels and the rail, slate-6 = its cards (both the sheet, ruled by hairlines) */
 [data-skin] body{background:var(--paper);color:var(--ink);font-family:var(--bodyf)}
 [data-skin] .mantine-AppShell-navbar{border-right:1px solid var(--hair)}
 [data-skin] .mantine-NavLink-root{color:var(--ink2);border-radius:0!important}
@@ -36,6 +38,7 @@
 [data-skin] .mantine-Badge-root{font-family:var(--monof);text-transform:none;letter-spacing:0;font-weight:500;background:transparent;color:var(--ink2);border:1px solid var(--hair)}
 [data-skin] .mantine-Tabs-tab{font:600 15px var(--disp);letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}
 [data-skin] .mantine-Tabs-tab[data-active]{color:var(--ink);border-color:var(--ink)}
+/* --skin-r: a module stylesheet's corner is `var(--skin-r, Npx)`, so it squares here and keeps its own everywhere else */
 /* corners a page set by hand follow the sheet's square ones; a round mark (50%) stays round */
 [data-skin] .mantine-AppShell-root [style*="border-radius"]:not([style*="50%"]){border-radius:0!important}
 /* the site bar: the guide's own top bar (boss_guide.py .top.site), ONE bar on every page of the site — the same edge, order, switch and

@@ -412,6 +412,7 @@ def test_an_event_locked_before_this_change_loads(reg, rs):
 def test_remove_the_last_roster_of_a_locked_event(reg, rs):
     bot = NightBot(reg, rs)
     ev = open_test_run(reg, rs)
+    reg.config.team(ev.team)["rosters"] = 2  # the event expects two
     pool = reg.test_members()
     join(reg, rs, ev, pool)
     lock_with_board(reg, rs, ev, [m.display_name for m in pool])  # 16 names: two rosters (10 + 6)
@@ -431,6 +432,7 @@ def test_remove_the_last_roster_of_a_locked_event(reg, rs):
     assert ev.board_undo == {} and not any(int(h.get("roster") or 0) >= 1 for h in ev.held_seats)
     assert_told_nobody(bot, reg, ev, before, closed=[uid for uid in before])
     assert rc.removable_roster(ev) is None and cq.remove_roster_box(reg, ev) is None
+    assert rc.run_rosters(reg, ev) == 1, "a relock never builds the removed roster again"
     with pytest.raises(rc.NoRosterToRemove):
         rc.remove_last_roster(reg, rs, ev, by="Officer")
 

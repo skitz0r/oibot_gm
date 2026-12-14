@@ -51,15 +51,15 @@
 .priceRow > * { min-width: 0; }
 
 @media (max-width: 48em) {
-  .priceRow { grid-template-columns: minmax(0, 1fr) auto; margin: 6px 0; border: 1px solid var(--mantine-color-slate-5); border-radius: 8px; padding: 8px 12px; }
+  .priceRow { grid-template-columns: minmax(0, 1fr) auto; margin: 6px 0; border: 1px solid var(--mantine-color-slate-5); border-radius: var(--skin-r, 8px); padding: 8px 12px; }
   .priceRow:last-child { border-bottom: 1px solid var(--mantine-color-slate-5); }
   .priceRow > :first-child { grid-column: 1 / -1; }
   .hit { grid-template-columns: minmax(0, 1fr); }
   .hitCrafters { max-width: none; }
-  .hit { margin: 10px 12px; border: 1px solid var(--mantine-color-slate-5); border-radius: 8px; padding: 10px 12px; }
+  .hit { margin: 10px 12px; border: 1px solid var(--mantine-color-slate-5); border-radius: var(--skin-r, 8px); padding: 10px 12px; }
   .hit:last-child { border-bottom: 1px solid var(--mantine-color-slate-5); }
   .craftRow, .craftRowShort { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; }
-  .fixRow { grid-template-columns: minmax(0, 1fr); margin: 10px 12px; border: 1px solid var(--mantine-color-slate-5); border-radius: 8px; padding: 10px 12px; }
+  .fixRow { grid-template-columns: minmax(0, 1fr); margin: 10px 12px; border: 1px solid var(--mantine-color-slate-5); border-radius: var(--skin-r, 8px); padding: 10px 12px; }
   .fixRow:last-child { border-bottom: 1px solid var(--mantine-color-slate-5); }
   .fixActions { justify-content: flex-start; flex-wrap: wrap; }
   .group { padding: 10px 12px 4px; }

@@ -838,6 +838,9 @@ export interface MemberAsk { roster: string; answer: string | null; raid: string
 export interface MemberRow { uid: string; display_name: string; verification: string; privilege: string; characters: Character[]; absences: Absence[]; asks: MemberAsk[];
   /** the member's rank (D25: on the main), DMs on, the character table's base rev (a stale save is refused, 409) */
   rank?: string | null; dm?: boolean; characters_rev?: string;
+  /** Member (a linked character on the guild's armory roster) or Guest (none); null = no guild roster read yet. `guild_rank` = the
+   *  in-game rank in words ("Guild Master", "Rank 3": the armory gives the index, never the name), null = not known. Display only. */
+  standing?: "member" | "guest" | null; guild_rank?: string | null;
   test?: boolean; attendance?: string | null; left?: string | null; left_line?: string | null; remove_consequence?: string | null; away?: string | null; away_now?: boolean }
 /** A character-table save (THE character verb): what changed, the ripple into sheets and seats, the new base rev; `refused` per member on the Members page. */
 export interface TableSaved { message: string; lines: string[]; ripple: string[]; preview?: boolean; characters_rev?: string | null; refused?: { uid: string; display_name: string; error: string; stale: boolean }[];

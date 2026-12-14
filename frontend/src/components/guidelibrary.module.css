@@ -10,7 +10,7 @@
 
 @media (max-width: 48em) {
   .row { grid-template-columns: minmax(0, 1fr) 44px; grid-template-areas: "who menu" "get get"; margin: 0 0 10px;
-         border: 1px solid var(--mantine-color-slate-5); border-radius: 8px; padding: 10px 12px; }
+         border: 1px solid var(--mantine-color-slate-5); border-radius: var(--skin-r, 8px); padding: 10px 12px; }
   .row:first-of-type { border-top: 1px solid var(--mantine-color-slate-5); }
   .get :global(.mantine-Button-root) { width: 100%; }
 }

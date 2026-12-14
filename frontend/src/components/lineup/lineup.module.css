@@ -2,15 +2,15 @@
    with SVG connectors fanned between their nodes; below sm (48em) they stack, nodes side by side, connectors vertical. */
 .builder { display: flex; flex-wrap: wrap; gap: 18px; min-width: 0; }
 .palette { flex: 1 1 220px; max-width: 250px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.raid { border: 1px solid var(--mantine-color-slate-5); border-radius: 10px; background: var(--mantine-color-slate-8); padding: 10px 12px;
+.raid { border: 1px solid var(--mantine-color-slate-5); border-radius: var(--skin-r, 10px); background: var(--mantine-color-slate-8); padding: 10px 12px;
   display: flex; align-items: center; gap: 8px; min-width: 0; }
 .raid[draggable="true"] { cursor: grab; }
 .raid.used { opacity: .55; }
 .raidText { flex: 1 1 auto; min-width: 0; }
-.track { flex: 999 1 520px; min-width: 0; overflow-x: auto; border: 1px dashed var(--mantine-color-slate-5); border-radius: 12px; padding: 18px;
+.track { flex: 999 1 520px; min-width: 0; overflow-x: auto; border: 1px dashed var(--mantine-color-slate-5); border-radius: var(--skin-r, 12px); padding: 18px;
   background: var(--mantine-color-slate-8); }
 .steps { display: flex; align-items: flex-start; width: max-content; }
-.step { width: 200px; display: flex; flex-direction: column; gap: 10px; border-radius: 10px; }
+.step { width: 200px; display: flex; flex-direction: column; gap: 10px; border-radius: var(--skin-r, 10px); }
 .step.over, .drop.over { outline: 2px solid var(--mantine-color-teal-5); outline-offset: 3px; }
 .head { display: flex; flex-direction: column; gap: 6px; height: var(--head-h); }
 .headTop { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
@@ -18,12 +18,12 @@
 .moves { display: flex; gap: 2px; }
 .stepper { display: inline-flex; align-items: center; gap: 8px; }
 .nodes { display: flex; flex-direction: column; gap: 10px; }
-.node { border: 1px solid var(--mantine-color-teal-6); border-radius: 10px; background: rgba(47, 181, 160, .12); padding: 10px 12px; height: 64px;
+.node { border: 1px solid var(--mantine-color-teal-6); border-radius: var(--skin-r, 10px); background: rgba(47, 181, 160, .12); padding: 10px 12px; height: 64px;
   min-width: 0; overflow: hidden; }
 .node b { overflow-wrap: anywhere; }
 .seats { font-size: 12px; }
 .link { flex: 0 0 auto; display: block; }
-.drop { width: 200px; min-height: 64px; border: 1px dashed var(--mantine-color-slate-4); border-radius: 10px; display: flex; align-items: center;
+.drop { width: 200px; min-height: 64px; border: 1px dashed var(--mantine-color-slate-4); border-radius: var(--skin-r, 10px); display: flex; align-items: center;
   justify-content: center; color: var(--mantine-color-dimmed); text-align: center; padding: 12px; font-size: 13px; }
 .full { width: 200px; flex: none; align-self: center; padding: 12px; }
 .hint { font-size: 13px; color: var(--mantine-color-dimmed); }

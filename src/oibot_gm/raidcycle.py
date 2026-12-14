@@ -6466,6 +6466,20 @@ def removable_roster(ev: RaidEvent) -> int | None:
     return len(ev.rosters) - 1 if ev.state == "locked" and len(ev.rosters) > 1 else None
 
 
+def _lower_expected_rosters(reg: Registry, ev: RaidEvent, n: int) -> None:
+    """After Remove roster: the event's own Rosters (its run dict, and the first raid's lineup row for it) come down to
+    `n` when they were more, so an unlock and relock never builds the removed roster again (how_many_rosters' `want`)."""
+    t = reg.config.team(ev.team)
+    if t is None or int(t.get("rosters") or 1) <= n:
+        return
+    t["rosters"] = n
+    first = reg.config.team(t["follows"]) if t.get("follows") else t
+    row = (first or {}).get("lineup") or []
+    if part_no(ev) < len(row) and isinstance(row[part_no(ev)], dict):
+        row[part_no(ev)]["rosters"] = n
+    reg.save_config(f"event {ev.key}: rosters {n} (roster {n + 1} removed)", notify=False)
+
+
 def remove_last_roster(reg: Registry, rs: RaidStore, ev: RaidEvent, *, by: str = "an officer") -> list[str]:
     """An officer removes the last roster of a locked raid (the owner, 2026-12-14: a lock that grew the event by itself
     must be undoable by hand). Its people come off through the quiet path (apply_layout_locked: their answer stays, they
@@ -6483,6 +6497,7 @@ def remove_last_roster(reg: Registry, rs: RaidStore, ev: RaidEvent, *, by: str =
         ev.assignments.pop(str(i), None)
         ev.held_seats = [h for h in ev.held_seats if int(h.get("roster") or 0) < i]
         ev.board_undo = {}
+        _lower_expected_rosters(reg, ev, i)
         ev.log.append(f"roster {i + 1} removed (by {by})")
         rs.save(ev, f"roster {i + 1} removed")
     return removed

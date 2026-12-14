@@ -9,7 +9,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
   armory.py            THE armory boundary (armory link §5.3/§9): Armory(region, profile_ns, static_ns, fetch=) guild / roster(since=) /
                        character(since=) / professions — BLOCKING (callers asyncio.to_thread), every answer validated (ArmoryShape), ArmoryMissing /
                        ArmoryDown(retry_after) / ArmoryAccess, `.words` = the sentence; NOT_MODIFIED on a 304; address / guild_slug; available(reg),
-                       client_for(reg) (class / ruleset tables from integrations.yaml `armory`); the rank is never read (D7), no token in any error;
+                       client_for(reg) (class / ruleset tables from integrations.yaml `armory`); RosterRow.rank = the roster's rank INDEX (Jon 2026-12-14 lifts D7 for display only; the armory names no rank), no token in any error;
                        find_guild(reg, name) = the owner's typed guild name → GuildFacts (BLOCKING; no letters / > GUILD_NAME_MAX → ArmoryMissing)
   discord_armory.py    a character's armory link and its check (armory link §5.2/§5.3), module functions taking the client (bare test clients
                        work): find_for_link(bot, reg, name, surname) → Found{id, slug, name, surname, cls, level, source profile|roster, guild_id,
@@ -18,9 +18,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        sentences; the rename + link = ONE commit on the loop under the member's runs' board locks with the bot's RaidStore, sheets
                        redrawn; one ops.audited line); sync_character(…, force=, by_id=) → unchanged|updated|missing|limited (Sync now: unconditional,
                        5 min per character, SYNC_LIMITED); sync_guild (hourly; the first ArmoryDown/Access/Shape stops it, one ops warn per guild per
-                       hour); roster_refresh(force=) (3 h, conditional; the stored guild_id checked — a stranger warns once; out/armory/<key>/roster.json,
+                       hour); roster_refresh(force=) (3 h, conditional — a snapshot with no rank on any row is read whole once; the stored guild_id checked — a stranger warns once; out/armory/<key>/roster.json,
                        never the data repo); roster_snapshot / unclaimed / flags (class | missing after 24 h | outside) / in_guild (DERIVED, never stored — R9: the armory id on the
-                       roster snapshot of the guild linked NOW; None without a guild or before its first read) / last_checked /
+                       roster snapshot of the guild linked NOW; None without a guild or before its first read) / guild_standing(reg, m) (Members page: 'member' + best rank index / 'guest' / None, display only) / rank_words (0 → Guild Master, n → Rank n+1) / last_checked /
                        updated_words read memory + the snapshot; armory_tick(bot, reg) = the scheduler's hook (one background task per guild when due;
                        off where armory.available is false). A 404 → the roster (below level 10, or renamed: re-pointed by id + rename_character) else
                        missing_since once, never an unlink; a recipe id the list lacks is kept and told to ops once (out/armory/<key>/recipes_reported.json).

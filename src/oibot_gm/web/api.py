@@ -24,7 +24,7 @@ from pydantic import BaseModel, ValidationError
 from .. import comp as comp_mod, inbox, ops as ops_mod, raid_views as dr, raidcycle as rc, render
 from .. import consequences as cq
 from .. import event_view, raid_page
-from .. import armory as armory_mod
+from .. import armory as armory_mod, discord_armory
 from .api_prices import prices_meta
 from .api_armory import char_extras as armory_extras
 from .. import professions as professions_mod
@@ -2699,8 +2699,10 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             away = None if nxt is None else (f"away until {reg.day_label(nxt.end)}" if nxt is away_now
                                              else f"away {reg.day_label(nxt.start)}" + (f" to {reg.day_label(nxt.end)}" if nxt.end != nxt.start else ""))
             counted = tracked and not m.test and reg.attendance(m, days, bench=True)[1] > 0
+            standing, grank = (None, None) if m.test else discord_armory.guild_standing(reg, m)  # Member / Guest + the in-game rank (display only)
             rows.append({"uid": str(m.discord_id), "display_name": m.display_name, "verification": reg.verification(m.discord_id), "privilege": "test" if m.test else p,
-                         "rank": m.rank, "dm": not m.dm_opt_out, "characters_rev": reg.characters_rev(m), "test": bool(m.test),
+                         "rank": m.rank, "standing": standing, "guild_rank": discord_armory.rank_words(grank),
+                         "dm": not m.dm_opt_out, "characters_rev": reg.characters_rev(m), "test": bool(m.test),
                          "characters": [char_json(reg, c, seat_runs(reg, rs, m)) for c in chars], "absences": [absence_json(reg, a) for a in upcoming],
                          "away": away, "away_now": away_now is not None,
                          "asks": live_asks(reg, rs, m), "attendance": reg.attendance_text(m) if counted else None,

@@ -134,3 +134,56 @@ def test_the_site_bar_is_one_bar_on_the_guide_the_app_and_the_card_pages():
     assert "'Light'" not in web.SITE_DRESS_JS and '"Light"' not in app_tsx, "the switch reads Dark in both states, as the guide's does"
     for css in (boss_guide.CSS, web.SITE_DRESS_CSS, skin):
         assert "box-shadow:0 1px 0 var(--hair)" in css
+
+
+OLD = {"host": "old.example"}
+
+
+@pytest.fixture
+def moved(front, monkeypatch):
+    monkeypatch.setenv("OIBOT_WEB_OLD", "https://old.example")
+
+
+@pytest.mark.parametrize(("path", "to"), [("/", "/"), ("/strats", "/"), ("/strats?game=forever", "/?game=forever"), ("/schedule?g=demo", "/schedule?g=demo"),
+                                          ("/guild", "/guild"), ("/app", "/app"), ("/app/events/abc?g=demo", "/app/events/abc?g=demo")])
+def test_a_page_on_the_old_address_goes_to_the_same_page_on_the_front_one(reg, rs, moved, path, to):
+    r = client(reg, rs).get(path, headers=OLD)
+    assert r.status_code == 302 and r.headers["location"] == FRONT + to
+
+
+@pytest.mark.parametrize("path", ["/healthz", "/auth/whoami", "/api/public", "/img/role/tank.png", "/app/assets/nope.js", "/strats/replay/x.json"])
+def test_what_is_not_a_page_never_moves(reg, rs, moved, path):
+    r = client(reg, rs).get(path, headers=OLD)
+    assert not r.headers.get("location", "").startswith(FRONT), f"{path}: a tool or a file, answered where it was asked"
+
+
+def test_only_the_old_address_moves_and_only_a_read(reg, rs, moved):
+    c = client(reg, rs)
+    assert c.get("/schedule").status_code != 302 and c.get("/", headers=ON_FRONT).status_code == 200
+    assert c.post("/app", headers=OLD).status_code != 302
+
+
+def test_no_front_address_no_move(reg, rs, env, monkeypatch):  # noqa: F811
+    monkeypatch.delenv("OIBOT_WEB_FRONT", raising=False)
+    monkeypatch.setenv("OIBOT_WEB_OLD", "https://old.example")
+    assert client(reg, rs).get("/", headers=OLD).status_code == 200
+
+
+def test_the_old_address_named_as_the_front_one_moves_nothing(reg, rs, front, monkeypatch):
+    monkeypatch.setenv("OIBOT_WEB_OLD", FRONT)
+    assert client(reg, rs).get("/", headers=ON_FRONT).status_code == 200
+
+
+def test_after_the_move_the_old_address_still_answers_behind_the_host_check(reg, rs, moved, monkeypatch):
+    """The live setting: the links' address IS the front one (https, so only named hosts are answered) and the old
+    address is named beside it. Its pages move; its tools and files reply where they were asked."""
+    monkeypatch.setenv("OIBOT_WEB_URL", FRONT)
+    c = client(reg, rs)
+    for path, to in (("/", "/"), ("/strats", "/"), ("/guild", "/guild"), ("/app/me", "/app/me")):
+        r = c.get(path, headers=OLD)
+        assert r.status_code == 302 and r.headers["location"] == FRONT + to, path
+    assert c.get("/healthz", headers=OLD).status_code == 200
+    for path in ("/api/public", "/auth/whoami", "/api/meta"):
+        assert c.get(path, headers=OLD).status_code != 400, f"{path}: the old address is a named host"
+    assert c.get("/", headers=ON_FRONT).status_code == 200
+    assert c.get("/", headers={"host": "stray.example"}).status_code == 400
