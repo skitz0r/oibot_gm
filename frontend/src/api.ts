@@ -927,7 +927,9 @@ export interface Manual { sections: ManualSection[]; commands: ManualCommand[]; 
 export interface Me {
   display_name: string; registered: boolean; must_apply?: boolean; characters: Character[]; roles: { primary: string | null; flex: string[] };
   absences: Absence[]; dm: boolean; sheets: MySheet[]; asks: MyAsk[]; notices?: Notice[]; regulars?: MyRegular[];
-  characters_rev?: string | null; rank?: string | null;
+  characters_rev?: string | null;
+  /** Member / Guest and the in-game rank (discord_armory.guild_standing), as the Members page shows them; null = the guild's roster not read */
+  standing?: "member" | "guest" | null; guild_rank?: string | null;
   /** the one DM sentence (inbox.DM_ON/OFF_SENTENCE): the same words on /me view, /me dms and the manual */
   dm_sentence?: string;
   /** their own application (registry.application_state): open → waiting; decided → the decision (components/MyApplication.tsx) */

@@ -457,7 +457,7 @@ Log in with Discord. Every member gets **Me**, **Events** (below; an officer has
 **Professions** (who can make what, §3 *Professions*).
 Someone who has applied sees **Your application** at the top of Me: waiting, or the decision.
 Everything below can also be done there:
-your characters (press **Edit**: add a row, first + last name, spec/offspec, extra roles (*Flex*), main/alt, then one **Save changes**; the crown marks your main; each row's **⋮** menu has *Make main*, *Retire* and *Delete* — when the change reaches a sheet or a seat, the confirm says so first), absences (*Add*: **From** a day **for how long**, previewed; **I'm back** clears one),
+your characters (**Add a character**: main or alt, class, spec/offspec, first + last name; the crown marks your main; each row's **⋮** menu has *Make main*, *Spec…*, *Extra roles…*, *Name…* for a planned one, *Professions…*, the armory's actions, *Retire* and *Delete* — when the change reaches a sheet or a seat, the confirm says so first; a character an officer hasn't confirmed yet says *Waits for an officer's confirm.* under its name; the card's header shows **Member** or **Guest** and your in-game rank, §8), absences (*Add*: **From** a day **for how long**, previewed; **I'm back** clears one),
 your sheets and confirmations, **My loot** and your **Wishlist** (§9), and the DM switch on **Me**.
 **What the bot remembers you saying** lists your own words the bot keeps from a remembering channel, each with **Forget** (§8c *Memory*). **Me is your
 inbox** (§4 *Your inbox*): every ask waiting for you — Confirm / Can't make it, a seat or swap question, a pre-lock
@@ -603,10 +603,10 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   does beyond your record, worked out by the bot: *"Larkspur's healer seat for Barrow
   Deeps on Tue 9 Dec is released. The bench is asked to fill it."*, *"The Join answer for … now reads Shadow."*,
   *"Larkspur stops being a regular of Barrow Deeps Raid nights, because retired characters aren't regulars."*. The Me page's characters card and telling
-  the bot do exactly the same (one verb behind all three): on the Me page the row's ⋮ (**Make main** · **Retire** ·
-  **Delete**) prints the very sentences `/me char` prints before anything changes, and **Save changes** after an Edit
-  says first what the edit does to your events (a seat handed back, a sheet answer that now reads the new spec); when it
-  touches no event, the first press saves. A new character with a name waits for an officer's confirm; one without a
+  the bot do exactly the same (one verb behind all three): on the Me page the row's ⋮ (**Make main** · **Spec…** ·
+  **Extra roles…** · **Retire** · **Delete**) and **Add a character** print the very sentences `/me char` prints before
+  anything changes (a seat handed back, a sheet answer that now reads the new spec); when it touches no event, the
+  first press saves. A new character with a name waits for an officer's confirm; one without a
   name stays planned. The crown marks your main; an alt carries no mark.
   - **Alts**: the *Register a character* button once you have a main, `/me char action:Add an alt` (first and last name, like the button), `/me plan alt`.
   - **Spec/offspec**: a sheet you answered shows the new spec at once (sheets keep the spec you answered with) — a
