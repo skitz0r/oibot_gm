@@ -64,6 +64,11 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        picker() = THE one class + spec pick (top bar, localStorage guide.spec): it shows that spec's kit block and prep list, marks its plan column (.role.you) and filters the tips; guide.packed keeps the ticks. Icons via /img/icon. Reuses
                        boss_notes.inline (the only markup path) and its fetch loader shape; remote_url() = OIBOT_BOSS_NOTES_URL's folder +
                        boss_guide.yaml. CSP by script hash. The hourly sweep keeps the YAML on the raid-notes branch.
+                       ONE SPEC AT A TIME (2026-12-14, the audit's weight spike): each spec's copy of a block (kit-s, tl-s, the prep .spec) is marked
+                       spec_block() inside a slot(); page() strips the marks (every copy, as before); page_parts() → (the served page, its slots
+                       empty <div data-slot>, <main data-specs>, + {'Class:Spec': fragment}); the script fetches the picked spec once from
+                       GET /strats/spec/<Class:Spec>.html (web/app.py guide_render caches the parts per guide + replays) and drops each block in.
+                       Live guide: 3,046 KB / 89k elements → 488 KB / 9k + about 96 KB for the picked spec.
   boss_notes.py        THE public boss notes (GET /strats, route in web/app.py): profiles/<game>/boss_notes.md (the hourly sweep's file; its
                        shape — # title, "Last sweep:", ## raid, ### boss, "- **Plan.**" then "- **Type:**" then tagged facts, ## Sources table —
                        is the contract) → parse() → page(). A small reader, not a Markdown engine: each line escaped, only bold / italic / tag

@@ -736,9 +736,9 @@ def abilities(enc: Encounter, rows: list[Row], profile_icons: dict, rp: Replay |
     elif top:
         head = '<div class="tr ax"><span></span><span class="us">damage</span></div>'
     specs = profile_icons.get("specs", {})
-    mine = "".join(
-        f'<div class="tl-s" data-k="{E(key, quote=True)}"><div class="tr gp"><b>{icon(specs.get(key), sk_words(key)) or E(sk_words(key))}</b></div>'
-        + "".join(cooldown_row(c, length, profile_icons) for c in cds[:TL_ROWS]) + "</div>" for key, cds in by.items())
+    mine = slot(f"{enc.id}:cooldowns", "".join(spec_block(
+        key, f'<div class="tl-s" data-k="{E(key, quote=True)}"><div class="tr gp"><b>{icon(specs.get(key), sk_words(key)) or E(sk_words(key))}</b></div>'
+        + "".join(cooldown_row(c, length, profile_icons) for c in cds[:TL_ROWS]) + "</div>") for key, cds in by.items()))
     given = [c for cds in by.values() for c in cds if c.on][:TL_ROWS]
     raid = ('<div class="tr gp"><b>Raid</b></div>' + "".join(cooldown_row(c, length, profile_icons, who=True) for c in given)) if given else ""
     cap = " ".join(x for x in (chip(tl.tag), sources(tl.sources)) if x) if tl and timed else ""
@@ -813,22 +813,52 @@ def kit(enc: Encounter, profile_icons: dict) -> str:
     for t in enc.tips:
         rows = tip_items(t) if len(t.classes) == 1 and len(t.specs) == 1 and t.kind in ("gear", "consumable") else []
         if rows:
-            slot = by.setdefault(f"{t.classes[0]}:{t.specs[0]}", {"gear": [], "consumable": [], "src": []})
-            slot[t.kind] += rows
-            slot["src"] += [s for s in t.sources if s not in slot["src"]]
+            got = by.setdefault(f"{t.classes[0]}:{t.specs[0]}", {"gear": [], "consumable": [], "src": []})
+            got[t.kind] += rows
+            got["src"] += [s for s in t.sources if s not in got["src"]]
         else:
             rest.append(t)
     head = lambda w: f'<h4>{w}<span>fastest kills</span><span>top</span></h4>'
-    blocks = "".join(
-        f'<div class="kit-s" data-k="{E(key, quote=True)}"><div class="kcols">'
-        + "".join(f'<div>{head(w)}<ul class="its">{kit_rows(slot[k])}</ul></div>' for k, w in (("gear", "Trinkets"), ("consumable", "Consumables")) if slot[k])
-        + f"</div>{sources(slot['src'])}</div>" for key, slot in by.items())
+    blocks = slot(f"{enc.id}:kit", "".join(spec_block(
+        key, f'<div class="kit-s" data-k="{E(key, quote=True)}"><div class="kcols">'
+        + "".join(f'<div>{head(w)}<ul class="its">{kit_rows(got[k])}</ul></div>' for k, w in (("gear", "Trinkets"), ("consumable", "Consumables")) if got[k])
+        + f"</div>{sources(got['src'])}</div>") for key, got in by.items()))
     order = {k: i for i, k in enumerate(KINDS)}
     tips_ = "".join(tip_row(t, profile_icons) for t in sorted(rest, key=lambda t: order.get(t.kind, 99)))
     return ('<div class="kit"><h3>Kit</h3><div class="kgrid"><div class="mine">'
             + PICKME.format("Pick your class and spec to see your kit.")
             + '<p class="nomatch nokit" hidden>The logs have no kit for this spec on this boss yet.</p>' + blocks + "</div>"
             + (f'<div><h4>Tips</h4><ul class="tipl">{tips_}</ul></div>' if tips_ else "") + "</div></div>")
+
+
+# One spec's copy of a block (its kit, its cooldowns, its prep list) and the place those copies sit. The page has 28 copies
+# of each, one per spec, and a reader sees one: page_parts() cuts them out into one fragment per spec, which the page
+# fetches when a spec is picked (production-readiness audit, 2026-12-14: 80% of a 3.2 MB page). page() strips the marks
+# and keeps every copy, as it always did. Marks are HTML comments: text from the guide is escaped, so none can forge one.
+def spec_block(key: str, html_: str) -> str:
+    return f"<!--sk:{E(key)}-->{html_}<!--/sk-->"
+
+
+def slot(name: str, html_: str) -> str:
+    return f"<!--slot:{E(name)}-->{html_}<!--/slot-->" if html_ else ""
+
+
+SLOT_RE = re.compile(r"<!--slot:([^>]*?)-->(.*?)<!--/slot-->", re.S)
+SPEC_RE = re.compile(r"<!--sk:([^>]*?)-->(.*?)<!--/sk-->", re.S)
+MARK_RE = re.compile(r"<!--/?(?:sk|slot)(?::[^>]*?)?-->")
+
+
+def split_specs(html_: str) -> tuple[str, dict[str, str]]:
+    """(the page with each slot an empty <div data-slot>, {'Class:Spec': its fragment}). A fragment is that spec's blocks,
+    each in a <div data-slot> naming the slot it fills; a spec with nothing in the guide has no entry."""
+    frags: dict[str, list[str]] = {}
+
+    def cut(m: re.Match) -> str:
+        for b in SPEC_RE.finditer(m.group(2)):
+            frags.setdefault(html.unescape(b.group(1)), []).append(f'<div data-slot="{m.group(1)}">{b.group(2)}</div>')
+        return f'<div data-slot="{m.group(1)}"></div>'
+
+    return SLOT_RE.sub(cut, html_), {k: "".join(v) for k, v in frags.items()}
 
 
 PICKME = '<button type="button" class="pickme" data-open>{}</button>'
@@ -902,11 +932,11 @@ def foot(prev: tuple[str, str] | None, nxt: tuple[str, str] | None) -> str:
 def prep_view(raid: Raid, nxt: tuple[str, str] | None, profile_icons: dict) -> str:
     prep = raid.prep or Prep()
     bosses = [e.name for e in raid.encounters if e.kind == "boss"]
-    specs = "".join(
-        f'<section class="spec" data-k="{E(spec_key(sp), quote=True)}"><div class="spech">'
+    specs = slot(f"{prep_id(raid)}:prep", "".join(spec_block(
+        spec_key(sp), f'<section class="spec" data-k="{E(spec_key(sp), quote=True)}"><div class="spech">'
         f'{icon(profile_icons.get("specs", {}).get(spec_key(sp)), spec_words(sp))}<b>{E(spec_words(sp))}</b></div>'
-        f'<h3 class="bygrid">Boss by boss</h3>{prep_grid(raid, sp, bosses)}<h3>Pack</h3>{prep_pack(raid, sp, bosses)}</section>'
-        for sp in prep.specs if sp.items)
+        f'<h3 class="bygrid">Boss by boss</h3>{prep_grid(raid, sp, bosses)}<h3>Pack</h3>{prep_pack(raid, sp, bosses)}</section>')
+        for sp in prep.specs if sp.items))
     return (f'<article class="view enc prep" id="{E(prep_id(raid), quote=True)}" data-raid="{E(raid.id, quote=True)}">'
             f'<div class="head"><div><span class="no">00 / {len(bosses):02d}</span><h2>Raid prep</h2></div></div>'
             + (PICKME.format("Pick your class and spec to see your list.")
@@ -1162,7 +1192,8 @@ main{padding:0 16px 32px}.head{padding:20px 0 24px}.lede{font-size:17px}h2{margi
 # The page's one script. Views: the hash picks one raid, prep or encounter view (else the first raid); the raid tabs and
 # the boss rail follow it. The pick: ONE class and spec (localStorage guide.spec) shows that spec's kit and prep list,
 # marks its plan column, and hides the tips for other classes and roles; a tip for everyone always shows. Ticks on the
-# packing list are kept in guide.packed.
+# packing list are kept in guide.packed. A page from page_parts() (<main data-specs>) holds no spec's blocks: the pick
+# fetches that spec's fragment once and drops each block into its <div data-slot>; until it lands, no 'nothing logged' line.
 JS = """(()=>{const D=document;D.documentElement.classList.add('js');const $=(s,r)=>[...(r||D).querySelectorAll(s)];
 const who=D.querySelector('[data-who]');if(who)fetch('/auth/whoami',{credentials:'same-origin'}).then(r=>r.ok?r.json():0).then(j=>{if(j&&j.name){who.textContent=j.name;who.href='/app/me'}}).catch(()=>{});
 const views=$('.view'),rails=$('.rail'),tabs=$('.raids a');
@@ -1175,6 +1206,10 @@ if(id)setTimeout(()=>scrollTo(0,0))};
 addEventListener('hashchange',show);show();addEventListener('load',()=>{if(location.hash)scrollTo(0,0)});
 let ps;try{ps=JSON.parse(localStorage.getItem('guide.spec')||'{}')||{}}catch(e){ps={}}
 let tk;try{tk=JSON.parse(localStorage.getItem('guide.packed')||'{}')||{}}catch(e){tk={}}
+const SU=(D.querySelector('main')||{dataset:{}}).dataset.specs,got={},want={};
+const fill=sk=>{if(!SU||!sk||got[sk]||want[sk])return;want[sk]=1;fetch(SU.replace('{sk}',encodeURIComponent(sk))).then(r=>r.ok?r.text():Promise.reject()).then(h=>{
+const t=D.createElement('template');t.innerHTML=h;for(const x of t.content.querySelectorAll('[data-slot]')){const m=D.querySelector('main [data-slot="'+CSS.escape(x.dataset.slot)+'"]');if(m)m.append(...x.childNodes)}
+got[sk]=1;tick();apply()}).catch(()=>{}).finally(()=>{delete want[sk]})};
 const cb=$('.pick [data-pc]:not([data-ps])'),sb=$('.pick [data-ps]'),me=$('.me')[0];
 if(!sb.some(b=>b.dataset.ps===ps.s))delete ps.s;if(!cb.some(b=>b.dataset.pc===ps.c))ps={};
 const apply=()=>{let role='';for(const b of cb)b.setAttribute('aria-pressed',String(b.dataset.pc===ps.c));
@@ -1182,7 +1217,8 @@ for(const b of sb){b.hidden=b.dataset.pc!==ps.c;const on=b.dataset.ps===ps.s;b.s
 const col=role==='tank'||role==='healer'?role:role?'dps':'';
 for(const x of $('.role'))x.classList.toggle('you',!!col&&x.classList.contains('r-'+col));
 for(const x of $('.kit-s,.spec,.tl-s'))x.classList.toggle('on',x.dataset.k===ps.s);
-for(const k of $('.mine,.view.prep')){const any=!!k.querySelector('.kit-s.on,.spec.on,.tl-s.on');for(const p of $('.pickme',k))p.hidden=!!ps.s;for(const p of $('.nokit',k))p.hidden=!ps.s||any}
+fill(ps.s);const wait=!!SU&&!!ps.s&&!got[ps.s];
+for(const k of $('.mine,.view.prep')){const any=!!k.querySelector('.kit-s.on,.spec.on,.tl-s.on');for(const p of $('.pickme',k))p.hidden=!!ps.s;for(const p of $('.nokit',k))p.hidden=!ps.s||any||wait}
 for(const t of $('.tip')){const c=t.dataset.c?t.dataset.c.split(' '):[],s=t.dataset.s?t.dataset.s.split(' '):[],r=t.dataset.r?t.dataset.r.split(' '):[];
 t.hidden=!(!ps.c||(!c.length&&!r.length)||(c.length?c.includes(ps.c)&&(!s.length||!ps.s||s.includes(ps.s)):!!role&&r.includes(role)))}
 for(const m of $('.me [data-mk]'))m.hidden=m.dataset.mk!==ps.s;for(const m of $('.me .none'))m.hidden=!!ps.s;
@@ -1194,8 +1230,9 @@ for(const a of $('a.ab'))a.addEventListener('click',e=>{const r=D.getElementById
 const tb=$('.thm'),theme=on=>{if(on)D.documentElement.dataset.theme='dark';else delete D.documentElement.dataset.theme;for(const b of tb)b.setAttribute('aria-pressed',String(on));pal();for(const r of rps)r.draw()};
 for(const b of tb)b.addEventListener('click',()=>{const on=D.documentElement.dataset.theme!=='dark';try{localStorage.setItem('guide.theme',on?'dark':'light')}catch(e){}theme(on)});
 for(const b of $('[data-open]'))b.addEventListener('click',()=>{if(me){me.open=true;scrollTo(0,0);(me.querySelector('.pick button')||me).focus()}});
-const boxes=$('input[data-t]');for(const c of boxes){c.checked=!!tk[c.dataset.t];c.addEventListener('change',()=>{if(c.checked)tk[c.dataset.t]=1;else delete tk[c.dataset.t];
-for(const o of boxes)if(o!==c&&o.dataset.t===c.dataset.t)o.checked=c.checked;try{localStorage.setItem('guide.packed',JSON.stringify(tk))}catch(e){}})}
+const tick=()=>{for(const c of $('input[data-t]'))c.checked=!!tk[c.dataset.t]};tick();
+D.addEventListener('change',e=>{const c=e.target;if(!c.matches||!c.matches('input[data-t]'))return;if(c.checked)tk[c.dataset.t]=1;else delete tk[c.dataset.t];
+for(const o of $('input[data-t]'))if(o!==c&&o.dataset.t===c.dataset.t)o.checked=c.checked;try{localStorage.setItem('guide.packed',JSON.stringify(tk))}catch(e){}});
 const rps=[],P={},pal=()=>{const cs=getComputedStyle(D.documentElement),v=n=>cs.getPropertyValue(n).trim();Object.assign(P,{sheet:v('--sheet'),grid:v('--grid'),ink:v('--ink'),ink2:v('--ink2'),mute:v('--mute'),boss:v('--hot'),add:v('--hot'),tank:v('--c-tank'),healer:v('--c-healer'),melee:v('--c-melee'),ranged:v('--c-ranged')})},RC=P;pal();
 const clk=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 for(const el of $('.rp')){const cv=el.querySelector('canvas'),cx=cv.getContext('2d'),pl=el.querySelector('.rpp'),tt=el.querySelector('.rpt'),ls=el.parentElement.querySelector('.tl[data-rp]'),pk=[...el.querySelectorAll('.rpv button')];
@@ -1265,6 +1302,21 @@ def spec_roles(profile_icons: dict, classes: dict[str, list[str]]) -> dict[str, 
 def page(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home: str = "/", home_label: str = "Home",
          specs: dict[str, str] | None = None, replays: dict[str, Replay] | None = None, replay_url: str = "/strats/replay/{id}.json",
          site: bool = False) -> str:
+    """The whole guide in one page, every spec's copy of each block included (see marked())."""
+    return MARK_RE.sub("", marked(guide, profile_icons, classes, home, home_label, specs, replays, replay_url, site))
+
+
+def page_parts(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home: str = "/", home_label: str = "Home",
+               specs: dict[str, str] | None = None, replays: dict[str, Replay] | None = None, replay_url: str = "/strats/replay/{id}.json",
+               site: bool = False, spec_url: str = "/strats/spec/{sk}.html") -> tuple[str, dict[str, str]]:
+    """(the page the site serves, {'Class:Spec': its fragment}): the page carries no spec's blocks and fetches the picked
+    spec's from spec_url ({sk} = the 'Class:Spec' key, URI-encoded by the script). split_specs() cuts them."""
+    return split_specs(marked(guide, profile_icons, classes, home, home_label, specs, replays, replay_url, site, spec_url))
+
+
+def marked(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home: str = "/", home_label: str = "Home",
+           specs: dict[str, str] | None = None, replays: dict[str, Replay] | None = None, replay_url: str = "/strats/replay/{id}.json",
+           site: bool = False, spec_url: str | None = None) -> str:
     """site = the page is the front page of the whole site (web/app.py, the front address): THE site bar (SITE_BAR's
     Strats · Guild in the corner in place of the home link, site_who() at the far end, 'Updated' under the page).
     classes = {class: [its roles]} in profile order; specs = {'Class:Spec': role} (web/app.py passes the profile's);
@@ -1297,7 +1349,7 @@ def page(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home:
             + (SITE_BAR if site else f'<a class="home" href="{E(home, quote=True)}">{E(home_label)}</a>')
             + f'<nav class="raids" aria-label="Raids">{"".join(tabs)}</nav>{picker(profile_icons, classes, specs)}'
             + (SITE_WHO if site else f'<span class="upd">Updated {E(guide.updated)}</span>' if guide.updated else "") + "</div></header>"
-            + f'<div class="wrap">{"".join(rails)}<main>{"".join(views)}</main>'
+            + f'<div class="wrap">{"".join(rails)}<main' + (f' data-specs="{E(spec_url, quote=True)}"' if spec_url else "") + f'>{"".join(views)}</main>'
             + f'<div class="key">{key}<span>{chip("inferred")}worked out, no source yet</span>'
             + (f"<span>Updated {E(guide.updated)}</span>" if site and guide.updated else "") + "</div></div>"
             + f"<script>{JS}</script></body></html>")
