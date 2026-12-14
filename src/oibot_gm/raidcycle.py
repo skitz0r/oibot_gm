@@ -6456,6 +6456,38 @@ def board_line(added: list[str], removed: list[str]) -> str:
     return " ".join(out) or "The groups are moved, and everyone keeps their seat."
 
 
+class NoRosterToRemove(RegistryError):
+    """remove_last_roster on a raid that is not locked, or holds one roster only."""
+
+
+def removable_roster(ev: RaidEvent) -> int | None:
+    """The roster an officer can remove from this raid (remove_last_roster): its last, on a locked raid of two or more
+    rosters; None otherwise. Only the last, so every other roster keeps its number (its lock card, assignments, loot)."""
+    return len(ev.rosters) - 1 if ev.state == "locked" and len(ev.rosters) > 1 else None
+
+
+def remove_last_roster(reg: Registry, rs: RaidStore, ev: RaidEvent, *, by: str = "an officer") -> list[str]:
+    """An officer removes the last roster of a locked raid (the owner, 2026-12-14: a lock that grew the event by itself
+    must be undoable by hand). Its people come off through the quiet path (apply_layout_locked: their answer stays, they
+    wait in Not rostered or Bench, nobody is told), then the roster itself goes: its assignments, its held seats and
+    every officer's one-step Undo (it would put the roster back). The roster count drops by one. → the names taken off."""
+    i = removable_roster(ev)
+    if i is None:
+        from .constants import PAGE_WORDS
+
+        raise NoRosterToRemove(PAGE_WORDS["no_roster_to_remove"])
+    n = groups_per_roster(reg, run_size(reg, ev))
+    with rs.store.batch(f"{rs.key}: raid {ev.key}: roster {i + 1} removed"):
+        _added, removed = _apply_layout_locked(reg, rs, ev, board_layout(reg, ev)[:i * n], by, None)
+        ev.rosters = ev.rosters[:i]
+        ev.assignments.pop(str(i), None)
+        ev.held_seats = [h for h in ev.held_seats if int(h.get("roster") or 0) < i]
+        ev.board_undo = {}
+        ev.log.append(f"roster {i + 1} removed (by {by})")
+        rs.save(ev, f"roster {i + 1} removed")
+    return removed
+
+
 def undo_record(reg: Registry, ev: RaidEvent, by_id: int | None) -> dict | None:
     """Officer `by_id`'s one-step Undo on a locked roster (ev.board_undo), while the board is still the one their last
     edit left (board_rev); else None."""

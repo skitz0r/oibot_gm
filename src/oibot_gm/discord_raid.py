@@ -1958,6 +1958,36 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
             # `undo_id`: the acting officer (site, MCP, plain text) — after the lock their one-step Undo of this write
             return await self._write_board(reg, rs, ev, groups, by, via=via, auto=rc.board_write_auto(ev, groups), by_id=undo_id)
 
+    async def remove_roster(self, reg, rs, ev, by: str, *, rev: str | None = None, via: str = "web") -> str:
+        """Remove roster N (rc.remove_last_roster, the owner 2026-12-14): the last roster of a locked raid goes, its people
+        wait in Not rostered and nobody is told (the quiet path's after_board_change). Its lock card is deleted. `rev` =
+        the rc.board_rev the officer's box showed: a board that changed since raises rc.BoardChanged, nothing written."""
+        async with self.board_lock(reg, ev.key):
+            if rev and rev != rc.board_rev(reg, ev):
+                raise rc.BoardChanged()
+            i = rc.removable_roster(ev)
+            removed = rc.remove_last_roster(reg, rs, ev, by=by)
+            mid = ev.cards.pop(f"lock:{i}", None)
+            if mid is not None:
+                await asyncio.to_thread(rs.save, ev, f"roster {i + 1} lock card removed")
+                ch = self.get_channel(ev.cards_channel_id) if ev.cards_channel_id else None
+                try:
+                    if ch is not None:
+                        await (await ch.fetch_message(mid)).delete()
+                except Exception as e:  # noqa: BLE001 — the roster is gone; only its old card is left behind
+                    log.warning("lock card delete failed (%s roster %s): %s", ev.key, i + 1, e)
+            for name in removed:  # an open Confirm ask the seat closed: its DM card is edited to say so (after_board_change)
+                uid = rc.uid_of_name(ev, name)
+                m = reg.members.get(uid) if uid is not None else None
+                ask = next((a for a in reversed(m.placement_asks) if a["roster"] == ev.team), None) if m is not None else None
+                if ask is not None and ask.get("answer") == "released":
+                    await self.seat_released(reg, ev, m, "officer")
+            await self.post_run_update(reg, ev, f"✏️ roster {i + 1} removed by {by}" + (f": out {', '.join(removed)}" if removed else ""))
+            await self.refresh_sheet(reg, ev)
+            await self.refresh_cards(reg, ev)
+            await ops_mod.audited(self.ops, reg, by, f"removed roster {i + 1} of {run_title(reg, ev)}", via=via)
+        return f"Roster {i + 1} is removed." + (f" {rc.board_line([], removed)}" if removed else "")
+
     async def board_move(self, reg, rs, ev, name: str, to: tuple[int, int] | None, by: str, *, rev: str | None = None, via: str = "web",
                          expect_state: str | None = None, by_id: int | None = None, undo_id: int | None = None) -> str:
         """One move applied to the board as it is NOW (so two officers moving at once merge): `to` = (flat group
