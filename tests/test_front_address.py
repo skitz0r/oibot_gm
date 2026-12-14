@@ -172,3 +172,18 @@ def test_no_front_address_no_move(reg, rs, env, monkeypatch):  # noqa: F811
 def test_the_old_address_named_as_the_front_one_moves_nothing(reg, rs, front, monkeypatch):
     monkeypatch.setenv("OIBOT_WEB_OLD", FRONT)
     assert client(reg, rs).get("/", headers=ON_FRONT).status_code == 200
+
+
+def test_after_the_move_the_old_address_still_answers_behind_the_host_check(reg, rs, moved, monkeypatch):
+    """The live setting: the links' address IS the front one (https, so only named hosts are answered) and the old
+    address is named beside it. Its pages move; its tools and files reply where they were asked."""
+    monkeypatch.setenv("OIBOT_WEB_URL", FRONT)
+    c = client(reg, rs)
+    for path, to in (("/", "/"), ("/strats", "/"), ("/guild", "/guild"), ("/app/me", "/app/me")):
+        r = c.get(path, headers=OLD)
+        assert r.status_code == 302 and r.headers["location"] == FRONT + to, path
+    assert c.get("/healthz", headers=OLD).status_code == 200
+    for path in ("/api/public", "/auth/whoami", "/api/meta"):
+        assert c.get(path, headers=OLD).status_code != 400, f"{path}: the old address is a named host"
+    assert c.get("/", headers=ON_FRONT).status_code == 200
+    assert c.get("/", headers={"host": "stray.example"}).status_code == 400

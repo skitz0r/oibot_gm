@@ -612,6 +612,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         return front if on_front(request) else public_url
 
     allowed_hosts = sorted({h for h in (urlsplit(public_url).hostname, urlsplit(front).hostname if front else None,
+                                        urlsplit(_old).hostname if _old else None,  # the old address still answers: its pages move, the rest replies
                                         "127.0.0.1", "localhost", *(os.environ.get("OIBOT_WEB_HOSTS") or "").split(",")) if h and h.strip()})
     if public_url.startswith("https"):
         # Behind the tunnel: answer only the configured addresses (and loopback for local tools); any other Host,
