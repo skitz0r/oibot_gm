@@ -4,7 +4,19 @@ here without checking every site that renders them."""
 from __future__ import annotations
 
 ROLES = ("tank", "healer", "melee", "ranged")
-RANK_ORDER = {"core": 0, "raider": 1, "trial": 2, "social": 3, "alt": 4, "pug": 5}  # lower = seated first; a pug is last (Jon, 2026-12-08)
+RANK_ORDER = {"core": 0, "raider": 1, "trial": 2, "member": 2, "guest": 3, "social": 3, "alt": 4, "pug": 5}  # lower = seated first; a pug is last (Jon, 2026-12-08)
+
+
+def rank_order(rank: str | None, missing: float = 9) -> float:
+    """THE seat order of a rank (lower = seated first). The in-game rank (Jon, 2026-12-14: standing.seat_rank) reads
+    'g<index>': the guild master 0, the lowest of the ten ranks 2 (where trial stood); a member whose index isn't known
+    'member' (2), 'guest' 3, an alt 4, a pug 5. The officer's own ranks (core / raider / trial / social) stay for a guild
+    with no armory roster read."""
+    if rank in RANK_ORDER:
+        return RANK_ORDER[rank]
+    if rank and rank[0] == "g" and rank[1:].isdigit():
+        return min(int(rank[1:]), 9) * 2 / 9
+    return missing
 
 # confirmation / fill-ask answer marks (None = still waiting)
 MARK = {"yes": "✅", "no": "❌", "expired": "⌛", None: "⏳"}

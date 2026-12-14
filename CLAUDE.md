@@ -63,7 +63,7 @@ A change that moves a responsibility, adds a module or changes a name others rel
 a new module also gets its name in the list below.
 
 - **`docs/layout/core.md`** — Game data, storage, the model boundary, ops and chat memory.
-  `profiles/tbc/` · `profiles/forever/` · `fixtures/demo/` · `constants.py` · `conversation.py` · `perms.py` · `presets.py` · `profiles.py` · `importers/` · `llm/provider.py` · `llm/decisions.py` · `nl.py` · `comp.py` · `memory.py` · `cli.py` · `ops.py` · `web/api_memory.py` · `store.py` · `render.py`
+  `profiles/tbc/` · `profiles/forever/` · `fixtures/demo/` · `constants.py` · `conversation.py` · `perms.py` · `presets.py` · `profiles.py` · `importers/` · `llm/provider.py` · `llm/decisions.py` · `nl.py` · `standing.py` · `comp.py` · `memory.py` · `cli.py` · `ops.py` · `web/api_memory.py` · `store.py` · `render.py`
 - **`docs/layout/confirms.md`** — Every confirm sentence and box (the Confirm rule's generators), the member inbox.
   `consequences.py` · `inbox.py`
 - **`docs/layout/registry.md`** — Members, characters, GuildConfig, schedules as stored, migrations and the way back, the Discord command groups, guild routing and the identity check.

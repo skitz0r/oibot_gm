@@ -21,7 +21,8 @@ from typing import Optional
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-from .constants import RANK_ORDER, ROLES, hours_words
+from . import standing
+from .constants import ROLES, hours_words, rank_order
 from .profiles import GameProfile
 from .store import GitStore
 
@@ -7272,7 +7273,7 @@ class Registry:
         short = {r for r, k in need.items() if sum(1 for x in own if r in x) < k}
         ids = {m.discord_id for m, _ in regs}
         cands = sorted([m for m in self.members.values() if not m.test and m.discord_id not in ids and m.main and any(role(c) in short for c in m.active())],
-                       key=lambda m: (RANK_ORDER.get(m.main.rank, 9), m.display_name.lower()))
+                       key=lambda m: (rank_order(standing.seat_rank(self, m), 9), m.display_name.lower()))
         return "red", cover, [m.display_name for m in cands[:5]]
 
     def orphan_regulars(self) -> list[tuple[str, Member, RegisteredCharacter]]:

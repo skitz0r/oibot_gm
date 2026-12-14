@@ -146,4 +146,9 @@ src/oibot_gm/
   render.py            raid thumbnails and generated class / role / buff badges (the emoji fallback; no roster or analytics images any more);  report_html.py → out/coverage.html
   cli.py               `oibot roster|loot|demo|discord`
 out/                   generated reports/logs only (event state is in the data repo)
+standing.py            THE priority rank (Jon 2026-12-14, "order by in-game rank"): seat_rank(reg, m) / character_rank(reg, m, c) =
+                       'g<index>' / 'member' / 'guest' once the linked guild's roster is read (discord_armory.guild_standing), 'pug' and
+                       'alt' unchanged, the officer's rank otherwise (and for puppets); guild_ranks_in_use; rank_label / shown_rank (words
+                       beside a character). constants.rank_order orders them (g0 = 0 … g9 = 2 = trial's place); loot.scoring.rank_key
+                       reads 'g<n>' as rank_factor.member. Every Player.rank built from the registry goes through it.
 ```

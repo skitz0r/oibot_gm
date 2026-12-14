@@ -39,10 +39,11 @@ def _ico(interaction: discord.Interaction):
     return fn if callable(fn) else (lambda kind, key: "")
 
 
-def _char_line(interaction: discord.Interaction, c: RegisteredCharacter) -> str:
+def _char_line(interaction: discord.Interaction, c: RegisteredCharacter, reg=None, m=None) -> str:
+    from . import standing
     from .discord_registry import char_line
 
-    return char_line(_ico(interaction), c)
+    return char_line(_ico(interaction), c, standing.shown_rank(reg, m, c) if reg is not None and m is not None else None)
 
 
 async def _emit(interaction: discord.Interaction, reg: Registry, text: str, level: str = "info") -> None:
@@ -219,10 +220,10 @@ class RegisterWizard(Wizard):
             await self.refuse(interaction, str(e), self.back_to_picks, "Change")
             return
         if self.slot == "main":
-            await self.finish(interaction, f"✅ Planned main: {_char_line(interaction, c)}. Your role follows the spec; extra roles you'd play: `/me char` → Flex.")
+            await self.finish(interaction, f"✅ Planned main: {_char_line(interaction, c, reg, m)}. Your role follows the spec; extra roles you'd play: `/me char` → Flex.")
             await _emit(interaction, reg, f"{m.display_name} plans to main {c.cls} {c.spec}")
         else:
-            await self.finish(interaction, f"✅ Planned alt: {_char_line(interaction, c)}")
+            await self.finish(interaction, f"✅ Planned alt: {_char_line(interaction, c, reg, m)}")
             await _emit(interaction, reg, f"{m.display_name} plans an alt {c.cls} {c.spec}")
 
     # ---- apply: names → schedules → the guild's questions (five per modal) → review → Submit (reg.apply + the card)
@@ -535,7 +536,7 @@ class CharNameWizard(Wizard):
             return
         m = self.reg.members.get(uid)
         c = next((x for x in (m.active() if m else []) if x.name and x.label.lower() == f"{d['first']} {d['last']}".strip().lower()), None) if m else None
-        head = f"✅ {_char_line(interaction, c)} — an officer will confirm it." if c else "✅ Named — an officer will confirm it."
+        head = f"✅ {_char_line(interaction, c, self.reg, m)} — an officer will confirm it." if c else "✅ Named — an officer will confirm it."
         await self.finish(interaction, head + "".join(f"\n• {line}" for line in res["ripple"]))
 
 
