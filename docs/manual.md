@@ -1222,9 +1222,9 @@ the one character they raid on there. Regulars are the people the bot *expects* 
   both ask first with the same sentences — *"Bramble is no longer a regular of Raid nights. They keep their answer on
   the open event. You can add them again."* (the middle sentence only while the schedule has an event open) — and if
   the member's record changed since the page loaded, nothing is written and the page asks you to reload.
-- The **Members** page shows each member as **Member** or **Guest** with their in-game rank (display only), while the bot's own **rank** still weighs on seating (change it from their ⋮ → **Rank…**); under
-  each character, *regular of …* (the schedules it is a regular of); officers change regulars on the Schedules page and
-  ranks with Rank… or `/roster rank`.
+- The **Members** page shows each member as **Member** or **Guest** with their in-game rank, which weighs on seating once
+  the guild's armory roster is read (§8; before that, the rank officers set with **Rank…** or `/roster rank` does); under
+  each character, *regular of …* (the schedules it is a regular of); officers change regulars on the Schedules page.
 - **Members** see *My regular raids* on the Me page and *Regular on* in `/me view`; **Step down** (either place)
   takes you off a schedule's regulars. Becoming a regular is an officer's call — ask one.
 
@@ -2424,7 +2424,8 @@ edits that new family and leaves the one it shared alone.
   since you looked, it shows the new counts and links nothing. The likely matches, the guild characters no record is linked to and moves
   between members are on the site's Members page (the button opens it); `/roster professions member:` is `/me professions` on their behalf, and its confirm
   names them (*"Kestrel's Tailoring is recorded at 275."*); `/roster rank` and `/roster set-main` are its Rank and Main. **Rank** is the
-  member's (on the main): no character to pick, and the choices are trial, raider, core, social and pug. Every confirm names
+  member's (on the main): no character to pick, and the choices are trial, raider, core, social and pug; once the guild's
+  armory roster is read only pug still counts (§8). Every confirm names
   the member once (*"Kestrel's character Kestrelle retires, and …"*) and prints the same sentences as the Members page.
   `/roster confirm` alone walks the characters waiting for a confirm (§1a) — never your
   own (self-confirm defeats the badge; the owner aside); the member sees it on their Me page, no DM. Rank, confirm
