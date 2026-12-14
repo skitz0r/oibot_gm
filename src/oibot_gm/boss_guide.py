@@ -33,6 +33,7 @@ from .boss_notes import (  # noqa: F401 — URL_ENV re-exported
     inline,
     url_for,
 )
+from .site_head import ICON_LINKS, og, titled
 
 log = logging.getLogger(__name__)
 
@@ -1287,8 +1288,9 @@ def page(guide: Guide, profile_icons: dict, classes: dict[str, list[str]], home:
             views.append(encounter_view(raid, e, prev, nxt, profile_icons, replays.get(e.id), replay_url.replace("{id}", e.id)))
     key = "".join(f"<span>{chip(t)}{E(w)}</span>" for t, w in TAG_WORDS.items())
     names = ", ".join(r.name for r in guide.raids)
+    desc = "Boss plans, abilities and class tips for " + names + "."
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-            f'<title>{E(guide.title)}</title><meta name="description" content="{E("Boss plans, abilities and class tips for " + names + ".", quote=True)}">'
+            f'<title>{E(titled(guide.title))}</title><meta name="description" content="{E(desc, quote=True)}">{ICON_LINKS}{og(guide.title, desc)}'
             f'<link rel="stylesheet" href="{FONTS}">'
             f"<style>{CSS}</style><script>{THEME_JS}</script></head><body>"
             f'<header class="top{" site" if site else ""}"><div class="in">'
