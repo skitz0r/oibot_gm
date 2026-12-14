@@ -36,23 +36,26 @@ def run(c):
 
 # ---------------------------------------------------------------- defaults, stamping
 
-def test_both_default_on_for_a_schedule_and_an_event_stored_before_them(reg, rs):
-    assert all(RAID_DEFAULTS[k] is True and ADHOC_DEFAULTS[k] is True and k in SCHEDULE_TIMING for k in BOTH)
+def test_auto_lock_on_and_its_fill_off_by_default(reg, rs):
+    """Jon, 2026-12-14: the lock only closes signups unless a schedule or event asks for more."""
+    assert RAID_DEFAULTS["auto_lock"] is True and ADHOC_DEFAULTS["auto_lock"] is True
+    assert RAID_DEFAULTS["auto_lock_fill"] is False and ADHOC_DEFAULTS["auto_lock_fill"] is False
+    assert all(k in SCHEDULE_TIMING for k in BOTH)
     sid = weekly(reg)
     row = next(s for s in reg.config.schedules if s.get("id") == sid)
     for k in BOTH:  # a schedule as an older bot stored it
         row.pop(k, None)
     s = reg.schedule_entry(sid)
     sd = reg.schedule_def(s["raid"], sid)
-    assert sd["auto_lock"] is True and sd["auto_lock_fill"] is True
-    assert stored_entry(s)["auto_lock"] is True and stored_entry(s)["auto_lock_fill"] is True, "the editors start from On"
+    assert sd["auto_lock"] is True and sd["auto_lock_fill"] is False
+    assert stored_entry(s)["auto_lock"] is True and stored_entry(s)["auto_lock_fill"] is False, "the editors start from the defaults"
     ev = open_one_off(reg, rs)
     team = reg.config.roster(ev.team)
     for k in BOTH:  # an event opened by an older bot
         team.pop(k, None)
-    assert rc.auto_lock(reg, ev) is True and rc.auto_lock_fill(reg, ev) is True
+    assert rc.auto_lock(reg, ev) is True and rc.auto_lock_fill(reg, ev) is False
     t = rc.run_timing(reg, ev)
-    assert t["auto_lock"] is True and t["auto_lock_fill"] is True
+    assert t["auto_lock"] is True and t["auto_lock_fill"] is False
 
 
 def test_a_schedules_switches_are_stamped_on_its_event_at_open_and_a_later_edit_leaves_it(reg, rs):
@@ -71,7 +74,9 @@ def test_a_one_offs_open_form_sets_both(reg, rs):
     ev = open_one_off(reg, rs, days=3, lock_hours=2, first_rosters=1, auto_lock=True, auto_lock_fill=False)
     assert rc.auto_lock(reg, ev) is True and rc.auto_lock_fill(reg, ev) is False
     ev2 = open_one_off(reg, rs, days=5, lock_hours=2, first_rosters=1, auto_lock=False)
-    assert rc.auto_lock(reg, ev2) is False and rc.auto_lock_fill(reg, ev2) is True
+    assert rc.auto_lock(reg, ev2) is False and rc.auto_lock_fill(reg, ev2) is False, "its fill: the default, Off"
+    ev3 = open_one_off(reg, rs, days=6, lock_hours=2, first_rosters=1, auto_lock_fill=True)
+    assert rc.auto_lock_fill(reg, ev3) is True
 
 
 def test_the_open_route_carries_the_one_offs_switches(reg, rs, web_bot):  # noqa: F811
@@ -258,7 +263,7 @@ def test_discord_edit_event_offers_auto_lock_and_hides_its_fill_while_off(reg, r
     ev = open_one_off(reg, rs, days=4)
     h, _bot = event_harness(reg, rs)
     run(FLOWS["raid_edit"](h.command(), reg))
-    assert f"{F['auto_lock']}: On" in h.text and f"{F['auto_lock_fill']}: On" in h.text
+    assert f"{F['auto_lock']}: On" in h.text and f"{F['auto_lock_fill']}: Off" in h.text
 
     def offered():
         sel = next(s for s in h.screen["view"].children if getattr(s, "placeholder", "") == "Change a setting")

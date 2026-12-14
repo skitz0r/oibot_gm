@@ -93,7 +93,7 @@ def test_a_one_off_with_a_second_raid_opens_one_sheet(reg, rs, officer, channel)
     assert call[:2] == ("open_run_and_post", RID) and call[4] == rc.ADHOC_SCHEDULE
     kw = call[5]
     assert [e["raid"] for e in kw["lineup"]] == [RAID_B] and kw["lock_hours"] == 24 and kw["first_rosters"] == 1
-    assert kw["auto_lock"] is True and kw["auto_lock_fill"] is True, "the one-off's Auto Lock pick, On by default"
+    assert kw["auto_lock"] is True and kw["auto_lock_fill"] is False, "the one-off's Auto Lock pick: On, its auto-fill Off by default"
     assert bot.calls[1] == ("post_sheet", rs.events[bot.calls[1][1]].key, channel.id)  # no signup channel: posted where asked
     assert "✅ Opened" in h.text and "posted in this channel" in h.text
 

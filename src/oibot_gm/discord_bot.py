@@ -666,6 +666,12 @@ class ListenMixin:
                 lines = lines + await asyncio.to_thread(rc.migrate_at_start, reg, _start_store(self, reg))
             except Exception as e:  # noqa: BLE001 — a start never fails on it; the next start tries again
                 log.warning("schedules: migration of %s failed (%s)", reg.key, type(e).__name__)
+            try:  # Jon, 2026-12-14: the lock only closes signups — the extras off everywhere, once (its own commit)
+                off = await asyncio.to_thread(rc.reset_lock_extras, reg, _start_store(self, reg))
+                if off:
+                    log.info("[%s] lock extras turned off on %s", reg.key, ", ".join(off))
+            except Exception as e:  # noqa: BLE001 — a start never fails on it; the next start tries again
+                log.warning("lock extras: reset of %s failed (%s)", reg.key, type(e).__name__)
             if lines:
                 await self.ops.emit(reg.config, "info", f"Schedules are now stored at guild level: {' · '.join(lines)}.")
             timing, reg.timing_saved = list(getattr(reg, "timing_saved", None) or []), []

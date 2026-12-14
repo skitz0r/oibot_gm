@@ -65,8 +65,9 @@ function NewEvent({ meta }: { meta: Meta }) {
   const [day, setDay] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
   const [lock, setLock] = useState<string>("2");
-  // a one-off's Auto Lock and its auto-fill (issue 14): both On until the officer switches one off
-  const [auto, setAuto] = useState<{ auto_lock: boolean; auto_lock_fill: boolean; extra_rosters: boolean }>({ auto_lock: true, auto_lock_fill: true, extra_rosters: false });
+  // a one-off's Auto Lock and its auto-fill (issue 14): Auto Lock On, its auto-fill Off until the officer switches it on
+  // (Jon, 2026-12-14: the lock only closes signups unless asked to do more)
+  const [auto, setAuto] = useState<{ auto_lock: boolean; auto_lock_fill: boolean; extra_rosters: boolean }>({ auto_lock: true, auto_lock_fill: false, extra_rosters: false });
   // a one-off's own channels by place (null = the guild's); a schedule's night posts where its schedule says
   const [chans, setChans] = useState<Record<string, string | null>>({});
   // what the page started with (the first schedule's lineup, no day or time, the first Locks choice): the leave guard
@@ -91,7 +92,7 @@ function NewEvent({ meta }: { meta: Meta }) {
   }, []);
   useLive(() => setTick((t) => t + 1), ["run:", "config"]);  // an event opened elsewhere, a schedule edited: ask again
   const channels = Object.fromEntries(Object.entries(chans).filter(([, v]) => v)) as Record<string, string>;
-  const changes = !seed ? 0 : [from !== seed.from, day !== null, time !== null, lock !== seed.lock, !auto.auto_lock, !auto.auto_lock_fill, auto.extra_rosters].filter(Boolean).length
+  const changes = !seed ? 0 : [from !== seed.from, day !== null, time !== null, lock !== seed.lock, !auto.auto_lock, auto.auto_lock_fill, auto.extra_rosters].filter(Boolean).length
     + Object.keys(channels).length
     + Array.from({ length: Math.max(lineup.length, seed.lineup.length) }, (_, k) => k)
       .filter((k) => JSON.stringify(lineup[k] ?? null) !== JSON.stringify(seed.lineup[k] ?? null)).length;

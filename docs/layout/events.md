@@ -105,7 +105,12 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        lock seat, leave, nudge, regulars, assignments.rekey) to its new member on every LIVE run (Registry.move_character's batch); character_entries / on_run
                        Raid night (design §5.39): expire_confirmations expires only a held ask (locked runs only); unasked_seats (the lock's recovery: only
                        RaidEvent.lock_seats, the seats at the flip — never a fill-seated or later seat; legacy_lock_sent = a pre-field run is stamped); cancel_effects;
-                       reopen_refusal/reopen_run (an END by mistake, REOPEN_GRACE_HOURS, never a cancelled run); remind_refusal; end_refusal;
+                       reset_lock_extras(reg, rs) = ONCE per guild (GuildConfig.lock_extras_reset; Jon 2026-12-14 "Turn off everywhere"):
+                       LOCK_EXTRAS (auto_lock_fill, confirm, autofill) off on every schedule and live event (a locked one: autofill
+                       only), its own commit only when something changed; discord_bot._schedules_migrate calls it at start;
+                       reopen_refusal/reopen_run (an END by mistake, REOPEN_GRACE_HOURS, never a cancelled run; the CLOCK's close —
+                       RaidEvent.closed_by == CLOCK, ended_by_clock — for REOPEN_AUTO_HOURS even past the close, reopen_hours /
+                       reopen_window(ev); reopened past its close sets keep_after_close: the scheduler never closes it again); remind_refusal; end_refusal;
                        AN OPEN EVENT NOBODY LOCKED (the owner, 2026-12-13): close_open_refusal(rs, ev) (first raid open + started, else
                        END_NOT_STARTED / a state sentence) / open_close_at (the latest run_close_at of its raids: the scheduler's close
                        of it) / close_open_event (every open raid → end_run, its pending asks released "ended") = THE end of an open
@@ -256,8 +261,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        group reports), never a solve — exactly the placed names, an Auto-fill Bench place too; lock_open_slots(reg, rs, ev) → open
                        seats per roster it builds; lock_left_out(reg, rs, ev) → kept-on names (pin in, never_bench) not on the board; lock_empty_raids(reg, rs, ev)
                        → the raids a lock as it stands writes EMPTY, for the WHOLE event from ev on (Join/Bench answers and nobody
-                       placed; nobody answered is not counted); lock_empty_refusal → LOCK_EMPTY_BOARD / LOCK_EMPTY_RAID (names the raid)
-                       = the CLOCK's refusal, before any raid locks; lock_empty_warning → LOCK_EMPTY_WARN_ONE / LOCK_EMPTY_WARN /
+                       placed; nobody answered is not counted; since 2026-12-14 the clock's lock writes them empty too — Jon: the
+                       lock only closes signups, so there is no clock refusal); lock_empty_warning → LOCK_EMPTY_WARN_ONE / LOCK_EMPTY_WARN /
                        LOCK_EMPTY_WARN_MANY (LOCK_EMPTY_WARN_COUNT when the names don't fit) = a PERSON's lock box saying a roster locks
                        empty (F3: the officer's choice, never refused); lock_unfinished(ev) = THE crash test (locked, no roster list
                        written — the lock writes one roster even when empty, so a deliberately empty raid is never reopened); LEFTOVER_PAUSED = the Not rostered
@@ -355,8 +360,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        the lock line and the cancel line go there. _thread_on reuses a message's existing thread; _channel
                        fetches what the cache lacks.
                        lock_run(…, fill=True) / lock_parts(…, fill=) / lock_preview(…, fill=) (issue 14): fill=False = the board as it stands
-                       (rc.board_as_it_stands; for the clock LOCK_EMPTY_BOARD is a failed lock: lock_error, the scheduler's 15-minute
-                       back-off; a person's lock writes an empty raid empty, lock_parts carrying by_person; lock_preview previews it); seats left open
+                       (rc.board_as_it_stands; an empty raid locks empty, the clock's lock and a person's alike; lock_preview previews it); seats left open
                        with Automated Fill Requests on pause them on every raid of the event (autofill_paused, by = the locker, one log line
                        each); set_autofill_paused (every surface's pause / resume) acts on every live raid of the event too; every later raid locks
                        with the first's choice; confirm_by = rc.late_confirm_by. The scheduler passes fill = auto_lock_fill (a later raid's retry:

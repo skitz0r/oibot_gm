@@ -1,11 +1,10 @@
 """Issue 14, Task 2: the lock's fill choice in the engine. `RaidMixin.lock_run(..., fill=False)` locks the board AS IT
 STANDS — exactly the placed names in their groups (a Bench answer Auto-fill put there too), nobody added (a name pinned
 in or never benched that is not on the board stays off) — and every later raid of the event locks with the same
-choice. `fill=True` (the default) is today's lock, roster for roster. A lock as it stands with people who answered and
-nobody placed fails with rc.LOCK_EMPTY_BOARD (an event nobody answered still locks); one that leaves seats open pauses
+choice. `fill=True` is the auto-fill lock, roster for roster. A lock as it stands with nobody placed locks an empty
+roster, the clock's too (Jon, 2026-12-14: the lock closes signups); one that leaves seats open pauses
 Automated Fill Requests for the event, and the Not rostered notice then promises no DM. A confirm deadline already
-past at any lock becomes the earlier of the start and an hour from now. The scheduler passes Auto-fill on Auto Lock;
-its failed lock as it stands waits 15 minutes like any failed lock. With Auto Lock off the sheet, the officers' card
+past at any lock becomes the earlier of the start and an hour from now. The scheduler passes Auto-fill on Auto Lock. With Auto Lock off the sheet, the officers' card
 and the sheet and its DMs show no lock time."""
 from __future__ import annotations
 
@@ -201,29 +200,23 @@ def test_the_default_lock_rosters_what_the_full_solve_does(reg, rs, make):
 
 # ---------------------------------------------------------------- the empty board
 
-def test_people_answered_and_nobody_placed_is_refused(reg, rs):
+def test_people_answered_and_nobody_placed_locks_empty(reg, rs):
+    """Jon, 2026-12-14: the lock closes signups whatever the board holds; an empty board locks an empty roster."""
     bot = NightBot(reg, rs)
     ev = schedule_event(reg, rs)
     join(reg, rs, ev, base_eight(reg))
-    assert rc.lock_empty_refusal(reg, rs, ev) == rc.LOCK_EMPTY_BOARD
-    line = lock(bot, reg, rs, ev, fill=False)
+    lock(bot, reg, rs, ev, fill=False)
     ev = rs.events[ev.key]
-    assert ev.state == "open" and ev.lock_error == rc.LOCK_EMPTY_BOARD and "lock failed" in line
-    assert bot.updates == [f"⚠️ The lock by Jon failed. {rc.LOCK_EMPTY_BOARD} The sheet stays open."]
+    assert ev.state == "locked" and not ev.seated() and len(ev.all_rosters) == 1 and not ev.lock_error
+    assert not any("failed" in u for u in bot.updates)
 
 
 def test_an_event_nobody_answered_still_locks_as_it_stands(reg, rs):
     bot = NightBot(reg, rs)
     ev = schedule_event(reg, rs)
-    assert rc.lock_empty_refusal(reg, rs, ev) is None
     lock(bot, reg, rs, ev, fill=False)
     ev = rs.events[ev.key]
     assert ev.state == "locked" and not ev.seated() and len(ev.all_rosters) == 1
-
-
-def test_the_refusal_is_one_sentence_naming_the_way_out():
-    w = rc.LOCK_EMPTY_BOARD
-    assert w.count(".") == 1 and w.endswith(".") and len(w.split()) <= 20 and "place someone" in w and "auto-fill" in w
 
 
 # ---------------------------------------------------------------- a late lock
@@ -295,19 +288,16 @@ def _pair_with_lead_board(reg, rs):
     return rs.events[lead.key], rs.events[fev.key], ms
 
 
-def test_a_lineup_with_an_empty_later_board_is_refused_whole(reg, rs):
+def test_a_lineup_with_an_empty_later_board_locks_whole(reg, rs):
     bot = NightBot(reg, rs)
     lead, fev, _ms = _pair_with_lead_board(reg, rs)
-    want = rc.LOCK_EMPTY_RAID.format(raid=reg.raid_def(fev.instance)["name"])
-    assert rc.lock_empty_refusal(reg, rs, lead) == want and len(want.split()) <= 20
-    line = lock(bot, reg, rs, lead, fill=False)
+    lock(bot, reg, rs, lead, fill=False)
     lead, fev = rs.events[lead.key], rs.events[fev.key]
-    assert lead.state == "open" and fev.state == "open", "nothing locks: never a half-locked event"
-    assert lead.lock_error == want and not fev.lock_error and "lock failed" in line
-    assert bot.updates == [f"⚠️ The lock by Jon failed. {want} The sheet stays open."]
+    assert lead.state == "locked" and fev.state == "locked", "the whole lineup locks: never a half-locked event"
+    assert not fev.seated() and not lead.lock_error and not fev.lock_error
 
 
-def test_the_clock_refuses_a_lineup_with_an_empty_later_board_whole(reg, rs, monkeypatch):
+def test_the_clock_locks_a_lineup_with_an_empty_later_board_whole(reg, rs, monkeypatch):
     bot = NightBot(reg, rs)
     lead, fev, _ms = _pair_with_lead_board(reg, rs)
     rc.reschedule(reg, rs, lead, timing={"auto_lock_fill": False}, by="o")
@@ -315,8 +305,8 @@ def test_the_clock_refuses_a_lineup_with_an_empty_later_board_whole(reg, rs, mon
     monkeypatch.setattr(reg, "now_local", lambda: at)
     run(bot.scheduler_tick_guild(reg))
     lead, fev = rs.events[lead.key], rs.events[fev.key]
-    assert lead.state == "open" and fev.state == "open" and lead.lock_error and lead.lock_error.startswith("Nobody is on the")
-    assert len(bot.updates) == 1 and not fev.lock_error
+    assert lead.state == "locked" and fev.state == "locked" and not lead.lock_error and not fev.lock_error
+    assert not fev.seated()
 
 
 def test_a_lineup_whose_every_raid_has_a_board_locks_whole_and_pauses_every_raid(reg, rs):
@@ -326,7 +316,6 @@ def test_a_lineup_whose_every_raid_has_a_board_locks_whole_and_pauses_every_raid
     fev = rs.events[fev.key]
     fev.layout = [[m.display_name for m in ms[5:8]]]
     rs.save(fev, "board (test)")
-    assert rc.lock_empty_refusal(reg, rs, rs.events[lead.key]) is None
     lock(bot, reg, rs, rs.events[lead.key], fill=False)
     lead, fev = rs.events[lead.key], rs.events[fev.key]
     assert lead.state == "locked" and fev.state == "locked"
@@ -357,25 +346,14 @@ def test_the_clocks_lock_with_auto_fill_off_rosters_the_board(reg, rs):
     assert {p.signup_name for p in ev.seated()} == {m.display_name for m in ms[:4]}
 
 
-def test_a_failed_clock_lock_as_it_stands_waits_fifteen_minutes(reg, rs, monkeypatch):
+def test_the_clocks_lock_with_an_empty_board_closes_signups(reg, rs):
+    """Jon, 2026-12-14: the lock only closes signups by default; nobody placed locks an empty roster, nothing fails."""
     bot = NightBot(reg, rs)
     ev, _ms = _clock_event(reg, rs, fill=False, placed=False)
     run(bot.scheduler_tick_guild(reg))
     ev = rs.events[ev.key]
-    tried = ev.lock_tried_at
-    assert ev.state == "open" and ev.lock_error == rc.LOCK_EMPTY_BOARD and len(bot.updates) == 1
-    later = reg.now_local() + timedelta(minutes=10)
-    monkeypatch.setattr(reg, "now_local", lambda: later)
-    run(bot.scheduler_tick_guild(reg))
-    ev = rs.events[ev.key]
-    assert ev.lock_tried_at == tried and len(bot.updates) == 1, "not tried again within 15 minutes"
-    ev.layout = [[m.display_name for m in _ms[:4]]]  # an officer places people meanwhile
-    rs.save(ev, "board (test)")
-    later = reg.now_local() + timedelta(minutes=6)  # 16 minutes after the failure
-    monkeypatch.setattr(reg, "now_local", lambda: later)
-    run(bot.scheduler_tick_guild(reg))
-    ev = rs.events[ev.key]
-    assert ev.state == "locked" and {p.signup_name for p in ev.seated()} == {m.display_name for m in _ms[:4]}, "tried again after 15"
+    assert ev.state == "locked" and not ev.seated() and not ev.lock_error and ev.lock_fill is False
+    assert not any("failed" in u for u in bot.updates)
 
 
 def test_the_clocks_lock_with_auto_fill_on_passes_fill(reg, rs, monkeypatch):

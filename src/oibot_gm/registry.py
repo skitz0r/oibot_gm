@@ -463,6 +463,10 @@ class GuildConfig(BaseModel):
     board_channel_id: Optional[int] = None
     loot_log: bool = True  # the public loot log is on (off: awards are recorded and shown on the site only)
     news_keywords: list[str] = Field(default_factory=list)  # extra words that make a news item relevant (over the profile's news.yaml)
+    # Jon, 2026-12-14: the lock only closes signups by default. True once the start turned Auto-fill on Auto Lock, Lock
+    # Confirmation and Automated Fill Requests off on every schedule and live event that held them (rc.reset_lock_extras):
+    # it runs once, so a switch an officer turns back on afterwards stays on
+    lock_extras_reset: bool = False
     timezone: str = "America/Los_Angeles"  # guild time: every schedule, window and displayed clock uses it
     ask_audience: str = "registered"  # who may ask the LLM free-form questions: officers | confirmed | registered | everyone
     about: Optional[str] = None  # short public blurb for the static guide (owner-set)
@@ -829,17 +833,20 @@ RAID_BOOL_FIELDS += ("extra_rosters",)
 # drop (design §3.1 decision 6, default on — raid_def fills the default)
 RAID_LOOT_FIELDS = ("loot_auto_distribute",)
 # effective defaults under profiles/<game>/raids.yaml and guild overrides (nudge_hours_before is derived: halfway between open and lock)
+# THE LOCK ONLY CLOSES SIGNUPS by default (Jon, 2026-12-14): it rosters the board as it stands, asks nobody to confirm and
+# sends no fill requests. Auto-fill on Auto Lock, Lock Confirmation and Automated Fill Requests are each a schedule's or
+# an event's own choice, off until an officer turns them on.
 RAID_DEFAULTS = {"lockout_days": 7, "duration_hours": 3, "signup_lead_hours": 120, "lock_hours_before": 24, "confirm_hours_before": 6,
-                 "split_policy": "balanced", "nudge": True, "fill_ask_hours": 4, "autofill": True, "open_dm": False, "confirm": True,
-                 "auto_lock": True, "auto_lock_fill": True}
+                 "split_policy": "balanced", "nudge": True, "fill_ask_hours": 4, "autofill": False, "open_dm": False, "confirm": False,
+                 "auto_lock": True, "auto_lock_fill": False}
 # ---- ad hoc (roster redesign §2, D4/D5/D17): a pickup template or a one-off run takes the raid's IDENTITY (size, comp,
 # lockout, duration, first opening) but none of its recurring timing — Barrow Deeps' 24 h lock and 36 h reminder are
 # Tuesday decisions. These are guild habits, not game data, so they live here next to RAID_DEFAULTS (not in profiles/).
 # No reminder, no open DM, no confirmations, lock 2 h before, fill asks 1 h, first come first seated (signup order is
 # the weight that counts; seat_bonus reads it per position for an ad hoc run).
 ADHOC_DEFAULTS = {"signup_lead_hours": 168, "nudge_hours_before": 3, "lock_hours_before": 2, "confirm_hours_before": 1, "fill_ask_hours": 1,
-                  "nudge": False, "open_dm": False, "confirm": False, "autofill": True, "split_policy": "balanced",
-                  "auto_lock": True, "auto_lock_fill": True}
+                  "nudge": False, "open_dm": False, "confirm": False, "autofill": False, "split_policy": "balanced",
+                  "auto_lock": True, "auto_lock_fill": False}
 RAID_DEFAULTS["extra_rosters"] = ADHOC_DEFAULTS["extra_rosters"] = False  # Extra Rosters: off unless turned on (2026-12-14)
 ADHOC_WEIGHTS = {"rank": 0, "main": 1, "sat_out": 0, "signup_order": 6, "regular": 0}
 RAID_IDENTITY = ("name", "size", "minimums", "lockout_days", "duration_hours", "first_open", "notes", "comp_groups", "schedules")

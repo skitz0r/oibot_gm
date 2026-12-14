@@ -2784,7 +2784,7 @@ def times_confirm_box(reg: Registry, c, channel=None, beside: dict | None = None
     first = f"{name} opens as {' and '.join(kinds)} with {who} placed."
     pinged = any(tc.post_of(c, t.id) == "roster" and t.id in c.pings for t in held)
     bench = (f"{len(out)} {'person has' if len(out) == 1 else 'people have'} no seat and go on the bench." if out else "")
-    confirms = bool(rosters) and bool(reg.schedule_def(c.instance, rc.ADHOC_SCHEDULE).get("confirm", True))
+    confirms = bool(rosters) and bool(reg.schedule_def(c.instance, rc.ADHOC_SCHEDULE).get("confirm"))
     told = ("Everyone rostered is pinged and gets a DM asking them to confirm." if confirms and pinged
             else "Everyone rostered gets a DM asking them to confirm." if confirms
             else "Everyone on a pinged roster is mentioned under its post." if pinged

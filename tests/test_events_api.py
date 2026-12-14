@@ -182,7 +182,7 @@ def test_an_open_event_reads_by_its_sections(officer_client, reg, rs):
                                                                         "Auto Lock", "Auto-fill on Auto Lock", "Extra Rosters", "Automated Fill Requests", "Signup sheet"]
     facts = {f["label"]: f["value"] for f in j["details"]}
     assert facts["Schedule"] == "N/A" and facts["Lineup"] == "Hyjal Summit, then Barrow Deeps × 2"
-    assert (facts["Priority"], facts["Lock Confirmation"], facts["Automated Fill Requests"]) == ("First to join", "No", "On")
+    assert (facts["Priority"], facts["Lock Confirmation"], facts["Automated Fill Requests"]) == ("First to join", "No", "Off")
     assert {f["label"]: f["help"]["key"] for f in j["details"] if "help" in f} == {"Lock Confirmation": "confirm", "Automated Fill Requests": "autofill",
                                                                                    "Auto Lock": "auto_lock", "Auto-fill on Auto Lock": "auto_lock_fill",
                                                                                    "Extra Rosters": "extra_rosters"}, \

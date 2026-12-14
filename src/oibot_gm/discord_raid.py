@@ -1538,16 +1538,13 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
         the lock solve again on the live run (rc.solve_inputs), up to rc.LOCK_SOLVES times; still moving after that,
         the lock fails and the sheet stays open — nobody is rostered from answers they already changed.
         `fill` (issue 14): True fills the open seats with the solver (the board's places kept, the Bench last); False locks
-        the board AS IT STANDS (rc.board_as_it_stands: exactly the placed names in their groups, nobody added) — the
-        clock's lock fails with rc.LOCK_EMPTY_BOARD when people answered and nobody is placed, a person's writes that
-        raid's roster empty (F3: the owner's choice) — and, seats left open with Automated Fill Requests on, pauses those
-        asks for the event. Every later raid of the event locks with the same choice
+        the board AS IT STANDS (rc.board_as_it_stands: exactly the placed names in their groups, nobody added) — an
+        empty board locks that raid's roster empty, the clock's lock too (Jon, 2026-12-14: the lock closes signups) —
+        and, seats left open with Automated Fill Requests on, pauses those asks for the event. Every later raid of the event locks with the same choice
         (lock_parts; stored as `ev.lock_fill`). A confirm deadline already past at the lock becomes rc.late_confirm_by's.
         `by_person` (a lock a person pressed: the site, Discord, plain text, MCP): a lock the board can't make — everyone
         who joined kept off (rc.lock_all_off) — raises RegistryError with that sentence and writes nothing (no lock_error,
-        no "lock failed" line): the box refused it a moment ago or the board changed since; an empty board locks empty
-        (every later raid of the event too, lock_parts carrying `by_person`). The scheduler keeps the failure path for
-        an empty board (its retry and back-off read it).
+        no "lock failed" line): the box refused it a moment ago or the board changed since.
         A lock after an unlock reconciles the Confirm asks: a rostered person with a yes on the event is not asked again,
         one with an ask still open keeps it (its card redrawn with the new group), a newly rostered one is asked, and one
         who held an ask or a yes and is off the roster now has it closed (`unrostered`, the card edited) and gets the Not
@@ -1580,11 +1577,10 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
                 seen, inputs = len(trial.log), rc.solve_inputs(trial)
                 ev.lock_tried_at = rc.now()
                 if not fill:  # as it stands: read from the board under board_lock, so nothing moves meanwhile
-                    # the clock's lock: an empty board anywhere in the event fails it whole, before any raid locks; a
-                    # person's lock writes an empty raid's roster empty (F3)
-                    why = None if by_person else rc.lock_empty_refusal(reg, rs, trial)
-                    if why is None:
-                        trial.rosters = rc.board_as_it_stands(reg, rs, trial)
+                    # the lock closes signups whatever the board holds (Jon, 2026-12-14): an empty raid's roster locks
+                    # empty, the clock's lock and a person's alike (F3), and officers fill it after the lock
+                    why = None
+                    trial.rosters = rc.board_as_it_stands(reg, rs, trial)
                     break
                 try:
                     await asyncio.to_thread(rc.propose, reg, rs, trial, False)
@@ -2486,7 +2482,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
         return f"{title} is deleted."
 
     async def reopen_run(self, reg, rs, ev, *, by: str, by_id: int | None = None, via: str = "discord") -> str:
-        """Undo an end by mistake, within the hour (design B6; never a cancelled run, D19): rc.reopen_run restores the
+        """Undo an end by mistake, within the hour or a day after the clock's close (design B6; never a cancelled run, D19): rc.reopen_run restores the
         state it ended from, then the sheet and the officer cards are redrawn live and the thread hears it. The loot
         council stays as it was archived (reopen a council with /raid loot). RegistryError with the reason otherwise."""
         async with self.board_lock(reg, ev.key):

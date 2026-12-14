@@ -324,6 +324,11 @@ class RaidEvent(BaseModel):
     dms_whole: bool = False
     closed_at: Optional[str] = None  # when it became done / cancelled (cleanup_ephemeral's grace, reopen's window)
     prev_state: Optional[str] = None  # the state before done / cancelled (reopen_run restores it)
+    # who ended it (end_run's `by`): "scheduler" = the clock's close, which Reopen may undo for REOPEN_AUTO_HOURS (Jon,
+    # 2026-12-14: ending an event after its time is fine, but it must be reversible)
+    closed_by: Optional[str] = None
+    # reopened after its close had passed: the clock never ends it again, an officer does (End the event)
+    keep_after_close: bool = False
     # a later raid of a run (design §5.62; up to LINEUP_MAX raids from one signup): `follows` = the FIRST part's key (on
     # every later part), `followed_by` = the next part's key (on every part but the last). A later part's signups are
     # materialised from the first part's (rc.sync_parts) and never answered directly; `leaving` = the discord ids out of
@@ -1364,9 +1369,12 @@ def ensure_run(reg: Registry, instance: str, start: datetime, by: str = "schedul
         rd = {**rd, "nudge_hours_before": nudge_h}
     t = {"key": key, "name": f"{rd.get('name', instance)} {reg.local12(start)}", "size": int(rd.get("size") or DEFAULT_RAID_SIZE), "schedule": start.strftime("%a %H:%M"), "instance": instance,
          "cutoff_soft_hours": c.get("soft", float(rd["nudge_hours_before"])), "cutoff_hard_hours": c.get("hard", lock), "confirm_hours": c.get("confirm", confirm), "open_days_before": lead / 24,
-         "reminders": "dm" if c.get("nudge", rd["nudge"]) else OFF, "open_dm": bool(c.get("open_dm", rd["open_dm"])), "autofill": bool(rd["autofill"]),
+         "reminders": "dm" if c.get("nudge", rd["nudge"]) else OFF, "open_dm": bool(c.get("open_dm", rd["open_dm"])),
+         # a test run (cutoffs) rehearses every step of the night: its fill requests and its auto-fill lock too, as its
+         # confirmations below (only puppets are asked; the tester gets their digest)
+         "autofill": True if cutoffs else bool(rd["autofill"]),
          "auto_lock": bool(rd.get("auto_lock", True) if auto_lock is None else auto_lock),
-         "auto_lock_fill": bool(rd.get("auto_lock_fill", True) if auto_lock_fill is None else auto_lock_fill), "ephemeral": True,
+         "auto_lock_fill": bool((True if cutoffs else rd.get("auto_lock_fill", RAID_DEFAULTS["auto_lock_fill"])) if auto_lock_fill is None else auto_lock_fill), "ephemeral": True,
          # Extra Rosters (the owner, 2026-12-14): the schedule's, else the one-off form's; off unless one turns it on
          "extra_rosters": bool(rd.get("extra_rosters", False) if extra_rosters is None or test else extra_rosters),
          "created_at": now()}  # cleanup_ephemeral drops a dict whose open was cut off before its run file (DICT_WITHOUT_RUN_HOURS)
@@ -1374,7 +1382,7 @@ def ensure_run(reg: Registry, instance: str, start: datetime, by: str = "schedul
     # are ad hoc; anything else is a run of a recurring series whose regulars it expects
     kind = rd.get("class") or schedule_class(sched.get("kind"))
     t.update({"schedule_id": sched["id"], "kind": kind, "series": sched["id"] if kind == "recurring" and not test else None,
-              "confirm": True if cutoffs else bool(rd.get("confirm", True))})  # a test run rehearses the confirmations
+              "confirm": True if cutoffs else bool(rd.get("confirm", RAID_DEFAULTS["confirm"]))})  # a test run rehearses the confirmations
     # the run carries its schedule's settings
     t.update({"rosters": first_n, "fill_ask_hours": float(rd["fill_ask_hours"]), "split_policy": rd.get("split_policy") or "balanced"})
     t["weights"] = {k: int(v) for k, v in dict(rd["weights"]).items()}  # its own priority (the owner's tweaks): never read live
@@ -3006,6 +3014,38 @@ def migrate_at_start(reg: Registry, rs: "RaidStore", by: str = "migration") -> l
         weighed = stamp_weights(reg, rs)
         lines = reg.migrate_schedules(by, stamped=stamped, weighed=weighed)
     return lines
+
+
+LOCK_EXTRAS = ("auto_lock_fill", "confirm", "autofill")  # what the lock does beyond closing signups, each a switch
+# Extra Rosters is not one of them: it is off unless an officer turns it on (a schedule's or an event's own), so the reset leaves it be
+
+
+def reset_lock_extras(reg: Registry, rs: "RaidStore", by: str = "migration") -> list[str]:
+    """ONCE per guild (GuildConfig.lock_extras_reset; Jon, 2026-12-14, "Turn off everywhere"): every schedule's
+    LOCK_EXTRAS go off, and so do a live event's — all three while it is open, Automated Fill Requests on a locked one
+    (its Confirm asks are already out). One commit; nobody is told. A later start writes nothing, so a switch an officer
+    turns back on stays on. → the schedule ids and run keys changed."""
+    if reg.config.lock_extras_reset or getattr(reg, "_shadow", False):
+        return []
+    changed: list[str] = []
+    with reg.config_lock:
+        for row in reg.config.schedules:
+            if isinstance(row, dict) and any(row.get(k) for k in LOCK_EXTRAS):
+                row.update({k: False for k in LOCK_EXTRAS})
+                changed.append(str(row.get("id")))
+        for ev in rs.live():
+            team = reg.config.team(ev.team)
+            if team is None:
+                continue
+            keys = LOCK_EXTRAS if ev.state == "open" else ("autofill",)
+            if any(team.get(k) for k in keys):
+                team.update({k: False for k in keys})
+                changed.append(ev.key)
+        reg.config.lock_extras_reset = True  # nothing to turn off: no commit; the next save of guild.yaml carries the mark
+        if changed:  # (a switch turned on before that save is itself such a save, so it is never turned off again)
+            reg.save_config(f"the lock only closes signups: auto-fill, confirmations and fill requests off on "
+                            f"{', '.join(changed)} (by {by})", notify=False)
+    return changed
 
 
 def prefill(reg: Registry, ev: RaidEvent, team: dict) -> None:
@@ -6087,8 +6127,6 @@ def board_complete(reg: Registry, rs, p: RaidEvent) -> bool:
 # the CLOCK's lock as it stands with people who answered and nobody on the board: one sentence with the way out (it is
 # stored as its lock_error, so it is also what the officers' line and the sheet's footer say). A PERSON's lock is not
 # refused (F3, the owner: "if I want to lock with a not-full roster that is my choice"): its box warns instead
-LOCK_EMPTY_BOARD = "Nobody is on the board, so place someone or lock with auto-fill to fill the open slots."
-LOCK_EMPTY_RAID = "Nobody is on the {raid} board, so place someone or lock with auto-fill."  # an event of several raids
 LOCK_EMPTY_WARN_ONE = "Nobody is on the board, so the roster locks empty."  # a person's lock box: one raid
 LOCK_EMPTY_WARN = "Nobody is on the {raid} board, so its roster locks empty."  # an event of several raids, one empty
 LOCK_EMPTY_WARN_MANY = "Nobody is on the {raids} boards, so those rosters lock empty."  # two or more empty
@@ -6158,19 +6196,6 @@ def lock_empty_raids(reg: Registry, rs, ev: RaidEvent) -> list[RaidEvent]:
     no = part_no(ev)
     todo = [ev if p.key == ev.key else p for p in parts if p.key == ev.key or (p.state == "open" and part_no(p) > no)]
     return [p for p in todo if _raid_board_empty(reg, p)]
-
-
-def lock_empty_refusal(reg: Registry, rs, ev: RaidEvent) -> str | None:
-    """Why the CLOCK's lock as it stands can't go (None: it can): lock_empty_raids' first raid. A one-raid event says
-    LOCK_EMPTY_BOARD; an event of several raids names the raid (LOCK_EMPTY_RAID). RaidMixin.lock_run reads it for a lock
-    no person pressed (the scheduler), so the clock never locks an empty board and a lineup never half-locks; a
-    person's lock goes through and its box says so (lock_empty_warning)."""
-    empty = lock_empty_raids(reg, rs, ev)
-    if not empty:
-        return None
-    if len(event_parts(rs, ev) if rs is not None else [ev]) == 1:
-        return LOCK_EMPTY_BOARD
-    return LOCK_EMPTY_RAID.format(raid=reg.raid_def(empty[0].instance).get("name", empty[0].instance))
 
 
 def lock_empty_warning(reg: Registry, rs, ev: RaidEvent) -> str | None:
@@ -6736,7 +6761,7 @@ def end_run(reg: Registry, rs: RaidStore, ev: RaidEvent, by: str) -> bool:
     if ev.state in ("done", "cancelled"):
         return False
     close_asks_at_end(reg, ev)
-    ev.prev_state, ev.state, ev.closed_at = ev.state, "done", now()
+    ev.prev_state, ev.state, ev.closed_at, ev.closed_by = ev.state, "done", now(), by
     ev.log.append(f"done ({by})")
     rs.save(ev, f"done ({by})")
     return True
@@ -6873,35 +6898,49 @@ def delete_event(reg: Registry, rs: RaidStore, ev: RaidEvent, by: str) -> list[s
 # restart, a failed save): cleanup_ephemeral drops it — a new key holds no time, so nothing else ever matches it again
 DICT_WITHOUT_RUN_HOURS = 1.0
 REOPEN_GRACE_HOURS = 1.0  # a run ended / closed by mistake can be reopened this long after (never a cancelled one, D19)
+REOPEN_AUTO_HOURS = 24.0  # a run the CLOCK ended (its close passed) can be reopened this long after (Jon, 2026-12-14)
+CLOCK = "scheduler"  # end_run's `by` for the clock's close (raid_scheduler)
 
 
-def reopen_window() -> str:
-    """REOPEN_GRACE_HOURS in words ('an hour', '2 hours'): End's confirm (consequences.consequence("end")) and its done
-    line say how long Reopen works from this one number."""
-    h = REOPEN_GRACE_HOURS
-    return "an hour" if h == 1 else f"{h:g} hours"
+def ended_by_clock(ev: RaidEvent) -> bool:
+    """The scheduler ended `ev` at its close (not an officer's End, not a cancel)."""
+    return ev.state == "done" and ev.closed_by == CLOCK
 
 
-def closed_recently(ev: RaidEvent, hours: float = REOPEN_GRACE_HOURS, at: datetime | None = None) -> bool:
-    """Done / cancelled less than `hours` ago (by `closed_at`; a file from before the stamp counts as long closed)."""
+def reopen_hours(ev: RaidEvent | None = None) -> float:
+    """How long after its end `ev` can be reopened: REOPEN_AUTO_HOURS when the clock ended it, else REOPEN_GRACE_HOURS."""
+    return REOPEN_AUTO_HOURS if ev is not None and ended_by_clock(ev) else REOPEN_GRACE_HOURS
+
+
+def reopen_window(ev: RaidEvent | None = None) -> str:
+    """reopen_hours in words ('an hour', '2 hours', 'a day'): End's confirm (consequences.consequence("end")) and its
+    done line say how long Reopen works from this one number."""
+    h = reopen_hours(ev)
+    return "an hour" if h == 1 else "a day" if h == 24 else f"{h:g} hours"
+
+
+def closed_recently(ev: RaidEvent, hours: float | None = None, at: datetime | None = None) -> bool:
+    """Done / cancelled less than `hours` (default reopen_hours(ev)) ago (by `closed_at`; a file from before the stamp
+    counts as long closed)."""
     if ev.state not in ("done", "cancelled") or not ev.closed_at:
         return False
     t = at or datetime.now(ev.start.tzinfo)
-    return t - datetime.fromisoformat(ev.closed_at) < timedelta(hours=hours)
+    return t - datetime.fromisoformat(ev.closed_at) < timedelta(hours=reopen_hours(ev) if hours is None else hours)
 
 
 def reopen_refusal(reg: Registry, ev: RaidEvent, at: datetime | None = None) -> str | None:
-    """Why `ev` can't be reopened now, or None (design B6, owner decision D19): only a run ENDED (done) by mistake,
-    within REOPEN_GRACE_HOURS of the end, before its scheduled close, and only back to the state it ended from. A
-    cancelled run is never reopened — open a new one."""
+    """Why `ev` can't be reopened now, or None (design B6, owner decision D19): only a run ENDED (done), within
+    reopen_hours of the end, and only back to the state it ended from. An officer's End is undone before the scheduled
+    close; the clock's close (ended_by_clock) for a day after it, and the reopened event is then never closed by the
+    clock again (keep_after_close). A cancelled run is never reopened — open a new one."""
     if ev.state == "cancelled":
         return "A cancelled event can't be reopened. Open a new event instead."
     if ev.state != "done":
         return "This event hasn't ended, so there is nothing to reopen."
     t = at or datetime.now(ev.start.tzinfo)
     if not closed_recently(ev, at=t):
-        return f"It ended more than {reopen_window()} ago. Reopen is only for an event ended by mistake."
-    if t >= run_close_at(reg, ev):
+        return f"It ended more than {reopen_window(ev)} ago. Reopen is only for an event ended by mistake."
+    if t >= run_close_at(reg, ev) and not ended_by_clock(ev):
         return "Its scheduled close has passed, so the event is over."
     if not reg.config.team(ev.team):
         return "Its roster settings are already cleaned up. Open a new event instead."
@@ -6916,7 +6955,9 @@ def reopen_run(reg: Registry, rs: RaidStore, ev: RaidEvent, by: str) -> str:
     if why:
         raise RegistryError(why)
     back = ev.prev_state if ev.prev_state in ("open", "locked") else ("locked" if ev.all_rosters else "open")
-    ev.state, ev.closed_at, ev.prev_state = back, None, None
+    if datetime.now(ev.start.tzinfo) >= run_close_at(reg, ev):  # reopened past its close: an officer ends it now
+        ev.keep_after_close = True
+    ev.state, ev.closed_at, ev.prev_state, ev.closed_by = back, None, None, None
     ev.log.append(f"reopened by {by} ({back})")
     rs.save(ev, f"reopened by {by}")
     return back
@@ -8094,7 +8135,7 @@ def open_rules(reg: Registry, instance: str, sid: str | None, kind: str) -> list
         return [f"It's a one-off event, so seats go {FIRST_COME}.",
                 "There are no regulars or reminders" + (", and the rostered are asked to confirm." if sd.get("confirm") else ", and Join is the commitment."),
                 f"It locks {lock} before the start, and a role swap waits for an officer."]
-    return ["It's a scheduled event, so its regulars are expected." + (" The rostered are asked to confirm." if sd.get("confirm", True) else ""),
+    return ["It's a scheduled event, so its regulars are expected." + (" The rostered are asked to confirm." if sd.get("confirm") else ""),
             f"It locks {lock} before the start."]
 
 

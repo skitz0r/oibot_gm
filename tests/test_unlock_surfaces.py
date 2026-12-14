@@ -417,23 +417,27 @@ def test_a_later_raids_card_greys_start_now_and_unlock_when_the_first_raid_has_e
     assert g["start"] is True and g["unlock"] is True, "the press would be refused: greyed, read for the event"
 
 
-def test_the_clocks_failing_lock_warns_the_ops_feed_once_per_failure(reg, rs):
+def test_the_clocks_failing_lock_warns_the_ops_feed_once_per_failure(reg, rs, monkeypatch):
     from test_lock_box_choice import ten
 
     bot = NightBot(reg, rs)
-    ev, _ms = ten(reg, rs, placed=0)  # people joined, nobody on the board: the lock as it stands fails
+    ev, _ms = ten(reg, rs, placed=0)
+
+    def no_roster(*_a, **_k):  # the auto-fill solve finds no roster: the lock fails and the sheet stays open
+        raise RuntimeError(rc.SOLVER_WORDS["all_off"])
+    monkeypatch.setattr(rc, "propose", no_roster)
 
     def warns():
         return [t for lvl, t in bot.ops.lines if "lock failed" in t]
-    for _ in range(3):  # the clock retries every 15 minutes (an officer may still place someone)
-        run(bot.lock_run(reg, rs, rs.events[ev.key], fill=False))
+    for _ in range(3):  # the clock retries every 15 minutes (an officer may still change the board)
+        run(bot.lock_run(reg, rs, rs.events[ev.key], fill=True))
     ev = rs.events[ev.key]
-    assert ev.state == "open" and ev.lock_error == rc.LOCK_EMPTY_BOARD
+    assert ev.state == "open" and ev.lock_error == rc.SOLVER_WORDS["all_off"]
     assert len(warns()) == 1, warns()
     assert sum("failed" in u for u in bot.updates) == 1, "and one thread line"
     ev.lock_error = rc.SOLVER_WORDS["infeasible"]  # the last failure was another one: this one is new again
     rs.save(ev, "another failure before (test)")
-    run(bot.lock_run(reg, rs, rs.events[ev.key], fill=False))
+    run(bot.lock_run(reg, rs, rs.events[ev.key], fill=True))
     assert len(warns()) == 2, warns()
 
 

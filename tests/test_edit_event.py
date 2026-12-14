@@ -331,7 +331,7 @@ def test_turning_confirmation_on_names_the_first_raid_on_an_event_of_several(reg
     first = open_one_off(reg, rs, days=4, raid=HYJAL, follow={"raid": RID, "rosters": 1})
     said = cq.reschedule_consequence(reg, rs, first, None, {"confirm": True})
     assert said[0] == "For this event, those rostered on Hyjal Summit are asked to confirm.", said
-    many = cq.reschedule_consequence(reg, rs, first, None, {"confirm": True, "nudge": True, "autofill": False})
+    many = cq.reschedule_consequence(reg, rs, first, None, {"confirm": True, "nudge": True, "autofill": True})
     assert many[0] == "This event takes its own reminder, Automated Fill Requests and confirmation on Hyjal Summit.", many
     sid, ev = scheduled(reg, rs, days=5)
     assert cq.reschedule_consequence(reg, rs, ev, None, {"confirm": False})[0] == "For this event, nobody is asked to confirm."

@@ -167,7 +167,7 @@ class RaidSchedulerMixin:
         if may is not None and not await may(reg, rs, ev, now):
             return
         cards = [(a["dm"][0], a["dm"][1]) for _m, a in rc.open_placement_rows(reg, ev) if a.get("dm")]
-        if rc.end_run(reg, rs, ev, "scheduler") and cards:  # no Confirm ask outlives its raid: each card edited, never a DM
+        if rc.end_run(reg, rs, ev, rc.CLOCK) and cards:  # no Confirm ask outlives its raid: each card edited, never a DM
             await self.end_ask_cards(reg, ev, cards)
         exhausted_posted.discard((reg.key, ev.key))
         await self.refresh_sheet(reg, ev)
@@ -239,11 +239,11 @@ class RaidSchedulerMixin:
             officer_ch = self.officer_channel(reg, ev)
             soft, hard, confirm = run_times(reg, ev, team)
             state = sheet_state(ev)
-            if state == "open" and not rc.is_follow(ev) and now >= rc.open_close_at(reg, rs, ev):
+            if state == "open" and not rc.is_follow(ev) and now >= rc.open_close_at(reg, rs, ev) and not ev.keep_after_close:
                 # an event nobody locked (Auto Lock off, or a lock that kept failing) is over once its raids' close has
                 # passed (the owner, 2026-12-13): ended quietly, its sheet edited to its final state, nothing posted
                 try:
-                    await self.close_open_run(reg, rs, ev, by="scheduler")
+                    await self.close_open_run(reg, rs, ev, by=rc.CLOCK)
                     log.info("[%s] %s: ended, it was never locked", reg.key, rc.run_words(reg, ev))
                 except RegistryError:
                     pass
@@ -292,8 +292,10 @@ class RaidSchedulerMixin:
                 continue  # the fill engine, confirmations and closing only apply to a locked roster
             if now >= rc.run_close_at(reg, ev):
                 # past the close the raid is over: no confirmation expiry, no fill asks (a council kept open by a pick
-                # still waiting must never send fill DMs after the raid) — only the close below
-                await self._close_run(reg, rs, ev, now, exhausted_posted)
+                # still waiting must never send fill DMs after the raid) — only the close below, unless an officer
+                # reopened it after the clock ended it (keep_after_close: they end it themselves)
+                if not ev.keep_after_close:
+                    await self._close_run(reg, rs, ev, now, exhausted_posted)
                 continue
             # a lock interrupted after its flip (a crash, a Discord error mid fan-out): ask the rostered nobody asked and
             # re-post missing lock cards — BEFORE expiry, which only ever expires an ask that exists (design B6)

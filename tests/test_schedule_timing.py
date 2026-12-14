@@ -118,7 +118,7 @@ def test_lifting_timing_writes_it_out_and_drops_what_has_no_schedule(profile):
     cfg = R.GuildConfig(**{**base_config(), **copy.deepcopy(OLD_TIMING)})
     moved, dropped, owed = R.lift_timing(cfg, profile.raids)
     e = cfg.schedules[0]
-    assert e["nudge_hours_before"] == 72 and e["signup_lead_hours"] == 120 and e["confirm"] is True
+    assert e["nudge_hours_before"] == 72 and e["signup_lead_hours"] == 120 and e["confirm"] is False
     assert cfg.raids == {"barrow_deeps": {"lockout_days": 7}}
     assert owed and moved == ["Hyjal Summit · Weekly: reminder 3 days before"]  # by its name, never its id
     assert dropped == ["Barrow Deeps: reminder 36 hours before"]

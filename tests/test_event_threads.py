@@ -153,9 +153,14 @@ def test_pause_cancel_and_a_failed_lock_land_in_the_cards_thread_never_in_the_si
     ev, _ms = ten_with_board(reg, rs, placed=10)
     ev = post_sheet(bot, reg, rs, ev)
     card = card_in(bot, rs, ev, OPS, "health")
-    ev.layout = [[], []]  # nobody on the board, people answered: a lock as it stands fails
-    rs.save(ev, "board emptied (test)")
-    run(bot.lock_run(reg, rs, rs.events[ev.key], by="Jon", fill=False))
+    rs.save(ev, "board (test)")
+
+    def no_roster(*_a, **_k):  # the auto-fill solve finds no roster: the lock fails and the sheet stays open
+        raise RuntimeError(rc.SOLVER_WORDS["all_off"])
+    import pytest as _pt
+    with _pt.MonkeyPatch.context() as mp:
+        mp.setattr(rc, "propose", no_roster)
+        run(bot.lock_run(reg, rs, rs.events[ev.key], by="Jon", fill=True))
     run(bot.set_autofill_paused(reg, rs, rs.events[ev.key], True, by="Kara"))
     run(bot.cancel_run(reg, rs, rs.events[ev.key], "Kara", "a private reason"))
     ev = rs.events[ev.key]

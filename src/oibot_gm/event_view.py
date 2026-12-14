@@ -543,10 +543,10 @@ def coming_json(reg: Registry, rs: "rc.RaidStore", sid: str, occurrence: str, no
     name = entry.get("name") or reg.series_label(sid)
     why = rc.open_row_refusal(reg, rs, raid, t, sid, opens, now)
     details = [_fact("Lineup", rc.lineup_words(reg, lineup)), _fact(SCHEDULE, name, f"/schedules/{sid}"),
-               _fact("Priority", rc.priority_words(reg, sd)), _confirm_fact(bool(sd.get("confirm", True))),
+               _fact("Priority", rc.priority_words(reg, sd)), _confirm_fact(bool(sd.get("confirm"))),
                _fact("Sheet opens", reg.local12(opens)),
                _fact("Locks", locks_value(reg, lock_at, bool(sd.get("auto_lock", True)))),
-               *auto_lock_facts(bool(sd.get("auto_lock", True)), bool(sd.get("auto_lock_fill", True)))]
+               *auto_lock_facts(bool(sd.get("auto_lock", True)), bool(sd.get("auto_lock_fill")))]
     box = None if why else cq.open_now_box(reg, t, opens, lock_at, lineup=lineup, channel=bool(rc.schedule_sheet_channel(reg, raid, sid)),
                                            rev=occurrence)  # consequences.open_box_for's rev: the open route's box is this one
     return {"title": reg.local12(t), "chip": PAGE_WORDS["no_sheet_yet"], "schedule": {"id": sid, "name": name}, "details": details,
@@ -669,7 +669,7 @@ def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_r
         facts.append(_fact(SCHEDULE, name, f"/schedules/{p['schedule']}"))
     priority = rc.priority_words(reg, {"kind": (sd.get("schedule") or {}).get("kind"), "weights": sd.get("weights")})  # a one-off: first to join
     facts += [_fact("Seats", seats_words(reg, steps)), _fact("Priority", priority),
-              _confirm_fact(bool(sd.get("confirm", True)))]  # what ensure_run freezes on the run
+              _confirm_fact(bool(sd.get("confirm")))]  # what ensure_run freezes on the run
     notes = [p.get("when_note") or "", SCHEDULED_NIGHT.format(name=p.get("schedule_name") or "its schedule") if scheduled else "",
              p.get("before_open") or "", "" if p.get("channel") else (p.get("posts") or "")]
     refusal = None
