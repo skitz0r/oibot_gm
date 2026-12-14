@@ -26,6 +26,8 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        the lowest-id seeded main who is not the owner admitted (conftest.MemberDirectory, with the owner), and
                        <data>/member_cookie.txt = their session signed as web/app.py signs one; shots.py --member-cookie FILE shoots /app/events and
                        each open event from /api/me/events as that session, no bearer (<view>-member-events*.png)
+                       `--browse` = a plain browser on this machine clicks through it: browse_as() wraps the app so every request carries the owner's
+                       bearer (or, with --member, that member's cookie) — a dev copy to vet a PR beside the live bot (port 8799, never 8788)
   site_head.py         THE head every public page shares (production-readiness audit, 2026-12-14): SITE_NAME ("Early and Often"),
                        ICON_LINKS (the favicon / apple-touch-icon / theme-color tags; files in web/static/site/, served at the root by web/app.py
                        site_icon), titled(what) = "<what> · Early and Often" for a <title>, og(title, desc) = the link-preview tags for a page people
