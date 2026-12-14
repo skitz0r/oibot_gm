@@ -173,7 +173,8 @@ Runs (officer; target = the event key like bd-k7m2qx from the live-events list, 
     run's own settings, before lock only: nudge_hours_before|lock_hours_before|confirm_hours_before (value = hours before the
     start) | nudge|confirm (value on|off: a reminder, the rostered asked to confirm) | auto_lock (on|off: "Auto Lock", the
     bot locks it at its lock time; off = an officer locks it) | auto_lock_fill (on|off: "Auto-fill on Auto Lock", that lock
-    fills the open seats; off = it rosters the board as it stands) | first_come (on = first to join, off = by
+    fills the open seats; off = it rosters the board as it stands) | extra_rosters (on|off: "Extra Rosters", the lock may
+    add full rosters from extra signups; off = the event keeps its rosters) | first_come (on = first to join, off = by
     priority) | weight_regular|weight_rank|weight_main|weight_sat_out|weight_signup_order (value 0-6) | split_policy
     (balanced|first|rotation: the target raid's split); and before or after the lock: fill_ask_hours (hours a fill ask waits) |
     autofill (on|off: the bot asks people for open seats); and until the event ends, after the lock and the start too:

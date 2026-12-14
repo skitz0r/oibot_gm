@@ -18,7 +18,7 @@ type Draft = { timing: TimingDraft; weights: Record<string, string>; firstCome: 
   /** the event's own channels by place (null = the empty choice: its schedule's, else the guild's) */
   channels: Record<string, string | null> };
 
-const TIMING = ["lock_hours_before", "auto_lock", "auto_lock_fill", "nudge", "nudge_hours_before", "confirm", "confirm_hours_before", "autofill", "fill_ask_hours"];
+const TIMING = ["lock_hours_before", "auto_lock", "auto_lock_fill", "extra_rosters", "nudge", "nudge_hours_before", "confirm", "confirm_hours_before", "autofill", "fill_ask_hours"];
 
 function seedOf(ev: EventView): Draft {
   const e = ev.edit!;

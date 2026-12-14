@@ -178,6 +178,8 @@ PAGE_WORDS = {
                         "open_dm": "Sheet Opening DM", "split_policy": "When one night fills two rosters",
                         # issue 14 (the owner's ruling): whether the clock locks the event, and whether that lock fills
                         "auto_lock": "Auto Lock", "auto_lock_fill": "Auto-fill on Auto Lock",
+                        # an event's own (the owner, 2026-12-14): the lock may add rosters from extra signups (off by default)
+                        "extra_rosters": "Extra Rosters",
                         "weights": "Priority",
                         # an event's own (Edit event, the owner's tweaks B): first to join or by priority
                         "first_come": "Seat order",
@@ -210,6 +212,10 @@ PAGE_WORDS = {
         "auto_lock_fill": "When Auto Lock locks the roster, the bot fills its open seats from those who joined. "
                           "Everyone on the board keeps their place. "
                           "With Auto-fill on Auto Lock off, that lock rosters exactly the names on the board.",
+        # read from raidcycle.extra_roster_count / lock_rosters_want (the owner, 2026-12-14)
+        "extra_rosters": "When more people join than the event's rosters seat, the lock builds another full roster from them. "
+                         "A character already rostered for this raid on another event in the same lockout isn't counted. "
+                         "With Extra Rosters off, the extra people wait in Not rostered.",
         # the Channels section (the schedule editor, New event, Edit event): where each place posts and what a change moves
         "sheet_channel": "The signup sheet posts here, with its thread for the lock and cancel lines. "
                          "Changing it on a live event moves the sheet with every answer.",
