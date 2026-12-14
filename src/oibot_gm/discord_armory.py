@@ -188,6 +188,32 @@ def in_guild(reg, c: RegisteredCharacter) -> bool | None:
     return any(r.id == c.armory.id for r in snap.rows)
 
 
+GUILD_MASTER_WORDS = "Guild Master"
+
+
+def rank_words(rank: int | None) -> str | None:
+    """The in-game rank as the Members page prints it: the armory names no rank, only its index, so index 0 is
+    'Guild Master' and index n is 'Rank n+1' (its place from the top of the guild's rank list); None for not known."""
+    if rank is None:
+        return None
+    return GUILD_MASTER_WORDS if rank == 0 else f"Rank {rank + 1}"
+
+
+def guild_standing(reg, m) -> tuple[str | None, int | None]:
+    """Member or Guest (the owner, 2026-12-14): ('member', best rank index) when at least one of their active characters is
+    on the linked guild's last roster read, ('guest', None) when none is, (None, None) when nobody can tell: no guild
+    linked, or its roster not read yet. Only a linked character counts as on the roster (in_guild). Display only."""
+    snap = _load_snapshot(reg)
+    if snap is None:
+        return None, None
+    by_id = {r.id: r for r in snap.rows}
+    rows = [by_id[c.armory.id] for c in m.active() if c.armory is not None and c.armory.id in by_id]
+    if not rows:
+        return "guest", None
+    ranks = [r.rank for r in rows if r.rank is not None]
+    return "member", (min(ranks) if ranks else None)
+
+
 def flags(reg, c: RegisteredCharacter) -> list[str]:
     """What officers see on a linked character (spec §5.4): "class" (the armory's class differs — never written),
     "missing" (the armory has not found it for a day), "outside" (not in the server's guild — information, not an error)."""
@@ -773,7 +799,9 @@ async def _roster_refresh(bot, reg, force: bool) -> list[RosterRow] | None:
                 await _emit(bot, reg, "warn", f"The armory now shows another guild at {g.name}'s address, so its roster is not read. "
                                               "The owner links the guild again to fix it.")
             return None
-        rows, modified = await asyncio.to_thread(cli.roster, g.slug, None if force or snap is None else snap.modified)
+        # a snapshot from before ranks were read (every row's rank None) is read whole once, not answered by a 304
+        unranked = snap is not None and bool(snap.rows) and all(r.rank is None for r in snap.rows)
+        rows, modified = await asyncio.to_thread(cli.roster, g.slug, None if force or snap is None or unranked else snap.modified)
     except ArmoryMissing:
         await _warn_hourly(bot, reg, "roster-missing", f"The armory no longer finds {g.name}, so its roster is not read.")
         return None
@@ -832,5 +860,5 @@ async def armory_tick(bot, reg):
 
 
 __all__ = ["Found", "MISSING_AFTER", "NOT_FOUND", "OFFICER_ONLY", "ROSTER_EVERY", "SYNC_EVERY", "SYNC_LIMITED", "SYNC_NOW_EVERY",
-           "armory_tick", "find_for_link", "flags", "in_guild", "last_checked", "link_character", "reset_state", "roster_refresh",
-           "roster_snapshot", "set_profession_sync", "sync_character", "sync_guild", "unclaimed", "unlink_character", "updated_words"]
+           "armory_tick", "find_for_link", "flags", "guild_standing", "in_guild", "last_checked", "link_character", "reset_state", "roster_refresh",
+           "rank_words", "roster_snapshot", "set_profession_sync", "sync_character", "sync_guild", "unclaimed", "unlink_character", "updated_words"]

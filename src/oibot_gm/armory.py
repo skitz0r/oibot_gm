@@ -7,7 +7,8 @@ namespace / locale query; the token never reaches a log, an exception or a retur
 
 The version's facts are data (profiles/<version>/integrations.yaml `armory`): region, namespaces, the class-id and
 ruleset-id tables; the profession ids come from professions.yaml `blizzard_id`. A version without `armory` has none.
-The guild rank is never read (owner decision D7)."""
+The roster's rank INDEX is read (0 = the guild master; the owner, 2026-12-14, lifting D7 for display only): the armory
+gives no rank names, and the rank never decides anything."""
 from __future__ import annotations
 
 import json
@@ -110,6 +111,7 @@ class RosterRow:
     slug: str  # as the armory gives it (not percent-encoded)
     level: int
     cls: str | None  # the profile's class key (classes.yaml), None for a class id not in the table
+    rank: int | None = None  # the in-game rank index (0 = guild master); None = not given, or a snapshot from before it was read
 
 
 @dataclass(frozen=True)
@@ -179,6 +181,12 @@ def _opt_str(d: dict, key: str, path: str) -> str | None:
     v = d.get(key)
     _need(v is None or isinstance(v, str), path, key)
     return (v or "").strip() or None
+
+
+def _opt_int(d: dict, key: str, path: str) -> int | None:
+    v = d.get(key)
+    _need(v is None or (isinstance(v, int) and not isinstance(v, bool)), path, key)
+    return v
 
 
 def _dict(d: dict, key: str, path: str) -> dict:
@@ -310,7 +318,7 @@ class Armory:
 
     def roster(self, slug: str, since: str | None = None) -> tuple[list[RosterRow] | Any, str | None]:
         """The guild's members → (rows, Last-Modified); on a 304 to `since`: (NOT_MODIFIED, the 304's Last-Modified, else
-        `since`). The rank is not read."""
+        `since`). `rank` = the row's in-game rank index, shown on the Members page and nowhere decisive."""
         path = f"/data/wow/guild/{_in_path(slug)}/roster"
         got = self.get(path, self.profile_ns, since, missing=GUILD_MISSING_WORDS)
         if got.unchanged:
@@ -321,7 +329,7 @@ class Armory:
             c = _dict(m, "character", path)
             rows.append(RosterRow(id=_int(c, "id", path), name=_str(c, "name", path), surname=_opt_str(c, "surname", path),
                                   slug=_str(c, "slug", path), level=_int(c, "level", path),
-                                  cls=self.classes.get(_int(_dict(c, "playable_class", path), "id", path))))
+                                  cls=self.classes.get(_int(_dict(c, "playable_class", path), "id", path)), rank=_opt_int(m, "rank", path)))
         return rows, got.modified
 
     def character(self, slug: str, since: str | None = None) -> CharacterFacts | Any:
