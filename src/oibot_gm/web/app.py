@@ -215,6 +215,7 @@ SITE_DRESS_CSS = (
     "p,.when,a.plain{color:var(--mute)}p.about,li{color:var(--ink2)}"
     ".btn{border-radius:0;font:600 15px 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.08em;text-transform:uppercase}"
     ".login{background:var(--ink);color:var(--sheet)}.alt{color:var(--ink);border:1px solid var(--ink)}"
+    "@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}.sb{view-transition-name:sitebar}"
     "@media(max-width:700px){.sb{gap:12px;padding:0 12px;height:46px}.sb a{font-size:13px;line-height:46px;letter-spacing:.1em}.sb .who{display:none}.card{margin:20px auto}}")
 SITE_DRESS_FONTS = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">'
 SITE_DRESS_BAR = ('<header class="sb"><a href="/">Strats</a><a class="on" href="/guild">Guild</a><span class="grow"></span>'

@@ -187,3 +187,31 @@ def test_after_the_move_the_old_address_still_answers_behind_the_host_check(reg,
         assert c.get(path, headers=OLD).status_code != 400, f"{path}: the old address is a named host"
     assert c.get("/", headers=ON_FRONT).status_code == 200
     assert c.get("/", headers={"host": "stray.example"}).status_code == 400
+
+
+def test_the_app_page_comes_with_the_site_bar_on_the_front_address_only(reg, rs, front, monkeypatch):
+    """Strats → Guild is a move between two pages: the app's page already holds the bar and the reader's look, so the
+    bar never leaves the screen while the app starts. The usual address gets the built file untouched."""
+    from test_mcp import TOKEN
+
+    from oibot_gm.web import api
+
+    monkeypatch.setenv(web.MCP_TOKEN_ENV, TOKEN)
+    c, h = client(reg, rs), {"Authorization": f"Bearer {TOKEN}", "X-Oibot-Guild": reg.key}
+    on = c.get("/app/me", headers={**h, **ON_FRONT})
+    assert on.status_code == 200 and api.FRONT_HEAD in on.text and api.FRONT_ROOT in on.text
+    assert on.text.index(api.FRONT_HEAD) < on.text.index("stylesheet"), "the look is chosen before anything paints"
+    assert on.headers["cache-control"] == "no-cache"
+    off = c.get("/app/me", headers=h)
+    assert off.status_code == 200 and "data-front" not in off.text and "sitebar" not in off.text
+    assert api.front_shell("<p>not the app's page</p>") == "<p>not the app's page</p>"
+
+
+def test_the_three_bars_share_one_name_for_the_move_between_pages():
+    from pathlib import Path
+
+    skin = (Path(__file__).resolve().parents[1] / "frontend" / "src" / "skin.css").read_text()
+    for css in (boss_guide.CSS, web.SITE_DRESS_CSS, skin):
+        assert "@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}" in css
+        assert "view-transition-name:sitebar" in css
+    assert "g.href='/app/me'" in boss_guide.JS, "a signed-in reader's Guild link skips the homepage's redirect"

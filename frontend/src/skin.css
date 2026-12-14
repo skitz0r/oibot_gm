@@ -49,6 +49,13 @@
 .sitebar .who{max-width:16ch;overflow:hidden;text-overflow:ellipsis}
 .sitebar .thm{align-self:center;display:flex;align-items:center;gap:6px;height:28px;padding:0 9px;background:none;border:1px solid rgba(255,255,255,.35);color:#fff;font:500 12px var(--monof);letter-spacing:.04em;cursor:pointer;white-space:nowrap}
 .sitebar .thm i{width:11px;height:11px;border-radius:50%;border:1px solid currentColor;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
-.sitebar .thm[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}.sitebar .thm:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+[data-skin=dark] .sitebar.shell .thm,.sitebar .thm[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}.sitebar .thm:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
 [data-skin=dark] .sitebar{box-shadow:0 1px 0 var(--hair)}
+/* the bar before the app has drawn its own (web/api.py FRONT_ROOT, App.tsx while it starts): the same place and height; .sp holds the phone's menu button's room */
+.sitebar.shell{position:fixed;top:0;left:0;right:0;height:52px;z-index:100}.sitebar .sp{width:44px}
+@media(min-width:48em){.sitebar .sp{display:none}}
+/* Strats <-> Guild is a move between two pages: where the browser can, the old page fades into the new one and the bar
+   (one name on the guide, the app and the card pages: boss_guide.py .top.site, web/app.py .sb) stays put */
+@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}
+.sitebar{view-transition-name:sitebar}
 @media(max-width:700px){.sitebar{gap:12px;padding:0 12px 0 4px}.sitebar a{font-size:13px;letter-spacing:.1em}.sitebar .who{display:none}}
