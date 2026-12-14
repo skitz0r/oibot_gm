@@ -512,7 +512,7 @@ def test_ops_page_listening_column_and_recent_decisions():
         assert bad not in tab.replace("PlainPermissionsData", ""), bad
     css = (SRC / "components" / "plain.module.css").read_text()
     phone = css.split("@media (max-width: 48em)", 1)[1]
-    assert ".head { display: none; }" in phone and "grid-template-areas" in phone and "border-radius: 8px" in phone
+    assert ".head { display: none; }" in phone and "grid-template-areas" in phone and "border-radius: var(--skin-r, 8px)" in phone
     assert "overflow-x" not in css and "minmax(0," in css, "nothing scrolls sideways"
 
 
@@ -568,7 +568,7 @@ def test_professions_page_is_the_finder_with_officer_maintenance():
         assert not [x for x in reads if re.search(r"\b(?:unmatched|sync|slug)\b", x, re.I)], f  # the Copy rule: "not in the game's list"
     css = (SRC / "pages" / "professions.module.css").read_text()
     phone = css.split("@media (max-width: 48em)", 1)[1]
-    assert ".fixRow { grid-template-columns: minmax(0, 1fr);" in phone and "border-radius: 8px" in phone and ".makeRow { grid-template-columns: minmax(0, 1fr); }" in phone
+    assert ".fixRow { grid-template-columns: minmax(0, 1fr);" in phone and "border-radius: var(--skin-r, 8px)" in phone and ".makeRow { grid-template-columns: minmax(0, 1fr); }" in phone
 
 
 def test_professions_editor_picks_from_the_game_list():
@@ -852,7 +852,7 @@ def test_professions_page_prints_the_servers_price_words():
     assert not re.search(r"\b\d+[gsc]\b|copper|toLocaleString", src), "money arrives as words"
     css = (SRC / "pages" / "professions.module.css").read_text()
     phone = css.split("@media (max-width: 48em)", 1)[1]
-    assert ".priceRow { grid-template-columns: minmax(0, 1fr) auto;" in phone and "border-radius: 8px" in phone
+    assert ".priceRow { grid-template-columns: minmax(0, 1fr) auto;" in phone and "border-radius: var(--skin-r, 8px)" in phone
 
 
 def test_market_card_picks_the_auction_house_with_the_servers_sentences():
