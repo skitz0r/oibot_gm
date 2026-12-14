@@ -1398,7 +1398,9 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    is none). **Undo my moves** takes back your last change on the locked roster (one step; refused once anyone changed it
    since; plain text's and MCP's moves and whole-board writes count as your change too). Undo puts the person back on
    the roster but does not reopen a Confirm ask the move closed: they are rostered with no ask, so nothing expires for
-   them. Assignments (a debuff to keep up, what a person brings, a blessing row, a label) belong to a person on one roster,
+   them. A locked event with more than one roster has **Remove roster N** beside it, for its last roster: its people wait
+   in *Not rostered* with their answers kept, its assignments and lock card go, the event's *Rosters* comes down to match, nobody is told, and it can't be undone.
+   Assignments (a debuff to keep up, what a person brings, a blessing row, a label) belong to a person on one roster,
    before and after the lock. A swap, or a drop onto someone's place, hands that person's assignments to whoever takes
    the place, as far as they can do them: each debuff they have a spell for, what they bring and their blessing row when
    they have none of their own, and every label. Whatever they can't do is emptied. Leaving that roster's board any

@@ -51,7 +51,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        THE QUIET PATH (2026-11-27, the lock closes the sheet to members, not to officers): apply_layout_locked(reg, rs, ev, layout,
                        by=, by_id=) = every officer edit of a locked roster (a move, swap, substitute, take-off, a Bench answer put on, Auto-fill
                        groups' open seats, an Undo, a whole-board write): exactly the seats asked change, the roster COUNT never changes (a split
-                       council's roster index stays valid), a newcomer keeps their answer and gets no Confirm ask, a removed person keeps their
+                       council's roster index stays valid) — the one exception is remove_last_roster(reg, rs, ev, by=) (the owner, 2026-12-14; removable_roster = the last of 2+ on a locked raid, so no other index moves): the quiet path empties it, then it drops with its assignments, held seats and every board_undo, and the event's own rosters come down to match (_lower_expected_rosters, so a relock never rebuilds it); RaidMixin.remove_roster deletes its lock card, route POST /api/run/{key}/remove_roster, box consequences.remove_roster_box —, a newcomer keeps their answer and gets no Confirm ask, a removed person keeps their
                        answer (unseat: their OPEN Confirm ask closes `released`, a yes stays) — no notice, DM or fill ask; RaidEvent.held_seats
                        [{role, roster, uid}] (a SEAT IN A ROSTER an officer's edit opened, hold_seat; the quiet path holds each roster's rise
                        in open seats) read ONLY through held_seats(reg, ev) = what still holds now (per roster, the newest holds up to that

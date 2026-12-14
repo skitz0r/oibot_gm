@@ -285,6 +285,7 @@ def _part_view(reg: Registry, rs, p: "rc.RaidEvent", sheet: Callable | None, vie
             "board_state": state, "mine": mine,
             "autofill": (autofill(p) if autofill is not None else {"working": False, "words": None, "failed": False}) if editable else None,
             "undo_box": undo,
+            "remove_roster_box": cq.remove_roster_box(reg, p),  # Remove roster N (the owner, 2026-12-14): a locked raid's last roster
             "undo_why": None if undo else PAGE_WORDS["no_moves"] if live else PAGE_WORDS["no_undo_locked"] if p.state == "locked" else None,
             # the sentence under the board: what Auto-fill groups does on this raid now
             "footer": PAGE_WORDS["board_footer"] if live else PAGE_WORDS["board_footer_locked"] if p.state == "locked" else None,

@@ -133,6 +133,8 @@ PAGE_WORDS = {
     "board_footer_locked": "Auto-fill groups fills the open seats from Not rostered first, then the bench, and moves nobody already rostered.",
     # Undo greyed out on a locked roster: this officer has no edit of theirs that still stands (also the route's refusal)
     "no_undo_locked": "You have no change of your own on this roster to undo.",
+    # Remove roster N greyed out / refused: only a locked event with two or more rosters has one to remove
+    "no_roster_to_remove": "Only a locked event with more than one roster can lose its last roster.",
     # Schedules (schedule_view): a pickup's Repeats, a schedule with no run times, no reminder, the regulars' words and
     # the next four weeks, and the empty Next events of a paused schedule
     # what a schedule repeats (the schedule editor's Repeats choice on the site, flows_schedule's select in Discord)
