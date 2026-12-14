@@ -164,9 +164,9 @@ export interface PageWords {
   /** a setting's name: the schedule editor's labels and the Save box's lines (configops) say the same */
   schedule_fields: Record<"name" | "kind" | "slots" | "days" | "time" | "lineup" | "rosters" | "active" | "signup_lead_hours" | "nudge"
     | "nudge_hours_before" | "lock_hours_before" | "confirm" | "confirm_hours_before" | "autofill" | "fill_ask_hours" | "open_dm"
-    | "split_policy" | "weights" | "first_come" | "auto_lock" | "auto_lock_fill" | "sheet_channel" | "officers_channel" | "loot_log_channel" | "board_channel", string>;
+    | "split_policy" | "weights" | "first_come" | "auto_lock" | "auto_lock_fill" | "extra_rosters" | "sheet_channel" | "officers_channel" | "loot_log_channel" | "board_channel", string>;
   /** the (?) beside each Sheet timing switch: exactly who gets what, when and where */
-  schedule_field_help: Record<"nudge" | "confirm" | "autofill" | "open_dm" | "auto_lock" | "auto_lock_fill" | "sheet_channel" | "officers_channel"
+  schedule_field_help: Record<"nudge" | "confirm" | "autofill" | "open_dm" | "auto_lock" | "auto_lock_fill" | "extra_rosters" | "sheet_channel" | "officers_channel"
     | "loot_log_channel" | "board_channel", string>; help_about: string;
   /** the Channels section (event_view.channel_section): its title, the empty choice's words, a Details row's value, a
    *  channel the bot can't see */

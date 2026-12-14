@@ -201,7 +201,7 @@ class _LockFacts:
         bench = {s.display_name for s in ev.by_status("sub")}
         on_board = {n for g in (ev.layout or []) for n in g}
         self.placed = list(lf.placed)
-        self.seats = rc.lock_seat_count(reg, ev, players, lf)
+        self.seats = rc.lock_seat_count(reg, ev, players, lf, rs)
         self.joined = [s for s in ev.by_status("in") if s.display_name not in off]
         self.bench = [s for s in ev.by_status("sub") if s.display_name not in off]
         self.joiners_waiting = [s for s in self.joined if s.display_name not in lf.placed]
@@ -710,7 +710,8 @@ TIMING_NAMES = {"cutoff_hard_hours": "lock time", "cutoff_soft_hours": "reminder
                 "reminders": "reminder", "auto_lock": "Auto Lock", "auto_lock_fill": "auto-fill on Auto Lock",
                 "autofill": "Automated Fill Requests", "fill_ask_hours": "fill ask wait",
                 # the owner's tweaks (B): an event's other own settings, named the same way
-                "confirm": "confirmation", "first_come": "seating", "weights": "priority", "split": "split"}
+                "confirm": "confirmation", "first_come": "seating", "weights": "priority", "split": "split",
+                "extra_rosters": "Extra Rosters"}
 TIMING_ORDER_OF = tuple(TIMING_NAMES)
 
 
@@ -754,6 +755,8 @@ def _timing_phrases(reg: Registry, start, changed: dict, team: dict, first_raid:
                        if v else "nobody is asked to confirm")
         elif k == "first_come":
             out.append("seats go to the first to join" if v else "seats go by priority")
+        elif k == "extra_rosters":
+            out.append("the lock may add rosters from extra signups" if v else "the lock keeps the event's rosters")
         elif k == "weights":
             out.append("the priority changes")
         elif k == "split":
@@ -937,7 +940,7 @@ def reschedule_box(reg: Registry, rs, ev: rc.RaidEvent, start, timing: dict | No
 
 
 # the order Edit event's diff lines follow (the editor's sections: when, sheet timing, confirmation, open seats, priority)
-EDIT_LINE_ORDER = ("start", "lock_hours_before", "auto_lock", "auto_lock_fill", "nudge", "nudge_hours_before", "confirm", "confirm_hours_before",
+EDIT_LINE_ORDER = ("start", "lock_hours_before", "auto_lock", "auto_lock_fill", "extra_rosters", "nudge", "nudge_hours_before", "confirm", "confirm_hours_before",
                    "autofill", "fill_ask_hours", "first_come", "weights", "split_policy", "sheet_channel", "officers_channel", "loot_log_channel", "board_channel")
 
 

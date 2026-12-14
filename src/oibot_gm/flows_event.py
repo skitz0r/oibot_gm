@@ -24,7 +24,7 @@ PICK_WHEN = "Pick the day and time"
 PICK_AGAIN = "Pick another time"
 CHANGE = "Change a setting"
 HOURS = ("lock_hours_before", "nudge_hours_before", "confirm_hours_before", "fill_ask_hours")
-SWITCHES = ("nudge", "confirm", "autofill", "auto_lock", "auto_lock_fill")
+SWITCHES = ("nudge", "confirm", "autofill", "auto_lock", "auto_lock_fill", "extra_rosters")
 CHANNELS = ("sheet_channel", "officers_channel", "loot_log_channel", "board_channel")  # the Channels step: not timing, editable until it ends
 PICK_CHANNEL = "Pick the channel"
 

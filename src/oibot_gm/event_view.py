@@ -385,6 +385,7 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
         details.append(_fact("Locks", locks_value(reg, first.locked_at or hard, auto)))
         if state == "open":  # the event's own (Edit event): whether the clock locks it, and who asks for an open seat once it locks
             details += auto_lock_facts(rc.auto_lock(reg, first), rc.auto_lock_fill(reg, first))
+            details.append(_fact(F["extra_rosters"], switch_words("extra_rosters", rc.extra_rosters(reg, first)), hint="extra_rosters"))
             details.append(_autofill_fact(bool(rc.team_setting(team, "autofill"))))
         if rc.run_confirms(reg, first):
             details.append(_fact("Confirm by", reg.local12(confirm)))
@@ -477,7 +478,7 @@ def _board_post_words(first: "rc.RaidEvent", live: bool) -> dict | None:
 
 # what Edit event offers once the roster is locked (rc.AFTER_LOCK, in the settings' names): automatic asks and an ask's wait
 EDIT_AFTER_LOCK = ("autofill", "fill_ask_hours")
-EDIT_FIELDS = ("lock_hours_before", "auto_lock", "auto_lock_fill", "nudge", "nudge_hours_before", "confirm", "confirm_hours_before", "autofill",
+EDIT_FIELDS = ("lock_hours_before", "auto_lock", "auto_lock_fill", "extra_rosters", "nudge", "nudge_hours_before", "confirm", "confirm_hours_before", "autofill",
                "fill_ask_hours", "first_come", "weights", "split_policy")
 
 
