@@ -716,7 +716,7 @@ def health_layout(reg: Registry, rs, ev: rc.RaidEvent, team: dict, ico, officer:
         roles.append(f"{ico('role', r['role'])} " + (f"**{have}**/{need}" if need and have < need else f"{have}" + (f"/{need}" if need else "")))
     head = _header(reg, ev, f"Roster health · {reg.raid_def(ev.instance).get('name', ev.instance)}", [f"**{n}** / {seats}" + (f" · {runs} rosters" if runs > 1 else "") + (f" · {subs} bench" if subs else "") + "   " + "   ".join(roles)])
     body = []
-    reason = rc.split_reason(reg, players, per, reg.role_bounds(ev.instance, per))  # per run, as rc.run_split_reason
+    reason = rc.split_reason(reg, players, per, reg.role_bounds(ev.instance, per), want=want)  # per run, as rc.run_split_reason
     if reason:  # the headcount allows more runs than the tanks/healers do (or not even one meets its minimums)
         body.append(rc.split_reason_text(reason, lambda role, k: f"{ico('role', role)} {k}"))
     short = [r for r in h["roles"] if r["need"] and r["have"] < r["need"]]

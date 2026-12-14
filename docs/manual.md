@@ -1088,7 +1088,8 @@ its seats is left empty. Someone pinned out or kept on the bench never counts as
 stop the lock: the rosters are built and the empty seats wait to be filled. That holds when the same few players who
 can switch between tanking and healing are needed as both at once too: they take one role each and the rest waits.
 With one roster's worth of joiners or fewer it builds a second
-roster only when the tanks and healers allow two. A
+roster only when the tanks and healers allow two. The lock never builds more rosters than the event expects: more
+joiners than its seats are leftovers, and an officer raises its rosters in **Edit lineup** to make another. A
 schedule can be **paused** (nothing opens from it). The bot finds a schedule's event by the schedule and the start it
 was opened for, never by its key, so two schedules starting at the same minute are two events, and a start whose event is
 already open, finished or cancelled never gets a second sheet — also after the guild's timezone changes. A schedule
@@ -1605,7 +1606,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    card from the sheet's opening is replaced by this one) and those regulars (every main while the schedule has none) are nudged once by
    DM. A one-off event reminds nobody; its health card comes an hour before its lock. The tiles count against the seats and tank/healer minimums of the
    rosters the event expects (1, or its schedule's *Rosters*) — the same numbers Fill works from; when the
-   joiners could make more rosters than that, the "Enough people for 2 rosters …" line says what another roster is short. `nudge` [on] switches the DM off per raid; the health card
+   tanks and healers don't cover them all, the "Enough people for 2 rosters …" line says what the last roster is short. `nudge` [on] switches the DM off per raid; the health card
    still comes.
 3. **Officers shape the roster** (before lock; the Events page's Board — see *On the Events page* below — and, for a
    test event, its card on the Test bench, which this paragraph describes): the event's card shows its week as a strip (the steps
@@ -1669,7 +1670,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    rosters are close* or *roster 2 is the weaker* — never the numbers the bot builds them with. The bot builds both rosters in one go, so a shaman
    lands where it lifts the pair the most. Each raid has a **split policy** (`/gm config raid`,
    plain text) that the scheduled lock uses when nobody chose one for the event.
-   **When it can't split.** If enough people joined for more rosters than the tanks and healers allow, the board's
+   **When it can't split.** If enough people joined for the event's rosters but the tanks and healers allow fewer, the board's
    header says so where the split count would be — e.g. "Enough people for 2 rosters — a second is short" followed by
    the tank and healer icons with a number each (2 and 2) — and the same line is on the Discord health card,
    `/raid health` and the lock card. If not even one roster meets its tank/healer minimums it says "1 roster is short"

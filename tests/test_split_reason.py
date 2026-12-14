@@ -19,7 +19,9 @@ def _thin(reg, rs, tanks=2, healers=2, dps=17):
 
 def test_reason_second_run_short(reg, rs):
     ev, _ = _thin(reg, rs)
-    reason = rc.run_split_reason(reg, ev)
+    assert rc.run_split_reason(reg, ev) is None, "a one-roster event is never short a second roster it doesn't expect"
+    size = rc.run_size(reg, ev)
+    reason = rc.split_reason(reg, rc.players_for(reg, ev), size, reg.role_bounds(ev.instance, size), want=2)
     assert reason == {"bodies_allow": 2, "roles_allow": 1, "run": 2, "short": {"tank": 2, "healer": 2}}
     assert rc.split_reason_text(reason) == "Enough people for 2 rosters — a second is short 2 tanks and 2 healers"
     assert rc.split_reason_text(reason, lambda r, n: f"<{r}> {n}") == "Enough people for 2 rosters — a second is short <tank> 2   <healer> 2"
@@ -120,9 +122,7 @@ def test_run_payload_carries_reason_and_leftovers(reg, rs, monkeypatch):
     client = TestClient(web.create_app(FakeBot(reg, rs)))
     ev, _ = _thin(reg, rs)
     d = client.get(f"/api/run/{ev.key}", headers=bearer()).json()
-    assert d["split"]["runs"] == 1
-    assert d["split"]["reason"] == {"bodies_allow": 2, "roles_allow": 1, "run": 2, "short": {"tank": 2, "healer": 2}}
-    assert d["split"]["reason_text"].startswith("Enough people for 2 rosters")
+    assert d["split"]["runs"] == 1 and d["split"]["reason"] is None, "21 joiners of a one-roster event: still one roster"
     assert d["board"]["leftovers"] == [] and d["board"]["another"] is None, "an empty board has nothing left over yet"
     players = rc.players_for(reg, ev)
     ev.layout = [[p.signup_name for p in players[:5]], [p.signup_name for p in players[5:10]]]
@@ -142,12 +142,12 @@ def test_health_and_lock_cards_say_why(reg, rs):
     team = rc.run_team(reg, ev)
     text = lambda view: "\n".join(c.content for c in view.walk_children() if c.__class__.__name__ == "TextDisplay")  # noqa: E731
     health = text(views.health_layout(reg, rs, ev, team, tag))
-    assert "Enough people for 2 rosters — a second is short <role:tank> 2   <role:healer> 2" in health
+    assert "Enough people for" not in health, "a one-roster event is never short a second roster"
     assert "2 tank" not in health and "seated" not in health
     players = rc.players_for(reg, ev)
     lock_with_board(reg, rs, ev, [p.signup_name for p in players[:10]])
     card = text(views.lock_layout(reg, ev, team, tag, 0))
-    assert "**Leftovers (11)**" in card and "<role:tank> 2" in card
+    assert "**Leftovers (11)**" in card and "enough for another roster" in card
     block = card.split("**Leftovers (11)**\n")[1].split("\n")
     assert all(ln.startswith("<spec:") for ln in block[:11]), "one member per line with the spec icon"
     assert "**Bench**" not in card, "leftovers are not listed twice"
