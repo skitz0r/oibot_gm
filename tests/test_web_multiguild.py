@@ -415,15 +415,16 @@ def test_discord_links_and_emblems_name_their_guild(duo, monkeypatch):
 
 def test_single_guild_pages_are_byte_for_byte_the_old_ones():
     """Goldens from the pre-S2 functions, re-cut in phase 4 for B10's copy only (design §5.49: "schedules" for
-    "availability", the card's Raid schedule link to the public /schedule page — a card naming its guild carries it)."""
+    "availability", the card's Raid schedule link to the public /schedule page — a card naming its guild carries it), and
+    re-cut for the site head (site_head: the site name in the title, the icon links, the link-preview tags)."""
     info = {"name": "Demo <Guild>", "about": "Tue & Thu", "invite_url": "https://discord.gg/x?a=1&b=2", "recruiting": True, "icon": "https://cdn/x.png"}
     sha = lambda s: hashlib.sha256(s.encode()).hexdigest()  # noqa: E731
-    assert sha(web.landing_page([info])) == "0dedf9dddc3b11a695c00e3473ed150cc69c59cf999c0dd4c3ef68baa4ba7f5c"
+    assert sha(web.landing_page([info])) == "2106a8a42b8beabf022c4a4ce453ab1cf0089069b7529c40085b464b424c86da"
     keyed = web.landing_page([{**info, "key": "demo"}])
-    assert sha(keyed) == "18a6dc558147b0b8f496ebdac9993cc333ee8dd768b5254fb2704ad198b62b1e"
+    assert sha(keyed) == "37d7d2970d53b6898341a5f99440435d737d6e3301c52cd6ea08ad06621c6688"
     assert keyed.replace(' · <a class="plain" href="/schedule?g=demo">Raid schedule</a>', "") == web.landing_page([info]), "the key adds the schedule link only"
-    assert sha(web.not_member_page([info])) == "112a47be51ec067f3bbc680d32bbe8894af5103c5d594fde42db13ec727b7d8f"
-    assert sha(web.landing_page([])) == "d93f9bc2ca8b0f686e3f09efeb48bab63fdee8a835f34da815548bf791661d63", "no guild yet: the generic card (K22)"
+    assert sha(web.not_member_page([info])) == "926f4f438e078ea0e1b40f96ce748fc806aebf2b0d3dc0448dcecb72d0852e45"
+    assert sha(web.landing_page([])) == "40882c522565e20412f29abe65fca329070dd9434a7867907781f6d048cc1622", "no guild yet: the generic card (K22)"
     assert "availability" not in web.landing_page([]) and "schedules" in web.landing_page([])
 
 

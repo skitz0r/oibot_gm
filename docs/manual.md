@@ -407,6 +407,9 @@ new raiders apply there with `/apply` (there is no application form on the websi
 Join button and the card says *"Invitations are closed — ask an officer in game."* Someone who logs in
 with a Discord account that isn't in the server yet gets a short page saying so, with the Join button (or that same
 line) and a log-out link, instead of an error; after joining they log in again. A logged-in member goes straight to **Me**.
+Every page wears the site's mark in the browser tab and names itself there (*Events · Oi*), and a link to the guide,
+the homepage or a schedule shows a title and a line under it when pasted in Discord. An address with no page behind it
+shows *Page not found* with links to the guide and the homepage.
 
 **Raid schedule** (the link on the card, `/schedule`): a public page — no login — with each raid's name and size and,
 per schedule, when it runs and its **next three events** in words (*"Fri 6 Nov 8:00 PM"*, guild time; a paused schedule
