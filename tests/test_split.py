@@ -21,7 +21,8 @@ def test_how_many_rosters(reg, rs):
     assert rc.how_many_rosters(reg, rc.players_for(reg, ev), 10, rb) == 1
     join(reg, rs, ev, reg.test_members())
     players = rc.players_for(reg, ev)
-    assert len(players) == 24 and rc.how_many_rosters(reg, players, 10, rb) == 2
+    assert len(players) == 24 and rc.how_many_rosters(reg, players, 10, rb) == 1, "an event never grows past its rosters"
+    assert rc.how_many_rosters(reg, players, 10, rb, want=2) == 2
     assert rc.how_many_rosters(reg, players, 20, reg.role_bounds("barrow_deeps", 20)) == 1
     # bench answers don't count, and a run needs its tank minimum
     join(reg, rs, ev, [m for m in reg.test_members() if reg.profile.spec(m.main.cls, m.main.spec).role == "tank"][2:], "sub")
@@ -39,7 +40,19 @@ def test_split_preview_one_roster(reg, rs):
     assert ev.rosters == [], "a preview never touches the sheet"
 
 
-def test_split_preview_two_rosters(reg, rs):
+def test_a_one_roster_event_never_splits_by_itself(reg, rs):
+    """The owner, 2026-12-14: 21 joiners on a 10-player one-off locked into two rosters. An event holds the rosters it
+    expects; the joiners past its seats are leftovers, and only an officer adds a roster."""
+    reg.seed_test_members(24, "t")
+    ev = open_test_run(reg, rs)
+    join(reg, rs, ev, reg.test_members())
+    _layout, rosters = rc.split_preview(reg, rs, ev, "balanced")
+    assert [len(r.selected) for r in rosters] == [10] and len(rosters[0].benched) == 14
+    assert rc.lock_seat_count(reg, ev) == 10
+
+
+def test_split_preview_two_rosters(reg, rs, monkeypatch):
+    monkeypatch.setattr(rc, "run_rosters", lambda reg, ev: 2)  # the event expects two rosters
     reg.seed_test_members(24, "t")
     ev = open_test_run(reg, rs)
     join(reg, rs, ev, reg.test_members())

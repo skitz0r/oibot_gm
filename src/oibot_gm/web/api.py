@@ -974,7 +974,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         size = rc.run_size(reg, ev)
         players = rc.players_for(reg, ev)
         rb = reg.role_bounds(ev.instance, size)
-        reason = rc.split_reason(reg, players, size, rb)
+        reason = rc.split_reason(reg, players, size, rb, want=rc.run_rosters(reg, ev))
         return {"strategy": ev.split_strategy or rd.get("split_policy", "balanced"), "policy": rd.get("split_policy", "balanced"),
                 "runs": rc.how_many_rosters(reg, players, size, rb, want=rc.run_rosters(reg, ev)), "reason": reason, "reason_text": rc.split_reason_text(reason) if reason else None}
 

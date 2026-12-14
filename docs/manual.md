@@ -408,7 +408,7 @@ per schedule, when it runs and its **next three events** in words (*"Fri 6 Nov 8
 says so, a schedule opened by an officer says an officer opens those events). Nothing about members is on it. With several servers it
 lists them; `/schedule?g=<key>` opens one.
 
-**Raid guide** (the link beside *Raid schedule*, `/strats`): a public raid guide, no login, and not tied to any guild: the same page for anyone, naming no server. Where the host has set a front address (`OIBOT_WEB_FRONT`), the guide is that address's front page for everyone, signed in or not; `/strats` there leads to it, a login started there returns there, and one bar sits across the top of the guide and the guild pages alike: *Strats*, *Guild* (the guild homepage at `/guild`; your own page once you are signed in), the *Dark* switch and *Log in* or your name. On that address the guild pages wear the guide's look, light unless you choose *Dark*; the one choice holds for both, and for the guild homepage and the public raid schedule, which carry the same bar there. The site's usual address is unchanged. The raids are tabs along the top and the picked raid's bosses a numbered row under them. Each raid has an overview
+**Raid guide** (the link beside *Raid schedule*, `/strats`): a public raid guide, no login, and not tied to any guild: the same page for anyone, naming no server. Where the host has set a front address (`OIBOT_WEB_FRONT`), the guide is that address's front page for everyone, signed in or not; `/strats` there leads to it, a login started there returns there, and one bar sits across the top of the guide and the guild pages alike: *Strats*, *Guild* (the guild homepage at `/guild`; your own page once you are signed in), the *Dark* switch and *Log in* or your name. On that address the guild pages wear the guide's look, light unless you choose *Dark*; the one choice holds for both, and for the guild homepage and the public raid schedule, which carry the same bar there. The site's usual address is unchanged, until the host moves the site: then links in Discord carry the front address, and a page opened on the old address (`OIBOT_WEB_OLD`) lands on the same page of the front one. The raids are tabs along the top and the picked raid's bosses a numbered row under them. Each raid has an overview
 (raid makeup, entrance, attunement, lockout, reward, the encounters, progress); each encounter is one sheet: its key facts (tanks, healers and armor debuff as bars from the logged kills), **the
 plan** as numbered steps for everyone, tanks, healers and damage, the **abilities** right under it (each with what it does, its share of the damage taken, biggest first, and its casts on one time axis from pull to kill; a plan step's ability name jumps to its row; under them, once you pick a spec, when its players pressed each cooldown and potion in the fastest kills), **positions** (a replay of the fastest logged kill, with the 2nd and 3rd fastest a press away in the bar beside the speeds: every player as a dot shaped and coloured by role, played at 1×, 4× or 10×, with your spec's players ringed; on a boss with a replay it sits above the abilities, whose time axis is its time line: click or drag any row to move the replay, a line marks the moment through the abilities, a Deaths row and your cooldowns; a boss with no replay yet keeps its top-down diagrams of where each role stands, danger areas and the moves as arrows, under the abilities), the **kit** (your spec's trinkets and consumables from the logs, each with its share of the fastest kills and how many of the top parses used it, beside the tips for your class and role)
 and the evidence with its sources. **Raid prep**, first in each raid's row, is the per-spec checklist from the logs: a grid of what to bring (trinkets, potions, elixirs and flasks, weapon stones and oils, runes, engineering) against every boss in kill order, a mark where the logs used it and a yellow one for a boss-specific swap, and under it a packing list to tick off, each item with its bosses. On a phone only the packing list shows. Pick your class and spec once, top right:
@@ -1088,7 +1088,8 @@ its seats is left empty. Someone pinned out or kept on the bench never counts as
 stop the lock: the rosters are built and the empty seats wait to be filled. That holds when the same few players who
 can switch between tanking and healing are needed as both at once too: they take one role each and the rest waits.
 With one roster's worth of joiners or fewer it builds a second
-roster only when the tanks and healers allow two. A
+roster only when the tanks and healers allow two. The lock never builds more rosters than the event expects: more
+joiners than its seats are leftovers, and an officer raises its rosters in **Edit lineup** to make another. A
 schedule can be **paused** (nothing opens from it). The bot finds a schedule's event by the schedule and the start it
 was opened for, never by its key, so two schedules starting at the same minute are two events, and a start whose event is
 already open, finished or cancelled never gets a second sheet — also after the guild's timezone changes. A schedule
@@ -1605,7 +1606,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    card from the sheet's opening is replaced by this one) and those regulars (every main while the schedule has none) are nudged once by
    DM. A one-off event reminds nobody; its health card comes an hour before its lock. The tiles count against the seats and tank/healer minimums of the
    rosters the event expects (1, or its schedule's *Rosters*) — the same numbers Fill works from; when the
-   joiners could make more rosters than that, the "Enough people for 2 rosters …" line says what another roster is short. `nudge` [on] switches the DM off per raid; the health card
+   tanks and healers don't cover them all, the "Enough people for 2 rosters …" line says what the last roster is short. `nudge` [on] switches the DM off per raid; the health card
    still comes.
 3. **Officers shape the roster** (before lock; the Events page's Board — see *On the Events page* below — and, for a
    test event, its card on the Test bench, which this paragraph describes): the event's card shows its week as a strip (the steps
@@ -1669,7 +1670,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    rosters are close* or *roster 2 is the weaker* — never the numbers the bot builds them with. The bot builds both rosters in one go, so a shaman
    lands where it lifts the pair the most. Each raid has a **split policy** (`/gm config raid`,
    plain text) that the scheduled lock uses when nobody chose one for the event.
-   **When it can't split.** If enough people joined for more rosters than the tanks and healers allow, the board's
+   **When it can't split.** If enough people joined for the event's rosters but the tanks and healers allow fewer, the board's
    header says so where the split count would be — e.g. "Enough people for 2 rosters — a second is short" followed by
    the tank and healer icons with a number each (2 and 2) — and the same line is on the Discord health card,
    `/raid health` and the lock card. If not even one roster meets its tank/healer minimums it says "1 roster is short"

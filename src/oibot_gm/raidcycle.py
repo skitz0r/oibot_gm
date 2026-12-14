@@ -5246,13 +5246,15 @@ def _capable(players: list[Player], role: str, reg: Registry) -> int:
 
 
 def how_many_rosters(reg: Registry, players: list[Player], size: int, rb: dict, want: int = 1) -> int:
-    """How many runs to build: as many full runs as the Join answers support (bodies), or the `want` rosters the
-    schedule declares up front when that is more — never more than the tank/healer minimums per run allow, EXCEPT
-    (the owner, 2026-11-22) that a declared roster is built as soon as the joiners no longer fit in fewer: 18 joiners
-    of a 10-player ×2 run make two rosters even with tanks for one, and the short seats stay open to fill (the
-    solver caps each roster's minimum at what the joiners supply)."""
+    """How many runs to build: the `want` rosters the event expects (its schedule's or its own *Rosters*), never more
+    (the owner, 2026-12-14: the bot never grows an event past the rosters it was set up with on its own — extra joiners
+    are leftovers, and an officer raises the event's rosters to make another). Fewer when the joiners fill fewer and
+    the tank/healer minimums per run allow fewer, EXCEPT (the owner, 2026-11-22) that a declared roster is built as soon
+    as the joiners no longer fit in fewer: 18 joiners of a 10-player ×2 run make two rosters even with tanks for one,
+    and the short seats stay open to fill (the solver caps each roster's minimum at what the joiners supply)."""
+    want = max(1, min(MAX_ROSTERS_PER_SLOT, want))
     signed = [p for p in players if p.status == "signed"]
-    n = min(MAX_ROSTERS_PER_SLOT, max(len(signed) // size, want))
+    n = want
     for role in ("tank", "healer"):
         if rb[role]["min"]:
             n = min(n, _capable(signed, role, reg) // rb[role]["min"])
@@ -5263,13 +5265,13 @@ def how_many_rosters(reg: Registry, players: list[Player], size: int, rb: dict, 
 ORDINALS = ("first", "second", "third", "fourth", "fifth")
 
 
-def split_reason(reg: Registry, players: list[Player], size: int, rb: dict) -> dict | None:
+def split_reason(reg: Registry, players: list[Player], size: int, rb: dict, want: int = 1) -> dict | None:
     """Why the Join answers don't make more runs, when the headcount allows more rosters than the tank/healer minimums
     do — or not even one roster meets them. None when the roles keep up with the bodies.
     {"bodies_allow": 2, "roles_allow": 1, "run": 2, "short": {"tank": 2, "healer": 2}} = enough people for 2 runs,
     run 2 is short 2 tanks and 2 healers; roles_allow 0 = the first run is already short (run 1)."""
     signed = [p for p in players if p.status == "signed"]
-    bodies = min(MAX_ROSTERS_PER_SLOT, len(signed) // size)
+    bodies = min(MAX_ROSTERS_PER_SLOT, len(signed) // size, max(1, want))  # never more rosters than the event expects
     mins = {r: int(rb[r]["min"]) for r in ("tank", "healer") if rb[r]["min"]}
     have = {r: _capable(signed, r, reg) for r in mins}
     roles = min([have[r] // mins[r] for r in mins], default=MAX_ROSTERS_PER_SLOT)
@@ -5295,7 +5297,7 @@ def split_reason_text(reason: dict, role=None) -> str:
 
 def run_split_reason(reg: Registry, ev: "RaidEvent") -> dict | None:
     size = run_size(reg, ev)
-    return split_reason(reg, players_for(reg, ev), size, reg.role_bounds(ev.instance, size))
+    return split_reason(reg, players_for(reg, ev), size, reg.role_bounds(ev.instance, size), want=run_rosters(reg, ev))
 
 
 def leftovers(reg: Registry, ev: "RaidEvent", rosters: list[RosterResult]) -> list[Player]:
@@ -5318,8 +5320,9 @@ def _can_cover(people: list[set[str]], need: list[str]) -> bool:
 
 def another_run_hint(reg: Registry, ev: "RaidEvent", rosters: list[RosterResult], reason: dict | None) -> str | None:
     """One line, no action: could the leftovers + Bench answers + the roster's pool (not on the sheet, not away that
-    day) make one more run if some came on an offspec or an alt? Only when the joiners alone fall short on roles."""
-    if not reason or reason["roles_allow"] < 1:
+    day) make one more run if some came on an offspec or an alt? Also when the joiners alone would (the event holds only
+    the rosters it expects: an officer raises its *Rosters* for another). Never when its own rosters are short."""
+    if reason and reason["roles_allow"] < 1:  # not even the rosters the event expects meet their minimums
         return None
     size = run_size(reg, ev)
     rb = reg.role_bounds(ev.instance, size)
@@ -5426,7 +5429,7 @@ def first_come_bench_out(profile, players: list[Player], seats: int, role_min: d
 
 
 def _roster_count(reg: Registry, ev: RaidEvent, players: list[Player], layout_groups_used: int) -> int:
-    """How many rosters the lock builds: as many as the joiners support (how_many_rosters: a Bench answer never adds
+    """How many rosters the lock builds: as many as the joiners support up to the event's own (how_many_rosters: a Bench answer never adds
     one), or as many as the board's groups up to the last one holding someone reach, whichever is more."""
     raid_id = ev.instance if ev.instance in reg.profile.raids else next(iter(reg.profile.raids))
     size = run_size(reg, ev)
@@ -5560,7 +5563,7 @@ def kept_off_ids(reg: Registry, rs, ev: RaidEvent) -> set[int]:
 
 def _solve_run(reg: Registry, rs: RaidStore, ev: RaidEvent, strategy: str | None = None, avoid: list[dict[str, int]] | None = None, time_limit: float = SOLVE_TIME_LIMIT_S, whatif: bool = True, avoid_groups: list[dict[str, int]] | None = None,
                earlier: dict[int, int] | None = None, stop=None) -> tuple[list[Player], list[RosterResult], int]:
-    """The joint solve behind propose(), autofill() and split previews: as many rosters as the signups support,
+    """The joint solve behind propose(), autofill() and split previews: as many rosters as the signups support up to the event's own,
     the officers' layout as hard pins, weights as seat bonuses, the strategy shaping the objective.
     `earlier` (a later raid only): Discord id → how many raids before it rostered them, given instead of read from the
     earlier raids' locked rosters — the board preview (event_board_preview) hands it the earlier PREVIEWS, which are
@@ -5644,7 +5647,7 @@ def _solve_run(reg: Registry, rs: RaidStore, ev: RaidEvent, strategy: str | None
 
 
 def propose(reg: Registry, rs: RaidStore, ev: RaidEvent, save: bool = True) -> tuple[list[Player], RosterResult]:
-    """Roster(s) for a sheet from its signups: one joint solve over as many runs as the Join answers support,
+    """Roster(s) for a sheet from its signups: one joint solve over as many runs as the Join answers support (never more than it expects),
     weights + officer pins + the officers' board, the raid's minimums, the comp policy, the run's split strategy."""
     players, rosters, _ = _solve_run(reg, rs, ev)
     seated = {p.signup_name for r in rosters for p in r.selected}
