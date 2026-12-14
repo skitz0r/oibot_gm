@@ -13,6 +13,7 @@ from collections.abc import Awaitable, Callable, Sequence
 
 import discord
 
+from . import standing
 from .constants import ROLES
 from .consequences import MEMBER_ACTION_WORDS, RANK_CHOICES
 from .flows_armory import ARMORY_ACTIONS, CharArmory, bounded
@@ -59,11 +60,11 @@ def roster_name(reg: Registry, key: str) -> str:
     return (reg.config.roster(key) or {}).get("name") or key
 
 
-def _char_desc(c: RegisteredCharacter) -> str:
+def _char_desc(c: RegisteredCharacter, rank: str | None = None) -> str:
     bits = [f"{c.cls} {c.spec}"]
     if c.is_main:
         bits.append("main")
-    bits.append(c.rank)
+    bits.append(rank or c.rank)
     if c.status == "planned":
         bits.append("planned")
     elif not c.confirmed_by:
@@ -113,7 +114,7 @@ class MemberWizard(OfficerWizard):
         return self.reg.members.get(self.member_id)
 
     def char_opts(self, chars: list[tuple[int, RegisteredCharacter]], ico, current: int | None = None) -> list[Opt]:
-        return [Opt(str(i), c.label, _char_desc(c), emoji=ico("class", c.cls) if ico else None, default=i == current) for i, c in chars]
+        return [Opt(str(i), c.label, _char_desc(c, standing.shown_rank(self.reg, self.member(), c)), emoji=ico("class", c.cls) if ico else None, default=i == current) for i, c in chars]
 
     def indexed(self, keep: Callable[[RegisteredCharacter], bool] = lambda c: True) -> list[tuple[int, RegisteredCharacter]]:
         m = self.member()
@@ -186,7 +187,7 @@ class CharWizard(CharArmory, MemberWizard):
 
         m = self.member()
         ico = _ico(interaction) or (lambda kind, key: "")
-        lines = [char_line(ico, c) + self.armory_lines(c) for c in sorted(m.active(), key=lambda c: (not c.is_main, c.label.lower()))]
+        lines = [char_line(ico, c, standing.shown_rank(self.reg, m, c)) + self.armory_lines(c) for c in sorted(m.active(), key=lambda c: (not c.is_main, c.label.lower()))]
         rank = f"\n-# Rank: **{m.rank}** (it lives on the main)" if m.main else ""
         buttons = [self.button(CHAR_ACTIONS[a], self._goto(a), discord.ButtonStyle.danger if a == "delete" else discord.ButtonStyle.secondary)
                    for a in self.actions if a != "name" or m.planned()] + self.armory_buttons()

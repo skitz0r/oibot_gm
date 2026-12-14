@@ -20,7 +20,7 @@ from typing import Callable
 
 from pydantic import BaseModel, Field
 
-from . import prices, professions
+from . import prices, professions, standing
 from .constants import OLD_WORDS_PROMPT, ROLES
 from .registry import CLOCK12, Registry, RegistryError, slot_words
 
@@ -505,7 +505,7 @@ def member_lines(reg: Registry, rs, m, head: str, officer_view: bool) -> list[st
     held = rc.rostered_runs(reg, rs, m) if rs is not None else []  # seats on locked runs, from the run files
     # a run as a person reads it (raid name + 12-hour start), never the run key — its tail is the 24-hour start
     runs_of = {c.label: [f"{reg.raid_def(ev.instance).get('name', ev.instance or ev.team)} {reg.local12(ev.start)}" for ev, char in held if char == c.label] for c in m.active()}
-    chars = "; ".join(f"{c.label} ({c.cls} {c.spec}{'/' + c.offspec if c.offspec else ''}, {'main' if c.is_main else 'alt'}, {c.status}, rank {c.rank}{', rostered on ' + '; '.join(runs_of[c.label]) if runs_of[c.label] else ''}{'' if c.confirmed_by else ', unconfirmed'})" for c in m.active())
+    chars = "; ".join(f"{c.label} ({c.cls} {c.spec}{'/' + c.offspec if c.offspec else ''}, {'main' if c.is_main else 'alt'}, {c.status}, rank {standing.shown_rank(reg, m, c)}{', rostered on ' + '; '.join(runs_of[c.label]) if runs_of[c.label] else ''}{'' if c.confirmed_by else ', unconfirmed'})" for c in m.active())
     today = reg.now_local().date().isoformat()
     ups = m.upcoming_absences(today)
     absences = "; ".join(reg.span_label(a.start, a.end) + (f" (reason “{_safe(a.reason)[:120]}”)" if a.reason and officer_view else "") for a in ups[:4]) or "no absences ahead"
@@ -1005,7 +1005,7 @@ def _bank(ask: Ask) -> list[str]:
         if not chars and not m.test:
             continue
         tag = priv.get(m.discord_id) or ("owner" if m.discord_id == reg.config.owner_discord_id else None)
-        cs = "; ".join(f"{_char(reg, c)}{'*' if c.is_main else ''}{'?' if not c.confirmed_by and c.status != 'planned' else ''}{' planned' if c.status == 'planned' else ''} {c.rank}" for c in chars)
+        cs = "; ".join(f"{_char(reg, c)}{'*' if c.is_main else ''}{'?' if not c.confirmed_by and c.status != 'planned' else ''}{' planned' if c.status == 'planned' else ''} {standing.shown_rank(reg, m, c)}" for c in chars)
         out.append(f"- {m.display_name}{' [' + tag + ']' if tag else ''}{' (test puppet)' if m.test else ''}: {cs or 'no characters'}")
     return out
 
@@ -1017,7 +1017,7 @@ def who_line(reg: Registry, m) -> str | None:
     chars = who_chars(m)
     if not chars:
         return None
-    cs = "; ".join(who_char_words(reg, c) for c in chars)
+    cs = "; ".join(who_char_words(reg, c, m) for c in chars)
     return _safe(f"- {m.display_name}: {cs}")
 
 
@@ -1026,9 +1026,9 @@ def who_chars(m) -> list:
     return [c for c in m.active() if c.status != "planned"]
 
 
-def who_char_words(reg: Registry, c) -> str:
+def who_char_words(reg: Registry, c, m=None) -> str:
     """One character in a who-line: Label Spec[/Offspec] Class role, * for a main, then rank (not yet escaped)."""
-    return f"{_char(reg, c)}{'*' if c.is_main else ''} {c.rank}"
+    return f"{_char(reg, c)}{'*' if c.is_main else ''} {standing.shown_rank(reg, m, c) if m is not None else c.rank}"
 
 
 def _who(ask: Ask) -> list[str]:

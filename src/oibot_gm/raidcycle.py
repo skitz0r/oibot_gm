@@ -15,7 +15,8 @@ from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, field_validator,
 
 from . import assignments
 from .assignments import RosterAssignments
-from .constants import RANK_ORDER, ROLES
+from .constants import ROLES, rank_order
+from . import standing
 from .models import Player, RosterResult
 from .profiles import GameProfile
 from .registry import (ADHOC_SCHEDULE, ADHOC_WEIGHTS, DEFAULT_RAID_SIZE, FOLLOW_SCHEDULE, LINEUP_MAX, RAID_DEFAULTS, RAID_WEIGHT_DEFAULTS, Member, Registry,
@@ -3806,7 +3807,7 @@ def needs(reg: Registry, ev: RaidEvent, team: dict | None = None) -> dict:
 
 def _rank_key(reg: Registry, m: Member) -> tuple:
     c = m.main
-    return (RANK_ORDER.get(c.rank if c else "trial", 9), m.created_at)
+    return (rank_order(standing.seat_rank(reg, m) if c else "trial", 9), m.created_at)
 
 
 def ask_deadline(reg: Registry, ev: RaidEvent, at: datetime | None = None) -> datetime:
@@ -5038,7 +5039,7 @@ def players_for(reg: Registry, ev: RaidEvent, *, tentative: bool = False) -> lis
         c = reg.character_of(s.discord_id, s.character)
         if c and not reg.can_raid(c[1]) and not tentative and not tentative_kept(ev, s):
             continue  # below the raid level: the bot never rosters them; only an officer's hand puts them on (Registry.can_raid)
-        rank = c[1].rank if c else "unknown"
+        rank = standing.character_rank(reg, c[0], c[1]) if c else "unknown"  # the in-game rank where the roster is read (Jon, 2026-12-14)
         tank_alt = None
         if s.offspec and reg.profile.spec(s.cls, s.offspec).role == "tank" and s.role != "tank":
             tank_alt = f"{s.character} offspec {s.offspec}"
@@ -5187,7 +5188,7 @@ def seat_bonus(reg: Registry, rs: RaidStore, ev: RaidEvent, players: list[Player
     n = max(1, len(players))
     out = {}
     for p in players:
-        b = int(w.get("rank", 0)) * (4 - RANK_ORDER.get(p.rank, 3))
+        b = round(int(w.get("rank", 0)) * (4 - rank_order(p.rank, 3)))
         uid = player_uid(ev, p)
         sg = ev.signups.get(str(uid)) if uid is not None else None
         asked = sg is not None and sg.source == "fill"  # agreed to an officer's ask: what they were asked to bring counts as theirs
@@ -6631,7 +6632,7 @@ def seat_player(reg: Registry, ev: RaidEvent, sg: Signup, *, held_ok: bool = Fal
     if not order:
         return None
     found = reg.character_of(sg.discord_id, sg.character)
-    p = Player(signup_name=sg.display_name, discord_id=sg.discord_id, pos=len(ev.signups), status="signed", cls=sg.cls, spec=sg.spec, role=sg.role, offspec=sg.offspec, character=sg.character, rank=found[1].rank if found else "unknown")
+    p = Player(signup_name=sg.display_name, discord_id=sg.discord_id, pos=len(ev.signups), status="signed", cls=sg.cls, spec=sg.spec, role=sg.role, offspec=sg.offspec, character=sg.character, rank=standing.character_rank(reg, found[0], found[1]) if found else "unknown")
     for i in order:
         r = ev.all_rosters[i]
         if len(r.selected) < size:

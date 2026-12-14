@@ -13,7 +13,7 @@ from pathlib import Path
 import discord
 from discord import app_commands
 
-from . import guild_routing, inbox, ops as ops_mod
+from . import guild_routing, inbox, ops as ops_mod, standing
 from . import help as help_mod
 from .profiles import GameProfile
 from .registry import DECISION_NOTE_MAX, is_superuser, GUILD_KEY_RE, RANKS, Registry, RegistryError
@@ -445,13 +445,13 @@ def overview_post_view(reg: Registry, ico) -> discord.ui.View:
     return view
 
 
-def char_line(ico, c) -> str:
+def char_line(ico, c, rank: str | None = None) -> str:
     flags = []
     if c.is_main:
         flags.append("main")
     if c.status == "planned":
         flags.append("planned")
-    flags.append(c.rank)
+    flags.append(rank or c.rank)  # standing.shown_rank where the caller has the guild
     if not c.confirmed_by and c.status != "planned":
         flags.append("unconfirmed")
     return f"{ico('class', c.cls)} **{c.label}** · {c.spec}{'/' + c.offspec if c.offspec else ''} · _{', '.join(flags)}_"
@@ -492,7 +492,7 @@ class RegisterButton(discord.ui.DynamicItem[discord.ui.Button], template=r"reg(?
                 await interaction.response.send_message(text, ephemeral=True)
                 return
             primary, flex = reg.roles_of(m)
-            lines = [char_line(bot.ico, c) for c in m.active()]
+            lines = [char_line(bot.ico, c, standing.shown_rank(reg, m, c)) for c in m.active()]
             lines.append(f"Roles: {primary or '?'}" + (f" (+{', '.join(flex)})" if flex else ""))
             held = rostered_on(bot, reg, m)
             if held:
@@ -1127,7 +1127,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         e = discord.Embed(title=f"{m.display_name} · {reg.config.name}", colour=TEAL)
         if own and own["state"] == "open":
             e.description = own["text"]
-        e.add_field(name="Characters", value="\n".join(char_line(ico, c) for c in m.active()) or "none", inline=False)
+        e.add_field(name="Characters", value="\n".join(char_line(ico, c, standing.shown_rank(reg, m, c)) for c in m.active()) or "none", inline=False)
         held = rostered_on(interaction.client, reg, m)
         jobs, ahead = my_jobs(interaction.client, reg, m, held)
         if held:  # each locked run, and under it what they keep up there (their assignments: read here, never DMed)
@@ -1289,7 +1289,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         e = discord.Embed(title=f"{reg.config.name} · {len(chars)} characters · {len(reg.members)} members", colour=TEAL)
         by_cls: dict[str, list[str]] = {}
         for m, c in chars:
-            by_cls.setdefault(c.cls, []).append(f"{'★ ' if c.is_main else ''}{c.label} · {c.spec} · {c.rank}{' ⏳' if not c.confirmed_by else ''} · {m.display_name}")
+            by_cls.setdefault(c.cls, []).append(f"{'★ ' if c.is_main else ''}{c.label} · {c.spec} · {standing.shown_rank(reg, m, c)}{' ⏳' if not c.confirmed_by else ''} · {m.display_name}")
         for cls, lines in by_cls.items():
             e.add_field(name=f"{ico('class', cls)} {cls} ({len(lines)})", value="\n".join(lines)[:1000], inline=True)
         pend = reg.pending()

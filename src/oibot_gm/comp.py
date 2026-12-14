@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from . import standing
 from .constants import ROLES
 from .models import Player, RosterResult
 from .profiles import GameProfile
@@ -28,7 +29,7 @@ def pool_players(reg: Registry) -> list[Player]:
     for i, (m, c) in enumerate(sorted(((m, m.main) for m in reg.members.values() if m.main), key=lambda mc: mc[0].display_name.lower())):
         role = reg.roles_of(m)[0] or reg.profile.spec(c.cls, c.spec).role
         players.append(Player(signup_name=m.display_name, pos=i + 1, status="signed", cls=c.cls, spec=c.spec, role=role, offspec=c.offspec,
-                              character=c.name or m.display_name, map_confidence="high", unmapped=False, rank=c.rank))
+                              character=c.name or m.display_name, map_confidence="high", unmapped=False, rank=standing.seat_rank(reg, m)))
     return players
 
 
@@ -112,7 +113,7 @@ def players_from_seats(reg: Registry, seats: list[dict]) -> list[Player]:
         m = reg.members.get(int(s["discord_id"]))
         c = next((c for c in (m.active() if m else []) if c.label == s["character"]), None)
         out.append(Player(signup_name=s["display_name"], pos=i + 1, status="signed", cls=s["cls"], spec=s["spec"], role=s["role"], offspec=(c.offspec if c else None),
-                          character=s["character"], map_confidence="high", unmapped=False, rank=(c.rank if c else "trial")))
+                          character=s["character"], map_confidence="high", unmapped=False, rank=(standing.character_rank(reg, m, c) if c else "trial")))
     return out
 
 

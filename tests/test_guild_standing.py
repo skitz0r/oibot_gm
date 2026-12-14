@@ -55,3 +55,32 @@ def test_member_guest_and_not_known(reg, tmp_path, monkeypatch):
         assert discord_armory.guild_standing(reg, inside) == ("member", None), "a snapshot from before ranks were read"
     finally:
         discord_armory.reset_state()
+
+
+def test_the_in_game_rank_seats_and_weighs_loot(reg, tmp_path, monkeypatch):
+    """Jon, 2026-12-14 ("order by in-game rank"): with the roster read, the officer's rank no longer decides; a pug and
+    an alt keep their rules; with no roster read the officer's rank stands as before."""
+    from oibot_gm import standing
+    from oibot_gm.constants import rank_order
+    from oibot_gm.loot.scoring import rank_key
+    monkeypatch.setattr(discord_armory, "OUT", tmp_path)
+    discord_armory.reset_state()
+    try:
+        gm, low, guest = _member(reg, 0, "Bram", 700101), _member(reg, 1, "Pip", 700102), _member(reg, 2, "Nyx", None)
+        gm.main.rank, low.main.rank, guest.main.rank = "trial", "core", "core"
+        assert standing.seat_rank(reg, gm) == "trial", "no roster read: the officer's rank"
+        _snapshot(reg, [RosterRow(id=700101, name="Bram", surname=None, slug="bram", level=60, cls="Warrior", rank=0),
+                        RosterRow(id=700102, name="Pip", surname=None, slug="pip", level=60, cls="Warrior", rank=9)])
+        assert standing.guild_ranks_in_use(reg)
+        assert [standing.seat_rank(reg, m) for m in (gm, low, guest)] == ["g0", "g9", "guest"]
+        assert rank_order("g0") < rank_order("g9") <= rank_order("trial") < rank_order("guest") < rank_order("alt") < rank_order("pug")
+        reg.add_character(gm.discord_id, "Bram", "Brammy", "Priest", "Holy", None, False)
+        assert standing.character_rank(reg, gm, gm.characters[-1]) == "alt"
+        low.main.rank = "pug"
+        assert standing.seat_rank(reg, low) == "pug", "a pug keeps the pug rules"
+        factors = {"member": 1.0, "guest": 0.7, "unknown": 0.6}
+        assert rank_key("g4", factors) == "member" and rank_key("guest", factors) == "guest"
+        assert rank_key("g4", {**factors, "g4": 0.9}) == "g4"
+        assert standing.rank_label("g0") == "Guild Master" and standing.rank_label("g2") == "Rank 3"
+    finally:
+        discord_armory.reset_state()
