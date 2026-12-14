@@ -27,8 +27,11 @@ import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from itsdangerous import BadSignature, URLSafeSerializer
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .. import boss_guide, boss_notes, guild_routing, render
+from ..site_head import ICON_DIR as SITE_ICON_DIR
+from ..site_head import ICON_FILES, ICON_LINKS, SITE_NAME, og, titled
 
 HERE = Path(__file__).parent
 DISCORD_API = "https://discord.com/api/v10"
@@ -50,7 +53,7 @@ CONFIRM_COOKIE = "oibot_confirm"  # binds a "continue as" ticket to the browser 
 SECURITY_HEADERS = {"Content-Security-Policy": "frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
                     "X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin"}
 MOBILE_LOGIN_PAGE = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>oibot_GM · sign in</title>
+<title>Sign in · """ + SITE_NAME + "</title>" + ICON_LINKS + """
 <body style="margin:0;background:#171a1c;color:#e6e2d8;font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh">
 <div style="max-width:22rem;padding:24px;text-align:center">
 <p style="font-size:20px;font-weight:700;margin:0 0 8px">Sign in with Discord</p>
@@ -58,7 +61,7 @@ MOBILE_LOGIN_PAGE = """<!doctype html><meta charset="utf-8"><meta name="viewport
 <a href="{url}" style="display:inline-block;font-weight:600;padding:10px 22px;border-radius:8px;background:#5865f2;color:#fff;text-decoration:none">Continue with Discord</a>
 </div></body>"""
 CONFIRM_PAGE = """<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>oibot_GM · sign in</title>
+<title>Sign in · """ + SITE_NAME + "</title>" + ICON_LINKS + """
 <body style="margin:0;background:#171a1c;color:#e6e2d8;font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh">
 <form method="post" action="/auth/confirm" style="max-width:22rem;padding:24px;text-align:center">
 <p style="font-size:20px;font-weight:700;margin:0 0 8px">Continue as {name}?</p>
@@ -180,7 +183,7 @@ def set_guild_cookie(resp, key: str, secure: bool | None = None) -> None:
 
 
 PAGE_HEAD = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@700&family=Source+Sans+3:wght@400;600&display=swap">
+<title>{title}</title>""" + ICON_LINKS + """<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@700&family=Source+Sans+3:wght@400;600&display=swap">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0F1318;color:#EAEFF5;font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
 .card{box-sizing:border-box;background:#181E26;border:1px solid #313B48;border-radius:12px;padding:28px 32px;width:calc(100% - 32px);max-width:440px;margin:16px}
 .head{display:flex;align-items:center;gap:14px;margin:0 0 10px}.head img{width:56px;height:56px;border-radius:14px;flex:none}
@@ -295,14 +298,14 @@ def landing_page(infos: list[dict] | dict) -> str:
     if isinstance(infos, dict):
         infos = [infos]
     if len(infos) > 1:
-        return (PAGE_HEAD_MANY.replace("{title}", "oibot_GM")
+        return (PAGE_HEAD_MANY.replace("{title}", SITE_NAME).replace("</title>", "</title>" + og(SITE_NAME, INTRO_MANY), 1)
                 + f'<p class="intro">{INTRO_MANY}</p>'
                 + '<div class="cards">' + "".join(landing_card(i) for i in infos) + "</div></div></body></html>")
     info = infos[0] if infos else GENERIC_INFO
     about = f'<p class="about">{html.escape(info["about"])}</p>' if info.get("about") else ""
     login_cls = "alt" if info.get("invite_url") else "login"
     tail = join_tail(info) if infos else ""  # no guild listed (none configured yet, K22, or the only one unlisted): no join line
-    return (PAGE_HEAD.replace("{title}", html.escape(info["name"])) + head_block(info)
+    return (PAGE_HEAD.replace("{title}", html.escape(titled(info["name"]))).replace("</title>", "</title>" + og(info["name"], INTRO_ONE), 1) + head_block(info)
             + f"<p>{INTRO_ONE}</p>" + about
             + f'<div class="btns">{join_button(info.get("invite_url"))}<a class="btn {login_cls}" href="/auth/login?next=/app/me">Log in with Discord</a></div>'
             + (f'<p class="small">{tail}{schedule_link(info)}</p>' if tail else "") + "</div></body></html>")
@@ -383,7 +386,8 @@ SCHEDULE_CSS = ("h2{font:700 18px Manrope,sans-serif;margin:18px 0 6px}h2 .size{
 
 def schedule_page(reg, info: dict) -> str:
     """GET /schedule?g=<key>: one listed guild's raid schedule for visitors — no login (PUB-05)."""
-    head = PAGE_HEAD.replace("{title}", html.escape(info["name"]) + " · raid schedule").replace("</style>", SCHEDULE_CSS + "</style>")
+    head = (PAGE_HEAD.replace("{title}", html.escape(titled(info["name"] + " raid schedule")))
+            .replace("</title>", "</title>" + og(info["name"] + " raid schedule"), 1)).replace("</style>", SCHEDULE_CSS + "</style>")
     return (head + head_block(info) + "<p>Raid schedule</p>" + schedule_block(reg)
             + (f'<div class="btns" style="margin-top:16px">{join_button(info.get("invite_url"))}</div>' if info.get("invite_url") else "")
             + f'<p class="small">{join_tail(info)}'
@@ -400,9 +404,15 @@ def schedule_index_page(infos: list[dict]) -> str:
 
 
 def no_schedule_page() -> str:
-    return (PAGE_HEAD.replace("{title}", "oibot_GM") + '<div class="head"><h1>No schedule here</h1></div>'
+    return (PAGE_HEAD.replace("{title}", titled("No schedule here")) + '<div class="head"><h1>No schedule here</h1></div>'
             + "<p>There's no public raid schedule at this address.</p>" + '<p class="small"><a class="plain" href="/">Home</a></p></div></body></html>')
 
+
+def not_found_page() -> str:
+    """The page for an address with no page behind it (the front address wears the site bar, as every PAGE_HEAD page)."""
+    return (PAGE_HEAD.replace("{title}", titled("Page not found")) + '<div class="head"><h1>Page not found</h1></div>'
+            + "<p>There's no page at this address.</p>"
+            + '<p class="small"><a class="plain" href="/strats">Raid guide</a> · <a class="plain" href="/">Home</a></p></div></body></html>')
 
 class Viewer:
     """Who is asking, about which guild (`reg`, the selected one). `moved` = the name of the guild the browser had
@@ -574,7 +584,7 @@ ICON_CDN = "https://render.worldofwarcraft.com/us/icons/56/{name}.jpg"
 def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CDN) -> FastAPI:
     """The site. `icon_dir` = where the CDN icons are cached; `icon_cdn` None = never fetch one (a missing icon is drawn
     as a generated badge) — scripts/serve_scratch.py passes both, so a scratch server writes and fetches nothing real."""
-    app = FastAPI(title="oibot_GM", docs_url=None, redoc_url=None)
+    app = FastAPI(title="oibot_GM", docs_url=None, redoc_url=None, openapi_url=None)  # no public API map
     _secret = os.environ.get("OIBOT_WEB_SECRET") or secrets.token_hex(32)
     signer = URLSafeSerializer(_secret, salt="session")
     # One salt per kind of token, so a login state or a "continue as" ticket can never read as a session (or the reverse).
@@ -995,6 +1005,26 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         if key not in badge_cache:
             badge_cache[key] = render.role_badge_png(role, 64)
         return Response(badge_cache[key], media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+    @app.get("/favicon.svg", include_in_schema=False)
+    @app.get("/favicon.ico", include_in_schema=False)
+    @app.get("/apple-touch-icon.png", include_in_schema=False)
+    @app.get("/apple-touch-icon-precomposed.png", include_in_schema=False)
+    async def site_icon(request: Request):
+        """The site's mark (site_head.ICON_FILES), at the root where browsers and phones look for it."""
+        name = request.url.path.lstrip("/").replace("-precomposed", "")
+        return Response((SITE_ICON_DIR / name).read_bytes(), media_type=ICON_FILES[name], headers={"Cache-Control": "public, max-age=86400"})
+
+    @app.exception_handler(StarletteHTTPException)
+    async def _not_found(request: Request, exc: StarletteHTTPException):
+        """An address with no page behind it: a browser asking for a page gets a page that says so and links home; an
+        API call, an image or a tool keeps the JSON answer it always had."""
+        page_ask = request.method in SAFE_METHODS and "text/html" in request.headers.get("accept", "")
+        if exc.status_code == 404 and page_ask and not request.url.path.startswith(("/api/", "/img/", "/auth/", "/strats/replay/")):
+            return HTMLResponse(dressed(request, not_found_page()), status_code=404)
+        from fastapi.exception_handlers import http_exception_handler
+
+        return await http_exception_handler(request, exc)
 
     @app.get("/healthz")
     async def healthz(request: Request):

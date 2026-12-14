@@ -189,6 +189,11 @@ export default function App() {
     });
   }, [attempt]);
   useEffect(() => close(), [loc.pathname, close]);
+  // the tab's name: the page's own name in the rail, then the guild (a bookmark or a row of tabs says which page)
+  useEffect(() => {
+    const page = [...NAV, MEMBER_EVENTS, PRICES, ...OFFICER].find((n) => loc.pathname === n.to || loc.pathname.startsWith(n.to + "/"));
+    document.title = meta ? (page ? `${page.label} · ${meta.guild}` : meta.guild) : "Early and Often";
+  }, [meta, loc.pathname]);
   if (notMember) return <NotMember />;
   if (failed) return (
     <Stack p="xl" gap="sm" align="flex-start">
