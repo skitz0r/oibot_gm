@@ -366,7 +366,20 @@ export interface BotActivity {
   pending_title: string; history_title: string; empty_pending: string; empty_history: string; unrecorded: string | null;
   filters: { kinds: { value: string; label: string }[]; people: { value: string; label: string }[]; all_kinds: string; everyone: string };
   read_only: boolean;
+  /** the DMs the bot holds for an officer's OK (dm_ok), the amber bar's words, and each person's DMs */
+  holds: DmHold[]; holds_bar: string | null; holds_line: string | null; holds_title: string; empty_holds: string;
+  each: { person: EventPerson; waiting: boolean; lines: { kind_label: string; when: string; answer: string; tone: "yes" | "no" | "waiting" | "closed" | "hold" }[] }[];
+  each_title: string; empty_each: string; show_more: string;
+  hold_words: { send: string; drop: string; choose: string; waits: string };
 }
+/** One batch of DMs waiting for an officer's OK (dm_ok.hold_json); `key` is the raid it is on. */
+export interface DmHold {
+  id: string; key: string; kind: string; kind_label: string; where: string | null; people: EventPerson[]; count: number;
+  state: string; since: string; at: string; done: string | null; send_to: string; count_words: string; confirm: { one: string[]; many: string[] };
+}
+/** POST /api/event/{key}/dms/{id}: Send (to `ids`, all when absent) or Don't send. */
+export const dmHold = (key: string, id: string, body: { action: "send" | "drop"; ids?: string[] }) =>
+  api.post<{ message: string }>(`/api/event/${encodeURIComponent(key)}/dms/${encodeURIComponent(id)}`, body);
 /** GET /api/event/{key} (any raid's key answers as its event). */
 export interface EventView {
   key: string; title: string; state: EventRow["state"]; chip: string; kind: "one_off" | "scheduled"; schedule: { id: string; name: string } | null;

@@ -232,6 +232,12 @@ class RaidSchedulerMixin:
                     rc.complete_parts(reg, rs, ev)
                 except Exception:  # noqa: BLE001 — never stops the guild's minute; tried again at the next
                     log.exception("later raids of %s not opened", ev.key)
+        # DMs held for an officer's OK (dm_ok) that can no longer go out close, and their officers' cards say why
+        for ev in [e for e in rs.events.values() if any(h.state == "waiting" for h in e.dm_holds)]:
+            try:
+                await self.lapse_holds(reg, rs, ev)
+            except Exception:  # noqa: BLE001 — never stops the guild's minute
+                log.exception("held DMs of %s not lapsed", ev.key)
         for ev in rs.live():
             if rc.is_follow(ev) and any(p.state == "open" for p in rc.event_parts(rs, ev) if rc.part_no(p) < rc.part_no(ev)):
                 continue  # a later raid waits until every raid before it is locked (design §5.62): no health card, no lock of its own

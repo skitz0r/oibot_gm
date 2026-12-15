@@ -2851,3 +2851,10 @@ def autofill_sentences(before: list[list[str]], after: list[list[str]], locked: 
     else:
         first = f"Auto-fill moves {_who(moved)} to {'another group' if len(moved) == 1 else 'other groups'}."
     return [first, "You can still move anyone by hand before the lock."]
+
+
+def dm_hold_consequence(kind_label: str, n: int) -> list[str]:
+    """Send on a batch of DMs held for an officer's OK (dm_ok; the DMs tab's confirm, read before the press): who gets
+    which DM, and that it can't be taken back."""
+    who = "1 person gets" if n == 1 else f"{n} people get"
+    return [f"{who} the {kind_label} DM.", "A sent DM can't be taken back."]

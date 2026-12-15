@@ -459,7 +459,22 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        COMING_GONE); new_event_options (raids, lineups to copy — no pickup templates —, NEW_EVENT_LOCKS (2, 24), lock_choices, the
                        guild's date), new_event_view (What this makes; SCHEDULED_NIGHT), lineup_edit_json (refused through rc.lineup_fixed) /
                        lineup_draft_json (nothing written), seats_words, tz_words, character_rows. The routes run these in a thread
-  event_activity.py    the event page's Bot activity tab (design 2026-11-28-event-activity-tab): activity_json(reg, rs, ev) = THE one builder of
+  dm_ok.py             THE officer's OK before any event DM (Jon, 2026-12-14): RaidEvent.dm_holds (rc.DmHold: id, kind open | reminder |
+                       fill | confirm, uids, lapse_at, state waiting | sent | dropped | lapsed, by, sent, why, card) — hold(ev, kind, uids)
+                       (one waiting batch per kind, it grows), waiting / find, check(ev, id, ids) (still sendable, the people kept;
+                       RegistryError with the sentence), mark_sent / mark_dropped, lapse(ev) (state no longer the kind's LIVE_STATE, or
+                       lapse_at passed; LAPSE_WORDS), done_line (the card's and the tab's last words), card_text, hold_json (the DMs
+                       tab's row, with consequences.dm_hold_consequence's confirm words). Writes nothing else and sends nothing.
+  dm_ok_post.py        DmOkMixin (RaidMixin's base): DM_OK (True in the bot; tests/conftest turns it off unless a test is marked dm_ok) —
+                       dm_on_open, post_health's reminder (send_reminders), run_fill without approved_by and send_confirmations call
+                       hold_dms instead of sending (send_confirmations stamps confirmations_sent_at so recover_lock sends nothing); hold_dms
+                       = the batch + one log line + the officers' card (officer_channel; Send to N / Choose who / Don't send / Open the event,
+                       DmOkButton `dmok.<gk>:<key>:<id>:<action>`, PickView: up to 4 menus of 25, faded on timeout); send_hold(ev, id, by,
+                       ids) = THE Send (the card, Choose who, POST /api/event/{key}/dms/{id}): the kind's own send path with only= / ok_ids=
+                       the kept people, re-checked as it always checks; drop_hold = Don't send; lapse_holds = the scheduler's minute. An
+                       officer's own Ask (send_plan), run_fill(approved_by=…) and Remind send at once: the press is the OK.
+  event_activity.py    the event page's DMs tab (was Bot activity; + holds / holds_bar / holds_line from dm_ok and `each` = _each_person: per person,
+                       each DM on a line with how it ended) (design 2026-11-28-event-activity-tab): activity_json(reg, rs, ev) = THE one builder of
                        the tab — pending rows (Confirm: each member's placement_asks on a raid's `team`, deadline confirm_by; Open seat / Could you
                        come? / Role switch: ev.fill_asks by phase and swap kind, deadline expires_at; soonest first) and history (each closed ask
                        with its outcome in CONFIRM_OUTCOMES / FOR_THEM (an officer's answer: the placement ask's "officer") / ASK_OUTCOMES /
@@ -725,7 +740,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        it on the line under it, a blank line between times; the answered count and state in the footer; closed: no buttons; confirmed: each event and its people; cancelled),
                        post_card (card_channel: the channel offer_times names, else the guild's signup channel) / refresh_card (every write calls it; it edits only when the card reads differently from the one last sent — _drawn / _sig) / cards_restore (on_ready's first boot, beside sheets_restore: every open card redrawn once so a new look reaches it) / close_due (the scheduler's minute:
                        a card whose answers closed loses its buttons, once); TimesButton `times.<gk>:<key>:(pick|none)` and the private
-                       picker (character, spec, times, Save — nothing written before Save); answer (set_answer in a thread + the card);
+                       picker (character, spec, times, Save — nothing written before Save; opens with my_answer, the member's own answer as native stamps, since the card is shared); answer (set_answer in a thread + the card);
                        post, clash (a held time a live event already starts at: a second event opens beside it — rc.open_run(beside=True), rc.lives_at; a placed person who answered that event is a warning, tc.ON_BOTH, never a refusal), confirm (every refusal first, channels included, then per held time open_run_and_post as a one-off with that time's channels + save_board of the plan's groups + rc.set_signup "in" for
                        the placed, "sub" for left_out who ticked it; one `times` notice each; no DM; per time post_of: sheet = open_run_and_post as ever; event = sheet=False, nothing posted;
                        roster = sheet=False, then post_roster locks it with the plan's groups as they stand (lock_run fill=False, by_person) and posts its
