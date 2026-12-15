@@ -205,6 +205,7 @@ class DmHold(BaseModel):
     done_at: Optional[str] = None
     sent: list[int] = Field(default_factory=list)  # who it reached once sent
     why: Optional[str] = None  # a lapse's reason (dm_ok.LAPSE_WORDS)
+    need: Optional[str] = None  # a fill batch: what it was for (dm_ok.need_fp), so a Don't send is not asked again
     card: Optional[list[int]] = None  # the officers' card: [channel id, message id]
 
 

@@ -50,7 +50,7 @@ def find(ev: rc.RaidEvent, hold_id: str) -> rc.DmHold | None:
     return next((h for h in ev.dm_holds if h.id == hold_id), None)
 
 
-def hold(ev: rc.RaidEvent, kind: str, uids, *, lapse_at: str | None = None) -> tuple[rc.DmHold | None, bool]:
+def hold(ev: rc.RaidEvent, kind: str, uids, *, lapse_at: str | None = None, need: str | None = None) -> tuple[rc.DmHold | None, bool]:
     """Hold a batch of `kind` for `uids` instead of sending it. A waiting hold of the same kind takes the new people in
     (one card per kind, never a second); returns (the hold, whether it is new). Nobody to send to = (None, False)."""
     if kind not in KINDS:
@@ -65,9 +65,23 @@ def hold(ev: rc.RaidEvent, kind: str, uids, *, lapse_at: str | None = None) -> t
         if lapse_at and (not same.lapse_at or lapse_at > same.lapse_at):
             same.lapse_at = lapse_at
         return same, False
-    h = rc.DmHold(id=new_id(), kind=kind, uids=list(dict.fromkeys(uids)), lapse_at=lapse_at)
+    h = rc.DmHold(id=new_id(), kind=kind, uids=list(dict.fromkeys(uids)), lapse_at=lapse_at, need=need)
     ev.dm_holds.append(h)
     return h, True
+
+
+def need_fp(nd: dict) -> str:
+    """What a fill batch was for (rc.needs: the headcount short and each role short), as one string."""
+    roles = nd.get("roles") or {}
+    return f"{nd.get('headcount') or 0}|" + ",".join(f"{k}:{v}" for k, v in sorted(dict(roles).items()))
+
+
+def closed_for(ev: rc.RaidEvent, kind: str, need: str) -> bool:
+    """The newest batch of `kind` was not sent (Don't send, or it lapsed) and was held for the same need: holding it
+    again would put the same question back in front of the officers every minute. A seat freed or filled since changes
+    the need, and a new batch is held then."""
+    last = next((h for h in reversed(ev.dm_holds) if h.kind == kind), None)
+    return last is not None and last.state in ("dropped", "lapsed") and last.need == need
 
 
 def _close(h: rc.DmHold, state: str, *, by: str | None = None, why: str | None = None, sent=()) -> None:

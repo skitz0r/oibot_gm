@@ -31,10 +31,10 @@ class DmOkMixin:
 
         return run_label(reg, rc.first_part(self.raids.store(reg), ev))
 
-    async def hold_dms(self, reg, rs, ev, kind: str, uids, *, lapse_at: str | None = None) -> "rc.DmHold | None":
+    async def hold_dms(self, reg, rs, ev, kind: str, uids, *, lapse_at: str | None = None, need: str | None = None) -> "rc.DmHold | None":
         """Keep a batch of `kind` for `uids` on `ev` instead of sending it, and show it to the officers. A waiting batch
         of the same kind grows instead (its card is edited). Returns the hold (None: nobody to send to)."""
-        h, new = dm_ok.hold(ev, kind, uids, lapse_at=lapse_at)
+        h, new = dm_ok.hold(ev, kind, uids, lapse_at=lapse_at, need=need)
         if h is None:
             return None
         ev.log.append(f"{dm_ok.KIND_WORDS[kind]} for {len(h.uids)} waits for an officer's OK")

@@ -1064,11 +1064,13 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         gate = getattr(self, "DM_OK", False) and approved_by is None and ok_ids is None
         if gate and any(h.kind == "fill" for h in dm_ok.waiting(ev)):
             return [], nd  # a batch already waits for an officer
+        if gate and dm_ok.closed_for(ev, "fill", dm_ok.need_fp(nd)):
+            return [], nd  # an officer said Don't send (or it lapsed) and nothing it was for has changed since
         if sheet_state(ev) != "locked" or not ev.all_rosters:
             return [], nd
         if datetime.now(ev.start.tzinfo) >= rc.run_close_at(reg, ev):
             return [], nd  # the raid is over (a loot council may keep the run locked): never a fill DM after it
-        if ev.autofill_paused and approved_by is None:
+        if ev.autofill_paused and approved_by is None and ok_ids is None:
             return [], nd  # paused for this run: only an officer's own send goes out
         async with self.plan_lock(reg, ev.key):
             if ev.state != "locked":  # cancelled / ended while waiting for the lock
@@ -1087,7 +1089,8 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
                 return [], nd
             if gate:
                 if batch:
-                    await self.hold_dms(reg, rs, ev, "fill", [a.discord_id for a in batch], lapse_at=rc.ask_deadline(reg, ev).isoformat())
+                    await self.hold_dms(reg, rs, ev, "fill", [a.discord_id for a in batch], lapse_at=rc.ask_deadline(reg, ev).isoformat(),
+                                        need=dm_ok.need_fp(nd))
                 return [], nd
             if ok_ids is not None:
                 keep = {int(u) for u in ok_ids}

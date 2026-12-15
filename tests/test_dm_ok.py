@@ -214,3 +214,29 @@ def test_the_card_buttons_carry_the_guild_and_the_batch():
     assert b.item.custom_id == "dmok.demo:bd-abc123:0a1b2c3d:send" and b.item.label == "Send to 15"
     assert DmOkButton.__discord_ui_compiled_template__.fullmatch(b.item.custom_id)
     assert DmOkButton("demo", "k", "0a1b2c3d", "pick").item.label == "Choose who"
+
+
+def test_dont_send_on_a_fill_batch_is_not_asked_again_until_the_need_changes(reg, rs):
+    bot = NightBot(reg, rs)
+    ev, seated = short_one(reg, rs)
+    team = rc.run_team(reg, ev)
+    run(bot.run_fill(reg, rs, ev, team))
+    [h] = dm_ok.waiting(ev)
+    run(bot.drop_hold(reg, rs, ev, h.id, by="Jon"))
+    for _ in range(3):  # the scheduler's next minutes, an answer, a freed seat's refill: the same need
+        assert run(bot.run_fill(reg, rs, ev, team))[0] == []
+    assert len(ev.dm_holds) == 1 and not dm_ok.waiting(ev), "no new batch, no new card"
+    rc.free_seat(reg, rs, ev, seated[-2].discord_id, "no-confirm")  # another seat frees: a new need
+    run(bot.run_fill(reg, rs, ev, team))
+    assert len(dm_ok.waiting(ev)) == 1 and len(ev.dm_holds) == 2
+
+
+def test_an_officers_send_goes_out_while_automatic_asks_are_paused(reg, rs):
+    bot = NightBot(reg, rs)
+    ev, _seated = short_one(reg, rs)
+    team = rc.run_team(reg, ev)
+    run(bot.run_fill(reg, rs, ev, team))
+    [h] = dm_ok.waiting(ev)
+    run(bot.set_autofill_paused(reg, rs, ev, True, by="Jon"))
+    run(bot.send_hold(reg, rs, ev, h.id, by="Jon"))
+    assert h.state == "sent" and h.sent and [a for a in ev.fill_asks if a.pending]
