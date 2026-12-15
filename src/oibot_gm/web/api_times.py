@@ -68,6 +68,7 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
         # people the plan puts on two events at once, then people placed on a time they did not pick
         v["warnings"] = (dt.clash(bot, reg, c)[0] + tc.not_picked(reg, c)[0]) if c.state == "open" else []
         v["card_posted"] = bool(c.message_id)
+        v["history"] = tc.history_rows(reg, c)  # the History section (officers: this route is theirs)
         v["members"] = tc.answerable(reg, c)  # Answer for someone; the Answers section's Not answered reads it too
         for row in v["members"]:  # Member / Guest as the Members page has it: None for a puppet or before the guild roster is read
             m = reg.members.get(int(row["uid"]))
@@ -78,7 +79,8 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
     @app.get("/api/times")
     async def times_list(request: Request):
         v = await who(request, officer=True)
-        return {"rows": tc.list_rows(v.reg, dt.store(bot, v.reg))}
+        cs = dt.store(bot, v.reg)
+        return {"rows": tc.list_rows(v.reg, cs), "past": tc.past_rows(v.reg, cs)}  # past: Events › History
 
     @app.get("/api/times-new")
     async def times_new(request: Request):

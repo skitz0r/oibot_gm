@@ -91,7 +91,7 @@ def test_the_list_has_three_groups_and_no_test_runs(officer_client, reg, rs):
     j = r.json()
     assert [x["key"] for x in j["open"]] == [one_off.key, locked.key], "live events, soonest first; later parts are never rows"
     assert j["open"][0] == {"key": one_off.key, "title": reg.local12(one_off.start), "subtitle": "Hyjal Summit, then Barrow Deeps",
-                            "state": "open", "chip": rc.RUN_STATE_WORDS["open"]}
+                            "state": "open", "chip": rc.RUN_STATE_WORDS["open"], "at": one_off.start.isoformat()}
     assert j["open"][1]["chip"] == rc.RUN_STATE_WORDS["locked"]
     coming = j["coming"]
     assert len(coming) == 3 and {x["schedule"] for x in coming} == {sid}

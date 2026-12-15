@@ -1341,7 +1341,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    or, when the event is gone, the bot's sentence that it is no longer on the list. On the left the list: **Open** (every live event, soonest first, its start and
    the raids it plays or the schedule it comes from), **Coming up** (each active schedule's next three nights with no
    sheet yet) and **History** (finished and cancelled events, newest first, 20 at a time; **Show older** adds the next
-   20). Each part's heading has its count and a line across the list; History's events are drawn dimmer, and a cancelled
+   20; confirmed and cancelled choices of times stand among them by their first time, each opening its plan page with
+   its history). Each part's heading has its count and a line across the list; History's events are drawn dimmer, and a cancelled
    one's date is struck through. On a desktop the first open event is shown (else the first night coming up); on a phone the list comes first
    and an event opens under *Back to Events*. An event reads in sections. The header has its start, its state
    (*open for signup*, *locked — the roster stands*), **Reschedule**, **Edit lineup**, **Edit event** (the event's own settings, see
@@ -2332,7 +2333,15 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   a held time and has no seat goes on that event's bench. The card is edited to show each event and who has no seat,
   and everyone placed or left out gets a notice on their Me page. From then on each event is locked, moved or
   cancelled like any other.
-- **Cancel these times** drops the times and answers; no event opens.
+- **Cancel these times** ends the plan; no event opens. The plan stays under the Events page's **History**, struck through, with its answers and its history.
+- **History** (under Roster, folds like Answers) keeps every line of the plan, newest first: *When*, *Who* and *What*.
+  A member's line names their character: *Picked Wed 16, Fri 18*, *Added Sat 19*, *Dropped Wed 16*, *Can't make any*,
+  *now comes as Kazor · Arms*, *Placed on Fri 18 · Group 1*, *Back to Not placed*, with *by <officer>* when an officer
+  answered or placed them. An officer's line names what they did to the plan: offered, added or removed a time, held or
+  let go of one, auto-filled, reset assignments, named it, set how a time posts, confirmed or cancelled it. **Who**
+  shows one person or officer and **What** shows only answers or only plan changes. 30 lines show; **Show older** adds
+  30 more. A confirmed or cancelled plan keeps its History and stays under the Events page's **History** by its first
+  time, linking to the plan page.
 
 Over MCP: `offer_times`, `get_times`, `times_answer`, `times_plan`, `times_confirm`. `times_plan` with `fill` is Auto-fill, and it also takes `group` with a move, `clear`, `name` and a time's `channels`. `offer_times` can name another
 channel of the guild's server for the card. Plain text does not offer or confirm a choice of times.
