@@ -1114,8 +1114,10 @@ export interface TimesView {
   /** Answer for someone (officers, while open): every registered member, the test bench's puppets last, with what they answered so far */
   members?: TimesMember[];
 }
-/** One member an officer may answer for on a choice of times: their characters and their answer so far (null = none yet). */
+/** One member an officer may answer for on a choice of times: their characters, their answer so far (null = none yet), Member / Guest as
+ *  the Members page has it (null = a puppet, or no guild roster read yet) and whether they are a test-bench puppet. */
 export interface TimesMember { uid: string; display_name: string; chars: { label: string; cls: string; spec: string; main: boolean; specs: string[] }[];
+  standing: "member" | "guest" | null; test: boolean;
   answer: { character: string; spec: string; times: string[] } | null }
 /** GET /api/me/times: every open choice of times a member answers, their own answer and the characters they may answer with. */
 export interface MyTimesRow { key: string; raid_name: string; state_words: string; closed: boolean; times: { id: string; when: string }[];

@@ -2277,7 +2277,13 @@ press it again to change your answer. **Can't make any** says so. The Me page on
 answers close), or **Choice of times** on the Events page. Up to 10 times, at least 2, and up to 5 choices open at
 once. The plan is on the site under Events › Open and in `/raid times`:
 
-- **Tick the times to hold.** Nobody is placed by it: everyone who picked a held time is listed under **Not placed**.
+- **Answers** shows who picked which time before anything is held: a column per offered time with everyone who picked it,
+  grouped by class and alphabetical inside each class. A held time's column carries its letter, and someone the plan puts on
+  another time is dimmed. Under the columns, **Not answered** lists every member who has not answered, Members first, then
+  Guests, as the Members page splits them; **Can't make any** lists those who answered none. A name opens Answer for them.
+  The arrow beside *Answers* folds the section away, and this browser remembers it.
+- **Tick the times to hold.** The **Roster** section appears under Answers: the held times' groups, then **Not placed**,
+  sorted by class like Answers. Nobody is placed by holding: everyone who picked a held time is listed under Not placed.
   A held time says what it still needs; a time not held counts the people who are still free. Unticking a time puts
   its people back under Not placed.
 - **Auto-fill** spreads the people over the held times: each person plays one time they picked, a time takes the
@@ -2287,7 +2293,7 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   event's groups are built, and a group you placed someone in by hand keeps them.
 - **Letters.** Each held time has a letter (A, B, … in time order), on its row and on its block of the board. A
   person's line carries the letter of every held time they picked, the one they play filled in. **Not placed** lists
-  everyone who picked a time and plays none, also before any time is held.
+  everyone who picked a time and plays none.
 - **Groups.** On the site's board every held time shows its groups, as an event's board does: the raid-wide buffs,
   and under each group the auras it has and the ones it misses.
 - **By hand.** Drag a person into a group of a held time, or use their menu (**{time} · Group 2**); in the
@@ -2302,7 +2308,7 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   the Events list and `/raid times` show it.
 - **Add a time** and **Remove** change the offer while the plan is open. A new time starts with nobody ticked, so
   people press **Pick my times** again; nobody gets a DM. A removed time takes its ticks with it.
-- **Answer for someone** (officers): beside *Who can make which time* on the site, and on the plan in `/raid times`. Pick
+- **Answer for someone** (officers): beside *Answers* on the site, and on the plan in `/raid times`. Pick
   a member (everyone registered, the test bench's puppets last), tick the times they can make, and their character and
   spec when they have a choice, then **Save** or **Can't make any**. Their answer so far is filled in, so it also
   changes one. **Answer for them** in a person's menu on the board opens it for that person. Nothing is written before
