@@ -13,8 +13,9 @@ from datetime import datetime, timedelta
 
 import discord
 
-from . import assignments, guild_routing, ops as ops_mod, raidcycle as rc
+from . import assignments, dm_ok, guild_routing, ops as ops_mod, raidcycle as rc
 from .board_post import BoardPostMixin
+from .dm_ok_post import DmOkMixin
 from .jobs_post import JobsPostMixin
 from .discord_registry import Guilds
 from .raid_buttons import FillButton, PlaceButton, RunButton, SignupButton, fill_view, place_view, sheet_view
@@ -75,7 +76,7 @@ def _cq():
     return consequences
 
 
-class RaidMixin(BoardPostMixin, JobsPostMixin):
+class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
     """Methods the bot needs; mixed into OibotGM."""
 
     async def may_answer_for(self, interaction: discord.Interaction, reg, uid: int) -> bool:
@@ -960,14 +961,21 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
         if dm and rc.team_setting(team, "open_dm"):
             await self.dm_on_open(reg, rs, ev, team)
 
-    async def dm_on_open(self, reg, rs, ev, team) -> int:
+    async def dm_on_open(self, reg, rs, ev, team, only=None):
         """Optional per-run: DM everyone the sheet is for (rc.run_pool: the series' regulars, or every main) when it
-        opens, with the same buttons."""
+        opens, with the same buttons. While DM_OK is on (dm_ok_post) the batch waits for an officer: it is held and 0
+        returned. `only` = the people an officer's Send kept: those of them still on the sheet's list are DMed, and the
+        ids reached are returned."""
         unix = int(ev.start.timestamp())
         _soft, hard, _confirm = run_times(reg, ev, team)
+        if only is None and self.DM_OK:
+            ids = [m.discord_id for m, _c in rc.run_pool(reg, ev) if m.main and not m.dm_opt_out and not m.left_at]
+            await self.hold_dms(reg, rs, ev, "open", ids)
+            return 0
+        keep = None if only is None else {int(u) for u in only}
         sent, failed = [], []
         for m, _c in rc.run_pool(reg, ev):
-            if not m.main or m.dm_opt_out:
+            if not m.main or m.dm_opt_out or (keep is not None and m.discord_id not in keep):
                 continue
             s = ev.signups.get(str(m.discord_id))
             status = f"You're marked **{rc.LABELS.get(s.status, s.status)}** ({'away that day' if s.source == 'absence' else s.source})" if s else "You haven't answered yet"
@@ -976,10 +984,9 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
             else:
                 failed.append(m.discord_id)
         rc.record_dms(ev, "open", sent, failed)  # the Bot activity tab's record: who got it, whom it could not reach
-        sent = len(sent)
-        ev.log.append(f"open DMs sent to {sent}")
-        rs.save(ev, f"open DMs {sent}")
-        return sent
+        ev.log.append(f"open DMs sent to {len(sent)}")
+        rs.save(ev, f"open DMs {len(sent)}")
+        return sent if only is not None else len(sent)
 
     async def post_health(self, reg, rs, ev, channel, nudge: bool, early: bool = False) -> None:
         """The officer health card (with its Suggested block) and, at reminder time, the nudge DMs. `early`: the early
@@ -1003,25 +1010,41 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
             rs.save(ev, "early warning")
             return
         if nudge and rc.team_setting(team, "reminders") != "none":
-            # the expected who haven't answered: a recurring run's regulars (every main while the series has none);
-            # an ad hoc run expects nobody (and its reminder is off by default)
-            targets = [m for m, _c in rc.not_answered(reg, ev) if m.discord_id not in ev.nudged and not m.dm_opt_out]
-            _soft, hard, _confirm = run_times(reg, ev, team)
-            failed = []
-            for m in targets:  # same buttons as the sheet (and the open DM), so they can answer right here
-                if await self.send_member_dm(reg, m, f"{reg.config.name}: you haven't answered the {run_label(reg, ev)} sheet yet." + dm_locks_line(reg, ev, hard), sheet_view(reg, ev.key), ev=ev):
-                    ev.nudged.append(m.discord_id)
-                else:
-                    failed.append(m.discord_id)
-            # the Bot activity tab's record of this reminder (ev.nudged keeps who got one, never when, nor whom it missed)
-            rc.record_dms(ev, "reminder", [m.discord_id for m in targets if m.discord_id in ev.nudged], failed)
-            if targets:
-                rs.save(ev, f"nudged {len(targets)}")
+            if self.DM_OK:  # the reminder waits for an officer's OK (dm_ok_post)
+                await self.hold_dms(reg, rs, ev, "reminder", [m.discord_id for m in self._reminder_targets(reg, ev)])
+            else:
+                await self.send_reminders(reg, rs, ev, team)
         ev.health_posted = True
         rs.save(ev, "health posted")
 
+    @staticmethod
+    def _reminder_targets(reg, ev) -> list:
+        """The expected who haven't answered: a recurring run's regulars (every main while the series has none); an ad
+        hoc run expects nobody (and its reminder is off by default). Nobody reminded already, nobody with DMs off."""
+        return [m for m, _c in rc.not_answered(reg, ev) if m.discord_id not in ev.nudged and not m.dm_opt_out and not m.left_at]
+
+    async def send_reminders(self, reg, rs, ev, team, only=None) -> list[int]:
+        """The signup reminder DMs (post_health's nudge; an officer's Send of the held batch with `only`): to the people
+        still unanswered, same buttons as the sheet. Returns the ids reached."""
+        keep = None if only is None else {int(u) for u in only}
+        targets = [m for m in self._reminder_targets(reg, ev) if keep is None or m.discord_id in keep]
+        _soft, hard, _confirm = run_times(reg, ev, team)
+        failed, sent = [], []
+        for m in targets:  # same buttons as the sheet (and the open DM), so they can answer right here
+            if await self.send_member_dm(reg, m, f"{reg.config.name}: you haven't answered the {run_label(reg, ev)} sheet yet." + dm_locks_line(reg, ev, hard), sheet_view(reg, ev.key), ev=ev):
+                ev.nudged.append(m.discord_id)
+                sent.append(m.discord_id)
+            else:
+                failed.append(m.discord_id)
+        # the Bot activity tab's record of this reminder (ev.nudged keeps who got one, never when, nor whom it missed)
+        rc.record_dms(ev, "reminder", sent, failed)
+        if targets:
+            rs.save(ev, f"nudged {len(targets)}")
+        return sent
+
     # ---- filling gaps by DM
-    async def run_fill(self, reg, rs, ev, team, by: str = "scheduler", approved_by: str | None = None, swaps: bool | None = None) -> tuple[list, dict]:
+    async def run_fill(self, reg, rs, ev, team, by: str = "scheduler", approved_by: str | None = None, swaps: bool | None = None,
+                       ok_ids=None) -> tuple[list, dict]:
         """Send the next batch of fill DMs. Returns (asks sent, needs). The fill engine only runs on a locked roster:
         before lock nothing is sent this way (an officer sends suggestions with send_plan). `approved_by` = the officer
         who pressed Send: their batch may include role swaps. On its own (the scheduler, a freed seat, an answer) the
@@ -1033,8 +1056,14 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
         appended during this solve is counted, never asked for twice. `autofill_paused` (D18) is honoured here, so every
         automatic entry (the scheduler, a freed seat, an answer, the site's blind send) respects it while an officer's
         explicit send (`approved_by` set) still goes. Returns the asks that went out — by DM, or waiting on the site
-        (DMs off, or the DM failed: a channel change, never an answer)."""
+        (DMs off, or the DM failed: a channel change, never an answer).
+        While DM_OK is on (dm_ok_post) an automatic batch (no `approved_by`) is HELD for an officer instead of sent, and
+        nothing is returned; while it waits no second batch is solved. `ok_ids` = an officer's Send of that held batch:
+        the batch is solved again as the engine would, and only the asks for those people go out."""
         nd = rc.needs(reg, ev, team)
+        gate = getattr(self, "DM_OK", False) and approved_by is None and ok_ids is None
+        if gate and any(h.kind == "fill" for h in dm_ok.waiting(ev)):
+            return [], nd  # a batch already waits for an officer
         if sheet_state(ev) != "locked" or not ev.all_rosters:
             return [], nd
         if datetime.now(ev.start.tzinfo) >= rc.run_close_at(reg, ev):
@@ -1056,6 +1085,13 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
             batch = await asyncio.to_thread(rc.fill_batch, reg, rs, ev, team, swaps=swaps, held=held)
             if ev.state != "locked":  # cancelled during the solve: nothing goes out for a cancelled run
                 return [], nd
+            if gate:
+                if batch:
+                    await self.hold_dms(reg, rs, ev, "fill", [a.discord_id for a in batch], lapse_at=rc.ask_deadline(reg, ev).isoformat())
+                return [], nd
+            if ok_ids is not None:
+                keep = {int(u) for u in ok_ids}
+                batch = [a for a in batch if a.discord_id in keep and (a.pair is None or a.pair in keep)]
             sent = await self._send_asks(reg, rs, ev, team, batch, phase="fill", approved_by=approved_by, deadline=rc.ask_deadline(reg, ev).isoformat())
             if sent:
                 if ev.state == "locked":  # a cancel during the fan-out: the run's fill state stays as the cancel left it
@@ -1802,14 +1838,29 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
                                       confirm_layout(reg, ev, team, self.ico, sg, seat[0], gi, m.discord_id, reminder=bool(ask.get("reminded_at"))))
         return dropped
 
-    async def send_confirmations(self, reg, rs, ev, team, by: str, *, resume: bool = False) -> int:
+    async def send_confirmations(self, reg, rs, ev, team, by: str, *, resume: bool = False, only=None):
         """The lock's Confirm / Can't fan-out (confirm_one per seat), re-checking the run is still locked before every
         ask (a cancel during the fan-out leaves no orphan asks). `resume`: the scheduler's recovery step — only the seats
-        nobody asked (rc.unasked_seats). Stamps `confirmations_sent_at` once every seat has been reached."""
+        nobody asked (rc.unasked_seats). Stamps `confirmations_sent_at` once every seat has been reached.
+        While DM_OK is on (dm_ok_post) the batch waits for an officer: it is held (confirmations_sent_at stamped, so the
+        recovery step does not send it) and 0 returned. `only` = an officer's Send of it: only those people's seats are
+        asked, and the ids reached are returned."""
         sent = 0
         seats = rc.unasked_seats(reg, ev) if resume else [
             (i, gi, ev.signups.get(str(uid))) for i, r in enumerate(ev.all_rosters) for gi, g in enumerate(r.groups) for n in g
             if (uid := rc.uid_of_name(ev, n)) is not None]
+        if only is None and self.DM_OK:
+            confirmed = set(rc.confirm_plan(reg, ev, [sg.discord_id for _i, _g, sg in seats if sg]).confirmed)
+            ids = [sg.discord_id for _i, _g, sg in seats if sg and sg.discord_id not in confirmed]
+            await self.hold_dms(reg, rs, ev, "confirm", ids, lapse_at=ev.confirm_by)
+            if ev.state == "locked":
+                ev.confirmations_sent_at = rc.now()
+            rs.save(ev, "confirmations held")
+            return 0
+        if only is not None:
+            keep = {int(u) for u in only}
+            seats = [(i, gi, sg) for i, gi, sg in seats if sg and sg.discord_id in keep]
+        reached: list[int] = []
         # rc.confirm_plan, the reader the lock box counts with: a standing yes is not asked again (an open ask is
         # confirm_one's to skip)
         confirmed = set() if resume else set(rc.confirm_plan(reg, ev, [sg.discord_id for _i, _g, sg in seats if sg]).confirmed)
@@ -1820,11 +1871,12 @@ class RaidMixin(BoardPostMixin, JobsPostMixin):
                 continue  # a lock after an unlock: they already confirmed this event, and their seat never went
             if sg and await self.confirm_one(reg, ev, sg, i, gi, by):
                 sent += 1
-        if ev.state == "locked":
+                reached.append(sg.discord_id)
+        if ev.state == "locked" and only is None:
             ev.confirmations_sent_at = rc.now()
         ev.log.append(f"confirmation DMs sent to {sent}" + (" (resumed after an interrupted lock)" if resume else ""))
         rs.save(ev, f"confirmations {sent}")
-        return sent
+        return reached if only is not None else sent
 
     def _lock_posting(self) -> set:
         """(guild key, run key) whose lock is still posting after its flip — lock cards, Confirm asks, notices, the "is

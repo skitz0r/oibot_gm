@@ -10,6 +10,8 @@ existing topics `run:` (any run saved), `member` and `config` (a schedule edited
   (event_board.AutoFill.state; the page hears `run:<raid key>` when an auto-fill starts or ends)
 - GET /api/event/{key}/activity → event_activity.activity_json (the event page's Bot activity tab: every DM the bot sent
   for the event and what came back; reads only)
+- POST /api/event/{key}/dms/{id} → the DMs tab's Send / Don't send on a batch held for an officer's OK (dm_ok,
+  RaidMixin.send_hold / drop_hold)
 - POST /api/event/{key}/clear → More › Clear the board: every open raid's groups back to Not placed (pins stay), through
   consequences.clear_board_box (`preview` → {box}; `seen` → 409 with the fresh box; refused → 400 with the refusal box)
 - POST /api/event/{key}/end → More › End the event on an event still open for signup once it has started
@@ -108,6 +110,28 @@ def install_events_api(app: FastAPI, bot, *, who, body, ev_json) -> None:
         if ev is None or ev.dropped:
             return JSONResponse({"error": NO_EVENT}, status_code=404)
         return await asyncio.to_thread(event_activity.activity_json, v.reg, rs, ev)
+
+    @app.post("/api/event/{key}/dms/{hold_id}")
+    async def event_dm_hold(request: Request, key: str, hold_id: str):
+        """The DMs tab's Send and Don't send on a batch waiting for an officer's OK (dm_ok): {action: "send" | "drop",
+        ids: [member id] (Send: the people kept, all when absent)}. The page asks first with the row's `confirm` words.
+        `key` is the raid the batch is on (the row's `key`). Refused → 400 with the sentence."""
+        v, d = await body(request, officer=True)
+        rs = bot.raids.store(v.reg)
+        ev = rs.events.get(key)
+        if ev is None or ev.dropped:
+            return JSONResponse({"error": NO_EVENT}, status_code=404)
+        ids = [int(x) for x in d["ids"]] if isinstance(d.get("ids"), list) else None
+        try:
+            if d.get("action") == "drop":
+                line = await bot.drop_hold(v.reg, rs, ev, hold_id, by=v.name)
+            elif d.get("action") == "send":
+                line = await bot.send_hold(v.reg, rs, ev, hold_id, by=v.name, ids=ids)
+            else:
+                return JSONResponse({"error": "Pick Send or Don't send."}, status_code=400)
+        except RegistryError as e:
+            return _refused(e)
+        return {"message": line}
 
     @app.post("/api/event/{key}/clear")
     async def event_clear(request: Request, key: str):

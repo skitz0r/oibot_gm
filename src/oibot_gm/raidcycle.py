@@ -191,6 +191,23 @@ class FillAsk(BaseModel):
         return self.kind in SWAP_KINDS
 
 
+class DmHold(BaseModel):
+    """A batch of DMs the bot wants to send and holds until an officer says OK (Jon, 2026-12-14: the bot never DMs on
+    its own). dm_ok.py is THE reader and writer; the bot's send paths make one instead of sending (DmOkMixin)."""
+
+    id: str
+    kind: Literal["open", "reminder", "fill", "confirm"]
+    uids: list[int] = Field(default_factory=list)  # who it would go to
+    at: str = Field(default_factory=now)
+    lapse_at: Optional[str] = None  # ISO: past this nobody can send it any more
+    state: Literal["waiting", "sent", "dropped", "lapsed"] = "waiting"
+    by: Optional[str] = None  # the officer who sent it or chose not to
+    done_at: Optional[str] = None
+    sent: list[int] = Field(default_factory=list)  # who it reached once sent
+    why: Optional[str] = None  # a lapse's reason (dm_ok.LAPSE_WORDS)
+    card: Optional[list[int]] = None  # the officers' card: [channel id, message id]
+
+
 class RaidEvent(BaseModel):
     model_config = ConfigDict(extra="ignore")  # older files carry a `roster` key (folded into `rosters` below)
 
@@ -322,6 +339,8 @@ class RaidEvent(BaseModel):
     # dropped since (open_event sets it; an older file reads False and the tab says its earlier DMs were not recorded)
     dms: list[dict] = Field(default_factory=list)
     dms_whole: bool = False
+    # the DMs waiting for an officer's OK, and what became of them (dm_ok.py, design: the DMs tab); older files have none
+    dm_holds: list[DmHold] = Field(default_factory=list)
     closed_at: Optional[str] = None  # when it became done / cancelled (cleanup_ephemeral's grace, reopen's window)
     prev_state: Optional[str] = None  # the state before done / cancelled (reopen_run restores it)
     # who ended it (end_run's `by`): "scheduler" = the clock's close, which Reopen may undo for REOPEN_AUTO_HOURS (Jon,

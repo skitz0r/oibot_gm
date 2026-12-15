@@ -84,6 +84,17 @@ TEST_MEMBERS = 16  # 2 tanks, 5 healers, 9 dps from Registry.TEST_MIX
 
 
 @pytest.fixture(autouse=True)
+def _dm_ok_only_where_marked(request, monkeypatch):
+    """The bot holds every DM it would send on its own until an officer says OK (dm_ok_post.DmOkMixin.DM_OK, Jon
+    2026-12-14). The suite's send paths were written before that and test what each DM does once sent, so the OK is off
+    for them; a test marked `dm_ok` (tests/test_dm_ok.py) keeps it on, as the bot runs."""
+    if request.node.get_closest_marker("dm_ok") is None:
+        from oibot_gm.dm_ok_post import DmOkMixin
+
+        monkeypatch.setattr(DmOkMixin, "DM_OK", False)
+
+
+@pytest.fixture(autouse=True)
 def _no_reference_price_reads(monkeypatch):
     """price_reference.fetch_text is the network (a public price file read once a day): no test reaches it."""
     from oibot_gm import price_reference
