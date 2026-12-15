@@ -5,7 +5,7 @@ import { api, ApiError, type HoldGain, type HoldLine, type Holdings, type Holdin
 import { useConfirm } from "../components/ConfirmModal";
 import { ItemName } from "../components/ItemName";
 import { fail, ok } from "../components/Page";
-import { NOT_TSM, type HoldingsBody } from "../tsm/tsmFile";
+import { NOT_TSM, type HeldBy, type HoldingsBody } from "../tsm/tsmFile";
 import type { TsmAsk, TsmReply } from "../tsm/tsmWorker";
 import { filePicker, fileOf, forget, keep, recall, type DropItem, type ReadHandle } from "../tsm/remembered";
 import css from "./prices.module.css";
@@ -26,6 +26,21 @@ const LEAST_KEPT = "oibot.holdings.least";
 const keptLeast = (): number => {
   try { return Math.max(0, Number(localStorage.getItem(LEAST_KEPT)) || 0); } catch { return 0; }
 };
+/** Which character holds each item, kept in this browser only (the names never reach the site), with the read it
+ *  belongs to: shown only while the site's read is that one (a read from another browser hides it). */
+const WHO_KEPT = "oibot.holdings.who.";
+type Who = { read: string; who: HeldBy };
+const keptWho = (key: string): Who | null => {
+  try {
+    const d = JSON.parse(localStorage.getItem(WHO_KEPT + key) || "null");
+    return d && typeof d.read === "string" && d.who && typeof d.who === "object" ? d : null;
+  } catch { return null; }
+};
+const keepWho = (key: string, w: Who | null) => {
+  try { if (w) localStorage.setItem(WHO_KEPT + key, JSON.stringify(w)); else localStorage.removeItem(WHO_KEPT + key); } catch { /* the names just aren't kept */ }
+};
+/** 'Ann' for one character; 'Ann 12 · Bo 3' for several. */
+const whoWords = (list: [string, number][]) => (list.length === 1 ? list[0][0] : list.map(([n, q]) => `${n} ${count(q)}`).join(" · "));
 /** The Prices page's own watch list, for the table's Watch column: the ids on it and the page's Watch / Stop watching button. */
 export type Watching = { mine: Set<number>; button: (r: { id: number }, on: boolean) => ReactNode };
 const sortValue = (r: HoldingsRow, k: SortKey): number | string | null => (k === "name" ? r.name.toLowerCase() : k === "qty" ? r.qty : r.by[k]);
@@ -110,8 +125,12 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void, wa
     setSort(next);
     try { if (next) localStorage.setItem(SORT_KEPT, JSON.stringify(next)); else localStorage.removeItem(SORT_KEPT); } catch { /* the choice just isn't kept */ }
   };
+  const handleKey = `${meta.guild_key}:${meta.viewer.uid}`;
+  const [who, setWho] = useState<Who | null>(() => keptWho(handleKey));
+  const holders = (id: number) => (who && h?.has && who.read === h.read_words ? who.who[id] ?? null : null);
   const wanted = q.trim().toLowerCase();
-  const named = wanted && h ? h.rows.filter((r) => r.name.toLowerCase().includes(wanted)) : h?.rows ?? [];
+  const matches = (r: HoldingsRow) => r.name.toLowerCase().includes(wanted) || !!holders(r.id)?.some(([n]) => n.toLowerCase().includes(wanted));
+  const named = wanted && h ? h.rows.filter(matches) : h?.rows ?? [];
   const steps = h?.shown ? h.worth_steps : [];  // no worth while prices are hidden: nothing to choose by
   const floor = steps.some((s) => s.min === least) ? least : 0;
   const worthy = floor ? named.filter((r) => r.by.worth !== null && r.by.worth >= floor) : named;
@@ -134,7 +153,6 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void, wa
   const waiting = useRef<((e: Error) => void) | null>(null);  // the ask in flight, failed with STOPPED when the read is stopped
   // reading it again with one press (only where the browser keeps file handles)
   const [pick] = useState(filePicker);
-  const handleKey = `${meta.guild_key}:${meta.viewer.uid}`;
   const [handle, setHandle] = useState<ReadHandle | null>(null);
   const [remember, setRemember] = useState(false);
 
@@ -180,9 +198,12 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void, wa
     }
   };
 
-  const send = async (body: HoldingsBody) => {
+  const send = async (body: HoldingsBody, held: HeldBy) => {
     try {
       const { message, ...d } = await api.post<Holdings & { message: string }>(ROUTE, body);
+      const w = { read: d.read_words, who: held };
+      setWho(w);
+      keepWho(handleKey, w);
       setH(d);
       setRefusal("");
       setOpen(null);
@@ -200,7 +221,7 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void, wa
     stop();
     try {
       const r = await talk({ file });
-      if ("body" in r) { stop(); await send(r.body); return; }
+      if ("body" in r) { stop(); await send(r.body, r.who); return; }
       if (!r.read.ok) { stop(); fail(new Error(r.read.error)); return; }
       setWorlds(r.read.worlds);  // the worker keeps the text until the world is picked
     } catch (e) {
@@ -216,7 +237,7 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void, wa
       try {
         const r = await talk({ world });
         stop();
-        if ("body" in r) await send(r.body);
+        if ("body" in r) await send(r.body, r.who);
         else if (!r.read.ok) fail(new Error(r.read.error));
       } catch (e) {
         stop();
@@ -265,6 +286,8 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void, wa
       const { message, ...d } = await api.del<Holdings & { message: string }>(ROUTE);
       setH(d);
       setOpen(null);
+      setWho(null);
+      keepWho(handleKey, null);
       dropHandle();
       changed();
       ok(message);
@@ -393,6 +416,7 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void, wa
                   )}
                   {listed.map((r) => {
                     const opened = open === r.id;
+                    const by = holders(r.id);
                     const flip = () => setOpen(opened ? null : r.id);
                     return [
                       <Table.Tr key={r.id} className={`${css.opens} ${opened ? css.openRow : ""}`} onClick={flip}>
@@ -402,7 +426,10 @@ export function useHoldings(meta: Meta, active: boolean, changed: () => void, wa
                               onClick={(e) => { e.stopPropagation(); flip(); }}>
                               {opened ? <IconChevronDown size={16} /> : <IconChevronRight size={16} />}
                             </ActionIcon>
-                            <Text size="sm" fw={600} className={css.itemName}><ItemName id={r.id} name={r.name} /></Text>
+                            <div>
+                              <Text size="sm" fw={600} className={css.itemName}><ItemName id={r.id} name={r.name} /></Text>
+                              {by && <Text size="xs" c="dimmed" className={css.heldBy}>{whoWords(by)}</Text>}
+                            </div>
                           </Group>
                         </Table.Td>
                         <Table.Td ta="right" className={css.num}>{count(r.qty)}</Table.Td>

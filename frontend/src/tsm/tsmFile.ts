@@ -7,6 +7,9 @@ export type HoldingsBody = { v: 1; gold: number; characters: number;
   items: { id: number; bags: number; bank: number; mail: number; auctions: number }[];
   buys: { id: number; qty: number; price: number; at: number }[] };
 export type TsmRead = { ok: true; worlds: string[] } | { ok: false; error: string };
+/** Which character holds each item: item id → [character name, how many] with the most first. Stays in the member's
+ * browser (the page keeps it in localStorage); never part of the body. */
+export type HeldBy = Record<number, [string, number][]>;
 export const NOT_TSM = "That file isn't a TradeSkillMaster file. Pick TradeSkillMaster.lua from the game's SavedVariables folder.";
 
 // holdings.py's ceilings: a body past them is refused whole, so the reader stays inside them.
@@ -258,6 +261,27 @@ export function bodyFor(text: string, worldName: string): HoldingsBody {
   }
   const body: HoldingsBody = { v: 1, gold: Math.min(MAX_COPPER, gold), characters: Math.min(MAX_CHARACTERS, w.chars.size), items, buys };
   return fit(body);
+}
+
+/** Which of the world's characters hold each item, and how many (bags, bank, mail and auctions together). For the page
+ * only: the names never go into the body. */
+export function heldBy(text: string, worldName: string): HeldBy {
+  const w = scanned(text).get(worldName);
+  const out: HeldBy = {};
+  if (!w) return out;
+  for (const [name, c] of w.chars) {
+    const mine = new Map<number, number>();
+    for (const rows of c.places) {
+      for (const [key, n] of rows ?? []) {
+        const id = itemId(key);
+        if (id === null || n < 1) continue;
+        mine.set(id, Math.min(MAX_QTY, (mine.get(id) ?? 0) + n));
+      }
+    }
+    for (const [id, n] of mine) (out[id] ??= []).push([name, n]);
+  }
+  for (const list of Object.values(out)) list.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return out;
 }
 
 /** Under FIT_BYTES of JSON (the server refuses a body over MAX_BODY_BYTES whole): the oldest buys go first, then the

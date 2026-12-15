@@ -4765,6 +4765,7 @@ section is the record as built; where it differs from the spec it says so.
 - **D7 The in-game rank is ignored.** Discord roles stay the authority for officer / member; the bot's own per-member rank
   stays an officer setting. The client never reads the rank. *Revised (Jon, 2026-12-14):* the roster's rank INDEX is read for display only — the Members page
   shows Member (a linked character on the roster) or Guest and the in-game rank (index 0 = Guild Master, the API names no rank).
+  *Jon, 2026-12-15:* Member / Guest are the list's two sections, not a word on each row; the row keeps only the rank.
   *Revised again (Jon, 2026-12-14, "order by in-game rank"):* once the roster is read, that rank replaces the officer's
   core / raider / trial / social for seats and loot (standing.py); pug and alt keep their rules; no roster = the officer's rank.
 - **D8 Sure matches link on one confirm.** A registered character whose first name and class match exactly one roster
@@ -5400,6 +5401,12 @@ still to be measured and recorded in the operator notes.
 largest first; a second press reverses, a third returns to the server's order; no figure sorts last; the choice is kept
 in the browser's `localStorage`), on each row's `by` {paid, low, worth, gain} in copper — sort keys only, never printed
 (the words stay the server's). A name box above the table filters the rows; totals stay over everything held.
+
+**Which character holds it (2026-12-15, the owner).** Under each row's name, the characters holding it (one name alone,
+several as 'Ann 12 · Bo 3', most first). The names stay in the browser, as the spec's anti-goal says: the worker's reply
+carries `who` = tsmFile.heldBy beside the body, and the page keeps it in localStorage (`oibot.holdings.who.<guild>:<uid>`)
+with the read_words of the read it belongs to; a read from another browser (other read_words) hides it, Remove my
+holdings clears it. The name box matches a character too.
 
 **Groups, a smallest worth and Watch (2026-12-05, the owner).** The payload carries `groups` (prices.watch_groups, the
 watch list's own) and each row's `group`: chips under the name box, only the groups the list holds, counts after the
