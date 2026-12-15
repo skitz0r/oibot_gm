@@ -119,7 +119,7 @@ class RaidSchedulerMixin:
             return
         warned.add(key)
         inst = sched["raid"]
-        await self.ops.emit(reg.config, "warn", f"{reg.raid_def(inst).get('name', inst)} {reg.local12(start)} did not open: no signup channel is set (/gm config signup-channel)")
+        await self.ops.emit(reg.config, "warn", f"{reg.raid_def(inst).get('name', inst)} {reg.local12(start)} did not open: no signup channel is set")
 
     async def _warn_open_refused(self, reg, sched: dict, start, err: Exception) -> None:
         """A scheduled open the registry refused (a follow-on raid gone from the profile, a schedule that can't be read):

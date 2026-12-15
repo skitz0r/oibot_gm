@@ -41,7 +41,7 @@ NOT_REMOVED = "Something went wrong and your holdings were not removed. They are
 REMOVED_NOT_SHOWN = "Your holdings were removed. The page can't show the change right now."
 EMPTY = "No TSM file has been read yet. Drop TradeSkillMaster.lua here to list what you hold."
 REMOVED = "Your holdings were removed."
-REGISTER_FIRST = "Register first with /register to keep your holdings."
+REGISTER_FIRST = "Register a character first to keep your holdings."
 OWN_HOLDINGS = "A member's holdings are their own."  # every holdings route refuses an MCP caller, as the watch list does
 
 _KEYS = {"v", "gold", "characters", "items", "buys"}

@@ -520,7 +520,7 @@ def test_a_pickup_template_says_truly_how_it_opens(officer_client, reg):
     reg.set_schedule("pug", {"kind": "pickup", "name": "Pickup night"}, "t", raid=RID)
     j = officer_client.get("/api/schedules/pug").json()
     assert j["details"][0]["value"] == PAGE_WORDS["by_an_officer"] == j["next_empty"]
-    assert "Events page" not in PAGE_WORDS["by_an_officer"] and "/raid open" in PAGE_WORDS["by_an_officer"]
+    assert "Events page" not in PAGE_WORDS["by_an_officer"] and "/raid" not in PAGE_WORDS["by_an_officer"]
 
 
 def test_a_press_previews_the_very_box_the_page_shows_then_applies_its_token(web_bot, reg):

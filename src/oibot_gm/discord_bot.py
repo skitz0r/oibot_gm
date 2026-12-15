@@ -1379,7 +1379,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
             await message.reply(guild_routing.not_in_any(regs), allowed_mentions=discord.AllowedMentions.none())
             return None
         if reg is not None and reg.key in off:
-            await message.reply(f"DMs are off for **{guild_name(reg)}** — ask in one of its channels instead (`/gm change` works there).", allowed_mentions=discord.AllowedMentions.none())
+            await message.reply(f"DMs are off for **{guild_name(reg)}**. Ask in one of its channels instead.", allowed_mentions=discord.AllowedMentions.none())
             return None
         return reg
 
@@ -1420,7 +1420,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
             if before and before != r.config.officer_roles:
                 await self.ops.emit(r.config, "info", f"officer roles now stored by role id: {', '.join(names) or '(none)'}")
             if r.config.officer_roles:
-                await self.ops.emit(r.config, "warn", f"officer role name(s) not found in the server: {', '.join(r.config.officer_roles)} — re-add with /gm config officer-role")
+                await self.ops.emit(r.config, "warn", f"officer role name(s) not found in the server: {', '.join(r.config.officer_roles)} — pick them again on the Config page")
 
     async def on_guild_role_update(self, before, after):
         reg = self.registries.by_discord.get(after.guild.id)

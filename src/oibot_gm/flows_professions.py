@@ -62,7 +62,7 @@ class ProfessionsWizard(MemberWizard):
         m = self.member()
         chars = self.indexed()
         if not m or not chars:
-            await self.finish(interaction, "No characters yet — `/register` (or the registration card) adds your main, then its professions." if self.self_mode
+            await self.finish(interaction, "You have no characters yet. Register your main on the registration card or the Me page, then add its professions." if self.self_mode
                               else f"{self.member_name} has no registered characters, so there is nothing to record professions on.")
             return
         keep = self.draft.get("label")

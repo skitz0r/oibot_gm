@@ -120,6 +120,32 @@ def test_same_role_respec_follows_the_seat(reg, rs, bot):
     assert ev.signups[str(healer.discord_id)].spec == "Discipline" and not bot.fills
 
 
+def test_a_respec_rewrites_the_bench_line_of_a_locked_roster(reg, rs, bot):
+    """Paulie, 2026-12-14: benched on a locked run as Shadow, his main switched to Holy on the site, and the bench line
+    still read Shadow. The bench line follows the respec like a seat does."""
+    ms = [real(reg, 0, "Priest", "Shadow")] + [real(reg, i, "Mage", "Fire") for i in range(1, 6)]
+    ev = real_run(reg, rs)
+    join(reg, rs, ev, ms)
+    lock_with_board(reg, rs, ev, [m.display_name for m in ms[1:]])  # the priest is left on the bench
+    priest = ms[0]
+    (line,) = [p for p in ev.rosters[0].benched if p.discord_id == priest.discord_id]
+    assert line.spec == "Shadow" and ev.seat_of(priest) is None
+    run(bot.save_characters(reg, priest.discord_id, [{"label": priest.main.label, "cls": "Priest", "spec": "Holy", "offspec": "Shadow"}],
+                            "jonster", by_id=OWNER))
+    (line,) = [p for p in ev.rosters[0].benched if p.discord_id == priest.discord_id]
+    assert (line.spec, line.role, line.offspec) == ("Holy", "healer", "Shadow"), "the bench line reads the new spec"
+    assert ev.signups[str(priest.discord_id)].spec == "Holy"
+
+
+def test_asking_for_the_spec_a_character_already_has_says_what_is_set(reg):
+    m = real(reg, 0, "Priest", "Holy", name="Trun")
+    op = ConfigOp(op="character", member=m.display_name, character="Trun", field="spec", value="holy")
+    with pytest.raises(configops.AlreadySet, match=r"^Trun is already Holy\.$"):
+        configops.describe(reg, op, strict=True, by_id=OWNER)
+    with pytest.raises(configops.AlreadySet, match=r"^Trun is already Holy\.$"):
+        configops.apply(reg, op, "Officer", is_owner=False)
+
+
 def test_a_respec_that_swaps_spec_and_offspec_follows_the_seat(reg, rs, bot):
     """Final fix 2: Holy / Discipline → Discipline / Holy is a respec, never read as a role switch: the signup and the
     seat follow the new spec."""

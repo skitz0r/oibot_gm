@@ -25,5 +25,5 @@ def detect(text: str) -> str | None:
 def parse(text: str) -> list[dict]:
     name = detect(text)
     if name is None:
-        raise ImportError_("That isn't a professions export the bot can read yet — add professions on the Me page or with /me professions.")
+        raise ImportError_("That isn't a professions export the bot can read yet — add professions on the Me page.")
     return FORMATS[name](text)

@@ -191,7 +191,7 @@ class RegisterWizard(Wizard):
             return
         what = f"{'Registered' if name else 'Planned'} {'main' if self.slot == 'main' else 'alt'}: **{c.label}** · {_specline(c.spec, c.offspec)}"
         roles = (f" · roles: {self.roles[0]}" + (f" (+{', '.join(self.roles[1:])})" if len(self.roles) > 1 else "")) if self.roles else ""
-        tail = " An officer will confirm the character." if name else " Add the name at launch with `/me char` → Name."
+        tail = " An officer will confirm the character." if name else " Add the name at launch on the Me page."
         await self.finish(interaction, f"✅ {what}{roles}.{tail}")
         await _emit(interaction, reg, f"**{m.display_name}** {'registered' if name else 'planned'} {c.label} ({c.cls} {c.spec}{', main' if c.is_main else ', alt'})"
                     + (f" · roles {self.roles}" if self.roles else "") + ("" if not name else " — pending confirmation"))
@@ -220,7 +220,7 @@ class RegisterWizard(Wizard):
             await self.refuse(interaction, str(e), self.back_to_picks, "Change")
             return
         if self.slot == "main":
-            await self.finish(interaction, f"✅ Planned main: {_char_line(interaction, c, reg, m)}. Your role follows the spec; extra roles you'd play: `/me char` → Flex.")
+            await self.finish(interaction, f"✅ Planned main: {_char_line(interaction, c, reg, m)}. Your role follows the spec.")
             await _emit(interaction, reg, f"{m.display_name} plans to main {c.cls} {c.spec}")
         else:
             await self.finish(interaction, f"✅ Planned alt: {_char_line(interaction, c, reg, m)}")
@@ -385,7 +385,7 @@ class RegisterWizard(Wizard):
                 where = await hook(self.reg, a) or ""
             except Exception:  # noqa: BLE001 — the application is saved; officers still see it in /roster applicants
                 log.exception("posting the application card failed")
-                where = "The officers' card couldn't be posted; they'll still see it in `/roster applicants`."
+                where = "The officers' card couldn't be posted. They still see your application on the Members page."
         else:
             log.warning("client has no post_application; application %s saved without a card", a.label)
         await self.finish(interaction, f"✅ Application received for **{a.label}** ({a.cls} {a.spec}). An officer will review it; you'll get a DM either way."
@@ -430,7 +430,7 @@ async def open_register(interaction: discord.Interaction, reg: Registry, *, slot
     if mode == "apply":
         m = reg.members.get(interaction.user.id)
         if m and m.active() and not m.pug:  # a pug applies like anyone new; their record carries over on Accept
-            await interaction.response.send_message("You're already a member — add characters with `/register` or `/me char` → Add an alt.", ephemeral=True)
+            await interaction.response.send_message("You're already a member. Add characters on the Me page or the registration card.", ephemeral=True)
             return
         a = reg.applicants.get(interaction.user.id)  # their OWN application first (design §3.3 D): pending is never "not taking applications"
         if a and a.status == "open":
@@ -459,7 +459,7 @@ class CharNameWizard(Wizard):
     async def start(self, interaction: discord.Interaction) -> None:
         chars = self.planned(interaction.user.id)
         if not chars:
-            await interaction.response.send_message("You have no planned character to name — `/register` adds a character with its name.", ephemeral=True)
+            await interaction.response.send_message("You have no planned character to name. Register the character with its name instead.", ephemeral=True)
             return
         if len(chars) == 1:  # the usual case at launch: straight to the names
             self.choose(chars[0])
@@ -475,7 +475,7 @@ class CharNameWizard(Wizard):
     async def picked(self, interaction: discord.Interaction, values: list[str]) -> None:
         c = next((c for c in self.planned(interaction.user.id) if ("main" if c.is_main else "alt") == values[0]), None)
         if not c:
-            await self.refuse(interaction, "That planned character is gone. Use `/me char` → Name again.")
+            await self.refuse(interaction, "That planned character is gone, so nothing was named.")
             return
         self.choose(c)
         await self.open_form(interaction, self.form())
@@ -506,7 +506,7 @@ class CharNameWizard(Wizard):
             await self.refuse(interaction, f"A first name is needed ({NAME_RULE}).", self.reopen)
             return
         if self.current(uid) is None:  # re-planned meanwhile: don't name a different character than the one shown
-            await self.finish(interaction, f"❌ Your planned {d['slot']} changed since you started. Use `/me char` → Name again.")
+            await self.finish(interaction, f"❌ Your planned {d['slot']} changed since you started, so nothing was named.")
             return
         try:  # every refusal the save would give (the letters, a name already registered), nothing written
             await discord_people.save_characters(interaction.client, self.reg, uid, self.rows(), interaction.user.display_name,
@@ -527,7 +527,7 @@ class CharNameWizard(Wizard):
 
         d, uid = self.draft, interaction.user.id
         if self.current(uid) is None:
-            await self.finish(interaction, f"❌ Your planned {d['slot']} changed since you started. Use `/me char` → Name again.")
+            await self.finish(interaction, f"❌ Your planned {d['slot']} changed since you started, so nothing was named.")
             return
         try:
             res = await discord_people.save_characters(interaction.client, self.reg, uid, self.rows(), interaction.user.display_name, by_id=uid, via="discord")

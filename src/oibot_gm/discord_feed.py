@@ -362,7 +362,7 @@ class FeedMixin:
             if why == "no live event":
                 if gk and kind in ("drop", "loot", "kill"):
                     self.feed_buffer(gk, ev, comp)  # persisted: survives a restart; what expires unrecorded is announced
-                    return {"note": "no live event; held for 10 minutes — open the loot council (/raid loot), or the ops channel lists it as not recorded", "held": True}
+                    return {"note": "no live event; held for 10 minutes — open the loot council, or the ops channel lists it as not recorded", "held": True}
                 return {"note": "no active raid; event ignored"}
             if cfg and self._feed_warn_due(gk, comp.character, why):  # the companion retries a refusal: one warn per 10 min
                 await self.ops.emit(cfg, "warn", f"companion {comp.character}: {why}")

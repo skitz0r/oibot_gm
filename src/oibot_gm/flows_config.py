@@ -1543,7 +1543,7 @@ class GuildClaimWizard(Wizard):
         lines = [f"Server: **{discord.utils.escape_markdown(str(i.guild.name))}**",
                  f"Guild key: `{self._key(i)}` — picked from the server name; it never changes (links, the site and MCP use it)",
                  f"Game version: **{label}**",
-                 f"Owner: <@{owner.id}> — the owner sets channels, auras and who may do what (`/gm config …` or the site's Config page)",
+                 f"Owner: <@{owner.id}> — the owner sets channels, auras and who may do what on the site's Config page",
                  "-# Nothing is written until you press Confirm. The new guild starts empty: its own members, raids and settings."]
         opts = [Opt(n, lab, default=n == self.draft["profile"]) for n, lab in self.profiles]
         await self.show(i, "\n".join(lines), self.select("Game version", opts, self.picked_profile),
@@ -1573,9 +1573,9 @@ class GuildClaimWizard(Wizard):
         import os
 
         web = os.environ.get("OIBOT_WEB_URL", "")
-        where = f", or the Config page at {web}/app/config?g={reg.key}" if web.startswith("https") else ", or the site's Config page"
+        where = f"the Config page at {web}/app/config?g={reg.key}" if web.startswith("https") else "the site's Config page"
         await self.finish(i, f"✅ **{discord.utils.escape_markdown(str(i.guild.name))}** is set up (game version {reg.profile.label}). "
-                             f"Next: `/gm config ops-channel`{where}.")
+                             f"Next, pick the ops channel on {where}.")
 
 
 @flow("guild_claim")
@@ -1651,7 +1651,7 @@ class OwnerTransferWizard(Wizard):
         except RegistryError as e:
             await self.finish(i, f"❌ {e}")
             return
-        await self.finish(i, f"✅ {line}. The Config page and `/gm config show` name them as the owner.")
+        await self.finish(i, f"✅ {line}. The Config page names them as the owner.")
 
 
 @flow("owner_transfer")
@@ -1805,10 +1805,10 @@ async def open_channel_set(interaction: discord.Interaction, reg: Registry, *, k
         if kind == "loot":
             from .loot_ops import loot_log_state
 
-            await interaction.response.send_message(f"{loot_log_state(reg)['text']}\nPick a channel, tick clear, or set log. `/gm config channels` shows them all.",
+            await interaction.response.send_message(f"{loot_log_state(reg)['text']}\nPick a channel, tick clear, or set log.",
                                                     ephemeral=True)
             return
-        await interaction.response.send_message("Pick a channel or tick clear. `/gm config channels` shows them all.", ephemeral=True)
+        await interaction.response.send_message("Pick a channel or tick clear.", ephemeral=True)
         return
     await ChannelSetWizard(reg, interaction.user.id, kind, None if clear else int(channel.id), log=log).start(interaction)
 

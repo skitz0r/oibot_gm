@@ -633,11 +633,10 @@ def test_the_plain_command_exists_for_officers(reg):
     assert help_mod.gate_of("/gm config plain") == "officer"
 
 
-def test_plain_footer_is_one_helper_and_idempotent():
+def test_refusals_carry_no_slash_command_footer():
     from oibot_gm import configops
 
-    once = configops.plain_footer("⛔ Only the owner can change raids & auras.")
-    assert once.endswith(configops.PLAIN_POLICY_FOOTER) and configops.plain_footer(once) == once
+    assert not hasattr(configops, "PLAIN_POLICY_FOOTER") and not hasattr(configops, "plain_footer")  # Jon, 2026-12-14
 
 
 # ---------------------------------------------------------------- leftovers after a restart, usage per guild, quiet

@@ -216,12 +216,12 @@ class LootMixin:
         session opens with no thread (thread pending)."""
         cfg = reg.config
         if not (cfg.roster_channel_id or cfg.ops_channel_id or rc.event_channel(reg, ev, "officers_channel")):  # the event's own counts
-            raise RegistryError("Set a roster or ops channel first — the loot council's thread goes there (/gm config roster-channel).")
+            raise RegistryError("Set a roster or ops channel first on the Config page. The loot council's thread goes there.")
         ch = self.officer_channel(reg, ev) if hasattr(self, "officer_channel") else None
         if ch is None:
             return None
         from .constants import TEAL
-        from .raid_views import _group_block, run_title
+        from .raid_views import _group_block, run_title, when_line, zone_foot
 
         ico = getattr(self, "ico", lambda kind, key: "")
         idx = session.roster_index
@@ -229,7 +229,8 @@ class LootMixin:
         label = f"Roster {idx + 1} · " if idx is not None else ""
         groups = [_group_block(reg, ico, r, gi, show_missing=False) for r in rosters for gi in range(len(r.groups or [])) if r.groups[gi]]
         e = discord.Embed(title=f"⚔ {label}{run_title(reg, ev)}", colour=TEAL,
-                          description=(f"<t:{int(ev.start.timestamp())}:F> · {sum(len(r.selected) for r in rosters)} rostered\n\n" + "\n\n".join(groups))[:3800])
+                          description=(f"{when_line(int(ev.start.timestamp()), countdown=False)} · {sum(len(r.selected) for r in rosters)} rostered\n\n" + "\n\n".join(groups))[:3800])
+        e.set_footer(text=zone_foot(reg, ev.start))
         msg = await ch.send(embed=e)
         thread = await msg.create_thread(name=(("rehearsal · " if session.test else "loot · ") + label + run_title(reg, ev))[:100])
         return thread.id
@@ -250,7 +251,7 @@ class LootMixin:
         c = session.pending_count()
         parts = ([f"{c['proposals']} pick(s) waiting for Confirm"] if c["proposals"] else []) + ([f"{c['undistributed']} drop(s) nobody judged"] if c["undistributed"] else [])
         await self.loot_post(session, "⏳ The raid is over, but this council still has " + (" and ".join(parts) or "a judge running")
-                             + " — Confirm or Discard them, or end the council with /raid end (the summary keeps what was pending).")
+                             + " — Confirm or Discard them, or end the council (the summary keeps what was pending).")
 
     async def _audit(self, reg, by: str, line: str, via: str, by_id: int | None, level: str = "info") -> None:
         if reg is None or getattr(self, "ops", None) is None:
@@ -285,7 +286,7 @@ class LootMixin:
         run (None = the whole run; `open_council` picks). Refuses a run that isn't locked, or an instance the profile
         doesn't define. Buffered companion events are replayed (`replay`)."""
         if ev.state != "locked" or not ev.all_rosters:
-            raise RegistryError("Lock the roster first (/raid lock).")
+            raise RegistryError("Lock the roster first.")
         if ev.instance not in reg.profile.raids:
             raise RegistryError(f"No raid definition for {ev.instance} in profile {reg.profile.name}.")
         if roster is not None and not 0 <= roster < len(ev.all_rosters):
@@ -1050,7 +1051,7 @@ class LootMixin:
                 "test": session.test, "ended_at": now_iso(), "text": "\n".join(lines)}
 
     ALL_DOWN_LINE = (f"☠ All bosses down — {RUN_WORDS['end']}? The lock card's {RUN_WORDS['end']} asks once more, "
-                     "then closes it (or /raid end).")
+                     "then closes it.")
 
     async def loot_boss_down(self, reg, session: LootSession, boss: str) -> bool:
         """After a NEW kill of `boss` was recorded on `session` (design §3.5 L12): when it brings down the raid's last

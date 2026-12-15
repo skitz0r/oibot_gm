@@ -39,7 +39,7 @@ from . import biscouncil
 
 KINDS = ("biscouncil", "tmb", "generic", "rclc")
 KIND_WORDS = {"biscouncil": "BisCouncil loot summary", "tmb": "ThatsMyBIS export", "generic": "generic CSV (character,item,received,boss,ms_os,note)",
-              "rclc": "RCLootCouncil export"}
+              "rclc": "RCLootCouncil export", "manual": "hand entry"}
 MAX_BYTES = 2 * 1024 * 1024
 MAX_ROWS = 5000
 NAME_MAX = 40

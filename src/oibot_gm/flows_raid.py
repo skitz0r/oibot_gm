@@ -611,7 +611,7 @@ async def open_raid_sheet(interaction: discord.Interaction, reg: Registry, *, ch
         officer = is_officer(i, reg)
         target = channel if (channel is not None and officer) else i.channel
         if target is None:
-            await wiz.finish(i, "I can't post the sheet here — run /raid sheet in a server channel.")
+            await wiz.finish(i, "I can't post the sheet here. Ask in a server channel.")
             return
         try:
             line = await i.client.repost_sheet(reg, rs, ev, target, copy=not officer)  # the verb the site, MCP and plain text use
@@ -814,7 +814,7 @@ async def open_raid_loot(interaction: discord.Interaction, reg: Registry, *, key
 
     async def body(i: discord.Interaction, wiz: Wizard, rs, ev) -> None:
         if not ev or not ev.roster or ev.state == "open":
-            await wiz.finish(i, "Lock the roster first (/raid lock).")
+            await wiz.finish(i, "Lock the roster first.")
             return
         bot = i.client
         await wiz.working(i, "Opening the loot council…")
@@ -831,7 +831,7 @@ async def open_raid_loot(interaction: discord.Interaction, reg: Registry, *, key
         for session, created in opened:
             label = f"{session.label}: " if session.roster_index is not None and session.label else ""
             if not session.raid_thread_id:
-                lines.append(f"{label}the council is open, but I couldn't reach the officer channel — its thread is pending (I try again on reconnect, or run /raid loot again).")
+                lines.append(f"{label}the council is open, but I couldn't reach the officer channel — its thread is pending. I try again on reconnect.")
                 continue
             lines.append(f"{label}" + ("Loot thread open: " if created else "Loot council is open — card re-posted in ") + f"<#{session.raid_thread_id}>")
         await wiz.finish(i, "\n".join(lines))

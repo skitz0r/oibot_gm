@@ -271,6 +271,9 @@ def install_ops_api(app: FastAPI, bot, *, who, body, live_officer=None, plain_js
             try:
                 line = await configops.apply_async(v.reg, op, v.name, True, ps, bot=bot, by_id=v.uid, channel_id=PLAIN_WEB,  # authorize() allowed it
                                                    rev=configops.op_rev(op, key, revs), via=v.via)
+            except configops.AlreadySet as e:  # an earlier save already made it: what is set, plainly, never a refusal
+                out["applied"].append(str(e))
+                continue
             except (RegistryError, ValueError) as e:
                 failed(op, e)
                 if isinstance(e, rc.BoardChanged) and key:
@@ -303,6 +306,18 @@ def install_ops_api(app: FastAPI, bot, *, who, body, live_officer=None, plain_js
         configops.narrow_characters(v.reg, req, v.uid, may=may)  # a spec change binds the one character it can mean, in code
         no_fit = [op._no_fit for op in req.ops if op._no_fit]  # none of the member's characters can take it: one sentence
         req.ops = [op for op in req.ops if not op._no_fit]
+        same, keep = [], []  # a spec the character already has: one plain sentence in the reply, no op, no refusal (as Discord)
+        for op in req.ops:
+            if op.op == "character":
+                try:
+                    configops.describe(v.reg, op, PLAIN_WEB, strict=True, by_id=v.uid)
+                except configops.AlreadySet as e:
+                    same.append(str(e))
+                    continue
+                except Exception:  # noqa: BLE001 — every other refusal is authorize's and describe's, below
+                    pass
+            keep.append(op)
+        req.ops = keep
         # the same policy check as Discord: the site (and MCP, as the owner) counts as a channel where plain text acts
         allowed, refused = configops.authorize(v.reg, req.ops, v.uid, officer=v.officer, channel=PLAIN_WEB, raids=raids)
         refused = list(dict.fromkeys(no_fit + refused))
@@ -315,11 +330,12 @@ def install_ops_api(app: FastAPI, bot, *, who, body, live_officer=None, plain_js
                 desc.append(configops.describe(v.reg, op, PLAIN_WEB, by_id=v.uid))
             except Exception as e:  # noqa: BLE001
                 desc.append(f"{op.op}: {e}")
-        out = {"kind": req.kind, "reply": req.reply, "questions": list(req.questions), "ops": ops, "describe": desc, "applied": [], "refused": refused}
+        out = {"kind": req.kind, "reply": " ".join(same + ([req.reply] if req.reply else [])), "questions": list(req.questions), "ops": ops,
+               "describe": desc, "applied": [], "refused": refused}
         from ..answer_loop import enabled as answers_on
 
         answer_fn = getattr(bot, "help_answer", None)
-        bare_change = req.kind == "change" and not req.ops and not req.questions and not refused  # nothing to show but its words
+        bare_change = req.kind == "change" and not req.ops and not req.questions and not refused and not same  # nothing to show but its words
         if (req.kind == "question" or bare_change) and not req.ops and answer_fn is not None and answers_on(v.reg.key):
             # the switch on (design §8): the parser's words never answer a question — the help answer does, once,
             # with acting off; the box prints `reply` as it always has. A change with nothing in it (no ops, no

@@ -52,9 +52,9 @@ PROFESSION_OR_CHARACTER = "Name a profession or a character, one of the two."
 NAME_OR_CLASS = "Name a member or a character, or a class or a role to list who plays it."
 NO_SCHEDULES = "No raid has a schedule yet. Officers add one on the Schedules page."
 FENCES = ("data", "question", "conversation", "memory", "member-text")
-NO_RECORD = "The asker has no record in this guild yet. They add a character with /register or on the Me page."
+NO_RECORD = "The asker has no record in this guild yet. They add a character on the Me page."
 ATTENDANCE_PRIVATE = ("Attendance shows only where nobody else reads the reply. The asker sees theirs in a DM to the bot, "
-                      "with /me view or on the Me page.")
+                      "or on the Me page.")
 UNKNOWN_SOURCE = "unknown"  # the wrapper's source for a lookup name that isn't one of TOOLS: never the model's own words
 
 

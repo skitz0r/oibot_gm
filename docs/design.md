@@ -2619,11 +2619,12 @@ saying "continued on the site").
 **Plain text (D37, D41, §2.7).** `SetupMixin.plain_table(reg)` + `discord_pool.plain_read_text(reg, table, here)` →
 `/gm config plain` (owner and officers, registered from discord_policy; no editor): "Here (#x): <mode> — <why: listed | the
 ops / analytics channel acts unless listed | the default for other channels | the DMs setting>", the groups, the other
-listed channels, "The site and MCP: Acts (not configurable)". `configops.plain_footer` / `PLAIN_POLICY_FOOTER` = the
-one footer on every plain-text refusal (handle_change's refusals and diff, ConfigConfirmView's result, /gm change in an
-ignored channel). The diff embed and the Apply result carry the guild's name when the bot serves several. The DM picker
+listed channels, "The site and MCP: Acts (not configurable)". A plain-text refusal carries no footer: the one that named /gm config
+plain went 2026-12-14 (Jon: slash-command pointers are not valuable; a reply names a command only when asked how).
+A change that asks for what is already set (`configops.AlreadySet`) is one plain sentence, "Trun Dead is already
+Holy.", never a ⛔ line. The diff embed and the Apply result carry the guild's name when the bot serves several. The DM picker
 (`OibotGM.dm_guild`, `guild_picker.choose_guild(marks=)`) lists EVERY guild the person belongs to, an ignore-DM one
-marked "(plain text off here)"; picking it answers once "DMs are off for <server> — ask in one of its channels instead (/gm change works there)". PlainPermissions
+marked "(plain text off here)"; picking it answers once "DMs are off for <server> — ask in one of its channels instead ". PlainPermissions
 gains the greyed site/MCP row and asks before saving `ignore` on the ops channel or DMs.
 
 **LLM budget (D45).** `provider.CURRENT_GUILD` (a context variable; `for_guild(key)`) tags each usage row with its guild —
@@ -6649,3 +6650,22 @@ component (search, window, response for officers, slot, event, Mine; client-side
 GET /api/loot/imports with each paste's event and Undo box. Hidden behind `LOOT_EXTRAS` (frontend loot/shared.tsx):
 the Me page's wishlist card and Ask the council; the old tabs are no longer routed from the Loot page. Discord's loot
 commands are unchanged.
+
+### 5.74 Add loot by hand (built 2026-12-15)
+
+**Why.** Jon (2026-12-15): "in loot, ability to add manual entries so we can record loot that isn't loot council'd".
+
+**The write.** One award through the history import (§5.48, §5.72) with kind `manual`: POST /api/loot/manual builds one
+`ImportRow` (character typed or picked, validated not parsed; item by id from the search or by name; the day picked from
+a calendar; response one of Major Upgrade, Minor Upgrade, Offspec or none, Offspec sets the offspec flag; note) and calls
+`Registry.import_awards(kind="manual", event=)`. So it gets an import batch (Loot › Imports "By hand", Undo = a void
+row), ties to an event, and learns an unknown item. Preview → rev → add as for a paste. Duplicate (same character, item
+and day): the preview says "X already has Y on <day>." and the add needs `again: true`, which turns the dedupe off
+(`import_awards(dedupe=False)`): warn, don't refuse. Unlike a paste, it is not refused while a council is live (the dedupe
+that rule protects is the officer's own call here). GET /api/loot/manual?day= gives the characters, the response menu
+and that day's events with a suggestion (rc_loot.event_choices). Undo's box reads "Undo this entry?" with its own
+sentence (Registry.undo_consequence, kind manual).
+
+**Surfaces.** Loot page header: **Add loot** beside **Add from RC**. Event Loot section: **Add loot** beside **Paste RC
+export** (event fixed, its day preset). Loot › Imports gains a From column (RC paste, By hand, File). No Discord surface.
+

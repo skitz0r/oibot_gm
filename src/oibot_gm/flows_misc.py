@@ -101,7 +101,7 @@ class TestRunWizard(Wizard):
 
         where = f" in {channel.mention}" if channel is not None and getattr(channel, "mention", None) else ""
         await self.finish(interaction, f"🧪 Test event {run_title(reg, ev)} open{where}: starts <t:{int(ev.start.timestamp())}:t>, nudge {nudge_in} min before, lock {lock_in} min before, "
-                                       f"confirm by {confirm_in} min before. Next: `/gm test answer`; the puppets' DMs reach *your* DMs as one digest per batch.")
+                                       f"confirm by {confirm_in} min before. The puppets' DMs reach *your* DMs as one digest per batch.")
 
 
 @flow("test_run")
@@ -144,7 +144,7 @@ class TestAnswerWizard(Wizard):
             return
         live = self.test_runs()
         if not live:
-            await self.finish(interaction, "No test event is live. Open one with `/gm test run`.")
+            await self.finish(interaction, "No test event is live. Open one on the Members page's Test bench.")
             return
         if len(live) == 1:
             self.draft["team"] = live[0].team
@@ -229,7 +229,7 @@ class TestAnswerWizard(Wizard):
 
         members = self.reg.test_members()
         if not members:
-            await self.refuse(interaction, "No test members. Seed some with `/gm test seed`.")
+            await self.refuse(interaction, "No test members. Seed some on the Members page's Test bench.")
             return
         page = self.draft["page"] = self.draft["page"] if self.draft["page"] * MAX_OPTIONS < len(members) else 0
         chunk = members[page * MAX_OPTIONS:(page + 1) * MAX_OPTIONS]

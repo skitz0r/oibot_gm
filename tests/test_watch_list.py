@@ -71,7 +71,7 @@ def run_in_threads(*fns) -> list:
 def test_the_words():
     assert WATCH_MAX == 100
     assert WATCH_FULL == "Your watch list holds 100 items. Stop watching one first."
-    assert WATCH_REGISTER_FIRST == "Register first with /register to keep a watch list."
+    assert WATCH_REGISTER_FIRST == "Register a character first to keep a watch list."
 
 
 def test_watch_adds_newest_first_and_is_harmless_to_repeat(reg, member):
@@ -99,7 +99,7 @@ def test_unwatch(reg, member):
 
 def test_a_watch_never_creates_a_record(reg):
     before = commits(reg)
-    with pytest.raises(RegistryError, match="Register first with /register to keep a watch list."):
+    with pytest.raises(RegistryError, match="Register a character first to keep a watch list."):
         reg.watch(STRANGER, 13466)
     assert STRANGER not in reg.members and reg.watching(STRANGER) == [] and reg.unwatch(STRANGER, 1) is False
     assert not (reg.store.root / reg.key / "members" / f"{STRANGER}.json").exists()
@@ -108,7 +108,7 @@ def test_a_watch_never_creates_a_record(reg):
 
 def test_a_test_puppet_is_refused_like_nobody(reg):
     puppet = next(m for m in reg.members.values() if m.test)
-    with pytest.raises(RegistryError, match="Register first with /register to keep a watch list."):
+    with pytest.raises(RegistryError, match="Register a character first to keep a watch list."):
         reg.watch(puppet.discord_id, 13466)
     assert reg.watching(puppet.discord_id) == [] and reg.unwatch(puppet.discord_id, 13466) is False
 

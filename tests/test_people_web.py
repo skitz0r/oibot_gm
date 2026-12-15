@@ -537,6 +537,21 @@ def test_mcp_plain_change_refuses_a_rank_without_the_actor(w, monkeypatch):
     assert w.reg.members[m.discord_id].rank == "trial" and w.reg.members[m.discord_id].dm_opt_out, d2
 
 
+def test_plain_text_for_a_spec_already_set_says_what_is_set(w, monkeypatch):
+    """The site's Tell the bot box and MCP, as Discord (PR 95 review): a spec the character already has is one plain
+    sentence in the reply, no op to apply and no refusal."""
+    from oibot_gm import configops
+    from oibot_gm.configops import ConfigOp, ConfigRequest
+
+    m = member(w)
+    c = m.main
+    w.bot.ctx = types.SimpleNamespace(provider=object())
+    monkeypatch.setattr(configops, "parse", lambda *a, **k: ConfigRequest(kind="change", reply="", ops=[
+        ConfigOp(op="character", member=m.display_name, character=c.label, field="spec", value=c.spec)]))
+    d = w.c.post("/api/ops/change", json={"text": f"make {c.label} {c.spec}"}, headers=H).json()
+    assert d["reply"] == f"{c.label} is already {c.spec}." and not d["ops"] and not d["refused"], d
+
+
 def test_mcp_member_tools_send_the_actor_only_for_a_rank_or_a_confirm(monkeypatch):
     import httpx
 

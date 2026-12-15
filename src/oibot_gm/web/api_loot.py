@@ -575,7 +575,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
 
         imports = await asyncio.to_thread(reg.import_batches, 50, key)
         for b in imports:  # Undo this paste's box: the import's own Undo sentence
-            b["box"] = box("Undo this paste?", [b["consequence"]], "Undo", danger=True)
+            b["box"] = box("Undo this entry?" if b.get("kind") == "manual" else "Undo this paste?", [b["consequence"]], "Undo", danger=True)
         return {"rows": rows, "imports": imports}
 
     @app.get("/api/me/loot")
@@ -918,6 +918,113 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
             line = "Nothing to import — " + report["line"]
         return {"message": line, "report": report}
 
+    MANUAL_RESPONSES = ("Major Upgrade", "Minor Upgrade", "Offspec")  # the hand entry's response menu (RC's words; none = other)
+
+    def manual_row(reg, d: dict):
+        """A hand entry's one row (design §5.74) from the form: {character (typed or picked; validated, never parsed),
+        item_id (picked) or item (a name the tables may not know), day (a date picked from the calendar, ISO), response
+        (one of MANUAL_RESPONSES or none), note}. ValueError says what is missing."""
+        from datetime import date as _date
+
+        from ..importers import ledger_csv
+
+        who = ledger_csv.clean(d.get("character"), ledger_csv.NAME_MAX)
+        if not who:
+            raise ValueError("Pick who got the item.")
+        try:
+            iid = int(d.get("item_id") or 0)
+        except (TypeError, ValueError):
+            iid = 0
+        name = ledger_csv.clean(d.get("item"), ledger_csv.ITEM_MAX) or None
+        it = reg.item(iid or None, name) if (iid or name) else None
+        if it is not None:
+            iid, name = int(it.id or 0) or iid, it.name
+        if not iid and not name:
+            raise ValueError("Pick the item.")
+        try:
+            day = _date.fromisoformat(str(d.get("day") or ""))
+        except ValueError:
+            raise ValueError("Pick the day it dropped.") from None
+        resp = str(d.get("response") or "").strip() or None
+        if resp is not None and resp not in MANUAL_RESPONSES:
+            raise ValueError("Pick a response from the list.")
+        note = ledger_csv.clean(d.get("note"), ledger_csv.NOTE_MAX) or None
+        return ledger_csv.ImportRow(line=1, raider=who, item_id=iid, item_name=name, received=day, offspec=resp == "Offspec",
+                                    response=resp, note=note, slot=getattr(it, "slot", None) if it is not None else None)
+
+    @app.get("/api/loot/manual")
+    async def loot_manual_form(request: Request, day: str = ""):
+        """Add loot's form (design §5.74, officers): the guild's characters to pick from (active, every member) and, for
+        `day` (ISO, picked), the event menu with its suggestion (rc_loot.event_choices on that day)."""
+        from datetime import date as _date
+
+        from ..importers import ledger_csv
+
+        v = await who(request, officer=True)
+        reg = v.reg
+        chars = [{"name": c.label, "cls": c.cls, "spec": c.spec} for _m, c in reg.all_characters()]
+        chars.sort(key=lambda c: c["name"].lower())
+        out = {"characters": chars, "responses": list(MANUAL_RESPONSES), "events": [], "suggested": None}
+        try:
+            d = _date.fromisoformat(day) if day else None
+        except ValueError:
+            d = None
+        if d is not None:
+            rs = bot.raids.store(reg)
+            got = await asyncio.to_thread(rc_loot.event_choices, reg, rs, [ledger_csv.ImportRow(line=1, raider="?", received=d)])
+            out.update(events=got["events"], suggested=got["suggested"])
+        return out
+
+    @app.post("/api/loot/manual")
+    async def loot_manual(request: Request):
+        """Add loot by hand (design §5.74, Jon 2026-12-15: loot the council didn't handle): one award, through the history
+        import (Registry.import_awards, kind `manual`), so it is an Imports row with Undo, ties to an event and learns an
+        unknown item. {character, item_id | item, day, event ("" = none), response, note, preview (default true), rev,
+        again}. The preview writes nothing and says `duplicate` when that character already has that item that day; the
+        apply then needs `again: true` (Add anyway: warn, don't refuse). Officers; from MCP the actor (D8)."""
+        v, d = await writer(request)
+        reg = v.reg
+        preview = d.get("preview", True) is not False
+        if not preview:
+            need_actor(v, "Adding loot")
+            if not (isinstance(d.get("rev"), str) and d["rev"]):
+                return JSONResponse({"error": "Check the entry first. Add records the entry it was shown."}, status_code=400)
+        try:
+            row = manual_row(reg, d)
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+        rs = bot.raids.store(reg)
+        event = str(d.get("event") or "").strip() or None
+        if event and not rc_loot.event_parts(rs, event):
+            return JSONResponse({"error": "That event is gone. Pick another or No event."}, status_code=400)
+        again = d.get("again") is True
+        try:
+            report = await asyncio.to_thread(reg.import_awards, [row], by_of(v), v.uid, preview=preview, kind="manual",
+                                             rev=None if preview else d.get("rev"), event=event, dedupe=not again)
+        except (RegistryError, ValueError) as e:
+            from ..configops import user_error
+
+            return JSONResponse({"error": user_error(e)}, status_code=400)
+        dup = (report["groups"]["duplicates"] or [None])[0]
+        report["duplicate"] = (f"{dup['character']} already has {dup['item']} on {dup['received_label']}." if dup else None)
+        report["not_rostered"] = rc_loot.not_rostered(reg, rs, event, [row.raider]) if event else []
+        if preview:
+            return {"preview": report}
+        if report.get("changed"):
+            return JSONResponse({"error": "The loot log changed since you looked. Check the entry again.", "preview": report}, status_code=409)
+        if not report["new"]:
+            return JSONResponse({"error": report["duplicate"] or "Nothing was added.", "preview": report}, status_code=409)
+        shown = report["groups"]["new"][0]
+        line = f"loot added by hand: {shown['character']} · {shown['item']} · {shown['received_label']}"
+        if event:
+            line += f"; tied to {rc_loot.event_label(reg, rc_loot.event_parts(rs, event))}"
+        ctx_of(reg).reload()
+        await ops_mod.audited(bot.ops, reg, by_of(v), line, via=v.via, by_id=v.uid)
+        publish("loot:ledger", reg.key)
+        if report.get("learned"):
+            publish("items", reg.key)
+        return {"message": f"Added {shown['item']} for {shown['character']}.", "report": report}
+
     @app.get("/api/loot/imports")
     async def loot_imports(request: Request, limit: int = 20):
         """Loot › Items › Import's 'Earlier imports' (MCP import_batches): the ledger's imports, newest first, each with
@@ -931,7 +1038,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         for b in batches:  # Loot › Imports: the event a paste was tied to, and its Undo box (the event page's own)
             parts = rc_loot.event_parts(rs, b["event"]) if b.get("event") else []
             b["event_label"] = rc_loot.event_label(reg, parts) if parts else None
-            b["box"] = box("Undo this paste?", [b["consequence"]], "Undo", danger=True)
+            b["box"] = box("Undo this entry?" if b.get("kind") == "manual" else "Undo this paste?", [b["consequence"]], "Undo", danger=True)
         return {"batches": batches}
 
     @app.post("/api/loot/import/undo")

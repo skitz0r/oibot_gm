@@ -482,7 +482,7 @@ def test_set_leaves_test_runs_to_gm_test_answer(reg, rs, officer, channel):
     m = reg.test_members()[0]
     h, bot = harness(reg, rs)
     asyncio.run(FLOWS["raid_set"](h.command(), reg, member=_user(m)))
-    assert "test event" in h.text and "/gm test answer" in h.text and not bot.calls
+    assert "test event" in h.text and "Test bench" in h.text and not bot.calls
     real = open_real_run(reg, rs, days=5)
     r = reals(reg, 1, 7)[0]
     h2, bot2 = harness(reg, rs)

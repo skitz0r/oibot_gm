@@ -4703,6 +4703,19 @@ def _reseat(ev: RaidEvent, sg: Signup, guild_key: str | None = None) -> bool:
     return True
 
 
+def _rebench(ev: RaidEvent, sg: Signup, old_label: str) -> bool:
+    """A respecced or renamed character's place on a locked roster's bench: its line takes the signup's character, spec
+    and role, as _reseat does for a seat (a bench line kept the spec it had at lock: Shadow after a switch to Holy)."""
+    hit = False
+    for r in ev.all_rosters:
+        for p in r.benched:
+            if player_uid(ev, p) == sg.discord_id and (p.character or p.signup_name) in (old_label, sg.character):
+                if (p.cls, p.spec, p.role, p.offspec, p.character) != (sg.cls, sg.spec, sg.role, sg.offspec, sg.character):
+                    p.cls, p.spec, p.role, p.offspec, p.character = sg.cls, sg.spec, sg.role, sg.offspec, sg.character
+                    hit = True
+    return hit
+
+
 def relabel_seat(r: RosterResult, p: Player, name: str) -> None:
     """One name per seat: `p` is now known as `name` in this roster (its Player and the group entry that carries it)."""
     old = p.signup_name
@@ -8049,6 +8062,8 @@ def after_character_change(reg: Registry, rs: RaidStore, m: Member, changes: lis
                     if ev.seat_of(m) is not None:
                         _reseat(ev, s, reg.key)
                         rs.save(ev, f"{m.display_name} seat follows {c.label}")
+                    elif _rebench(ev, s, ch["label"]):  # benched on a locked roster: the bench line reads the new spec too
+                        rs.save(ev, f"{m.display_name} bench follows {c.label}")
             touch(ev)
     for ev in drop_stale_switches(reg, rs, m):  # a per-raid switch to a character retired, deleted or respecced away
         touch(ev)

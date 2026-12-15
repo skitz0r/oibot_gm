@@ -194,7 +194,7 @@ class Absence(BaseModel):
 
 WATCH_MAX = 100  # 25 at first, Discord's select (price watch C7); the owner, 2026-11-15: /price shows the newest 25 (flows_prices.LIST_SHOWN), the site all
 WATCH_FULL = "Your watch list holds 100 items. Stop watching one first."
-WATCH_REGISTER_FIRST = "Register first with /register to keep a watch list."
+WATCH_REGISTER_FIRST = "Register a character first to keep a watch list."
 
 
 class Member(BaseModel):
@@ -2445,7 +2445,7 @@ class Registry:
         and how to fill it."""
         a = self.config.armory
         if a is None:
-            return "no guild linked yet — the owner links one with /gm config armory or on the Config page's Settings"
+            return "no guild linked yet. The owner links one on the Config page's Settings"
         return f"{a.name} · {a.faction} · linked by {a.linked_by} on {self.local12(a.linked_at, '%a %d %b %Y')}"
 
     def _armory_owner(self, by_id) -> None:
@@ -2507,9 +2507,9 @@ class Registry:
         if m is not None:
             return f"{m.name} · picked by {m.picked_by} on {self.local12(m.picked_at, '%a %d %b %Y')}"
         if self.config.armory is None:
-            return ("no auction house picked yet — the owner links the guild first with /gm config armory, "
-                    "then picks its auction house there or on the Config page")
-        return "no auction house picked yet — the owner picks it with /gm config armory or on the Config page"
+            return ("no auction house picked yet. The owner links the guild first, "
+                    "then picks its auction house on the Config page")
+        return "no auction house picked yet. The owner picks it on the Config page"
 
     # ---- the member's watch list (price watch §4.2, C7, C9, C13, C14): their own, read by nobody else
     def _watcher(self, discord_id: int) -> Member | None:
@@ -2881,6 +2881,25 @@ class Registry:
         if t.tzinfo is None:
             t = t.replace(tzinfo=self.tz)
         return fmt12(t.astimezone(self.tz), fmt)  # THE 12-hour formatter (constants.fmt12) in the guild's zone
+
+    def zone_clocks(self, value, day: bool = False) -> str:
+        """A moment in the guild's zone and in US Eastern as plain text, for a card's footer beside Discord's own stamps:
+        '7:30 PM PST / 10:30 PM EST' (PDT/EDT in summer; `day`: 'Thu 10 Dec 6:30 PM PST / 9:30 PM EST', Eastern's day only
+        when it is the next one).
+        One zone alone when the guild's zone already reads as Eastern."""
+        from zoneinfo import ZoneInfo
+
+        from .constants import fmt12
+
+        t = datetime.fromisoformat(str(value)) if not isinstance(value, datetime) else value
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=self.tz)
+        clock = "%I:%M %p %Z"
+        here, east = t.astimezone(self.tz), t.astimezone(ZoneInfo("America/New_York"))
+        out = [fmt12(here, ("%a %d %b " if day else "") + clock)]
+        if here.utcoffset() != east.utcoffset():  # Eastern names its day only when it is another one
+            out.append(fmt12(east, ("%a %d %b " if day and east.date() != here.date() else "") + clock))
+        return " / ".join(out)
 
     def _live_runs(self, rs=None) -> list:
         """The guild's live runs (open or locked) from `rs` (a raidcycle.RaidStore), else read from the store."""
@@ -3324,7 +3343,7 @@ class Registry:
         if not self.config.recruitment.open:
             raise RegistryError(f"{self.config.name} isn't taking applications right now.")
         if discord_id in self.members and self.members[discord_id].active() and not self.members[discord_id].pug:  # a pug applies like anyone new
-            raise RegistryError("You're already a member; use /register or /me char → Add an alt for more characters.")
+            raise RegistryError("You're already a member. Add more characters on the Me page or the registration card.")
         name = self.normalise_name(name)
         surname = self.normalise_name(surname) if surname else None
         if cls not in self.profile.classes:
@@ -3533,7 +3552,7 @@ class Registry:
         m = self.members.get(discord_id)
         if m is None:
             if not create:
-                raise RegistryError("You have no registered characters yet. Use /register first.")
+                raise RegistryError("You have no registered characters yet. Register one first.")
             m = Member(discord_id=discord_id, display_name=display_name or str(discord_id))
         return m
 
@@ -4504,7 +4523,7 @@ class Registry:
         m = self.member(discord_id)
         c = next((c for c in m.planned() if c.matches(label)), None) if label else next((c for c in m.planned() if c.is_main == (slot == "main")), None)
         if not c:
-            raise RegistryError(f"You have no planned {slot} to name. Use /register instead.")
+            raise RegistryError(f"You have no planned {slot} to name. Register the character with its name instead.")
         c.name, c.surname, c.status, c.updated_at = name, surname, "active", now()
         self.save(m, f"{m.display_name} named planned {slot} → {c.label}")
         return m, c
@@ -4745,7 +4764,7 @@ class Registry:
         at = getattr(row, "received_at", None)
         return at.astimezone(self.tz).date() if at is not None else row.received
 
-    def _import_plan(self, rows, ledger_rows, cfg: dict, kind: str, by: str = "") -> tuple[dict, list]:
+    def _import_plan(self, rows, ledger_rows, cfg: dict, kind: str, by: str = "", dedupe: bool = True) -> tuple[dict, list]:
         """The dedupe and the weights of an import (no lock, no write): (report, new [(award, row, shown)]).
 
         A file row is a DUPLICATE when it matches a live (not voided) award row of the ledger: the same character, the
@@ -4753,7 +4772,8 @@ class Registry:
         the day before or after (the export may have written another zone's day). Matching is BY OCCURRENCE: each
         ledger row answers for one file row only, so the N-th copy of (character, item, day) in the file matches the
         N-th in the ledger and two real copies both survive. Same-day matches are taken first (in file order), then
-        the ±1 ones; rows of the same file never cancel each other."""
+        the ±1 ones; rows of the same file never cancel each other. `dedupe=False` (a hand entry the officer added
+        again after the warning, design §5.74): no row is a duplicate."""
         from .loot import scoring
         from .lootctx import fold_ledger
         from .models import LootAward
@@ -4796,9 +4816,10 @@ class Registry:
                 matched[n] = cands[0]
 
         for n, (_r, _h, _m, _c, pairs, d, _exact) in enumerate(prepared):  # the same day first, in file order
-            take(n, pairs, {d})
+            if dedupe:
+                take(n, pairs, {d})
         for n, (_r, _h, _m, _c, pairs, d, exact) in enumerate(prepared):  # then a day either side, for a day of unknown zone
-            if n not in matched and not exact:
+            if dedupe and n not in matched and not exact:
                 take(n, pairs, {d - timedelta(days=1), d + timedelta(days=1)})
         new: list[tuple] = []
         dups: list[dict] = []
@@ -4866,7 +4887,7 @@ class Registry:
                 "them twice. Import after the council ends, and use the preview meanwhile.")
 
     def import_awards(self, rows, by: str, by_id: int | None = None, *, preview: bool = False, kind: str = "generic", rev: str | None = None,
-                      live_councils=(), event: str | None = None) -> dict:
+                      live_councils=(), event: str | None = None, dedupe: bool = True) -> dict:
         """A loot history file's rows (importers/ledger_csv.ImportRow) into the guild's ledger — Loot › Items › Import,
         MCP import_ledger. For IMPORTS only, a row is a duplicate when it matches a live award row of the ledger
         (_import_plan: same character, item by id or name, and guild day — a day either side when the file gave no zone;
@@ -4881,7 +4902,8 @@ class Registry:
         since the preview), nothing is written and the report says `changed`. `live_councils` (the caller's live,
         non-test councils of this guild, by run name): an apply is refused while any is live (live_council_refusal);
         a preview is not. `event` (an RC paste on the Loot log or an event, design §5.72): every new row is tied to that
-        event (LootAward.event = rc.event_id); the caller checked it exists; None = the guild's log only. The dedupe runs on a snapshot of the ledger outside `config_lock`; the lock is held only to
+        event (LootAward.event = rc.event_id); the caller checked it exists; None = the guild's log only. `dedupe=False`:
+        Add anyway on a hand entry (design §5.74), every row is new. The dedupe runs on a snapshot of the ledger outside `config_lock`; the lock is held only to
         check the ledger is still that snapshot (else the dedupe runs again on what is there) and append. Returns
         {rows, new, duplicates,
         unknown_items, unknown_characters, groups{new, duplicates, unknown_items} (each row with `received` ISO and
@@ -4894,7 +4916,7 @@ class Registry:
         if refusal and not preview:
             raise RegistryError(refusal)
         snap = self.store.read_jsonl(rel)
-        report, new = self._import_plan(rows, snap, cfg, kind, by)
+        report, new = self._import_plan(rows, snap, cfg, kind, by, dedupe)
         report["changed"] = bool(rev) and rev != report["rev"]
         if refusal:
             report["live_council"] = refusal  # the preview says why Confirm will wait
@@ -4903,7 +4925,7 @@ class Registry:
         with self.config_lock:  # two imports at once never both pass the dedupe: the check that the ledger is the snapshot and the append are one step
             now_rows = self.store.read_jsonl(rel)
             if now_rows != snap:  # the ledger moved since the snapshot: the dedupe again, on what is there now
-                report, new = self._import_plan(rows, now_rows, cfg, kind, by)
+                report, new = self._import_plan(rows, now_rows, cfg, kind, by, dedupe)
                 report["changed"] = bool(rev) and rev != report["rev"]
                 if not new or report["changed"]:
                     return report
@@ -4963,6 +4985,11 @@ class Registry:
 
     @staticmethod
     def undo_consequence(o: dict) -> str:
+        if o.get("kind") == "manual":  # a hand entry (design §5.74): one award, nothing to re-import
+            if not o.get("live"):
+                return "This award is already voided, so there is nothing to undo."
+            return ("This award stops counting in recent loot and in 'already has'. "
+                    "The row stays in the ledger with a void row beside it.")
         if not o.get("live"):
             return "Every award this import added is already voided, so there is nothing to undo."
         n = int(o["live"])
@@ -5298,7 +5325,7 @@ class Registry:
         m = self.members.get(discord_id)
         chars = [c for c in (m.characters if m else []) if c.status in ("active", "planned")]
         if not chars:
-            raise RegistryError("You have no registered characters yet. Use /register first.")
+            raise RegistryError("You have no registered characters yet. Register one first.")
         r = str(ref or "").strip()
         if r:
             c = (next((c for c in chars if c.label == r), None) or self.own_character(chars, r))
@@ -6674,9 +6701,9 @@ class Registry:
         owner = self.is_owner_id(author_id)
         where = "in DMs" if channel is None else f"in <#{channel}>"
         act = self.plain_act_channels()
-        go = ("use " + " or ".join(f"<#{c}>" for c in act)) if act else "use the slash commands or the site"
+        go = ("use " + " or ".join(f"<#{c}>" for c in act)) if act else "use the site"
         if not (self.plain_allows(group, author_id, officer, role_ids) or (fallback and self.plain_allows(fallback, author_id, officer, role_ids))):
-            hint = " — /register first" if group == "self" and "registered" in self.plain_who(group) and self.verification(author_id) == "unregistered" else ""
+            hint = ". Register a character first" if group == "self" and "registered" in self.plain_who(group) and self.verification(author_id) == "unregistered" else ""
             return f"Only {self.plain_who_text(group)} can change {what}{hint}."  # who first: it holds in every channel
         if mode in ("ignore", "answer") and not owner:  # the owner can always do everything, anywhere the bot listens
             return f"Plain text only answers questions {where} — {go}."

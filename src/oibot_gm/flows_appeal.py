@@ -87,7 +87,7 @@ async def me_loot_ask(interaction: discord.Interaction, reg: Registry, *, award:
     uid = interaction.user.id
     m = reg.members.get(uid)
     if m is None:
-        await interaction.response.send_message("Nothing registered yet — /register to start.", ephemeral=True)
+        await interaction.response.send_message("You have no characters yet. Register one on the Me page or with Register a character on the registration card.", ephemeral=True)
         return
     asked = {ap.id for ap in appeals.store_of(reg).of_member(uid, reg)}
     mine = [(aid, a) for aid, a in appeals.own_awards(reg, guild_ctx(interaction.client, reg), m) if aid not in asked]

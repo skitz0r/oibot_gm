@@ -149,7 +149,7 @@ class TestComposeWizard(Wizard):
         except (RegistryError, ValueError) as e:
             await self.refuse(interaction, str(e), self.start, "Back to the bench")
             return
-        await self.finish(interaction, f"🧪 {line}.\nNext: `/gm test run` opens a rehearsal, `/gm test comp` the comp sandbox.")
+        await self.finish(interaction, f"🧪 {line}.")
 
 
 @flow("test_compose")
@@ -175,7 +175,7 @@ class TestCompWizard(Wizard):
     async def start(self, interaction: discord.Interaction) -> None:
         n = len(self.reg.test_members())
         if not n:
-            await self.finish(interaction, "No test members yet: `/gm test compose` (any mix) or `/gm test seed` first.")
+            await self.finish(interaction, "No test members yet. Seed some on the Members page's Test bench first.")
             return
         rid = self.draft["raid"]
         name = self.reg.raid_def(rid).get("name", rid) if rid else "no raid in the profile"
