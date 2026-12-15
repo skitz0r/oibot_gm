@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MAX_BODY_BYTES, NOT_TSM, bodyFor, worldsIn } from "./tsmFile.ts";
+import { MAX_BODY_BYTES, NOT_TSM, bodyFor, heldBy, worldsIn } from "./tsmFile.ts";
 
 const SAMPLE = readFileSync(new URL("../../../tests/fixtures/tsm/sample.lua", import.meta.url), "utf8");
 
@@ -42,6 +42,17 @@ test("no name from the file reaches the body", () => {
     assert.ok(!out.includes(name), name);
   }
   assert.deepEqual(Object.keys(JSON.parse(out)), ["v", "gold", "characters", "items", "buys"]);
+});
+
+test("which character holds each item: summed over places, the most first; the page's only, never the body's", () => {
+  assert.deepEqual(heldBy(SAMPLE, "Normal"), {
+    12384: [["Ann Example", 1]],
+    263439: [["Ann Example", 15], ["Bo Tester", 3]],
+    13463: [["Ann Example", 4], ["Bo Tester", 2]],
+    8766: [["Bo Tester", 20]],
+    3387: [["Bo Tester", 7]],
+  });
+  assert.deepEqual(heldBy(SAMPLE, "Elsewhere"), {});
 });
 
 test("a character named with ' - ' resolves the world after the last one", () => {

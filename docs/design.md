@@ -5401,6 +5401,12 @@ largest first; a second press reverses, a third returns to the server's order; n
 in the browser's `localStorage`), on each row's `by` {paid, low, worth, gain} in copper — sort keys only, never printed
 (the words stay the server's). A name box above the table filters the rows; totals stay over everything held.
 
+**Which character holds it (2026-12-15, the owner).** Under each row's name, the characters holding it (one name alone,
+several as 'Ann 12 · Bo 3', most first). The names stay in the browser, as the spec's anti-goal says: the worker's reply
+carries `who` = tsmFile.heldBy beside the body, and the page keeps it in localStorage (`oibot.holdings.who.<guild>:<uid>`)
+with the read_words of the read it belongs to; a read from another browser (other read_words) hides it, Remove my
+holdings clears it. The name box matches a character too.
+
 **Groups, a smallest worth and Watch (2026-12-05, the owner).** The payload carries `groups` (prices.watch_groups, the
 watch list's own) and each row's `group`: chips under the name box, only the groups the list holds, counts after the
 name and worth filters. `worth_steps` (holdings.worth_steps: Any worth, then WORTH_STEPS as the server's money words)

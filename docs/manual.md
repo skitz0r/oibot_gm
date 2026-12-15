@@ -797,6 +797,9 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
     reach the site: item ids and how many you hold in bags, bank, mail and on the auction house, your purchases of those
     items (how many, the price each and when), your gold added up, and how many characters it covers. No character,
     account, realm or other player's name is sent.
+  - **Which character holds it**: under each item's name are the characters holding it, with how many each when it is
+    more than one (*Thalindra 40 · Brakka 12*). Your browser keeps these names itself, so they show only in the browser
+    that read the file; read it again in another browser to see them there. The name box finds a character too.
   - **Once a minute**: you can read your file once a minute. A second try sooner says *"Your TSM file was tried less than
     a minute ago. Try again in a minute."*, even when the first try was refused and even after **Remove my holdings**.
     You need to be registered to keep your holdings (*"Register first with /register to keep your holdings."*). If
