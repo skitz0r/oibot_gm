@@ -43,9 +43,9 @@ understands; it answers in the words below.
   nobody confirms twice. *Leaving after …* on the Me page (or `/raid out`, picking the later raid) frees that place and
   keeps your other seats; *I'm staying* on the Me page undoes it. Cancelling any raid of the event cancels the whole
   event.
-- **Bot activity** — the event page's second tab: every DM the bot sent for that event (Confirm asks, open seats,
-  asks before the lock, role switches, the opening DM, reminders) and what came back, what it still waits on first.
-  Officers only; the event's own **Activity** log is a different list (what changed on the event).
+- **DMs** — the event page's second tab: the DMs waiting for an officer's OK (the bot sends none on its own), the asks
+  waiting for an answer, and each person the bot DMed about that event with how they answered. Officers only; the
+  event's own **Activity** log is a different list (what changed on the event).
 - **One-off** — an event an officer opens for one night: with **New event**, or from a schedule an officer opens
   (*Opened by an officer*). It has no regulars; by default it is first come and locks 2 hours before, and it asks
   nobody to confirm.
@@ -75,7 +75,8 @@ understands; it answers in the words below.
   event only Automated Fill Requests); one an officer turns back on after that stays on. **No DM goes out about an
   event unless one of these switches allows it**: *Signup Reminder* and *Sheet Opening DM* start *Off* too, on a new
   schedule and a new one-off. A schedule saved before keeps what it holds. Someone the bot has marked as not in the
-  Discord server is never DMed and is never expected on a sheet; an ask for them waits on their Me page. The *Details* of an event, a coming-up night and a schedule name them the
+  Discord server is never DMed and is never expected on a sheet; an ask for them waits on their Me page. Even with a
+  switch on, the DM waits for an officer's OK on the event's **DMs** tab (§4). The *Details* of an event, a coming-up night and a schedule name them the
   same way, with the same **(?)**: *Lock Confirmation* (*Yes* / *No*), *Automated Fill Requests* (*On* / *Off*) and
   the *Reminder*'s time:
   - **Signup Reminder** — when the reminder goes out (**Goes out**), each regular with no answer gets a DM with Join,
@@ -163,7 +164,7 @@ understands; it answers in the words below.
   Events page's **Role switches** add one plain line with no button — *"Tentative and could cover healer: Nyx (Holy)."*
   — and nothing is ever sent to them: Ask and Send never reach that line, and the bot's own fill asks skip a tentative
   person even when an officer rostered them by hand (an officer's own press on their row still may). Answering Tentative
-  closes any ask the person still had open (the Bot activity tab says *closed because they answered Tentative*). A
+  closes any ask the person still had open (the DMs tab says *closed because they answered Tentative*). A
   switch for one raid needs Join or Bench: for a tentative person it is refused with *"Nyx answered Tentative, so record
   their Join or Bench before a switch for Barrow Deeps."*, and answering Tentative drops such a switch in the same one
   log line. On a locked roster an officer's role switch for a rostered tentative keeps their seat.
@@ -1458,7 +1459,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    **Resume Automated Fill Requests** once locked, **Re-post the sheet…** (it moves the sheet to another channel), **Loot** (open
    the loot council; once open, a link to Loot › Tonight) and **End the event** once locked, or once an event nobody
    locked has started (quiet: its sheet is edited, nobody is told). The fill asks and the
-   callouts are on the **Bot activity** tab (below), no longer in this menu. What can't be pressed
+   callouts are on the **DMs** tab (below), no longer in this menu. What can't be pressed
    yet is greyed with the bot's reason under it. Remind and End show the bot's own box first; when it changed while open
    (someone answered, a drop was distributed) the new box comes back and waits again, and nothing is sent or ended; on a finished event
    **More** has **Reopen** for an end made by mistake, within the hour (within a day when the bot ended it at its close); on a finished or cancelled event, **Delete event** removes
@@ -1469,36 +1470,25 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    *another split like this*) and **Place the rest** — **Auto-fill groups** is the lock's own placement, and **Clear the
    board** is in the event's More menu; plain text, MCP (`propose_split`, `set_layout`, `autofill`) and a test event's card
    on the Test bench keep the older tools.
-   **Bot activity** — the event page has two tabs at the top: **Event** (everything above) and **Bot activity**, with
-   the number of DMs still waiting for an answer beside it when there are any. Open, locked and finished events have it;
-   a link to `/events/<event>#bot-activity` opens it. It shows every DM the bot sent for this event and what came back,
-   nothing an officer could not already see on the event. **Waiting for an answer** comes first, soonest deadline first:
-   *Confirm* (the lock asked a rostered person to confirm), *Open seat* (a fill ask after the lock), *Could you come?*
-   (an officer's ask before the lock) and *Role switch* (an ask to switch role or character). Each row has the person
-   (their character with its spec icon), the kind, the raid it is for and, on a raid of several rosters, the roster (only
-   on an event of several raids or rosters), when it was sent and when it closes, each with how long ago or how long to
-   go. While Automated Fill Requests are paused, one line above the list says so and who paused them. A waiting
-   *Open seat*, *Could you come?* or *Role switch* has **Withdraw**: that ask (not another one the same person holds)
-   closes and the DM card says so, as before; an ask that closed meanwhile is refused in one sentence (*The ask to
-   Kestrel is no longer out, so nothing was withdrawn.*). A *Confirm* has none; taking someone off the roster is the
-   board's job. **Sent and answered** follows, newest first: each ask with how it ended — *said yes*, *said no* /
-   *can't make it*, *confirmed for them by Kara* / *can't make it, answered for them by Kara* (an officer answered),
-   *no answer in time*, *withdrawn by Kara*, *closed by the lock* (an ask before the lock nobody answered), *closed
-   because the other half of the swap said no*, *closed because they called out*, *closed because someone else took the
-   seat first*, *closed when the event was cancelled*, *closed when the event locked again without them*; a yes that
-   was waiting for the other half of a swap reads *said yes, then closed because …*; an ask closed before these were
-   kept reads *closed without an answer*. Then the sheet's **Sheet opening DM** and each **Signup reminder** as one row
-   with *Sent to 6 people.* (press it for the names), each **Remind the unanswered** press likewise with who pressed it,
-   and every *Can't make it* a member pressed on a DM card, with its note and *after the lock* when it came after the
-   lock. A Can't make it from the sheet in the channel, the Me page, `/raid out`, plain text, MCP or an officer stays
-   on the Signups list and in the event's log, not here. Only one week's event shows its own Confirm asks, never an
-   earlier week's. A DM the bot could not deliver (the person's DMs are closed) says *Not delivered, so it waits on
-   their Me page.*; a send to many says *Not delivered to 1 person.* Two filters narrow the list: by kind and by person.
-   With nothing to show it says *The bot is not waiting on anyone for this event.* / *The bot has sent no DMs for this
-   event yet.* The bot records its opening DMs, reminders, failed DMs and where a Can't make it came from starting 28 Nov
-   2026; an event opened earlier shows its asks and answers and says the rest was not recorded. Board moves, settings,
-   channels, the lock itself and loot are not here (the event's **Activity** log has them). Nothing on this tab sends a
-   DM.
+   **DMs** — the event page has two tabs at the top: **Event** (everything above) and **DMs**, with a number beside it
+   when DMs wait for an officer's OK (amber) or for an answer. A link to `/events/<event>#bot-activity` opens it.
+   **The bot never DMs anyone about an event on its own** (Jon, 14 Dec 2026): the sheet's *Sheet opening DM*, the
+   *Signup reminder*, an *Open seat* ask the fill engine picks and the lock's *Confirm* asks each wait as one batch per
+   kind. An amber bar under the event's buttons says so (*1 DM waits for your OK · Signup reminder to 15*), and a card
+   in the officers' channel names the event and the people, with **Send to 15**, **Choose who**, **Don't send** and
+   **Open the event**. On the tab, **Waiting for your OK** lists each batch with since when and who; **Send…** shows
+   everyone ticked (untick who should not get it), *15 people get the Signup reminder DM. A sent DM can't be taken
+   back.*, then **Send to N**. Only those people get it, and only if it still applies to them (someone who answered
+   meanwhile gets no reminder). **Don't send** closes it and nobody is DMed. A batch nobody sent closes by itself once
+   it can't go any more (*The event locked before anyone sent it.*, *The deadline passed before anyone sent it.*), and
+   the officers' card says so. A seat whose Confirm ask was never sent is never freed for want of an answer. An
+   officer's own **Ask** and **Remind the unanswered** are the OK and send at once. **Waiting for an answer** follows
+   when asks are out (*Confirm*, *Open seat*, *Could you come?*, *Role switch*, with when it was sent and closes, and
+   **Withdraw** on a waiting ask). **Each person** lists everyone the bot DMed or wants to, people with something
+   waiting first: each DM on a line with when it went and how it ended (*Joined Tue 15 Dec 10:35 AM*, *Bench …*, *No
+   answer yet*, *Not delivered*, an ask's *said yes* / *no answer in time*, *Waits for your OK*, *Not sent*), the first
+   12 with *Show N more*, and a filter by person. An event opened before 28 Nov 2026 says its earlier DMs were not
+   recorded. Board moves, settings and loot are on the event's **Activity** log instead.
    **Assignments** (under the board, open or locked events) is who does what in the raid the Board's raid switch
    picked. It folds from its heading; it starts open and your browser remembers your choice. Up to four cards: Debuffs,
    Totems and Blessings show only when someone on the roster can use them, and Custom always shows. **Debuffs**: a line per debuff

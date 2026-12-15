@@ -357,6 +357,11 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
     join(reg, rs, t, reg.test_members()[:6])
     dump.add("consequence(lock)", "test run", cq.consequence("lock", reg, t))
 
+    # ---- Send on DMs held for an officer's OK (dm_ok): one person, several, each kind
+    from oibot_gm import dm_ok
+    for kind, label in dm_ok.KIND_WORDS.items():
+        for n in (1, 15):
+            dump.add("dm_hold_consequence", f"{kind}, {n}", cq.dm_hold_consequence(label, n))
     # ---- regular_remove
     m = ms[0]
     reg.regular_add(m.discord_id, "barrow-deeps", "t")
