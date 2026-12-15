@@ -44,7 +44,7 @@ import time
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from .. import auctions, discord_auctions, holdings, prices
+from .. import auctions, discord_auctions, holdings, prices, raid_mats
 from .. import ops as ops_mod
 from ..consequences import holdings_remove_sentences
 from ..registry import WATCH_MAX, ConfigChanged, RegistryError
@@ -445,6 +445,15 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
         if not auctions.available(v.reg):
             raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
         return await asyncio.to_thread(prices.writs, v.reg)
+
+    @app.get("/api/prices/raid-mats")
+    async def prices_raid_mats(request: Request):
+        """Every member (site only): the materials raid consumables are made from, grouped, each with its price and how
+        many are listed against the last 30 days (raid_mats.view, in a thread). 404 without auction houses."""
+        v = await who(request)
+        if not auctions.available(v.reg):
+            raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
+        return await asyncio.to_thread(raid_mats.view, v.reg)
 
     # ---- the guild's auction house: officers read, the owner picks / clears
     def market_state(v) -> dict:
