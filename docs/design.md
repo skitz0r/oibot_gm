@@ -6609,6 +6609,13 @@ folds, remembered per browser. Roster (the held times' groups and Not placed) ap
 mockups: a column per time over a per-card day strip or a person-by-time grid, and two sections over a switch or rows
 that open in the Times table.
 
+**The plan's history (the owner, 2026-12-15).** Every answer, change of answer and officer act is kept on the plan as a
+`timechoice.Entry` (`history`; the old string `log` is still read, never written). `answer_words` turns old → new into
+one line (Picked / Added, dropped / Can't make any / now comes as), and an answer that changes nothing writes none.
+The plan page shows it as a When / Who / What table with Who and What filters, folded like Answers. Confirmed and
+cancelled plans are no longer dropped from view: `/api/times` returns them as `past`, and the Events list merges them
+into History by first time. Picked from mockups: a filterable table over event-style activity lines or a by-day log.
+
 ### 5.72 The loot log from an RCLootCouncil paste (built 2026-12-12)
 
 **Why.** Jon (2026-12-12): the guild moves away from logging loot live. After the raid an officer pastes the

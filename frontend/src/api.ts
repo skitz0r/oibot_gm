@@ -298,7 +298,7 @@ export interface ReadinessView {
   level: string; standing_why: string | null;
 }
 /** A row of the Events list (GET /api/event-list): `key` = the event's first raid, `title` its start in words. */
-export interface EventRow { key: string; title: string; subtitle: string; state: "open" | "locked" | "done" | "cancelled"; chip: string }
+export interface EventRow { key: string; title: string; subtitle: string; state: "open" | "locked" | "done" | "cancelled"; chip: string; /** ISO start: past choices of times sort among these */ at: string }
 /** A schedule's night with no event yet: found again by (schedule, occurrence). */
 export interface ComingRow { schedule: string; occurrence: string; title: string; subtitle: string }
 export interface EventList { open: EventRow[]; coming: ComingRow[]; history: EventRow[]; history_more: boolean; /** "Times in Berlin." — the guild's time zone, once on the page */ tz_words: string }
@@ -1103,6 +1103,11 @@ export interface TextPreview extends OpsReply { reply?: string; questions?: stri
 // ---- an event with a choice of times (timechoice.view, web/api_times.py)
 /** GET /api/times: the open choices of times, soonest first, as Events list rows. */
 export interface TimesRow { key: string; title: string; subtitle: string; state_words: string }
+/** GET /api/times `past`: a confirmed or cancelled choice of times as an Events › History item; `at` = its first offered time (ISO). */
+export interface PastTimesRow { key: string; title: string; subtitle: string; state: "confirmed" | "cancelled"; at: string }
+/** One line of a choice of times' History (timechoice.history_rows), newest first: who did it, the person it is about
+ *  (uid, the character and class they answered with), "answer" or "plan", and what happened. */
+export interface TimesHistoryRow { when: string; by: string; /** an officer did it for that person */ for: boolean; uid: string | null; who: string | null; cls: string | null; spec: string | null; kind: "answer" | "plan"; what: string }
 /** GET /api/times-new: what the New page picks from; `today` = the GUILD's date. */
 export interface TimesNew { today: string; max_times: number; raids: { id: string; name: string; size: number }[] }
 /** One person who answered: the character they answer with, the time ids they ticked, the held time they play (null =
@@ -1132,6 +1137,8 @@ export interface TimesView {
   name: string | null; label: string; max_name: number; n_groups: number; group_size: number;
   any_held: boolean; any_placed: boolean; warnings?: string[]; answered: number; cannot: string[]; left_out: string[]; can_add: boolean; can_remove: boolean; max_times: number;
   card_posted: boolean; times: TimesSlot[]; people: TimesPerson[]; boxes: { confirm: Box; cancel: Box };
+  /** the plan's History, newest first (officers) */
+  history: TimesHistoryRow[];
   /** the Post as choices: "sheet" (an open signup sheet) or "roster" (locked at Confirm, only the roster posted) */
   posts: { value: string; label: string }[]; ping_label: string;
   /** Answer for someone (officers, while open): every registered member, the test bench's puppets last, with what they answered so far */

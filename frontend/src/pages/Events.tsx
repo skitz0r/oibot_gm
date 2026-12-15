@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Alert, Button, Group, Text } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
-import { api, ApiError, type Box, type EventList, type EventView, type Meta, type TimesRow } from "../api";
+import { api, ApiError, type Box, type EventList, type EventView, type Meta, type PastTimesRow, type TimesRow } from "../api";
 import { ListPage, type ListGroup } from "../components/ListPage";
 import { fail, ok } from "../components/Page";
 import { useAnyBoxOpen, useConfirmBox } from "../components/ConfirmBox";
@@ -34,6 +34,19 @@ const comingId = (sid: string, occ: string) => `coming:${sid}:${occ}`;
 const timesId = (key: string) => `times:${key}`;
 const comingTo = (sid: string, occ: string) => `/events/coming/${encodeURIComponent(sid)}/${encodeURIComponent(occ)}`;
 
+/** History's items: the closed events, and the confirmed or cancelled choices of times among them by start, newest first
+ *  (a choice older than the last event shown waits for Show older). */
+function history(list: EventList, past: PastTimesRow[]) {
+  const t = (iso: string) => new Date(iso).getTime();
+  const last = list.history.length ? t(list.history[list.history.length - 1].at) : -Infinity;
+  const rows = [
+    ...list.history.map((r) => ({ at: t(r.at), item: { id: r.key, title: r.title, subtitle: r.subtitle, struck: r.state === "cancelled", to: `/events/${encodeURIComponent(r.key)}` } })),
+    ...past.filter((p) => !list.history_more || t(p.at) >= last)
+      .map((p) => ({ at: t(p.at), item: { id: timesId(p.key), title: p.title, subtitle: p.subtitle, struck: p.state === "cancelled", to: `/events/times/${encodeURIComponent(p.key)}` } })),
+  ];
+  return rows.sort((a, b) => b.at - a.at).map((r) => r.item);
+}
+
 /** The Events page (design §7a, Main.dc.html): the list — Open · Coming up · History (Show older pages history) — beside
  *  one event in sections. `/events` = the first open event on a desktop (else the first coming-up night), the list alone
  *  on a phone; `/events/<key>` one event; `/events/coming/<schedule>/<night>` a schedule's night with no sheet yet.
@@ -44,6 +57,7 @@ export function EventsPage({ meta }: { meta: Meta }) {
   const phone = useMediaQuery("(max-width: 48em)");
   const [list, setList] = useState<EventList | null>(null);
   const [times, setTimes] = useState<TimesRow[]>([]);
+  const [past, setPast] = useState<PastTimesRow[]>([]);  // confirmed and cancelled choices of times: History
   const [pages, setPages] = useState(1);
   const [tick, setTick] = useState(0);
   const [failed, setFailed] = useState(false);  // the first load failed: say so (never "Loading…" until the next refresh)
@@ -51,9 +65,10 @@ export function EventsPage({ meta }: { meta: Meta }) {
     try {
       const [all, choices] = await Promise.all([
         Promise.all(Array.from({ length: n }, (_, i) => api.get<EventList>(`/api/event-list?history_offset=${i * PAGE}`))),
-        api.get<{ rows: TimesRow[] }>("/api/times").then((x) => x.rows).catch(() => [] as TimesRow[]),
+        api.get<{ rows: TimesRow[]; past?: PastTimesRow[] }>("/api/times").catch(() => ({ rows: [] as TimesRow[], past: [] as PastTimesRow[] })),
       ]);
-      setTimes(choices);
+      setTimes(choices.rows);
+      setPast(choices.past || []);
       setList({ ...all[0], history: all.flatMap((x) => x.history), history_more: all[all.length - 1].history_more });
       setFailed(false);
     } catch (e) {
@@ -75,7 +90,7 @@ export function EventsPage({ meta }: { meta: Meta }) {
       ...list.open.map((r) => ({ id: r.key, title: r.title, subtitle: r.subtitle, to: `/events/${encodeURIComponent(r.key)}` })),
     ] },
     { label: "Coming up", items: list.coming.map((c) => ({ id: comingId(c.schedule, c.occurrence), title: c.title, subtitle: c.subtitle, to: comingTo(c.schedule, c.occurrence) })) },
-    { label: "History", items: list.history.map((r) => ({ id: r.key, title: r.title, subtitle: r.subtitle, struck: r.state === "cancelled", to: `/events/${encodeURIComponent(r.key)}` })), quiet: true },
+    { label: "History", items: history(list, past), quiet: true },
   ];
   // the detail: the route's, else (desktop) the first open event, else the first coming-up night
   const pick = tkey ? { tkey } : key ? { key } : sid && occurrence ? { sid, occurrence } : phone ? null

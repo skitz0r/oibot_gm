@@ -29,7 +29,11 @@ frontend/              React + Mantine app (Vite). components/board/* (SheetCard
                        Answers.tsx: a column per offered time (.answerCols, auto-fit so they wrap on a phone) of everyone who picked it, a held time's TimeLetter on its heading,
                        names by byClass(meta) (the profile's class order, then name; a rule between classes, .classStart), dimmed (.elsewhere) when placed on another time; then
                        Not answered = the view's `members` with no answer and not `test`, split by `standing` (Members / Guests; one unlabelled list when it is null: no roster read)
-                       and Can't make any (people with no time); a name opens Answer for them. byClass is THE sort for people on the plan page (TimesBoard's Not placed uses it).
+                       and Can't make any (people with no time); a name opens Answer for them. History (2026-12-15; folds, localStorage times.history.folded, useFold(key) = THE fold hook for both) =
+                       TimesHistory.tsx over the view's `history`: Who (Everyone, people byClass, then officers) and What (Everything / Answers / Plan changes) Selects,
+                       a When / Who / What table (spec icon + class-coloured character, else the officer's name; " · by <officer>" when `for`), 30 rows then Show older;
+                       a confirmed or cancelled plan shows its head, its events and History. Events.tsx's history(list, past) merges /api/times `past` into History by `at`
+                       (struck when cancelled; a past plan older than the last event shown waits for Show older). byClass is THE sort for people on the plan page (TimesBoard's Not placed uses it).
                        Roster (only once a time is held) = a SegmentedControl "Which view" Board | Table (?view=table, Board when absent): TimesBoard.tsx + times.module.css = the
                        Board (the event board's native HTML5 drag and drop and its SeatLine chip, `live.dragging` holds live reloads): a block per held time (when, N of size,
                        RoleCounts of the placed, needs …, GroupsBlock's RaidWide over `summary`, then its `groups` as the event board's group boxes: Group N, n/size, a chip per
