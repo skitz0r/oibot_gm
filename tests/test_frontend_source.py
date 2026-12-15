@@ -926,6 +926,11 @@ def test_the_prices_tab():
                   # 2026-12-09: a place confirmed in game carries a check mark (the server's words) and its spot in the zone
                   "r.verified && (", "d.verified_words", "r.place"):
         assert piece in writs, piece
+    # Raid mats (2026-12-15): a pane beside Writs, the server's groups and words, a line of the price and of how many are listed
+    mats = (SRC / "pages" / "RaidMats.tsx").read_text()
+    for piece in ("/api/prices/raid-mats", "d.none_words", "r.low_words", "r.usual_words", "r.change_words", "r.qty_change_words",
+                  "r.uses_words", "<Sparkline data={r.price}", "<Sparkline data={r.listed}", "aria-sort", '"prices"', "css.zoneRow"):
+        assert piece in mats, piece
     # 2026-11-15: the card browses every mover — the server's groups, orders, steps, page size and empty sentence
     for piece in ("movers.groups.map(", "movers.sorts.map(", "movers.steps.map(", "movers?.none_words", "movers?.page", "r.diff_words", "Show more"):
         assert piece in page, piece
@@ -978,9 +983,10 @@ def test_your_holdings_on_the_prices_page():
     page = _code_only((SRC / "pages" / "Prices.tsx").read_text())
     view = _code_only((SRC / "pages" / "Holdings.tsx").read_text())
     keep = _code_only((SRC / "tsm" / "remembered.ts").read_text())
-    assert '{ value: "market", label: "Market" }, { value: "writs", label: "Writs" }, { value: "holdings", label: "Your holdings" }' in page and "beside={" in page
+    assert ('{ value: "market", label: "Market" }, { value: "writs", label: "Writs" }, { value: "raid-mats", label: "Raid mats" }, '
+            '{ value: "holdings", label: "Your holdings" }') in page and "beside={" in page
     assert "localStorage.getItem(PANE_KEY)" in page and "try {" in page
-    assert '{pane === "holdings" ? holdings.view : pane === "writs" ? <WritsView /> : (<>' in page, "Market renders the page as it was"
+    assert '{pane === "holdings" ? holdings.view : pane === "writs" ? <WritsView /> : pane === "raid-mats" ? <RaidMatsView /> : (<>' in page, "Market renders the page as it was"
     assert page.count("{!onGuild && r.hold && <HoldLineRow hold={r.hold} />}") == 2, "own list only, both row shapes"
     for label in ("Read my TSM file", "Remove my holdings", "Remember this file on this computer", "Pick a different file", "Net worth",
                   "Items at today's prices", "Return on what you bought", "You hold", "Paid each", "Price now", "Worth", "Bags", "Bank",

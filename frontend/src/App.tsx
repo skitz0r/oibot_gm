@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { REFRESH_EVENT } from "./hooks/usePoll";
 import { Alert, AppShell, Avatar, Box, Burger, Button, Group, Menu, Modal, NavLink, Stack, Text, Title, UnstyledButton } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
@@ -10,27 +10,35 @@ import { setBoxMeta } from "./components/ConfirmBox";
 import { api, ApiError, setGuild, takePrevGuild, type GuildChoice, type Meta } from "./api";
 import { NotMember } from "./components/NotMember";
 import { setItemUrl } from "./components/ItemName";
-import { MePage } from "./pages/Me";
-import { RaidsPage } from "./pages/Raids";
-import { MembersPage } from "./pages/Members";
-import { OpsPage } from "./pages/Ops";
-import { ConfigPage } from "./pages/Config";
-import { AurasPage } from "./pages/Auras";
-import { AgentsPage } from "./pages/Agents";
-import { LootPage } from "./pages/Loot";
-import { LootLogPage } from "./pages/LootLog";
-import { ProfessionsPage } from "./pages/Professions";
-import { PricesPage } from "./pages/Prices";
-import { SchedulesPage } from "./pages/Schedules";
-import { LineupPage } from "./pages/LineupPage";
-import { EventsPage } from "./pages/Events";
-import { EditEvent } from "./components/events/EditEvent";
-import { NewTimes } from "./components/times/NewTimes";
-import { MemberEventsPage } from "./pages/MemberEvents";
+/** A page's own file, fetched the first time it opens. A file a deploy has replaced since this tab loaded is gone: the tab
+ * then reloads once, onto the new build, instead of showing a blank page. */
+function load<T extends Record<string, unknown>>(p: Promise<T>, name: keyof T) {
+  return p.then((m) => { sessionStorage.removeItem("app.reloaded"); return { default: m[name] as React.ComponentType<any> }; }, (e) => {  // eslint-disable-line @typescript-eslint/no-explicit-any
+    if (!sessionStorage.getItem("app.reloaded")) { sessionStorage.setItem("app.reloaded", "1"); window.location.reload(); return new Promise<never>(() => {}); }
+    throw e;
+  });
+}
+const MePage = lazy(() => load(import("./pages/Me"), "MePage"));
+const RaidsPage = lazy(() => load(import("./pages/Raids"), "RaidsPage"));
+const MembersPage = lazy(() => load(import("./pages/Members"), "MembersPage"));
+const OpsPage = lazy(() => load(import("./pages/Ops"), "OpsPage"));
+const ConfigPage = lazy(() => load(import("./pages/Config"), "ConfigPage"));
+const AurasPage = lazy(() => load(import("./pages/Auras"), "AurasPage"));
+const AgentsPage = lazy(() => load(import("./pages/Agents"), "AgentsPage"));
+const LootPage = lazy(() => load(import("./pages/Loot"), "LootPage"));
+const LootLogPage = lazy(() => load(import("./pages/LootLog"), "LootLogPage"));
+const ProfessionsPage = lazy(() => load(import("./pages/Professions"), "ProfessionsPage"));
+const PricesPage = lazy(() => load(import("./pages/Prices"), "PricesPage"));
+const SchedulesPage = lazy(() => load(import("./pages/Schedules"), "SchedulesPage"));
+const LineupPage = lazy(() => load(import("./pages/LineupPage"), "LineupPage"));
+const EventsPage = lazy(() => load(import("./pages/Events"), "EventsPage"));
+const EditEvent = lazy(() => load(import("./components/events/EditEvent"), "EditEvent"));
+const NewTimes = lazy(() => load(import("./components/times/NewTimes"), "NewTimes"));
+const MemberEventsPage = lazy(() => load(import("./pages/MemberEvents"), "MemberEventsPage"));
 import { TellTheBot } from "./components/TellTheBot";
-import { PolicyPage } from "./pages/Policy";
-import { HelpPage } from "./pages/Help";
-import { ApplicationsPage } from "./pages/Applications";
+const PolicyPage = lazy(() => load(import("./pages/Policy"), "PolicyPage"));
+const HelpPage = lazy(() => load(import("./pages/Help"), "HelpPage"));
+const ApplicationsPage = lazy(() => load(import("./pages/Applications"), "ApplicationsPage"));
 import { anyDirty } from "./hooks/useDirty";
 
 const NAV = [{ to: "/me", label: "Me", icon: IconUser }, { to: "/loot-log", label: "Loot log", icon: IconClipboardList }, { to: "/professions", label: "Professions", icon: IconTool }, { to: "/help", label: "Help", icon: IconHelp }];
@@ -263,6 +271,8 @@ export default function App() {
           {meta.discord?.stale && meta.viewer.officer && !meta.viewer.owner && (  /* §2.9: the last-known roles — reads go on, officer changes wait */
             <Alert color="yellow" variant="light" mb="sm" py="xs">Discord can't confirm your officer role right now — you can read everything; changes wait until it answers.</Alert>
           )}
+          {/* each page is its own file, fetched the first time it opens (production-readiness audit: one 1.26 MB script before) */}
+          <Suspense fallback={<Text c="dimmed">Loading…</Text>}>
           <Routes>
             <Route path="/me" element={<MePage meta={meta} />} />
             <Route path="/rosters" element={<RostersRedirect />} />
@@ -302,6 +312,7 @@ export default function App() {
             <Route path="/config" element={officer(<ConfigPage meta={meta} />)} />
             <Route path="*" element={<Navigate to="/me" replace />} />
           </Routes>
+          </Suspense>
         </Box>
       </AppShell.Main>
       <LeaveGuard meta={meta} />

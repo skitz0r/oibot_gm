@@ -270,12 +270,11 @@ for(const b of document.querySelectorAll('.key button')){b.addEventListener('cli
 b.setAttribute('aria-pressed',String(on));document.body.classList.toggle('hide-'+b.dataset.t,!on)})}})();"""
 
 SCRIPT_HASH = "sha256-" + base64.b64encode(hashlib.sha256(JS.encode()).digest()).decode()
-CSP = ("default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
+CSP = ("default-src 'none'; style-src 'unsafe-inline' 'self'; font-src 'self'; "
        f"script-src '{SCRIPT_HASH}'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 HEAD = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-        '<title>{title}</title><meta name="description" content="{desc}">' + ICON_LINKS + '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@700'
-        '&family=Source+Sans+3:wght@400;600&display=swap"><style>' + CSS + "</style></head><body>")
+        '<title>{title}</title><meta name="description" content="{desc}">' + ICON_LINKS + '<link rel="stylesheet" href="/fonts/fonts.css"><style>' + CSS + "</style></head><body>")
 
 
 def split_name(name: str) -> tuple[str, str]:

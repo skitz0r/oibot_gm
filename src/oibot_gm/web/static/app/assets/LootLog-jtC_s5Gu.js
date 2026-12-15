@@ -1,0 +1,1 @@
+import{r as e,y as t,yt as n}from"./Page-_3igG_B4.js";import{n as r}from"./Awards-Cp46m1Ti.js";var i=n();function a({meta:n}){return(0,i.jsxs)(t,{gap:`lg`,children:[(0,i.jsx)(e,{title:`Loot log`}),(0,i.jsx)(r,{meta:n})]})}export{a as LootLogPage};
