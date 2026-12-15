@@ -621,6 +621,16 @@ export interface Writs {
   places: boolean; places_words: string; places_url: string; no_zone_words: string; check_words: string; verified_words: string;
   tiers: string[]; no_tier_words: string;  // the levels lowest first ([] = none on record: no Level column)
 }
+/** GET /api/prices/raid-mats (2026-12-15): what raid consumables are made from, in the version's groups. Prices in copper
+ *  (null = none listed / no history) and in the server's words ("" = none); `usual` = the middle of the last 30 days;
+ *  `price` / `listed` = lines over those 30 days (null = nothing to draw); `uses_words` = what it goes into ("" = bought ready-made). */
+export interface RaidMatRow {
+  id: number; name: string; low: number | null; low_words: string; qty: number;
+  usual: number | null; usual_words: string; change_words: string; up: boolean | null;
+  usual_qty: number | null; qty_change_words: string; qty_up: boolean | null;
+  uses_words: string; price: PriceSpark | null; listed: PriceSpark | null;
+}
+export interface RaidMats { ready: boolean; groups: { name: string; rows: RaidMatRow[] }[]; none_words: string }
 /** GET /api/admin/market: the guild's auction house (officers read, the owner picks). `words` = the choice in words (or what
  *  is missing), `prices` = how recent the prices are, `clear_sentences` = Turn prices off…'s confirm. */
 export interface MarketState {

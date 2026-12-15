@@ -273,6 +273,34 @@ def load_writs(path: Path) -> tuple[dict[str, WritPlace], dict[str, dict[str, st
     return places, sources
 
 
+@dataclass(frozen=True)
+class RaidMatGroup:
+    """One group of the Raid mats pane (raid_mats.yaml `groups`): its name, its materials [(item id, name)] in the
+    file's order, and `bought` = consumables raiders buy rather than make (no "goes into" of their own)."""
+    name: str
+    items: tuple = ()
+    bought: bool = False
+
+
+@dataclass(frozen=True)
+class RaidMats:
+    """raid_mats.yaml (the owner, 2026-12-15): the raid consumables {item id: name} and the groups of what they are
+    made from. Empty = the version has no Raid mats."""
+    consumables: dict = field(default_factory=dict)
+    groups: tuple = ()
+
+
+def load_raid_mats(path: Path) -> RaidMats:
+    """raid_mats.yaml → RaidMats; an empty one when the profile has none."""
+    if not path.exists():
+        return RaidMats()
+    doc = yaml.safe_load(path.read_text()) or {}
+    return RaidMats(consumables={int(c["id"]): str(c["name"]) for c in doc.get("consumables") or []},
+                    groups=tuple(RaidMatGroup(name=str(g["name"]), bought=bool(g.get("bought")),
+                                              items=tuple((int(i["id"]), str(i["name"])) for i in g.get("items") or []))
+                                 for g in doc.get("groups") or []))
+
+
 def norm_recipe(name: str) -> str:
     """THE recipe-name key: lower-case, punctuation folded to spaces, runs of spaces to one. 'Devilsaur  Gauntlets,' and
     'devilsaur gauntlets' are one recipe; 'Gauntlet' and 'Gauntlets' are two until an officer merges them."""
@@ -425,6 +453,7 @@ class GameProfile:
     item_use: dict = field(default_factory=dict)  # item_facts.yaml: {item id: ItemUse} — what using a made item does and needs
     writs: dict = field(default_factory=dict)  # writs.yaml: {asked-for item name, case-folded: WritPlace} — UNVERIFIED places and ids
     writs_source: dict = field(default_factory=dict)  # writs.yaml {"ids": {name, url, read}, "places": {…}}
+    raid_mats: RaidMats = field(default_factory=RaidMats)  # raid_mats.yaml: the Raid mats pane's consumables and material groups
     armory: dict[str, Any] | None = None  # integrations.yaml `armory` {region, profile_namespace, static_namespace, classes, rulesets}; None = no armory
     auctions: dict[str, Any] | None = None  # integrations.yaml `auctions` {dynamic_namespace, factions, reference_items}; None = no prices
     item_url: str | None = None  # integrations.yaml `wowhead_item_url` ({id} filled per item: the site's item links); None = no links
@@ -491,6 +520,7 @@ class GameProfile:
             item_use=load_item_use(root / "item_facts.yaml"),
             writs=writs,
             writs_source=writs_source,
+            raid_mats=load_raid_mats(root / "raid_mats.yaml"),
             armory=dict(integ["armory"]) if integ.get("armory") else None,
             auctions=dict(integ["auctions"]) if integ.get("auctions") else None,
             item_url=str(integ["wowhead_item_url"]) if integ.get("wowhead_item_url") else None,
