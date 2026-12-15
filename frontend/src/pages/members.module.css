@@ -11,6 +11,7 @@
 .flexIcon { border: 1px dashed var(--mantine-color-slate-3); border-radius: var(--skin-r, 4px); padding: 1px; display: inline-flex; }
 .unconfirmed { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--mantine-color-slate-2); flex-shrink: 0; }
 .rankInline { display: none; }
+.section { padding: 18px 16px 8px; border-bottom: 1px solid var(--mantine-color-slate-5); }
 .fold { display: flex; align-items: center; gap: 8px; padding: 12px 16px; width: 100%; flex-wrap: wrap; border-bottom: 1px solid var(--mantine-color-slate-6); }
 .edit { grid-column: 1 / -1; }
 .editGrid { display: grid; grid-template-columns: minmax(150px, 1.4fr) minmax(110px, 1fr) minmax(110px, 1fr) minmax(130px, 1.2fr) 64px 44px; gap: 8px 12px; align-items: center; }
@@ -27,6 +28,7 @@
   .chars { grid-area: chars; }
   .rank { display: none; }
   .rankInline { display: inline; }
+  .section { border-bottom: 0; padding: 14px 4px 8px; }
   .edit { grid-column: 1 / -1; grid-row: auto; }
   .editGrid { grid-template-columns: minmax(0, 1fr); }
   .editHead { display: none; }
