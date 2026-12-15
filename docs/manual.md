@@ -2931,7 +2931,8 @@ opens; `fill_ask_hours` [4] — how long a fill DM waits before silence counts a
 
 **Times.** The guild's timezone is US Pacific (`America/Los_Angeles`, the default). Every schedule, lock time,
 lockout window, page clock and "asked/starts at" stamp the bot shows is in that timezone; only Discord's own
-`<t:…>` timestamps render in each viewer's local time.
+`<t:…>` timestamps render in each viewer's local time, and an event card labels its start "(your time)". Its footer says so and gives the start in Pacific and
+Eastern too.
 
 **Plain text does everything the site does.** `/gm change <text>` (or an @mention in the ops or analytics
 channel) covers every action on the Events, Schedules, Raids, Members and Config pages, not only settings. The bot turns

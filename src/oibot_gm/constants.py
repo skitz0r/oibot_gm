@@ -39,6 +39,10 @@ TEAL = 0x2B7A78  # the bot's embed colour
 CLOCK12 = "%a %d %b %I:%M %p"
 
 
+YOUR_TIME = "(your time)"  # right after an event's native <t:…> stamp: Discord drew it in the reader's own zone (Jon, 2026-12-15)
+LOCAL_NOTE = "Event time is shown in your local timezone."  # a card's footer, beside Discord's native <t:…> stamps (Jon, 2026-12-15)
+
+
 def fmt12(dt, fmt: str = CLOCK12) -> str:
     """'Tue 22 Sep 7:30 PM' / 'Wed 9 Dec 3:00 PM' for a datetime in its own zone: the hour's AND the day's leading zero
     stripped (a person says "the 9th", never "oh-nine"). The single implementation behind wizard.fmt12,

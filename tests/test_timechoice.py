@@ -484,11 +484,13 @@ def test_the_card_counts_roles_per_time_and_ends_as_its_final_state(reg: Registr
     for m in reg.test_members()[:5]:
         tc.set_answer(reg, cs, c, m, None, [t1])
     e, view = dt.card(reg, c, lambda kind, key: f"[{key}]")
-    assert e.footer.text == "5 answered · Answers are open" or e.footer.text.startswith("5 answered · Answers close")
+    head, *zones = e.footer.text.split("\n")
+    assert head == "5 answered · Answers are open" or head.startswith("5 answered · Answers close")
+    assert zones[0] == "Event times are shown in your local timezone." and len(zones) == 1 + len(c.times) and zones[1].endswith(" EST")
     roles = by_role(reg, reg.test_members()[:5])
     assert f"[melee][ranged]\u00a0{len(roles['melee']) + len(roles['ranged'])}" in e.description  # damage dealers are counted
     first, counts = e.description.splitlines()[2:4]  # each time: the day in bold and the native short time, its counts under it
-    assert first.startswith(f"**{reg.day_label(c.times[0].starts_at[:10]).replace(' ', '\u00a0')}**") and first.endswith(":t>") and counts.startswith("[tank]")
+    assert first.startswith(f"**{reg.day_label(c.times[0].starts_at[:10]).replace(' ', '\u00a0')}**") and first.endswith(":t>\u00a0(your time)") and counts.startswith("[tank]")
     assert [b.item.label for b in view.children] == ["Pick my times", "Can't make any"]
     c.closes_at = (reg.now_local() - timedelta(minutes=1)).isoformat()
     assert dt.card(reg, c, lambda kind, key: "")[1] is None and "Answers closed" in dt.card(reg, c, lambda k, x: "")[0].footer.text

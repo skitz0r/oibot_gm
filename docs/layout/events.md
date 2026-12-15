@@ -627,7 +627,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        event_url(reg, ev) = THE address of an event on the site ({web}/app/events/<first raid's key>?g=<guild>, None off http(s)):
                        the sheet's title in every state, Open the board on the health / lock cards, Open the event on the closed card, the test bench's
                        sandbox line — no Discord module builds an event address by hand (tests/test_event_links.py);
-                       run_times, run_label/run_title/clock12, gaps_text/ask_line, leftover_block, split_away (the sheet's Away row); BotProto = what the mixins expect from the client;
+                       run_times, run_label/run_title/clock12, when_line/zone_note/zone_foot (THE event-card time line and its local-timezone footer, Registry.zone_clocks), gaps_text/ask_line, leftover_block, split_away (the sheet's Away row); BotProto = what the mixins expect from the client;
                        roster_fields(e, ico, rosters, line) = THE roster columns (Roster N head with role counts when several, a column per group
                        holding anyone, one member per line) — the locked sheet and the board post share it; board_post_embeds(reg, ev, ico) = one
                        raid's board post (before the lock rc.board_rosters — plays_in, the per-raid switch —, after it the locked roster; no Not

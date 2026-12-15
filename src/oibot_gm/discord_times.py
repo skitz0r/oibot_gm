@@ -15,7 +15,7 @@ import discord
 from . import ops as ops_mod
 from . import raidcycle as rc
 from . import timechoice as tc
-from .constants import TEAL
+from .constants import LOCAL_NOTE, TEAL, YOUR_TIME
 from .guild_routing import resolve_button
 from .registry import ADHOC_SCHEDULE, Registry, RegistryError
 from .wizard import fade
@@ -56,7 +56,15 @@ def time_row(reg: Registry, unix: int) -> str:
     from datetime import datetime, timezone
 
     day = reg.day_label(datetime.fromtimestamp(unix, timezone.utc).astimezone(reg.tz).date().isoformat())
-    return f"**{day.replace(' ', NBSP)}**{NBSP}<t:{unix}:t>"
+    return f"**{day.replace(' ', NBSP)}**{NBSP}<t:{unix}:t>{NBSP}{YOUR_TIME}"
+
+
+def zone_times(reg: Registry, unixes: list[int]) -> str:
+    """The card's footer note: the local-timezone sentence, then each time as plain text in the guild's zone and
+    Eastern, one per line ('Thu 10 Dec 6:30 PM PST / 9:30 PM EST')."""
+    from datetime import datetime, timezone
+
+    return "\n".join([LOCAL_NOTE.replace("Event time is", "Event times are"), *(reg.zone_clocks(datetime.fromtimestamp(u, timezone.utc), day=True) for u in unixes)])
 
 
 def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.ui.View | None]:
@@ -73,12 +81,15 @@ def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.u
         lines = []
         for row in v["times"]:
             if row["event"]:
-                lines.append(f"<t:{row['unix']}:F> · {len(row['placed'])} of {row['size']}")
+                lines.append(f"<t:{row['unix']}:F> {YOUR_TIME} · {len(row['placed'])} of {row['size']}")
                 lines.extend(f"{ico('spec', p['cls'] + ':' + p['spec'])} {p['character']}" for p in row["placed"])
                 lines.append("")
         if v["left_out"]:
             lines.append("No seat: " + " · ".join(v["left_out"]))
         e.description = "\n".join(lines).strip()[:4000]
+        held = [row["unix"] for row in v["times"] if row["event"]]
+        if held:
+            e.set_footer(text=zone_times(reg, held))
         return e, None
     e.title = v["label"]
     lines = [*([v["raid_name"]] if c.name else []), "Pick every time you can make", ""]
@@ -87,7 +98,7 @@ def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.u
         roles = {r: sum(1 for p in ticked if tc.kind(p["role"]) == r) for r in tc.ROLES}
         lines += [time_row(reg, row["unix"]), role_icons(ico, roles, NBSP, EMSP), ""]
     e.description = "\n".join(lines).strip()
-    e.set_footer(text=f"{v['answered']} answered · {v['state_words']}")
+    e.set_footer(text=f"{v['answered']} answered · {v['state_words']}" + ("\n" + zone_times(reg, [row["unix"] for row in v["times"]]) if v["times"] else ""))
     if v["closed"]:
         return e, None
     view = discord.ui.View(timeout=None)
