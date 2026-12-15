@@ -31,7 +31,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .. import boss_guide, boss_notes, guild_routing, render
 from ..site_head import ICON_DIR as SITE_ICON_DIR
-from ..site_head import ICON_FILES, ICON_LINKS, SITE_NAME, SUMMARY_CARD, og, og_image, titled
+from ..site_head import ICON_FILES, ICON_LINKS, SITE_NAME, og, titled
 
 HERE = Path(__file__).parent
 DISCORD_API = "https://discord.com/api/v10"
@@ -617,12 +617,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
 
     def dressed(request: Request, page: str) -> str:
         """A PAGE_HEAD page for this request: site_dress()ed on the front address, as it is everywhere else."""
-        return previewed(request, site_dress(page) if on_front(request) else page)
-
-    def previewed(request: Request, page: str) -> str:
-        """A shared page's link preview gets the site's banner (site_head.OG_IMAGE), at this address: a preview image
-        must be a full URL, and the page itself names none so it stays the same on every address."""
-        return page.replace(SUMMARY_CARD, og_image(origin(request)), 1)
+        return site_dress(page) if on_front(request) else page
 
     def origin(request: Request) -> str:
         """The address a login returns to: the one it started on (each address has its own session cookie)."""
@@ -1017,7 +1012,6 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
     @app.get("/favicon.ico", include_in_schema=False)
     @app.get("/apple-touch-icon.png", include_in_schema=False)
     @app.get("/apple-touch-icon-precomposed.png", include_in_schema=False)
-    @app.get("/og.png", include_in_schema=False)
     async def site_icon(request: Request):
         """The site's mark (site_head.ICON_FILES), at the root where browsers and phones look for it."""
         name = request.url.path.lstrip("/").replace("-precomposed", "")
@@ -1093,7 +1087,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         stays with the browser); everywhere else the page itself, as always."""
         if on_front(request):
             return RedirectResponse("/" + (f"?{urlencode({'game': game})}" if game else ""), status_code=301)
-        return await guide_page(game, request=request)
+        return await guide_page(game)
 
     guide_parts: dict[tuple, tuple] = {}  # (game, home, label, site, ?game) → (guide, replays, page, {spec: fragment})
 
@@ -1118,7 +1112,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         guide_parts[key] = (guide, replays, pg, frags)
         return pg, frags
 
-    async def guide_page(game: str | None = None, home: str = "/", home_label: str = "Home", site: bool = False, request: Request | None = None):
+    async def guide_page(game: str | None = None, home: str = "/", home_label: str = "Home", site: bool = False):
         """The public raid guide (boss_guide.py: a game profile's boss_guide.yaml) or, with no guide, the boss notes
         (boss_notes.py: boss_notes.md); both also from OIBOT_BOSS_NOTES_URL's folder. No login, and NO guild: the
         owner shares this page with anyone (2026-12-10), so it names no server and reads no guild — an old `?g=` is
@@ -1131,8 +1125,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
             return empty
         parts = await guide_render(roots[0], game, home, home_label, site)
         if parts is not None:
-            pg = previewed(request, parts[0]) if request is not None else parts[0]
-            return HTMLResponse(pg, headers={"Content-Security-Policy": boss_guide.CSP, "Cache-Control": "public, max-age=300"})
+            return HTMLResponse(parts[0], headers={"Content-Security-Policy": boss_guide.CSP, "Cache-Control": "public, max-age=300"})
         notes = await boss_notes.current(roots[0])
         if notes is None or not notes.raids:
             return empty
@@ -1199,7 +1192,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         """The homepage; on the front address, the raid guide for everyone, signed in or not (the same page for every
         visitor, so it stays cacheable and reads no session), its corner link the guild homepage."""
         if on_front(request):
-            return await guide_page(game, site=True, request=request)
+            return await guide_page(game, site=True)
         return await guild_home(request)
 
     @app.get("/guild", response_class=HTMLResponse)

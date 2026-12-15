@@ -14,9 +14,7 @@ from pathlib import Path
 SITE_NAME = "Early and Often"
 THEME_COLOR = "#14171A"  # the site bar's black: a phone's browser chrome matches it
 ICON_DIR = Path(__file__).resolve().parent / "web" / "static" / "site"
-ICON_FILES = {"favicon.svg": "image/svg+xml", "favicon.ico": "image/x-icon", "apple-touch-icon.png": "image/png", "og.png": "image/png"}
-OG_IMAGE = "/og.png"  # the 1200x630 banner a link preview shows (web/static/site/og.png)
-SUMMARY_CARD = '<meta name="twitter:card" content="summary">'
+ICON_FILES = {"favicon.svg": "image/svg+xml", "favicon.ico": "image/x-icon", "apple-touch-icon.png": "image/png"}
 ICON_LINKS = ('<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">'
               f'<link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="theme-color" content="{THEME_COLOR}">')
 
@@ -30,14 +28,7 @@ def og(title: str, desc: str | None = None) -> str:
     """The link-preview tags for a page people share. Plain text in, escaped here."""
     e = lambda s: html.escape(s, quote=True)  # noqa: E731
     out = (f'<meta property="og:type" content="website"><meta property="og:site_name" content="{e(SITE_NAME)}">'
-           f'<meta property="og:title" content="{e(title)}">{SUMMARY_CARD}')
+           f'<meta property="og:title" content="{e(title)}"><meta name="twitter:card" content="summary">')
     if desc:
         out += f'<meta property="og:description" content="{e(desc)}">'
     return out
-
-
-def og_image(origin: str) -> str:
-    """The tags that put the banner on a preview, for a page served at `origin` (a full https address)."""
-    url = html.escape(origin.rstrip("/") + OG_IMAGE, quote=True)
-    return (f'<meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="{url}">'
-            '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">')

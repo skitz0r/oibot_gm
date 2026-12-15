@@ -3,7 +3,6 @@ guide is the front page and the guild homepage is /guild, while OIBOT_WEB_URL's 
 returns to the address it started on. Unset, no address behaves differently."""
 from __future__ import annotations
 
-import re
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
@@ -111,7 +110,6 @@ def test_the_guild_homepage_and_the_schedule_wear_the_site_bar_on_the_front_addr
         there, here = c.get(path, headers=ON_FRONT).text, c.get(path).text
         assert web.SITE_DRESS_BAR in there and web.SITE_DRESS_CSS in there, path
         assert web.SITE_DRESS_BAR not in here and "guide.theme" not in here, f"{path}: the old address is as it was"
-        there, here = there.replace(FRONT + "/og.png", "<origin>/og.png"), re.sub(r"https?://[^\"]+/og\.png", "<origin>/og.png", here)
         assert there.replace(web.SITE_DRESS_FONTS, "").replace(web.SITE_DRESS_CSS, "").replace(web.SITE_DRESS_BAR + f"<script>{web.SITE_DRESS_JS}</script>", "").replace(
             'href="/guild">Guild homepage</a>', 'href="/">Home</a>').replace('<a class="plain" href="/">Raid guide', '<a class="plain" href="/strats">Raid guide') == here, f"{path}: the same page under the dress"
     assert 'href="/guild">Guild homepage</a>' in c.get("/schedule", headers=ON_FRONT).text, "Home there is the guide, so the link names the guild homepage"
