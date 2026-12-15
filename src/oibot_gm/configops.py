@@ -73,7 +73,7 @@ Guild (owner only, op=set): timezone (IANA name; field=keep when they say to cha
   (where Post board on the event page posts each raid's groups; unset = each event's signup sheet channel) — a channel
   path with value "none" clears it ("stop posting absences anywhere"); news_keywords
   (comma list of extra words that make a news item relevant; empty clears), officer_role add/remove (role_add/role_remove: value = the role mention <@&id>, id or name; stored by id),
-  ask_audience (officers|confirmed|registered|everyone: who may ask the bot free-form questions; others get the static guide), about (public blurb),
+  ask_audience (officers|registered|everyone: who may ask the bot free-form questions; others get the static guide), about (public blurb),
   error_dms (who gets the error alerts: user mentions <@id> comma-separated, "owner" = the owner (the default), "none" = nobody — errors stay in the ops channel).
 Recruitment (owner, op=recruit): the Discord application. field=open, value=true|false (closed: /apply and the Apply button say so); field=apply_first, value=true|false (false: new people register a character without applying);
   field=note, value=<one line on the Apply screen, e.g. "Looking for healers"; empty clears>;
@@ -96,8 +96,7 @@ Plain-text permissions (owner only, never opened to anyone else): plain: target=
   or target=remember <channel mention>, value=shared|channel|off (memory, §5.61: in a listening channel the bot keeps what members say
     that is worth asking about later and repeats it as their words; shared = recalled anywhere it answers, channel = only when answering
     in that channel; off forgets what it held) — "remember what's said in #general" = value=shared, "remember #officers here only" = value=channel.
-Registry (officer): rank <character> (trial|raider|core|alt|social); confirm <character> (character="all pending" = every
-  character in the unconfirmed list: "confirm everyone pending"); set main of <member> to <character>;
+Registry (officer): rank <character> (trial|raider|core|alt|social); set main of <member> to <character>;
   absence for <member> from <date> [to <date>] [reason] (announced in the absences channel, sheets updated);
   pin: target=<run key>, member, value=in (must be rostered at lock) | out (kept on the bench) | clear — an officer decision the lock honours.
 Policy (officer): policy_append: doc=loot|comp, text=<one rule line> — appended as "- <line>".
@@ -508,8 +507,7 @@ def current_config_text(reg: Registry, officer: bool = False, raids=None) -> str
             + f"\n## Test bench: {len(reg.test_members())} of {reg.TEST_MAX} puppet member(s)"
             + (f"\n## Plain-text permissions (who may ask for what; where)\n{plain_text_policy(reg)}" if officer else "")
             + (data_block("Open applications (applicant<@id>: character, class spec)", applications_text(reg))
-               + data_block("News proposals waiting (id: title, kind, state)", proposals_text(reg))
-               + data_block("Unconfirmed characters (confirm character=\"all pending\" confirms every one of these)", pending_text(reg)) if officer else "")
+               + data_block("News proposals waiting (id: title, kind, state)", proposals_text(reg)) if officer else "")
             + data_block("Regulars of each recurring schedule (schedule id = as a person reads it: name (character); op regular changes these)", regulars_text(reg))
             + data_block("Members (name<@id> [characters*=main:rank class spec (professions on record)] away dates = the same days in words)", members))
 
@@ -544,11 +542,6 @@ def plain_text_policy(reg: Registry) -> str:
     lines += [f"- listening in <#{c}>: {m}" for c, m in p.listen.items()] or ["- listening: off in every channel"]
     lines += [f"- memory in <#{c}>: {m}" for c, m in p.remember.items()] or ["- memory: off in every channel"]
     return "\n".join(lines)
-
-
-def pending_text(reg: Registry) -> list[str]:
-    """One row per unconfirmed character (what /roster confirm walks), for 'confirm everyone pending' (officers only)."""
-    return [f"- {c.label} ({m.display_name}, {c.cls} {c.spec}, {'main' if c.is_main else 'alt'})" for m, c in reg.pending()]
 
 
 def applications_text(reg: Registry) -> list[str]:
@@ -645,6 +638,8 @@ OP_NOUN = {  # op -> (own record, someone else's) for the refusal line; other op
 # missing from BY DESIGN and why. {op: {surface: reason}}; surfaces are "discord" | "web" | "mcp". Adding a verb to one
 # surface fails the test until its exemption is written down.
 BY_DESIGN_EXEMPT: dict[str, dict[str, str]] = {
+    "confirm": {k: "characters aren't confirmed any more (the owner, 2026-12-15); the op stays only to say so in plain text"
+                for k in ("discord", "web", "mcp")},
     "run_board": {"discord": "The board is the site's: an officer drags names on the Events page; Discord shows the roster the lock made."},
     "run_move": {"discord": "the board is web-only (§2.1): a drag has no Discord shape", "mcp": "MCP writes the whole layout (set_layout); single moves are the browser's drags"},
     "run_propose": {"discord": "the board's Propose / Use this split is web-only (§2.1); the lock does the same solve"},
@@ -835,18 +830,7 @@ def _character_member(reg: Registry, op: ConfigOp):
     raise RegistryError(f"unknown member {ref or '?'}")
 
 
-ALL_PENDING = {"all pending", "all", "everyone", "everyone pending", "all unconfirmed", "everyone unconfirmed", "all of them", "pending", "*"}
-
-
-def _all_pending(reg: Registry, op: ConfigOp) -> bool:
-    """confirm's "every unconfirmed character" (in character or target: the parser may put it in either) — unless the
-    character field names a real character ("confirm All" for someone called All confirms just them)."""
-    if not any((v or "").strip().lower().strip('"') in ALL_PENDING for v in (op.character, op.target)):
-        return False
-    try:
-        return not (op.character and reg.find(op.character))
-    except RegistryError:  # several characters share that name: a name, not "everyone"
-        return False
+NO_CONFIRM = "Characters aren't confirmed any more. A character counts as soon as it is registered."
 
 
 def _char_target(reg: Registry, op: ConfigOp):
@@ -873,15 +857,6 @@ def _rank_rows(reg: Registry, op: ConfigOp):
     return m, [{"label": c.label, "rank": (op.rank or op.value or "").strip().lower()}]
 
 
-def _confirm_rows(reg: Registry, op: ConfigOp):
-    """(member, rows) of a one-character confirm op as the character table writes it; already confirmed is refused
-    with who did it (the table itself treats a confirmed row as done)."""
-    m, c = _char_target(reg, op)
-    if c.confirmed_by:
-        raise RegistryError(f"{c.label} was already confirmed by {c.confirmed_by}.")
-    return m, [{"label": c.label, "confirm": True}]
-
-
 def _set_main_rows(reg: Registry, op: ConfigOp):
     """(member, rows) of a set_main op as the character table writes it: {label, main: true} on one of the member's
     active characters (the rank moves with the main, D25). Already the main is refused, as the old verb did."""
@@ -895,13 +870,13 @@ def _set_main_rows(reg: Registry, op: ConfigOp):
     return m, [{"label": c.label, "main": True}]
 
 
-ROWS_OF = {"rank": _rank_rows, "confirm": _confirm_rows, "set_main": _set_main_rows}  # the one-row table each op saves
+ROWS_OF = {"rank": _rank_rows, "set_main": _set_main_rows}  # the one-row table each op saves
 
 
 def _people_verb(reg: Registry, op: ConfigOp) -> bool:
     """The ops that go through THE character verb (PeopleMixin.save_characters) when a bot is there: character, rank,
     set_main and a one-character confirm (the confirm-all walk is one batch of table saves, audited by apply_async)."""
-    return op.op in ("character", "rank", "set_main") or (op.op == "confirm" and not _all_pending(reg, op))
+    return op.op in ("character", "rank", "set_main")
 
 
 def people_needs_actor(op: ConfigOp) -> bool:
@@ -3075,15 +3050,7 @@ def describe(reg: Registry, op: ConfigOp, channel=_UNSET, *, strict: bool = Fals
             return f"rank {c.label}: refused — {c.label} is an alt; rank lives on the main ({m.main.label if m.main else 'none yet'})"
         return f"{m.display_name}: rank {m.rank or '?'} → {op.rank or op.value}"
     if op.op == "confirm":
-        if _all_pending(reg, op):
-            pend = reg.pending()
-            return (f"confirm all {len(pend)} unconfirmed: " + ", ".join(f"{c.label} ({m.display_name})" for m, c in pend[:25])
-                    + (f" … +{len(pend) - 25}" if len(pend) > 25 else "")) if pend else "confirm all pending: nothing is waiting"
-        try:
-            m, c = _char_target(reg, op)
-        except RegistryError as e:
-            return f"confirm {op.character or op.member}: {e}"
-        return f"confirm {c.label} ({m.display_name})" + (f" — already confirmed by {c.confirmed_by}" if c.confirmed_by else "")
+        return f"confirm {op.character or op.member}: {NO_CONFIRM}"
     if op.op == "set_main":
         return f"{op.member}: main → {op.character}"
     if op.op == "absence":
@@ -3617,18 +3584,8 @@ def apply(reg: Registry, op: ConfigOp, by: str, is_owner: bool, policy_store=Non
         m, rows = _rank_rows(reg, op)
         reg.save_character_table(m.discord_id, rows, by, officer=True, by_id=by_id)
         return f"{m.display_name} → {rows[0]['rank']}"
-    if op.op == "confirm":
-        if _all_pending(reg, op):  # /roster confirm's walk in one go: every unconfirmed character, one commit (not your own)
-            pend = [(m, c) for m, c in reg.pending() if by_id is None or m.discord_id != by_id or reg.is_owner_id(by_id)]
-            if not pend:
-                raise RegistryError("nothing is waiting for a confirmation")
-            with reg.config_lock, reg.store.batch(f"{reg.key}: {by} confirmed {len(pend)} character(s)"):
-                for m, c in pend:
-                    reg.save_character_table(m.discord_id, [{"label": c.label, "confirm": True}], by, officer=True, by_id=by_id)
-            return f"confirmed {len(pend)}: {', '.join(c.label for _m, c in pend)}"
-        m, rows = _confirm_rows(reg, op)
-        reg.save_character_table(m.discord_id, rows, by, officer=True, by_id=by_id)
-        return f"confirmed {rows[0]['label']}"
+    if op.op == "confirm":  # characters are no longer confirmed (the owner, 2026-12-15)
+        raise RegistryError(NO_CONFIRM)
     if op.op == "set_main":  # without the bot (offline, tests): the table verb alone; with it, PeopleMixin.save_characters
         m, rows = _set_main_rows(reg, op)
         reg.save_character_table(m.discord_id, rows, by, officer=True, by_id=by_id)  # under config_lock, puppets refused
@@ -4003,8 +3960,8 @@ def _apply_set(reg: Registry, op: ConfigOp, by: str, raids=None) -> str:
         return _apply_timezone(reg, op, by, raids)
     if op.path == "ask_audience":
         if op.value not in ("officers", "confirmed", "registered", "everyone"):
-            raise RegistryError("ask_audience is officers|confirmed|registered|everyone")
-        cfg.ask_audience = op.value
+            raise RegistryError("ask_audience is officers|registered|everyone")
+        cfg.ask_audience = "registered" if op.value == "confirmed" else op.value  # no character is confirmed any more
     elif op.path == "about":
         cfg.about = (op.value or "").strip()[:600] or None
     elif op.path == "news_keywords":

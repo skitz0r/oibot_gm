@@ -655,7 +655,7 @@ export interface ProfessionsData {
   unmatched?: UnlistedRecipe[];
 }
 /** `rosters` = the locked runs it holds a seat on (words); `regular_on` = the recurring schedules it is a regular of (words). */
-export interface Character { label: string; name: string | null; surname: string | null; cls: string; spec: string; offspec: string | null; is_main: boolean; status: string; rank: string; rosters: string[]; regular_on?: string[]; confirmed: boolean; role: string; off_role: string | null; flex?: string[]; professions?: Profession[];
+export interface Character { label: string; name: string | null; surname: string | null; cls: string; spec: string; offspec: string | null; is_main: boolean; status: string; rank: string; rosters: string[]; regular_on?: string[]; role: string; off_role: string | null; flex?: string[]; professions?: Profession[];
   /** armory link §5.4 (web/api_armory.char_extras): null where the version has no armory; `profession_sync` = the armory keeps
    *  its professions (false = kept by hand); `flags` (officers read them) = "class" · "missing" · "outside" */
   armory?: CharArmory | null; profession_sync?: boolean; flags?: ArmoryFlag[] }
@@ -877,9 +877,9 @@ export interface PeoplePreview { sentences: string[]; rev?: string; message?: st
 export interface AbsenceRow { uid: string; display_name: string; start: string; end: string; span: string; reason: string | null; by: string; current: boolean; test?: boolean }
 /** An absence or I'm back preview: the span and what it does to each live sheet, in words; nothing written. */
 export interface AbsencePreview { preview: true; message: string; lines: string[]; span: string; start?: string; end?: string; sentences?: string[] }
-/** GET /api/members: `rank_choices` = the ranks an officer gives (never alt); `pending` = characters waiting for an officer's
- *  confirm; `own` = the refusals on the viewer's own record ({} for the owner). */
-export interface Members { rows: MemberRow[]; members: number; tz: string; rank_choices?: string[]; pending?: number; own?: { rank?: string; confirm?: string };
+/** GET /api/members: `rank_choices` = the ranks an officer gives (never alt); `own` = the refusals on the viewer's own
+ *  record ({} for the owner). */
+export interface Members { rows: MemberRow[]; members: number; tz: string; rank_choices?: string[]; own?: { rank?: string };
   /** the guild's in-game ranks seat them (standing.guild_ranks_in_use): Rank… stays only for a pug or a puppet */ guild_ranks?: boolean }
 /** Clearing an absence: `message` is the headline plus the ripple; `lines` is the ripple alone (sheets re-opened, seat that had been freed). */
 export interface AbsenceCleared { message: string; lines: string[] }

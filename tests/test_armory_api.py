@@ -438,3 +438,54 @@ def test_the_sites_previews_of_a_synced_characters_professions_refuse_in_the_wri
     r = g.c.post("/api/members/set", json={"uid": str(TESSA), "character": "Bram Kettle", "professions": profs, "preview": True}, headers=oh)
     assert r.status_code == 400 and r.json()["error"] == said, r.text
     assert commits(reg) == before
+
+
+# ---------------------------------------------------------------- Set name… (one lookup names and links, the owner 2026-12-15)
+
+def test_set_name_on_a_planned_character_names_and_links_it_in_one_press(g):
+    reg = g.reg
+    guest = 470_000_000_000_000_104
+    reg.set_plan(guest, "Gale", "Druid", "Restoration", None, "main")
+    g.bot.admit(reg.members[guest])
+    h = as_user(g, guest)
+    planned = reg.members[guest].characters[0]
+    assert planned.status == "planned" and not planned.name
+    r = g.c.post("/api/me/armory/find", json={"label": planned.label}, headers=h)
+    assert r.status_code == 400 and r.json()["error"] == api_armory.NAME_FIRST, "a planned character has no name to look up"
+    before = commits(reg)
+    r = g.c.post("/api/me/armory/find", json={"label": planned.label, "name": "Tamsin", "surname": "Pell"}, headers=h)
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["found"]["id"] == 700103 and d["sentences"] and commits(reg) == before, "the lookup writes nothing"
+    r = g.c.post("/api/me/armory/link", json={"label": planned.label, "name": "Tamsin", "surname": "Pell", "armory_id": 700103}, headers=h)
+    assert r.status_code == 200, r.text
+    c = next(x for x in reg.members[guest].characters if x.armory)
+    assert c.name == "Tamsin" and c.label == "Tamsin Pell" and c.status == "active" and c.armory.id == 700103
+
+
+def test_set_name_refuses_a_name_another_member_holds(g):
+    reg = g.reg
+    guest = 470_000_000_000_000_105
+    reg.set_plan(guest, "Gust", "Warrior", "Arms", None, "main")
+    g.bot.admit(reg.members[guest])
+    h = as_user(g, guest)
+    label = reg.members[guest].characters[0].label
+    assert g.c.post("/api/me/armory/link", json={"label": "Bram", "surname": "Kettle", "armory_id": 700101}, headers=as_user(g, TESSA)).status_code == 200
+    r = g.c.post("/api/me/armory/find", json={"label": label, "name": "Bram", "surname": "Kettle"}, headers=h)
+    assert r.status_code == 400 and r.json()["error"], "Tessa's linked character is never claimed by another member"
+    r = g.c.post("/api/me/armory/link", json={"label": label, "name": "Bram", "surname": "Kettle", "armory_id": 700101}, headers=h)
+    assert r.status_code == 400 and not reg.members[guest].characters[0].name
+
+
+def test_add_a_character_looks_up_first_and_never_links_without_a_character(g):
+    reg, h = g.reg, as_user(g, ORLA)
+    m = reg.members[ORLA]
+    found = discord_armory.Found(id=700103, slug="tamsin-pell", name="Tamsin", surname="Pell", cls="Druid", level=60, source="profile")
+    r = g.c.post("/api/me/armory/find", json={"label": None, "name": "Tamsin", "surname": "Pell"}, headers=h)
+    assert r.status_code == 200, r.text
+    assert r.json()["sentences"] == cq.armory_new_consequence(reg, m, found, ORLA) and r.json()["found"]["cls"] == "Druid"
+    r = g.c.post("/api/me/armory/find", json={"label": None}, headers=h)
+    assert r.status_code == 400 and r.json()["error"] == api_armory.NAME_FIRST
+    r = g.c.post("/api/me/armory/link", json={"label": None, "name": "Tamsin", "surname": "Pell", "armory_id": 700103}, headers=h)
+    assert r.status_code == 400 and r.json()["error"] == api_armory.ADD_FIRST
+    assert all(c.armory is None for c in reg.members[ORLA].characters)

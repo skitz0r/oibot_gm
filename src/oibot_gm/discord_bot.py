@@ -1702,7 +1702,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
             except OSError as e:
                 log.warning("legacy agent runs not tagged: %s", e)
         for reg in self.registries.ordered():
-            await self.ops.emit(reg.config, "info", f"bot online · data @ {st.head()} · {len(reg.members)} members / {len(reg.all_characters())} characters · {len(reg.pending())} unconfirmed")
+            await self.ops.emit(reg.config, "info", f"bot online · data @ {st.head()} · {len(reg.members)} members / {len(reg.all_characters())} characters")
             if reg.config.analytics_channel_id and not getattr(self, "_pool_booted", False):
                 await self.refresh_pool(reg)  # state may have changed while offline (PRs to the data repo)
             if not getattr(self, "_pool_booted", False):

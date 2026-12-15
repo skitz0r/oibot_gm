@@ -141,16 +141,17 @@ def test_one_host_card_and_no_raw_key_value_dump():
 
 def test_me_characters_edit_from_the_row_menu_without_a_status_column():
     """Jon, 2026-12-14: spec, offspec and extra roles are edited from each character's ⋮ (with Sync now, Unlink, Retire,
-    Delete), not a whole-table Edit mode; the Status column ("confirmed") is gone — a character not confirmed yet says so
-    under its name in the Members page's words; the header names Member / Guest and the in-game rank, never "your rank
-    is trial"."""
+    Delete), not a whole-table Edit mode; the Status column ("confirmed") is gone and so is the confirm itself (Jon,
+    2026-12-15); a planned character says so under its name, and with the armory on it is named by Set name… (one
+    lookup) instead of Name…; the header names Member / Guest and the in-game rank, never "your rank is trial"."""
     src = (SRC / "components" / "CharacterTable.tsx").read_text()
     assert ">Status</Table.Th>" not in src and "StatusBadge" not in src and "StatusBadge" not in (SRC / "components" / "Cells.tsx").read_text()
     for item in (">Spec…</Menu.Item>", ">Extra roles…</Menu.Item>", ">Name…</Menu.Item>"):
         assert item in src, item
     assert "startEdit" not in src and "Save changes" not in src and ">Add a character</Button>" in src
     assert "your rank is" not in src and "me.standing" in src and "me.guild_rank" in src
-    assert "Waits for an officer's confirm." in src
+    assert "officer's confirm" not in src and "confirmed" not in src
+    assert "Planned: no name yet." in src and "!meta.armory" in src
     assert "me.rank" not in src
 
 def test_absence_row_wraps_instead_of_overflowing_the_card():
@@ -401,8 +402,8 @@ def test_members_page_reads_by_its_shape():
     assert "<Select" not in page, "no live select in a row: Rank… is a dialog from the member's ⋮"
     assert not (SRC / "components" / "LeftServer.tsx").exists() and "/api/admin/left" not in page and "/api/members/attendance/all" not in page
     assert "Not in the Discord server" in page and "No character yet" in page and "r.left_line" in page and "r.remove_consequence" in page
-    assert 'aria-label="Find a member or a character"' in page and "Confirm characters…" in page and "<ConfirmWalk " in page
-    for f_ in ("away", "confirm", "left", "bare"):
+    assert 'aria-label="Find a member or a character"' in page and "Confirm characters…" not in page and "ConfirmWalk" not in page
+    for f_ in ("away", "left", "bare"):
         assert f'chip("{f_}"' in page, f_
     assert 'tt="none"' in page and 'tt="uppercase"' not in page
     for name, code in f.items():
@@ -423,11 +424,11 @@ def test_members_confirms_print_only_the_servers_sentences():
     page = f["Members"]
     assert 'message: p.sentences.join("\\n")' in page and "preview: true" in page and "message: r.remove_consequence" in page
     assert '"/api/members/dm"' in page and '"/api/members/set"' in page
-    assert "rank_choices" in page and '"alt"' not in page and "own.rank" in page and "own.confirm" in page
+    assert "rank_choices" in page and '"alt"' not in page and "own.rank" in page and "own.confirm" not in page
     edit = f["MemberEdit"]
     assert 'message: said.join("\\n")' in edit and "body(true)" in edit and "rev: r.characters_rev" in edit
     dialogs = f["PeopleDialogs"]
-    assert dialogs.count("preview: true") == 2 and "said.sentences.map" in dialogs and "rev: said.rev" in dialogs
+    assert dialogs.count("preview: true") == 1 and "said.sentences.map" in dialogs and "rev: said.rev" in dialogs
     assert "r.attendance" in page and "att " not in page
 
 
@@ -740,17 +741,17 @@ def test_armory_link_pages_preview_and_print_only_the_servers_sentences():
     me = _code_only((SRC / "components" / "CharacterTable.tsx").read_text())
     for name, code in (("ArmoryLink", link), ("ArmoryMap", amap), ("ArmorySeed", seed), ("MoveCharacter", move)):
         assert not re.search(r"message:\s*[`\"'\[]", code), f"{name}: a confirm message written in the browser"
-    for label in ("Link to the armory…", "Sync now", "Keep professions by hand", "Follow the armory again", "Unlink…"):
+    for label in ("Set name…", "Sync now", "Keep professions by hand", "Follow the armory again", "Unlink…"):
         assert f'"{label}"' in link, label
     assert "if (!meta.armory || !c.armory || !linkable(c)) return [];" in link, "no armory action where the version has none"
     assert 'message: p.sentences.join("\\n")' in link and "preview: true" in link
     assert "${base}/find" in link and "armory_id: looked.found.id" in link and "typed.current === asked" in link
     assert "e.status === 409" in link, "a name that now finds another character asks for a new look"
-    assert "Look it up" in link and "Link it" in link and "useDirty(" in link
+    assert "Look it up" in link and ">Set name<" in link and ">Set name without linking<" in link and "useDirty(" in link
     assert "Not updated from the armory yet" in link and "in the guild" in link and "not in the guild" in link
     assert "Keep professions by hand to edit them." in link
     # Members: the mark and flags on each row (not for puppets), the actions, Move on every version, the card behind meta.armory
-    assert "<ArmoryMark c={c} />" in page and "armory.actions(c, r.uid)" in page and "Move to another member…" in page
+    assert "<ArmoryMark c={c} />" in page and "armory.actions(c, r.uid, r.characters_rev || undefined)" in page and "Move to another member…" in page
     assert "{meta.armory && <Box" in page and "<ArmoryMap " in page and "<MoveCharacter " in page
     assert "meta.armory" not in move, "a move works on every game version (R11)"
     assert '"/api/members/move"' in move and move.count("preview: true") == 1 and "said.sentences.join" in move
@@ -762,7 +763,7 @@ def test_armory_link_pages_preview_and_print_only_the_servers_sentences():
     assert '"/api/armory/seed/apply"' in seed and "rev: data.rev" in seed and "e.status === 409" in seed and "setChanged(e.message)" in seed
     assert "p.results" in seed and "x.results" in seed, "each refused pick is named before and after the press"
     # Me: the line and the actions; a synced character's professions are read-only with why
-    assert "armory.actions(c)" in me and "armoryWords(c)" in me and "syncedSentence(c)" in me and "synced(c)" in me
+    assert "armory.actions(c, undefined, me.characters_rev || undefined)" in me and "armoryWords(c)" in me and "syncedSentence(c)" in me and "synced(c)" in me
     assert "synced={synced(c) ? syncedSentence(c) : undefined}" in page
     # review round: Enter never spends a lookup while one is out; the answer's key names the character too; the ⋮ spins per
     # member + character; Give and Move register as edit modes; a Give refusal leaves Give it pressable; the review's link
@@ -792,7 +793,7 @@ def test_armory_link_pages_preview_and_print_only_the_servers_sentences():
     guild = (SRC / "components" / "ArmoryGuildCard.tsx").read_text()
     assert ">Realm type<" in guild and ">Kind<" not in guild
     # D5 — a puppet's characters never offer the armory: Members gates the mark and the actions on !r.test
-    assert "{!r.test && armory.actions(c, r.uid)" in page and "{!r.test && <ArmoryMark c={c} />}" in page
+    assert "{!r.test && armory.actions(c, r.uid, r.characters_rev || undefined)" in page and "{!r.test && <ArmoryMark c={c} />}" in page
 
 
 # auction prices §4.6: the pages that print item names, and the one place in each that is not a link (a button's label —

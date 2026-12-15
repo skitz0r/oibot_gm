@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
 import { Button, Group, Loader, Modal, MultiSelect, Select, Stack, Text } from "@mantine/core";
 import { api, ApiError, type Character, type MemberRow, type Meta, type PeoplePreview } from "../../api";
-import { GameIcon } from "../Icons";
 import { flexChoices } from "../CharacterTable";
 import { fail, ok } from "../Page";
-import { classColour } from "../../theme";
 import css from "../../pages/members.module.css";
 
 /** What a pick dialog changes: the member's rank (member ⋮ → Rank…), a character's spec and offspec, or its extra roles
@@ -84,73 +82,6 @@ export function PickModal({ meta, pick, rankChoices, onClose, onDone }: { meta: 
           <Button variant="default" size="sm" onClick={onClose}>Back</Button>
           <Button size="sm" loading={busy} disabled={!b || !said || "error" in said} onClick={go}>{label}</Button>
         </Group>
-      </Stack>
-    </Modal>
-  );
-}
-
-/** One character waiting for an officer's confirm in the walk. */
-export type WalkItem = { r: MemberRow; c: Character };
-
-/** Confirm characters… (design §5.58, finding 12): one character at a time — Skip · Confirm · Done for now — as
- *  Discord's /roster confirm walks them. Each card asks POST /api/members/set {confirm, preview} for the server's
- *  sentence and each Confirm is one write with the rev that preview returned. Your own characters are left out of the
- *  queue, with the server's reason (`skipReason`, consequences.OWN_CONFIRM). */
-export function ConfirmWalk({ meta, queue, skipped, skipReason, opened, onClose }: { meta: Meta; queue: WalkItem[]; skipped: string[]; skipReason?: string; opened: boolean; onClose: () => void }) {
-  const [i, setI] = useState(0);
-  const [done, setDone] = useState(0);
-  const [said, setSaid] = useState<Said>(null);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => { if (opened) { setI(0); setDone(0); } }, [opened]);
-  const it = queue[i];
-  useEffect(() => {
-    setSaid(null);
-    if (!opened || !it) return;
-    let live = true;
-    api.post<PeoplePreview>("/api/members/set", { uid: it.r.uid, character: it.c.label, confirm: true, preview: true })
-      .then((p) => { if (live) setSaid({ sentences: p.sentences, rev: p.rev }); })
-      .catch((e) => { if (live) setSaid({ error: errorOf(e) }); });
-    return () => { live = false; };
-  }, [opened, i, it?.c.label]);  // eslint-disable-line react-hooks/exhaustive-deps
-
-  async function confirm() {
-    if (!it || !said || "error" in said) return;
-    setBusy(true);
-    try {
-      await api.post<{ message: string }>("/api/members/set", { uid: it.r.uid, character: it.c.label, confirm: true, rev: said.rev });
-      setDone((n) => n + 1); setI((n) => n + 1);
-    } catch (e) { fail(e); } finally { setBusy(false); }
-  }
-  return (
-    <Modal opened={opened} onClose={onClose} title="Confirm characters" centered>
-      <Stack gap="md" className={css.touch}>
-        {skipped.length > 0 && skipReason && <Text size="xs" c="dimmed">{skipReason} Left out: {skipped.join(", ")}.</Text>}
-        {it ? (
-          <>
-            <Text size="xs" c="dimmed">{i + 1} of {queue.length} · {done} done</Text>
-            <div className={css.charLine}>
-              <GameIcon meta={meta} kind="class" id={it.c.cls} size={26} title={it.c.cls} />
-              <Text fw={600} c={classColour(meta, it.c.cls)}>{it.c.label}</Text>
-              <GameIcon meta={meta} kind="spec" id={`${it.c.cls}:${it.c.spec}`} size={22} title={`${it.c.spec} · ${it.c.role}`} />
-              <Text size="xs" c="dimmed">{it.r.display_name}'s {it.c.is_main ? "main" : "alt"}</Text>
-            </div>
-            {said === null && <Loader size="xs" />}
-            {said && "error" in said && <Text size="sm" c="dimmed">{said.error}</Text>}
-            {said && "sentences" in said && <Stack gap={4}>{said.sentences.map((s, k) => <Text key={k} size="sm">{s}</Text>)}</Stack>}
-            <Group justify="space-between" gap="sm" wrap="wrap">
-              <Button variant="subtle" size="sm" onClick={onClose}>Done for now</Button>
-              <Group gap="sm">
-                <Button variant="default" size="sm" onClick={() => setI((n) => n + 1)}>Skip</Button>
-                <Button size="sm" loading={busy} disabled={!said || "error" in said} onClick={confirm}>Confirm</Button>
-              </Group>
-            </Group>
-          </>
-        ) : (
-          <>
-            <Text size="sm">{done} of {queue.length} confirmed. Skipped ones still wait on the Members page.</Text>
-            <Group justify="flex-end"><Button size="sm" onClick={onClose}>Close</Button></Group>
-          </>
-        )}
       </Stack>
     </Modal>
   );

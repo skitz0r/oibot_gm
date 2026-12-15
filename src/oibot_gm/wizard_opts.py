@@ -42,7 +42,7 @@ def characters_of(reg: Registry, m: Member | None, ico: Ico | None = None, *, cu
     if not m:
         return []
     chars = sorted(m.active(), key=lambda c: (not c.is_main, c.label.lower()))
-    return [Opt(c.name or c.label, c.label, f"{c.cls} {c.spec}" + (" · main" if c.is_main else "") + ("" if c.confirmed_by or c.status == "planned" else " · unconfirmed"),
+    return [Opt(c.name or c.label, c.label, f"{c.cls} {c.spec}" + (" · main" if c.is_main else ""),
                 emoji=ico("class", c.cls) if ico else None, default=(c.name or c.label) == current) for c in chars][:MAX_OPTIONS]
 
 

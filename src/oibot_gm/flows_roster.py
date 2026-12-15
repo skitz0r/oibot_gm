@@ -1,4 +1,4 @@
-"""Officer roster wizards: `/roster confirm` (walk the unconfirmed characters), `/roster rank`, `/roster set-main`,
+"""Officer roster wizards: `/roster rank`, `/roster set-main`,
 and the REGULARS of a recurring schedule: `/roster add`, `/roster remove`, `/roster members` (schedule → member →
 character), plus a member's own Step down (/me view). The member comes from the slash command's native picker (or a
 picker here); everything else — which character, which rank, which schedule — is picked from what the registry holds,
@@ -67,8 +67,6 @@ def _char_desc(c: RegisteredCharacter, rank: str | None = None) -> str:
     bits.append(rank or c.rank)
     if c.status == "planned":
         bits.append("planned")
-    elif not c.confirmed_by:
-        bits.append("unconfirmed")
     return " · ".join(bits)
 
 
@@ -380,143 +378,6 @@ async def open_member_char(interaction: discord.Interaction, reg: Registry, *, m
     if await _stop_at_entry(interaction, reg):
         return
     await CharWizard(reg, interaction.user.id, member, self_mode=False).start(interaction, action)
-
-
-# ---------------------------------------------------------------- /roster confirm
-
-class ConfirmWizard(OfficerWizard):
-    """The unconfirmed characters as a list; pick one, confirm it, and land back on the rest ('Confirm next'). The member
-    is told on their Me page (no DM — the DM rule); your own characters are not offered (self-confirm, the owner aside)."""
-
-    def __init__(self, reg: Registry, owner_id: int):
-        super().__init__(reg, owner_id, title="Confirm characters")
-        self.page = 0
-        self.done: list[str] = []
-
-    def pending(self) -> list[tuple[Member, RegisteredCharacter]]:
-        mine = not self.reg.is_owner_id(self.owner_id)
-        return [(m, c) for m, c in self.reg.pending() if not (mine and m.discord_id == self.owner_id)]
-
-    def pending_opts(self, ico) -> list[Opt]:
-        return [Opt(f"{m.discord_id}|{c.label}"[:100], f"{c.label} · {c.cls} {c.spec} · {m.display_name}"[:100], c.rank + (" · main" if c.is_main else " · alt"),
-                    emoji=ico("class", c.cls) if ico else None) for m, c in self.pending()]
-
-    async def start(self, interaction: discord.Interaction, name: str | None = None) -> None:
-        hit = next(((m, c) for m, c in self.pending() if c.label == name), None) if name else None
-        if hit:
-            await self.ask(interaction, f"{hit[0].discord_id}|{hit[1].label}")
-            return
-        await self.listing(interaction)
-
-    async def listing(self, interaction: discord.Interaction, head: str = "") -> None:
-        opts = self.pending_opts(_ico(interaction))
-        if not opts:
-            await self.finish(interaction, (head + "\n" if head else "") + "Nothing left to confirm — every registered character is confirmed.")
-            return
-        n = len(opts)
-        text = (head + "\n" if head else "") + f"{n} character{'s' if n != 1 else ''} waiting for an officer. Pick one to confirm."
-        items = self.paged("Pick a character to confirm", opts, self.page, self.picked, self.to_page)
-        if head:  # after a confirm: the next one is one press away
-            items.append(self.button("Confirm next", self.next_one, discord.ButtonStyle.primary))
-        items.append(self.button("Done" if self.done else "Cancel", self.close if self.done else self.cancel))
-        await self.show(interaction, text, *items)
-
-    def to_page(self, page: int):
-        async def go(interaction: discord.Interaction) -> None:
-            self.page = page
-            await self.listing(interaction)
-        return go
-
-    async def picked(self, interaction: discord.Interaction, values: list[str]) -> None:
-        await self.ask(interaction, values[0])
-
-    async def next_one(self, interaction: discord.Interaction) -> None:
-        pend = self.pending()
-        if not pend:
-            await self.listing(interaction)
-            return
-        await self.ask(interaction, f"{pend[0][0].discord_id}|{pend[0][1].label}")
-
-    async def ask(self, interaction: discord.Interaction, key: str) -> None:
-        uid, _, label = key.partition("|")
-        hit = next(((m, c) for m, c in self.pending() if str(m.discord_id) == uid and c.label == label), None)
-        if not hit:
-            await self.listing(interaction, f"❌ {label} is no longer waiting (confirmed or retired meanwhile).")
-            return
-        m, c = hit
-        self.draft = {"label": label, "member_id": m.discord_id}
-        others = [x.label for x in m.active() if x is not c]
-        from .consequences import confirm_consequence
-
-        try:  # THE confirm sentence (the Members page's Confirm characters… walk prints the same)
-            said = confirm_consequence(self.reg, m, c.label, by_id=interaction.user.id)
-        except RegistryError as e:
-            await self.listing(interaction, f"❌ {e}")
-            return
-        head = f"**{c.label}** · {c.cls} {c.spec}{'/' + c.offspec if c.offspec else ''} · {m.display_name}'s {'main' if c.is_main else 'alt'}"
-        lines = [head, *said, f"-# Their other characters · {', '.join(others)}" if others else "-# Their only character"]
-        await self.show(interaction, "\n".join(lines),
-                        self.button("Confirm", self.save, discord.ButtonStyle.success),
-                        self.button("Back", self.back),
-                        self.button("Cancel" if not self.done else "Done", self.cancel if not self.done else self.close))
-
-    async def back(self, interaction: discord.Interaction) -> None:
-        await self.listing(interaction, f"Confirmed so far: {', '.join(self.done)}" if self.done else "")
-
-    async def close(self, interaction: discord.Interaction) -> None:
-        await self.finish(interaction, f"✅ Confirmed {len(self.done)}: {', '.join(self.done)}.")
-
-    async def save(self, interaction: discord.Interaction) -> None:
-        label, member_id = self.draft["label"], self.draft["member_id"]
-        m = self.reg.members.get(member_id)
-        c = next((x for x in (m.characters if m else []) if x.label == label), None)  # re-read: another officer may have got here first
-        if c is None:
-            await self.refuse(interaction, f"{label} is no longer registered (retired or removed meanwhile).", self.back, "Back to the list")
-            return
-        if c.status != "active":
-            await self.refuse(interaction, f"{label} was retired meanwhile.", self.back, "Back to the list")
-            return
-        if c.confirmed_by:
-            await self.refuse(interaction, f"{label} was already confirmed by {c.confirmed_by}.", self.back, "Back to the list")
-            return
-        await self.working(interaction, f"Confirming {label}…")
-        from . import discord_people
-
-        try:  # THE character verb (a one-row table: the registry's lock, validated on a copy, its own audit line)
-            await discord_people.save_characters(interaction.client, self.reg, member_id, [{"label": label, "confirm": True}], interaction.user.display_name,
-                                                 by_id=interaction.user.id, officer=True, via="discord")
-        except RegistryError as e:
-            await self.refuse(interaction, str(e), self.back, "Back to the list")
-            return
-        self.done.append(label)
-        # the member is told by a notice on their Me page (Registry.confirm writes it) — never a "welcome" DM (the DM rule)
-        self.page = 0
-        await self.listing(interaction, f"✅ Confirmed **{label}** ({m.display_name}).")
-
-
-@flow("roster_confirm")
-async def open_roster_confirm(interaction: discord.Interaction, reg: Registry, *, name: str | None = None) -> None:
-    """`/roster confirm` and the roster list's *Confirm N characters* button. `name` jumps straight to one."""
-    if await _stop_at_entry(interaction, reg):
-        return
-    await ConfirmWizard(reg, interaction.user.id).start(interaction, name)
-
-
-flow("roster_confirm_all")(open_roster_confirm)  # the same walk, opened from the /roster list button
-
-
-def confirm_pending_view(reg: Registry, count: int) -> discord.ui.View | None:
-    """The `/roster list` reply's button: a plain ephemeral View (not persistent) that opens the confirm walk."""
-    if count <= 0:
-        return None
-    view = discord.ui.View(timeout=600)
-    b = discord.ui.Button(label=f"Confirm {count} character{'s' if count != 1 else ''}", style=discord.ButtonStyle.primary)
-
-    async def press(interaction: discord.Interaction) -> None:
-        await open_roster_confirm(interaction, reg)
-    b.callback = press  # type: ignore[method-assign]
-    view.add_item(b)
-    return view
 
 
 # ---------------------------------------------------------------- /roster rank · /roster set-main: entry points of the hub
@@ -863,8 +724,8 @@ async def open_roster_members(interaction: discord.Interaction, reg: Registry, *
     await wiz.start(interaction)
 
 
-__all__ = ["MemberWizard", "CharWizard", "ConfirmWizard", "RankWizard", "SetMainWizard", "RegularAddWizard", "RegularRemoveWizard", "RegularListWizard",
-           "confirm_pending_view", "roster_name", "open_member_char", "open_roster_confirm", "open_roster_rank", "open_roster_set_main", "open_roster_add",
+__all__ = ["MemberWizard", "CharWizard", "RankWizard", "SetMainWizard", "RegularAddWizard", "RegularRemoveWizard", "RegularListWizard",
+           "roster_name", "open_member_char", "open_roster_rank", "open_roster_set_main", "open_roster_add",
            "open_roster_remove", "open_roster_members", "open_regular_step_down", "absences_text"]
 
 

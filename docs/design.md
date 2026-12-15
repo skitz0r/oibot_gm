@@ -262,7 +262,7 @@ Status: **built** (running), **aligned** (designed, not built), **new** (added h
 **Members**
 | Flow | Status | Notes |
 |---|---|---|
-| Onboarding: `/register` (character, class/spec, main) → officer `/roster confirm` → rank | built | Unconfirmed characters show ⏳; unregistered signups are treated as trials. |
+| Onboarding: `/register` (character, class/spec, main) → rank | built | A character counts once registered (the officer's confirm was removed 2026-12-15, see armory link D11); unregistered signups are treated as trials. |
 | Alt registration `/char add`; change main `/char main` (rank follows the player); `/char spec`; `/char retire` (history kept) | built | |
 | Rename / realm transfer | new | Registry key becomes an id; name is an attribute with history. |
 | Standing availability | removed (§5.20) | Members answer each run's sheet; nothing standing is stored. |
@@ -4776,6 +4776,13 @@ section is the record as built; where it differs from the spec it says so.
   along, its appeals become theirs, its signups and seats on live runs move; the ledger stays append-only.
 - **D10 A change check, not a re-download.** No event stream exists: linked characters are checked hourly with "changed
   since"; the roster every three hours (Blizzard's own cache).
+- **D11 One lookup names a character; no character confirm (the owner, 2026-12-15).** Where the game has an armory, *Set
+  name…* replaces both *Name…* and *Link to the armory…* on the site: the typed name is looked up and, when found, the
+  character takes that name and is linked in one press; a planned character takes the name even when the armory doesn't
+  find it (*Set name without linking*). Add a character looks the name up first and links on the add. The officer's
+  character confirm is removed everywhere (site, Discord's `/roster confirm`, plain text, MCP): it gated only
+  ask_audience=confirmed, which now reads as registered. `confirmed_by` stays in old data and is never read. Planned
+  characters stay. Discord's `/me` keeps its separate Name and Link screens for now.
 
 **The designer's calls** (the owner saw them and did not overrule):
 - **C1** A check writes professions (D5), level and the armory's name; never spec, main / alt, rank or absences.

@@ -25,6 +25,8 @@ ACTOR_NEEDED = ("Linking, unlinking or moving a character is a decision a person
                 "an officer's Discord id (sent as X-Oibot-Actor). A preview needs none.")
 LOOK_FIRST = "Look the character up first, then link the one it found."
 FOUND_ANOTHER = "That name now finds a different character in the armory. Look it up again before linking."
+NAME_FIRST = "Type the character's name first."
+ADD_FIRST = "Add the character first, then link it."
 SEED_CHANGED = "The roster or the records changed since you looked. Read the new proposal, then confirm again."
 NO_PICKS = "Pick at least one character to link."
 PICK_ON = "Choose whether the armory keeps this character's professions."
@@ -174,23 +176,38 @@ def install_armory_api(app: FastAPI, bot, *, who, body, publish=None, visible=No
         """{label, name?, surname?} → what the armory shows under that name and the link's confirm sentences; nothing
         written. `name` defaults to the character's first name."""
         v, d, uid = await target(request, officer)
-        return await find_preview(request, v, d, uid)
+        return await find_preview(request, v, d, uid, officer)
 
     async def lookup(v, d: dict, uid: int):
         """(label, Found): the member's character `label` (the verb's own refusal when there is none — before any request),
         then what the armory shows under `name` (default: the character's first name) and `surname`. At most
         LOOKUPS_PER_MINUTE a minute per person (429 TOO_MANY_LOOKUPS)."""
         label = str(d.get("label") or "").strip()
-        _m, c = discord_armory.character_of(v.reg, uid, label)
-        name = str(d.get("name") or "").strip() or c.name
+        if not label or discord_armory.planned_of(v.reg, uid, label):  # a new character, or a planned one: the name is typed
+            name = str(d.get("name") or "").strip()
+            if not name:
+                raise RegistryError(NAME_FIRST)
+        else:
+            _m, c = discord_armory.character_of(v.reg, uid, label)
+            name = str(d.get("name") or "").strip() or c.name
         if not discord_armory.lookup_allowed(v.reg, v.uid):
             raise HTTPException(429, TOO_MANY_LOOKUPS)
         return label, await discord_armory.find_for_link(bot, v.reg, name, d.get("surname") or None)
 
-    async def find_preview(request: Request, v, d: dict, uid: int):
+    async def find_preview(request: Request, v, d: dict, uid: int, officer: bool = False):
         try:
             label, found = await lookup(v, d, uid)
-            said = await discord_armory.link_character(bot, v.reg, uid, label, found, v.name, by_id=v.uid, via=v.via, preview=True)
+            planned = discord_armory.planned_of(v.reg, uid, label)
+            if not label or planned:
+                await discord_armory._rights(bot, v.reg, uid, v.uid, "link")
+                why = discord_armory.claim_refusal(v.reg, uid, found, officer=officer)
+                if why:
+                    raise RegistryError(why)
+                m = v.reg.members.get(uid)
+                said = (cq.armory_link_consequence(v.reg, planned[0], planned[1], found, v.uid) if planned
+                        else cq.armory_new_consequence(v.reg, m, found, v.uid))
+            else:
+                said = await discord_armory.link_character(bot, v.reg, uid, label, found, v.name, by_id=v.uid, via=v.via, preview=True)
         except Exception as e:  # noqa: BLE001 — refusals read as written
             return await fail(v, request, e)
         return {"preview": True, "found": found_json(found), "sentences": said}
@@ -202,7 +219,7 @@ def install_armory_api(app: FastAPI, bot, *, who, body, publish=None, visible=No
         preview = bool(d.get("preview"))
         need_actor(v, preview)
         if preview:
-            return await find_preview(request, v, d, uid)
+            return await find_preview(request, v, d, uid, officer)
         if d.get("armory_id") in (None, ""):
             return JSONResponse({"error": LOOK_FIRST}, status_code=400)
         reg = v.reg
@@ -210,6 +227,17 @@ def install_armory_api(app: FastAPI, bot, *, who, body, publish=None, visible=No
             label, found = await lookup(v, d, uid)
             if str(found.id) != str(d.get("armory_id")):
                 return JSONResponse({"error": FOUND_ANOTHER, "found": found_json(found)}, status_code=409)
+            if not label:
+                raise RegistryError(ADD_FIRST)
+            if discord_armory.planned_of(reg, uid, label):  # Set name… on a planned character: name it, then link it
+                why = discord_armory.claim_refusal(reg, uid, found, officer=officer)
+                if why:
+                    raise RegistryError(why)
+                from .. import discord_people
+
+                await discord_people.save_characters(bot, reg, uid, [{"label": label, "name": found.name, "surname": found.surname or ""}], v.name,
+                                                     by_id=v.uid, officer=officer, via=v.via)
+                label = f"{found.name} {found.surname}" if found.surname else found.name
             c = await discord_armory.link_character(bot, reg, uid, label, found, v.name, by_id=v.uid, via=v.via)
         except Exception as e:  # noqa: BLE001
             return await fail(v, request, e)

@@ -201,7 +201,7 @@ def guide_view(reg) -> discord.ui.View:
 
 def guide_intro(reg) -> str:
     aud = reg.config.ask_audience
-    who = {"officers": "officers", "confirmed": "members with a confirmed character", "registered": "registered members", "everyone": "everyone"}[aud]
+    who = {"officers": "officers", "confirmed": "registered members", "registered": "registered members", "everyone": "everyone"}[aud]
     where = f" in <#{reg.config.registration_channel_id}>" if reg.config.registration_channel_id else ""
     unlock = f" To join, press **Apply to Join**{where}." if aud != "officers" else ""
     return f"I'm the {reg.config.name} raid bot. Pick a topic below. Free-form questions are open to {who}.{unlock}"

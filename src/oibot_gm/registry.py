@@ -6612,18 +6612,19 @@ class Registry:
         return f"{name}: removed from the guild's raids"
 
     def verification(self, discord_id: int) -> str:
-        """unregistered | registered (planned/active character) | confirmed (an officer confirmed one)."""
+        """unregistered | registered (a planned or active character). Characters are no longer confirmed (the owner,
+        2026-12-15), so an ask_audience of "confirmed" reads as registered."""
         m = self.members.get(discord_id)
         if not m or not m.active():
             return "unregistered"
-        return "confirmed" if any(c.confirmed_by for c in m.active()) else "registered"
+        return "registered"
 
     def may_ask(self, discord_id: int, is_officer: bool) -> bool:
         aud = self.config.ask_audience
         if is_officer or aud == "everyone":
             return True
         lvl = self.verification(discord_id)
-        return (aud == "registered" and lvl in ("registered", "confirmed")) or (aud == "confirmed" and lvl == "confirmed")
+        return aud in ("registered", "confirmed") and lvl == "registered"
 
     # ---- plain-text permissions (PLAIN_GROUPS / PlainPolicy; design §5.25)
     def plain_who(self, group: str) -> list[str]:
@@ -6840,9 +6841,6 @@ class Registry:
                     out.append((m, c))
         return sorted(out, key=lambda mc: (mc[1].cls, mc[1].name))
 
-    def pending(self) -> list[tuple[Member, RegisteredCharacter]]:
-        return [(m, c) for m, c in self.all_characters() if not c.confirmed_by]
-
     # ---- validation
     def normalise_name(self, name: str) -> str:
         name = name.strip()
@@ -7048,26 +7046,6 @@ class Registry:
         if c is None:
             raise RegistryError(f"{m.display_name} has no active character named {ref or '?'} (theirs: {', '.join(x.label for x in m.active()) or 'none'}).")
         return m, c
-
-    def confirm(self, discord_id: int, label: str, by: str, *, by_id: int | None = None) -> tuple[Member, RegisteredCharacter]:
-        """An officer verifies one of THIS member's characters. Refused for your own character (self-confirm defeats the
-        badge; the owner excepted), for a planned (unnamed) one, and when someone already confirmed it."""
-        with self.config_lock:  # people writes run in web worker threads and on the loop (design §2.4)
-            m, c = self._own_character(discord_id, label)
-            why = self.puppet_refusal(m, by_id)
-            if why:
-                raise RegistryError(why)
-            if by_id is not None and int(by_id) == m.discord_id and not self.is_owner_id(by_id):
-                raise RegistryError("You can't confirm your own character — another officer does that.")
-            if c.status != "active" or not c.name:
-                raise RegistryError(f"{c.label} has no name yet — a planned character is confirmed once it is named.")
-            if c.confirmed_by:  # re-confirming used to overwrite who confirmed it, silently
-                raise RegistryError(f"{c.label} was already confirmed by {c.confirmed_by}.")
-            c.confirmed_by, c.confirmed_at, c.updated_at = by, now(), now()
-            # the member hears it on their Me page (D26) — every surface's confirm, one commit; never a "welcome" DM (the DM rule)
-            self.notify(m.discord_id, "confirmed", f"{c.label} was confirmed by {by}. Welcome aboard.", save=False)
-            self.save(m, f"{by} confirmed {c.label}")
-            return m, c
 
     def set_rank(self, discord_id: int, rank: str, by: str, *, by_id: int | None = None) -> tuple[Member, RegisteredCharacter]:
         """The member's rank (D25: per MEMBER, stored on the main; alts always read 'alt'). Refused for a member with no
@@ -7634,8 +7612,6 @@ class Registry:
             rank = str(row.get("rank") or "").strip().lower()
             if not officer and rank and (cur is None or rank != cur.rank):
                 raise RegistryError("Only an officer sets a rank.")
-            if not officer and row.get("confirm") and not (cur and cur.confirmed_by):
-                raise RegistryError("Only an officer confirms a character.")
             out.append(row)
         return out
 
@@ -7662,7 +7638,6 @@ class Registry:
         done: list[str] = []
         want_main = None
         ranks: list[tuple[str, str]] = []  # (final label, rank) — applied after the main moved
-        confirms: list[str] = []
         for row in rows:
             label = str(row.get("label") or "").strip()
             cur = next((x for x in (m.active() if m else []) if x.label == label), None) if label else None
@@ -7702,8 +7677,6 @@ class Registry:
             rank = str(row.get("rank") or "").strip().lower()
             if rank:
                 ranks.append((cur.label, rank))
-            if row.get("confirm") and not cur.confirmed_by:
-                confirms.append(cur.label)
             if row.get("flex") is not None:  # extra roles (set_flex drops the ones the spec/offspec already give)
                 fl = row["flex"]
                 if not isinstance(fl, list):
@@ -7735,9 +7708,6 @@ class Registry:
             if rank != c.rank:
                 self.set_rank(discord_id, rank, by, by_id=by_id)
                 done.append(f"rank {rank}")  # the callers name the member ("Mira: rank core")
-        for label in confirms:
-            self.confirm(discord_id, label, by, by_id=by_id)
-            done.append(f"confirmed {label}")
         return done
 
     def absences_between(self, start: str, end: str) -> list[tuple[Member, Absence]]:

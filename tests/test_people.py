@@ -260,15 +260,6 @@ def test_main_then_rank_in_one_save(reg):
     assert mm.main.label == "Jonny" and mm.rank == "raider" and any("rank raider" in line for line in lines)
 
 
-def test_confirm_by_member_and_label_never_touches_a_namesake(reg):
-    a = real(reg, 0, name="Jon", surname="Smith")
-    b = real(reg, 1, name="Jon", surname="Jones")
-    reg.confirm(b.discord_id, "Jon Jones", "Officer", by_id=OWNER)
-    assert reg.members[b.discord_id].main.confirmed_by == "Officer" and not reg.members[a.discord_id].main.confirmed_by
-    with pytest.raises(RegistryError, match="your own character"):
-        reg.confirm(a.discord_id, "Jon Smith", a.display_name, by_id=a.discord_id)
-    with pytest.raises(RegistryError, match="already confirmed"):
-        reg.confirm(b.discord_id, "Jon Jones", "Someone", by_id=OWNER)
 
 
 def test_plain_text_rank_names_the_member_on_the_main(reg):
@@ -489,9 +480,8 @@ def test_people_writes_hold_the_config_lock(reg):
     assert not reg.members[m.discord_id].absences
     _blocks_on_the_config_lock(reg, lambda: reg.set_dm(m.discord_id, False, "t"))
     _blocks_on_the_config_lock(reg, lambda: reg.set_rank(m.discord_id, "core", "Officer", by_id=OWNER))
-    _blocks_on_the_config_lock(reg, lambda: reg.confirm(m.discord_id, "Lockalt", "Officer", by_id=OWNER))
     mm = reg.members[m.discord_id]
-    assert mm.dm_opt_out and mm.rank == "core" and next(c for c in mm.characters if c.label == "Lockalt").confirmed_by == "Officer"
+    assert mm.dm_opt_out and mm.rank == "core"
 
 
 def test_two_overlapping_absences_at_once_one_wins(reg):
@@ -541,7 +531,7 @@ def test_the_ripple_waits_for_a_board_writer(reg, rs, bot):
     assert ev.signups[str(m.discord_id)].spec == "Shadow"
 
 
-def test_plain_text_rank_and_confirm_go_through_the_character_verb(reg, rs, bot, monkeypatch):
+def test_plain_text_rank_goes_through_the_character_verb_and_confirm_is_gone(reg, rs, bot, monkeypatch):
     calls = []
     real_verb = discord_people.save_characters
 
@@ -552,12 +542,13 @@ def test_plain_text_rank_and_confirm_go_through_the_character_verb(reg, rs, bot,
     m = real(reg, 0)
     reg.add_character(m.discord_id, m.display_name, "Confirmee", "Mage", "Fire", None, False)
     run(configops.apply_async(reg, ConfigOp(op="rank", member=m.display_name, value="core"), "Officer", True, bot=bot, by_id=OWNER, via="chat"))
-    run(configops.apply_async(reg, ConfigOp(op="confirm", member=m.display_name, character="Confirmee"), "Officer", True, bot=bot, by_id=OWNER, via="chat"))
-    assert calls == [([{"label": m.main.label, "rank": "core"}], True), ([{"label": "Confirmee", "confirm": True}], True)]
+    with pytest.raises(RegistryError, match="aren't confirmed any more"):  # the owner, 2026-12-15: no character confirm
+        run(configops.apply_async(reg, ConfigOp(op="confirm", member=m.display_name, character="Confirmee"), "Officer", True, bot=bot, by_id=OWNER, via="chat"))
+    assert calls == [([{"label": m.main.label, "rank": "core"}], True)]
     mm = reg.members[m.discord_id]
-    assert mm.rank == "core" and next(c for c in mm.characters if c.label == "Confirmee").confirmed_by == "Officer"
-    audit = [t for _lvl, t in bot.ops.lines if "rank core" in t or "confirmed Confirmee" in t]
-    assert len(audit) == 2, f"one audit line per change (the verb's), not two: {bot.ops.lines}"
+    assert mm.rank == "core"
+    audit = [t for _lvl, t in bot.ops.lines if "rank core" in t]
+    assert len(audit) == 1, f"one audit line per change (the verb's), not two: {bot.ops.lines}"
 
 
 def test_a_shared_planned_label_never_ranks_the_wrong_member(reg):
@@ -570,7 +561,6 @@ def test_a_shared_planned_label_never_ranks_the_wrong_member(reg):
     with pytest.raises(RegistryError, match="2 members plan") as e:
         configops.apply(reg, ConfigOp(op="rank", character=label, value="core"), "Officer", is_owner=True, by_id=OWNER)
     assert "Plannera" in str(e.value) and "Plannerb" in str(e.value)
-    assert "2 members plan" in configops.describe(reg, ConfigOp(op="confirm", character=label))
     assert reg.members[a.discord_id].rank != "core" and reg.members[b.discord_id].rank != "core"
     configops.apply(reg, ConfigOp(op="rank", member="Plannerb", character=label, value="core"), "Officer", is_owner=True, by_id=OWNER)
     assert reg.members[b.discord_id].rank == "core" and reg.members[a.discord_id].rank != "core"

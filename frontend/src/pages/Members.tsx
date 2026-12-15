@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ActionIcon, Anchor, Badge, Box, Button, Card, Collapse, Group, Menu, Stack, Tabs, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
-import { IconCalendarOff, IconChecks, IconChevronDown, IconChevronRight, IconCrown, IconDotsVertical, IconHourglass, IconMessageOff, IconSearch } from "@tabler/icons-react";
+import { IconCalendarOff, IconChevronDown, IconChevronRight, IconCrown, IconDotsVertical, IconHourglass, IconMessageOff, IconSearch } from "@tabler/icons-react";
 import { useRefresh } from "../hooks/usePoll";
 import { useDirty } from "../hooks/useDirty";
 import { useLive } from "../hooks/useLive";
@@ -14,7 +14,7 @@ import { AbsencesModal } from "../components/AbsencesModal";
 import { AbsencesTable } from "../components/AbsencesTable";
 import { MemberEdit } from "../components/members/MemberEdit";
 import { AddMember } from "../components/members/AddMember";
-import { ConfirmWalk, PickModal, type Pick, type WalkItem } from "../components/members/PeopleDialogs";
+import { PickModal, type Pick } from "../components/members/PeopleDialogs";
 import { ProfessionLine } from "../components/ProfessionLine";
 import { ProfessionsEditor } from "../components/ProfessionsEditor";
 import { ArmoryMark, EDITING_FIRST, synced, syncedSentence, useArmoryActions } from "../components/ArmoryLink";
@@ -23,10 +23,8 @@ import { MoveCharacter, type MoveTarget } from "../components/members/MoveCharac
 import { classColour } from "../theme";
 import css from "./members.module.css";
 
-type Filter = "away" | "confirm" | "left" | "bare" | null;
+type Filter = "away" | "left" | "bare" | null;
 
-/** A character waiting for an officer's confirm: named, active, nobody confirmed it yet. */
-const waits = (c: Character) => c.status === "active" && !!c.name && !c.confirmed;
 const BADGE = new Set(["owner", "officer"]);
 
 /** One ⋮ item: greyed with its reason under the label when it doesn't apply (design §5.58, as on the board's menus). */
@@ -39,12 +37,12 @@ function Item({ label, why, onClick, color }: { label: string; why?: string | nu
   );
 }
 
-/** The Members page (officers; design §5.58): find a person, fix one thing on their record, confirm their characters.
- *  A header of counts that are also filters, a search over member and character names and Confirm characters… (a walk).
+/** The Members page (officers; design §5.58): find a person, fix one thing on their record.
+ *  A header of counts that are also filters and a search over member and character names (no character confirm since 2026-12-15).
  *  One row per member — characters as icon lines, the in-game rank, a standing line only when there is one — in two sections, Members then
  *  Guests, once the guild's roster is read (search and filters keep them; an empty one is left out) — with a
  *  member ⋮ (Rank…, Record an absence…, DMs, Edit characters, Remove record…) and a character ⋮ (Spec…, Extra roles…,
- *  Make main, Confirm, Retire…, Delete…). Every press previews through POST /api/members/set (or /dm, /save) and the
+ *  Make main, Set name… and the armory's, Retire…, Delete…). Every press previews through POST /api/members/set (or /dm, /save) and the
  *  confirm prints ONLY the server's sentences; the page writes none. Editing is one member in place. Not in the server,
  *  no character yet and the test bench's puppets fold at the foot. Tabs: Members · Absences · Test bench. Below the sm
  *  breakpoint every member is a card (members.module.css) and every control is 44 px. */
@@ -75,7 +73,6 @@ export function MembersPage({ meta }: { meta: Meta }) {
   const [absFor, setAbsFor] = useState<MemberRow | null>(null);
   const [absKey, setAbsKey] = useState(0);
   const [pick, setPick] = useState<Pick | null>(null);
-  const [walk, setWalk] = useState<{ queue: WalkItem[]; skipped: string[] } | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [ask, confirmDialog] = useConfirm();
   const load = () => api.get<MembersData>("/api/members").then(setData).catch(fail);
@@ -83,7 +80,7 @@ export function MembersPage({ meta }: { meta: Meta }) {
   useRefresh(load);
   useLive(() => { if (editRef.current === null) load(); }, ["member", "run:"]);  // never under an edit in progress
   const changed = () => { load(); setAbsKey((k) => k + 1); };
-  const armory = useArmoryActions(meta, "/api/members/armory", load);  // Link to the armory… · Sync now · the switch · Unlink…
+  const armory = useArmoryActions(meta, "/api/members/armory", load);  // Set name… · Sync now · the switch · Unlink…
   const [move, setMove] = useState<MoveTarget | null>(null);
 
   const rows = data?.rows || [];
@@ -128,17 +125,6 @@ export function MembersPage({ meta }: { meta: Meta }) {
     setBusy(r.uid);
     try { const x = await api.post<{ message: string }>("/api/admin/member/remove", { uid: r.uid }); ok(x.message); } catch (e) { fail(e); } finally { setBusy(null); load(); }
   }
-  function startWalk() {
-    const queue: WalkItem[] = [];
-    const skipped: string[] = [];
-    for (const r of rows) {
-      if (r.left || r.test) continue;
-      for (const c of r.characters.filter(waits)) {
-        if (r.uid === me && own.confirm) skipped.push(c.label); else queue.push({ r, c });
-      }
-    }
-    setWalk({ queue, skipped });
-  }
 
   /** The professions editor's save for one character: /api/members/set's preview (THE confirm words) then the write with
    *  the rev that preview returned. */
@@ -156,7 +142,6 @@ export function MembersPage({ meta }: { meta: Meta }) {
     || (c.professions || []).some((p) => p.recipes.some((x) => x.name.toLowerCase().includes(needle))));
   const pred: Record<Exclude<Filter, null>, (r: MemberRow) => boolean> = {
     away: (r) => !!r.away_now && !r.test,
-    confirm: (r) => !r.left && !r.test && r.characters.some(waits),
     left: (r) => !!r.left,
     bare: (r) => !r.left && !r.test && !r.characters.length,
   };
@@ -201,9 +186,7 @@ export function MembersPage({ meta }: { meta: Meta }) {
         <Item label="Extra roles…" onClick={() => setPick({ kind: "flex", r, c })} />
         {hasProfs && <Item label="Professions…" why={synced(c) ? "the armory keeps them: Keep professions by hand first" : prof && (prof.r.uid !== r.uid || prof.c.label !== c.label) ? EDITING_FIRST : null} onClick={() => setProf({ r, c })} />}
         <Item label="Make main" why={c.is_main ? "already the main" : null} onClick={() => press(r, { character: c.label, main: true }, `Make ${c.label} ${r.display_name}'s main?`, "Make it the main")} />
-        <Item label="Confirm" why={c.confirmed ? "already confirmed" : !c.name ? "a planned character is confirmed once it has a name" : r.uid === me && own.confirm ? own.confirm : null}
-          onClick={() => press(r, { character: c.label, confirm: true }, `Confirm ${c.label}?`, "Confirm")} />
-        {!r.test && armory.actions(c, r.uid).map((a) => <Item key={a.key} label={a.label} color={a.color} why={editingThis(r, c) ? EDITING_FIRST : null} onClick={a.run} />)}
+        {!r.test && armory.actions(c, r.uid, r.characters_rev || undefined).map((a) => <Item key={a.key} label={a.label} color={a.color} why={editingThis(r, c) ? EDITING_FIRST : null} onClick={a.run} />)}
         {!!c.name && c.status === "active" && <Item label="Move to another member…" why={editingThis(r, c) ? EDITING_FIRST : null} onClick={() => setMove({ r, c })} />}
         <Menu.Divider />
         <Item label="Retire…" onClick={() => press(r, { character: c.label, retire: true }, `Retire ${c.label}?`, "Retire")} />
@@ -221,7 +204,6 @@ export function MembersPage({ meta }: { meta: Meta }) {
         <GameIcon meta={meta} kind="spec" id={`${c.cls}:${c.spec}`} size={22} title={`${c.spec} · ${c.role}`} />
         {c.offspec && <GameIcon meta={meta} kind="spec" id={`${c.cls}:${c.offspec}`} size={22} dim title={`offspec ${c.offspec} · ${c.off_role || ""}`} />}
         {(c.flex || []).map((x) => <span key={x} className={css.flexIcon}><GameIcon meta={meta} kind="role" id={x} size={18} title={`could also play ${x}`} /></span>)}
-        {waits(c) && <Group gap={6} wrap="nowrap"><span className={css.unconfirmed} /><Text size="xs" c="dimmed">waits for a confirm</Text></Group>}
         {!c.name && <Text size="xs" c="dimmed">planned, no name yet</Text>}
         {!r.test && <ArmoryMark c={c} />}
         {charMenu(r, c)}
@@ -285,17 +267,15 @@ export function MembersPage({ meta }: { meta: Meta }) {
 
   return (
     <Stack gap="lg" className={css.touch}>  {/* phone: every control 44 px (members.module.css) */}
-      <PageTitle title="Members" intro="Everyone with a record: find a person, fix one thing on their record, confirm their characters." />
+      <PageTitle title="Members" intro="Everyone with a record: find a person, fix one thing on their record." />
       <Group gap="xs" wrap="wrap">
         {chip(null, counts.inServer, "in the server")}
         {counts.away > 0 && chip("away", counts.away, "away now")}
-        {(data.pending || 0) > 0 && chip("confirm", data.pending || 0, "characters wait for a confirm")}
         {counts.left > 0 && chip("left", counts.left, "not in the server")}
         {counts.bare > 0 && chip("bare", counts.bare, "no character yet")}
         <Box style={{ flex: "1 1 0" }} />
         <TextInput w={{ base: "100%", sm: 260 }} type="search" leftSection={<IconSearch size={15} />} placeholder="Find a member or a character" aria-label="Find a member or a character"
           value={q} onChange={(e) => setQ(e.currentTarget.value)} />
-        {(data.pending || 0) > 0 && <Button variant="default" leftSection={<IconChecks size={15} />} onClick={startWalk}>Confirm characters…</Button>}
         <AddMember disabled={editing !== null} onPick={pickNewcomer} />
       </Group>
       <Tabs value={tab} onChange={(v) => { setTab(v); window.history.replaceState(null, "", v === "test" ? "#test-bench" : window.location.pathname + window.location.search); }}>
@@ -343,7 +323,6 @@ export function MembersPage({ meta }: { meta: Meta }) {
       </Tabs>
       <AbsencesModal meta={meta} opened={!!absFor} who={absFor ? { uid: absFor.uid, display_name: absFor.display_name } : null} onClose={() => setAbsFor(null)} onSaved={() => { setAbsFor(null); changed(); }} />
       <PickModal meta={meta} pick={pick} rankChoices={data.rank_choices || []} onClose={() => setPick(null)} onDone={load} />
-      <ConfirmWalk meta={meta} queue={walk?.queue || []} skipped={walk?.skipped || []} skipReason={own.confirm} opened={walk !== null} onClose={() => { setWalk(null); load(); }} />
       <MoveCharacter move={move} rows={rows} onClose={() => setMove(null)} onDone={load} />
       {armory.dialogs}
       {confirmDialog}

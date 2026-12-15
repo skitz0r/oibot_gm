@@ -649,7 +649,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         role = reg.profile.spec(c.cls, c.spec).role
         off = reg.profile.spec(c.cls, c.offspec).role if c.offspec else None
         return {"label": c.label, "name": c.name, "surname": c.surname, "cls": c.cls, "spec": c.spec, "offspec": c.offspec, "is_main": c.is_main,
-                "status": c.status, "rank": c.rank, "rosters": list((runs or {}).get(c.label, [])), "confirmed": bool(c.confirmed_by), "role": role, "off_role": off,
+                "status": c.status, "rank": c.rank, "rosters": list((runs or {}).get(c.label, [])), "role": role, "off_role": off,
                 "flex": list(c.flex), "regular_on": [reg.series_label(k) for k in c.rosters],
                 "professions": [{**e, "specialization": professions_mod.specialization_of(reg, p)} for e, p in zip(reg.professions_entries(c), c.professions)],
                 **armory_extras(reg, c)}  # armory link §5.4: `armory`, `profession_sync`, `flags`
@@ -2321,32 +2321,6 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         return {"message": f"Opened {dr.run_title(reg, ev)}" + ("" if ev.message_id else " (no signup channel set — sheet not posted)")
                 + (f", then {words}" if (words := rc.follow_words_of(reg, ev)) else ""), "key": ev.key}  # the run's own follow-on, never the request's
 
-    @app.post("/api/admin/confirm")
-    async def admin_confirm(request: Request):
-        """Confirm one character: {label, uid | member} (the member names whose — two members may share a first name; a
-        bare label still resolves guild-wide). Your own character is refused (the owner aside)."""
-        v, d = await body(request, officer=True)
-        try:
-            label = parse(d, LabelBody).label
-            if member_ref(d) not in (None, ""):
-                m = resolve_member(v.reg, member_ref(d))
-            else:
-                hit = v.reg.find_unique(label)  # a planned label several members share is refused, never guessed
-                if not hit:
-                    raise RegistryError(f"No character named {label}.")
-                m = hit[0]
-            c = next((x for x in m.active() if x.label == label), None) or next((x for x in m.active() if x.matches(label)), None)
-            if c is None:
-                raise RegistryError(f"{m.display_name} has no active character named {label}.")
-            if c.confirmed_by:
-                raise RegistryError(f"{c.label} was already confirmed by {c.confirmed_by}.")
-        except HTTPException:
-            raise
-        except Exception as e:  # noqa: BLE001
-            return await refused(v, request, e)
-        out = await save_table(request, v, m.discord_id, [{"label": c.label, "confirm": True}], officer=True, rev=None, preview=False)  # THE character verb
-        return out if isinstance(out, JSONResponse) else {**out, "message": f"confirmed {c.label}"}
-
     @app.post("/api/admin/placement")
     async def admin_placement(request: Request):
         """Officer answers a Confirm / Can't make it ask on someone's behalf (what the test bench's may_answer_for
@@ -2712,8 +2686,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         open Confirm asks on live runs only (live_asks); `attendance` = Registry.attendance_text once a finished run counts
         for them (null before: nothing to say); `away` = the standing line of their current or next absence ("away until
         Fri 6 Nov" / "away Tue 20 Oct to Fri 30 Oct") and `away_now`; the payload's `rank_choices` = the ranks an officer
-        gives (never alt), `pending` = characters waiting for an officer's confirm (people in the server, never puppets)
-        and `own` = the refusals on the viewer's own record (consequences.OWN_RANK / OWN_CONFIRM; {} for the owner)."""
+        gives (never alt) and `own` = the refusals on the viewer's own record (consequences.OWN_RANK; {} for the owner)."""
         from ..discord_registry import remove_record_consequence
 
         v = await who(request, officer=True)
@@ -2750,9 +2723,8 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
                          "asks": live_asks(reg, rs, m), "attendance": reg.attendance_text(m) if counted else None,
                          "left": left, "left_line": f"not in the server · noticed {left}" if left else None,
                          "remove_consequence": remove_record_consequence(reg, m) if left else None})
-        pending = sum(1 for r in rows if not r["test"] and not r["left"] for c in r["characters"] if c["status"] == "active" and c["name"] and not c["confirmed"])
-        own = {} if v.owner else {"rank": cq.OWN_RANK, "confirm": cq.OWN_CONFIRM}
-        return {"rows": rows, "members": len(reg.members), "tz": reg.config.timezone, "rank_choices": list(cq.RANK_CHOICES), "pending": pending, "own": own,
+        own = {} if v.owner else {"rank": cq.OWN_RANK}
+        return {"rows": rows, "members": len(reg.members), "tz": reg.config.timezone, "rank_choices": list(cq.RANK_CHOICES), "own": own,
                 "guild_ranks": standing_mod.guild_ranks_in_use(reg)}  # the in-game rank seats them: Rank… only for a pug or a puppet
 
     NOT_IN_SERVER = "That person is not in the Discord server. Only someone in the server can be added."
@@ -2949,18 +2921,6 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
                 rows.append({"label": c.label, "rank": rank})
                 if preview and not d.get("main"):  # a rank riding on a new main: the main's sentence already says it moves
                     said += cq.rank_consequence(reg, m, rank, by_id=v.uid)
-            if d.get("confirm"):
-                c = named or main
-                if c is None:
-                    raise RegistryError(f"{m.display_name} has no main yet — name the character to confirm.")
-                if c.confirmed_by:  # a "set" is declarative: already confirmed is already done
-                    notes.append(f"{c.label} already confirmed by {c.confirmed_by}")
-                    if preview:
-                        raise RegistryError(f"{c.label} was already confirmed by {c.confirmed_by}.")
-                else:
-                    rows.append({"label": c.label, "confirm": True})
-                    if preview:
-                        said += cq.confirm_consequence(reg, m, c.label, by_id=v.uid)
             for verb in ("retire", "delete"):
                 if d.get(verb):
                     c = picked(verb, named, main)
