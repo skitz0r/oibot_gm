@@ -687,3 +687,20 @@ def test_the_site_answers_for_someone_officers_only(reg: Registry, rs, monkeypat
     assert r.status_code == 200 and r.json()["message"].endswith(": 1 of 2 times.") and m.display_name in r.json()["message"]
     v = c.get(f"/api/times/{key}", headers=h).json()
     assert next(x for x in v["members"] if x["uid"] == str(m.discord_id))["answer"]["times"] == [v["times"][0]["id"]]
+
+
+def test_the_picker_opens_with_what_the_member_answered(reg: Registry, cs):
+    """Jon 2026-12-15: the card is shared, so Pick my times says what you picked (native stamps, your own clock)."""
+    from oibot_gm import discord_times as dt
+
+    c = post(reg, cs)
+    m = reg.test_members()[0]
+    assert dt.my_answer(c, m) == dt.NOT_PICKED
+    tc.set_answer(reg, cs, c, m, None, [])
+    assert dt.my_answer(c, m) == dt.PICKED_NONE
+    tc.set_answer(reg, cs, c, m, None, [c.times[2].id, c.times[0].id])
+    a = c.answers[str(m.discord_id)]
+    lines = dt.my_answer(c, m).split("\n")
+    assert lines[0] == f"You picked, as {a.character} · {a.spec}:"
+    assert lines[1:] == [f"<t:{int(tc.start_of(t).timestamp())}:F>" for t in (c.times[0], c.times[2])]
+    assert dt.picker_text(reg, c, m).startswith(f"**{tc.label(reg, c)}**\nYou picked")
