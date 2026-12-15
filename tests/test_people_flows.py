@@ -156,27 +156,6 @@ def test_me_char_name_relabels_the_open_sheet_through_the_verb(reg, rs):
     assert ev.signups[str(m.discord_id)].character == "Brightwing" and ev.signups[str(m.discord_id)].status == "in"
 
 
-def test_roster_confirm_is_a_one_row_table_save(reg, rs, officer, monkeypatch):
-    from oibot_gm import discord_people
-
-    calls = []
-    verb = discord_people.save_characters
-
-    async def spy(*a, **kw):
-        calls.append((a[2], a[3], kw.get("officer")))
-        return await verb(*a, **kw)
-    monkeypatch.setattr(discord_people, "save_characters", spy)
-    m = real(reg, 0)
-    h = Harness(reg, rs)
-
-    async def go():
-        await FLOWS["roster_confirm"](h.command(), reg)
-        await h.pick(h.selects()[0], next(o.value for o in h._items()[0].options if o.value.endswith("|" + m.main.label)))
-        await h.press("Confirm")
-        assert f"Confirmed **{m.main.label}**" in h.text
-    run(go())
-    assert calls == [(m.discord_id, [{"label": m.main.label, "confirm": True}], True)]
-    assert reg.members[m.discord_id].main.confirmed_by
 
 
 # ---------------------------------------------------------------- /roster char (an officer)

@@ -505,7 +505,7 @@ def member_lines(reg: Registry, rs, m, head: str, officer_view: bool) -> list[st
     held = rc.rostered_runs(reg, rs, m) if rs is not None else []  # seats on locked runs, from the run files
     # a run as a person reads it (raid name + 12-hour start), never the run key — its tail is the 24-hour start
     runs_of = {c.label: [f"{reg.raid_def(ev.instance).get('name', ev.instance or ev.team)} {reg.local12(ev.start)}" for ev, char in held if char == c.label] for c in m.active()}
-    chars = "; ".join(f"{c.label} ({c.cls} {c.spec}{'/' + c.offspec if c.offspec else ''}, {'main' if c.is_main else 'alt'}, {c.status}, rank {standing.shown_rank(reg, m, c)}{', rostered on ' + '; '.join(runs_of[c.label]) if runs_of[c.label] else ''}{'' if c.confirmed_by else ', unconfirmed'})" for c in m.active())
+    chars = "; ".join(f"{c.label} ({c.cls} {c.spec}{'/' + c.offspec if c.offspec else ''}, {'main' if c.is_main else 'alt'}, {c.status}, rank {standing.shown_rank(reg, m, c)}{', rostered on ' + '; '.join(runs_of[c.label]) if runs_of[c.label] else ''})" for c in m.active())
     today = reg.now_local().date().isoformat()
     ups = m.upcoming_absences(today)
     absences = "; ".join(reg.span_label(a.start, a.end) + (f" (reason “{_safe(a.reason)[:120]}”)" if a.reason and officer_view else "") for a in ups[:4]) or "no absences ahead"
@@ -995,9 +995,7 @@ council_loot = _loot     # the loot section as the council (or a member, D2) rea
 def _bank(ask: Ask) -> list[str]:
     reg, x = ask.reg, ask.extras
     priv = x.privilege if x else {}
-    out = ["### Members and characters (officers): name [privilege] · characters as Label Spec Class role (* main, ? unconfirmed, planned = no name yet) · rank"]
-    pend = reg.pending()  # first: a long member list is clipped at the section cap and must never cut these lines
-    out.append(f"unconfirmed ({len(pend)}): {_names((f'{c.label} ({m.display_name})' for m, c in pend), 25)}")
+    out = ["### Members and characters (officers): name [privilege] · characters as Label Spec Class role (* main, planned = no name yet) · rank"]
     if x is not None:
         out.append(f"officers seen in Discord: {_names(x.officers, 20) if x.officers else 'none resolved yet (the bot has not cached them)'} · officer roles {', '.join(reg.officer_role_names()) or 'none (Manage Server counts)'}")
     for m in sorted(reg.members.values(), key=lambda m: (m.test, m.display_name.lower())):
@@ -1005,7 +1003,7 @@ def _bank(ask: Ask) -> list[str]:
         if not chars and not m.test:
             continue
         tag = priv.get(m.discord_id) or ("owner" if m.discord_id == reg.config.owner_discord_id else None)
-        cs = "; ".join(f"{_char(reg, c)}{'*' if c.is_main else ''}{'?' if not c.confirmed_by and c.status != 'planned' else ''}{' planned' if c.status == 'planned' else ''} {standing.shown_rank(reg, m, c)}" for c in chars)
+        cs = "; ".join(f"{_char(reg, c)}{'*' if c.is_main else ''}{' planned' if c.status == 'planned' else ''} {standing.shown_rank(reg, m, c)}" for c in chars)
         out.append(f"- {m.display_name}{' [' + tag + ']' if tag else ''}{' (test puppet)' if m.test else ''}: {cs or 'no characters'}")
     return out
 
@@ -1359,7 +1357,7 @@ def core_lines(ask: Ask) -> list[str]:
     lines = [f"## Guild: {cfg.name} · game profile {cfg.game_profile} · timezone {cfg.timezone} · now {reg.local12(reg.now_local(), '%a %d %b %Y %I:%M %p')} (all times below are guild time)",
              f"channels: registration: {ch(cfg.registration_channel_id)}, signup: {ch(cfg.signup_channel_id)}, roster: {ch(cfg.roster_channel_id)}, analytics: {ch(cfg.analytics_channel_id)}, ops: {ch(cfg.ops_channel_id)}, applications: {ch(cfg.applications_channel_id)}, absences: {ch(cfg.absences_channel_id)}, news: {ch(cfg.news_channel_id)}",
              f"officer roles: {', '.join(reg.officer_role_names()) or 'none (Manage Server counts)'}" + (f" (pending by name: {', '.join(cfg.officer_roles_pending())})" if cfg.officer_roles_pending() else "")
-             + f" · owner {'<@%d>' % cfg.owner_discord_id if cfg.owner_discord_id else 'not set'} · ask_audience {cfg.ask_audience} · members {len(reg.members)} · mains {sum(1 for m in reg.members.values() if m.main)} · unconfirmed characters {len(reg.pending())}"]
+             + f" · owner {'<@%d>' % cfg.owner_discord_id if cfg.owner_discord_id else 'not set'} · ask_audience {cfg.ask_audience} · members {len(reg.members)} · mains {sum(1 for m in reg.members.values() if m.main)}"]
     about = (cfg.about or "").strip()
     lines.append(f"about: {'“' + _safe(about)[:300] + ('…' if len(about) > 300 else '') + '”' if about else 'not set'} · invite {cfg.invite_url or 'not set'} · news keywords {', '.join(cfg.news_keywords) or 'none (the game profile’s only)'}")
     rec = cfg.recruitment
@@ -1442,7 +1440,7 @@ def officer_index(ask: Ask, included: list[str], skipped: list[str]) -> str:
                 except Exception:  # noqa: BLE001
                     pass
     left = [k for k in SECTIONS if k not in included and not (k == "who" and "bank" in included)]  # bank covers who
-    return (f"officer index: open applications {len(reg.open_applicants())} · proposals to decide {waiting} · unconfirmed characters {len(reg.pending())} · "
+    return (f"officer index: open applications {len(reg.open_applicants())} · proposals to decide {waiting} · "
             f"unanswered confirmations {waiting_conf} · fill asks open {fill_open} · away in the next 7 days {away}"
             + (f" · sections included: {', '.join(included)}" if included else "")
             + (f" · left out for space: {', '.join(skipped)}" if skipped else "")

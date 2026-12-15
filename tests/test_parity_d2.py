@@ -120,12 +120,6 @@ def test_readiness_gives_the_desired_comp_and_the_minimums_reason(reg, rs):
     assert not any(l.startswith("  over cap: ") for l in s.splitlines())  # a minimum has no upper limit (D16)
 
 
-def test_unconfirmed_list_survives_a_long_member_list(reg, rs):
-    with reg.store.batch("many members"):
-        for i in range(61):
-            reg.add_character(700_000_000_000_000_200 + i, f"A rather long display name number {i:02d}", f"Longname{chr(97 + i % 26)}{chr(97 + i // 26)}", "Priest", "Holy", "Shadow", True)
-    s = state(reg, rs, OWNER, True, "who is still unconfirmed?")
-    assert "unconfirmed (" in s.split("### Members and characters")[1]
 
 
 def test_news_lists_every_proposal_state_and_the_jobs_past_runs(reg, rs):
@@ -303,23 +297,6 @@ def test_the_parser_context_labels_machine_times_in_12_hour_words(reg, rs):
 
 # ---------------------------------------------------------------- confirm "all pending"
 
-def test_confirm_all_pending_with_the_list_in_the_officer_context(reg):
-    a, _ = reg.add_character(700_000_000_000_000_301, "Newa", "Newa", "Mage", "Frost", None, True)
-    b, _ = reg.add_character(700_000_000_000_000_302, "Newb", "Newb", "Priest", "Holy", None, True)
-    pend = {c.label for _m, c in reg.pending()}
-    assert {"Newa", "Newb"} <= pend
-    officer = configops.current_config_text(reg, officer=True)
-    block = officer.split("## Unconfirmed characters", 1)[1].split("</data>")[0]
-    assert "- Newa (Newa, Mage Frost, main)" in block
-    assert "## Unconfirmed characters" not in configops.current_config_text(reg, officer=False)
-    op = ConfigOp(op="confirm", character="all pending")
-    d = configops.describe(reg, op)
-    assert d.startswith(f"confirm all {len(pend)} unconfirmed: ") and "Newa (Newa)" in d
-    out = configops.apply(reg, op, "Officer", is_owner=False)
-    assert out.startswith(f"confirmed {len(pend)}: ") and not reg.pending()
-    assert reg.find("Newb")[1].confirmed_by == "Officer"
-    with pytest.raises(configops.RegistryError, match="nothing is waiting"):
-        configops.apply(reg, ConfigOp(op="confirm", target="all pending"), "Officer", is_owner=False)
 
 
 # ---------------------------------------------------------------- L8: raid_reset previews in words
@@ -819,15 +796,6 @@ def test_in_guild_is_false_only_on_discords_own_unknown_member(reg):
     assert check() is False, "remembered for the cache's lifetime"
 
 
-def test_confirm_a_character_really_named_all_confirms_just_them(reg):
-    reg.add_character(700_000_000_000_000_311, "All", "All", "Mage", "Frost", None, True)
-    reg.add_character(700_000_000_000_000_312, "Newc", "Newc", "Priest", "Holy", None, True)
-    op = ConfigOp(op="confirm", character="All")
-    assert configops.describe(reg, op).startswith("confirm All ("), "a real character's name is that character"
-    configops.apply(reg, op, "Officer", is_owner=False)
-    assert reg.find("All")[1].confirmed_by == "Officer" and not reg.find("Newc")[1].confirmed_by
-    d = configops.describe(reg, ConfigOp(op="confirm", character="all pending"))
-    assert d.startswith("confirm all ") and "Newc (Newc)" in d, "the phrase nobody is called still means everyone"
 
 
 def test_a_test_run_opens_on_the_event_loop_like_every_open(reg, rs, monkeypatch):

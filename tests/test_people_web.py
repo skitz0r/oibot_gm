@@ -149,7 +149,7 @@ def test_members_asks_are_live_runs_only_in_words(w):
 def test_members_rows_say_left_test_attendance_and_the_rank_choices(w):
     """Design §5.58: `left` = when the bot noticed someone is not in the Discord server (in words, null while they are)
     with its line and Remove record's sentence; `test`; `attendance` = the attendance sentence; `rank_choices` never alt;
-    `pending` = characters waiting for an officer's confirm."""
+    no confirm count (characters count as soon as they are registered)."""
     from oibot_gm.discord_registry import remove_record_consequence
 
     m, gone = member(w, 0), member(w, 1, cls="Mage", spec="Fire")
@@ -157,17 +157,16 @@ def test_members_rows_say_left_test_attendance_and_the_rank_choices(w):
     d = w.c.get("/api/members", headers=as_user(w, OFFICER)).json()
     assert d["rank_choices"] == ["trial", "raider", "core", "social", "pug"]
     rows = {r["uid"]: r for r in d["rows"]}
-    waiting = sum(1 for r in d["rows"] if not r["test"] and not r["left"] for c in r["characters"] if c["status"] == "active" and c["name"] and not c["confirmed"])
-    assert d["pending"] == waiting >= 1, "people in the server only: never a puppet's or a left member's character"
+    assert "pending" not in d and all("confirmed" not in c for r in d["rows"] for c in r["characters"])
     here, left = rows[str(m.discord_id)], rows[str(gone.discord_id)]
     assert here["left"] is None and here["left_line"] is None and here["remove_consequence"] is None and here["test"] is False
     assert left["left"] == w.reg.local12(w.reg.members[gone.discord_id].left_at, "%a %d %b") and left["left_line"] == f"not in the server · noticed {left['left']}"
     assert left["remove_consequence"] == remove_record_consequence(w.reg, w.reg.members[gone.discord_id])
     assert here["attendance"] is None, "nothing counted yet: no line (the sentence comes once a finished run counts)"
     assert any(r["test"] for r in d["rows"]) and all(r["attendance"] is None for r in d["rows"] if r["test"])
-    assert d["own"] == {"rank": "Another officer sets your rank.", "confirm": "Another officer confirms your characters."}
+    assert d["own"] == {"rank": "Another officer sets your rank."}
     w.c.cookies.clear()
-    assert w.c.get("/api/members", headers=H).json()["own"] == {}, "the owner (here the MCP bearer) may rank and confirm their own"
+    assert w.c.get("/api/members", headers=H).json()["own"] == {}, "the owner (here the MCP bearer) may rank their own"
 
 
 def test_members_rows_carry_the_away_line(w):
@@ -236,14 +235,12 @@ def test_members_set_previews_the_generators_sentences_and_takes_a_rev(w):
     assert r.status_code == 400 and r.json()["error"] == "A rank is trial, raider, core, social or pug." and w.reg.members[n.discord_id].rank == "trial"
 
 
-def test_members_set_your_own_rank_and_confirm_say_another_officer_does_it(w):
+def test_members_set_your_own_rank_says_another_officer_does_it(w):
     me = OFFICER
     w.reg.add_character(me, "Officer", "Kingsley", "Mage", "Fire", None, True)
     h = as_user(w, me)
     r = w.c.post("/api/members/set", json={"uid": str(me), "rank": "core", "preview": True}, headers=h)
     assert r.status_code == 400 and r.json()["error"] == "Another officer sets your rank."
-    r = w.c.post("/api/members/set", json={"uid": str(me), "confirm": True, "preview": True}, headers=h)
-    assert r.status_code == 400 and r.json()["error"] == "Another officer confirms your characters."
     p = w.c.post("/api/members/set", json={"uid": str(me), "spec": "Frost", "preview": True}, headers=h).json()
     assert p["sentences"][0] == "Your character Kingsley switches to Frost, with no offspec."  # your own record reads "your"
 
@@ -442,13 +439,10 @@ def test_members_set_refuses_a_character_that_isnt_theirs(w):
     h = as_user(w, OFFICER)
     r = w.c.post("/api/members/set", json={"uid": str(m.discord_id), "character": "Nobodyhere", "rank": "core"}, headers=h)
     assert r.status_code == 400 and "no active character named Nobodyhere" in r.json()["error"]
-    r = w.c.post("/api/members/set", json={"uid": str(m.discord_id), "character": "Nobodyhere", "confirm": True}, headers=h)
-    assert r.status_code == 400 and "no active character named Nobodyhere" in r.json()["error"]
-    mm = w.reg.members[m.discord_id]
-    assert mm.rank == "trial" and not mm.main.confirmed_by
+    assert w.reg.members[m.discord_id].rank == "trial"
 
 
-def test_members_set_and_admin_confirm_are_one_table_save(w, monkeypatch):
+def test_members_set_is_one_table_save(w, monkeypatch):
     from oibot_gm import discord_people
 
     calls = []
@@ -461,27 +455,16 @@ def test_members_set_and_admin_confirm_are_one_table_save(w, monkeypatch):
     m = member(w)
     w.reg.add_character(m.discord_id, m.display_name, "Newmainy", "Mage", "Fire", None, False)
     h = as_user(w, OFFICER)
-    r = w.c.post("/api/members/set", json={"uid": str(m.discord_id), "main": "Newmainy", "rank": "core", "confirm": True}, headers=h)
+    r = w.c.post("/api/members/set", json={"uid": str(m.discord_id), "main": "Newmainy", "rank": "core"}, headers=h)
     assert r.status_code == 200, r.text
-    assert calls == [[{"label": "Newmainy", "main": True}, {"label": "Newmainy", "rank": "core"}, {"label": "Newmainy", "confirm": True}]]
+    assert calls == [[{"label": "Newmainy", "main": True}, {"label": "Newmainy", "rank": "core"}]]
     mm = w.reg.members[m.discord_id]
-    assert mm.main.label == "Newmainy" and mm.rank == "core" and mm.main.confirmed_by
-    other = mm.characters[0] if mm.characters[0].label != "Newmainy" else mm.characters[1]
-    r = w.c.post("/api/admin/confirm", json={"uid": str(m.discord_id), "label": other.label}, headers=h)
-    assert r.status_code == 200 and r.json()["message"] == f"confirmed {other.label}"
-    assert calls[-1] == [{"label": other.label, "confirm": True}]
-    r = w.c.post("/api/admin/confirm", json={"uid": str(m.discord_id), "label": other.label}, headers=h)
-    assert r.status_code == 400 and "already confirmed" in r.json()["error"]
+    assert mm.main.label == "Newmainy" and mm.rank == "core"
+    assert w.c.post("/api/admin/confirm", json={"uid": str(m.discord_id), "label": "Newmainy"}, headers=h).status_code in (404, 405)
     audits = [t for _lvl, t in w.bot.ops.lines if "Newmainy" in t]
     assert len(audits) == 1, f"one audit line for the one save: {w.bot.ops.lines}"
 
 
-def test_admin_confirm_refuses_a_shared_planned_label(w):
-    w.reg.set_plan(9_100_000_000_000_001, "Plannerone", "Priest", "Holy", None, "main")
-    w.reg.set_plan(9_100_000_000_000_002, "Plannertwo", "Priest", "Holy", None, "main")
-    h = as_user(w, OFFICER)
-    r = w.c.post("/api/admin/confirm", json={"label": "Priest (Holy)"}, headers=h)
-    assert r.status_code == 400 and "2 members plan" in r.json()["error"]
 
 
 # ---------------------------------------------------------------- review fixes (the C fixer)
@@ -497,15 +480,13 @@ def test_member_get_hides_another_officers_puppet(w):
     assert w.c.get(f"/api/member?name={p.discord_id}", headers=H).status_code == 200  # the owner's token: the owner may change it
 
 
-def test_mcp_rank_and_confirm_need_the_actor_header(w):
-    """D8: from MCP a rank or a confirmation needs X-Oibot-Actor naming an officer — /api/members/set, /api/members/save
-    (checked before any member saves) and /api/admin/confirm; previews and the rest of a table don't."""
+def test_mcp_rank_needs_the_actor_header(w):
+    """D8: from MCP a rank needs X-Oibot-Actor naming an officer — /api/members/set and /api/members/save
+    (checked before any member saves); previews and the rest of a table don't."""
     m, n = member(w, 0), member(w, 1, cls="Mage", spec="Fire")
     n_label = n.main.label
     r = w.c.post("/api/members/set", json={"uid": str(m.discord_id), "rank": "core"}, headers=H)
     assert r.status_code == 403 and "X-Oibot-Actor" in r.json()["error"] and w.reg.members[m.discord_id].rank == "trial"
-    r = w.c.post("/api/admin/confirm", json={"uid": str(m.discord_id), "label": m.main.label}, headers=H)
-    assert r.status_code == 403 and not w.reg.members[m.discord_id].main.confirmed_by
     r = w.c.post("/api/members/save", json={"rows": [{"uid": str(n.discord_id), "characters": [{"label": n_label, "cls": "Mage", "spec": "Frost"}]},
                                                      {"uid": str(m.discord_id), "characters": [{"label": m.main.label, "cls": "Priest", "spec": "Holy", "rank": "core"}]}]}, headers=H)
     assert r.status_code == 403 and w.reg.members[n.discord_id].main.spec == "Fire", "refused before the first member saved"
@@ -514,10 +495,9 @@ def test_mcp_rank_and_confirm_need_the_actor_header(w):
     r = w.c.post("/api/members/save", json={"rows": [{"uid": str(n.discord_id), "characters": [{"label": n_label, "cls": "Mage", "spec": "Frost"}]}]}, headers=H)
     assert r.status_code == 200 and w.reg.members[n.discord_id].main.spec == "Frost"  # a respec isn't a decision about a person
     actor = H | {"X-Oibot-Actor": str(OFFICER)}
-    r = w.c.post("/api/members/set", json={"uid": str(m.discord_id), "rank": "core", "confirm": True}, headers=actor)
+    r = w.c.post("/api/members/set", json={"uid": str(m.discord_id), "rank": "core"}, headers=actor)
     assert r.status_code == 200, r.text
-    mm = w.reg.members[m.discord_id]
-    assert mm.rank == "core" and mm.main.confirmed_by
+    assert w.reg.members[m.discord_id].rank == "core"
     assert any("[mcp]" in t and "rank core" in t for _lvl, t in w.bot.ops.lines)
     r = w.c.post("/api/members/set", json={"uid": str(m.discord_id), "rank": "raider"}, headers=H | {"X-Oibot-Actor": str(m.discord_id)})
     assert r.status_code == 403 and "not an officer" in r.json()["error"]  # the header never widens what the token may do
@@ -552,7 +532,7 @@ def test_plain_text_for_a_spec_already_set_says_what_is_set(w, monkeypatch):
     assert d["reply"] == f"{c.label} is already {c.spec}." and not d["ops"] and not d["refused"], d
 
 
-def test_mcp_member_tools_send_the_actor_only_for_a_rank_or_a_confirm(monkeypatch):
+def test_mcp_member_tools_send_the_actor_only_for_a_rank(monkeypatch):
     import httpx
 
     from oibot_gm import mcp_server as ms
@@ -568,12 +548,11 @@ def test_mcp_member_tools_send_the_actor_only_for_a_rank_or_a_confirm(monkeypatc
         monkeypatch.setenv(ms.ACTOR_ENV, str(OFFICER))
         ms.set_member("Kessa", main="Kessalt")
         ms.set_member("Kessa", rank="core")
-        ms.set_member("Kessa", confirm=True)
         ms.save_characters("Kessa", [{"label": "Kessa", "cls": "Priest", "spec": "Shadow"}])
         ms.save_characters("Kessa", [{"label": "Kessa", "cls": "Priest", "spec": "Holy", "rank": "core"}])
     finally:
         ms.use(None)
-    assert [a for _p, a in calls] == [None, str(OFFICER), str(OFFICER), None, str(OFFICER)]
+    assert [a for _p, a in calls] == [None, str(OFFICER), None, str(OFFICER)]
 
 
 def test_no_free_typed_date_or_time_field_on_the_site():

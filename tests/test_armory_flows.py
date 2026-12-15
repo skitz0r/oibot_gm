@@ -449,6 +449,7 @@ def test_a_long_hub_keeps_whole_characters_and_says_how_many_more(reg, rs, fake,
     people(reg)
     names = ["Abel", "Bryn", "Cato", "Dara", "Eber", "Finn", "Gwen", "Hale", "Ivor", "Jory", "Kael", "Lune", "Mabb", "Nell",
              "Oswin", "Perrin", "Quill", "Rook", "Sable", "Thane", "Ulric", "Vane", "Wick", "Yorra"]
+    names += [n + "son" for n in names]
     for n in names:
         reg.add_character(TESSA, "Tessa", n, "Warrior", "Arms", None, False)
     h = harness(reg, rs, TESSA)

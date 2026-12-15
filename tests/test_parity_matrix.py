@@ -35,7 +35,7 @@ SURFACES: dict[str, dict[str, str]] = {
     "character": {"discord": "flow:member_char", "web": "POST /api/me/characters", "mcp": "save_characters"},  # /me char, /roster char
     "set_main": {"discord": "flow:member_char", "web": "POST /api/me/main", "mcp": "set_member"},
     "rank": {"discord": "flow:roster_rank", "web": "POST /api/members/set", "mcp": "set_member"},
-    "confirm": {"discord": "flow:roster_confirm", "web": "POST /api/admin/confirm", "mcp": "set_member"},
+    "confirm": {},  # gone 2026-12-15: BY_DESIGN_EXEMPT says why
     "run_open": {"discord": "flow:raid_open", "web": "POST /api/raid/{rid}/open", "mcp": "open_run"},
     "run_answer": {"discord": "flow:raid_set", "web": "POST /api/run/{key}/set", "mcp": "set_answer"},
     "run_lock": {"discord": "flow:raid_lock", "web": "POST /api/run/{key}/lock", "mcp": "lock_run"},

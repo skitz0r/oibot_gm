@@ -182,7 +182,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
   web/api_armory.py    install_armory_api (called from api.py; armory link §5.2, §5.4, §5.5) = thin callers of the discord_armory / armory_seed
                        verbs: POST /api/me/armory/find|link|unlink|switch|sync (the session's own character by `label`, never a uid) and
                        /api/members/armory/<same> (officers, `uid` | `member`); link names the `armory_id` its find showed (else 400 LOOK_FIRST,
-                       another → 409; LOOKUPS_PER_MINUTE 6 per person → 429); POST /api/members/armory/give → armory_seed.give (no rule in the
+                       another → 409; LOOKUPS_PER_MINUTE 6 per person → 429); Set name… (2026-12-15): `label` null = a new character
+                       (find previews armory_new_consequence; link refuses ADD_FIRST), a planned label (discord_armory.planned_of) needs a typed
+                       name (NAME_FIRST) and is named through discord_people.save_characters then linked; both refused first by discord_armory.claim_refusal; POST /api/members/armory/give → armory_seed.give (no rule in the
                        route); GET /api/armory/map (officers: counts linked / not yet over armory_seed.considered, `unclaimed`, the roster's age; `members` only for MCP);
                        GET /api/armory/seed + POST …/seed/apply (`rev` → 409 with the fresh proposal; the preview = armory_seed.check, the
                        sentence counts the picks that pass); POST /api/members/move (discord_armory.move_character; on EVERY game version, R11).
