@@ -363,7 +363,7 @@ export interface BotActivityRow {
 /** GET /api/event/{key}/activity — the event page's Bot activity tab. */
 export interface BotActivity {
   key: string; pending_count: number; paused: string[]; pending: BotActivityRow[]; history: BotActivityRow[];
-  pending_title: string; history_title: string; empty_pending: string; empty_history: string; unrecorded: string | null;
+  pending_title: string; unrecorded: string | null;
   filters: { kinds: { value: string; label: string }[]; people: { value: string; label: string }[]; all_kinds: string; everyone: string };
   read_only: boolean;
   /** the DMs the bot holds for an officer's OK (dm_ok), the amber bar's words, and each person's DMs */
