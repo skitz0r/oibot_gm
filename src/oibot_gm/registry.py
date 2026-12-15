@@ -2882,6 +2882,25 @@ class Registry:
             t = t.replace(tzinfo=self.tz)
         return fmt12(t.astimezone(self.tz), fmt)  # THE 12-hour formatter (constants.fmt12) in the guild's zone
 
+    def zone_clocks(self, value, day: bool = False) -> str:
+        """A moment in the guild's zone and in US Eastern as plain text, for a card's footer beside Discord's own stamps:
+        '7:30 PM PST / 10:30 PM EST' (PDT/EDT in summer; `day`: 'Thu 10 Dec 6:30 PM PST / 9:30 PM EST', Eastern's day only
+        when it is the next one).
+        One zone alone when the guild's zone already reads as Eastern."""
+        from zoneinfo import ZoneInfo
+
+        from .constants import fmt12
+
+        t = datetime.fromisoformat(str(value)) if not isinstance(value, datetime) else value
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=self.tz)
+        clock = "%I:%M %p %Z"
+        here, east = t.astimezone(self.tz), t.astimezone(ZoneInfo("America/New_York"))
+        out = [fmt12(here, ("%a %d %b " if day else "") + clock)]
+        if here.utcoffset() != east.utcoffset():  # Eastern names its day only when it is another one
+            out.append(fmt12(east, ("%a %d %b " if day and east.date() != here.date() else "") + clock))
+        return " / ".join(out)
+
     def _live_runs(self, rs=None) -> list:
         """The guild's live runs (open or locked) from `rs` (a raidcycle.RaidStore), else read from the store."""
         if rs is None:

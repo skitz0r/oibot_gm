@@ -19,7 +19,7 @@ from . import raidcycle as rc
 from .constants import MARK, PAGE_WORDS, ROLES, TEAL
 from .registry import Registry, RegistryError
 
-from .constants import CLOCK12  # noqa: E402 — re-exported for discord_raid; plain-text stamps where Discord can't render <t:…>
+from .constants import CLOCK12, LOCAL_NOTE  # noqa: E402 — re-exported for discord_raid; plain-text stamps where Discord can't render <t:…>
 
 # How a released seat is explained to the member (drop_seated / expiry). Keys are the `why` values the callers pass.
 RELEASE_WHY = {"declined": "you said you can't make it", "callout": "you called out", "callout (test)": "you called out", "absence": "you're marked away",
@@ -33,6 +33,21 @@ def raid_name(reg: Registry, ev: rc.RaidEvent) -> str:
 def run_label(reg: Registry, ev: rc.RaidEvent, style: str = "F") -> str:
     """How a run is named to members: the raid name plus a native timestamp (never the run key)."""
     return f"**{raid_name(reg, ev)}** <t:{int(ev.start.timestamp())}:{style}>"
+
+
+def when_line(unix: int, countdown: bool = True) -> str:
+    """A card's start line: the native full stamp (the reader's own zone; zone_note says so), then the countdown."""
+    return f"<t:{unix}:F>" + (f" · <t:{unix}:R>" if countdown else "")
+
+
+def zone_note(reg: Registry, t) -> str:
+    """'Event time is shown in your local timezone. Event is at 7:30 PM PST / 10:30 PM EST.' (Jon's words, 2026-12-15)."""
+    return f"{LOCAL_NOTE} Event is at {reg.zone_clocks(t)}."
+
+
+def zone_foot(reg: Registry, t, *more: str) -> str:
+    """A card's footer: `more` (' · '-joined) on its own line, then the zone note."""
+    return "\n".join(p for p in (" · ".join(m for m in more if m), zone_note(reg, t)) if p)
 
 
 def clock12(reg: Registry, t) -> str:
@@ -175,7 +190,8 @@ def sheet_message(reg: Registry, ev: rc.RaidEvent, team: dict, ico) -> tuple[dis
             e.add_field(name=f"No thanks ({len(declined)})", value=" · ".join(sg.display_name + OUT_MARK.get(sg.source, "") for sg in declined)[:EMBED_FIELD_MAX], inline=False)
 
     if state == "cancelled":
-        e.title, e.description = f"{tag}{rc.RUN_STATE_WORDS['cancelled'].capitalize()} · {name}", f"<t:{unix}:F>"
+        e.title, e.description = f"{tag}{rc.RUN_STATE_WORDS['cancelled'].capitalize()} · {name}", when_line(unix, countdown=False)
+        e.set_footer(text=zone_foot(reg, ev.start))
         return e, None
     if state == "open":
         counts = {r: sum(1 for s in ins if s.role == r) for r in ROLES}
@@ -184,7 +200,7 @@ def sheet_message(reg: Registry, ev: rc.RaidEvent, team: dict, ico) -> tuple[dis
         _soft, hard, confirm = run_times(reg, ev, team)
         confirms = rc.run_confirms(reg, ev)
         e.title = f"{tag}{name}"
-        e.description = (f"<t:{unix}:F> · <t:{unix}:R>" + "".join(f"\nthen {reg.follow_words({'raid': t.get('instance'), 'rosters': t.get('rosters') or 1})} <t:{int(rc.dict_start(reg, ev, t).timestamp())}:t>" for t in rc.later_dicts(reg, ev)) + f"\n**{len(ins)}** / {size * want}" + (f" · {runs} rosters" if runs > 1 else "") + "\u2003" + "\u2003".join(f"{ico('role', r)} {n}" for r, n in counts.items())
+        e.description = (when_line(unix) + "".join(f"\nthen {reg.follow_words({'raid': t.get('instance'), 'rosters': t.get('rosters') or 1})} <t:{int(rc.dict_start(reg, ev, t).timestamp())}:t>" for t in rc.later_dicts(reg, ev)) + f"\n**{len(ins)}** / {size * want}" + (f" · {runs} rosters" if runs > 1 else "") + "\u2003" + "\u2003".join(f"{ico('role', r)} {n}" for r, n in counts.items())
                          + "".join("\n" + x for x in [" · ".join(p for p in (locks_line(reg, ev, hard), f"✓ confirm by <t:{int(confirm.timestamp())}:f>" if confirms else "") if p)] if x))
         by_cls: dict[str, list] = {}
         for sg in ins:
@@ -198,9 +214,7 @@ def sheet_message(reg: Registry, ev: rc.RaidEvent, team: dict, ico) -> tuple[dis
         failed = (f"Lock failed {reg.local12(ev.lock_tried_at, '%a %I:%M %p')} — the sheet stays open, retrying" if ev.lock_error and ev.lock_tried_at
                   else "Lock failed — the sheet stays open, retrying" if ev.lock_error else "")
         pins = rc.pin_counts(ev)  # numbers only (who is officer data): 'Pinned: 2 · Kept off: 1'
-        foot = " · ".join(p for p in (failed, "test event" if test else "", pins) if p)  # no legend: the buttons say it (the owner, 2026-11-27)
-        if foot:
-            e.set_footer(text=foot)
+        e.set_footer(text=zone_foot(reg, ev.start, failed, "test event" if test else "", pins))  # no legend: the buttons say it (the owner, 2026-11-27)
         return e, sheet_view(reg, ev.key)
     # locked | done: the roster(s) as the board shows them, a group per column
     rosters = ev.all_rosters
@@ -208,12 +222,12 @@ def sheet_message(reg: Registry, ev: rc.RaidEvent, team: dict, ico) -> tuple[dis
     marks = {n: MARK.get(a) for n, a in conf.items()} if state == "locked" else {}
     tally = f"✅ {sum(1 for a in conf.values() if a == 'yes')} · ⏳ {sum(1 for a in conf.values() if a is None)} · ❌ {sum(1 for a in conf.values() if a in ('no', 'expired'))}"
     if state == "done":
-        e.title, e.description = f"{tag}{rc.RUN_STATE_WORDS['done'].capitalize()} · {name}", f"<t:{unix}:F>" + (f"\n**{len(ev.seated())}** rostered" if rosters else "")
+        e.title, e.description = f"{tag}{rc.RUN_STATE_WORDS['done'].capitalize()} · {name}", when_line(unix, countdown=False) + (f"\n**{len(ev.seated())}** rostered" if rosters else "")
     else:
         _soft, _hard, confirm = run_times(reg, ev, team)
         confirms = rc.run_confirms(reg, ev)
         e.title = f"{tag}🔒 {name}"
-        e.description = (f"<t:{unix}:F> · <t:{unix}:R>\n" + (f"**{len(ev.seated())}** rostered" + (f" in {len(rosters)} rosters" if len(rosters) > 1 else "") + (f"\u2003{tally}" if confirms else "") if rosters else "-# Building the roster…")
+        e.description = (when_line(unix) + "\n" + (f"**{len(ev.seated())}** rostered" + (f" in {len(rosters)} rosters" if len(rosters) > 1 else "") + (f"\u2003{tally}" if confirms else "") if rosters else "-# Building the roster…")
                          + (f"\n✓ confirm by <t:{int(confirm.timestamp())}:f>" if confirms else ""))
     icons = sum(len(ico("spec", f"{p.cls}:{p.spec}")) + len(p.character or p.signup_name) + 4 for p in ev.seated()) < EMBED_TOTAL_MAX - 600
     roster_fields(e, ico, rosters, lambda p: member(p.character or p.signup_name, p.cls, p.spec, marks.get(p.signup_name), icons))
@@ -224,12 +238,9 @@ def sheet_message(reg: Registry, ev: rc.RaidEvent, team: dict, ico) -> tuple[dis
             e.add_field(name=f"Not rostered ({len(left_off)})", value=" · ".join(left_off)[:EMBED_FIELD_MAX], inline=False)
     rows_field()
     if state != "locked":
+        e.set_footer(text=zone_foot(reg, ev.start))
         return e, None
-    foot = ["test event"] if test else []
-    if rc.run_confirms(reg, ev):
-        foot.append("Rostered players confirm in their DMs")
-    if foot:
-        e.set_footer(text=" · ".join(foot))
+    e.set_footer(text=zone_foot(reg, ev.start, "test event" if test else "", "Rostered players confirm in their DMs" if rc.run_confirms(reg, ev) else ""))
     v = discord.ui.View(timeout=None)
     v.add_item(SignupButton(reg.key, ev.key, "cant"))
     return e, v
@@ -280,9 +291,9 @@ def board_post_embeds(reg: Registry, ev: rc.RaidEvent, ico) -> list[discord.Embe
     colour = 0x8C97A8 if test else 0x98A3B5 if state in ("done", "cancelled") else TEAL
     title = {"open": f"{tag}{name}", "locked": f"{tag}🔒 {name}", "done": f"{tag}{rc.RUN_STATE_WORDS['done'].capitalize()} · {name}",
              "cancelled": f"{tag}{rc.RUN_STATE_WORDS['cancelled'].capitalize()} · {name}"}[state]
-    desc = f"<t:{unix}:F>"
+    desc = when_line(unix, countdown=False)
     if state == "cancelled":
-        return [discord.Embed(title=title, description=desc, colour=colour)]
+        return [discord.Embed(title=title, description=desc, colour=colour).set_footer(text=zone_foot(reg, ev.start))]
     rosters = (rc.board_rosters(reg, ev, rc.board_layout(reg, ev), rc.run_size(reg, ev)) if state == "open" else list(ev.all_rosters))
     placed = [p for r in rosters for p in r.selected]
     rows = _Fields()
@@ -298,7 +309,9 @@ def board_post_embeds(reg: Registry, ev: rc.RaidEvent, ico) -> list[discord.Embe
     if thumb:
         e.set_thumbnail(url=thumb)
     e.url = event_url(reg, ev)
-    return _packed(e, rows, colour)  # the assignments go in the post's thread (jobs_post), not under the groups
+    out = _packed(e, rows, colour)  # the assignments go in the post's thread (jobs_post), not under the groups
+    out[-1].set_footer(text=zone_foot(reg, ev.start))  # under the last message of the post
+    return out
 
 
 def assignment_embeds(reg: Registry, ev: rc.RaidEvent, ico, *, rosters: int | None = None) -> list[discord.Embed]:
@@ -428,7 +441,7 @@ def _header(reg: Registry, ev: rc.RaidEvent, title: str, lines: list[str]):
         title = f"🧪 Test event · {title}"
     if getattr(reg, "many_guilds", False):
         title = f"{discord.utils.escape_markdown(str(reg.config.name))} · {title}"
-    text = f"## {title}\n<t:{unix}:F> · <t:{unix}:R>" + ("\n" + "\n".join(lines) if lines else "")
+    text = f"## {title}\n{when_line(unix)}\n-# {zone_note(reg, ev.start)}" + ("\n" + "\n".join(lines) if lines else "")
     thumb = raid_thumb_url(reg, ev.instance)
     if thumb:
         return ui.Section(ui.TextDisplay(text), accessory=ui.Thumbnail(media=thumb))

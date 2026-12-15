@@ -221,7 +221,7 @@ class LootMixin:
         if ch is None:
             return None
         from .constants import TEAL
-        from .raid_views import _group_block, run_title
+        from .raid_views import _group_block, run_title, when_line, zone_foot
 
         ico = getattr(self, "ico", lambda kind, key: "")
         idx = session.roster_index
@@ -229,7 +229,8 @@ class LootMixin:
         label = f"Roster {idx + 1} · " if idx is not None else ""
         groups = [_group_block(reg, ico, r, gi, show_missing=False) for r in rosters for gi in range(len(r.groups or [])) if r.groups[gi]]
         e = discord.Embed(title=f"⚔ {label}{run_title(reg, ev)}", colour=TEAL,
-                          description=(f"<t:{int(ev.start.timestamp())}:F> · {sum(len(r.selected) for r in rosters)} rostered\n\n" + "\n\n".join(groups))[:3800])
+                          description=(f"{when_line(int(ev.start.timestamp()), countdown=False)} · {sum(len(r.selected) for r in rosters)} rostered\n\n" + "\n\n".join(groups))[:3800])
+        e.set_footer(text=zone_foot(reg, ev.start))
         msg = await ch.send(embed=e)
         thread = await msg.create_thread(name=(("rehearsal · " if session.test else "loot · ") + label + run_title(reg, ev))[:100])
         return thread.id
