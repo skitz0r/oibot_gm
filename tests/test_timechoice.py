@@ -716,3 +716,35 @@ def test_the_plan_view_says_who_is_a_member_or_guest_for_not_answered(reg: Regis
     assert (rows[str(guest.discord_id)]["standing"], rows[str(guest.discord_id)]["test"]) == ("guest", False)
     assert (rows[str(member.discord_id)]["standing"], rows[str(member.discord_id)]["test"]) == ("member", False)
     assert (rows[str(puppet.discord_id)]["standing"], rows[str(puppet.discord_id)]["test"]) == (None, True)
+
+
+def test_the_history_keeps_every_answer_change_and_officer_action(reg: Registry, cs, store):
+    """The owner, 2026-12-15: "maintain history with visible audit log … need to see when people answer, change answers,
+    etc". Each answer, change and officer action is one Entry, newest first in history_rows; nothing changed = no line;
+    a plan saved before Entry still shows its old lines."""
+    c = post(reg, cs)
+    t1, t2, t3 = (t.id for t in c.times)
+    day = lambda t: reg.local12(c.time(t).starts_at, "%a %d")  # noqa: E731
+    m, o = reg.test_members()[:2]
+    tc.set_answer(reg, cs, c, m, None, [t1, t2])
+    tc.set_answer(reg, cs, c, m, None, [t1, t2])  # the same answer again: no new line
+    tc.set_answer(reg, cs, c, m, None, [t2, t3])
+    tc.set_answer(reg, cs, c, o, None, [], by="Officer Jane", officer=True)
+    tc.set_held(reg, cs, c, [t2], "Officer Jane")
+    tc.move(reg, cs, c, m.discord_id, t2, "Officer Jane")
+    rows = tc.history_rows(reg, tc.ChoiceStore(store, GUILD).choices[c.key])  # read back from the data repo
+    what = [(r["by"], r["uid"], r["kind"], r["what"]) for r in rows]
+    a = c.answers[str(m.discord_id)]
+    assert what == [
+        ("Officer Jane", str(m.discord_id), "plan", f"Placed on {day(t2)} · Group 1"),
+        ("Officer Jane", None, "plan", f"Held {reg.local12(c.time(t2).starts_at)}"),
+        ("Officer Jane", str(o.discord_id), "answer", "Can't make any"),
+        (m.display_name, str(m.discord_id), "answer", f"Added {day(t3)}, dropped {day(t1)}"),
+        (m.display_name, str(m.discord_id), "answer", f"Picked {day(t1)}, {day(t2)}"),
+        ("t", None, "plan", f"Offered {day(t1)}, {day(t2)}, {day(t3)}"),
+    ]
+    assert [r["for"] for r in rows] == [True, False, True, False, False, False]
+    assert rows[0]["who"] == a.character and rows[0]["cls"] == a.cls and rows[0]["when"].endswith(("AM", "PM"))
+    c.history, c.log = [], ["2026-12-01T10:00:00+00:00 Officer Jane: posted 3 times"]
+    assert tc.history_rows(reg, c) == [{"when": reg.local12("2026-12-01T10:00:00+00:00"), "by": "Officer Jane", "for": False, "uid": None, "who": None,
+                                        "cls": None, "spec": None, "kind": "plan", "what": "Posted 3 times"}]

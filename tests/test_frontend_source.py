@@ -2034,7 +2034,7 @@ def test_list_sections_stand_apart():
     lp = (SRC / "components" / "ListPage.tsx").read_text()
     assert "css.groupCount" in lp and "{g.items.length}" in lp and "g.quiet ? css.quiet" in lp and "it.struck ? css.struck" in lp
     ev = (SRC / "pages" / "Events.tsx").read_text()
-    assert '"cancelled", to: `/events/${encodeURIComponent(r.key)}` })), quiet: true }' in ev and 'struck: r.state === "cancelled"' in ev
+    assert '{ label: "History", items: history(list, past), quiet: true }' in ev and 'struck: r.state === "cancelled"' in ev
     css = (SRC / "pages" / "listpage.module.css").read_text()
     assert ".group::after" in css and ".item.quiet" in css and ".struck" in css
 
@@ -2067,3 +2067,15 @@ def test_the_plan_page_shows_answers_before_the_roster_and_sorts_people_by_class
     assert "held.length > 0 && v.answered > 0 &&" in pane and "aria-expanded={!folded}" in pane and "localStorage" in pane
     assert '"Members"' in answers and '"Guests"' in answers and "!m.test" in answers and "Can't make any" in answers
     assert ".sort(byClass(meta))" in board and "No time is held" not in board
+
+
+def test_the_plan_page_keeps_a_history_and_past_plans_stay_on_the_events_list():
+    """The owner, 2026-12-15: every answer, change and officer act is shown on the plan page as a When / Who / What table
+    with Who and What filters, folded like Answers, also on a confirmed or cancelled plan; the Events list's History
+    keeps confirmed and cancelled plans beside the events."""
+    pane = _code_only((SRC / "components" / "times" / "TimesPane.tsx").read_text())
+    hist = _code_only((SRC / "components" / "times" / "TimesHistory.tsx").read_text())
+    events = _code_only((SRC / "pages" / "Events.tsx").read_text())
+    assert pane.count("{historySect}") == 2 and "times.history.folded" in pane
+    assert 'aria-label="Who"' in hist and 'aria-label="What"' in hist and "byClass(meta)" in hist and "Show older" in hist
+    assert "/api/times" in events and "past" in events

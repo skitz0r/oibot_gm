@@ -67,6 +67,21 @@ class Answer(BaseModel):
     updated_at: str = Field(default_factory=now)
 
 
+class Entry(BaseModel):
+    """One line of a plan's history (the owner, 2026-12-15: "need to see when people answer, change answers, etc"):
+    who did it (`by`, a display name), the person it is about when there is one (`uid` and what they came as), and what
+    happened in the page's words. `kind` = "answer" (an answer or a change of one) or "plan" (anything an officer did)."""
+    at: str = Field(default_factory=now)
+    by: str
+    kind: str = "plan"
+    uid: Optional[str] = None
+    name: Optional[str] = None  # that person's display name (a line `by` someone else is an officer's)
+    who: Optional[str] = None  # the character it is about (their answer's)
+    cls: Optional[str] = None
+    spec: Optional[str] = None
+    text: str
+
+
 class OfferedTime(BaseModel):
     id: str
     starts_at: str  # ISO with offset
@@ -93,7 +108,8 @@ class TimeChoice(BaseModel):
     message_id: Optional[int] = None
     created_by: str = ""
     created_at: str = Field(default_factory=now)
-    log: list[str] = Field(default_factory=list)
+    log: list[str] = Field(default_factory=list)  # the history before Entry (2026-12-15): "<ISO> <by>: <words>", read by history_rows, no longer written
+    history: list[Entry] = Field(default_factory=list)  # THE history, oldest first (note())
 
     @model_validator(mode="after")
     def _groups_from_plan(self) -> "TimeChoice":
@@ -235,7 +251,7 @@ def create(reg: Registry, cs: ChoiceStore, instance: str, starts: list[datetime]
     c = TimeChoice(key=f"{rc.abbr(instance)}-t{secrets.token_hex(3)}", instance=instance, closes_at=closes.isoformat() if closes else None, created_by=by)
     for s in starts:
         c.times.append(OfferedTime(id=_new_id(c), starts_at=s.isoformat()))
-    c.log.append(f"{now()} {by}: posted {len(starts)} times")
+    note(c, by, "Offered " + _days(reg, c, [t.id for t in c.times]))
     cs.save(c, "posted")
     return c
 
@@ -243,6 +259,18 @@ def create(reg: Registry, cs: ChoiceStore, instance: str, starts: list[datetime]
 def _need_open(c: TimeChoice) -> None:
     if c.state != "open":
         raise RegistryError(GONE)
+
+
+def note(c: TimeChoice, by: str, text: str, *, a: "Answer | None" = None, kind: str = "plan") -> None:
+    """Add a line to the plan's history (Entry): `a` = the answer it is about (its person and what they come as)."""
+    c.history.append(Entry(at=now(), by=by, kind=kind, text=text, uid=str(a.discord_id) if a else None, name=a.display_name if a else None, who=a.character if a else None,
+                           cls=a.cls if a else None, spec=a.spec if a else None))
+
+
+def _days(reg: Registry, c: TimeChoice, ids) -> str:
+    """'Wed 16, Fri 18': the offered times `ids` by their day, in time order."""
+    ids = set(ids)
+    return ", ".join(reg.local12(t.starts_at, "%a %d") for t in c.times if t.id in ids)
 
 
 def set_answer(reg: Registry, cs: ChoiceStore, c: TimeChoice, m: Member, character: str | None, times: list[str], *,
@@ -279,9 +307,30 @@ def set_answer(reg: Registry, cs: ChoiceStore, c: TimeChoice, m: Member, charact
         c.moves.pop(u, None)  # their times changed: a hand place on a time they don't pick now gives way to their word
     c.answers[u] = a
     _prune(c)  # a place on a time they no longer tick is dropped (a hand place there is kept while their times stand)
-    c.log.append(f"{now()} {by or m.display_name}: {m.display_name} picked {len(picked)} of {len(c.times)} times")
+    if (words := answer_words(reg, c, old, a)) is not None:
+        note(c, by or m.display_name, words, a=a, kind="answer")
     cs.save(c, f"answer {m.display_name}")
     return a
+
+
+def answer_words(reg: Registry, c: TimeChoice, old: "Answer | None", a: Answer) -> str | None:
+    """What an answer changed, for the history: 'Picked Wed 16, Fri 18', "Can't make any", 'Added Sat 19, dropped
+    Wed 16', 'Now comes as Kazor · Fury'; None when nothing changed."""
+    parts = []
+    if old is None:
+        parts.append("Picked " + _days(reg, c, a.times) if a.times else "Can't make any")
+    else:
+        add, drop = [t for t in a.times if t not in old.times], [t for t in old.times if t not in a.times]
+        if not a.times and old.times:
+            parts.append("Can't make any")
+        elif add or drop:
+            parts.append(", ".join([*(["Added " + _days(reg, c, add)] if add else []), *(["dropped " + _days(reg, c, drop)] if drop else [])]))
+        if (old.character, old.spec) != (a.character, a.spec):
+            parts.append(f"now comes as {a.character} · {a.spec}")
+    if not parts:
+        return None
+    out = ", ".join(parts)
+    return out[0].upper() + out[1:]
 
 
 def add_time(reg: Registry, cs: ChoiceStore, c: TimeChoice, start: datetime, by: str) -> OfferedTime:
@@ -294,7 +343,7 @@ def add_time(reg: Registry, cs: ChoiceStore, c: TimeChoice, start: datetime, by:
     rc.refuse_past_start(reg, start)
     t = OfferedTime(id=_new_id(c), starts_at=start.isoformat())
     c.times = _sorted_times([*c.times, t])
-    c.log.append(f"{now()} {by}: added {reg.local12(start)}")
+    note(c, by, f"Added a time: {reg.local12(start)}")
     cs.save(c, "time added")
     return t
 
@@ -312,7 +361,7 @@ def remove_time(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, by: str
     for a in c.answers.values():
         a.times = [x for x in a.times if x != tid]
     _prune(c)
-    c.log.append(f"{now()} {by}: removed {reg.local12(start_of(t))}")
+    note(c, by, f"Removed {reg.local12(start_of(t))}")
     cs.save(c, "time removed")
 
 
@@ -322,9 +371,12 @@ def set_held(reg: Registry, cs: ChoiceStore, c: TimeChoice, held: list[str], by:
     _need_open(c)
     if set(held) - {t.id for t in c.times}:
         raise RegistryError(GONE)
+    was = set(c.held)
     c.held = [t.id for t in c.times if t.id in set(held)]
     _prune(c)
-    c.log.append(f"{now()} {by}: holds {len(c.held)} of {len(c.times)} times")
+    for t in c.times:
+        if (t.id in c.held) != (t.id in was):
+            note(c, by, f"{'Held' if t.id in c.held else 'Let go of'} {reg.local12(t.starts_at)}")
     cs.save(c, "held times")
 
 
@@ -392,7 +444,8 @@ def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | Non
             g.insert(len(g) if index is None else max(0, min(index, len(g))), u)
         c.moves[u] = tid
     _sync(c)
-    c.log.append(f"{now()} {by}: {'placed' if tid else 'took off'} {a.display_name} by hand")
+    seat = _seat(c, u)
+    note(c, by, f"Placed on {reg.local12(c.time(tid).starts_at, '%a %d')} · Group {seat[1] + 1}" if tid and seat else "Back to Not placed", a=a)
     cs.save(c, f"moved {a.display_name}")
 
 
@@ -408,7 +461,7 @@ def clear(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> None:
     """Reset Assignments: everyone goes back to Not placed, hand placements too. The held times stay held."""
     _need_open(c)
     c.layout, c.plan, c.moves = {}, {}, {}
-    c.log.append(f"{now()} {by}: cleared the plan")
+    note(c, by, "Reset assignments")
     cs.save(c, "cleared")
 
 
@@ -419,7 +472,7 @@ def rename(reg: Registry, cs: ChoiceStore, c: TimeChoice, name: str | None, by: 
     if len(name) > MAX_NAME:
         raise RegistryError(NAME_LONG)
     c.name = name or None
-    c.log.append(f"{now()} {by}: named the plan")
+    note(c, by, f"Named the plan {name}" if name else "Gave the plan the raid's name again")
     cs.save(c, "renamed")
 
 
@@ -446,7 +499,7 @@ def set_post(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, post: str,
         c.post_as.pop(tid, None)
     else:
         c.post_as[tid] = post
-    c.log.append(f"{now()} {by}: {reg.local12(c.time(tid).starts_at)} posts as {POSTS[post].lower()}")
+    note(c, by, f"{reg.local12(c.time(tid).starts_at)} posts as {POSTS[post]}")
     cs.save(c, "post")
 
 
@@ -457,7 +510,7 @@ def set_ping(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, on: bool, 
     if c.time(tid) is None:
         raise RegistryError(GONE)
     c.pings = [t for t in c.pings if t != tid] + ([tid] if on else [])
-    c.log.append(f"{now()} {by}: {reg.local12(c.time(tid).starts_at)} {'pings' if on else 'does not ping'} the roster")
+    note(c, by, f"{reg.local12(c.time(tid).starts_at)} {'pings' if on else 'does not ping'} the roster")
     cs.save(c, "ping")
 
 
@@ -476,7 +529,7 @@ def set_channels(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, channe
         c.channels[tid] = own
     else:
         c.channels.pop(tid, None)
-    c.log.append(f"{now()} {by}: set the channels of {reg.local12(c.time(tid).starts_at)}")
+    note(c, by, f"Set the channels of {reg.local12(c.time(tid).starts_at)}")
     cs.save(c, "channels")
 
 
@@ -536,14 +589,14 @@ def auto_fill(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> None:
     if not c.plan:
         raise RegistryError(NO_FILL)
     _regroup(reg, c)
-    c.log.append(f"{now()} {by}: auto-filled {len(c.plan)} people")
+    note(c, by, f"Auto-filled {len(c.plan)} people")
     cs.save(c, "auto-fill")
 
 
 def cancel(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> None:
     _need_open(c)
     c.state = "cancelled"
-    c.log.append(f"{now()} {by}: cancelled")
+    note(c, by, "Cancelled the plan")
     cs.save(c, "cancelled")
 
 
@@ -712,6 +765,30 @@ def state_words(reg: Registry, c: TimeChoice) -> str:
     return f"Answers closed {when}" if closed(c) else f"Answers close {when}"
 
 
+def history_rows(reg: Registry, c: TimeChoice) -> list[dict]:
+    """The plan page's History (officers): every Entry newest first as {when, by, for (by an officer for that person),
+    uid, who, cls, spec, kind, what}, the
+    lines a plan kept before Entry (`log`) after them, read as they were written (by and words, no person)."""
+    rows = [{"at": e.at, "when": reg.local12(e.at), "by": e.by, "for": bool(e.uid) and e.by != e.name, "uid": e.uid, "who": e.who, "cls": e.cls, "spec": e.spec,
+             "kind": e.kind, "what": e.text}
+            for e in reversed(c.history)]
+    for line in reversed(c.log):
+        at, _, rest = line.partition(" ")
+        by, sep, words = rest.partition(": ")
+        if not sep:
+            continue
+        try:
+            when = reg.local12(at)
+        except ValueError:
+            continue
+        rows.append({"at": at, "when": when, "by": by, "for": False, "uid": None, "who": None, "cls": None, "spec": None,
+                     "kind": "answer" if " picked " in f" {words}" else "plan", "what": words[:1].upper() + words[1:]})
+    rows.sort(key=lambda r: r["at"], reverse=True)  # stable: lines of one second stay newest first
+    for r in rows:
+        del r["at"]
+    return rows
+
+
 def view(reg: Registry, c: TimeChoice, uid: int | None = None) -> dict:
     """THE read model of one choice of times: every word and number the card, the wizard and the site print."""
     size = size_of(reg, c)
@@ -757,6 +834,14 @@ def list_rows(reg: Registry, cs: ChoiceStore) -> list[dict]:
     """The open choices of times, soonest first, as list items."""
     return [{"key": c.key, "title": label(reg, c), "subtitle": (f"{raid_name(reg, c)} · " if c.name else "") + f"{len(c.times)} times · {len(c.answers)} answered", "state_words": state_words(reg, c)}
             for c in cs.live()]
+
+
+def past_rows(reg: Registry, cs: ChoiceStore) -> list[dict]:
+    """Confirmed and cancelled choices of times, newest first, as Events › History items: `at` (the first offered
+    time, ISO) lets the page sort them among the events."""
+    done = sorted((c for c in cs.choices.values() if c.state != "open"), key=lambda c: first_start(c), reverse=True)
+    return [{"key": c.key, "title": label(reg, c), "subtitle": f"{len(c.times)} times · {state_words(reg, c)}", "state": c.state, "at": first_start(c).isoformat()}
+            for c in done]
 
 
 def characters(reg: Registry, m: Member) -> list[dict]:

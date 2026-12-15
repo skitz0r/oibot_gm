@@ -720,6 +720,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        then first answer); view(reg, c, uid) = THE read model every surface prints (times rows: held → placed and
                        `short`, else `could` / `roles` of the people still free; people; left_out; cannot); left_out, state_words,
                        list_rows, characters, answerable (Answer for someone: every registered member, puppets last, with their answer so far; [] once not open). Refusal sentences are its constants (CLOSED, GONE, NONE_HELD, …).
+                       History (the owner, 2026-12-15): `history` = Entry rows (at, by, kind answer | plan, uid / name / who / cls / spec for an answer, text);
+                       note(c, by, text, a=…, kind=…) is THE writer (every act above and discord_times.confirm call it; the old string `log` is read, never written);
+                       answer_words(reg, c, old, new) = THE answer line (None = nothing changed, no line); history_rows = newest first for the page;
+                       past_rows = confirmed / cancelled plans for the Events list's History (key, title, subtitle, state, at = first time).
   discord_times.py     its Discord side: store(bot, reg) = THE per-guild ChoiceStore (kept on the bot); card(reg, c, ico) (open: one row
                        per time, time_row = the guild's day in bold + the native short time, the role icon + number of who ticked
                        it on the line under it, a blank line between times; the answered count and state in the footer; closed: no buttons; confirmed: each event and its people; cancelled),
@@ -731,6 +735,6 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        roster = sheet=False, then post_roster locks it with the plan's groups as they stand (lock_run fill=False, by_person) and posts its
                        board (post_board, ping = the time is in pings) — a lock that fails posts the sheet after all (_sheet_after_all), a post that fails
                        leaves the locked event for Post board; the officer's line says why, ROSTER_NOT_*) and cancel — each one audit line.
-  web/api_times.py     install_times_api (from api.py): GET /api/times, /api/times-new, /api/times/{key} (view + boxes), /api/me/times;
+  web/api_times.py     install_times_api (from api.py): GET /api/times ({rows, past = tc.past_rows}), /api/times-new, /api/times/{key} (view + boxes), /api/me/times;
                        POST /api/times, …/answer (`member` = an officer answering for them), …/held, …/time {add|remove}, …/move,
                        …/fill, …/clear, …/name, …/post {time, post}, …/ping {time, on}, …/channels (each → {view}; GET's view also carries `members` = tc.answerable for Answer for someone and the Answers section's Not answered, each row plus `test` and `standing` = discord_armory.guild_standing's member / guest, None for a puppet or before the roster is read), …/confirm and …/cancel (preview → box, seen = fp, 409 with the fresh box).

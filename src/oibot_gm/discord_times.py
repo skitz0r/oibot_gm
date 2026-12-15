@@ -417,7 +417,7 @@ async def confirm(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | No
     for a in out:
         reg.notify(a.discord_id, "times", f"{name} is held {whens}. You have no seat and are on the bench.")
     c.state = "confirmed"
-    c.log.append(f"{tc.now()} {by}: confirmed {len(held)} times")
+    tc.note(c, by, "Confirmed " + ", ".join(reg.local12(t.starts_at) for t in held))
     cs.save(c, "confirmed")
     await refresh_card(bot, reg, c)
     words = {"roster": ("locked roster", "locked rosters"), "sheet": ("signup sheet", "signup sheets"), "event": ("unposted event", "unposted events")}
