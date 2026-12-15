@@ -4765,6 +4765,7 @@ section is the record as built; where it differs from the spec it says so.
 - **D7 The in-game rank is ignored.** Discord roles stay the authority for officer / member; the bot's own per-member rank
   stays an officer setting. The client never reads the rank. *Revised (Jon, 2026-12-14):* the roster's rank INDEX is read for display only — the Members page
   shows Member (a linked character on the roster) or Guest and the in-game rank (index 0 = Guild Master, the API names no rank).
+  *Jon, 2026-12-15:* Member / Guest are the list's two sections, not a word on each row; the row keeps only the rank.
   *Revised again (Jon, 2026-12-14, "order by in-game rank"):* once the roster is read, that rank replaces the officer's
   core / raider / trial / social for seats and loot (standing.py); pug and alt keep their rules; no roster = the officer's rank.
 - **D8 Sure matches link on one confirm.** A registered character whose first name and class match exactly one roster
