@@ -274,8 +274,7 @@ def test_empty_states_name_what_is_missing(reg, rs):
     ev, _ms = scheduled(reg, rs, 2)
     j = ea.activity_json(reg, rs, ev)
     assert j["pending"] == [] and j["history"] == [] and j["pending_count"] == 0
-    assert j["empty_pending"] == "The bot is not waiting on anyone for this event."
-    assert j["empty_history"] == "The bot has sent no DMs for this event yet."
+    assert "empty_pending" not in j and "empty_history" not in j, "the DMs tab shows Waiting for an answer only when someone is"
     assert j["filters"]["kinds"] == [] and j["filters"]["all_kinds"] == "Every kind" and j["filters"]["everyone"] == "Everyone"
 
 
@@ -371,7 +370,7 @@ def test_every_row_word_is_free_of_code_nouns(reg, rs):
     j = ea.activity_json(reg, rs, ev)
     words = [w for r in rows_of(j) for w in (r["kind_label"], r["summary"], r["failed_summary"], r["outcome"], r["delivery"])
              + tuple(t["label"] for t in r["times"]) if w]
-    words += [j["empty_pending"], j["empty_history"], ea.WORDS["unrecorded"]]
+    words += [j["empty_holds"], j["empty_each"], ea.WORDS["unrecorded"]]
     for w in words:
         assert not re.search(r"\b(?:run|runs|solver|seated|pool|ev|rc|series)\b", w, re.I), w
         assert ev.key not in w, w
@@ -401,8 +400,8 @@ def test_the_tab_prints_only_the_servers_words():
     for w in ('aria-label="Kind"', 'aria-label="Person"', "said yes", "said no", "no answer in time", "Not delivered", "Sent to", "Open seat", "Could you come?", "Role switch",
               "The bot is not waiting", "The bot has sent no DMs", "were not recorded", "withdrawn by", "Every kind", "Everyone"):
         assert w not in tabs, w
-    for k in ("kind_label", "outcome", "delivery", "summary", "failed_summary", "empty_pending", "empty_history", "unrecorded",
-              "all_kinds", "everyone", "withdraw.label", "icon_title", "page_words.filter_kind", "page_words.filter_person"):
+    for k in ("kind_label", "outcome", "delivery", "summary", "failed_summary", "empty_holds", "empty_each", "unrecorded",
+              "everyone", "withdraw.label", "icon_title", "page_words.filter_person"):
         assert k in tabs, k
 
 
@@ -602,7 +601,7 @@ def test_kind_words_and_icon_titles_are_the_servers(reg, rs):
     assert row["person"]["icon_title"] == f"{ms[0].main.spec} {ms[0].main.cls}"
     assert ea.KIND_WORDS["open"] == "Sheet opening DM" and ea.KIND_WORDS["reminder"] == "Signup reminder"
     from oibot_gm.constants import PAGE_WORDS
-    assert PAGE_WORDS["tab_event"] == "Event" and PAGE_WORDS["tab_bot_activity"] == "Bot activity"
+    assert PAGE_WORDS["tab_event"] == "Event" and PAGE_WORDS["tab_bot_activity"] == "DMs"
     assert PAGE_WORDS["filter_kind"] and PAGE_WORDS["filter_person"]
 
 

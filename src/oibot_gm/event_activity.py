@@ -28,9 +28,6 @@ ANSWER_TONE = {"in": "yes", "maybe": "waiting", "sub": "yes", "out": "no"}
 KIND_ORDER = tuple(KIND_WORDS)
 WORDS = {
     "pending_title": "Waiting for an answer",
-    "history_title": "Sent and answered",
-    "empty_pending": "The bot is not waiting on anyone for this event.",
-    "empty_history": "The bot has sent no DMs for this event yet.",
     "unrecorded": "Opening DMs, reminders, undelivered DMs and Can't make it answers from a DM card before this list began were not recorded for this event.",
     "all_kinds": "Every kind", "everyone": "Everyone",
     "sent": "Sent", "closes": "Closes", "answered": "Answered", "closed": "Closed", "said": "Said",
@@ -243,7 +240,7 @@ def _callout_rows(reg: Registry, p: "rc.RaidEvent", where, now) -> list:
 
 def activity_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", now: datetime | None = None) -> dict:
     """BotActivity: {key (the first raid's), pending_count, paused [sentence], pending [row], history [row],
-    pending_title, history_title, empty_pending, empty_history, unrecorded (a sentence | null), filters {kinds, people,
+    pending_title, unrecorded (a sentence | null), filters {kinds, people,
     all_kinds, everyone}, read_only}. A row: {id, kind, kind_label, where (the raid, and the roster — only on an event
     of several raids or rosters), person {uid, display_name, character, cls, spec, icon_title} | null, people / failed_people (a send to many, unfolded), summary,
     failed_summary, times [{label, when, rel}], outcome, tone (yes | no | waiting | closed), detail (the ask's reason,
@@ -288,8 +285,7 @@ def activity_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", now: da
             "show_more": WORDS["show_more"],
             "hold_words": {"send": dm_ok.WORDS["send"], "drop": dm_ok.WORDS["drop"], "choose": dm_ok.WORDS["choose_title"],
                            "waits": dm_ok.WORDS["waits"]}, "pending_count": len(pending), "paused": paused, "pending": pending, "history": history,
-            "pending_title": WORDS["pending_title"], "history_title": WORDS["history_title"],
-            "empty_pending": WORDS["empty_pending"], "empty_history": WORDS["empty_history"],
+            "pending_title": WORDS["pending_title"],
             "unrecorded": None if all(p.dms_whole for p in parts) else WORDS["unrecorded"],
             "filters": {"kinds": [{"value": k, "label": KIND_WORDS[k]} for k in kinds],
                         "people": [{"value": u, "label": n} for u, n in sorted(people.items(), key=lambda x: x[1].lower())],
