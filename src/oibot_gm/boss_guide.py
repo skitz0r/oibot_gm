@@ -190,7 +190,7 @@ class Encounter(BaseModel):
             return None
 
 
-PrepKind = Literal["trinket", "potion", "elixir", "weapon", "rune", "engineering", "protection", "healing"]
+PrepKind = Literal["trinket", "potion", "elixir", "food", "weapon", "rune", "engineering", "protection", "healing"]
 
 
 class PrepItem(BaseModel):
@@ -874,7 +874,8 @@ def split_specs(html_: str) -> tuple[str, dict[str, str]]:
 
 
 PICKME = '<button type="button" class="pickme" data-open>{}</button>'
-PREP_KINDS = (("trinket", "Trinkets"), ("potion", "Potions"), ("elixir", "Elixirs and flasks"), ("weapon", "Weapon stones and oils"),
+PREP_KINDS = (("trinket", "Trinkets"), ("potion", "Potions"), ("elixir", "Elixirs and flasks"), ("food", "Food"),
+              ("weapon", "Weapon stones and oils"),
               ("rune", "Runes and gems"), ("engineering", "Engineering"),
               ("protection", "Protection and escape"), ("healing", "Healing"))
 PREP_WORDS = {"BeastMastery": "Beast Mastery"}
@@ -1482,16 +1483,40 @@ PREP_RULES = "raid_prep.yaml"
 
 
 class PrepAdd(BaseModel):
-    raid: str
-    cls: str = Field(alias="class")
+    raid: str = ""  # empty = every raid that has a prep list
+    cls: str = Field("", alias="class")
     specs: list[str] = Field(default_factory=list)  # empty = every spec of the class
+    who: list[str] = Field(default_factory=list)  # a `readers` name, "Class" or "Class Spec" each, in place of class + specs
     items: list[PrepItem] = Field(default_factory=list)
+
+    def readers(self, classes: dict[str, list[str]], named: dict[str, list[str]] | None = None) -> list[tuple[str, str]]:
+        """The (class, spec) lists this row goes on: `who`, else `class` + `specs`, else every class."""
+        if self.who:
+            out: list[tuple[str, str]] = []
+            todo, done = list(self.who), set()
+            while todo:
+                w = todo.pop(0)
+                if w in done:
+                    continue
+                done.add(w)
+                if named and w in named:
+                    todo = list(named[w]) + todo
+                    continue
+                c, _, sp = w.partition(" ")
+                out += [(c, sp)] if sp else [(c, s) for s in classes.get(c, [])]
+            return list(dict.fromkeys(out))
+        if self.cls:
+            return [(self.cls, s) for s in self.specs or classes.get(self.cls, [])]
+        return [(c, s) for c, specs in classes.items() for s in specs]
 
 
 class PrepRules(BaseModel):
-    """profiles/<game>/raid_prep.yaml: rows the logs don't give on their own (`add`), and items that share one row
-    (`one_row`: a shared cooldown or the same buff, any one fills it). Laid over whatever guide the page shows, so the
-    hourly sweep's copy gets them too."""
+    """profiles/<game>/raid_prep.yaml: rows the logs don't give on their own (`add`), items that share one row
+    (`one_row`: a shared cooldown or the same buff, any one fills it) and the logs' names put right (`rename`: a weapon
+    enchant's label for the stone that gives it, an item Forever renamed). Laid over whatever guide the page shows, so
+    the hourly sweep's copy gets them too."""
+    rename: dict[str, str] = Field(default_factory=dict)
+    readers: dict[str, list[str]] = Field(default_factory=dict)  # a name for a list of "Class" / "Class Spec", for `who`
     one_row: list[list[str]] = Field(default_factory=list)
     add: list[PrepAdd] = Field(default_factory=list)
 
@@ -1531,24 +1556,36 @@ def merge_rows(items: list[PrepItem], groups: list[list[str]], bosses: list[str]
 
 
 def apply_prep_rules(guide: Guide, rules: PrepRules, classes: dict[str, list[str]]) -> Guide:
-    """The guide with the game's prep rows added and grouped; the guide itself is not changed."""
-    if not rules.one_row and not rules.add:
+    """The guide with the logs' names put right and the game's prep rows added and grouped; the guide itself is not
+    changed. A row naming bosses goes only on the raids that have one of them, for those bosses."""
+    if not rules.one_row and not rules.add and not rules.rename:
         return guide
     g = guide.model_copy(deep=True)
+    ren = rules.rename
     for raid in g.raids:
-        adds = [a for a in rules.add if a.raid == raid.id]
+        adds = [a for a in rules.add if a.raid == raid.id or (not a.raid and raid.prep is not None)]
         if raid.prep is None and not adds:
             continue
         raid.prep = raid.prep or Prep()
+        bosses = [e.name for e in raid.encounters if e.kind == "boss"]
+        for sp in raid.prep.specs:
+            for it in sp.items:
+                it.name, it.alts = ren.get(it.name, it.name), [ren.get(a, a) for a in it.alts]
+            seen: set[str] = set()
+            sp.items = [it for it in sp.items if not (it.name in seen or seen.add(it.name))]
         for a in adds:
-            for spec in a.specs or classes.get(a.cls, []):
-                sp = next((s for s in raid.prep.specs if s.cls == a.cls and s.spec == spec), None)
+            items = []
+            for it in a.items:
+                if it.bosses and not (on := [b for b in it.bosses if b in bosses]):
+                    continue
+                items.append(it.model_copy(update={"bosses": on} if it.bosses else {}))
+            for cls, spec in a.readers(classes, rules.readers):
+                sp = next((s for s in raid.prep.specs if s.cls == cls and s.spec == spec), None)
                 if sp is None:
-                    sp = SpecPrep(cls=a.cls, spec=spec)
+                    sp = SpecPrep(cls=cls, spec=spec)
                     raid.prep.specs.append(sp)
                 have = {n for it in sp.items for n in (it.name, *it.alts)}
-                sp.items += [it.model_copy() for it in a.items if it.name not in have]
-        bosses = [e.name for e in raid.encounters if e.kind == "boss"]
+                sp.items += [it.model_copy() for it in items if it.name not in have]
         for sp in raid.prep.specs:
             sp.items = merge_rows(sp.items, rules.one_row, bosses)
     return g
