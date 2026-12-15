@@ -56,3 +56,34 @@ def test_an_address_with_no_page_is_a_page(c):
 
 def test_the_api_map_is_not_published(c):
     assert c.get("/openapi.json").status_code == 404
+
+
+def test_the_fonts_come_from_the_site_and_no_page_calls_google(c):
+    css = c.get("/fonts/fonts.css")
+    assert css.status_code == 200 and css.headers["content-type"].startswith("text/css")
+    files = __import__("re").findall(r"/fonts/([\w.-]+\.woff2)", css.text)
+    assert files and all(c.get("/fonts/" + f).headers["cache-control"].endswith("immutable") for f in set(files))
+    assert c.get("/fonts/..%2Fsite%2Fog.png").status_code == 404 and c.get("/fonts/nope.woff2").status_code == 404
+    for path, host in (("/", ON_FRONT), ("/strats", {}), ("/guild", ON_FRONT), ("/guild", {}), ("/schedule", {})):
+        t = c.get(path, headers=host).text
+        assert "googleapis" not in t and "gstatic" not in t and '"/fonts/fonts.css"' in t, path
+
+
+def test_a_shared_page_previews_with_the_banner_at_its_own_address(c):
+    front = c.get("/", headers=ON_FRONT).text
+    assert f'<meta property="og:image" content="{FRONT}/og.png">' in front and 'content="summary_large_image"' in front
+    strats = c.get("/strats").text
+    assert f'<meta property="og:image" content="{web.web_config()[1]}/og.png">' in strats, "the old address names its own"
+    assert c.get("/og.png").headers["content-type"] == "image/png"
+
+
+def test_cloudflare_analytics_may_count_a_guide_visit_and_nothing_else_loads(c):
+    from oibot_gm import boss_guide as bg
+
+    assert "script-src" in bg.CSP and "https://static.cloudflareinsights.com" in bg.CSP and "connect-src 'self' https://cloudflareinsights.com" in bg.CSP
+    assert "'unsafe-inline'" not in bg.CSP.split("script-src", 1)[1].split(";", 1)[0]
+
+
+def test_the_guild_homepage_on_the_front_links_the_guide_at_its_own_address(c):
+    t = c.get("/guild", headers=ON_FRONT).text
+    assert 'href="/strats"' not in t

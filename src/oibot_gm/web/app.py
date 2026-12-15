@@ -31,7 +31,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .. import boss_guide, boss_notes, guild_routing, render
 from ..site_head import ICON_DIR as SITE_ICON_DIR
-from ..site_head import ICON_FILES, ICON_LINKS, SITE_NAME, og, titled
+from ..site_head import ICON_FILES, ICON_LINKS, SITE_NAME, SUMMARY_CARD, og, og_image, titled
 
 HERE = Path(__file__).parent
 DISCORD_API = "https://discord.com/api/v10"
@@ -183,7 +183,7 @@ def set_guild_cookie(resp, key: str, secure: bool | None = None) -> None:
 
 
 PAGE_HEAD = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title>""" + ICON_LINKS + """<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@700&family=Source+Sans+3:wght@400;600&display=swap">
+<title>{title}</title>""" + ICON_LINKS + """<link rel="stylesheet" href="/fonts/fonts.css">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0F1318;color:#EAEFF5;font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
 .card{box-sizing:border-box;background:#181E26;border:1px solid #313B48;border-radius:12px;padding:28px 32px;width:calc(100% - 32px);max-width:440px;margin:16px}
 .head{display:flex;align-items:center;gap:14px;margin:0 0 10px}.head img{width:56px;height:56px;border-radius:14px;flex:none}
@@ -217,7 +217,7 @@ SITE_DRESS_CSS = (
     ".login{background:var(--ink);color:var(--sheet)}.alt{color:var(--ink);border:1px solid var(--ink)}"
     "@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}.sb{view-transition-name:sitebar}"
     "@media(max-width:700px){.sb{gap:12px;padding:0 12px;height:46px}.sb a{font-size:13px;line-height:46px;letter-spacing:.1em}.sb .who{display:none}.card{margin:20px auto}}")
-SITE_DRESS_FONTS = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">'
+SITE_DRESS_FONTS = ""  # PAGE_HEAD's /fonts/fonts.css already holds the guide's faces
 SITE_DRESS_BAR = ('<header class="sb"><a href="/">Strats</a><a class="on" href="/guild">Guild</a><span class="grow"></span>'
                   '<button type="button" class="thm" aria-pressed="false"><i></i>Dark</button>'
                   '<a class="on who" href="/auth/login?next=/app/me" data-who>Log in</a></header>')
@@ -235,7 +235,8 @@ def site_dress(page: str) -> str:
         return page
     return (page.replace("<style>", SITE_DRESS_FONTS + "<style>", 1)
             .replace("</style></head><body>", SITE_DRESS_CSS + "</style></head><body>" + SITE_DRESS_BAR + f"<script>{SITE_DRESS_JS}</script>", 1)
-            .replace('<a class="plain" href="/">Home</a>', '<a class="plain" href="/guild">Guild homepage</a>'))
+            .replace('<a class="plain" href="/">Home</a>', '<a class="plain" href="/guild">Guild homepage</a>')
+            .replace('<a class="plain" href="/strats">', '<a class="plain" href="/">'))  # the guide is / here: no redirect hop
 
 
 def join_button(invite_url: str | None) -> str:
@@ -616,7 +617,12 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
 
     def dressed(request: Request, page: str) -> str:
         """A PAGE_HEAD page for this request: site_dress()ed on the front address, as it is everywhere else."""
-        return site_dress(page) if on_front(request) else page
+        return previewed(request, site_dress(page) if on_front(request) else page)
+
+    def previewed(request: Request, page: str) -> str:
+        """A shared page's link preview gets the site's banner (site_head.OG_IMAGE), at this address: a preview image
+        must be a full URL, and the page itself names none so it stays the same on every address."""
+        return page.replace(SUMMARY_CARD, og_image(origin(request)), 1)
 
     def origin(request: Request) -> str:
         """The address a login returns to: the one it started on (each address has its own session cookie)."""
@@ -1011,10 +1017,23 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
     @app.get("/favicon.ico", include_in_schema=False)
     @app.get("/apple-touch-icon.png", include_in_schema=False)
     @app.get("/apple-touch-icon-precomposed.png", include_in_schema=False)
+    @app.get("/og.png", include_in_schema=False)
     async def site_icon(request: Request):
         """The site's mark (site_head.ICON_FILES), at the root where browsers and phones look for it."""
         name = request.url.path.lstrip("/").replace("-precomposed", "")
         return Response((SITE_ICON_DIR / name).read_bytes(), media_type=ICON_FILES[name], headers={"Cache-Control": "public, max-age=86400"})
+
+    FONT_DIR = HERE / "static" / "fonts"
+
+    @app.get("/fonts/{name}", include_in_schema=False)
+    async def site_font(name: str):
+        """The site's own copy of its web fonts (scripts/fetch_fonts.py): fonts.css and the woff2 files it names, whose
+        names carry their hash, so they never change and cache for a year."""
+        f = FONT_DIR / name
+        if "/" in name or name.startswith(".") or not f.is_file() or not (name.endswith(".woff2") or name in ("fonts.css", "OFL.txt")):
+            raise HTTPException(404)
+        kind = "font/woff2" if name.endswith(".woff2") else "text/css" if name.endswith(".css") else "text/plain"
+        return Response(f.read_bytes(), media_type=kind, headers={"Cache-Control": "public, max-age=31536000, immutable" if kind == "font/woff2" else "public, max-age=86400"})
 
     @app.exception_handler(StarletteHTTPException)
     async def _not_found(request: Request, exc: StarletteHTTPException):
@@ -1030,7 +1049,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
     @app.get("/healthz")
     async def healthz(request: Request):
         """Liveness for launchd tooling (menubar, the apply job): the bot user, the guild count, and how many guilds' Discord
-        servers the bot sees. `per_guild` (each guild KEY → whether the bot sees its server) only for this machine (a
+        servers the bot sees, for this machine or the MCP bearer only (anyone else reads `ok` alone). `per_guild` (each guild KEY → whether the bot sees its server) only for this machine (a
         loopback request without proxy headers) or the MCP bearer: anonymous callers through the tunnel never learn a
         guild's key (an unlisted guild's key is what its cookie would need, B10). `guilds_failed` = guild folders that
         didn't load (their names are in the log)."""
@@ -1041,7 +1060,8 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
                "guilds_failed": len(getattr(bot.registries, "load_errors", None) or [])}
         if local_request(request) or mcp_authorized(request, os.environ.get(MCP_TOKEN_ENV) or None, bot):
             out["per_guild"] = per
-        return out
+            return out
+        return {"ok": out["ok"]}  # through the tunnel: up or not, nothing about the bot or its guilds (audit, 2026-12-15)
 
     from .api import public_card
 
@@ -1073,7 +1093,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         stays with the browser); everywhere else the page itself, as always."""
         if on_front(request):
             return RedirectResponse("/" + (f"?{urlencode({'game': game})}" if game else ""), status_code=301)
-        return await guide_page(game)
+        return await guide_page(game, request=request)
 
     guide_parts: dict[tuple, tuple] = {}  # (game, home, label, site, ?game) → (guide, replays, page, {spec: fragment})
 
@@ -1098,7 +1118,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         guide_parts[key] = (guide, replays, pg, frags)
         return pg, frags
 
-    async def guide_page(game: str | None = None, home: str = "/", home_label: str = "Home", site: bool = False):
+    async def guide_page(game: str | None = None, home: str = "/", home_label: str = "Home", site: bool = False, request: Request | None = None):
         """The public raid guide (boss_guide.py: a game profile's boss_guide.yaml) or, with no guide, the boss notes
         (boss_notes.py: boss_notes.md); both also from OIBOT_BOSS_NOTES_URL's folder. No login, and NO guild: the
         owner shares this page with anyone (2026-12-10), so it names no server and reads no guild — an old `?g=` is
@@ -1111,7 +1131,8 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
             return empty
         parts = await guide_render(roots[0], game, home, home_label, site)
         if parts is not None:
-            return HTMLResponse(parts[0], headers={"Content-Security-Policy": boss_guide.CSP, "Cache-Control": "public, max-age=300"})
+            pg = previewed(request, parts[0]) if request is not None else parts[0]
+            return HTMLResponse(pg, headers={"Content-Security-Policy": boss_guide.CSP, "Cache-Control": "public, max-age=300"})
         notes = await boss_notes.current(roots[0])
         if notes is None or not notes.raids:
             return empty
@@ -1178,7 +1199,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         """The homepage; on the front address, the raid guide for everyone, signed in or not (the same page for every
         visitor, so it stays cacheable and reads no session), its corner link the guild homepage."""
         if on_front(request):
-            return await guide_page(game, site=True)
+            return await guide_page(game, site=True, request=request)
         return await guild_home(request)
 
     @app.get("/guild", response_class=HTMLResponse)

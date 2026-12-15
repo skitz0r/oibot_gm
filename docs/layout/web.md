@@ -26,10 +26,14 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        the lowest-id seeded main who is not the owner admitted (conftest.MemberDirectory, with the owner), and
                        <data>/member_cookie.txt = their session signed as web/app.py signs one; shots.py --member-cookie FILE shoots /app/events and
                        each open event from /api/me/events as that session, no bearer (<view>-member-events*.png)
+  scripts/fetch_fonts.py  THE way the site's web fonts arrive (2026-12-15): Google Fonts' Latin + Latin Extended woff2 files, fetched once by hand into
+                       web/static/fonts/ (hashed names + fonts.css + OFL.txt, committed) and served at /fonts/<name> by web/app.py site_font (woff2 immutable for a
+                       year, the css a day). Every public page and the SPA link /fonts/fonts.css; the guide's CSP is font-src 'self'. Never link Google again.
   site_head.py         THE head every public page shares (production-readiness audit, 2026-12-14): SITE_NAME ("Early and Often"),
                        ICON_LINKS (the favicon / apple-touch-icon / theme-color tags; files in web/static/site/, served at the root by web/app.py
                        site_icon), titled(what) = "<what> · Early and Often" for a <title>, og(title, desc) = the link-preview tags for a page people
-                       share (the guide, the guild homepage, a public schedule). No web imports: boss_guide / boss_notes build their own heads with it.
+                       share (the guide, the guild homepage, a public schedule); og_image(origin) = the 1200x630 banner (/og.png) as a full URL,
+                       put in by web/app.py previewed() per address (SUMMARY_CARD is the tag it replaces). No web imports: boss_guide / boss_notes build their own heads with it.
                        web/app.py also answers a browser's unknown address with not_found_page() (HTML, dressed on the front address; /api, /img,
                        /auth and tools keep the JSON 404) and publishes no /openapi.json. The SPA names each tab "<rail label> · <guild>" (App.tsx).
   web/app.py           FastAPI served inside the bot (OIBOT_WEB_BIND): Discord OAuth2, landing page, icon/emblem/card images (/img/icon/<art>.jpg = the CDN icon, cached; with no CDN — a scratch server — the generated badge, its letters the page's `?abbr=` (1–4 letters, the profile's, sent by the Assignments section) else the file name's; tests/test_icon_badge.py), old URLs → /app redirects;
