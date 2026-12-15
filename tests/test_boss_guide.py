@@ -571,3 +571,39 @@ def test_a_spec_comes_from_its_own_route_and_an_unknown_one_is_refused(reg, rs, 
     assert r.headers["content-security-policy"] == bg.CSP
     assert c.get("/strats/spec/Warrior%3ANope.html").status_code == 404
     assert c.get("/strats/spec/Nope%3AArms.html").status_code == 404
+
+
+def test_prep_rules_put_shared_cooldowns_on_one_row_and_add_hand_rows():
+    """Jon, 2026-12-15: Dark and Demonic Rune share a cooldown, so one row; Hunters in Hyjal bring Mageblood and Minor Force."""
+    data = yaml.safe_load(PREP)
+    data["raids"][0]["prep"]["specs"][0]["items"] += [
+        {"name": "Demonic Rune", "kind": "rune", "bosses": ["Bandalar"], "swap": True},
+        {"name": "Dark Rune", "kind": "rune", "bosses": ["Ancient of Decay"]}]
+    rules = bg.PrepRules.model_validate({
+        "one_row": [["Dark Rune", "Demonic Rune"], ["Mageblood Elixir", "Greater Mageblood Elixir", "Lesser Mageblood Elixir"]],
+        "add": [{"raid": "hs", "class": "Hunter", "items": [{"name": "Mageblood Elixir", "kind": "elixir"},
+                                                          {"name": "Haste Potion", "kind": "potion"}]}]})
+    src = bg.Guide.model_validate(data)
+    g = bg.apply_prep_rules(src, rules, {"Hunter": ["BeastMastery", "Survival"]})
+    feral, bm, sv = g.raids[0].prep.specs
+    runes = [i for i in feral.items if i.kind == "rune"]
+    assert len(runes) == 1 and runes[0].words == "Dark Rune or Demonic Rune"
+    assert runes[0].bosses == ["Bandalar", "Ancient of Decay"] and not runes[0].swap, "both bosses, a swap only if each was"
+    assert [i.name for i in bm.items] == ["Haste Potion", "Mageblood Elixir"], "a row the logs already have is not doubled"
+    assert (sv.cls, sv.spec) == ("Hunter", "Survival") and [i.name for i in sv.items] == ["Mageblood Elixir", "Haste Potion"]
+    assert sv.items[0].words == "Mageblood Elixir, Greater or Lesser"
+    assert len(src.raids[0].prep.specs[0].items) == 5, "the source guide is not changed"
+    view = page(g).split('id="hs-prep-checklist"', 1)[1].split("</article>", 1)[0]
+    assert view.count("Dark Rune or Demonic Rune") >= 2 and ">Demonic Rune<" not in view
+
+
+def test_the_profiles_prep_rules_read_and_are_kept_per_guide():
+    root = Path(bg.__file__).resolve().parents[2] / "profiles" / "forever"
+    rules = bg.prep_rules(root)
+    assert ["Dark Rune", "Demonic Rune"] in rules.one_row and any(a.raid == "hyjal-summit" for a in rules.add)
+    g = bg.Guide.model_validate(yaml.safe_load(PREP.replace("id: hs\n", "id: hyjal-summit\n").replace("hs-prep", "hyjal-summit-prep")))
+    out = bg.with_prep_rules(g, root)
+    assert out is bg.with_prep_rules(g, root), "the same source gives the same object (the page cache checks identity)"
+    hunters = [s for s in out.raids[0].prep.specs if s.cls == "Hunter"]
+    assert {s.spec for s in hunters} == {"BeastMastery", "Marksmanship", "Survival"}
+    assert all({"Mageblood Elixir", "Elixir of Minor Force"} <= {i.name for i in s.items} for s in hunters)

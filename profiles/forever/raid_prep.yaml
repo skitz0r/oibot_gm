@@ -1,0 +1,15 @@
+# Raid prep rows the logs don't give on their own, laid over the guide the /strats page shows (boss_guide.PrepRules).
+#
+# one_row: items that share a cooldown or give the same buff. They show as one row, and any one of them fills it.
+#   The first name leads the row.
+# add: rows put on a raid's prep list for a class, on every boss. `specs` names some specs; left out, every spec.
+one_row:
+  - [Dark Rune, Demonic Rune]
+  - [Mageblood Elixir, Greater Mageblood Elixir, Lesser Mageblood Elixir]
+
+add:
+  - raid: hyjal-summit
+    class: Hunter
+    items:
+      - {name: Mageblood Elixir, kind: elixir}
+      - {name: Elixir of Minor Force, kind: elixir}
