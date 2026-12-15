@@ -26,6 +26,9 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        the lowest-id seeded main who is not the owner admitted (conftest.MemberDirectory, with the owner), and
                        <data>/member_cookie.txt = their session signed as web/app.py signs one; shots.py --member-cookie FILE shoots /app/events and
                        each open event from /api/me/events as that session, no bearer (<view>-member-events*.png)
+  scripts/fetch_fonts.py  THE way the site's web fonts arrive (2026-12-15): Google Fonts' Latin + Latin Extended woff2 files, fetched once by hand into
+                       web/static/fonts/ (hashed names + fonts.css + OFL.txt, committed) and served at /fonts/<name> by web/app.py site_font (woff2 immutable for a
+                       year, the css a day). Every public page and the SPA link /fonts/fonts.css; the guide's CSP is font-src 'self'. Never link Google again.
   site_head.py         THE head every public page shares (production-readiness audit, 2026-12-14): SITE_NAME ("Early and Often"),
                        ICON_LINKS (the favicon / apple-touch-icon / theme-color tags; files in web/static/site/, served at the root by web/app.py
                        site_icon), titled(what) = "<what> · Early and Often" for a <title>, og(title, desc) = the link-preview tags for a page people

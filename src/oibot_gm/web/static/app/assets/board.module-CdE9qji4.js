@@ -1,0 +1,1 @@
+var e={board:`_board_916lv_1`,groups:`_groups_916lv_3`,touch:`_touch_916lv_9`,menuItem:`_menuItem_916lv_7`};export{e as t};

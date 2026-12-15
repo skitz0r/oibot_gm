@@ -111,7 +111,7 @@ def test_the_guild_homepage_and_the_schedule_wear_the_site_bar_on_the_front_addr
         assert web.SITE_DRESS_BAR in there and web.SITE_DRESS_CSS in there, path
         assert web.SITE_DRESS_BAR not in here and "guide.theme" not in here, f"{path}: the old address is as it was"
         assert there.replace(web.SITE_DRESS_FONTS, "").replace(web.SITE_DRESS_CSS, "").replace(web.SITE_DRESS_BAR + f"<script>{web.SITE_DRESS_JS}</script>", "").replace(
-            'href="/guild">Guild homepage</a>', 'href="/">Home</a>') == here, f"{path}: the same page under the dress"
+            'href="/guild">Guild homepage</a>', 'href="/">Home</a>').replace('<a class="plain" href="/">Raid guide', '<a class="plain" href="/strats">Raid guide') == here, f"{path}: the same page under the dress"
     assert 'href="/guild">Guild homepage</a>' in c.get("/schedule", headers=ON_FRONT).text, "Home there is the guide, so the link names the guild homepage"
 
 

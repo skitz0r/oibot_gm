@@ -1295,10 +1295,14 @@ SITE_WHO = '<a class="home who" href="/auth/login?next=/app/me" data-who>Log in<
 THEME_JS = "try{if(localStorage.getItem('guide.theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}"
 
 SCRIPT_HASH = "sha256-" + base64.b64encode(hashlib.sha256(JS.encode()).digest()).decode()
+# Cloudflare Web Analytics: the edge adds its beacon script to the page; it counts the visit and sends it to its RUM
+# endpoint. Allowed by host so the guide's visits are counted (the owner, 2026-12-15); no cookie, no other script.
+CF_BEACON = "https://static.cloudflareinsights.com"
+CF_RUM = "https://cloudflareinsights.com"
 THEME_HASH = "sha256-" + base64.b64encode(hashlib.sha256(THEME_JS.encode()).digest()).decode()
-CSP = ("default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
-       f"script-src '{SCRIPT_HASH}' '{THEME_HASH}'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
-FONTS = "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+CSP = ("default-src 'none'; style-src 'unsafe-inline' 'self'; font-src 'self'; "
+       f"script-src '{SCRIPT_HASH}' '{THEME_HASH}' {CF_BEACON}; img-src 'self'; connect-src 'self' {CF_RUM}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+FONTS = "/fonts/fonts.css"  # the site's own copy (scripts/fetch_fonts.py): no page calls Google
 
 
 def spec_roles(profile_icons: dict, classes: dict[str, list[str]]) -> dict[str, str]:

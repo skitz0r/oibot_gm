@@ -183,7 +183,7 @@ def set_guild_cookie(resp, key: str, secure: bool | None = None) -> None:
 
 
 PAGE_HEAD = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{title}</title>""" + ICON_LINKS + """<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@700&family=Source+Sans+3:wght@400;600&display=swap">
+<title>{title}</title>""" + ICON_LINKS + """<link rel="stylesheet" href="/fonts/fonts.css">
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0F1318;color:#EAEFF5;font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
 .card{box-sizing:border-box;background:#181E26;border:1px solid #313B48;border-radius:12px;padding:28px 32px;width:calc(100% - 32px);max-width:440px;margin:16px}
 .head{display:flex;align-items:center;gap:14px;margin:0 0 10px}.head img{width:56px;height:56px;border-radius:14px;flex:none}
@@ -217,7 +217,7 @@ SITE_DRESS_CSS = (
     ".login{background:var(--ink);color:var(--sheet)}.alt{color:var(--ink);border:1px solid var(--ink)}"
     "@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}.sb{view-transition-name:sitebar}"
     "@media(max-width:700px){.sb{gap:12px;padding:0 12px;height:46px}.sb a{font-size:13px;line-height:46px;letter-spacing:.1em}.sb .who{display:none}.card{margin:20px auto}}")
-SITE_DRESS_FONTS = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">'
+SITE_DRESS_FONTS = ""  # PAGE_HEAD's /fonts/fonts.css already holds the guide's faces
 SITE_DRESS_BAR = ('<header class="sb"><a href="/">Strats</a><a class="on" href="/guild">Guild</a><span class="grow"></span>'
                   '<button type="button" class="thm" aria-pressed="false"><i></i>Dark</button>'
                   '<a class="on who" href="/auth/login?next=/app/me" data-who>Log in</a></header>')
@@ -235,7 +235,8 @@ def site_dress(page: str) -> str:
         return page
     return (page.replace("<style>", SITE_DRESS_FONTS + "<style>", 1)
             .replace("</style></head><body>", SITE_DRESS_CSS + "</style></head><body>" + SITE_DRESS_BAR + f"<script>{SITE_DRESS_JS}</script>", 1)
-            .replace('<a class="plain" href="/">Home</a>', '<a class="plain" href="/guild">Guild homepage</a>'))
+            .replace('<a class="plain" href="/">Home</a>', '<a class="plain" href="/guild">Guild homepage</a>')
+            .replace('<a class="plain" href="/strats">', '<a class="plain" href="/">'))  # the guide is / here: no redirect hop
 
 
 def join_button(invite_url: str | None) -> str:
@@ -1016,6 +1017,18 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
         name = request.url.path.lstrip("/").replace("-precomposed", "")
         return Response((SITE_ICON_DIR / name).read_bytes(), media_type=ICON_FILES[name], headers={"Cache-Control": "public, max-age=86400"})
 
+    FONT_DIR = HERE / "static" / "fonts"
+
+    @app.get("/fonts/{name}", include_in_schema=False)
+    async def site_font(name: str):
+        """The site's own copy of its web fonts (scripts/fetch_fonts.py): fonts.css and the woff2 files it names, whose
+        names carry their hash, so they never change and cache for a year."""
+        f = FONT_DIR / name
+        if "/" in name or name.startswith(".") or not f.is_file() or not (name.endswith(".woff2") or name in ("fonts.css", "OFL.txt")):
+            raise HTTPException(404)
+        kind = "font/woff2" if name.endswith(".woff2") else "text/css" if name.endswith(".css") else "text/plain"
+        return Response(f.read_bytes(), media_type=kind, headers={"Cache-Control": "public, max-age=31536000, immutable" if kind == "font/woff2" else "public, max-age=86400"})
+
     @app.exception_handler(StarletteHTTPException)
     async def _not_found(request: Request, exc: StarletteHTTPException):
         """An address with no page behind it: a browser asking for a page gets a page that says so and links home; an
@@ -1030,7 +1043,7 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
     @app.get("/healthz")
     async def healthz(request: Request):
         """Liveness for launchd tooling (menubar, the apply job): the bot user, the guild count, and how many guilds' Discord
-        servers the bot sees. `per_guild` (each guild KEY → whether the bot sees its server) only for this machine (a
+        servers the bot sees, for this machine or the MCP bearer only (anyone else reads `ok` alone). `per_guild` (each guild KEY → whether the bot sees its server) only for this machine (a
         loopback request without proxy headers) or the MCP bearer: anonymous callers through the tunnel never learn a
         guild's key (an unlisted guild's key is what its cookie would need, B10). `guilds_failed` = guild folders that
         didn't load (their names are in the log)."""
@@ -1041,7 +1054,8 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
                "guilds_failed": len(getattr(bot.registries, "load_errors", None) or [])}
         if local_request(request) or mcp_authorized(request, os.environ.get(MCP_TOKEN_ENV) or None, bot):
             out["per_guild"] = per
-        return out
+            return out
+        return {"ok": out["ok"]}  # through the tunnel: up or not, nothing about the bot or its guilds (audit, 2026-12-15)
 
     from .api import public_card
 
