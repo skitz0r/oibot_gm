@@ -784,7 +784,12 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   - **Done yet?**: a row's copy button copies a line like
     `/run print("Writ for Mithril Spurs: "..(C_QuestLog.IsQuestFlaggedCompleted(94328) and "done" or "not done"))`.
     Paste it in the game's chat to see whether this character has done that writ. The quest numbers are unverified too.
-- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above, **Writs** the writs table and **Your holdings** shows
+- **Raid mats, on the site** (`/app/prices/raid-mats` opens it): every material raid consumables are made from (flasks, elixirs,
+  potions, oils and stones, food, explosives), in groups: herbs, ore and stone, elemental, enchanting, cloth, meat and fish,
+  other drops, and runes and drinks bought ready-made. A row shows the lowest price now and how many are listed, each against
+  its usual over the last 30 days, with a line of each over those days; under the name, a few consumables it goes into.
+  Pick one group or All, type part of a material's or a consumable's name to narrow it, or press a heading to sort inside each group.
+- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above, **Writs** the writs table, **Raid mats** the materials and **Your holdings** shows
   what you hold, read from your own TradeSkillMaster file (the TSM addon). The page remembers which one you looked at
   last. There is nothing about holdings in Discord, and the bot can't answer questions about them.
   - **Reading your file**: press **Read my TSM file** and pick `TradeSkillMaster.lua`, or drop the file on the view. It is
@@ -3711,8 +3716,8 @@ For an item nobody ran through RCLootCouncil (a roll, a BoE, a trade), press **A
 in an event's **Loot** section. Pick the character (or type the name of someone nobody registered), the item (a name the
 tables don't know is kept as typed), the day from the calendar, the event (the bot suggests the one that ran that day;
 **No event** keeps it on the log only), a response if one fits (Major Upgrade, Minor Upgrade or Offspec) and a note.
-If that character already has that item on that day, the box says so and the button reads **Add anyway**. A character
-the event didn't roster is named in yellow; you can still add them. The award counts like a pasted one: it shows on
+If that character already has that item on that day, the box says so and the button reads **Add anyway**. Someone
+the event didn't roster shows in yellow, and the entry can still be added. The award counts like a pasted one: it shows on
 Awards, the Loot log and the event, and on Raiders. Loot › Imports lists it as **By hand** with **Undo**. Nothing is
 posted in Discord.
 
