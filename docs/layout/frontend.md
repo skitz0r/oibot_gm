@@ -125,10 +125,10 @@ frontend/              React + Mantine app (Vite). components/board/* (SheetCard
                        RaidCard.tsx's other pieces — /rosters (+ #run-<key>) → /events[/<key>] (RostersRedirect; web/app.py sends the old short addresses
                        to /app/rosters so the hash survives), /readiness[?raid=] → the Raids page's Readiness view.
                        src/tsm/ (holdings, spec 2026-12-05-holdings-design.md): tsmFile.ts = THE TradeSkillMaster.lua reader — no imports, no DOM,
-                       erasable TypeScript only so `node --test` runs it; worldsIn(text) → {ok, worlds} or NOT_TSM, bodyFor(text, world) → the
+                       erasable TypeScript only so `node --test` runs it; worldsIn(text) → {ok, worlds} or NOT_TSM, heldBy(text, world) → {id: [[character, qty]]} (the page's only, never posted), bodyFor(text, world) → the
                        HoldingsBody holdings.parse accepts (numbers only: no character, world or player name; holdings.py's caps applied and kept under MAX_BODY_BYTES, the oldest buys dropped first); it walks
                        the `@internalData@` keys with indexOf, never a Lua parser or eval. tsmWorker.ts = the Web Worker the page reads with ({file}
-                       then, with several worlds, {world} → {read} | {body}; it calls file.text() itself, so the text never enters the page; it
+                       then, with several worlds, {world} → {read} | {body, who}; it calls file.text() itself, so the text never enters the page; it
                        keeps the text only until it answers, or while a world is picked; a file the browser can't read → NOT_TSM, never the
                        browser's words); tsmFile.forgetText drops the reader's one remembered text. A string or table value in a quantity
                        table ends that table (its inside never reads as entries). Tests: tsmFile.test.ts (node:test, excluded from tsconfig.app.json),

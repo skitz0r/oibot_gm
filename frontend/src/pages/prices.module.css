@@ -75,6 +75,7 @@
 .totalLabel { letter-spacing: .06em; }
 .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .itemName { white-space: nowrap; }
+.heldBy { line-height: 1.3; }
 .tabular { font-variant-numeric: tabular-nums; }
 .pct { margin-left: 0.35em; }
 .dim { color: var(--mantine-color-dimmed); }
