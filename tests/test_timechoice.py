@@ -689,6 +689,35 @@ def test_the_site_answers_for_someone_officers_only(reg: Registry, rs, monkeypat
     assert next(x for x in v["members"] if x["uid"] == str(m.discord_id))["answer"]["times"] == [v["times"][0]["id"]]
 
 
+def test_the_plan_view_says_who_is_a_member_or_guest_for_not_answered(reg: Registry, rs, monkeypatch):
+    """The owner, 2026-12-15: the plan page's Answers section lists who has not answered, Members then Guests, as the
+    Members page splits them. Each `members` row carries `standing` (discord_armory.guild_standing; None for a puppet)
+    and `test`, so the page can leave the test bench out."""
+    from fastapi.testclient import TestClient
+
+    from oibot_gm import discord_armory
+    from oibot_gm.web import app as web
+    from test_member_inbox_web import WebNightBot
+    from test_mcp import TOKEN, bearer
+
+    monkeypatch.setenv(web.MCP_TOKEN_ENV, TOKEN)
+    monkeypatch.delenv("OIBOT_WEB_DEV", raising=False)
+    puppets = reg.test_members()
+    real = puppets[:2]
+    for m in real:  # two of the bench stand in for real members (the fixture seeds puppets only)
+        m.test = False
+    guest, member, puppet = real[0], real[1], puppets[2]
+    monkeypatch.setattr(discord_armory, "guild_standing", lambda r, m: ("guest", None) if m is guest else ("member", 2))
+    c = TestClient(web.create_app(WebNightBot(reg, rs)))
+    h = bearer()
+    when = [s.strftime("%Y-%m-%d %H:%M") for s in starts(reg, 2)]
+    key = c.post("/api/times", json={"raid": "barrow_deeps", "starts": when}, headers=h).json()["key"]
+    rows = {x["uid"]: x for x in c.get(f"/api/times/{key}", headers=h).json()["members"]}
+    assert (rows[str(guest.discord_id)]["standing"], rows[str(guest.discord_id)]["test"]) == ("guest", False)
+    assert (rows[str(member.discord_id)]["standing"], rows[str(member.discord_id)]["test"]) == ("member", False)
+    assert (rows[str(puppet.discord_id)]["standing"], rows[str(puppet.discord_id)]["test"]) == (None, True)
+
+
 def test_the_picker_opens_with_what_the_member_answered(reg: Registry, cs):
     """Jon 2026-12-15: the card is shared, so Pick my times says what you picked (native stamps, your own clock)."""
     from oibot_gm import discord_times as dt

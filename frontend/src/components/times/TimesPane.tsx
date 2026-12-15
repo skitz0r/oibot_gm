@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ActionIcon, Anchor, Box as MBox, Button, Checkbox, Group, Modal, SegmentedControl, Stack, Table, Text, TextInput, Title, Tooltip } from "@mantine/core";
-import { IconCheck } from "@tabler/icons-react";
+import { IconCheck, IconChevronDown, IconChevronRight } from "@tabler/icons-react";
+import { Answers } from "./Answers";
 import { api, ApiError, type Box, type Meta, type TimesNew, type TimesPerson, type TimesView } from "../../api";
 import { fail, ok } from "../Page";
 import { useConfirmBox } from "../ConfirmBox";
@@ -16,14 +17,20 @@ import { useAnswerFor } from "./AnswerFor";
 import { WhenPicker, wallTime } from "../WhenPicker";
 import { classColour } from "../../theme";
 import css from "../../pages/listpage.module.css";
+import tcss from "./times.module.css";
 
+/** Where this browser keeps whether the plan page's Answers section is folded. */
+const FOLD_KEY = "times.answers.folded";
 
-/** One event with a choice of times on the Events page (design §5.71): the times with Held ticks, who can make which
- *  time with the plan drawn in, Auto-fill (the only press that spreads people), Reset Assignments, Add a time, and Confirm plan / Cancel these times through the server's
+/** One event with a choice of times on the Events page (design §5.71): the times with Held ticks, Answers (who picked
+ *  which time, who hasn't answered: Answers.tsx, folds), the Roster once a time is held, Auto-fill (the only press that spreads people), Reset Assignments, Add a time, and Confirm plan / Cancel these times through the server's
  *  box. No draft: every control writes at once and draws the view the server answers. */
 export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta: Meta; tick: number; onChanged: () => void }) {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  // the Answers section folds (the owner, 2026-12-15); the choice is this browser's, for every plan
+  const [folded, setFolded] = useState(() => { try { return localStorage.getItem(FOLD_KEY) === "1"; } catch { return false; } });
+  const fold = (on: boolean) => { setFolded(on); try { localStorage.setItem(FOLD_KEY, on ? "1" : "0"); } catch { /* a private window: it lasts the visit */ } };
   const view = params.get("view") === "table" ? "table" : "board";
   const base = `/api/times/${encodeURIComponent(tkey)}`;
   const [v, setV] = useState<TimesView | null>(null);
@@ -221,22 +228,28 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
       </div>
 
       <div className={css.sect}>
-        <Group justify="space-between" align="center" wrap="wrap" gap="sm" mb="sm">
-          <Title order={3} size="h5">Who can make which time</Title>
-          <Group gap="xs" wrap="wrap">
+        <Group justify="space-between" align="center" wrap="wrap" gap="sm" mb={folded ? 0 : "sm"}>
+          <button type="button" className={tcss.fold} aria-expanded={!folded} onClick={() => fold(!folded)}>
+            {folded ? <IconChevronRight size={18} aria-hidden /> : <IconChevronDown size={18} aria-hidden />}
+            <Title order={3} size="h5">Answers</Title>
+          </button>
           <Button variant="default" size="xs" disabled={busy || !(v.members || []).length} onClick={() => answerFor()}>Answer for someone</Button>
+        </Group>
+        {!folded && <>
+          {v.answered === 0 && <Text size="sm" c="dimmed" mb="sm">{v.card_posted ? "Nobody has answered yet. The card in the signup channel takes answers." : "Nobody has answered yet. No card is posted, so members answer on their Me page."}</Text>}
+          <Answers v={v} meta={meta} answerFor={v.members?.length ? answerFor : undefined} />
+        </>}
+      </div>
+
+      {held.length > 0 && v.answered > 0 && <div className={css.sect}>
+        <Group justify="space-between" align="center" wrap="wrap" gap="sm" mb="sm">
+          <Title order={3} size="h5">Roster</Title>
           <SegmentedControl aria-label="Which view" size="xs" value={view} onChange={(x) => setParams(x === "table" ? { view: "table" } : {}, { replace: true })}
             data={[{ value: "board", label: "Board" }, { value: "table", label: "Table" }]} />
-          </Group>
         </Group>
-        {v.answered === 0 ? (
-          <Text size="sm" c="dimmed">{v.card_posted ? "Nobody has answered yet. The card in the signup channel takes answers." : "Nobody has answered yet. No card is posted, so members answer on their Me page."}</Text>
-        ) : view === "board" ? (
-          <>
-            <TimesBoard v={v} meta={meta} busy={busy} comeAs={comeAs} answerFor={answerFor}
-              move={(uid, to, group, index) => { write("move", { uid, to, ...(group === undefined ? {} : { group }), ...(index === undefined ? {} : { index }) }, undefined, moved(v, uid, to, group, index)); }} />
-            {v.cannot.length > 0 && <Text size="sm" mt="sm" c="dimmed">Can't make any: {v.cannot.join(", ")}</Text>}
-          </>
+        {view === "board" ? (
+          <TimesBoard v={v} meta={meta} busy={busy} comeAs={comeAs} answerFor={answerFor}
+            move={(uid, to, group, index) => { write("move", { uid, to, ...(group === undefined ? {} : { group }), ...(index === undefined ? {} : { index }) }, undefined, moved(v, uid, to, group, index)); }} />
         ) : (
           <>
             <div className={css.scroll}>
@@ -291,10 +304,9 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
               </Table>
             </div>
             {v.left_out.length > 0 && <Text size="sm" mt="sm">Not placed: {v.left_out.join(", ")}</Text>}
-            {v.cannot.length > 0 && <Text size="sm" mt={4} c="dimmed">Can't make any: {v.cannot.join(", ")}</Text>}
           </>
         )}
-      </div>
+      </div>}
 
       <div className={css.sect}>
         <Group justify="flex-end">

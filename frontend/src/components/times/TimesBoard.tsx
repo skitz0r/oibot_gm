@@ -5,6 +5,7 @@ import type { Meta, TimesPerson, TimesSlot, TimesView } from "../../api";
 import { Aura, live, RoleCounts, SeatLine } from "../board/shared";
 import { RaidWide } from "../GroupsBlock";
 import { GameIcon } from "../Icons";
+import { byClass } from "./Answers";
 import css from "./times.module.css";
 
 /** Role → count of `people`: the column's RoleCounts. */
@@ -46,8 +47,9 @@ export function seatOf(v: TimesView, uid: string): { t: string; g: number; i: nu
 }
 
 /** The Board view (the event board's look and its native drag and drop): a roster block per held time — its counts, the
- *  raid-wide buffs, its groups with each group's auras — then Not placed: whoever picked any time and plays none (shown
- *  with no time held too: the signups at a glance; a chip carries a letter per held time its person ticked). A drop
+ *  raid-wide buffs, its groups with each group's auras — then Not placed: whoever picked any time and plays none, by
+ *  class then name (a chip carries a letter per held time its person ticked). TimesPane draws it only once a time is held;
+ *  before that the Answers section shows who picked what. A drop
  *  on a time the person didn't tick goes ahead (the server's warning says so: the owner, 2026-12-07); a drop on a full
  *  group with nobody under the drop is refused before any request; a drop
  *  on a person of the same group reorders it, of another group swaps the two; a drop on the group's own empty space puts the person last. Each chip's menu does every move without a drag, and changes what the person comes as. */
@@ -73,8 +75,8 @@ export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: Time
       {pinned}
     </Group>
   );
-  // everyone who picked a time and plays none, held or not: the signups at a glance before any time is held
-  const bank = v.people.filter((p) => p.placed === null && p.times.length > 0);
+  // everyone who picked a time and plays none, by class then name as the Answers section lists them
+  const bank = v.people.filter((p) => p.placed === null && p.times.length > 0).sort(byClass(meta));
   const cap = v.group_size;
 
   const at = (p: TimesPerson) => seatOf(v, p.uid);
@@ -191,12 +193,11 @@ export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: Time
   const bankLook = !drag || drag.placed === null ? "" : over === "bank" ? css.over : css.ok;
   return (
     <div className={css.board}>
-      {held.length === 0 && <Text size="sm" c="dimmed">No time is held. Tick a time above to build the plan.</Text>}
-      {held.length > 0 && <div className={css.times}>{held.map(block)}</div>}
+      <div className={css.times}>{held.map(block)}</div>
       <div className={[css.bank, bankLook].join(" ")} {...zone("bank", toBank, (d) => move(d.uid, ""))} data-time="">
         <Text size="sm" fw={700}>{`Not placed · ${bank.length}`}</Text>
         <div className={css.bankList}>
-          {bank.length === 0 && <Text size="xs" c="dimmed">{v.people.some((p) => p.times.length > 0) ? "Everyone who picked a time is placed." : "Nobody has picked a time yet. Members answer on the card or on their Me page."}</Text>}
+          {bank.length === 0 && <Text size="xs" c="dimmed">Everyone who picked a time is placed.</Text>}
           {bank.map((p) => chip(p, null))}
         </div>
       </div>

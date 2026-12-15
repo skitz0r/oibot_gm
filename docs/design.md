@@ -6595,6 +6595,13 @@ a table.
 spread seats by first answer, not by the raid's priority weights. A person left out of every held time is benched on
 each held time they ticked.
 
+**Answers before the plan (the owner, 2026-12-15).** The plan page splits into **Answers** and **Roster**. Answers is a
+column per offered time with everyone who picked it, by class then name, then Not answered (every registered member
+with no answer, puppets left out, split Members / Guests by `discord_armory.guild_standing`) and Can't make any. It
+folds, remembered per browser. Roster (the held times' groups and Not placed) appears once a time is held. Picked from
+mockups: a column per time over a per-card day strip or a person-by-time grid, and two sections over a switch or rows
+that open in the Times table.
+
 ### 5.72 The loot log from an RCLootCouncil paste (built 2026-12-12)
 
 **Why.** Jon (2026-12-12): the guild moves away from logging loot live. After the raid an officer pastes the
