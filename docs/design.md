@@ -6650,3 +6650,22 @@ component (search, window, response for officers, slot, event, Mine; client-side
 GET /api/loot/imports with each paste's event and Undo box. Hidden behind `LOOT_EXTRAS` (frontend loot/shared.tsx):
 the Me page's wishlist card and Ask the council; the old tabs are no longer routed from the Loot page. Discord's loot
 commands are unchanged.
+
+### 5.74 Add loot by hand (built 2026-12-15)
+
+**Why.** Jon (2026-12-15): "in loot, ability to add manual entries so we can record loot that isn't loot council'd".
+
+**The write.** One award through the history import (§5.48, §5.72) with kind `manual`: POST /api/loot/manual builds one
+`ImportRow` (character typed or picked, validated not parsed; item by id from the search or by name; the day picked from
+a calendar; response one of Major Upgrade, Minor Upgrade, Offspec or none, Offspec sets the offspec flag; note) and calls
+`Registry.import_awards(kind="manual", event=)`. So it gets an import batch (Loot › Imports "By hand", Undo = a void
+row), ties to an event, and learns an unknown item. Preview → rev → add as for a paste. Duplicate (same character, item
+and day): the preview says "X already has Y on <day>." and the add needs `again: true`, which turns the dedupe off
+(`import_awards(dedupe=False)`): warn, don't refuse. Unlike a paste, it is not refused while a council is live (the dedupe
+that rule protects is the officer's own call here). GET /api/loot/manual?day= gives the characters, the response menu
+and that day's events with a suggestion (rc_loot.event_choices). Undo's box reads "Undo this entry?" with its own
+sentence (Registry.undo_consequence, kind manual).
+
+**Surfaces.** Loot page header: **Add loot** beside **Add from RC**. Event Loot section: **Add loot** beside **Paste RC
+export** (event fixed, its day preset). Loot › Imports gains a From column (RC paste, By hand, File). No Discord surface.
+

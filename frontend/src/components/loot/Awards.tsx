@@ -89,7 +89,7 @@ export function Awards({ meta }: { meta: Meta }) {
       </Group>
       {rows === null ? <Text size="sm" c="dimmed" px="md" pb="md">Loading…</Text>
         : <AwardTable meta={meta} rows={shown} officer={officer}
-            empty={rows.length === 0 ? (officer ? "No loot recorded yet. Paste a night's RCLootCouncil export to add it." : "No loot recorded yet.") : "No awards match these filters."} />}
+            empty={rows.length === 0 ? (officer ? "No loot recorded yet. Paste a night's RCLootCouncil export or add loot by hand." : "No loot recorded yet.") : "No awards match these filters."} />}
     </Card>
   );
 }

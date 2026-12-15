@@ -607,6 +607,8 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
     dump.add("raid_reset_consequence", "one unsaved edit", cq.raid_reset_consequence(reg, RID, unsaved=1))
     dump.add("undo_consequence", "rows live", reg.undo_consequence({"live": 3}))
     dump.add("undo_consequence", "already voided", reg.undo_consequence({"live": 0}))
+    dump.add("undo_consequence", "a hand entry", reg.undo_consequence({"live": 1, "kind": "manual"}))
+    dump.add("undo_consequence", "a hand entry already voided", reg.undo_consequence({"live": 0, "kind": "manual"}))
     a = Applicant(discord_id=REAL + 50, display_name="Pell", name="Saffron", cls="Mage", spec="Fire", status="declined", decided_by="Bramble", decided_at=rc.now())
     dump.add("decided_refusal", "declined", reg.decided_refusal(a))
     dump.add("decided_refusal", "none", reg.decided_refusal(None))

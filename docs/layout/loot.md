@@ -68,7 +68,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        not_rostered (a warning; the add still goes), event_parts / event_label / rostered. Reads only: Registry.import_awards
                        (event=) is the write, POST /api/loot/import carries `event`, GET /api/loot/event/{key} reads the event's loot.
                        importers/ledger_csv.py's `rclc` kind reads the export (the id's unix time = received_at; response, replaces, note,
-                       equipLoc → slot)
+                       equipLoc → slot). Add loot by hand (design §5.74) goes through the same write: web/api_loot.py's
+                       manual_row + POST /api/loot/manual (kind `manual`, one row, `again` = import_awards(dedupe=False))
   loot_report.py       THE place for an award's SLOT word (slot_of / award_slot / SLOTS: an RC equipLoc and the item tables' slot land on
                        one of 15 words; LootAward.slot), its RESPONSE KIND (response_kind: major | minor | offspec | pass | other) and
                        the council's Raiders table (raiders: per member or name over WINDOWS 4/8/12/all weeks — raids, since_major,
@@ -104,4 +105,5 @@ companion/             Windows-side client: tails WoWChatLog.txt, parses loot/dr
                        Phase 4 (§5.49): /api/me/loot (offset/limit/q over ALL the member's own awards; total, more) rows carry `award` + `appeal`
                        and `appeals` (the member's own questions, never the note or who resolved); POST /api/me/loot/{award}/appeal (the member only; never MCP), GET /api/loot/appeals + POST
                        /api/loot/appeals/{aid}/resolve (officers; D8 actor from MCP) → appeals.py
+                       §5.74: GET/POST /api/loot/manual (Add loot: one award by hand through Registry.import_awards kind `manual`)
 ```

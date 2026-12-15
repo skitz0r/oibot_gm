@@ -3701,6 +3701,17 @@ don't know lands on Loot › Items › Untiered, and **Undo this paste** on the 
 paste back. Nothing is posted in Discord. The Loot log shows each award's event. Each award also keeps its slot from the
 export.
 
+### Loot the council didn't handle: Add loot
+
+For an item nobody ran through RCLootCouncil (a roll, a BoE, a trade), press **Add loot** on the officers' **Loot** page or
+in an event's **Loot** section. Pick the character (or type the name of someone nobody registered), the item (a name the
+tables don't know is kept as typed), the day from the calendar, the event (the bot suggests the one that ran that day;
+**No event** keeps it on the log only), a response if one fits (Major Upgrade, Minor Upgrade or Offspec) and a note.
+If that character already has that item on that day, the box says so and the button reads **Add anyway**. A character
+the event didn't roster is named in yellow; you can still add them. The award counts like a pasted one: it shows on
+Awards, the Loot log and the event, and on Raiders. Loot › Imports lists it as **By hand** with **Undo**. Nothing is
+posted in Discord.
+
 ### On the site: Loot › Raiders, Awards, Imports
 
 The officers' **Loot** page is for reading what the pastes recorded. **Raiders** has one row per raider over the last 4,
