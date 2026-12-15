@@ -1,0 +1,99 @@
+# Raid prep rows the logs don't give on their own, laid over the guide the /strats page shows (boss_guide.PrepRules).
+#
+# rename: a name the logs give, put right. A weapon enchant's label becomes the stone that gives it; an item Forever
+#   renamed takes its new name.
+# readers: a name for a list of "Class" or "Class Spec" (spec as in classes.yaml), for `who` below.
+# one_row: items that share a cooldown or give the same buff. They show as one row, and any one of them fills it.
+#   The first name leads the row.
+# add: rows put on a raid's prep list. `raid` left out = every raid. Who gets it: `who` (readers names, classes or
+#   "Class Spec"), else `class` + `specs` (specs left out = every spec), else every class. An item with `bosses` goes
+#   only on those bosses, and only on raids that have one of them.
+#
+# Each added row was checked in December 2026 against Forever's own item data (item_facts.yaml), the logged kills and
+# at least one Forever consumables guide (conquestcapped, skycoach, icy-veins, method, warcrafttavern, rankedboost).
+rename:
+  Critical +2%: Elemental Sharpening Stone
+  Elixir of Superior Defense: Elixir of Greater Defense
+
+readers:
+  strength: [Warrior Arms, Warrior Fury, Paladin Retribution, Shaman Enhancement]
+  agility: [Rogue, Hunter, Druid Feral]
+  tanks: [Warrior Protection, Paladin Protection, Druid Guardian]
+  casters: [Mage, Warlock, Priest Shadow, Druid Balance, Shaman Elemental]
+  healers: [Priest Holy, Priest Discipline, Paladin Holy, Druid Restoration, Shaman Restoration]
+  physical: [strength, Rogue, Druid Feral, Hunter]
+  not_healers: [physical, tanks, casters]
+
+one_row:
+  - [Dark Rune, Demonic Rune]
+  - [Mageblood Elixir, Greater Mageblood Elixir, Lesser Mageblood Elixir]
+  - [Juju Power, Elixir of Greater Strength]
+  - [Winterfall Firewater, Juju Might]
+  - [R.O.I.D.S., Ground Scorpok Assay]
+  - [Major Spellblasting Potion, Superior Spellblasting Potion]
+  - [Mighty Rage Potion, Great Rage Potion]
+  - [Greater Cleric's Elixir, Cleric's Elixir]
+  - [Major Mender's Potion, Superior Mender's Potion]
+  - [Steaming Stag Steak, Smoked Desert Dumplings]
+
+add:
+  - raid: hyjal-summit
+    class: Hunter
+    items:
+      - {name: Elixir of Minor Force, kind: elixir}
+
+  - who: [Hunter]
+    items:
+      - {name: Mageblood Elixir, kind: elixir}
+
+  - who: [healers]
+    items:
+      - {name: Greater Mageblood Elixir, kind: elixir}
+      - {name: Greater Cleric's Elixir, kind: elixir}
+      - {name: Major Mender's Potion, kind: potion}
+      - {name: Sage's Tea, kind: food}
+
+  - who: [strength, Rogue, Druid Feral, Druid Guardian, Paladin Protection, Warrior Protection, Hunter Survival]
+    items:
+      - {name: Elixir of Greater Strength, kind: elixir}
+
+  - who: [tanks]
+    items:
+      - {name: Elixir of the Phalanx, kind: elixir}
+      - {name: Gift of Arthas, kind: elixir}
+      - {name: Savory Turtle Stew, kind: food}
+
+  - who: [Druid Balance, Shaman Elemental]
+    items:
+      - {name: Elixir of Nature Power, kind: elixir}
+
+  - who: [strength]
+    items:
+      - {name: Steaming Stag Steak, kind: food}
+  - who: [agility]
+    items:
+      - {name: Swiftstrike Steak, kind: food}
+  - who: [casters]
+    items:
+      - {name: Baked Salmon, kind: food}
+
+  - who: [not_healers]
+    items:
+      - {name: Major Healing Potion, kind: healing}
+
+  - who: [Paladin Retribution]
+    items:
+      - {name: Unsanctified Grenade, kind: engineering}
+
+  - who: [physical]
+    items:
+      - {name: Potion of Beast Slaying, kind: potion, bosses: [Sylvestris Dusksong, The Wild King, Khalith the Dreadspinner, Chillhowl]}
+  - who: [Mage, Warlock, Priest Shadow, Druid Balance, Shaman Elemental]
+    items:
+      - {name: Potion of Elemental Purging, kind: potion, bosses: [Old Gloomlurker, Ancient of Decay]}
+
+  - items:
+      - {name: Greater Nature Protection Potion, kind: protection, bosses: [Old Gloomlurker, Nythus the Dreambound, The Wild King]}
+      - {name: Greater Shadow Protection Potion, kind: protection, bosses: [Kathris the Haunted]}
+      - {name: Powerful Anti-Venom, kind: protection, bosses: [The Wild King, Council of Thorns, Khalith the Dreadspinner]}
+      - {name: Greater Fire Protection Potion, kind: protection, bosses: [Onyxia]}

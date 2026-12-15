@@ -190,7 +190,7 @@ class Encounter(BaseModel):
             return None
 
 
-PrepKind = Literal["trinket", "potion", "elixir", "weapon", "rune", "engineering", "protection", "healing"]
+PrepKind = Literal["trinket", "potion", "elixir", "food", "weapon", "rune", "engineering", "protection", "healing"]
 
 
 class PrepItem(BaseModel):
@@ -198,6 +198,18 @@ class PrepItem(BaseModel):
     kind: PrepKind
     bosses: list[str] = Field(default_factory=list)  # the encounters' names it was used on; empty = every boss
     swap: bool = False  # worn or used on these bosses more than on the others
+    alts: list[str] = Field(default_factory=list)  # other items that fill the same row (a shared cooldown, one buff): any one does
+
+    @property
+    def words(self) -> str:
+        """The row's name: "Dark Rune or Demonic Rune"; ranks of one item say only the rank ("Mageblood Elixir, Greater
+        or Lesser")."""
+        if not self.alts:
+            return self.name
+        ranks = all(a.endswith(" " + self.name) for a in self.alts)
+        names = [a.removesuffix(" " + self.name) for a in self.alts] if ranks else [self.name, *self.alts]
+        said = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " or " + names[-1]
+        return f"{self.name}, {said}" if ranks else said
 
 
 class SpecPrep(BaseModel):
@@ -862,7 +874,8 @@ def split_specs(html_: str) -> tuple[str, dict[str, str]]:
 
 
 PICKME = '<button type="button" class="pickme" data-open>{}</button>'
-PREP_KINDS = (("trinket", "Trinkets"), ("potion", "Potions"), ("elixir", "Elixirs and flasks"), ("weapon", "Weapon stones and oils"),
+PREP_KINDS = (("trinket", "Trinkets"), ("potion", "Potions"), ("elixir", "Elixirs and flasks"), ("food", "Food"),
+              ("weapon", "Weapon stones and oils"),
               ("rune", "Runes and gems"), ("engineering", "Engineering"),
               ("protection", "Protection and escape"), ("healing", "Healing"))
 PREP_WORDS = {"BeastMastery": "Beast Mastery"}
@@ -890,8 +903,8 @@ def prep_pack(raid: Raid, sp: SpecPrep, bosses: list[str]) -> str:
             every = not it.bosses
             names = [b for b in bosses if b in it.bosses] + [b for b in it.bosses if b not in bosses]
             tick = E(f"{raid.id}|{spec_key(sp)}|{it.name}", quote=True)
-            rows.append(f'<li><input type="checkbox" data-t="{tick}" aria-label="{E(it.name, quote=True)}"><span>'
-                        f'<span class="nm">{E(it.name)}</span>' + (SWAP if it.swap else "")
+            rows.append(f'<li><input type="checkbox" data-t="{tick}" aria-label="{E(it.words, quote=True)}"><span>'
+                        f'<span class="nm">{E(it.words)}</span>' + (SWAP if it.swap else "")
                         + ("" if every else f'<span class="bs">{E(", ".join(names))}</span>')
                         + f'</span><span class="cnt{" all" if every else ""}">'
                         + ("Every boss" if every else f"{len(it.bosses)} of {n}" if n else "") + "</span></li>")
@@ -912,8 +925,8 @@ def prep_grid(raid: Raid, sp: SpecPrep, bosses: list[str]) -> str:
         body.append(f'<tr class="grp"><th colspan="{len(bosses) + 1}" scope="rowgroup">{word}</th></tr>')
         for it in its:
             tick = E(f"{raid.id}|{spec_key(sp)}|{it.name}", quote=True)
-            dot = f'<i class="dot{" sw" if it.swap else ""}" title="{E(it.name + (", a swap for this boss" if it.swap else ""), quote=True)}"></i>'
-            body.append(f'<tr><th scope="row"><label><input type="checkbox" data-t="{tick}"><span class="nm">{E(it.name)}</span></label></th>'
+            dot = f'<i class="dot{" sw" if it.swap else ""}" title="{E(it.words + (", a swap for this boss" if it.swap else ""), quote=True)}"></i>'
+            body.append(f'<tr><th scope="row"><label><input type="checkbox" data-t="{tick}"><span class="nm">{E(it.words)}</span></label></th>'
                         + "".join(f"<td>{dot if not it.bosses or b in it.bosses else ''}</td>" for b in bosses) + "</tr>")
     return f'<div class="gridwrap"><table class="pgrid"><thead>{head}</thead><tbody>{"".join(body)}</tbody></table></div>'
 
@@ -1458,11 +1471,161 @@ _remote: dict[str, Remote] = {}
 
 async def current(profile_root: Path) -> Guide | None:
     url = remote_url(profile_root)
-    if url:
-        g = await _remote.setdefault(url, Remote(url)).get()
-        if g is not None:
-            return g
-    return await asyncio.to_thread(from_file, profile_root)
+    g = await _remote.setdefault(url, Remote(url)).get() if url else None
+    if g is None:
+        g = await asyncio.to_thread(from_file, profile_root)
+    return await asyncio.to_thread(with_prep_rules, g, profile_root) if g is not None else None
+
+
+# ---------------------------------------------------------------- the game's own prep rows
+
+PREP_RULES = "raid_prep.yaml"
+
+
+class PrepAdd(BaseModel):
+    raid: str = ""  # empty = every raid that has a prep list
+    cls: str = Field("", alias="class")
+    specs: list[str] = Field(default_factory=list)  # empty = every spec of the class
+    who: list[str] = Field(default_factory=list)  # a `readers` name, "Class" or "Class Spec" each, in place of class + specs
+    items: list[PrepItem] = Field(default_factory=list)
+
+    def readers(self, classes: dict[str, list[str]], named: dict[str, list[str]] | None = None) -> list[tuple[str, str]]:
+        """The (class, spec) lists this row goes on: `who`, else `class` + `specs`, else every class."""
+        if self.who:
+            out: list[tuple[str, str]] = []
+            todo, done = list(self.who), set()
+            while todo:
+                w = todo.pop(0)
+                if w in done:
+                    continue
+                done.add(w)
+                if named and w in named:
+                    todo = list(named[w]) + todo
+                    continue
+                c, _, sp = w.partition(" ")
+                out += [(c, sp)] if sp else [(c, s) for s in classes.get(c, [])]
+            return list(dict.fromkeys(out))
+        if self.cls:
+            return [(self.cls, s) for s in self.specs or classes.get(self.cls, [])]
+        return [(c, s) for c, specs in classes.items() for s in specs]
+
+
+class PrepRules(BaseModel):
+    """profiles/<game>/raid_prep.yaml: rows the logs don't give on their own (`add`), items that share one row
+    (`one_row`: a shared cooldown or the same buff, any one fills it) and the logs' names put right (`rename`: a weapon
+    enchant's label for the stone that gives it, an item Forever renamed). Laid over whatever guide the page shows, so
+    the hourly sweep's copy gets them too."""
+    rename: dict[str, str] = Field(default_factory=dict)
+    readers: dict[str, list[str]] = Field(default_factory=dict)  # a name for a list of "Class" / "Class Spec", for `who`
+    one_row: list[list[str]] = Field(default_factory=list)
+    add: list[PrepAdd] = Field(default_factory=list)
+
+
+def merge_rows(items: list[PrepItem], groups: list[list[str]], bosses: list[str]) -> list[PrepItem]:
+    """One row per group, where the first of its items stood: every boss any of them was used on (every boss if one was
+    used on all), a swap only if each was. The group's order names the row."""
+    where = {n: gi for gi, grp in enumerate(groups) for n in grp}
+    seen: dict[int, list[PrepItem]] = {}
+    out: list[PrepItem | int] = []
+    for it in items:
+        gi = next((where[n] for n in (it.name, *it.alts) if n in where), None)
+        if gi is None:
+            out.append(it)
+            continue
+        if gi not in seen:
+            seen[gi] = []
+            out.append(gi)
+        seen[gi].append(it)
+    rows = []
+    for x in out:
+        if isinstance(x, PrepItem):
+            rows.append(x)
+            continue
+        its, grp = seen[x], groups[x]
+        have = {n for it in its for n in (it.name, *it.alts)}
+        names = list(grp) + sorted(have - set(grp))
+        if any(not it.bosses for it in its):
+            on: list[str] = []
+        else:
+            used = {b for it in its for b in it.bosses}
+            on = [b for b in bosses if b in used] + sorted(used - set(bosses))
+            if bosses and set(bosses) <= used:
+                on = []
+        rows.append(PrepItem(name=names[0], alts=names[1:], kind=its[0].kind, bosses=on, swap=all(it.swap for it in its)))
+    return rows
+
+
+def apply_prep_rules(guide: Guide, rules: PrepRules, classes: dict[str, list[str]]) -> Guide:
+    """The guide with the logs' names put right and the game's prep rows added and grouped; the guide itself is not
+    changed. A row naming bosses goes only on the raids that have one of them, for those bosses."""
+    if not rules.one_row and not rules.add and not rules.rename:
+        return guide
+    g = guide.model_copy(deep=True)
+    ren = rules.rename
+    for raid in g.raids:
+        adds = [a for a in rules.add if a.raid == raid.id or (not a.raid and raid.prep is not None)]
+        if raid.prep is None and not adds:
+            continue
+        raid.prep = raid.prep or Prep()
+        bosses = [e.name for e in raid.encounters if e.kind == "boss"]
+        for sp in raid.prep.specs:
+            for it in sp.items:
+                it.name, it.alts = ren.get(it.name, it.name), [ren.get(a, a) for a in it.alts]
+            seen: set[str] = set()
+            sp.items = [it for it in sp.items if not (it.name in seen or seen.add(it.name))]
+        for a in adds:
+            items = []
+            for it in a.items:
+                if it.bosses and not (on := [b for b in it.bosses if b in bosses]):
+                    continue
+                items.append(it.model_copy(update={"bosses": on} if it.bosses else {}))
+            for cls, spec in a.readers(classes, rules.readers):
+                sp = next((s for s in raid.prep.specs if s.cls == cls and s.spec == spec), None)
+                if sp is None:
+                    sp = SpecPrep(cls=cls, spec=spec)
+                    raid.prep.specs.append(sp)
+                have = {n for it in sp.items for n in (it.name, *it.alts)}
+                sp.items += [it.model_copy() for it in items if it.name not in have]
+        for sp in raid.prep.specs:
+            sp.items = merge_rows(sp.items, rules.one_row, bosses)
+    return g
+
+
+_rules_cache: dict[Path, tuple[float, PrepRules]] = {}
+_ruled: dict[Path, tuple[Guide, float, Guide]] = {}
+
+
+def prep_rules(profile_root: Path) -> PrepRules:
+    path = Path(profile_root) / PREP_RULES
+    try:
+        mtime = path.stat().st_mtime
+    except OSError:
+        return PrepRules()
+    hit = _rules_cache.get(path)
+    if hit and hit[0] == mtime:
+        return hit[1]
+    try:
+        r = PrepRules.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    except (yaml.YAMLError, ValidationError) as e:
+        log.warning("boss guide: %s doesn't read (%s)", path, type(e).__name__)
+        r = PrepRules()
+    _rules_cache[path] = (mtime, r)
+    return r
+
+
+def with_prep_rules(guide: Guide, profile_root: Path) -> Guide:
+    """apply_prep_rules, kept per source guide: the page cache knows a guide by identity, so the same source must give
+    the same object back."""
+    root = Path(profile_root)
+    rules = prep_rules(root)
+    stamp = _rules_cache.get(root / PREP_RULES, (0.0,))[0]
+    hit = _ruled.get(root)
+    if hit and hit[0] is guide and hit[1] == stamp:
+        return hit[2]
+    classes = {c: list(specs) for c, specs in profile_of(root).classes.items()} if any(not a.specs for a in rules.add) else {}
+    out = apply_prep_rules(guide, rules, classes)
+    _ruled[root] = (guide, stamp, out)
+    return out
 
 
 _replay_files: dict[Path, tuple[float, dict[str, Replay]]] = {}

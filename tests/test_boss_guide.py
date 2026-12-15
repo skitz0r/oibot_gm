@@ -571,3 +571,81 @@ def test_a_spec_comes_from_its_own_route_and_an_unknown_one_is_refused(reg, rs, 
     assert r.headers["content-security-policy"] == bg.CSP
     assert c.get("/strats/spec/Warrior%3ANope.html").status_code == 404
     assert c.get("/strats/spec/Nope%3AArms.html").status_code == 404
+
+
+def test_prep_rules_put_shared_cooldowns_on_one_row_and_add_hand_rows():
+    """Jon, 2026-12-15: Dark and Demonic Rune share a cooldown, so one row; Hunters in Hyjal bring Mageblood and Minor Force."""
+    data = yaml.safe_load(PREP)
+    data["raids"][0]["prep"]["specs"][0]["items"] += [
+        {"name": "Demonic Rune", "kind": "rune", "bosses": ["Bandalar"], "swap": True},
+        {"name": "Dark Rune", "kind": "rune", "bosses": ["Ancient of Decay"]}]
+    rules = bg.PrepRules.model_validate({
+        "one_row": [["Dark Rune", "Demonic Rune"], ["Mageblood Elixir", "Greater Mageblood Elixir", "Lesser Mageblood Elixir"]],
+        "add": [{"raid": "hs", "class": "Hunter", "items": [{"name": "Mageblood Elixir", "kind": "elixir"},
+                                                          {"name": "Haste Potion", "kind": "potion"}]}]})
+    src = bg.Guide.model_validate(data)
+    g = bg.apply_prep_rules(src, rules, {"Hunter": ["BeastMastery", "Survival"]})
+    feral, bm, sv = g.raids[0].prep.specs
+    runes = [i for i in feral.items if i.kind == "rune"]
+    assert len(runes) == 1 and runes[0].words == "Dark Rune or Demonic Rune"
+    assert runes[0].bosses == ["Bandalar", "Ancient of Decay"] and not runes[0].swap, "both bosses, a swap only if each was"
+    assert [i.name for i in bm.items] == ["Haste Potion", "Mageblood Elixir"], "a row the logs already have is not doubled"
+    assert (sv.cls, sv.spec) == ("Hunter", "Survival") and [i.name for i in sv.items] == ["Mageblood Elixir", "Haste Potion"]
+    assert sv.items[0].words == "Mageblood Elixir, Greater or Lesser"
+    assert len(src.raids[0].prep.specs[0].items) == 5, "the source guide is not changed"
+    view = page(g).split('id="hs-prep-checklist"', 1)[1].split("</article>", 1)[0]
+    assert view.count("Dark Rune or Demonic Rune") >= 2 and ">Demonic Rune<" not in view
+
+
+def test_the_profiles_prep_rules_read_and_are_kept_per_guide():
+    root = Path(bg.__file__).resolve().parents[2] / "profiles" / "forever"
+    rules = bg.prep_rules(root)
+    assert ["Dark Rune", "Demonic Rune"] in rules.one_row and any(a.raid == "hyjal-summit" for a in rules.add)
+    g = bg.Guide.model_validate(yaml.safe_load(PREP.replace("id: hs\n", "id: hyjal-summit\n").replace("hs-prep", "hyjal-summit-prep")))
+    out = bg.with_prep_rules(g, root)
+    assert out is bg.with_prep_rules(g, root), "the same source gives the same object (the page cache checks identity)"
+    hunters = [s for s in out.raids[0].prep.specs if s.cls == "Hunter"]
+    assert {s.spec for s in hunters} == {"BeastMastery", "Marksmanship", "Survival"}
+    assert all({"Mageblood Elixir", "Elixir of Minor Force"} <= {i.name for i in s.items} for s in hunters)
+
+
+def test_prep_rules_rename_name_readers_and_keep_boss_rows_to_raids_that_have_the_boss():
+    """Jon, 2026-12-15: fill the prep lists from Forever's consumable guides. A weapon enchant's label reads as its stone,
+    a row can go on every raid and a named list of specs, and a boss row only lands where that boss is."""
+    data = yaml.safe_load(PREP)
+    data["raids"][0]["prep"]["specs"][0]["items"] += [{"name": "Critical +2%", "kind": "weapon"},
+                                                      {"name": "Elemental Sharpening Stone", "kind": "weapon"}]
+    data["raids"].append({"id": "ony", "name": "Onyxia's Lair", "encounters": [{"id": "o1", "name": "Onyxia"}],
+                          "prep": {"specs": [{"class": "Druid", "spec": "Feral", "items": []}]}})
+    data["raids"].append({"id": "bare", "name": "No prep", "encounters": [{"id": "x1", "name": "The Wild King"}]})
+    rules = bg.PrepRules.model_validate({
+        "rename": {"Critical +2%": "Elemental Sharpening Stone"},
+        "readers": {"cats": ["Druid Feral"], "melee": ["cats", "Rogue"]},
+        "one_row": [["Juju Power", "Elixir of Greater Strength"]],
+        "add": [{"who": ["melee"], "items": [{"name": "Swiftstrike Steak", "kind": "food"},
+                                             {"name": "Elixir of Greater Strength", "kind": "elixir"}]},
+                {"items": [{"name": "Powerful Anti-Venom", "kind": "protection", "bosses": ["The Wild King", "Nobody"]}]}]})
+    g = bg.apply_prep_rules(bg.Guide.model_validate(data), rules, {"Druid": ["Feral"], "Rogue": ["Combat"], "Hunter": ["BeastMastery"]})
+    hs, ony, bare = g.raids
+    feral = next(s for s in hs.prep.specs if s.spec == "Feral")
+    names = [i.name for i in feral.items]
+    assert names.count("Elemental Sharpening Stone") == 1 and "Critical +2%" not in names, "renamed, and not doubled"
+    assert "Swiftstrike Steak" in names and "Juju Power or Elixir of Greater Strength" in {i.words for i in feral.items}
+    assert next(i for i in feral.items if i.name == "Powerful Anti-Venom").bosses == ["The Wild King"]
+    assert any(s.cls == "Rogue" for s in hs.prep.specs) and not any(s.cls == "Hunter" and s.items[-1].kind == "food" for s in hs.prep.specs)
+    bm = next(s for s in hs.prep.specs if s.cls == "Hunter")
+    assert "Powerful Anti-Venom" in {i.name for i in bm.items}, "no class or who = every class"
+    ofer = ony.prep.specs[0]
+    assert "Swiftstrike Steak" in {i.name for i in ofer.items} and "Powerful Anti-Venom" not in {i.name for i in ofer.items}
+    assert bare.prep is None, "an every-raid row starts no prep list"
+    view = page(g).split('id="hs-prep-checklist"', 1)[1].split("</article>", 1)[0]
+    assert ">Food<" in view and "Swiftstrike Steak" in view
+
+
+def test_the_profiles_prep_rules_name_real_readers_and_bosses():
+    root = Path(bg.__file__).resolve().parents[2] / "profiles" / "forever"
+    rules = bg.prep_rules(root)
+    classes = {c: list(s) for c, s in bg.profile_of(root).classes.items()}
+    for a in rules.add:
+        got = a.readers(classes, rules.readers)
+        assert got and all(sp in classes.get(c, []) for c, sp in got), a.who
