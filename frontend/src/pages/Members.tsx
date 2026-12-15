@@ -41,15 +41,16 @@ function Item({ label, why, onClick, color }: { label: string; why?: string | nu
 
 /** The Members page (officers; design §5.58): find a person, fix one thing on their record, confirm their characters.
  *  A header of counts that are also filters, a search over member and character names and Confirm characters… (a walk).
- *  One row per member — characters as icon lines, Member / Guest with the in-game rank under it, a standing line only when there is one — with a
+ *  One row per member — characters as icon lines, the in-game rank, a standing line only when there is one — in two sections, Members then
+ *  Guests, once the guild's roster is read (search and filters keep them; an empty one is left out) — with a
  *  member ⋮ (Rank…, Record an absence…, DMs, Edit characters, Remove record…) and a character ⋮ (Spec…, Extra roles…,
  *  Make main, Confirm, Retire…, Delete…). Every press previews through POST /api/members/set (or /dm, /save) and the
  *  confirm prints ONLY the server's sentences; the page writes none. Editing is one member in place. Not in the server,
  *  no character yet and the test bench's puppets fold at the foot. Tabs: Members · Absences · Test bench. Below the sm
  *  breakpoint every member is a card (members.module.css) and every control is 44 px. */
-/** Member: a linked character is on the guild's armory roster; Guest: none is (the owner, 2026-12-14). Display only. */
-const STANDING: Record<"member" | "guest", string> = { member: "Member", guest: "Guest" };
-const guildWords = (r: MemberRow) => [r.standing ? STANDING[r.standing] : null, r.guild_rank].filter(Boolean).join(" · ");
+/** Member: a linked character is on the guild's armory roster; Guest: none is (the owner, 2026-12-14). Display only: the
+ *  list's two sections (the owner, 2026-12-15), never a word on the row; null on every row before the roster is read. */
+const SECTIONS: { key: "member" | "guest"; title: string }[] = [{ key: "member", title: "Members" }, { key: "guest", title: "Guests" }];
 
 export function MembersPage({ meta }: { meta: Meta }) {
   const [data, setData] = useState<MembersData | null>(null);
@@ -166,6 +167,11 @@ export function MembersPage({ meta }: { meta: Meta }) {
     { key: "bare", title: `No character yet · ${counts.bare}`, hint: "add one from their ⋮, or they register with /register; absences and DMs still apply", rows: rows.filter(pred.bare) },
     { key: "test", title: `Test bench puppets · ${rows.filter((r) => r.test).length}`, hint: "they answer through the test bench; seed and clear them on the Test bench tab", rows: rows.filter((r) => r.test) },
   ].filter((f) => f.rows.length);
+  const known = shown.some((r) => r.standing);
+  const sections = known
+    ? [...SECTIONS.map((x) => ({ ...x, rows: shown.filter((r) => r.standing === x.key) })),
+       { key: "test", title: "Test bench puppets", rows: shown.filter((r) => !r.standing) }].filter((x) => x.rows.length)
+    : [{ key: "all", title: null, rows: shown }];
   const standing = (r: MemberRow) => !!(r.away || r.asks.length || r.test || r.dm === false);
   const withStanding = [...shown, ...folds.flatMap((f) => f.rows)].some(standing);
   const cols = `minmax(150px, 1.1fr) minmax(0, 2.4fr) 96px ${withStanding ? "minmax(0, 1.6fr) " : ""}44px`;
@@ -239,7 +245,7 @@ export function MembersPage({ meta }: { meta: Meta }) {
             <Text fw={700} truncate title={r.display_name} style={{ minWidth: 0 }}>{r.display_name}</Text>
             {BADGE.has(r.privilege) && <Badge size="sm" variant="outline" color="teal" tt="none">{r.privilege}</Badge>}
             {r.test && <Badge size="sm" variant="outline" color="grape" tt="none">puppet</Badge>}
-            {r.standing && <Text size="sm" c="dimmed" className={css.rankInline}>· {guildWords(r)}</Text>}
+            {r.guild_rank && <Text size="sm" c="dimmed" className={css.rankInline}>· {r.guild_rank}</Text>}
           </Group>
           {r.left_line && <Text size="xs" c="dimmed">{r.left_line}</Text>}
           {r.attendance && !r.left && <Text size="xs" c="dimmed">attended {r.attendance}</Text>}
@@ -250,8 +256,7 @@ export function MembersPage({ meta }: { meta: Meta }) {
           {!r.characters.length && <Text size="sm" c="dimmed">No character yet. Add one with Edit characters, or they register with /register.</Text>}
         </Stack>
         <Box className={css.rank}>
-          {r.standing && <Text size="sm">{STANDING[r.standing]}</Text>}
-          {r.guild_rank && <Text size="xs" c="dimmed">{r.guild_rank}</Text>}
+          {r.guild_rank && <Text size="sm">{r.guild_rank}</Text>}
         </Box>
         {withStanding && (
           <Stack gap={4} className={css.standing}>
@@ -306,10 +311,15 @@ export function MembersPage({ meta }: { meta: Meta }) {
           <Card p={0}>
             <div className={css.list} style={{ ["--cols" as string]: cols }}>
               <div className={css.head}>
-                <Text size="xs" c="dimmed">Member</Text><Text size="xs" c="dimmed">Characters</Text><Text size="xs" c="dimmed">Guild</Text>
+                <Text size="xs" c="dimmed">Member</Text><Text size="xs" c="dimmed">Characters</Text><Text size="xs" c="dimmed">Guild rank</Text>
                 {withStanding && <Text size="xs" c="dimmed">Standing</Text>}<span />
               </div>
-              {shown.map(row)}
+              {sections.map((x) => (
+                <Box key={x.key}>
+                  {x.title && <Text fw={700} className={css.section}>{x.title}</Text>}
+                  {x.rows.map(row)}
+                </Box>
+              ))}
               {flat && shown.length === 0 && (
                 <Group p="md" gap="sm"><Text size="sm" c="dimmed">Nobody here matches. Clear the search or the filter to see everyone.</Text>
                   <Button size="xs" variant="default" onClick={() => { setQ(""); setFilter(null); }}>Show everyone</Button></Group>
