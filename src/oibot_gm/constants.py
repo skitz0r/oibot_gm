@@ -39,6 +39,7 @@ TEAL = 0x2B7A78  # the bot's embed colour
 CLOCK12 = "%a %d %b %I:%M %p"
 
 
+YOUR_TIME = "(your time)"  # right after an event's native <t:…> stamp: Discord drew it in the reader's own zone (Jon, 2026-12-15)
 LOCAL_NOTE = "Event time is shown in your local timezone."  # a card's footer, beside Discord's native <t:…> stamps (Jon, 2026-12-15)
 
 

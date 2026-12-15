@@ -15,7 +15,7 @@ import discord
 from . import ops as ops_mod
 from . import raidcycle as rc
 from . import timechoice as tc
-from .constants import LOCAL_NOTE, TEAL
+from .constants import LOCAL_NOTE, TEAL, YOUR_TIME
 from .guild_routing import resolve_button
 from .registry import ADHOC_SCHEDULE, Registry, RegistryError
 from .wizard import fade
@@ -56,7 +56,7 @@ def time_row(reg: Registry, unix: int) -> str:
     from datetime import datetime, timezone
 
     day = reg.day_label(datetime.fromtimestamp(unix, timezone.utc).astimezone(reg.tz).date().isoformat())
-    return f"**{day.replace(' ', NBSP)}**{NBSP}<t:{unix}:t>"
+    return f"**{day.replace(' ', NBSP)}**{NBSP}<t:{unix}:t>{NBSP}{YOUR_TIME}"
 
 
 def zone_times(reg: Registry, unixes: list[int]) -> str:
@@ -81,7 +81,7 @@ def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.u
         lines = []
         for row in v["times"]:
             if row["event"]:
-                lines.append(f"<t:{row['unix']}:F> · {len(row['placed'])} of {row['size']}")
+                lines.append(f"<t:{row['unix']}:F> {YOUR_TIME} · {len(row['placed'])} of {row['size']}")
                 lines.extend(f"{ico('spec', p['cls'] + ':' + p['spec'])} {p['character']}" for p in row["placed"])
                 lines.append("")
         if v["left_out"]:

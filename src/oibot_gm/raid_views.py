@@ -19,7 +19,7 @@ from . import raidcycle as rc
 from .constants import MARK, PAGE_WORDS, ROLES, TEAL
 from .registry import Registry, RegistryError
 
-from .constants import CLOCK12, LOCAL_NOTE  # noqa: E402 — re-exported for discord_raid; plain-text stamps where Discord can't render <t:…>
+from .constants import CLOCK12, LOCAL_NOTE, YOUR_TIME  # noqa: E402 — re-exported for discord_raid; plain-text stamps where Discord can't render <t:…>
 
 # How a released seat is explained to the member (drop_seated / expiry). Keys are the `why` values the callers pass.
 RELEASE_WHY = {"declined": "you said you can't make it", "callout": "you called out", "callout (test)": "you called out", "absence": "you're marked away",
@@ -36,8 +36,8 @@ def run_label(reg: Registry, ev: rc.RaidEvent, style: str = "F") -> str:
 
 
 def when_line(unix: int, countdown: bool = True) -> str:
-    """A card's start line: the native full stamp (the reader's own zone; zone_note says so), then the countdown."""
-    return f"<t:{unix}:F>" + (f" · <t:{unix}:R>" if countdown else "")
+    """A card's start line: the native full stamp labelled '(your time)' (zone_note says it again), then the countdown."""
+    return f"<t:{unix}:F> {YOUR_TIME}" + (f" · <t:{unix}:R>" if countdown else "")
 
 
 def zone_note(reg: Registry, t) -> str:
