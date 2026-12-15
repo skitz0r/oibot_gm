@@ -2055,3 +2055,16 @@ def test_professions_one_search_two_answers():
     assert "{r.does && <Text" in src, "what a recipe does shows under it (the search finds it)"
     css = (SRC / "pages" / "professions.module.css").read_text()
     assert ".answers:empty { display: none; }" in css and ".section::after" in css
+
+
+def test_the_plan_page_shows_answers_before_the_roster_and_sorts_people_by_class():
+    """The owner, 2026-12-15: Answers (a column per offered time, Not answered as Members / Guests, Can't make any)
+    sits between Times and Roster and folds; Roster appears once a time is held; every list of people on the plan is
+    sorted by class then name through Answers.byClass."""
+    pane = _code_only((SRC / "components" / "times" / "TimesPane.tsx").read_text())
+    answers = _code_only((SRC / "components" / "times" / "Answers.tsx").read_text())
+    board = _code_only((SRC / "components" / "times" / "TimesBoard.tsx").read_text())
+    assert pane.index(">Times</Title>") < pane.index(">Answers</Title>") < pane.index(">Roster</Title>")
+    assert "held.length > 0 && v.answered > 0 &&" in pane and "aria-expanded={!folded}" in pane and "localStorage" in pane
+    assert '"Members"' in answers and '"Guests"' in answers and "!m.test" in answers and "Can't make any" in answers
+    assert ".sort(byClass(meta))" in board and "No time is held" not in board

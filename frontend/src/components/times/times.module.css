@@ -41,3 +41,23 @@
 .letterOn { color: var(--mantine-color-dark-9); background: var(--mantine-color-teal-4); border-color: var(--mantine-color-teal-4); }
 .letterWarn { color: var(--mantine-color-dark-9); background: var(--mantine-color-yellow-5); border-color: var(--mantine-color-yellow-5); }
 .letterGap { display: inline-block; flex: none; width: 16px; height: 16px; }
+
+/* The Answers section: a column per offered time (they wrap on a narrow screen), names grouped by class with a rule
+   between classes; a name the plan puts on another time is dimmed. Not answered and Can't make any reuse .bank. */
+.answerCols { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; min-width: 0; }
+.answerCol { padding: 8px; background: var(--mantine-color-slate-7); border: 1px solid var(--mantine-color-slate-5); border-radius: var(--skin-r, 8px); min-width: 0; }
+.answerList { margin-top: 6px; display: flex; flex-direction: column; min-width: 0; }
+.answerName { display: flex; align-items: center; gap: 6px; min-width: 0; line-height: 1.9; padding: 0 2px; font: inherit; color: inherit; text-align: left;
+  background: none; border: 0; border-radius: var(--skin-r, 4px); cursor: pointer; }
+.answerName:hover:not([disabled]) { background: var(--mantine-color-slate-6); }
+.answerName:focus-visible { outline: 2px solid var(--mantine-color-teal-5); outline-offset: 1px; }
+.answerName[disabled] { cursor: default; }
+.classStart { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--mantine-color-default-border); border-radius: 0; }
+.elsewhere { opacity: .4; }
+.quiet { cursor: pointer; opacity: .6; }
+.quiet:hover:not([disabled]) { opacity: 1; }
+.answerPart { margin-top: 10px; }
+.partLabel { letter-spacing: .06em; }
+.fold { display: flex; align-items: center; gap: 6px; padding: 0; background: none; border: 0; color: inherit; cursor: pointer; font: inherit; }
+.fold:focus-visible { outline: 2px solid var(--mantine-color-teal-5); outline-offset: 2px; }
+@media (max-width: 48em) { .answerName { min-height: 44px; } }

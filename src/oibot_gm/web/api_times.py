@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from .. import consequences as cq
+from .. import discord_armory
 from .. import discord_times as dt
 from .. import timechoice as tc
 from ..constants import CONFIRM_WORDS
@@ -67,7 +68,11 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
         # people the plan puts on two events at once, then people placed on a time they did not pick
         v["warnings"] = (dt.clash(bot, reg, c)[0] + tc.not_picked(reg, c)[0]) if c.state == "open" else []
         v["card_posted"] = bool(c.message_id)
-        v["members"] = tc.answerable(reg, c)  # Answer for someone
+        v["members"] = tc.answerable(reg, c)  # Answer for someone; the Answers section's Not answered reads it too
+        for row in v["members"]:  # Member / Guest as the Members page has it: None for a puppet or before the guild roster is read
+            m = reg.members.get(int(row["uid"]))
+            row["test"] = bool(m and m.test)
+            row["standing"] = None if m is None or m.test else discord_armory.guild_standing(reg, m)[0]
         return v
 
     @app.get("/api/times")
