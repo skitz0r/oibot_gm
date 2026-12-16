@@ -528,6 +528,8 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
   const set = (patch: Partial<SchedDraft>) => { setD({ ...d, ...patch }); setRefusal(null); };
   const setTiming = (k: string, v: number | boolean) => { setTimingTyped(true); set({ timing: { ...d.timing, [k]: v } }); };
   const firstRaid = opts.raids.find((r) => r.id === d.lineup[0]?.raid);
+  // the made channel's name the next event takes (the server's, by the first slot's day): the Name box's example
+  const madeName = d.kind === "weekly" && d.slots[0] ? firstRaid?.made_names?.[d.slots[0].split(" ")[0]] ?? null : null;
   const startClock = d.kind === "weekly" ? (d.slots[0] ? d.slots[0].split(" ")[1] : null) : d.kind === "lockout" ? d.time : null;
   const pickup = d.kind === "pickup";
   const shown = (k: string) => !(pickup && PICKUP_HIDDEN.has(k));
@@ -609,7 +611,7 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
           {/* where the events it opens post: collapsed, empty = the guild's (events already open keep theirs) */}
           <div style={{ marginTop: 16 }}>
             <ChannelFields section={opts.channels} values={d.channels} about={W.help_about} gone={W.channel_gone}
-              onChange={(k, v) => set({ channels: { ...d.channels, [k]: v } })} onPatch={(x) => set({ channels: { ...d.channels, ...x } })} />
+              onChange={(k, v) => set({ channels: { ...d.channels, [k]: v } })} onPatch={(x) => set({ channels: { ...d.channels, ...x } })} nameDefault={madeName} />
           </div>
         </ViewSection>
         <ViewSection title={F.weights} action={<Button variant="subtle" size="sm" onClick={() => set({ weights: Object.fromEntries(Object.keys(d.weights).map((k) => [k, ""])), split: "" })}>{useRaids}</Button>}>
