@@ -31,6 +31,7 @@ MANUAL = ROOT / "docs" / "manual.md"
 # The site pages an answer may link (the owner, 2026-11-18: a full view is a link to the site, not a slash command):
 # key → (path, the page's name in the rail, officers only). page_link is the one renderer.
 PAGES = {"me": ("/app/me", "Me", False), "professions": ("/app/professions", "Professions", False), "prices": ("/app/prices", "Prices", False),
+         "leveling_guide": ("/app/leveling-guide", "Leveling guide", False),
          "loot_log": ("/app/loot-log", "Loot log", False), "help": ("/app/help", "Help", False),
          "events": ("/app/events", "Events", True), "schedules": ("/app/schedules", "Schedules", True), "raids": ("/app/raids", "Raids", True),
          "members": ("/app/members", "Members", True), "applications": ("/app/applications", "Applications", True),
@@ -53,6 +54,11 @@ def page_link(reg, key: str, officer: bool) -> str | None:
         from . import auctions
 
         if not auctions.available(reg):
+            return None
+    if key == "leveling_guide":
+        from .guides import library
+
+        if not library.available(reg):
             return None
     url = site_url(reg, row[0])
     return f"-# See it all on the [{row[1]} page](<{url}>)." if url else None
@@ -1251,12 +1257,12 @@ def _guild_guides(ask: Ask) -> list[str]:
     reg = ask.reg
     if not library.available(reg):
         return []
-    head = ("### Guild guides: the guild's own leveling guides, each faction's latest version; set page=me · only when asked HOW to get one: the Me page's "
-            "Leveling guide tab or /guide get, locked to the BattleTag the member types in a private pop-up — never ask for a "
-            "BattleTag in chat · only when asked how to add one: /guide upload or the Me page")
+    head = ("### Guild guides: the guild's own leveling guides, each faction's latest version; set page=leveling_guide · only when asked HOW to get one: the "
+            "Leveling guide page or /guide get, locked to the BattleTag the member types in a private pop-up — never ask for a "
+            "BattleTag in chat · only when asked how to add one: /guide upload or the Leveling guide page")
     latest = {f: library.latest(reg, f) for f in library.FACTIONS}
     if not any(latest.values()):
-        return [head, "No guild guide is uploaded yet. A member uploads one with /guide upload or on the Me page (Leveling guide tab)."]
+        return [head, "No guild guide is uploaded yet. A member uploads one with /guide upload or on the Leveling guide page."]
     return [head, *(f"{library.FACTION_WORDS[f]}: " + (f"{library.when(reg, v)}, uploaded by {_safe(v.by_name)}" if v else "no guild guide uploaded yet")
                     for f, v in latest.items())]
 

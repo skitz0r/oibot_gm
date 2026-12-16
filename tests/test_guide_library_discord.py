@@ -189,7 +189,7 @@ def test_a_dm_discord_refuses_for_another_reason_points_at_the_site(people, cloc
     _get(h, reg, v)
     assert not h.user.dms and not h.screen["files"]
     assert h.text.endswith(flows_guides.too_big_for_discord(reg))
-    assert "Me page" in h.text and "Leveling guide" in h.text and "https://gm.example/app/me?g=" in h.text
+    assert "Leveling guide page" in h.text and "https://gm.example/app/leveling-guide?g=" in h.text
 
 
 def test_a_file_past_the_servers_limit_is_never_sent(people, clock, monkeypatch):
@@ -204,7 +204,7 @@ def test_a_file_past_the_servers_limit_is_never_sent(people, clock, monkeypatch)
     monkeypatch.setattr(flows_guides, "FILE_LIMIT", 100)
     _get(h2, reg, v)
     assert not h2.user.dms and h2.text.endswith(flows_guides.too_big_for_discord(reg))
-    assert flows_guides.too_big_for_discord(reg) == "Discord won't take this file, so get it on the Me page's Leveling guide tab on the site."
+    assert flows_guides.too_big_for_discord(reg) == "Discord won't take this file, so get it on the Leveling guide page on the site."
 
 
 def test_a_reply_that_cannot_carry_the_file_points_at_the_site(people, clock, monkeypatch):
@@ -366,7 +366,7 @@ def test_list_shows_the_latest_and_four_older_per_faction_with_the_uploader_esca
     assert "**Horde**" in t and "Alliance" not in t
     assert t.count("\n• ") == 5, "the latest and four older"
     assert "Q\\_uill\\*" in t and "Latest" in t
-    assert "https://gm.example/app/me?g=" in t and "tab=guide" in t
+    assert "https://gm.example/app/leveling-guide?g=" in t and "tab=guide" not in t
     assert flows_guides.GET_HINT in t and "/guide" not in t
 
 

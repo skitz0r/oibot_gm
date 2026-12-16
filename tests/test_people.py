@@ -241,7 +241,7 @@ def test_set_rank_refuses_your_own_and_an_alt_row(reg):
     reg.config.owner_discord_id = m.discord_id  # the owner is excepted
     reg.set_rank(m.discord_id, "core", m.display_name, by_id=m.discord_id)
     reg.add_character(m.discord_id, m.display_name, "Altissa", "Mage", "Fire", None, False)
-    with pytest.raises(RegistryError, match="rank lives on the main"):
+    with pytest.raises(RegistryError, match="Rank lives on the main"):
         reg.save_character_table(m.discord_id, [{"label": "Altissa", "rank": "raider"}], "Officer", officer=True, by_id=OWNER)
 
 

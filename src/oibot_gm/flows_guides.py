@@ -85,14 +85,13 @@ def words(reg: Registry, v: lib.GuideVersion) -> str:
 def site_link(reg: Registry) -> str | None:
     from .help import site_url
 
-    url = site_url(reg, "/app/me")
-    return f"{url}&tab=guide" if url else None
+    return site_url(reg, "/app/leveling-guide")  # its own page in the rail's Tools since 2026-12-16 (the Me tab before)
 
 
 def too_big_for_discord(reg: Registry) -> str:
-    """One sentence when Discord won't carry the issued file: the Me page has the same download."""
+    """One sentence when Discord won't carry the issued file: the Leveling guide page has the same download."""
     url = site_link(reg)
-    return ("Discord won't take this file, so get it on the Me page's Leveling guide tab"
+    return ("Discord won't take this file, so get it on the Leveling guide page"
             + (f": {url}" if url else " on the site."))
 
 

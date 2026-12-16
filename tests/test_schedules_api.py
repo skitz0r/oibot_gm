@@ -92,7 +92,7 @@ def test_a_stale_schedule_save_is_refused(web_bot, reg):
     assert a.status_code == 200 and a.json()["applied"], a.text
     b = change(web_bot, [{"kind": "schedule", "target": "tue", "fields": {"lock_hours_before": 12}}], apply=True, confirmed=True, revs=revs)
     assert b.status_code == 409, b.text
-    assert b.json()["error"] == "The schedule's settings changed since you looked — check them and try again.", "no id in the words"
+    assert b.json()["error"] == "The schedule's settings changed since you looked. Check them and try again.", "no id in the words"
     assert float(reg.schedule_def(HYJAL, "tue")["lock_hours_before"]) == 30, "nothing overwritten"
 
 
@@ -363,7 +363,7 @@ def test_the_discord_minimums_block_offers_0_as_what_applies(reg, monkeypatch):
         zero = next(o for o in h.modal._items["min"].options if o.value == "0")
         assert zero.label == "the game's minimum"
         await h.submit(h.modal, min="0", note="")
-        assert "Healers: back to the game's minimum — not saved yet." in h.text and "at least 0" not in h.text
+        assert "Healers: back to the game's minimum, not saved yet." in h.text and "at least 0" not in h.text
         await h.pick("Set a minimum for…", "Druid")
         zero = next(o for o in h.modal._items["min"].options if o.value == "0")
         assert zero.label == "no minimum of its own"
@@ -575,7 +575,7 @@ def test_a_stale_raid_save_names_the_raid_and_a_night_says_who_is_away(web_bot, 
     rev = reg.config_rev(f"raids:{RID}")
     reg.set_raid_overrides(RID, {"lockout_days": 6}, "someone else")
     r = change(web_bot, [{"kind": "raid", "target": RID, "fields": {"lockout_days": 5}}], apply=True, confirmed=True, revs={f"config:raids:{RID}": rev})
-    assert r.status_code == 409 and r.json()["error"] == "The Barrow Deeps raid settings changed since you looked — check them and try again."
+    assert r.status_code == 409 and r.json()["error"] == "The Barrow Deeps raid settings changed since you looked. Check them and try again."
     sid = tuesday(reg)
     m = people(reg, 1)[0]
     reg.regular_add(m.discord_id, sid, "t")

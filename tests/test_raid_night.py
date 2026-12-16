@@ -443,7 +443,7 @@ def test_a_failed_dm_is_a_channel_change_never_an_answer(reg, rs):
     sent, _ = run(bot.run_fill(reg, rs, ev, team))
     assert sent and all(a.channel == "web" and a.answer is None and a.pending for a in sent)
     assert not any(a.answer == "expired" for a in ev.fill_asks)
-    assert any("DM failed — waits on the site" in t for _, t in bot.ops.lines)
+    assert any("DM failed, waits on the site" in t for _, t in bot.ops.lines)
     plan = rc.role_plan(reg, rs, ev)
     assert set(a.display_name for a in sent) <= set(plan.waiting), "the planner still counts them as asked"
     assert rc.asks_on_site(reg, ev) == len(sent) and "on the site" in rc.fill_state_text(reg, ev)
@@ -625,7 +625,7 @@ def test_open_preview_resolves_dst_nights_and_matches_a_scheduled_run(reg, rs):
     assert hit["kind"] == "scheduled" and hit["occurrence"] == rc.occurrence_stamp(reg, datetime.fromisoformat(hit["start"])) and "key" not in hit
     again = rc.open_preview(reg, rs, "barrow_deeps", hit["start"], None)  # the exact instant carried back by Open
     assert again["occurrence"] == hit["occurrence"] and again["start"] == hit["start"]
-    with pytest.raises(RegistryError, match="pick one"):
+    with pytest.raises(RegistryError, match="Pick one"):
         rc.open_when(reg, "barrow_deeps", None, "adhoc")
 
 
@@ -1180,7 +1180,7 @@ def test_plain_text_use_refuses_a_proposal_solved_on_an_older_board(reg, rs):
     run(bot.board_move(reg, rs, ev, names[0], (0, 0), by="Kara"))  # another officer's move after the proposal
     moved = rc.board_layout(reg, ev)
     use = ConfigOp(op="run_propose", target=ev.key, field="use")
-    with pytest.raises(rc.BoardChanged, match="ask for a fresh one"):
+    with pytest.raises(rc.BoardChanged, match="Ask for a fresh one"):
         run(configops._propose(reg, rs, ev, use, "Jon", bot, 1, None))
     assert rc.board_layout(reg, ev) == moved and ev.split_strategy != "rotation", "nothing written"
     configops.split_seen(bot)[(reg.key, ev.key, 1)] = {"strategy": "rotation", "layouts": [[names[:3], names[3:6]]], "rev": "stale0000000"}

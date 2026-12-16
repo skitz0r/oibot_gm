@@ -653,7 +653,7 @@ def test_the_rail_has_tools_and_help_at_its_foot():
     the version has auction houses), the Officers section, and Help at the foot above Refresh."""
     app = _code_only((SRC / "App.tsx").read_text())
     assert 'const NAV = [{ to: "/me", label: "Me", icon: IconUser }, { to: "/loot-log", label: "Loot log", icon: IconClipboardList }];' in app
-    assert "const tools = pricesTab ? [PROFESSIONS, ...PRICE_TOOLS] : [PROFESSIONS];" in app
+    assert "const tools = [PROFESSIONS, ...(pricesTab ? PRICE_TOOLS : []), ...(meta.guides ? [LEVELING] : [])];" in app
     shell = app[app.index("<AppShell.Navbar"):app.index("</AppShell.Navbar>")]
     assert shell.index('section("Tools")') < shell.index('section("Officers")') < shell.index("link(HELP)") < shell.index('label="Refresh"')
     assert '<Box mt="auto" pt="md">{link(HELP)}</Box>' in shell

@@ -159,7 +159,7 @@ def test_last_hours_ask_a_reachable_twin_in_parallel_and_the_first_yes_wins(reg,
     assert plan.out == len([a for a in ev.fill_asks if a.pending]) - 1, "the twin is not a second ask out"
     run(bot.answer_fill_for(reg, rs, ev, twin, True, twin.display_name, by_id=twin.discord_id))
     assert primary.answer == "released", "the other ask closes once the seat is taken"
-    assert any("someone else took the seat first" in t for t in texts(reg, reg.members[first.discord_id])), "the site ask hears it as a notice"
+    assert any("Someone else took the seat first" in t for t in texts(reg, reg.members[first.discord_id])), "the site ask hears it as a notice"
     assert ev.seat_of(twin)
 
 
@@ -473,7 +473,7 @@ def test_member_copy_never_moves_the_live_sheet_and_officers_move_it(reg, rs):
     line = run(bot.repost_sheet(reg, rs, ev, here, copy=True))
     assert "read-only copy" in line and (ev.channel_id, ev.message_id) == (11, live.sent[0][1].id)
     kw, _msg = here.sent[0]
-    assert "view" not in kw and "copy — the live sheet is in #signups" in kw["embed"].footer.text
+    assert "view" not in kw and "A copy. The live sheet is in #signups." in kw["embed"].footer.text
     assert ev.mirror_messages == [[12, here.sent[0][1].id]]
     run(bot.repost_sheet(reg, rs, ev, there))  # an officer's re-post moves it; the old message points there
     assert ev.channel_id == 13

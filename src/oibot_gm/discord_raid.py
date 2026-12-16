@@ -919,7 +919,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         for cid, mid in list(ev.mirror_messages):  # members' read-only copies (D21) follow the sheet, never with buttons
             try:
                 copy, _v = sheet_message(reg, ev, team, self.ico)
-                copy.set_footer(text=f"copy — the live sheet is in {self._live_sheet_name(ev)}")
+                copy.set_footer(text=f"A copy. The live sheet is in {self._live_sheet_name(ev)}.")
                 await (await self.get_channel(cid).fetch_message(mid)).edit(embed=copy, view=None)
             except Exception as e:  # noqa: BLE001 — a deleted copy just stops following
                 log.debug("sheet copy refresh failed (%s %s): %s", ev.key, mid, e)
@@ -1006,7 +1006,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
                     await (await channel.fetch_message(old)).delete()
         if early:
             ev.health_early = True
-            ev.log.append("early warning: the regulars can't cover a minimum — health card posted at open")
+            ev.log.append("early warning: the regulars can't cover a minimum, health card posted at open")
             rs.save(ev, "early warning")
             return
         if nudge and rc.team_setting(team, "reminders") != "none":
@@ -1100,7 +1100,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
                 if ev.state == "locked":  # a cancel during the fan-out: the run's fill state stays as the cancel left it
                     ev.fill_state = "asking"
                 ev.log.append(f"fill ({by}): asked {', '.join(a.display_name + (' (site)' if a.channel == 'web' else '') for a in sent)}"
-                              + ("" if ev.state == "locked" else f" — the event was {ev.state} meanwhile; nobody after that was asked"))
+                              + ("" if ev.state == "locked" else f", the event was {ev.state} meanwhile; nobody after that was asked"))
                 rs.save(ev, f"fill asked {len(sent)}")
             elif batch and ev.state != "locked":
                 rs.save(ev, f"fill stopped: the event is {ev.state}")  # the unsent asks closed by _send_asks
@@ -1118,7 +1118,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             if not swaps and await asyncio.to_thread(rc.withheld_swaps, reg, rs, ev):
                 if ev.fill_state != "suggested":  # said once: the swap needs an officer's Ask on the lock card
                     ev.fill_state = "suggested"
-                    ev.log.append("fill: a role swap would cover it — waiting for an officer's Ask")
+                    ev.log.append("fill: a role swap would cover it, waiting for an officer's Ask")
                     rs.save(ev, "fill: role swap suggested")
                     await self.post_run_update(reg, ev, "🧩 " + (f"short {gaps} — " if (gaps := gaps_text(self.ico, nd)) else "") + "a role swap would cover it; it needs an officer's **Ask** (the Suggested block on the lock card)")
                     await self.refresh_cards(reg, ev)
@@ -1171,8 +1171,8 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             out.append(a)
         if failed:
             names = ", ".join(a.display_name for a in failed)
-            ev.log.append(f"DM failed — waits on the site: {names}")
-            await self.ops.emit(reg.config, "warn", f"{run_title(reg, ev)}: DM failed — waits on the site: {names}")
+            ev.log.append(f"DM failed, waits on the site: {names}")
+            await self.ops.emit(reg.config, "warn", f"{run_title(reg, ev)}: DM failed, waits on the site: {names}")
         return out
 
     @staticmethod
@@ -1189,7 +1189,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         label = run_label(reg, ev)
         if ev.state == "cancelled":
             return f"{label} was cancelled."
-        return f"Never mind the {'swap' if a.swap else 'seat'} question for {label} — the event is {ev.state} now."
+        return f"Never mind the {'swap' if a.swap else 'seat'} question for {label}. The event is {ev.state} now."
 
     def plan_lock(self, reg, key: str) -> asyncio.Lock:
         """One officer send per run at a time (two presses of Ask never ask anyone twice). Keyed (guild, run): two
@@ -1218,7 +1218,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
                           and datetime.now(ev.start.tzinfo) - datetime.fromisoformat(a.asked_at) < timedelta(minutes=10)]
                 if recent:
                     last = recent[-1]
-                    raise rc.PlanChanged(plan, f"Already sent by {last.approved_by} at {reg.local12(last.asked_at, '%I:%M %p')} — the plan is redrawn; check it and send again if more is needed.")
+                    raise rc.PlanChanged(plan, f"Already sent by {last.approved_by} at {reg.local12(last.asked_at, '%I:%M %p')}. The plan is redrawn; check it and send again if more is needed.")
                 raise rc.PlanChanged(plan)
             # exactly the batch the officer was shown (rc.send_batch: after lock the FILL_MAX_OPEN cap, which is part of
             # the rev, so the preview listed these same asks)
@@ -1236,7 +1236,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             rs.save(ev, f"{'suggestions' if prelock else 'fill'} sent by {by}")
         if sent:
             await self.post_run_update(reg, ev, f"🧩 {by} asked:\n🧩 " + "\n🧩 ".join(ask_line(reg, self.ico, a) for a in sent)
-                                       + (f"\n-# {plan.held_back} more wait — at most {rc.FILL_MAX_OPEN} asks out at once; the card keeps them" if plan.held_back else ""))
+                                       + (f"\n-# {plan.held_back} more wait. At most {rc.FILL_MAX_OPEN} asks go out at once, and the card keeps the rest." if plan.held_back else ""))
         await self.refresh_cards(reg, ev)
         await self.ops.emit(reg.config, "info", f"{by} sent {len(sent)} {'pre-lock ' if prelock else ''}ask(s) on {run_title(reg, ev)}")
         return sent, plan
@@ -1339,7 +1339,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         else:  # D14: a parallel ask the yes closed (rc.close_parallel) — its DM card says so, buttons gone
             for tw in rc.parallel_linked(ev, ask):
                 if tw.answer == "released":
-                    await self.edit_ask_card(reg, tw.dm_channel_id, tw.dm_message_id, f"Never mind the seat question for {run_label(reg, ev)} — someone else said yes first.")
+                    await self.edit_ask_card(reg, tw.dm_channel_id, tw.dm_message_id, f"Never mind the seat question for {run_label(reg, ev)}. Someone else said yes first.")
         if ask.held:  # the first yes of a tied pair: nothing changed yet, the partner's answer decides
             await self.post_run_update(reg, ev, f"🧩 {line}")
             await self.refresh_cards(reg, ev)
@@ -1631,7 +1631,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
                 why = None
                 if ev.state != "open" or rc.solve_inputs(ev) == inputs:
                     break
-                ev.log.append(f"lock ({by}): answers or pins changed while the groups were being built — building again")
+                ev.log.append(f"lock ({by}): answers or pins changed while the groups were being built, building again")
             else:
                 why = rc.SOLVER_WORDS["changing"]
             if why is not None:
@@ -1812,7 +1812,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         elif not ok:  # a failed DM is a channel change, never an answer: the ask waits on the site, same deadline
             ask["channel"], ask["dm_failed"] = "web", True  # the Bot activity tab marks it not delivered
             reg.save(m, f"{m.display_name}'s confirmation for {ev.team} waits on the site (DM failed)")
-            ev.log.append(f"DM failed — waits on the site: {m.display_name}'s confirmation")
+            ev.log.append(f"DM failed, waits on the site: {m.display_name}'s confirmation")
         return ok
 
     async def reconcile_asks(self, reg, ev, team) -> list[int]:
@@ -1939,7 +1939,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         if datetime.now(ev.start.tzinfo) >= confirm:
             return 0  # past the deadline: asking now would expire at once; the officers see the unasked on the card
         sent = await self.send_confirmations(reg, rs, ev, team, "recovery", resume=True)
-        await self.post_run_update(reg, ev, f"🔁 the lock's confirmations were interrupted — asked the {len(missing)} not yet asked")
+        await self.post_run_update(reg, ev, f"🔁 the lock's confirmations were interrupted, asked the {len(missing)} not yet asked")
         await self.ops.emit(reg.config, "warn", f"{run_title(reg, ev)}: lock recovery — {len(missing)} rostered had no confirmation ask; asked them ({sent} by DM)")
         await self.refresh_cards(reg, ev)
         return len(missing)
@@ -2075,7 +2075,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         state = ev.state
         async with self.board_lock(reg, ev.key):
             if (rev and rev != rc.board_rev(reg, ev)) or ev.state != state or (expect_state and ev.state != expect_state):
-                raise rc.BoardChanged("The event locked while you were dragging — the board is the roster now; check it and move again." if expect_state == "open" and ev.state != "open" else rc.BoardChanged().args[0])
+                raise rc.BoardChanged("The event locked while you were dragging. The board is the roster now; check it and move again." if expect_state == "open" and ev.state != "open" else rc.BoardChanged().args[0])
             pins_before = dict(ev.pins)
             at_before = {n: gi for gi, g in enumerate(rc.board_layout(reg, ev)) for n in g}
             groups = rc.apply_move(reg, ev, name, to)
@@ -2154,12 +2154,12 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         when = f"{co.hours_before:.0f}h before{', after lock' if co.late else ''}"
         mine = by_id is not None and int(by_id) == int(m.discord_id)
         line = (f"Noted: out for {run_label(reg, ev)} ({when}). Thanks for saying so." if mine
-                else f"{m.display_name} is out of {run_title(reg, ev)} ({when})" + (" — noted for the officers" if note else ""))
+                else f"{m.display_name} is out of {run_title(reg, ev)} ({when})" + (", noted for the officers" if note else ""))
         if not mine:  # B5: the member's notice (never a DM); the note stays officers'
             rc.on_behalf_notice(reg, ev, m.discord_id, "recorded that you can't make it", by)
         if sheet_state(ev) == "locked" and ev.seat_of(m):
             await self.drop_seated(reg, rs, ev, t, m, "callout" if mine else "officer", note)
-            return line + " — seat freed"
+            return line + ", seat freed"
         if ev.followed_by:  # a lead's No thanks / Can't is the whole night
             await self.after_lead_out(reg, rs, ev, m, "callout" if mine else "officer", note)
         await self.refresh_sheet(reg, ev)
@@ -2231,17 +2231,17 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         cid = getattr(channel, "id", None)
         exempt = {reg.config.signup_channel_id, rc.event_channel(reg, ev, "sheet_channel")}  # the guild's and the event's own sheet channel
         if cid is not None and cid not in exempt and reg.plain_mode(cid) == "ignore":
-            raise RegistryError(f"The bot keeps quiet in #{getattr(channel, 'name', cid)} (its plain-text mode is ignore) — pick another channel.")
+            raise RegistryError(f"The bot keeps quiet in #{getattr(channel, 'name', cid)} (its plain-text mode is ignore). Pick another channel.")
         embed, view = sheet_message(reg, ev, rc.run_team(reg, ev), self.ico)
         where = f"#{getattr(channel, 'name', cid)}"
         if copy:
             if cid is not None and cid == ev.channel_id:
                 return f"The live sheet for {run_title(reg, ev)} is already in {where}."
-            embed.set_footer(text=f"copy — the live sheet is in {self._live_sheet_name(ev)}")
+            embed.set_footer(text=f"A copy. The live sheet is in {self._live_sheet_name(ev)}.")
             msg = await channel.send(embed=embed)
             ev.mirror_messages = (ev.mirror_messages + [[msg.channel.id, msg.id]])[-self.MIRRORS_KEPT:]
             rs.save(ev, "sheet copy posted")
-            return f"Posted a read-only copy of the sheet for {run_title(reg, ev)} in {where} — answers go on the live sheet in {self._live_sheet_name(ev)}."
+            return f"Posted a read-only copy of the sheet for {run_title(reg, ev)} in {where}. Answers go on the live sheet in {self._live_sheet_name(ev)}."
         old = (ev.channel_id, ev.message_id)
         lines = {p.key: p.lock_line for p in rc.event_parts(rs, ev) if p.lock_line} if old[1] else {}
         msg = await channel.send(embed=embed, **({"view": view} if view else {}))
@@ -2258,9 +2258,9 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             with contextlib.suppress(Exception):  # the old message keeps its look, says where the sheet went, loses its buttons
                 old_msg = await self.get_channel(old[0]).fetch_message(old[1])
                 stale, _v = sheet_message(reg, ev, rc.run_team(reg, ev), self.ico)
-                stale.set_footer(text=f"Re-posted in {where} — answer there.")
+                stale.set_footer(text=f"Re-posted in {where}. Answer there.")
                 await old_msg.edit(embed=stale, view=None)
-        return f"Re-posted the sheet for {run_title(reg, ev)} in {where} — the old one now points there."
+        return f"Re-posted the sheet for {run_title(reg, ev)} in {where}. The old one now points there."
 
     async def record_placement(self, reg, uid: int, roster: str, yes: bool, by: str, *, officer: str | None = None) -> str:
         """THE check-and-set for a Confirm / Can't make it answer (design B2 "atomic check-and-set"): Registry.claim_placement
@@ -2339,7 +2339,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             p = rs.events.get(p.key, p)
             rc.hold_seat(p, seat.role, roster, m.discord_id)
             rs.save(p, f"{m.display_name}'s seat held open ({by})")
-            await self.post_run_update(reg, p, f"↩️ {by} set {m.display_name} to {rc.LABELS[status]} — seat open")
+            await self.post_run_update(reg, p, f"↩️ {by} set {m.display_name} to {rc.LABELS[status]}, seat open")
             await self.refresh_cards(reg, p)
         await self.refresh_sheet(reg, ev)
 
@@ -2352,7 +2352,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         rc.free_seat(reg, rs, ev, m, why, notice=notice)
         await self.seat_released(reg, ev, m, why)
         if announce:
-            await self.post_run_update(reg, ev, f"↩️ {m.display_name} is out ({why}{f': {note}' if note else ''}) — seat freed")
+            await self.post_run_update(reg, ev, f"↩️ {m.display_name} is out ({why}{f': {note}' if note else ''}), seat freed")
         await self.refresh_sheet(reg, ev)
         await self.refresh_cards(reg, ev)
         if rc.team_setting(team, "autofill") and sheet_state(ev) == "locked":
@@ -2393,7 +2393,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             officer_ch = self.officer_channel(reg, ev)
             if officer_ch is not None:
                 await self.post_health(reg, rs, ev, officer_ch, nudge=False, early=True)
-        await self.ops.emit(reg.config, "info", f"{by} opened {run_title(reg, ev)} ({len(ev.signups)} pre-filled out from absences)" + ("" if ev.message_id or not sheet else " — no signup channel: sheet not posted")
+        await self.ops.emit(reg.config, "info", f"{by} opened {run_title(reg, ev)} ({len(ev.signups)} pre-filled out from absences)" + ("" if ev.message_id or not sheet else ", no signup channel: sheet not posted")
                              + "".join(f" then {run_title(reg, p)}" for p in rc.later_parts(rs, ev)))
         return ev
 
@@ -2442,7 +2442,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             return await self.cancel_run(reg, rs, target, by, reason, notify=notify, by_id=by_id, via=via, audit=audit)
         async with self.board_lock(reg, ev.key):
             if ev.state in ("done", "cancelled"):
-                raise RegistryError(f"{run_title(reg, ev)} is already {ev.state} — nothing was changed.")
+                raise RegistryError(f"{run_title(reg, ev)} is already {ev.state}. Nothing was changed.")
             fx = rc.cancel_effects(reg, ev)
             cards = [(a["dm"][0], a["dm"][1]) for _m, a in rc.open_placement_rows(reg, ev) if a.get("dm")] if ev.all_rosters else []
             ev.prev_state, ev.state, ev.closed_at = ev.state, "cancelled", rc.now()
@@ -2639,7 +2639,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             label = run_label(reg, first)
             for a in fills:  # withdrawn for good: the card's final words stay true
                 await self.edit_ask_card(reg, a.dm_channel_id, a.dm_message_id,
-                                         f"Never mind the {'swap' if a.swap else 'seat'} question for {label} — an officer unlocked the event to change the roster.")
+                                         f"Never mind the {'swap' if a.swap else 'seat'} question for {label}. An officer unlocked the event to change the roster.")
             for m, ask in rc.open_placement_rows(reg, first):  # the Confirm / Can't cards kept open: no locked roster, no deadline
                 sg = first.signups.get(str(m.discord_id))
                 if ask.get("dm") and sg is not None and still_open(first):
@@ -3182,7 +3182,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
                     sent, _nd = await self.run_fill(reg, rs, p, rc.run_team(reg, p), by=f"resumed by {by}")
                     if sent:
                         await self.post_run_update(reg, p, "🧩 " + "\n🧩 ".join(ask_line(reg, self.ico, a) for a in sent))
-        return (f"Automated Fill Requests are paused for {whom} — nothing goes out on its own; your Ask / Fill seats… still sends." if paused
+        return (f"Automated Fill Requests are paused for {whom}. Nothing goes out on its own. Your Ask and Fill seats… still send." if paused
                 else f"Automated Fill Requests are on again for {whom}.")
 
     # ---- absences ripple into sheets
