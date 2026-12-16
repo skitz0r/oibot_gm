@@ -67,7 +67,7 @@ def test_nothing_live_is_refused_as_today(reg, rs):
     bot, first, later = part_ended(reg, rs)
     run(bot.cancel_run(reg, rs, later, "Jon", None))
     for ev in (first, later):
-        with pytest.raises(RegistryError, match="nothing was changed"):
+        with pytest.raises(RegistryError, match="Nothing was changed"):
             run(bot.cancel_run(reg, rs, rs.events[ev.key], "Jon", None))
         assert cq.cancel_box(reg, rs.events[ev.key], rs)["verb"] is None
     one = open_test_run(reg, rs, days=5)

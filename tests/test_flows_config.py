@@ -157,7 +157,7 @@ def test_the_minimums_section_sets_one_minimum_with_a_reason(reg, owner):
         assert set(h.modal._items) == {"min", "note"}  # one number and a reason: no upper limit
         assert "10" in [o.value for o in h.modal._items["min"].options]
         await h.submit(h.modal, min="10", note="two healing groups")
-        assert "Healers: at least 10 — not saved yet." in h.text
+        assert "Healers: at least 10, not saved yet." in h.text
         await h.press("Save minimums")
         assert "✅" in h.text and h.buttons() == ["Save minimums", "Back"]  # the block stays open; Back is the raid's hub
     asyncio.run(go())
@@ -336,7 +336,7 @@ def test_aura_done_with_a_dirty_draft_asks_save_discard_back(reg, store, owner):
         assert "Not saved yet" in h.text  # the draft survived
         await h.press("Done")
         await h.press("Discard them")
-        assert "nothing was changed" in h.text and commits(store) == n
+        assert "Nothing was changed" in h.text and commits(store) == n
     asyncio.run(go())
     assert reg.buff("blood_pact").scope == "party"
 

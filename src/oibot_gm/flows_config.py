@@ -258,7 +258,7 @@ class CompTargetsBlock:
         rd = self.reg.raid_def(self.raid)
         cur = self.t_current()
         lines = [note] if note else []
-        lines += [f"**Minimums** · {rd.get('name', self.raid)} — the fewest of a role, class or spec a roster should hold. The lock fills them first.",
+        lines += [f"**Minimums** · {rd.get('name', self.raid)}, the fewest of a role, class or spec a roster should hold. The lock fills them first.",
                   self.reads_line()]
         for slot in sorted(cur, key=lambda s: (s not in ("tank", "healer", "melee", "ranged"), s)):
             t = cur[slot]
@@ -266,7 +266,7 @@ class CompTargetsBlock:
         if not cur:
             lines.append("The guild has set no minimum of its own, so the game's minimums apply. Pick a role, class or spec below to set one.")
         n = len(self.tdraft)
-        lines.append(f"✎ **{n} unsaved change{'' if n == 1 else 's'}** — nothing is saved until Save." if n else "-# Pick a role, class or spec to set its minimum. Nothing is saved until Save.")
+        lines.append(f"✎ **{n} unsaved change{'' if n == 1 else 's'}**. Nothing is saved until Save." if n else "-# Pick a role, class or spec to set its minimum. Nothing is saved until Save.")
         slots = [Opt(r, self.reg.comp_slot_words(r), "a role") for r in ("tank", "healer", "melee", "ranged")]
         slots += [Opt(c, self.reg.comp_slot_words(c), "a class") for c in self.reg.profile.classes]
         slots.append(Opt("__spec", "A particular spec…", "pick the class, then the spec"))
@@ -321,7 +321,7 @@ class CompTargetsBlock:
                 await self.refuse(it, str(e), again)
                 return
             self.tdraft[slot] = entry
-            await self.targets(it, f"{words}: at least {entry['min']} — not saved yet.")
+            await self.targets(it, f"{words}: at least {entry['min']}, not saved yet.")
         await self.open_form(i, Form(f"Minimum · {words}"[:45], [
             Field("min", "At least", [Opt(str(n), str(n) if n else self.reg.minimum_words(self.raid, slot, None)[:100], default=n == lo)
                                       for n in target_numbers(top, lo)], description="the fewest a roster should hold"),
@@ -339,7 +339,7 @@ class CompTargetsBlock:
             await self.targets(i, f"{self.reg.comp_slot_words(slot)}: {self.reg.minimum_words(self.raid, slot, None)}.")
             return
         self.tdraft[slot] = None
-        await self.targets(i, f"{self.reg.comp_slot_words(slot)}: {self.reg.cleared_words(self.raid, slot)} — not saved yet.")
+        await self.targets(i, f"{self.reg.comp_slot_words(slot)}: {self.reg.cleared_words(self.raid, slot)}, not saved yet.")
 
     async def t_discard(self, i: discord.Interaction) -> None:
         self.tdraft = {}
@@ -437,7 +437,7 @@ class RaidConfigWizard(CompTargetsBlock, OwnerWizard):
         if field == "duration_hours":
             return length_words(v)
         if field == "first_open":
-            return self.reg.local12(datetime.fromisoformat(v)) if v else "no first lockout set — weekly events start at the next event time; a day-of-lockout schedule needs one"
+            return self.reg.local12(datetime.fromisoformat(v)) if v else "no first lockout set, weekly events start at the next event time; a day-of-lockout schedule needs one"
         if field == "notes":
             return f"“{v[:80]}{'…' if len(v) > 80 else ''}”" if v else "no notes"
         return str(v)
@@ -649,7 +649,7 @@ class RaidConfigWizard(CompTargetsBlock, OwnerWizard):
     # ---- First lockout opens (a date often months away: day list + narrowing by week)
     async def first_open(self, i: discord.Interaction) -> None:
         v = self.cur("first_open")
-        text = ("**First lockout opens** — the anchor lockout windows count from; no event opens before it.\n"
+        text = ("**First lockout opens**, the anchor lockout windows count from; no event opens before it.\n"
                 + (f"Now: {both_clocks(self.reg, datetime.fromisoformat(v))}" if v else "Not set: lockouts roll from each event."))
         items = [self.button("Pick the date and time", self.fo_form, discord.ButtonStyle.primary)]
         if v:
@@ -689,7 +689,7 @@ class RaidConfigWizard(CompTargetsBlock, OwnerWizard):
     async def behaviour(self, i: discord.Interaction, note: str = "") -> None:
         split = self.cur("split_policy")
         lines = [note] if note else []
-        lines.append("**How one night's groups are made** — when more join than one roster seats, the raid's default split. A schedule may set its own.")
+        lines.append("**How one night's groups are made**, when more join than one roster seats, the raid's default split. A schedule may set its own.")
         lines.append(f"• Now: **{SPLIT_WORDS[split][0]}** — {SPLIT_WORDS[split][1]}")
         lines.append("-# Each schedule's sheet timing and switches are under Schedules.")
         split_opts = [Opt(p, SPLIT_WORDS[p][0], SPLIT_WORDS[p][1], default=p == split) for p in SPLIT_POLICIES]
@@ -1037,7 +1037,7 @@ class AuraWizard(OwnerWizard):
         if self.bid and self.dirty():
             await self.unsaved(i, then=self.done)
             return
-        await self.finish(i, ("✅ " + "\n✅ ".join(self.saved)) if self.saved else "Closed — nothing was changed.")
+        await self.finish(i, ("✅ " + "\n✅ ".join(self.saved)) if self.saved else "Closed. Nothing was changed.")
 
     async def another(self, i: discord.Interaction) -> None:
         if self.dirty():
@@ -1077,7 +1077,7 @@ class AuraWizard(OwnerWizard):
                 Opt("strength", "Strength", f"×{strength} of the family's value"),
                 Opt("status", "Status", f"{status} — {STATUS_WORDS.get(status, '')}"),
                 Opt("benefits", "Who benefits", self.map_text(self.drafted_map())),
-                Opt("note", "Note", (bnote or "no note — pick to add one")[:100]),
+                Opt("note", "Note", (bnote or "No note. Pick to add one.")[:100]),
                 Opt("reset", "Reset to game defaults", "drop the guild's changes to this buff")]
         items = [self.select("What to change", opts, self.field_picked),
                  self.button("Save this buff", self.save_pressed, discord.ButtonStyle.success, disabled=not self.dirty())]
@@ -1091,7 +1091,7 @@ class AuraWizard(OwnerWizard):
 
     async def discard(self, i: discord.Interaction) -> None:
         self.buff_draft, self.fam_draft = {}, {}
-        await self.menu(i, "Changes discarded — nothing was saved.")
+        await self.menu(i, "Changes discarded. Nothing was saved.")
 
     async def field_picked(self, i: discord.Interaction, values: list[str]) -> None:
         b, fam = self.fam()
@@ -1156,7 +1156,7 @@ class AuraWizard(OwnerWizard):
             await self.menu(i, "A new family needs a name.")
             return
         self.put("family_new", name)
-        await self.menu(i, f"**{name}** will be a new family ({self.new_fid}) once you save — set who benefits from it next.")
+        await self.menu(i, f"**{name}** will be a new family ({self.new_fid}) once you save. Set who benefits from it next.")
 
     async def note_submitted(self, i: discord.Interaction, v: dict[str, str]) -> None:
         self.put("note", (v.get("note") or "").strip())
@@ -1172,7 +1172,7 @@ class AuraWizard(OwnerWizard):
         opts = [Opt(k, key_words(k), f"{num(cur[k])} points" if k in cur else "no points", default=False) for k in keys][:MAX_OPTIONS - 1]
         opts.append(Opt("__spec", "A particular spec…", "pick a class, then the spec"))
         text = (f"**Who benefits** from the **{name}** family" + (f" (every buff in it: {', '.join(shared)})" if len(shared) > 1 else "")
-                + f":\n{self.map_text(cur)}\n-# Points per beneficiary; the strongest matching key counts, a spec's own entry wins. Pick one to change — the others stay.")
+                + f":\n{self.map_text(cur)}\n-# Points per beneficiary; the strongest matching key counts, a spec's own entry wins. Pick one to change. The others stay.")
         await self.show(i, text, self.select("Pick who", opts, self.key_picked), self.button("Back", self.back))
 
     async def key_picked(self, i: discord.Interaction, values: list[str]) -> None:
@@ -1199,7 +1199,7 @@ class AuraWizard(OwnerWizard):
         vals = sorted(set(POINTS) | ({float(cur)} if cur else set()))
         opts = [Opt("0", "Remove", "this key gets no points of its own", default=not cur)]
         opts += [Opt(num(p), f"{num(p)} point{'' if p == 1 else 's'}", default=cur is not None and float(cur) == float(p)) for p in vals]
-        await self.show(i, f"**{key_words(key)}** — how much does the **{name}** family give them? (now {num(cur) + ' points' if cur else 'none'})",
+        await self.show(i, f"**{key_words(key)}**, how much does the **{name}** family give them? (now {num(cur) + ' points' if cur else 'none'})",
                         self.select("How many points", opts, self.points_picked), self.button("Back", self.benefits))
 
     async def points_picked(self, i: discord.Interaction, values: list[str]) -> None:
@@ -1239,7 +1239,7 @@ class AuraWizard(OwnerWizard):
         if res["refused"]:
             self.saved += res["applied"]
             self.normalize()  # what did save drops out of the draft; what was refused stays for "Fix this"
-            await self.refuse(i, "Not saved — " + "; ".join(r["line"] for r in res["results"] if not r["ok"]) + ("\n✅ " + "\n✅ ".join(res["applied"]) if res["applied"] else ""),
+            await self.refuse(i, "Not saved. " + "; ".join(r["line"] for r in res["results"] if not r["ok"]) + ("\n✅ " + "\n✅ ".join(res["applied"]) if res["applied"] else ""),
                               self.back, "Back to the buff")
             return
         self.saved += res["applied"]
@@ -1254,7 +1254,7 @@ class AuraWizard(OwnerWizard):
         that still change something (per-field, never a whole-list overwrite)."""
         self.rev = self.reg.config_rev("buffs")
         self.normalize()
-        await self.menu(i, "Reloaded — your changes are on top of the current facts. Save when ready.")
+        await self.menu(i, "Reloaded. Your changes are on top of the current facts. Save when ready.")
 
     def normalize(self) -> None:
         """Drop the draft's deltas that no longer change anything against what is stored now (a re-base, or what a partly
@@ -1336,7 +1336,7 @@ class TimezoneWizard(OwnerWizard):
         items = [self.button(f"{name} · {city_words(z)}", self._chooser(z), discord.ButtonStyle.primary if z == cur else discord.ButtonStyle.secondary)
                  for z, name in COMMON_ZONES]
         items += [self.button("Another zone", self.regions), self.button("Cancel", self.cancel)]
-        await self.show(i, f"Now **{cur}** — it's {fmt12(self.reg.now_local())} there. Every event time, lock and lockout is in this zone.", *items)
+        await self.show(i, f"Now **{cur}**. It's {fmt12(self.reg.now_local())} there. Every event time, lock and lockout is in this zone.", *items)
 
     def _chooser(self, zone: str):
         async def choose(i: discord.Interaction) -> None:
@@ -1361,7 +1361,7 @@ class TimezoneWizard(OwnerWizard):
         async def picked(it: discord.Interaction, vals: list[str]) -> None:
             await self.confirm(it, vals[0])
         items, pageline = self.paged("Pick a city", opts, picked, page, self.cities)
-        await self.show(i, f"**{self.region}** — pick the city whose clock you keep ({len(zones)} zones, A–Z)." + (f"\n{pageline}" if pageline else ""),
+        await self.show(i, f"**{self.region}**: pick the city whose clock you keep ({len(zones)} zones, A–Z)." + (f"\n{pageline}" if pageline else ""),
                         *items, self.button("Other region", self.regions))
 
     async def confirm(self, i: discord.Interaction, zone: str) -> None:
@@ -1408,7 +1408,7 @@ class TimezoneWizard(OwnerWizard):
                 self.rev = self.reg.config_rev("settings")
                 await self.refuse(i, "; ".join(r["line"] for r in res["results"] if not r["ok"]) or "Nothing was changed.", self.start, "Look again")
                 return
-            await self.finish(i, f"✅ Timezone **{zone}** — it's {fmt12(self.reg.now_local())} there." + "".join(f"\n{x}" for x in res["applied"] if "moved with the clock" in x))
+            await self.finish(i, f"✅ Timezone **{zone}**. It's {fmt12(self.reg.now_local())} there." + "".join(f"\n{x}" for x in res["applied"] if "moved with the clock" in x))
         return self.button(label, save, discord.ButtonStyle.success)
 
 
@@ -1464,7 +1464,7 @@ class AboutWizard(OwnerWizard):
         text = v.get("text", "")
         self.draft["text"] = text
         if len(text) > ABOUT_MAX:
-            await self.refuse(i, f"That's {len(text)} characters; the about text holds {ABOUT_MAX}. Your text is kept — trim it.", self.reopen)
+            await self.refuse(i, f"That's {len(text)} characters; the about text holds {ABOUT_MAX}. Your text is kept, so trim it.", self.reopen)
             return
         body = f"This becomes the about text:\n>>> {text}" if text else "The about text will be cleared."
         await self.show(i, body[:1900], self.button("Save", self.save, discord.ButtonStyle.success), self.button("Edit", self.reopen), self.button("Cancel", self.cancel))
@@ -1541,9 +1541,9 @@ class GuildClaimWizard(Wizard):
         owner = self.draft["owner"]
         label = dict(self.profiles).get(self.draft["profile"], self.draft["profile"])
         lines = [f"Server: **{discord.utils.escape_markdown(str(i.guild.name))}**",
-                 f"Guild key: `{self._key(i)}` — picked from the server name; it never changes (links, the site and MCP use it)",
+                 f"Guild key: `{self._key(i)}`, picked from the server name; it never changes (links, the site and MCP use it)",
                  f"Game version: **{label}**",
-                 f"Owner: <@{owner.id}> — the owner sets channels, auras and who may do what on the site's Config page",
+                 f"Owner: <@{owner.id}>, the owner sets channels, auras and who may do what on the site's Config page",
                  "-# Nothing is written until you press Confirm. The new guild starts empty: its own members, raids and settings."]
         opts = [Opt(n, lab, default=n == self.draft["profile"]) for n, lab in self.profiles]
         await self.show(i, "\n".join(lines), self.select("Game version", opts, self.picked_profile),
@@ -1558,7 +1558,7 @@ class GuildClaimWizard(Wizard):
     async def picked_owner(self, i: discord.Interaction, users: list) -> None:
         if users:
             if getattr(users[0], "bot", False):
-                await self.refuse(i, "A bot can't own a guild — pick a person.", self.screen, "Back")
+                await self.refuse(i, "A bot can't own a guild. Pick a person.", self.screen, "Back")
                 return
             self.draft["owner"] = users[0]
         await self.screen(i)
@@ -1796,7 +1796,7 @@ async def open_channel_set(interaction: discord.Interaction, reg: Registry, *, k
     if not await _owner_or_refuse(interaction, reg):
         return
     if channel is not None and clear:
-        await interaction.response.send_message("Pick a channel or tick clear — not both.", ephemeral=True)
+        await interaction.response.send_message("Pick a channel or tick clear, but not both.", ephemeral=True)
         return
     if channel is None and not clear:
         if kind == "loot" and log is not None:
@@ -1854,7 +1854,7 @@ class ChannelsWizard(OwnerWizard):
         if n:
             items.append(self.button("Discard edits", self.discard))
         items.append(self.button("Done" if not n else "Cancel", self.cancel))
-        await self.show(i, "\n".join(rows) + (f"\n\n{note}" if note else "") + ("\n-# Not saved yet — Review shows what each change does." if n else ""), *items)
+        await self.show(i, "\n".join(rows) + (f"\n\n{note}" if note else "") + ("\n-# Not saved yet. Review shows what each change does." if n else ""), *items)
 
     async def discard(self, i: discord.Interaction) -> None:
         self.draft = {}
@@ -1892,7 +1892,7 @@ class ChannelsWizard(OwnerWizard):
             ch = i.client.get_channel(cid) if getattr(i.client, "get_channel", None) else None
             missing = perms.missing_for(ch, kind) if ch is not None else []
             if missing:
-                note = f"⚠ {perms.cant_post(ch.name, missing)} Save would refuse it — fix the permission first, or pick another channel."
+                note = f"⚠ {perms.cant_post(ch.name, missing)} Save would refuse it. Fix the permission first, or pick another channel."
         await self.start(i, note or f"{CHANNEL_LABELS[kind][0]} drafted.")
 
     async def review(self, i: discord.Interaction) -> None:
@@ -1963,12 +1963,12 @@ class OfficersWizard(OwnerWizard):
     async def start(self, i: discord.Interaction, note: str = "") -> None:
         cur = self.reg.config.officer_role_ids
         pending = [n for n in self.reg.config.officer_roles_pending() if n not in self.mapped]
-        lines = ["Now: " + (", ".join(f"<@&{r}>" for r in cur) if cur else "none — only the server owner and Manage Server count.")]
+        lines = ["Now: " + (", ".join(f"<@&{r}>" for r in cur) if cur else "no officer role, so only the server owner and Manage Server count.")]
         if self.want is not None or self.mapped:
-            lines.append("✏️ Drafted: " + (", ".join(f"<@&{r}>" for r in self.ids()) or "no officer role — only the server owner and Manage Server will count"))
+            lines.append("✏️ Drafted: " + (", ".join(f"<@&{r}>" for r in self.ids()) or "no officer role, so only the server owner and Manage Server will count"))
         if pending:
             lines.append("From an older config, by name (not found in the server): " + ", ".join(f"**{discord.utils.escape_markdown(n)}**" for n in pending)
-                         + " — map each to a role.")
+                         + ", map each to a role.")
         items: list = [_role_select("Officer roles (pick every role that counts)", self.picked, current=self.ids())]
         for name in pending[:3]:
             items.append(self.button(f"Map {name[:40]}", self._mapper(name)))
@@ -1985,7 +1985,7 @@ class OfficersWizard(OwnerWizard):
                 await self.start(i, f"⚠ {why}")
                 return
         self.want = [int(r.id) for r in roles]
-        await self.start(i, "Drafted — Review shows what changes.")
+        await self.start(i, "Drafted. Review shows what changes.")
 
     def _mapper(self, name: str):
         async def go(i: discord.Interaction) -> None:
@@ -2072,7 +2072,7 @@ class CompanionsWizard(OwnerWizard):
         reach = f"\n-# {ls['words']}" if (active and (not ls["listening"] or ls["local_only"])) else ""  # off, or this machine only
         text = ("The loot companion on a raid leader's PC streams drops and awards from their chat log. Each token feeds "
                 f"**{discord.utils.escape_markdown(self.reg.config.name)}** only; a revoked one stops at its next message.\n\n" + "\n".join(lines)
-                + (f"\n-# {gone} revoked — the site lists them" if gone else "") + reach + (f"\n\n{note}" if note else ""))
+                + (f"\n-# {gone} revoked. The site lists them." if gone else "") + reach + (f"\n\n{note}" if note else ""))
         await self.show(i, text, self.button("Issue", self.issue_form, discord.ButtonStyle.primary, disabled=len(active) >= FEED_TOKEN_MAX),
                         self.button("Revoke", self.pick_revoke, discord.ButtonStyle.secondary, disabled=not active),
                         self.button("Done", self.done))
@@ -2085,7 +2085,7 @@ class CompanionsWizard(OwnerWizard):
         from .registry import FEED_LABEL_MAX
 
         await self.open_form(i, Form("Issue a companion token", [Field("label", "Label: whose PC runs it", placeholder="Jon's PC", max_length=FEED_LABEL_MAX,
-                                                                       description="a name for this token — you'll see it in the list and when revoking")],
+                                                                       description="a name for this token, shown in the list and when revoking")],
                                      self.labelled))
 
     async def labelled(self, si: discord.Interaction, values: dict[str, str]) -> None:
@@ -2102,7 +2102,7 @@ class CompanionsWizard(OwnerWizard):
         await self.pick_leader(si)
 
     async def pick_leader(self, i: discord.Interaction) -> None:
-        await self.show(i, f"Who installs “{discord.utils.escape_markdown(self.draft['label'])}”? The token is DMed to them once — you won't see it.",
+        await self.show(i, f"Who installs “{discord.utils.escape_markdown(self.draft['label'])}”? The token is DMed to them once. You won't see it.",
                         self.members("Pick the raid leader", self.picked), self.button("Back", self.start))
 
     async def picked(self, i: discord.Interaction, users: list) -> None:
@@ -2111,7 +2111,7 @@ class CompanionsWizard(OwnerWizard):
 
         user = users[0]
         if getattr(user, "bot", False):
-            await self.refuse(i, "A bot can't run the companion — pick the raid leader.", self.pick_leader, "Pick someone else")
+            await self.refuse(i, "A bot can't run the companion. Pick the raid leader.", self.pick_leader, "Pick someone else")
             return
         answer, member = await guild_routing.member_of(i.client, self.reg, user.id)
         if isinstance(user, discord.Member):  # the picker handed us a member of this server

@@ -443,7 +443,7 @@ def test_a_failed_dm_is_a_channel_change_never_an_answer(reg, rs):
     sent, _ = run(bot.run_fill(reg, rs, ev, team))
     assert sent and all(a.channel == "web" and a.answer is None and a.pending for a in sent)
     assert not any(a.answer == "expired" for a in ev.fill_asks)
-    assert any("DM failed — waits on the site" in t for _, t in bot.ops.lines)
+    assert any("DM failed, waits on the site" in t for _, t in bot.ops.lines)
     plan = rc.role_plan(reg, rs, ev)
     assert set(a.display_name for a in sent) <= set(plan.waiting), "the planner still counts them as asked"
     assert rc.asks_on_site(reg, ev) == len(sent) and "on the site" in rc.fill_state_text(reg, ev)

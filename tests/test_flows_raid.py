@@ -585,7 +585,7 @@ def test_sheet_member_posts_a_read_only_copy_that_never_moves_the_live_one(reg, 
     h, bot = harness(reg, rs)
     asyncio.run(FLOWS["raid_sheet"](h.command(), reg))
     (sent,) = channel.sent
-    assert "view" not in sent and "copy — the live sheet is in" in sent["embed"].footer.text
+    assert "view" not in sent and "A copy. The live sheet is in" in sent["embed"].footer.text
     assert (rs.events[ev.key].channel_id, rs.events[ev.key].message_id) == (4444, 4545)
     assert rs.events[ev.key].mirror_messages == [[channel.id, 7010]] and "read-only copy" in h.text
 

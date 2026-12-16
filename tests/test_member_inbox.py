@@ -473,7 +473,7 @@ def test_member_copy_never_moves_the_live_sheet_and_officers_move_it(reg, rs):
     line = run(bot.repost_sheet(reg, rs, ev, here, copy=True))
     assert "read-only copy" in line and (ev.channel_id, ev.message_id) == (11, live.sent[0][1].id)
     kw, _msg = here.sent[0]
-    assert "view" not in kw and "copy — the live sheet is in #signups" in kw["embed"].footer.text
+    assert "view" not in kw and "A copy. The live sheet is in #signups." in kw["embed"].footer.text
     assert ev.mirror_messages == [[12, here.sent[0][1].id]]
     run(bot.repost_sheet(reg, rs, ev, there))  # an officer's re-post moves it; the old message points there
     assert ev.channel_id == 13
