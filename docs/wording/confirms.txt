@@ -3045,12 +3045,12 @@ A cancelled event cannot be reopened.
 That time's event already ended. Reopen works for an hour after the end if that was a mistake. Otherwise pick another time.
 
 ## open_preview · the next scheduled run
-It's a scheduled event, so its regulars are expected. The rostered are asked to confirm. It locks 24 hours before the start.
+This is a scheduled event, so its regulars are expected. The rostered are asked to confirm. Signups lock 24 hours before the start.
 
 
 
 ## open_preview · an ad hoc run
-It's a one-off event, so seats go first come, first rostered. There are no regulars or reminders, and Join is the commitment. It locks 2 hours before the start, and a role swap waits for an officer.
+This is a one-off event, so seats go first come, first rostered. There are no regulars or reminders, and Join is the commitment. Signups lock 2 hours before the start, and a role swap waits for an officer.
 
 
 
@@ -4090,7 +4090,7 @@ No guild is linked to this server.
 
 ## armory_guild_consequence · the same guild again
 Lantern Wardens is a Horde Normal guild with 8 members, created Mon 26 Oct 2026.
-It is already linked, so only its name and faction are refreshed.
+The guild is already linked, so only its name and faction are refreshed.
 You can change or unlink it at any time.
 
 ## armory_guild_consequence · another guild, a long name, one member
@@ -4125,7 +4125,7 @@ You can pick the auction house again at any time.
 
 ## armory_guild_consequence · the same ruleset and faction keep the auction house
 Lantern Wardens is a Horde Normal guild with 8 members, created Mon 26 Oct 2026.
-It is already linked, so only its name and faction are refreshed.
+The guild is already linked, so only its name and faction are refreshed.
 You can change or unlink it at any time.
 
 ## armory_guild_consequence · another faction and ruleset clear the auction house
@@ -4950,7 +4950,7 @@ That night's Raid nights event is this one.
 ## reschedule_consequence · its lock time has passed
 The event moves to Thu 26 Nov 1:00 PM.
 All 4 answers stand, and each person gets a notice.
-It locks within a minute, because its lock time has passed.
+The event locks within a minute, because its lock time has passed.
 
 ## reschedule_consequence · three raids, moved from a later raid
 The event moves to Tue 1 Dec 7:30 PM.
@@ -6968,32 +6968,32 @@ Open the sheet for Wed 2 Dec?
 
 ## open_now_box · three days early
 The sheet opens now, three days early, and stays up until the event.
-It posts in the signup channel.
-It locks Tue 1 Dec 12:00 PM, and the schedule won't open that night again.
+The sheet posts in the signup channel.
+Signups lock Tue 1 Dec 12:00 PM, and the schedule won't open that night again.
 
 ## open_now_box title · one day early
 Open the sheet for Wed 2 Dec?
 
 ## open_now_box · one day early
 The sheet opens now, one day early, and stays up until the event.
-It posts in the signup channel.
-It locks Tue 1 Dec 12:00 PM, and the schedule won't open that night again.
+The sheet posts in the signup channel.
+Signups lock Tue 1 Dec 12:00 PM, and the schedule won't open that night again.
 
 ## open_now_box title · five hours early
 Open the sheet for Wed 2 Dec?
 
 ## open_now_box · five hours early
 The sheet opens now, five hours early, and stays up until the event.
-It posts in the signup channel.
-It locks Tue 1 Dec 12:00 PM, and the schedule won't open that night again.
+The sheet posts in the signup channel.
+Signups lock Tue 1 Dec 12:00 PM, and the schedule won't open that night again.
 
 ## open_now_box title · due now
 Open the sheet for Wed 2 Dec?
 
 ## open_now_box · due now
 The sheet opens now.
-It posts in the signup channel.
-It still locks Tue 1 Dec 12:00 PM.
+The sheet posts in the signup channel.
+Signups still lock Tue 1 Dec 12:00 PM.
 
 ## open_now_box title · no signup channel
 Open the sheet for Wed 2 Dec?
@@ -7001,7 +7001,7 @@ Open the sheet for Wed 2 Dec?
 ## open_now_box · no signup channel
 The sheet opens now, two days early, and stays up until the event.
 No signup channel is set, so the sheet waits until one is.
-It locks Tue 1 Dec 12:00 PM, and the schedule won't open that night again.
+Signups lock Tue 1 Dec 12:00 PM, and the schedule won't open that night again.
 
 ## open_now_box title · no signup channel, asked in a channel
 Open the sheet for Wed 2 Dec?
@@ -7009,7 +7009,7 @@ Open the sheet for Wed 2 Dec?
 ## open_now_box · no signup channel, asked in a channel
 The sheet opens now, two days early, and stays up until the event.
 No signup channel is set, so the sheet posts in this channel.
-It locks Tue 1 Dec 12:00 PM, and the schedule won't open that night again.
+Signups lock Tue 1 Dec 12:00 PM, and the schedule won't open that night again.
 
 ## open_now_box title · a raid first opens after it
 Open the sheet for Wed 2 Dec?
@@ -7017,31 +7017,31 @@ Open the sheet for Wed 2 Dec?
 ## open_now_box · a raid first opens after it
 The sheet opens now, two days early, and stays up until the event.
 Onyxia's Lair first opens Fri 1 Jan 12:00 PM, after this event starts.
-It locks Tue 1 Dec 12:00 PM, and the schedule won't open that night again.
+Signups lock Tue 1 Dec 12:00 PM, and the schedule won't open that night again.
 
 ## open_box_for title · the schedule's next night
 Open the sheet for Thu 26 Nov?
 
 ## open_box_for · the schedule's next night
 The sheet opens now.
-It posts in the signup channel.
-It still locks Wed 25 Nov 7:30 PM.
+The sheet posts in the signup channel.
+Signups still lock Wed 25 Nov 7:30 PM.
 
 ## open_box_for title · a night further ahead
 Open the sheet for Tue 8 Dec?
 
 ## open_box_for · a night further ahead
 The sheet opens now, ten days early, and stays up until the event.
-It posts in the signup channel.
-It locks Mon 7 Dec 7:30 PM, and the schedule won't open that night again.
+The sheet posts in the signup channel.
+Signups lock Mon 7 Dec 7:30 PM, and the schedule won't open that night again.
 
 ## open_box_for title · a scheduled night three days ahead, a lineup of two, asked in a channel
 Open the sheet for Thu 17 Dec?
 
 ## open_box_for · a scheduled night three days ahead, a lineup of two, asked in a channel
 The sheet opens now, 19 days early, and stays up until the event.
-It posts in the signup channel.
-It locks Wed 16 Dec 7:30 PM, and the schedule won't open that night again.
+The sheet posts in the signup channel.
+Signups lock Wed 16 Dec 7:30 PM, and the schedule won't open that night again.
 
 ## schedule_create_box title · three nights a week
 Create Raid nights?
@@ -7071,7 +7071,7 @@ You can pause or edit the schedule at any time.
 Create Pickup?
 
 ## schedule_create_box · a pickup template
-It opens no event by itself.
+This schedule opens no event by itself.
 An officer opens each event from it with Open the sheet.
 You can edit or remove the schedule at any time.
 

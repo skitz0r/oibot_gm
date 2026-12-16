@@ -24,8 +24,9 @@ button. If they have to guess what it means, it is wrong, whatever the lints say
 6. **Plain statements.** No dash-glued tails (`Done — the card shows…`), no `X? do Y` fragments, no semicolons, no
    parenthetical asides in member or officer text.
 7. **No slash-command pointers** unless the reader asked how. Point at the page or the button.
-8. **No explaining.** A row, card, heading or control carries no sentence on how it works. A tooltip gives an example
-   or says why. Empty states, confirm boxes and refusals are the sentences that stand.
+8. **No explaining in the page.** A row, card, heading or control carries no sentence on how it works. The (?) beside
+   a setting is the exception (the owner, 2026-12-16): it says exactly what the setting does, in short plain sentences.
+   Empty states, confirm boxes and refusals are the other sentences that stand.
 9. **No code words.** No field names, ids, `true`/`false`, `None`, `unknown X (one of …)` lists. Use the glossary's
    words (`docs/manual.md` §1a).
 10. **Short.** One idea per sentence, twenty words or fewer, at most three sentences in a confirm.

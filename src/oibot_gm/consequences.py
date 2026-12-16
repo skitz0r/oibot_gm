@@ -838,7 +838,7 @@ def reschedule_consequence(reg: Registry, rs, ev: rc.RaidEvent, start, timing: d
     if beside:  # another event of the raid at that minute: a warning, never a refusal (the owner, 2026-12-07)
         out.append(beside)
     elif mv.locks_now:
-        out.append("It locks within a minute, because its lock time has passed.")
+        out.append("The event locks within a minute, because its lock time has passed.")
     elif mv.seating is not None:  # the seating switched: what decides a seat now, in its own sentence (SEATING_WORDS)
         out.append(SEATING_WORDS[mv.seating])
     elif absorbed:
@@ -1962,8 +1962,8 @@ def open_now_box(reg: Registry, start, opens, lock_at, *, lineup: list[dict] | N
     else:
         head = "The sheet opens now."
     where = (before_first_open_sentence(reg, lineup, start) if lineup else None) or (
-        "It posts in the signup channel." if channel else no_channel_sentence(here))
-    last = f"It locks {reg.local12(lock_at)}, and the schedule won't open that night again." if hours >= 1 else f"It still locks {reg.local12(lock_at)}."
+        "The sheet posts in the signup channel." if channel else no_channel_sentence(here))
+    last = f"Signups lock {reg.local12(lock_at)}, and the schedule won't open that night again." if hours >= 1 else f"Signups still lock {reg.local12(lock_at)}."
     # a second event at that minute (rc.open_beside): its warning is the box's one diff line, and the open goes ahead
     return box(f"Open the sheet for {reg.local12(start, '%a %d %b')}?", [head, where, last], "Open the sheet", diff=[beside] if beside else (), rev=rev)
 
@@ -2060,7 +2060,7 @@ def schedule_create_box(reg: Registry, entry: dict) -> dict:
     name = entry.get("name") or entry.get("id")
     rep = repeat_words(reg, entry)
     if (entry.get("kind") or "weekly") == "pickup":
-        lines = ["It opens no event by itself.", "An officer opens each event from it with Open the sheet.",
+        lines = ["This schedule opens no event by itself.", "An officer opens each event from it with Open the sheet.",
                  "You can edit or remove the schedule at any time."]
     elif rep is None:
         lines = ["No event opens until the schedule has event times.", "You can pause or edit the schedule at any time."]
@@ -2526,7 +2526,7 @@ def armory_guild_consequence(reg: Registry, facts) -> list[str]:
              f"created {armory_created_words(reg, facts)}.")
     old = reg.config.armory
     if old is not None and int(old.guild_id) == int(facts.id):
-        change = "It is already linked, so only its name and faction are refreshed."
+        change = "The guild is already linked, so only its name and faction are refreshed."
     elif old is not None:
         change = f"It replaces {old.name}, and every character keeps its link."
     else:

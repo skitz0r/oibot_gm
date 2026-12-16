@@ -1764,7 +1764,7 @@ def reschedule_cases(reg, rs, runs, ms, dump):
         away += timedelta(days=1)  # (the calendar decided: on some days +18 landed on one and that sentence won)
     reg.add_absence(REAL + 61, away.astimezone(reg.tz).date().isoformat(), None, None, "t")
     add("away answers worked out again", ev, away)
-    assert {"It", "Bramble", "Away", "You"} <= seen, seen
+    assert {"The", "Bramble", "Away", "You"} <= seen, seen
     # the refusals, one each
     one = runs["open recurring"]
     for case, start, timing in (("past", reg.now_local() - timedelta(hours=2), None), ("same", one.start, None),

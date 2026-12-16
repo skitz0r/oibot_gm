@@ -173,7 +173,7 @@ def sent_words(sent: list) -> str:
     site = [a.display_name for a in sent if getattr(a, "channel", "dm") == "web"]
     return (("Asked " + ", ".join(dm) + " by DM" if dm else "")
             + ("; " if dm and site else "") + (", ".join(site) + " wait on the site (DMs off or the DM failed)" if site else "")
-            + " — their answers post in the event's thread.")
+            + ". Their answers post in the event's thread.")
 
 
 # ---------------------------------------------------------------- the ONE confirm screen for lock, cancel and end (§2.3)
@@ -301,7 +301,7 @@ async def cancel_decide(interaction: discord.Interaction, bot, reg, rs, ev, wiz=
                   description="Officers only: the event's thread and the ops feed.", placeholder="never posted where members read")]
     if rc.cancel_tells_channel(rs, rs.events.get(key) or ev):  # a later raid once its first has finished: no sheet, no channel line
         note.append(Field("notify", "Tell the members?", [Opt("post", "Post a line in the thread on the sheet", "fixed text, no reason", default=True),
-                                                          Opt("quiet", "No line — the sheet and the thread show it")]))
+                                                          Opt("quiet", "Post no line")]))
     await wiz.decide_box(interaction, box(), do=do, refresh=box, note=note)
 
 
