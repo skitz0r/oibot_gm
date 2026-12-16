@@ -521,7 +521,8 @@ whole manual, section by section (sections for officers or the owner are marked,
 use; `/help` in Discord links to it. Only
 members of the Discord server can log in; officer pages follow the same rules as the officer commands.
 
-**The officers' rail** reads, in order: **Events**, **Schedules**, **Raids**, then **Members**, **Applications**,
+**The rail** starts with **Me** and **Loot log**, then **Tools**: **Professions** and, where the game version has auction
+houses, **Prices**, **Writs** and **Crates**. **Help** sits at the foot of the rail. **The officers' rail** reads, in order: **Events**, **Schedules**, **Raids**, then **Members**, **Applications**,
 **Loot**, **Auras**, **Ops**, **Policy**, **Agents** and **Config**. The old Rosters and Readiness addresses open the
 Events page and the Raids page's Readiness view. On a phone the rail is behind the menu button at the top left.
 
@@ -790,7 +791,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   turn them on, and nobody else sees anything. Item names there — a recipe's name (it opens the item
   the recipe makes), what it makes, its reagents, the price answer's items — open the item's page on Wowhead in a new tab.
   An enchant makes no item, so its name stays plain text.
-- **Prices and your watch list, on the site**: where the game version has auction houses, the left rail has **Prices**
+- **Prices and your watch list, on the site**: where the game version has auction houses, the rail's **Tools** has **Prices**
   for every member. At the top, **What does it go for?** — the same price search as the Professions page's box: part of an
   item's name lists up to 25 items with their lowest price and how many are listed (or *none listed*) and how many more
   match, each with **Watch** (**Stop watching** when it is already on your list). The page says once how recent the
@@ -819,7 +820,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   one (*"Register first with /register to keep a watch list."*); it holds 100 items, and `/price` shows the newest 25 with a line saying so — the site shows them all. While prices aren't shown (no auction
   house picked, or the last prices more than a day old) there is no search and the list shows the items' names alone, with
   nothing to open; nothing new can be watched then (the answer says why), but **Stop watching** still works. On a phone each item and each search result is a card.
-- **Writs, on the site** (`/app/prices/writs` opens it): beside the Prices page's title, **Writs** lists every *Craftsman's Writ* (the 150 on record,
+- **Writs, on the site** (`/app/writs` opens it, and so does the old `/app/prices/writs`): **Writs** in the rail's Tools lists every *Craftsman's Writ* (the 150 on record,
   listed or not). A writ asks you to buy one of an item and turn it in, so a row shows that item, the writ's lowest
   price, the item's, and **Writ + item**, both together; the cheapest first. Press a heading to sort by it (lowest
   first, then highest, then back). A dash means none is listed, or the bot can't name the item yet. Type part of an
@@ -830,7 +831,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   - **Done yet?**: a row's copy button copies a line like
     `/run print("Writ for Mithril Spurs: "..(C_QuestLog.IsQuestFlaggedCompleted(94328) and "done" or "not done"))`.
     Paste it in the game's chat to see whether this character has done that writ. The quest numbers are unverified too.
-- **Crates, on the site** (`/app/prices/crates` opens it): every crate that earns *Merchant's Favor*. You buy a Waylaid
+- **Crates, on the site** (`/app/crates` opens it, and so does the old `/app/prices/crates`): **Crates** in the rail's Tools lists every crate that earns *Merchant's Favor*. You buy a Waylaid
   crate, fill it with one stack of what it asks for, and turn it in for Favor and some money. A row shows the crate's
   lowest price, its **Cheapest fill** (the stack and what it costs), what it **Pays back**, the **Cost** left after that,
   and the cost **Per Favor**; the cheapest per Favor first. A cost with a minus sign means the crate pays back more than
@@ -844,7 +845,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   other drops, and runes and drinks bought ready-made. A row shows the lowest price now and how many are listed, each against
   its usual over the last 30 days, with a line of each over those days; under the name, a few consumables it goes into.
   Pick one group or All, type part of a material's or a consumable's name to narrow it, or press a heading to sort inside each group.
-- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above, **Writs** the writs table, **Crates** the Merchant's Favor crates, **Raid mats** the materials and **Your holdings** shows
+- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above, **Raid mats** the materials and **Your holdings** shows
   what you hold, read from your own TradeSkillMaster file (the TSM addon). The page remembers which one you looked at
   last. There is nothing about holdings in Discord, and the bot can't answer questions about them.
   - **Reading your file**: press **Read my TSM file** and pick `TradeSkillMaster.lua`, or drop the file on the view. It is

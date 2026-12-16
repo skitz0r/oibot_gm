@@ -444,7 +444,7 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
         v = await who(request)
         if not auctions.available(v.reg):
             raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
-        return await asyncio.to_thread(prices.writs, v.reg)
+        return {**await asyncio.to_thread(prices.writs, v.reg), "words": prices.page_status(v.reg, bool(v.owner))}  # a copy: the answer is cached
 
     @app.get("/api/prices/raid-mats")
     async def prices_raid_mats(request: Request):
@@ -462,7 +462,7 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
         v = await who(request)
         if not auctions.available(v.reg):
             raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
-        return await asyncio.to_thread(crates.view, v.reg)
+        return {**await asyncio.to_thread(crates.view, v.reg), "words": prices.page_status(v.reg, bool(v.owner))}  # a copy: the answer is cached
 
     # ---- the guild's auction house: officers read, the owner picks / clears
     def market_state(v) -> dict:
