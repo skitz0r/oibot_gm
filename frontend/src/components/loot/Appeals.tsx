@@ -75,7 +75,7 @@ export function Appeals({ meta }: { meta: Meta }) {
   return (
     <Stack gap="lg">
       <Card>
-        <CardHeader title="Open questions" hint="oldest first · members ask from My loot or /me loot-ask" />
+        <CardHeader title="Open questions" hint="oldest first" />
         <Stack p="md" gap="sm">
           {data.open.length === 0 && <Text size="sm" c="dimmed">No open questions.</Text>}
           {data.open.map(one)}

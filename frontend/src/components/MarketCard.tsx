@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Card, Code, Group, Stack, Text } from "@mantine/core";
+import { Button, Card, Group, Stack, Text } from "@mantine/core";
 import { api, ApiError, type MarketChoices, type MarketState } from "../api";
 import { CardHeader, fail, ok } from "./Page";
 import { useConfirm } from "./ConfirmModal";
@@ -103,7 +103,6 @@ export function MarketCard() {
             <Group justify="flex-end"><Button size="xs" variant="default" onClick={() => setChoices(null)}>Cancel</Button></Group>
           </Stack>
         )}
-        <Text size="xs" c="dimmed">In Discord: <Code>/gm config armory</Code>.</Text>
       </Stack>
       {confirmDialog}
     </Card>

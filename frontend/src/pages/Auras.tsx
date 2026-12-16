@@ -149,7 +149,6 @@ export function AurasPage({ meta }: { meta: Meta }) {
           </Table>
         </Table.ScrollContainer>
       </Card>
-      <Text size="xs" c="dimmed">Also in plain text, in the ops channel or with /gm change: "fortitude and blood pact don't stack", "sanctity aura is raid-wide", "only mana users benefit from intellect", "windfury is confirmed". Or /gm config aura.</Text>
       {reviewDialog}
     </Stack>
   );

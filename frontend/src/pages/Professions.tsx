@@ -339,7 +339,7 @@ function GuildMakes({ meta, name, recipes, priceWords }: { meta: Meta; name: str
       <CardHeader title="What the guild makes" />
       {recipes.some(priced) && priceWords && <Text size="xs" c="dimmed" px="md" pt="sm">{priceWords}</Text>}
       {recipes.length === 0 ? (
-        <Text size="sm" c="dimmed" px="md" py="sm">Nobody has added a {name} recipe yet. A crafter adds theirs on the Me page or with /me professions.</Text>
+        <Text size="sm" c="dimmed" px="md" py="sm">Nobody has added a {name} recipe yet. A crafter adds theirs on the Me page.</Text>
       ) : (
         <div className={css.crafters}>
           {order.map((g) => (

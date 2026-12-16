@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Card, Code, Group, Stack, Table, Text, TextInput } from "@mantine/core";
+import { Button, Card, Group, Stack, Table, Text, TextInput } from "@mantine/core";
 import { api } from "../api";
 import { CardHeader, fail, ok } from "./Page";
 import { useConfirm } from "./ConfirmModal";
@@ -92,7 +92,7 @@ export function ArmoryGuildCard() {
           </Group>
         ) : (
           <Text size="sm">{d.owner ? "No guild is linked to this server yet. Type its name as it is spelled in the game and look it up."
-            : "No guild is linked to this server yet. The owner links it here or with /gm config armory."}</Text>
+            : "No guild is linked to this server yet. The owner links it here."}</Text>
         )}
         {d.owner && (
           <>
@@ -123,7 +123,6 @@ export function ArmoryGuildCard() {
             )}
           </>
         )}
-        <Text size="xs" c="dimmed">In Discord: <Code>/gm config armory</Code>.</Text>
       </Stack>
       {confirmDialog}
     </Card>
