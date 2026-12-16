@@ -155,34 +155,34 @@ Board posts: The signup sheet's channel → <#123>
 Board posts: <#123> → The signup sheet's channel
 
 ## schedule · set · new_channel
-A new channel for each event: nothing of its own → A new channel for each event: on
+A new channel for each event: Off → On
 
 ## schedule · clear · new_channel
-A new channel for each event: on → A new channel for each event: off
+A new channel for each event: On → Off
 
 ## schedule · set · new_channel_name
-Channel name: nothing of its own → Channel name: ony
+Channel name: The raid's name → #ony
 
 ## schedule · clear · new_channel_name
-Channel name: ony → Channel name: the raid and the day
+Channel name: #ony → The raid's name
 
 ## schedule · set · new_channel_category
-Channel goes in: nothing of its own → Channel goes in: a category the bot can’t see
+Channel goes in: The guild’s, once one is set on the Config page → A category the bot can’t see
 
 ## schedule · clear · new_channel_category
-Channel goes in: a category the bot can’t see → Channel goes in: the guild’s
+Channel goes in: A category the bot can’t see → The guild’s, once one is set on the Config page
 
 ## schedule · set · archive_days
-Move the event's channel to Archive: nothing of its own → Move the event's channel to Archive: 3 days after the event
+Move the event's channel to Archive: Off, the channel stays where it is → 3 days after the event
 
 ## schedule · clear · archive_days
-Move the event's channel to Archive: 3 days after the event → Move the event's channel to Archive: off
+Move the event's channel to Archive: 3 days after the event → Off, the channel stays where it is
 
 ## schedule · set · new_channel_then
-After the channel name: nothing of its own → After the channel name: the day and date
+After the channel name: The day and date → The day and date
 
 ## schedule · clear · new_channel_then
-After the channel name: the day and date → After the channel name: the day and date unless a name is typed
+After the channel name: The day and date → The day and date
 
 ## schedule · set · new_channel_posts
 Posts in the event's channel: cleared
@@ -191,22 +191,22 @@ Posts in the event's channel: cleared
 (no line)
 
 ## schedule · set · new_channel_topic
-Channel topic: nothing of its own → Channel topic: Onyxia night
+Channel topic: No topic → Onyxia night
 
 ## schedule · clear · new_channel_topic
-Channel topic: Onyxia night → Channel topic: no topic
+Channel topic: Onyxia night → No topic
 
 ## schedule · set · new_channel_role
-Who can see the channel: nothing of its own → Who can see the channel: a role the bot can’t see
+Who can see the channel: Whoever sees the category → A role the bot can’t see
 
 ## schedule · clear · new_channel_role
-Who can see the channel: a role the bot can’t see → Who can see the channel: whoever sees the category
+Who can see the channel: A role the bot can’t see → Whoever sees the category
 
 ## schedule · set · delete_days
-Delete the event's channel from Archive: nothing of its own → Delete the event's channel from Archive: 7 days after the move
+Delete the event's channel from Archive: Off, the channel stays in Archive → 7 days after the move
 
 ## schedule · clear · delete_days
-Delete the event's channel from Archive: 7 days after the move → Delete the event's channel from Archive: the guild’s
+Delete the event's channel from Archive: 7 days after the move → Off, the channel stays in Archive
 
 ## raid · set · lockout_days
 Lockout: 7 days → 5 days

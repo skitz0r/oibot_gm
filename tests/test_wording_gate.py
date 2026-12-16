@@ -91,16 +91,11 @@ EVENT_ONLY = {"first_come"}
 # thread removes them; nothing is added here.
 KNOWN = {
     ("schedule", "set", "time"), ("schedule", "set", "split_policy"), ("schedule", "set", "weights"),
-    ("schedule", "set", "days"), ("schedule", "set", "new_channel"), ("schedule", "set", "new_channel_name"),
-    ("schedule", "set", "new_channel_category"), ("schedule", "set", "archive_days"),
-    ("schedule", "set", "new_channel_then"), ("schedule", "set", "new_channel_posts"),
-    ("schedule", "set", "new_channel_topic"), ("schedule", "set", "new_channel_role"), ("schedule", "set", "delete_days"),
-    # putting the default back: "→ the game's suggestion", "→ the raid's", "Starts: cleared", or the label twice
+    ("schedule", "set", "days"), ("schedule", "set", "new_channel_posts"),
+    # putting the default back: "→ the game's suggestion", "→ the raid's", "Starts: cleared"
     *(("schedule", "clear", f) for f in (
         "time", "rosters", "signup_lead_hours", "nudge", "lock_hours_before", "confirm", "confirm_hours_before", "autofill",
-        "fill_ask_hours", "open_dm", "split_policy", "auto_lock", "auto_lock_fill", "extra_rosters", "new_channel",
-        "new_channel_name", "new_channel_category", "archive_days", "new_channel_then", "new_channel_topic",
-        "new_channel_role", "delete_days")),
+        "fill_ask_hours", "open_dm", "split_policy", "auto_lock", "auto_lock_fill", "extra_rosters")),
 }
 
 
@@ -202,15 +197,18 @@ REFUSALS = [
 ]
 
 
-@pytest.mark.xfail(strict=True, reason="audit 2026-12-16 family 3: refusals name no values and no fix")
-@pytest.mark.parametrize("case,fields,values", REFUSALS, ids=[r[0] for r in REFUSALS])
+REFUSALS_KNOWN = {"reminder after locks"}  # names the values but no "Set …" fix yet
+
+
+@pytest.mark.parametrize("case,fields,values", [
+    pytest.param(*r, id=r[0], marks=[pytest.mark.xfail(strict=True, reason="audit 2026-12-16 family 3: no fix named")]
+                 if r[0] in REFUSALS_KNOWN else []) for r in REFUSALS])
 def test_a_timing_refusal_names_the_values_and_the_fix(reg, case, fields, values):
     said = _refusal(reg, fields)
     assert said, f"{case}: not refused"
     assert all(re.search(rf"\b{v}\b", said) for v in values) and "Set " in said, said
 
 
-@pytest.mark.xfail(strict=True, reason="audit 2026-12-16 family 4: Confirm by is checked while the page hides it")
 def test_no_refusal_over_a_hidden_control(reg):
     """Confirm by shows only while Lock Confirmation is on (SettingsFields): with it off, Confirm by can't refuse."""
     assert _refusal(reg, {"confirm": False, "lock_hours_before": 2, "confirm_hours_before": 4}) is None
