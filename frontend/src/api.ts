@@ -434,6 +434,16 @@ export interface ChannelSection {
   fields: { key: string; label: string; help: { key: string; text: string; about: string } | null;
     value: string | null; empty: string }[];
   options: { value: string; label: string; group: string | null }[];
+  /** "A new channel for this event" (event_view.made_channel_block): absent where none can be made (Edit event) */
+  new_channel?: NewChannelBlock;
+}
+/** A channel the bot makes for one event: which selects offer it, the keys the form sends back (registry.NEW_CHANNEL_FIELDS),
+ *  the name's default, the server's categories (the empty choice names the guild's) and the Archive tick's day presets. */
+export interface NewChannelBlock {
+  label: string; fields: string[]; keys: string[];
+  name_label: string; name_default: string | null;
+  category_label: string; category_empty: string; categories: { value: string; label: string }[];
+  archive_label: string; after: string; days: { value: string; label: string }[]; days_default: string;
 }
 /** One move a short raid could take (rc.event_switches): `from` / `to` in words ('Shadow', 'Nyx, Shadow', 'no answer yet'),
  *  `button` the server's word (Switch · Answer for them · Ask), `raids` the raids it helps, `box` its confirmation box;

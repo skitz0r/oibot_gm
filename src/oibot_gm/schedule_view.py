@@ -20,6 +20,7 @@ from .registry import (
     RAID_WEIGHT_DEFAULTS,
     RESERVED_SCHEDULE_IDS,
     SCHEDULE_CADENCE,
+    NEW_CHANNEL_FIELDS,
     SCHEDULE_CHANNELS,
     SCHEDULE_TIMING,
     SPLIT_POLICIES,
@@ -62,7 +63,7 @@ NEXT_EVENTS = 3  # Next events: the schedule's next three nights
 CHIPS = {True: "active", False: "paused"}
 GONE_TAIL = ", so this schedule opens no events"  # after rc.gone_sentence's raids: the one sentence the page shows
 # what the editor sends back (`stored`): every setting set_schedule takes, the lineup in place of rosters / follow / then
-STORED_FIELDS = ("name", "kind", "active", "slots", "days", "time", "weights", "lineup") + SCHEDULE_CADENCE + SCHEDULE_CHANNELS
+STORED_FIELDS = ("name", "kind", "active", "slots", "days", "time", "weights", "lineup") + SCHEDULE_CADENCE + SCHEDULE_CHANNELS + NEW_CHANNEL_FIELDS
 # the editor's sheet-timing choices (hours before the start; a fill ask's wait in hours), each in the words the page
 # prints — a value a schedule, a raid's suggestion or a preset holds is added in its place, so a stored value is never
 # missing from its select

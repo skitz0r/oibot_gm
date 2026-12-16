@@ -195,3 +195,54 @@ def test_the_committed_item_facts_say_what_spurs_need_and_keep_the_prep_facts():
     u = prof.item_use[7969]
     assert u.text.startswith("Use: Attaches spurs") and (u.profession, u.skill) == ("blacksmithing", 215)
     assert prof.item_facts[7969][3] == "Consumable" and len(prof.item_facts[7969]) == 4, "the Prep view's tuple is unchanged"
+
+
+def test_a_zero_reagent_is_left_out_and_reported():
+    # 2026-12-16: Blizzard sent Greater Astral Essence with quantity 0 on three tailoring recipes (a removed reagent)
+    d = json.loads((STATIC / "data_wow_recipe_4291.json").read_text())
+    d["reagents"][0]["quantity"] = 0
+    skipped: list = []
+    row = recipe_row(d, "enchanting", "Runed Enchanting Rods", skipped)
+    assert [r["name"] for r in row["reagents"]] == ["Mote of Magic"]
+    assert skipped == [(4291, "Runed Copper Rod", "Copper Rod")]
+    assert recipe_row(d, "enchanting", "Runed Enchanting Rods")["reagents"] == row["reagents"]  # no list: still left out
+
+
+def test_the_committed_list_has_the_dec_11_flask_hotfix():
+    p = GameProfile.load(ROOT / "profiles" / "forever")
+    wisdom = {x["name"]: x["quantity"] for x in p.recipes[9979].reagents}
+    assert wisdom == {"Dreamfoil": 20, "Icecap": 6, "Black Lotus": 1, "Crystal Vial": 1}
+    assert "Lasts for 1 hour" in p.item_use[13452].text  # Elixir of the Mongoose: 30 min → 1 hour
+
+
+def test_hotfixes_lay_over_the_import(tmp_path: Path):
+    root = tmp_path / "forever"
+    shutil.copytree(ROOT / "profiles" / "forever", root)
+    (root / "hotfixes.yaml").write_text(yaml.safe_dump({
+        "recipes": [{"id": 9979, "name": "Flask of Distilled Wisdom", "reagents": [{"id": 13463, "name": "Dreamfoil", "quantity": 15}]}],
+        "items": [{"id": 13452, "name": "Elixir of the Mongoose", "use": "Use: Lasts forever."}],
+    }))
+    p = GameProfile.load(root)
+    assert p.recipes[9979].reagents == [{"id": 13463, "name": "Dreamfoil", "quantity": 15}]
+    assert p.item_use[13452].text == "Use: Lasts forever."
+    assert p.recipes[9978].reagents == GameProfile.load(ROOT / "profiles" / "forever").recipes[9978].reagents  # others untouched
+    # the cached import is not changed by the overlay
+    assert {x["name"] for x in GameProfile.load(ROOT / "profiles" / "forever").recipes[9979].reagents} >= {"Icecap"}
+
+
+def test_the_watch_lists_hotfixes_blizzard_caught_up_with(tmp_path: Path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("recipes_watch", ROOT / "scripts" / "agents" / "recipes_watch.py")
+    w = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(w)
+    fixes = tmp_path / "hotfixes.yaml"
+    fixes.write_text(yaml.safe_dump({
+        "recipes": [{"id": 1, "name": "A", "reagents": [{"id": 5, "name": "X", "quantity": 2}]},
+                    {"id": 2, "name": "B", "reagents": [{"id": 5, "name": "X", "quantity": 3}]}],
+        "items": [{"id": 9, "name": "I", "use": "Use: new."}],
+    }))
+    recipes = {1: {"reagents": [{"id": 5, "name": "X", "quantity": 2}]}, 2: {"reagents": [{"id": 5, "name": "X", "quantity": 4}]}}
+    assert w.caught_up(fixes, recipes, {9: {"use": "Use: new."}}) == ["recipe A", "item I"]
+    old = {1: {"name": "A", "q": 1}, 2: {"name": "B", "q": 1}}
+    new = {1: {"name": "A", "q": 2}, 3: {"name": "C", "q": 1}}
+    assert w.changed(old, new) == (["A"], ["C"], ["B"])

@@ -1,0 +1,9 @@
+# Hand-kept: what the game changed that Blizzard's data API doesn't serve yet. Laid over recipes.yaml and item_facts.yaml
+# when the profile loads (profiles.with_hotfixes); the generated files stay as Blizzard sent them.
+# recipes: {id, name, reagents: [{id, name, quantity}] (the whole list), source, date} — replaces the recipe's reagents.
+# items: {id, name, use (the whole "Use:" line), source, date} — replaces an item's Use: text.
+# scripts/recipes_watch.py (weekly on the Mac mini) re-imports from Blizzard and lists the entries it now matches: delete those.
+# Empty since the 2026-12-16 re-import: Blizzard served every Dec 11 hotfix change. That import also sent Greater Astral
+# Essence at quantity 0 on Pearly Circlet, Shining Circlet and Pristine Gown; read as removed (the Dec 9 cost cuts), so left out.
+recipes: []
+items: []

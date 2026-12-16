@@ -219,6 +219,10 @@ class RaidSchedulerMixin:
                 continue
             if other is not None:  # a ONE-OFF already held that minute: the night opened beside it, and ops hears so once
                 await self._note_night_beside(reg, sched, start, other)
+        try:  # the channels the bot made: moved to Archive, deleted from it (made_channels_tick)
+            await self.made_channels_tick(reg, rs)
+        except Exception:  # noqa: BLE001 — never stops the guild's minute
+            log.exception("made channels not tidied for %s", reg.key)
         try:  # a channel move a restart cut off (or one that stopped part way) finishes before any lock this minute
             await self.finish_channel_moves(reg)
         except Exception:  # noqa: BLE001 — never stops the guild's minute

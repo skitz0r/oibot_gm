@@ -11,6 +11,7 @@ import { useOpsSave } from "../components/ReviewModal";
 import { useDirty } from "../hooks/useDirty";
 import { Recruitment } from "../components/Recruitment";
 import { ChannelsCard } from "../components/ChannelsCard";
+import { EventChannelsCard } from "../components/EventChannelsCard";
 import { SetupCard } from "../components/SetupCard";
 import { CompanionsCard } from "../components/CompanionsCard";
 import { LootWeightsCard } from "../components/LootWeightsCard";
@@ -104,6 +105,7 @@ export function ConfigPage({ meta }: { meta: Meta }) {
         <Tabs.Panel value="channels" pt="md">
           <Stack gap="lg">
             <ChannelsCard />
+            <EventChannelsCard />
             <NewsCard data={data} ro={ro} onSaved={load} />
           </Stack>
         </Tabs.Panel>

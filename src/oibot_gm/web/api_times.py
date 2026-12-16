@@ -62,8 +62,13 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
 
         v = tc.view(reg, c, uid)
         names = channel_names(bot, reg)
+        from ..registry import new_channel_name_for
+
+        raid_name = reg.raid_def(c.instance).get("name", c.instance)
         for row in v["times"]:
-            row["channel_section"] = event_view.channel_section(reg, row["channels"], names) if row["held"] and c.state == "open" else None
+            t = c.time(row["id"])
+            name = new_channel_name_for(raid_name, tc.start_of(t).astimezone(reg.tz)) if t is not None else None
+            row["channel_section"] = event_view.channel_section(reg, row["channels"], names, name_default=name) if row["held"] and c.state == "open" else None
         v["boxes"] = {"confirm": confirm_box(reg, c), "cancel": cq.times_cancel_box(reg, c)}
         # people the plan puts on two events at once, then people placed on a time they did not pick
         v["warnings"] = (dt.clash(bot, reg, c)[0] + tc.not_picked(reg, c)[0]) if c.state == "open" else []
@@ -230,11 +235,12 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
     async def times_channels(request: Request, key: str):
         """{time, channels: {sheet_channel, officers_channel, loot_log_channel, board_channel}}: the channels that
         time's event will use (an empty value = the guild's). Refused as an event's own channels are."""
-        from ..registry import SCHEDULE_CHANNELS, channel_value
+        from ..registry import SCHEDULE_CHANNELS, channel_value, new_channel_args
 
         async def saved(v, c, d):
             t = d.get("channels") if isinstance(d.get("channels"), dict) else {}
             own = {k: x for k in SCHEDULE_CHANNELS if (x := channel_value(t.get(k)))}
+            own.update(new_channel_args(t))  # a channel the bot makes for that time's event
             check = getattr(bot, "channel_setting_refusal", None)
             if own and check is not None and (why := await check(v.reg, own)):
                 raise RegistryError(why)

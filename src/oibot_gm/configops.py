@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, PrivateAttr
 from .llm.provider import Provider
 from .constants import OLD_WORDS_PROMPT, PAGE_WORDS, ROLES, schedule_line_label, switch_words
 from .loot_ops import SCHEMA as LOOT_SCHEMA
-from .registry import PLAIN_GROUPS, PLAIN_WEB, RANKS, SCHEDULE_CHANNELS, PlainPolicy, Registry, RegistryError, join_words, readable_config, schedule_class
+from .registry import NEW_CHANNEL_FIELDS, PLAIN_GROUPS, PLAIN_WEB, RANKS, SCHEDULE_CHANNELS, PlainPolicy, Registry, RegistryError, join_words, readable_config, schedule_class
 
 log = logging.getLogger(__name__)
 
@@ -1175,6 +1175,26 @@ def _suggested(reg: Registry, rid: str, sid: str | None) -> tuple[str, dict]:
     return ("the default for a schedule opened by an officer" if kind == "pickup" else "the game's suggestion"), vals
 
 
+def _made_channel_words(reg: Registry, f: str, v) -> str:
+    """One NEW_CHANNEL_FIELDS setting in words: 'A new channel for each event: on', 'Channel name: thursday-bd' (or the
+    raid and the day), 'Channel goes in: Raid nights' (or the guild's), 'Move the event's channel to Archive: 2 days
+    after the event' (or off)."""
+    from .registry import new_channel_value
+
+    F = PAGE_WORDS["schedule_fields"]
+    nv = new_channel_value(f, v)
+    if f == "new_channel":
+        return f"{F[f]}: {'on' if nv else 'off'}"
+    if f == "new_channel_name":
+        return f"{F[f]}: {nv or 'the raid and the day'}"
+    if f == "new_channel_category":
+        from .event_view import category_options
+
+        name = next((c["label"] for c in category_options(reg) if c["value"] == str(nv)), None) if nv else None
+        return f"{F[f]}: {name or ('the guild’s' if not nv else 'a category the bot can’t see')}"
+    return f"{F[f]}: " + (f"{PAGE_WORDS['made_days'][str(nv)]} {PAGE_WORDS['made_after']}" if nv else "off")
+
+
 def _schedule_words(reg: Registry, rid: str, fields: dict, sid: str | None = None) -> str:
     """What a schedule setting becomes, in words (12-hour; 'the game's suggestion' for sheet timing set back to inherit,
     'the raid's' for a split set back to the raid's)."""
@@ -1213,6 +1233,8 @@ def _schedule_words(reg: Registry, rid: str, fields: dict, sid: str | None = Non
             from .registry import channel_value
 
             out.append(f"{PAGE_WORDS['schedule_fields'][f]}: {channel_words(reg, f, channel_value(v))}")
+        elif f in NEW_CHANNEL_FIELDS:  # a channel the bot makes for each event it opens (registry.NEW_CHANNEL_FIELDS)
+            out.append(_made_channel_words(reg, f, v))
         elif f == "lineup":  # a new schedule's whole lineup of three or four raids (_schedule_ops)
             from .registry import parse_lineup
 
@@ -3193,7 +3215,7 @@ def _describe_schedule(reg: Registry, op: ConfigOp) -> str:
         return f"{name}: new schedule {sid} — {new}{after}"
     own = reg.schedule_def(rid, sid)["schedule"]["own"]
     now = {f: (own.get(f) if f in own else "inherit") if f not in ("kind", "slots", "days", "time", "rosters", "active", "name", "follow",
-                                                                   *SCHEDULE_CHANNELS) else cur.get(f) for f in fields}
+                                                                   *SCHEDULE_CHANNELS, *NEW_CHANNEL_FIELDS) else cur.get(f) for f in fields}
     if "lineup" in fields:  # an edit's whole lineup: the one it has now (its raid, its follow-on, the raids after it)
         from .registry import row_lineup
 

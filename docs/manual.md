@@ -397,6 +397,29 @@ understands; it answers in the words below.
   posting. Nobody gets a DM, and DMs already sent keep their old channel link. A channel later deleted or closed to the bot falls back to the guild's, with one line on the
   ops feed. The ops feed itself always stays the guild's. Details on the Events and Schedules pages show these channels
   only when one differs from the guild's, with where it comes from.
+- **A channel made for one event.** Signup sheet and Board posts also offer **A new channel for this event** — on New
+  event, New schedule and Edit schedule (each event the schedule opens gets one) and on Confirm plan for a held time.
+  Picked, it shows **Name** (the raid and the day, *barrow-deeps-thu-17-dec*, until you type another; the bot keeps
+  letters, digits and hyphens), **In** (the Discord category; empty means the guild's, *Raid nights (the guild's)*) and
+  the tick **Move the event's channel to Archive** with how many days **after the event** (1, 2, 3, 7, 14 or 30). The
+  bot makes the channel when the event opens, or at Confirm for a held time, and the event's signup sheet, its thread,
+  its board post with its ping and its assignments all go there; the officers' cards stay in the officers' channel. It
+  copies its category's permissions, so whoever sees that category sees the event. A channel is made once per event and
+  never unasked. When it can't be made (no category, or the bot lacks **Manage Channels** in it) a one-off is refused
+  with that sentence (*"I can't make channels in Raid nights. Give the bot Manage Channels there."*), and a schedule's
+  event opens in the guild's channels with one line on the ops feed. With the tick, the channel moves to the guild's
+  Archive category that many days after the event ends, taking Archive's permissions (a read-only Archive makes it read
+  only); without it the channel stays where it is. An Archive with no room (Discord holds 50 channels in a category) or
+  none set leaves the channel where it is, with one line in the officers' channel (*"Archive is full, so
+  #barrow-deeps-thu-17-dec stays where it is."*). Edit event shows the event's channel like a picked one; it offers no
+  new channel once the event is open. In Discord, plain text and MCP the made channel is not offered yet: use the site.
+- **Event channels** (Config › Channels, the owner edits; officers read) — **New event channels go in** (the category
+  a made channel uses unless its event picks another), **Archive** (where the tick moves an event's channel) and
+  **Delete channels in Archive** with how many days **after they move there**: off until the owner ticks it, and turning
+  it on asks first (*"Channels in Archive are deleted 30 days after they move there. … A deleted channel can't be brought
+  back."*). Only channels the bot made for an event and moved to Archive are ever deleted; one moved out of Archive by
+  hand is kept. The card says how full Archive is (*"Archive holds 31 of Discord's 50."*) and, in yellow, a category
+  the bot can't use. The bot needs **Manage Channels** on these two categories only, never server-wide.
 - **News channel** — a Wowhead webhook posts game news there. The bot reads only the post itself (title and
   summary, never the linked article) and keeps the items about our game version, our raids, or the extra news
   keywords on the Config page. A daily review compares them with what the bot believes about the game; a

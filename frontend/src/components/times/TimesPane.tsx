@@ -354,6 +354,10 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
                 onChange={(key, value) => {
                   write("channels", { time: t.id, channels: { ...t.channels, [key]: value ?? "" } }, undefined, undefined,
                     (why) => setRefusal(why ? { time: t.id, why } : null));
+                }}
+                onPatch={(x) => {
+                  write("channels", { time: t.id, channels: { ...t.channels, ...Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v ?? ""])) } },
+                    undefined, undefined, (why) => setRefusal(why ? { time: t.id, why } : null));
                 }} />
               {refusal?.time === t.id && <Text c="red" size="sm" role="alert">{refusal.why}</Text>}
             </Stack>

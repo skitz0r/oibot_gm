@@ -907,6 +907,17 @@ def channel_move_sentence(reg: Registry, first: rc.RaidEvent, moves: dict) -> st
     return f"Loot log lines post in {where} from now on."
 
 
+def archive_delete_consequence(days: int, due: int) -> list[str]:
+    """Config › Event channels' box when "Delete channels in Archive" is turned on or made shorter (the owner, 2026-12-15):
+    what changes, the channels that go at once, and that it can't be undone."""
+    out = [f"Channels in Archive are deleted {days} day{'s' if days != 1 else ''} after they move there."]
+    if due:
+        out.append(f"The {due} channel{'s' if due != 1 else ''} already past {days} day{'s' if days != 1 else ''} "
+                   f"{'go' if due != 1 else 'goes'} at the next check.")
+    out.append("A deleted channel can't be brought back.")
+    return out
+
+
 def channel_change_consequence(reg: Registry, first: rc.RaidEvent, moves: dict) -> list[str]:
     """The confirm of an Edit event that changes only the event's own channels: what moves, that nobody gets a DM, and
     that it can be changed back until the event ends."""
@@ -2789,9 +2800,15 @@ def times_confirm_box(reg: Registry, c, channel=None, beside: dict | None = None
 
     def line(t) -> str:
         post = tc.post_of(c, t.id)
-        lead = (c.channels.get(t.id) or {}).get(tc.lead_channel(post)) if tc.lead_channel(post) else None
+        own = c.channels.get(t.id) or {}
+        lead = own.get(tc.lead_channel(post)) if tc.lead_channel(post) else None
+        made = None
+        if own.get("new_channel") and post != "event":  # a channel the bot makes for that time's event
+            from .registry import new_channel_name_for
+
+            made = own.get("new_channel_name") or new_channel_name_for(name, tc.start_of(t).astimezone(reg.tz))
         return (f"{reg.local12(t.starts_at)} · {sum(1 for x in c.plan.values() if x == t.id)} of {tc.size_of(reg, c)} · {tc.POSTS[post]}"
-                + (f" · {channel(lead)}" if channel and lead else "")
+                + (f" · new channel #{made}" if made else f" · {channel(lead)}" if channel and lead else "")
                 + (" · ping" if post == "roster" and t.id in c.pings else "")
                 + (" · a second event at this time" + (f", {k} also on the first" if (k := (beside or {}).get(t.id)) else "") if t.id in (beside or {}) else "")
                 + (f" · {u} did not pick this time" if (u := unpicked.get(t.id)) else ""))
