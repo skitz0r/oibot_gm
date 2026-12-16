@@ -357,6 +357,7 @@ class RaidEvent(BaseModel):
     made_channel_id: Optional[int] = None
     made_channel_archive_days: Optional[int] = None
     made_channel_delete_days: Optional[int] = None  # the event's own delete_days (0 = never; None = the guild's)
+    made_channel_role: Optional[str] = None  # the one role that sees it (new_channel_role): the Archive move keeps its permissions
     made_channel_archived_at: Optional[str] = None
     made_channel_gone: bool = False
     made_channel_said: Optional[str] = None
@@ -2160,7 +2161,7 @@ def set_made_channel(reg: Registry, rs: "RaidStore", ev: "RaidEvent", cid: int, 
     and fallback reads it like a picked channel. A board posts or loot log channel the event already names stays."""
     first = first_part(rs, ev)
     first.made_channel_id, first.made_channel_archive_days = int(cid), ask.get("archive_days")
-    first.made_channel_delete_days = ask.get("delete_days")
+    first.made_channel_delete_days, first.made_channel_role = ask.get("delete_days"), ask.get("new_channel_role")
     first.log.append(f"its own channel was made (<#{cid}>)")
     rs.save(first, "own channel made")
     for place in made_posts(ask):

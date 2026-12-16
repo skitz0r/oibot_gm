@@ -428,7 +428,8 @@ understands; it answers in the words below.
   (*"I can't make channels in Raid nights. Give the bot Manage Channels there."*, *"I can't limit who sees channels in
   Raid nights. Give the bot Manage Permissions there."*), and a schedule's event opens in the guild's channels with one
   line on the ops feed. With the Archive tick, the channel moves to the guild's Archive category that many days after
-  the event ends, taking Archive's permissions (a read-only Archive makes it read only); without it the channel stays
+  the event ends, taking Archive's permissions (a read-only Archive makes it read only; a channel limited to one role
+  keeps its own, so it stays hidden from everyone else); without it the channel stays
   where it is. An Archive with no room (Discord holds 50 channels in a category) or none set leaves the channel where it
   is, with one line in the officers' channel (*"Archive is full, so #barrow-deeps-thu-17-dec stays where it is."*). Edit
   event shows the event's channel like a picked one; it offers no new channel once the event is open. In Discord, plain

@@ -348,6 +348,19 @@ def test_a_role_limits_the_channel_to_that_role_the_officers_and_the_bot(cats, r
     assert ow[g.me].view_channel and ow[g.me].send_messages and ow[g.me].manage_channels
 
 
+def test_a_role_limited_channel_keeps_its_own_permissions_in_archive(cats, rs):
+    reg = cats
+    bot = MakeBot(reg, rs)
+    ev = open_made(bot, reg, rs, new_channel_role=str(RAIDERS), archive_days="1")
+    first = rs.events[ev.key]
+    room = bot.rooms[first.made_channel_id]
+    ow = room.made_with["overwrites"]
+    end(reg, rs, first, days_ago=2)
+    run(bot.made_channels_tick(reg, rs))
+    assert room.category_id == ARCHIVE and room.synced is False, "not synced to Archive's permissions"
+    assert ow[bot.guild.default_role].view_channel is False and ow[bot.guild.me].manage_channels, "still hidden, the bot can still delete it"
+
+
 def test_a_role_without_manage_permissions_refuses_a_one_off_before_anything_is_written(cats, rs):
     reg = cats
     bot = MakeBot(reg, rs)

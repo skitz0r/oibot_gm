@@ -2896,7 +2896,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
     async def made_channels_tick(self, reg, rs) -> None:
         """The scheduler's minute for the channels the bot made (rc.made_channel_due): one an event asked to move to
         Archive moves there that many days after the event (Discord's category move, taking that category's
-        permissions); one in Archive is deleted once the guild's archive_delete_days have passed (off unless an officer
+        permissions, except a channel limited to one role, which keeps its own); one in Archive is deleted once the guild's archive_delete_days have passed (off unless an officer
         turned it on). An Archive with no room, or none set, leaves the channel where it is with ONE line in the
         officers' channel. A channel somebody deleted is let go. Nobody is DMed."""
         at = datetime.now(timezone.utc)
@@ -2930,7 +2930,9 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
                 said = f"{arch.name} is full, so #{ch.name} stays where it is."
             else:
                 try:
-                    await ch.edit(category=arch, sync_permissions=True, reason="oibot: the event is over")
+                    # a channel limited to one role keeps its own permissions (the role, the officers, the bot's
+                    # Manage Channels for the delete): syncing would show it to whoever sees Archive
+                    await ch.edit(category=arch, sync_permissions=not first.made_channel_role, reason="oibot: the event is over")
                 except Exception as e:  # noqa: BLE001
                     log.warning("%s: channel %s not archived: %s", reg.key, ch.id, e)
                     said = f"#{ch.name} could not move to {arch.name}, so it stays where it is."

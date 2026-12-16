@@ -269,7 +269,7 @@ PAGE_WORDS = {
                             "A role limits the channel to that role, the officers and the bot. "
                             "The bot needs Manage Permissions in the category to limit it.",
         "archive_days": "That many days after the event ends, the bot moves the channel into Archive, the category on the Config page. "
-                        "The channel then takes Archive's permissions. Unticked, the channel stays where it is.",
+                        "There it takes Archive's permissions, unless a role limits who sees it. Unticked, the channel stays where it is.",
         "delete_days": "That many days after the channel moves to Archive, the bot deletes the channel and its messages. "
                        "A deleted channel can't be brought back. Unticked, the channel stays in Archive.",
     },
