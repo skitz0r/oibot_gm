@@ -522,12 +522,12 @@ use; `/help` in Discord links to it. Only
 members of the Discord server can log in; officer pages follow the same rules as the officer commands.
 
 **Getting around** works as it does in the raid guide. The black bar at the top holds **Strats**, **Guild**, then the
-guild's areas where the guide has its raids: **Me**, **Events**, **Members**, **Loot** and, for officers, **Office**. The row
+guild's areas where the guide has its raids: **Me**, **Events**, **Members**, **Loot**, **Tools** and, for officers, **Office**. The row
 under the bar holds the area's pages where the guide has its bosses, the page you are on in yellow: **Me** · **Help**;
-**Events** · **Schedules** · **Raids** · **Auras**; **Members** · **Applications** · **Professions**; **Loot** · **Loot log**
-· **Prices**; **Policy** · **Ops** · **Agents** · **Config**. Its right end has **Tell the bot…** (officer pages),
+**Events** · **Schedules** · **Raids** · **Auras**; **Members** · **Applications**; **Loot** · **Loot log**; **Tools**: **Professions** and, where the game
+version has auction houses, **Prices** · **Writs** · **Crates**; **Policy** · **Ops** · **Agents** · **Config**. Its right end has **Tell the bot…** (officer pages),
 **Refresh** and, under Me, **Log out**. A member who is not an officer sees only their own pages, and an area with one page
-is named after it (**Events**, **Professions**). On a phone both rows scroll sideways. The old Rosters and Readiness addresses open the Events page and the Raids page's Readiness view.
+is named after it (**Events**, **Loot log**). On a phone both rows scroll sideways. The old Rosters and Readiness addresses open the Events page and the Raids page's Readiness view.
 
 **What the raid pages leave to Discord, plain text and MCP.** A few things the older raid pages did are not on Events,
 Schedules or Raids; each still works elsewhere. A cancel's reason and its line in the thread on the sheet: the card's
@@ -794,7 +794,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   turn them on, and nobody else sees anything. Item names there — a recipe's name (it opens the item
   the recipe makes), what it makes, its reagents, the price answer's items — open the item's page on Wowhead in a new tab.
   An enchant makes no item, so its name stays plain text.
-- **Prices and your watch list, on the site**: where the game version has auction houses, **Loot** has **Prices**
+- **Prices and your watch list, on the site**: where the game version has auction houses, **Tools** has **Prices**
   for every member. At the top, **What does it go for?** — the same price search as the Professions page's box: part of an
   item's name lists up to 25 items with their lowest price and how many are listed (or *none listed*) and how many more
   match, each with **Watch** (**Stop watching** when it is already on your list). The page says once how recent the
@@ -823,7 +823,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   one (*"Register first with /register to keep a watch list."*); it holds 100 items, and `/price` shows the newest 25 with a line saying so — the site shows them all. While prices aren't shown (no auction
   house picked, or the last prices more than a day old) there is no search and the list shows the items' names alone, with
   nothing to open; nothing new can be watched then (the answer says why), but **Stop watching** still works. On a phone each item and each search result is a card.
-- **Writs, on the site** (`/app/prices/writs` opens it): beside the Prices page's title, **Writs** lists every *Craftsman's Writ* (the 150 on record,
+- **Writs, on the site** (`/app/writs` opens it, and so does the old `/app/prices/writs`): **Writs** in Tools lists every *Craftsman's Writ* (the 150 on record,
   listed or not). A writ asks you to buy one of an item and turn it in, so a row shows that item, the writ's lowest
   price, the item's, and **Writ + item**, both together; the cheapest first. Press a heading to sort by it (lowest
   first, then highest, then back). A dash means none is listed, or the bot can't name the item yet. Type part of an
@@ -834,7 +834,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   - **Done yet?**: a row's copy button copies a line like
     `/run print("Writ for Mithril Spurs: "..(C_QuestLog.IsQuestFlaggedCompleted(94328) and "done" or "not done"))`.
     Paste it in the game's chat to see whether this character has done that writ. The quest numbers are unverified too.
-- **Crates, on the site** (`/app/prices/crates` opens it): every crate that earns *Merchant's Favor*. You buy a Waylaid
+- **Crates, on the site** (`/app/crates` opens it, and so does the old `/app/prices/crates`): **Crates** in Tools lists every crate that earns *Merchant's Favor*. You buy a Waylaid
   crate, fill it with one stack of what it asks for, and turn it in for Favor and some money. A row shows the crate's
   lowest price, its **Cheapest fill** (the stack and what it costs), what it **Pays back**, the **Cost** left after that,
   and the cost **Per Favor**; the cheapest per Favor first. A cost with a minus sign means the crate pays back more than
@@ -848,7 +848,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   other drops, and runes and drinks bought ready-made. A row shows the lowest price now and how many are listed, each against
   its usual over the last 30 days, with a line of each over those days; under the name, a few consumables it goes into.
   Pick one group or All, type part of a material's or a consumable's name to narrow it, or press a heading to sort inside each group.
-- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above, **Writs** the writs table, **Crates** the Merchant's Favor crates, **Raid mats** the materials and **Your holdings** shows
+- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above, **Raid mats** the materials and **Your holdings** shows
   what you hold, read from your own TradeSkillMaster file (the TSM addon). The page remembers which one you looked at
   last. There is nothing about holdings in Discord, and the bot can't answer questions about them.
   - **Reading your file**: press **Read my TSM file** and pick `TradeSkillMaster.lua`, or drop the file on the view. It is
@@ -2633,7 +2633,7 @@ edits that new family and leaves the one it shared alone.
   schedules (in words, paused ones say so), Recruitment (open or closed, the questions, the invite link and whether it
   is a Discord invite), Plain text, Test bench (with the analytics cards paused while puppets exist) and, for the owner,
   **Host** (who gets the error alerts, the host superusers by name — who can act as owner here — the AI spend against the
-  shared cap, MCP in one sentence — configured, local only or not, its last write in the guild's 12-hour clock, registered in .mcp.json — a parked guild, *Settings on disk (.env) changed since the bot started — restart to apply*); officers read *Host facts: owner
+  shared cap, MCP in one sentence — configured, local only or not, its last write in the guild's 12-hour clock, registered in .mcp.json — a parked guild, *Settings on disk (.env) changed since the bot started. Restart the bot to apply them.*); officers read *Host facts: owner
   only.*; a long block ends *+N more on the site* — the Config page's **Overview** prints the same sections in full
   (for a host superuser the Host lines join the Setup card's one **Host** card — the invite link, servers that aren't guilds
   yet, parked guilds — instead of a second Host card).
@@ -3792,14 +3792,15 @@ posted in Discord.
 ### On the site: Loot › Raiders, Awards, Imports
 
 The officers' **Loot** page is for reading what the pastes recorded. **Raiders** has one row per raider over the last 4,
-8 or 12 weeks or all time: raids, **raids since major** (raids attended after their last Major Upgrade, or every raid
-when they never had one), Major, Minor and Offspec awards, the day of the last major, and a small stack per raid with one
-block per item in its response's colour (hover a block for the item); a flat dash is a raid where they got nothing. Only raids with pasted loot count. It opens
+8 or 12 weeks or all time: raids (the events with pasted loot they signed up for), **raids since major** (those raids
+after their last Major Upgrade, or every raid when they never had one), Major, Minor and Offspec awards, the day of the last major, and a small stack per raid with one
+block per item in its response's colour (hover a block for the item); a flat dash is a raid where they got nothing. Only events with pasted loot count. It opens
 with the most raids since a major on top, so who is overdue reads first; press a header to sort by it. Press a raider to
 see their awards: date, item, slot, response, what it replaced, the note and the event. **Awards** is every award, newest
 first, with a search (item, character or note) and filters for the window, response, slot and event. **Imports** lists
-each paste with who added it, the event and **Undo**. A raid counts when they attended it, or when their loot is tied to
-it; loot tied to no event counts its day. Tonight, History, Precedents, Items, Wishlists, Appeals and Companions are
+each paste with who added it, the event and **Undo**. An event counts once for each raider who signed up for it with
+Join, Tentative or Bench, or held a seat on it, even when they got nothing. No thanks and an away answer don't count. Loot
+tied to an event counts that event, and loot tied to no event counts its day. Tonight, History, Precedents, Items, Wishlists, Appeals and Companions are
 hidden for now; their data stays.
 
 ### Members: your loot and your wishlist

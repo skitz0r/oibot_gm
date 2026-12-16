@@ -51,7 +51,7 @@
   "src/oibot_gm/answer_start.py": 1,
   "src/oibot_gm/answer_tools.py": 2,
   "src/oibot_gm/appeals.py": 8,
-  "src/oibot_gm/configops.py": 95,
+  "src/oibot_gm/configops.py": 20,
   "src/oibot_gm/consequences.py": 1,
   "src/oibot_gm/discord_auctions.py": 1,
   "src/oibot_gm/discord_bot.py": 6,

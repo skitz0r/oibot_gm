@@ -3,7 +3,7 @@ import { REFRESH_EVENT } from "./hooks/usePoll";
 import { Alert, AppShell, Avatar, Box, Burger, Button, Group, Menu, Modal, NavLink, Stack, Text, Title, UnstyledButton } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useDisclosure, useMediaQuery } from "@mantine/hooks";
-import { IconCalendarEvent, IconChartBar, IconCheck, IconSelector, IconSparkles, IconListDetails, IconMountain, IconUser, IconUsers, IconRefresh, IconRobot, IconDiamond, IconClipboardList, IconRepeat, IconMessageCircle, IconHelp, IconScale, IconTool, IconUserPlus, IconCoin } from "@tabler/icons-react";
+import { IconCalendarEvent, IconChartBar, IconCheck, IconSelector, IconSparkles, IconListDetails, IconMountain, IconUser, IconUsers, IconRefresh, IconRobot, IconDiamond, IconClipboardList, IconRepeat, IconMessageCircle, IconHelp, IconScale, IconTool, IconUserPlus, IconCoin, IconFileCertificate, IconPackage } from "@tabler/icons-react";
 import { Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { LeaveGuard, guardClick } from "./components/LeaveGuard";
 import { setBoxMeta } from "./components/ConfirmBox";
@@ -29,6 +29,8 @@ const LootPage = lazy(() => load(import("./pages/Loot"), "LootPage"));
 const LootLogPage = lazy(() => load(import("./pages/LootLog"), "LootLogPage"));
 const ProfessionsPage = lazy(() => load(import("./pages/Professions"), "ProfessionsPage"));
 const PricesPage = lazy(() => load(import("./pages/Prices"), "PricesPage"));
+const WritsPage = lazy(() => load(import("./pages/Writs"), "WritsPage"));
+const CratesPage = lazy(() => load(import("./pages/Crates"), "CratesPage"));
 const SchedulesPage = lazy(() => load(import("./pages/Schedules"), "SchedulesPage"));
 const LineupPage = lazy(() => load(import("./pages/LineupPage"), "LineupPage"));
 const EventsPage = lazy(() => load(import("./pages/Events"), "EventsPage"));
@@ -41,9 +43,18 @@ const HelpPage = lazy(() => load(import("./pages/Help"), "HelpPage"));
 const ApplicationsPage = lazy(() => load(import("./pages/Applications"), "ApplicationsPage"));
 import { anyDirty } from "./hooks/useDirty";
 
-const NAV = [{ to: "/me", label: "Me", icon: IconUser }, { to: "/loot-log", label: "Loot log", icon: IconClipboardList }, { to: "/professions", label: "Professions", icon: IconTool }, { to: "/help", label: "Help", icon: IconHelp }];
-/** price watch §4.3: the Prices tab, for every member, where the game version has auction houses (after Professions) */
-const PRICES = { to: "/prices", label: "Prices", icon: IconCoin };
+const NAV = [{ to: "/me", label: "Me", icon: IconUser }, { to: "/loot-log", label: "Loot log", icon: IconClipboardList }];
+/** the rail's Tools section (the owner, 2026-12-16): Professions for everyone; Prices, Writs and Crates where the game
+ *  version has auction houses (price watch §4.3). Writs and Crates were panes of Prices; /prices/writs and /prices/crates
+ *  still open them. */
+const PROFESSIONS = { to: "/professions", label: "Professions", icon: IconTool };
+const PRICE_TOOLS = [
+  { to: "/prices", label: "Prices", icon: IconCoin },
+  { to: "/writs", label: "Writs", icon: IconFileCertificate },
+  { to: "/crates", label: "Crates", icon: IconPackage },
+];
+/** Help sits at the foot of the rail, above Refresh (the owner, 2026-12-16) */
+const HELP = { to: "/help", label: "Help", icon: IconHelp };
 // a member who is not an officer gets Events after Me (the members' event view); an officer has the Officers section's one
 const MEMBER_EVENTS = { to: "/events", label: "Events", icon: IconCalendarEvent };
 const OFFICER = [
@@ -61,12 +72,13 @@ const OFFICER = [
 ];
 /** The front address has no rail (the owner, 2026-12-14, option A): the guide's frame — the guild's AREAS sit in the
  *  site bar where the guide has its raids, an area's pages in the strip under it where the guide has its bosses. An
- *  area shows the pages this reader has (nav + OFFICER); with one page it is that page, named as the page. */
+ *  area shows the pages this reader has (the rail's own lists; Tools is the rail's Tools section, 2026-12-16); with one page it is that page, named as the page. */
 const AREAS: { label: string; pages: string[] }[] = [
   { label: "Me", pages: ["/me", "/help"] },
   { label: "Events", pages: ["/events", "/schedules", "/raids", "/auras"] },
-  { label: "Members", pages: ["/members", "/applications", "/professions"] },
-  { label: "Loot", pages: ["/loot", "/loot-log", "/prices"] },
+  { label: "Members", pages: ["/members", "/applications"] },
+  { label: "Loot", pages: ["/loot", "/loot-log"] },
+  { label: "Tools", pages: ["/professions", "/prices", "/writs", "/crates"] },
   { label: "Office", pages: ["/policy", "/ops", "/agents", "/config"] },
 ];
 type Page = { to: string; label: string; icon: React.ElementType };
@@ -128,6 +140,12 @@ function GuildSelector({ meta }: { meta: Meta }) {
 /** The Rosters page became the Events page (phase 4, Task 10): /rosters → /events; an old deep link
  *  /rosters#run-<key> (Discord cards, notices, bookmarks) → /events/<key>. A later raid's key answers as its event (the
  *  Events page moves the address to the event's own), a key that is gone prints the server's sentence there. */
+/** an old address that moved: the new one, its ?g= (and any other query) kept */
+function Moved({ to }: { to: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${to}${search}${hash}`} replace />;
+}
+
 function RostersRedirect() {
   const { hash, search } = useLocation();
   const key = hash.startsWith("#run-") ? decodeURIComponent(hash.slice(5)) : "";
@@ -212,7 +230,7 @@ export default function App() {
   useEffect(() => close(), [loc.pathname, close]);
   // the tab's name: the page's own name in the rail, then the guild (a bookmark or a row of tabs says which page)
   useEffect(() => {
-    const page = [...NAV, MEMBER_EVENTS, PRICES, ...OFFICER].find((n) => loc.pathname === n.to || loc.pathname.startsWith(n.to + "/"));
+    const page = [...NAV, MEMBER_EVENTS, PROFESSIONS, ...PRICE_TOOLS, HELP, ...OFFICER].find((n) => loc.pathname === n.to || loc.pathname.startsWith(n.to + "/"));
     document.title = meta ? (page ? `${page.label} · ${meta.guild}` : meta.guild) : "Early and Often";
   }, [meta, loc.pathname]);
   if (notMember) return <NotMember />;
@@ -235,10 +253,10 @@ export default function App() {
   const officerPage = meta.viewer.officer && OFFICER.some((n) => loc.pathname === n.to || loc.pathname.startsWith(n.to + "/"));
   const several = meta.guilds.length > 1;
   const pricesTab = !!meta.prices?.market;  // absent on a version without auction houses (tbc)
-  const base = !meta.viewer.officer ? [NAV[0], MEMBER_EVENTS, ...NAV.slice(1)] : NAV;
-  // Prices goes after Professions, before Help (the last entry)
-  const nav = pricesTab ? [...base.slice(0, base.length - 1), PRICES, ...base.slice(base.length - 1)] : base;
-  const pages: Page[] = meta.viewer.officer ? [...nav, ...OFFICER] : nav;
+  const nav = !meta.viewer.officer ? [NAV[0], MEMBER_EVENTS, ...NAV.slice(1)] : NAV;
+  const tools = pricesTab ? [PROFESSIONS, ...PRICE_TOOLS] : [PROFESSIONS];
+  const section = (label: string) => <Text size="xs" c="dimmed" fw={700} tt="uppercase" px="xs" style={{ letterSpacing: ".1em" }}>{label}</Text>;
+  const pages: Page[] = [...nav, ...tools, HELP, ...(meta.viewer.officer ? OFFICER : [])];
   const areas = AREAS.map((a) => {
     const own = a.pages.map((to) => pages.find((n) => n.to === to)).filter((n): n is Page => !!n);
     return { label: own.length === 1 ? own[0].label : a.label, pages: own };
@@ -265,23 +283,28 @@ export default function App() {
       {!front && <AppShell.Header hiddenFrom="sm">
         <Group h="100%" px="md"><Burger opened={opened} onClick={toggle} size="sm" aria-label="Pages" style={{ width: 44, height: 44 }} /><Text fw={700} ff="heading">oibot_GM</Text>{several && <Text size="sm" c="dimmed" truncate style={{ minWidth: 0 }}>{meta.guild}</Text>}</Group>
       </AppShell.Header>}
-      {!front && <AppShell.Navbar p="sm" style={{ background: "var(--mantine-color-slate-7)" }}>
+      {!front && <AppShell.Navbar p="sm" style={{ background: "var(--mantine-color-slate-7)", overflowY: "auto" }}>
         <Group gap="sm" px="xs" pb="md" visibleFrom="sm">
           {!front && <Box style={{ width: 30, height: 30, borderRadius: 8, background: "linear-gradient(135deg, var(--mantine-color-teal-4), #1F6F6B)" }} />}
           <Box><Title order={3} size="h5">{front ? meta.guild : "oibot_GM"}</Title><Text size="xs" c="dimmed">{front ? meta.profile : `${meta.guild} · ${meta.profile}`}</Text></Box>
         </Group>
         {several && <GuildSelector meta={meta} />}
         <Stack gap={2}>{nav.map(link)}</Stack>
+        <Stack gap={2} mt="md">
+          {section("Tools")}
+          {tools.map(link)}
+        </Stack>
         {meta.viewer.officer && (
           <Stack gap={2} mt="md">
-            <Text size="xs" c="dimmed" fw={700} tt="uppercase" px="xs" style={{ letterSpacing: ".1em" }}>Officers</Text>
+            {section("Officers")}
             {OFFICER.map(link)}
           </Stack>
         )}
         {officerPage && (
           <NavLink component="button" mt="md" label="Tell the bot…" leftSection={<IconMessageCircle size={18} stroke={1.8} />} onClick={() => setTellOpen(true)} variant="light" color="teal" style={{ borderRadius: 7, minHeight: mobile ? 44 : undefined }} />
         )}
-        <NavLink component="button" mt="auto" label="Refresh" leftSection={<IconRefresh size={18} stroke={1.8} />} onClick={() => window.dispatchEvent(new Event(REFRESH_EVENT))} style={{ borderRadius: 7, minHeight: mobile ? 44 : undefined, color: "var(--mantine-color-dimmed)" }} />
+        <Box mt="auto" pt="md">{link(HELP)}</Box>
+        <NavLink component="button" label="Refresh" leftSection={<IconRefresh size={18} stroke={1.8} />} onClick={() => window.dispatchEvent(new Event(REFRESH_EVENT))} style={{ borderRadius: 7, minHeight: mobile ? 44 : undefined, color: "var(--mantine-color-dimmed)" }} />
         <Group gap="sm" px="xs" pt="md" style={{ borderTop: "1px solid var(--mantine-color-slate-5)" }}>
           <Box style={{ width: 30, height: 30, borderRadius: "50%", background: "linear-gradient(135deg, #C79C6E, #6F4E2A)" }} />
           <Box style={{ minWidth: 0 }}><Text size="sm" truncate>{meta.viewer.name}</Text><Text size="xs" c="dimmed">{meta.viewer.owner ? "owner" : meta.viewer.officer ? "officer" : "member"} · <a href="/auth/logout" style={{ color: "inherit", display: "inline-flex", alignItems: "center", minHeight: mobile ? 44 : undefined }}>log out</a></Text></Box>
@@ -339,7 +362,12 @@ export default function App() {
             <Route path="/loot" element={officer(<LootPage meta={meta} />)} />
             <Route path="/loot-log" element={<LootLogPage meta={meta} />} />
             <Route path="/professions" element={<ProfessionsPage meta={meta} />} />
+            {/* Writs and Crates were panes of Prices until 2026-12-16: their old addresses open the pages */}
+            <Route path="/prices/writs" element={<Moved to="/writs" />} />
+            <Route path="/prices/crates" element={<Moved to="/crates" />} />
             <Route path="/prices/:pane?" element={pricesTab ? <PricesPage meta={meta} /> : <Navigate to="/me" replace />} />
+            <Route path="/writs" element={pricesTab ? <WritsPage /> : <Navigate to="/me" replace />} />
+            <Route path="/crates" element={pricesTab ? <CratesPage /> : <Navigate to="/me" replace />} />
             <Route path="/config" element={officer(<ConfigPage meta={meta} />)} />
             <Route path="*" element={<Navigate to="/me" replace />} />
           </Routes>

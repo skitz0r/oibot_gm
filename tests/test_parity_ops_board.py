@@ -172,7 +172,7 @@ def test_run_propose_previews_remembers_and_uses(reg, rs, monkeypatch):
     ev, names = board_run(reg, rs)
     preview, calls = fake_preview(names)
     monkeypatch.setattr(rc, "split_preview", preview)
-    assert "a balanced proposal for the groups — shown here, the board unchanged" in configops.describe(reg, ConfigOp(op="run_propose", target=ev.key))
+    assert "a balanced proposal for the groups, shown here, the board unchanged" in configops.describe(reg, ConfigOp(op="run_propose", target=ev.key))
     with pytest.raises(RegistryError, match="no proposal to use yet"):
         apply(reg, bot, ConfigOp(op="run_propose", target=ev.key, field="use"))
     out = apply(reg, bot, ConfigOp(op="run_propose", target=ev.key, value="first"))
@@ -240,7 +240,7 @@ def test_run_sheet_posts_where_it_was_asked(reg, rs):
     assert "in this channel" in configops.describe(reg, op, CH) and "not DMs" in configops.describe(reg, op, None)
     assert "#raid-chat" in apply(reg, bot, op, channel_id=CH) and ev.channel_id == CH
     for where in (None, PLAIN_WEB):
-        with pytest.raises(RegistryError, match="ask in a server channel"):
+        with pytest.raises(RegistryError, match="Ask in a server channel"):
             apply(reg, bot, op, channel_id=where)
 
 

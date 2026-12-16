@@ -3,7 +3,8 @@ import { ActionIcon, Card, CloseButton, Group, SegmentedControl, Stack, Table, T
 import { IconArrowDown, IconArrowUp, IconChevronDown, IconChevronRight, IconSearch } from "@tabler/icons-react";
 import { api, type CrateRow, type Crates } from "../api";
 import { ItemName } from "../components/ItemName";
-import { fail } from "../components/Page";
+import { PriceStatus } from "../components/PriceStatus";
+import { PageTitle, fail } from "../components/Page";
 import { useLive } from "../hooks/useLive";
 import css from "./prices.module.css";
 
@@ -31,7 +32,7 @@ const Money = ({ words, strong, gain }: { words: string; strong?: boolean; gain?
   <Text size="sm" fw={strong ? 700 : undefined} className={css.num} c={!words ? "dimmed" : gain ? "teal.4" : undefined}>{words || DASH}</Text>
 );
 
-/** The Prices page's Crates pane (the owner, 2026-12-16): every Merchant's Favor crate (GET /api/prices/crates, the
+/** The Crates page (a pane of Prices until 2026-12-16, now its own place in the rail's Tools) (the owner, 2026-12-16): every Merchant's Favor crate (GET /api/prices/crates, the
  *  version's crates.yaml, UNVERIFIED: the Favor heading carries a "!" whose tooltip names the source) — the crate's lowest
  *  price, the cheapest way to fill it, the money it pays back, what that leaves it costing and that cost per Favor. A row's
  *  arrow opens every way to fill it, each stack priced. Sorted by any column, grouped By level, filtered by a crate's or a
@@ -45,7 +46,9 @@ export function CratesView() {
   const load = () => api.get<Crates>("/api/prices/crates").then(setD).catch(fail);
   useEffect(() => { load(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   useLive(load, ["prices"]);
-  if (d === null || !d.ready) return null;
+  if (d === null) return null;
+  // prices hidden, off or out of date: the server's sentence saying why stands in for the table
+  if (!d.ready) return <PriceStatus words={d.words} />;
 
   const chooseGroup = (v: string) => {
     setByTier(v === "tier");
@@ -122,6 +125,8 @@ export function CratesView() {
   };
 
   return (
+    <>
+    <PriceStatus words={d.words} />
     <Card p={0}>
       {d.rows.length === 0 ? <Text size="sm" c="dimmed" px="md" py="sm">{d.none_words}</Text> : (
         <Stack gap={0}>
@@ -164,5 +169,16 @@ export function CratesView() {
         </Stack>
       )}
     </Card>
+    </>
+  );
+}
+
+/** /crates: the rail's Tools entry — the title, then the view (an old /prices/crates address lands here). */
+export function CratesPage() {
+  return (
+    <Stack gap="lg" className={css.touch}>
+      <PageTitle title="Crates" />
+      <CratesView />
+    </Stack>
   );
 }

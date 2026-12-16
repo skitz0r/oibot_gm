@@ -83,3 +83,30 @@ def test_crates_route(w, market_on):
 def test_crates_on_tbc_is_404(tbc):
     m = member(tbc)
     assert tbc.c.get("/api/prices/crates", headers=as_user(tbc, m.discord_id)).status_code == 404
+
+
+def test_the_crates_and_writs_pages_carry_the_prices_status_line(w, market_on):
+    """Writs and Crates are pages of their own (2026-12-16): each answer carries the Prices page's status line, so the
+    page says how recent its prices are, and a page with no table says why."""
+    from oibot_gm import prices
+
+    crates.reset()
+    m = member(w)
+    priced(w.reg, {JM_HERBS: Price(low=2500, qty=3)}, at=now())
+    for route in ("/api/prices/crates", "/api/prices/writs"):
+        d = w.c.get(route, headers=as_user(w, m.discord_id)).json()
+        assert d["ready"] and d["words"].startswith("Prices as of "), (route, d["words"])
+    assert prices.page_status(w.reg, False) == d["words"]
+
+
+def test_a_member_reads_why_while_prices_are_off(w, market_on):
+    from oibot_gm import discord_auctions, prices
+
+    crates.reset()
+    m = member(w)
+    assert discord_auctions.state(w.reg) == "off"
+    assert prices.status_sentence(w.reg, False) == "", "the Prices page's own line says nothing to a member"
+    for route in ("/api/prices/crates", "/api/prices/writs"):
+        r = w.c.get(route, headers=as_user(w, m.discord_id))
+        assert r.status_code == 200, r.text
+        assert (r.json()["ready"], r.json()["words"]) == (False, discord_auctions.OFF_WORDS), route

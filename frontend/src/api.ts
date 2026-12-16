@@ -644,6 +644,7 @@ export interface Writs {
   ready: boolean; rows: WritRow[]; none_words: string;
   places: boolean; places_words: string; places_url: string; no_zone_words: string; check_words: string; verified_words: string;
   tiers: string[]; no_tier_words: string;  // the levels lowest first ([] = none on record: no Level column)
+  words: string;  // prices.page_status: how recent the prices are, or why there are none
 }
 /** GET /api/prices/crates (2026-12-16): a row per Merchant's Favor crate (the version's crates.yaml, UNVERIFIED) — prices
  *  in copper (null = none listed / not on record) and in the server's words ("" = none); `fills` cheapest first, `fill` the
@@ -660,6 +661,7 @@ export interface CrateRow {
 export interface Crates {
   ready: boolean; rows: CrateRow[]; none_words: string;
   source_words: string; source_url: string; tiers: string[]; no_favor_words: string;
+  words: string;  // prices.page_status: how recent the prices are, or why there are none
 }
 /** GET /api/prices/raid-mats (2026-12-15): what raid consumables are made from, in the version's groups. Prices in copper
  *  (null = none listed / no history) and in the server's words ("" = none); `usual` = the middle of the last 30 days;

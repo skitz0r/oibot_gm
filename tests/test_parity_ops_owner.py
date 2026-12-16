@@ -108,7 +108,7 @@ def a_proposal(reg, **kw):
 def test_proposal_approve_then_dismiss(reg):
     p = a_proposal(reg)
     op = ConfigOp(op="proposal", target=p.id, value="approve", reason="checked the patch notes")
-    assert configops.describe(reg, op) == (f"news proposal {p.id} “Barrow Deeps resets weekly” (guild_setting, high): proposed → approved — the apply job "
+    assert configops.describe(reg, op) == (f"news proposal {p.id} “Barrow Deeps resets weekly” (guild_setting, high): proposed → approved, the apply job "
                                            "carries it out the next time it runs; note: checked the patch notes")
     with pytest.raises(RegistryError, match="needs the bot"):
         configops.apply(reg, op, "Officer", is_owner=False)
@@ -170,7 +170,7 @@ def test_policy_replace_compiles_and_the_view_confirms(reg):
     ps, prov = PolicyStore(reg.store, reg.key), FakeProvider()
     bot = Bot(prov)
     line = asyncio.run(configops.apply_async(reg, ConfigOp(op="policy", doc="loot", field="replace", text="# Loot\n\n1. Mainspec first.\n2. Tanks first on shields."), "Officer", False, ps, bot=bot))
-    assert line == "loot policy saved as a draft — my reading: 2 item(s), 1 question(s), waiting for Confirm or Discard"
+    assert line == "loot policy saved as a draft, my reading: 2 item(s), 1 question(s), waiting for Confirm or Discard"
     assert prov.calls == 1 and policy_mod.pending(ps, "loot")["compiled"] is not None
     assert ps.compiled("loot") is None, "nothing is live before Confirm"
     confirmed = asyncio.run(asyncio.to_thread(policy_mod.confirm_pending, ps, "loot", "Officer"))
@@ -258,7 +258,7 @@ def test_apply_then_confirm_makes_the_reading_live(reg):
         req = ConfigRequest(kind="change", reply="", ops=[ConfigOp(op="policy", doc="loot", field="compile")])
         view = discord_policy.ConfigConfirmView(reg, req, ps, feed, OWNER, "Owner", OPS_CH)
         await view.apply.callback(owner_interaction(log, bot))
-        assert log[1][1].startswith("✅ loot policy: compiling the current text — my reading: 2 item(s)")
+        assert log[1][1].startswith("✅ loot policy: compiling the current text, my reading: 2 item(s)")
         await log[2][2]["view"].confirm.callback(owner_interaction(log, bot))
         assert ps.compiled("loot")["summary"] == "Mainspec first." and policy_mod.pending(ps, "loot") is None
         assert "confirmed the compiled loot policy (2 items)" in feed.lines[-1][1]

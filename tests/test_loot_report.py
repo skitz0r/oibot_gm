@@ -49,29 +49,42 @@ def test_a_paste_keeps_the_slot_and_the_raiders_table_counts_it(w):
     assert w.c.get("/api/loot/raiders", headers=as_user(w.c, w.ms[3].discord_id)).status_code == 403, "officers only"
 
 
-def test_loot_on_an_event_whose_other_raid_they_attended_is_one_raid(w, monkeypatch):
-    """A two-raid event: they attended only part 1 (its own run key) and won loot tied to the event (part 0's key) —
-    one raid, not two (the gatekeeper's review of PR 69)."""
+def test_raids_are_the_looted_events_they_signed_up_for(w, monkeypatch):
+    """Raids (Jon, 2026-12-16): every event with imported loot that they signed up for (Join, Tentative or Bench on any of
+    its raids, or a seat), each once, whether or not they got loot. No thanks, an away answer and an event nobody pasted
+    loot for don't count; a two-raid event counts once. Raids since major reads the same raids."""
     import types
 
     from oibot_gm import rc_loot
 
     a, _b = names(w)
     at = w.ev.start + timedelta(minutes=40)
-    text = export([(a, at, "Thunderwake Handguards", 278510, "Minor Upgrade", "")])
+    text = export([(a, at, "Thunderwake Handguards", 278510, "Major Upgrade", "")])
     officer = as_user(w.c, OFFICER)
     pv = w.c.post("/api/loot/import", json={"csv": text}, headers=officer).json()["preview"]
     assert w.c.post("/api/loot/import", json={"csv": text, "preview": False, "rev": pv["rev"], "event": w.ev.key}, headers=officer).status_code == 200
-    holder = w.reg.named_holder(a)
-    uid = holder[0].discord_id
-    monkeypatch.setattr(holder[0], "test", False)  # the fixture's members are test-bench puppets, which the table leaves out
-    real = w.reg.attendance_runs
-    monkeypatch.setattr(w.reg, "attendance_runs", lambda m, days=None, at=None: (
-        [{"key": "part-1", "start": at_iso, "attended_view": True}, {"key": "quiet-run", "start": "2026-01-01T20:00:00", "attended_view": True}] if m.discord_id == uid else real(m, days, at)))
-    at_iso = w.ev.starts_at
-    monkeypatch.setattr(rc_loot, "event_parts", lambda rs, key: [types.SimpleNamespace(key=w.ev.key), types.SimpleNamespace(key="part-1")]
-                        if key == w.ev.key else [])
-    rows = w.c.get("/api/loot/raiders?window=all", headers=officer).json()["rows"]
-    mine = next(r for r in rows if r["member"] == str(uid))
-    assert mine["raids"] == 1 and mine["minor"] == 1, "a raid with no loot pasted (quiet-run) doesn't count"
-    assert [(r["day"], [x["kind"] for x in r["items"]]) for r in mine["per_raid"]] == [(at_iso[:10], ["minor"])]
+    winner, joined, tentative, benched, no_thanks, away, both = w.ms[0], w.ms[2], w.ms[3], w.ms[4], w.ms[5], w.ms[6], w.ms[7]
+    for m in w.ms:
+        monkeypatch.setattr(m, "test", False)  # the fixture's members are test-bench puppets, which the table leaves out
+
+    def sg(m, status, source="member"):
+        return types.SimpleNamespace(discord_id=m.discord_id, status=status, source=source)
+
+    p0 = types.SimpleNamespace(key=w.ev.key, start=w.ev.start, seated=lambda: [types.SimpleNamespace(discord_id=winner.discord_id)],
+                               signups={str(m.discord_id): s for m, s in ((joined, sg(joined, "in")), (tentative, sg(tentative, "maybe")),
+                                                                          (no_thanks, sg(no_thanks, "out")), (away, sg(away, "in", "absence")),
+                                                                          (both, sg(both, "in")))})
+    p1 = types.SimpleNamespace(key="part-1", start=w.ev.start, seated=lambda: [],
+                               signups={str(m.discord_id): s for m, s in ((benched, sg(benched, "sub")), (both, sg(both, "in")))})
+    quiet = types.SimpleNamespace(key="quiet-run", start=w.ev.start, seated=lambda: [], signups={str(joined.discord_id): sg(joined, "in")})
+    monkeypatch.setattr(rc_loot, "event_parts", lambda rs, key: [p0, p1] if key in (w.ev.key, "part-1") else [quiet] if key == "quiet-run" else [])
+    rows = {r["member"]: r for r in w.c.get("/api/loot/raiders?window=8", headers=officer).json()["rows"]}
+    day = w.ev.start.date().isoformat()
+    for m in (joined, tentative, benched, both):
+        r = rows[str(m.discord_id)]
+        assert (r["raids"], r["since_major"], r["awards"]) == (1, 1, 0), m.display_name
+        assert [(x["day"], x["items"]) for x in r["per_raid"]] == [(day, [])], "a flat dash: signed up, no loot"
+    assert str(no_thanks.discord_id) not in rows and str(away.discord_id) not in rows, "No thanks and away don't count"
+    mine = rows[str(winner.discord_id)]
+    assert (mine["raids"], mine["major"], mine["since_major"]) == (1, 1, 0), "the seat and the award are one raid"
+    assert [(x["day"], [i["kind"] for i in x["items"]]) for x in mine["per_raid"]] == [(day, ["major"])]
