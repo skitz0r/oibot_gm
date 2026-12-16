@@ -408,6 +408,12 @@ def status_sentence(reg, owner: bool, *, stamp: bool = False) -> str:
     return discord_auctions.as_of_words(reg, stamp=stamp)
 
 
+def page_status(reg, owner: bool) -> str:
+    """The status line of a page that is all prices (Writs, Crates): status_sentence, and where that says nothing (a
+    member while prices are off) the reason anyway, so a page with no table still names what is missing."""
+    return status_sentence(reg, owner) or discord_auctions.as_of_words(reg)
+
+
 def more_words(n: int) -> str:
     """The last line when a search shows fewer items than match: 'And 3 more items match.'"""
     return "And 1 more item matches." if n == 1 else f"And {n} more items match."
