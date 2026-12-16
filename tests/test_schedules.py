@@ -397,7 +397,7 @@ def test_web_routes_list_set_remove_and_open_by_schedule(api, reg, rs):
     rosters = next(x for x in c.get("/api/rosters", headers=bearer()).json()["raids"] if x["id"] == RID)
     assert {s["id"] for s in rosters["schedules"]} == {"alt", "pug"} and all(u["schedule"] == "alt" for u in rosters["upcoming"])
     need_time = c.post(f"/api/raid/{RID}/open", json={"schedule": "pug"}, headers=bearer())
-    assert need_time.status_code == 400 and "pick the date and time" in need_time.json()["error"]
+    assert need_time.status_code == 400 and "Pick the date and time" in need_time.json()["error"]
     ok = c.post(f"/api/raid/{RID}/open", json={"schedule": "alt"}, headers=bearer())
     assert ok.status_code == 200 and bot.opened[-1][2] == "alt" and rs.events[ok.json()["key"]].schedule == "alt"
     when = (reg.now_local() + timedelta(days=1)).strftime("%Y-%m-%d 21:00")

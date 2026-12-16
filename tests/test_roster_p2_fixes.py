@@ -373,7 +373,7 @@ def test_officer_send_after_lock_keeps_the_cap(reg, rs):
     assert len(sent) == 1 and after.held_back == 1, "at most FILL_MAX_OPEN asks out, an officer's send included"
     assert sum(1 for a in ev.fill_asks if a.pending) == rc.FILL_MAX_OPEN
     assert "1 more wait" in rc.held_back_words(after)
-    with pytest.raises(RegistryError, match="at most 3"):
+    with pytest.raises(RegistryError, match="At most 3"):
         run(bot.send_plan(reg, rs, ev, rev=rc.role_plan(reg, rs, ev).rev, by="Officer"))
 
 

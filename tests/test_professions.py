@@ -71,7 +71,7 @@ def test_without_a_recipe_list_a_profession_that_makes_nothing_has_no_recipes(re
 def test_two_trade_slots_secondary_free(reg):
     two = [{"id": "alchemy", "skill": 300}, {"id": "herbalism", "skill": 300}]
     assert len(reg.check_professions(two + [{"id": "cooking", "skill": 150}, {"id": "fishing", "skill": 75}])) == 4
-    with pytest.raises(RegistryError, match="A character has two trade professions — drop one first."):
+    with pytest.raises(RegistryError, match="A character has two trade professions. Drop one first."):
         reg.check_professions(two + [{"id": "mining", "skill": 1}])
 
 

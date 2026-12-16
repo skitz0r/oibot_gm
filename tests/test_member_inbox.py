@@ -159,7 +159,7 @@ def test_last_hours_ask_a_reachable_twin_in_parallel_and_the_first_yes_wins(reg,
     assert plan.out == len([a for a in ev.fill_asks if a.pending]) - 1, "the twin is not a second ask out"
     run(bot.answer_fill_for(reg, rs, ev, twin, True, twin.display_name, by_id=twin.discord_id))
     assert primary.answer == "released", "the other ask closes once the seat is taken"
-    assert any("someone else took the seat first" in t for t in texts(reg, reg.members[first.discord_id])), "the site ask hears it as a notice"
+    assert any("Someone else took the seat first" in t for t in texts(reg, reg.members[first.discord_id])), "the site ask hears it as a notice"
     assert ev.seat_of(twin)
 
 

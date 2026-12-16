@@ -2272,8 +2272,8 @@ are kept 30 days (the newest 20); *Mark read* clears the bold. **DMs off** chang
 are asked: before lock and for confirmations you are asked in the same order as everyone else, on the Me page, with
 the same deadline (the lock card and the updates thread mark it *(site)*). After lock, in the last hours before the
 start (when a fill ask can no longer last its whole wait), a seat offered to someone with DMs off is also offered to
-the next person a DM can reach, at the same time: the first yes takes the seat and the other ask closes (*"Never mind
-— someone else took the seat first"*).
+the next person a DM can reach, at the same time: the first yes takes the seat and the other ask closes (*"Never mind the seat question for …. Someone else took the
+seat first."*).
 
 **Where the buttons are (site and Discord).** One label per verb, the same on the site and on the Discord cards. On
 the Events page an event's header holds **Reschedule** · **Edit lineup** · **Edit event** · **Lock now** · **More** (the rest of the verbs

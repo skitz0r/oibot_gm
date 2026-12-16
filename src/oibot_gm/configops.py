@@ -1535,7 +1535,7 @@ def _test_answer_run(reg: Registry, rs, run: str | None):
         return ev
     tests = [e for e in rs.live() if rc.is_test_run(reg, e)]
     if len(tests) != 1:
-        raise RegistryError(f"There are {len(tests)} live test events. Say which ({', '.join(run_words(reg, e) for e in tests) or 'none: open one first'})")
+        raise RegistryError(f"There are {len(tests)} live test events. Say which ({', '.join(run_words(reg, e) for e in tests) or 'none, so open one first'}).")
     return tests[0]
 
 
@@ -1654,7 +1654,7 @@ def _character_rows(reg: Registry, m, op: ConfigOp) -> tuple[list[dict], str]:
         if value not in RANKS:
             raise RegistryError(f"rank is one of {', '.join(RANKS)}")
         if not cur.is_main:
-            raise RegistryError(f"{cur.label} is an alt. Rank lives on the main ({m.main.label if m.main else 'none yet'})")
+            raise RegistryError(f"{cur.label} is an alt. Rank lives on the main ({m.main.label if m.main else 'none yet'}).")
         return [{"label": cur.label, "rank": value}], f"{who}: rank {cur.rank} → {value}"
     if f == "main":
         return [{"label": cur.label, "main": True}], f"{who}: main {m.main.label if m.main else '—'} → {cur.label}"
@@ -1818,7 +1818,7 @@ def _absence_start(reg: Registry, m, start: str | None, today: str) -> str:
     ups = m.upcoming_absences(today)
     if len(ups) == 1:
         return ups[0].start
-    raise RegistryError(f"{m.display_name} has {len(ups)} upcoming absences" + (f" ({', '.join(reg.span_label(a.start, a.end) for a in ups)}). Say which" if ups else ""))
+    raise RegistryError(f"{m.display_name} has {len(ups)} upcoming absences" + (f" ({', '.join(reg.span_label(a.start, a.end) for a in ups)}). Say which one." if ups else "."))
 
 
 def _range(value: str | None) -> tuple[int | None, int | None]:
@@ -2204,7 +2204,7 @@ def _move_to(reg: Registry, ev, value: str | None, mover: str) -> tuple[tuple[in
     layout = rc.board_layout(reg, ev)
     at = next(((gi, g.index(other.display_name)) for gi, g in enumerate(layout) if other.display_name in g), None)
     if at is None:
-        raise RegistryError(f"{other.display_name} isn't in a group. Say which group {mover} goes to")
+        raise RegistryError(f"{other.display_name} isn't in a group. Say which group {mover} goes to.")
     return at, f"{other.display_name}'s place in {_group_words(reg, ev, at[0])}", other.display_name
 
 
@@ -2762,7 +2762,7 @@ def _plain_warning(reg: Registry, patch: dict, channel) -> str:
     before, after = reg.plain_mode(channel), sh.plain_mode(channel)
     where = "in DMs" if channel is None else ("here" if channel == PLAIN_WEB else "in this channel")
     if after == "ignore" and before != "ignore":
-        return f" ⚠ {where} the bot would ignore @mentions, yours too. Undo it from another channel"
+        return f" ⚠ {where} the bot would ignore @mentions, yours too. Undo it from another channel."
     if before == "act" and after != "act":
         return f" ⚠ plain text would stop acting {where} (it becomes {after}); you, the owner, still can"
     return ""
@@ -2910,7 +2910,7 @@ def _applicant(reg: Registry, ref: str | None):
         low = r.lower()
         hit = [a for a in opens if low in (a.display_name.lower(), a.label.lower(), a.name.lower())]
     if len(hit) > 1:
-        raise RegistryError(f"{r} could be {', '.join(f'{a.display_name} ({a.label})' for a in hit)}. Say which")
+        raise RegistryError(f"{r} could be {', '.join(f'{a.display_name} ({a.label})' for a in hit)}. Say which one.")
     if not hit:
         raise RegistryError(f"no open application from {r} (open: {listed})")
     return hit[0]
@@ -2995,7 +2995,7 @@ def _policy_edit(reg: Registry, op: ConfigOp, policy_store=None) -> tuple[str, s
         lines = cur.splitlines()
         hit = [i for i, l in enumerate(lines) if _norm_rule(l) == want] or [i for i, l in enumerate(lines) if want in _norm_rule(l)]
         if len(hit) != 1:
-            raise RegistryError((f"“{text}” matches {len(hit)} lines. Quote more of it" if hit else f"no line like “{text}” in the {doc} policy"))
+            raise RegistryError((f"“{text}” matches {len(hit)} lines. Quote more of it." if hit else f"No line like “{text}” is in the {doc} policy."))
         gone = lines.pop(hit[0])
         return doc, "\n".join(lines) + "\n", f"{doc} policy: remove “{gone.strip()}”{after}"
     raise RegistryError(f"policy field is one of {', '.join(POLICY_FIELDS)}")
@@ -3422,7 +3422,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
             raise RegistryError(why)
         rows = rc.open_placement_rows(reg, ev)
         dm = [m.display_name for m, a in rows if a.get("channel", "dm") == "dm" and not m.dm_opt_out]
-        return f"{label}: remind the unconfirmed, the Confirm / Can't DM again to {len(dm)} ({', '.join(dm)})" + (f"; {len(rows) - len(dm)} wait on the site" if len(rows) > len(dm) else "") + " (once an hour)"
+        return f"{label}: remind the unconfirmed. The Confirm / Can't DM goes again to {len(dm)} ({', '.join(dm)})" + (f"; {len(rows) - len(dm)} wait on the site" if len(rows) > len(dm) else "") + " (once an hour)"
     if op.op == "run_pause":
         paused = _pause_value(op)
         if ev.state not in ("open", "locked"):
@@ -3433,7 +3433,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         if not flip:
             return f"{whom}: Automated Fill Requests are already {'paused' if paused else 'on'}, nothing changes"
         if paused:
-            return f"{whom}: pause Automated Fill Requests, nothing goes out on its own; an officer’s Fill seats… still sends"
+            return f"{whom}: pause Automated Fill Requests. Nothing goes out on its own. An officer’s Fill seats… still sends."
         raids = rc.join_words([reg.raid_def(p.instance).get("name", p.instance) for p in flip]) if len(parts) > 1 else "the event"
         return f"{whom}: resume Automated Fill Requests, fill asks may go out for the open seats of {raids} on the next pass"
     if op.op == "run_withdraw":
@@ -3484,7 +3484,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
                 raise
             return (f"{label}: {m.display_name} answers their fill ask ({ask.kind}: {ask.character} {ask.spec}) → "
                     + ("yes, takes the seat" if yes else "no, the next candidate is asked"))
-        return f"{label}: {m.display_name} → " + ("confirmed" if yes else "can't make it, seat freed, the fill engine looks for cover")
+        return f"{label}: {m.display_name} → " + ("confirmed" if yes else "can't make it. Their seat is freed and the bot looks for cover.")
     if op.op == "run_move":
         return f"{label}: " + _move_plan(reg, ev, op)[2]
     if op.op == "run_assign":  # the Confirm rule's sentences; a refusal is assignments' own sentence (_assign_preview)
@@ -4329,7 +4329,7 @@ async def _apply_with_bot(reg: Registry, op: ConfigOp, by: str, bot, by_id: int 
         return f"{run_words(reg, ev)}: " + " ".join(lines)
     if op.op == "run_sheet":
         if channel_id is None or channel_id == PLAIN_WEB:
-            raise RegistryError("A sheet is re-posted in the channel you ask in. Ask in a server channel (from the site or MCP: repost_sheet)")
+            raise RegistryError("A sheet is re-posted in the channel you ask in. Ask in a server channel, or use repost_sheet from the site or MCP.")
         channel = bot.get_channel(int(channel_id))
         if channel is None:
             raise RegistryError("I can't post in this channel")
@@ -4800,7 +4800,7 @@ def ops_from_fields(reg: Registry, kind: str, target: str | None, fields: dict |
                 if v is None:
                     v = []
                 if not isinstance(v, (list, tuple)):  # the WHOLE list; a bare '123' would be read character by character
-                    raise RegistryError("officer_roles is the whole list of officer roles, e.g. [\"123456789\", \"Officer\"]. [] for none")
+                    raise RegistryError("officer_roles is the whole list of officer roles, e.g. [\"123456789\", \"Officer\"], or [] for none.")
                 want = []
                 for r in v:
                     rid = reg.role_id_for(r)

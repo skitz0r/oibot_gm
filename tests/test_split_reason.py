@@ -23,8 +23,8 @@ def test_reason_second_run_short(reg, rs):
     size = rc.run_size(reg, ev)
     reason = rc.split_reason(reg, rc.players_for(reg, ev), size, reg.role_bounds(ev.instance, size), want=2)
     assert reason == {"bodies_allow": 2, "roles_allow": 1, "run": 2, "short": {"tank": 2, "healer": 2}}
-    assert rc.split_reason_text(reason) == "Enough people for 2 rosters — a second is short 2 tanks and 2 healers"
-    assert rc.split_reason_text(reason, lambda r, n: f"<{r}> {n}") == "Enough people for 2 rosters — a second is short <tank> 2   <healer> 2"
+    assert rc.split_reason_text(reason) == "Enough people for 2 rosters, but a second is short 2 tanks and 2 healers"
+    assert rc.split_reason_text(reason, lambda r, n: f"<{r}> {n}") == "Enough people for 2 rosters, but a second is short <tank> 2   <healer> 2"
 
 
 def test_reason_not_even_one(reg, rs):
