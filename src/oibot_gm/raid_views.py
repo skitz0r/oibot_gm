@@ -211,8 +211,8 @@ def sheet_message(reg: Registry, ev: rc.RaidEvent, team: dict, ico) -> tuple[dis
         if not by_cls:
             e.add_field(name="\u200b", value="-# Nobody has joined yet.", inline=False)
         rows_field()
-        failed = (f"Lock failed {reg.local12(ev.lock_tried_at, '%a %I:%M %p')} — the sheet stays open, retrying" if ev.lock_error and ev.lock_tried_at
-                  else "Lock failed — the sheet stays open, retrying" if ev.lock_error else "")
+        failed = (f"The lock failed at {reg.local12(ev.lock_tried_at, '%a %I:%M %p')}. The sheet stays open and the bot tries again." if ev.lock_error and ev.lock_tried_at
+                  else "The lock failed. The sheet stays open and the bot tries again." if ev.lock_error else "")
         pins = rc.pin_counts(ev)  # numbers only (who is officer data): 'Pinned: 2 · Kept off: 1'
         e.set_footer(text=zone_foot(reg, ev.start, failed, "test event" if test else "", pins))  # no legend: the buttons say it (the owner, 2026-11-27)
         return e, sheet_view(reg, ev.key)
@@ -785,7 +785,7 @@ def health_locked_layout(reg: Registry, ev: rc.RaidEvent, ico) -> discord.ui.Lay
     Suggested block, no Ask (its suggestions were for the open sheet; the lock card has the current ones)."""
     ui = discord.ui
     view = ui.LayoutView(timeout=None)
-    view.add_item(ui.Container(_header(reg, ev, f"Roster health · {raid_name(reg, ev)}", ["🔒 Locked — the lock card below has the roster and what is still short."]),
+    view.add_item(ui.Container(_header(reg, ev, f"Roster health · {raid_name(reg, ev)}", ["🔒 Locked. The lock card below has the roster and what is still short."]),
                                accent_colour=0x98A3B5))
     return view
 
@@ -909,7 +909,7 @@ def confirm_layout(reg: Registry, ev: rc.RaidEvent, team: dict, ico, sg, i: int,
         lines.append(OFFICER_SWITCHED.format(spec=spec, raid=rd.get("name", ev.instance)))
     elif own is not None and spec != own.spec:  # an offspec the solver switched them to, or one they agreed to before lock
         lines.append(f"You're rostered as **{spec}**" + (", your offspec" if spec == own.offspec else "")
-                     + (" — as you agreed" if sg.spec == spec else f" — you signed up as {sg.spec}") + ".")
+                     + (", as you agreed" if sg.spec == spec else f". You signed up as {sg.spec}") + ".")
     head = _header(reg, ev, ("Reminder: confirm your seat" if reminder else "You're rostered") + f" · {rd.get('name', ev.instance)}", lines)
     _s, _h, confirm = run_times(reg, ev, team)
     summaries = _group_summaries(reg, r)

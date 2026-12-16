@@ -3512,7 +3512,7 @@ run is over*; the confirmations-off sentence had four phrasings; marks, ask kind
 the browser. The rule now: **every state word, mark, ask kind, answer word, button label and "short" sentence is
 defined once in Python and reaches the site through `/api/meta` or the run's JSON** — the frontend keeps no copy
 (`tests/test_frontend_source.py::test_the_run_vocabulary_has_no_copy_in_the_frontend` pins it).
-- **Where the words live.** `raidcycle`: `RUN_STATE_WORDS` (*open for signup* · *locked — the roster stands* ·
+- **Where the words live.** `raidcycle`: `RUN_STATE_WORDS` (*open for signup* · *locked* ·
   *finished* · *cancelled*), `NO_CONFIRMATIONS` (*no confirmations — Join is the commitment*, the one sentence on the
   health card, the lock card, the closed brief, the lock's consequence, Remind's refusal and the open preview's rules),
   `FIRST_COME`, `BANK_WORDS` (*Not placed* before the lock, *Not rostered* after), `LEFTOVERS`, `PIN_WORDS`,

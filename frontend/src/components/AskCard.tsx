@@ -47,7 +47,7 @@ export function AskCard({ a, meta, onDone }: { a: MyAsk; meta: Meta; onDone: () 
             </Box>
           )}
           {a.held
-            ? <Text size="xs" c="yellow" mt={4}>You said yes — waiting for {a.waiting_for || "the other half"}'s answer; nothing changes until both say yes.</Text>
+            ? <Text size="xs" c="yellow" mt={4}>You said yes. Nothing changes until {a.waiting_for || "the other half"} says yes too.</Text>
             : <Text size="xs" c="dimmed" mt={4}>{a.deadline ? `Answer by ${a.deadline}` : "Answer when you can"}{a.channel === "web" ? " · this ask waits here (no DM)" : " · also in your DMs"}</Text>}
         </Box>
         {!a.held && (
