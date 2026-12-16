@@ -3,7 +3,7 @@ import { REFRESH_EVENT } from "./hooks/usePoll";
 import { Alert, AppShell, Avatar, Box, Burger, Button, Group, Menu, Modal, NavLink, Stack, Text, Title, UnstyledButton } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useDisclosure, useMediaQuery } from "@mantine/hooks";
-import { IconCalendarEvent, IconChartBar, IconCheck, IconSelector, IconSparkles, IconListDetails, IconMountain, IconUser, IconUsers, IconRefresh, IconRobot, IconDiamond, IconClipboardList, IconRepeat, IconMessageCircle, IconHelp, IconScale, IconTool, IconUserPlus, IconCoin, IconFileCertificate, IconPackage } from "@tabler/icons-react";
+import { IconCalendarEvent, IconChartBar, IconCheck, IconSelector, IconSparkles, IconListDetails, IconMountain, IconUser, IconUsers, IconRefresh, IconRobot, IconDiamond, IconClipboardList, IconRepeat, IconMessageCircle, IconHelp, IconScale, IconTool, IconUserPlus, IconCoin, IconFileCertificate, IconPackage, IconRoute } from "@tabler/icons-react";
 import { Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { LeaveGuard, guardClick } from "./components/LeaveGuard";
 import { setBoxMeta } from "./components/ConfirmBox";
@@ -31,6 +31,7 @@ const ProfessionsPage = lazy(() => load(import("./pages/Professions"), "Professi
 const PricesPage = lazy(() => load(import("./pages/Prices"), "PricesPage"));
 const WritsPage = lazy(() => load(import("./pages/Writs"), "WritsPage"));
 const CratesPage = lazy(() => load(import("./pages/Crates"), "CratesPage"));
+const LevelingGuidePage = lazy(() => load(import("./pages/LevelingGuide"), "LevelingGuidePage"));
 const SchedulesPage = lazy(() => load(import("./pages/Schedules"), "SchedulesPage"));
 const LineupPage = lazy(() => load(import("./pages/LineupPage"), "LineupPage"));
 const EventsPage = lazy(() => load(import("./pages/Events"), "EventsPage"));
@@ -53,6 +54,8 @@ const PRICE_TOOLS = [
   { to: "/writs", label: "Writs", icon: IconFileCertificate },
   { to: "/crates", label: "Crates", icon: IconPackage },
 ];
+/** the Leveling guide (§5.55), where the game version has the tool (meta.guides); a Me tab until 2026-12-16 */
+const LEVELING = { to: "/leveling-guide", label: "Leveling guide", icon: IconRoute };
 /** Help sits at the foot of the rail, above Refresh (the owner, 2026-12-16) */
 const HELP = { to: "/help", label: "Help", icon: IconHelp };
 // a member who is not an officer gets Events after Me (the members' event view); an officer has the Officers section's one
@@ -131,6 +134,17 @@ function GuildSelector({ meta }: { meta: Meta }) {
 function Moved({ to }: { to: string }) {
   const { search, hash } = useLocation();
   return <Navigate to={`${to}${search}${hash}`} replace />;
+}
+
+/** /me, and an old /me?tab=guide link (the Me page's Leveling guide tab until 2026-12-16) opens the Leveling guide page,
+ *  the rest of the query (?g=) kept */
+function MeRoute({ meta }: { meta: Meta }) {
+  const { search } = useLocation();
+  const q = new URLSearchParams(search);
+  if (q.get("tab") !== "guide") return <MePage meta={meta} />;
+  q.delete("tab");
+  const rest = q.toString();
+  return <Navigate to={`${meta.guides ? "/leveling-guide" : "/me"}${rest ? `?${rest}` : ""}`} replace />;
 }
 
 function RostersRedirect() {
@@ -217,7 +231,7 @@ export default function App() {
   useEffect(() => close(), [loc.pathname, close]);
   // the tab's name: the page's own name in the rail, then the guild (a bookmark or a row of tabs says which page)
   useEffect(() => {
-    const page = [...NAV, MEMBER_EVENTS, PROFESSIONS, ...PRICE_TOOLS, HELP, ...OFFICER].find((n) => loc.pathname === n.to || loc.pathname.startsWith(n.to + "/"));
+    const page = [...NAV, MEMBER_EVENTS, PROFESSIONS, ...PRICE_TOOLS, LEVELING, HELP, ...OFFICER].find((n) => loc.pathname === n.to || loc.pathname.startsWith(n.to + "/"));
     document.title = meta ? (page ? `${page.label} · ${meta.guild}` : meta.guild) : "Early and Often";
   }, [meta, loc.pathname]);
   if (notMember) return <NotMember />;
@@ -241,7 +255,7 @@ export default function App() {
   const several = meta.guilds.length > 1;
   const pricesTab = !!meta.prices?.market;  // absent on a version without auction houses (tbc)
   const nav = !meta.viewer.officer ? [NAV[0], MEMBER_EVENTS, ...NAV.slice(1)] : NAV;
-  const tools = pricesTab ? [PROFESSIONS, ...PRICE_TOOLS] : [PROFESSIONS];
+  const tools = [PROFESSIONS, ...(pricesTab ? PRICE_TOOLS : []), ...(meta.guides ? [LEVELING] : [])];
   const section = (label: string) => <Text size="xs" c="dimmed" fw={700} tt="uppercase" px="xs" style={{ letterSpacing: ".1em" }}>{label}</Text>;
   const link = (n: { to: string; label: string; icon: React.ElementType }) => (
     <NavLink key={n.to} component={Link} to={n.to} onClick={guardClick(n.to)} label={n.label} leftSection={<n.icon size={18} stroke={1.8} />} active={loc.pathname === n.to || loc.pathname.startsWith(n.to + "/")} variant="light" color="teal" style={{ borderRadius: 7, minHeight: mobile ? 44 : undefined }} />
@@ -296,7 +310,7 @@ export default function App() {
           {/* each page is its own file, fetched the first time it opens (production-readiness audit: one 1.26 MB script before) */}
           <Suspense fallback={<Text c="dimmed">Loading…</Text>}>
           <Routes>
-            <Route path="/me" element={<MePage meta={meta} />} />
+            <Route path="/me" element={<MeRoute meta={meta} />} />
             <Route path="/rosters" element={<RostersRedirect />} />
             <Route path="/raids" element={officer(<RaidsPage meta={meta} />)} />
             <Route path="/raids/:id" element={officer(<RaidsPage meta={meta} />)} />
@@ -336,6 +350,7 @@ export default function App() {
             <Route path="/prices/:pane?" element={pricesTab ? <PricesPage meta={meta} /> : <Navigate to="/me" replace />} />
             <Route path="/writs" element={pricesTab ? <WritsPage /> : <Navigate to="/me" replace />} />
             <Route path="/crates" element={pricesTab ? <CratesPage /> : <Navigate to="/me" replace />} />
+            <Route path="/leveling-guide" element={meta.guides ? <LevelingGuidePage meta={meta} /> : <Navigate to="/me" replace />} />
             <Route path="/config" element={officer(<ConfigPage meta={meta} />)} />
             <Route path="*" element={<Navigate to="/me" replace />} />
           </Routes>
