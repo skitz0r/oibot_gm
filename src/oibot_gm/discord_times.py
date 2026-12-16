@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import re
+from datetime import datetime, timezone
 
 import discord
 
@@ -94,12 +95,17 @@ def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.u
     e.title = v["label"]
     lines = [*([v["raid_name"]] if c.name else []), "Pick every time you can make", ""]
     for row in v["times"]:
+        if row["posted"]:  # posted early from the plan: struck, with where it went
+            day = reg.day_label(datetime.fromtimestamp(row["unix"], timezone.utc).astimezone(reg.tz).date().isoformat())
+            cid = c.posted_in.get(row["id"])
+            lines += [f"~~{day}~~ {POSTED_WORDS}" + (f" in <#{cid}>" if cid else ""), ""]
+            continue
         ticked = [p for p in v["people"] if row["id"] in p["times"]]
         roles = {r: sum(1 for p in ticked if tc.kind(p["role"]) == r) for r in tc.ROLES}
         lines += [time_row(reg, row["unix"]), role_icons(ico, roles, NBSP, EMSP), ""]
     e.description = "\n".join(lines).strip()
     e.set_footer(text=f"{v['answered']} answered · {v['state_words']}" + ("\n" + zone_times(reg, [row["unix"] for row in v["times"]]) if v["times"] else ""))
-    if v["closed"]:
+    if v["closed"] or not any(not row["posted"] for row in v["times"]):
         return e, None
     view = discord.ui.View(timeout=None)
     view.add_item(TimesButton(reg.key, c.key, "pick"))
@@ -107,8 +113,10 @@ def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.u
     return e, view
 
 
+POSTED_WORDS = "posted"  # a time posted early, struck on the card ('~~Sat 19 Dec~~ posted in #barrow-deeps-sat-19-dec')
 ROSTER_NOT_LOCKED = "The {when} event is open as a signup sheet because it could not lock: {why}."
 ROSTER_NOT_POSTED = "The {when} roster is locked but its post failed: {why}."
+ROSTER_NOT_POSTED_OPEN = "The {when} event is open, but its roster post failed: {why}."
 NOT_OUR_CHANNEL = "That channel isn't in this guild's Discord server. Pick one of its channels."
 
 
@@ -265,11 +273,12 @@ def picker(bot, reg: Registry, c: tc.TimeChoice, m, interaction: discord.Interac
                 await i.response.defer()
             sp.callback = on_spec
             view.add_item(sp)
-        ts = discord.ui.Select(placeholder="Times", min_values=1, max_values=len(c.times), options=[
-            discord.SelectOption(label=reg.local12(t.starts_at)[:100], value=t.id, default=t.id in state["times"]) for t in c.times])
+        free = [t for t in c.times if t.id not in tc.posted(c)]  # a time posted early takes no more answers
+        ts = discord.ui.Select(placeholder="Times", min_values=1, max_values=len(free), options=[
+            discord.SelectOption(label=reg.local12(t.starts_at)[:100], value=t.id, default=t.id in state["times"]) for t in free])
 
         async def on_times(i: discord.Interaction) -> None:
-            state["times"] = list(ts.values)
+            state["times"] = [*(x for x in state["times"] if x in tc.posted(c)), *ts.values]
             await i.response.defer()
         ts.callback = on_times
         view.add_item(ts)
@@ -377,75 +386,132 @@ def clash(bot, reg: Registry, c: tc.TimeChoice) -> tuple[list[str], dict[str, in
     return warnings, beside
 
 
+def _refuse_open(reg: Registry, rs, c: tc.TimeChoice, t) -> None:
+    rc.refuse_past_start(reg, tc.start_of(t))
+    if (why := rc.open_refusal(reg, rs, c.instance, tc.start_of(t), ADHOC_SCHEDULE)) is not None:
+        raise RegistryError(why)
+
+
+async def _refuse(bot, reg: Registry, rs, c: tc.TimeChoice, t) -> None:
+    """Every refusal of opening held time `t`, before anything is written."""
+    _refuse_open(reg, rs, c, t)
+    check = getattr(bot, "channel_setting_refusal", None)
+    if c.channels.get(t.id) and check is not None and (why := await check(reg, c.channels[t.id])):
+        raise RegistryError(why)
+
+
+async def _open_time(bot, reg: Registry, rs, c: tc.TimeChoice, t, out: list, beside: dict, by: str, by_id: int | None, via: str) -> tuple:
+    """Open held time `t` as its one-off event: the people the plan gives it joined, whoever ticked it and plays none
+    on its bench, the plan's groups on its board, then what it posts (tc.post_kind): its signup sheet, nothing yet, a
+    roster that locks now (post_roster), or a roster posted with its signups left open (the sheet and the board both
+    go up, nothing locks). → (the event, the sentence why a roster did not lock or post, else None)."""
+    kind = tc.post_kind(c, t.id)
+    ev = await bot.open_run_and_post(reg, rs, c.instance, tc.start_of(t), by, schedule=ADHOC_SCHEDULE, channels=dict(c.channels.get(t.id) or {}) or None,
+                                     beside=t.id in beside, sheet=kind in ("sheet", "open_roster"))
+    placed = [a for u, a in c.answers.items() if c.plan.get(u) == t.id]
+    there = answered_at(bot, reg, c, t) if t.id in beside else set()  # on the event beside it: not benched here too
+    bench = [a for a in out if t.id in a.times and str(a.discord_id) not in there]
+
+    def join() -> None:
+        with rs.store.batch(f"{reg.key}: raid {ev.key}: joined from the choice of times"):
+            for a, status in [*((a, "in") for a in sorted(placed, key=lambda a: a.answered_at)), *((a, "sub") for a in bench)]:
+                m = reg.members.get(a.discord_id)
+                if m is None:
+                    continue
+                try:
+                    rc.set_signup(reg, rs, ev, m, a.character, status, source="officer", spec=a.spec, by=by)
+                except (RegistryError, ValueError) as e:  # a character retired since they answered: the officers place them by hand
+                    log.info("times %s: %s not joined (%s)", c.key, a.display_name, type(e).__name__)
+    await asyncio.to_thread(join)
+    try:  # the plan's groups become the event's board, by each person's signup name
+        groups = [[ev.signups[u].display_name for u in g if u in ev.signups and ev.signups[u].status == "in"] for g in c.layout.get(t.id, [])]
+        if any(groups):
+            await bot.save_board(reg, rs, ev, groups, by=by, via=via, undo_id=by_id)
+    except Exception as e:  # noqa: BLE001 — the event is open and joined; its board is the officers' to build
+        log.info("times %s: groups not carried to %s (%s)", c.key, ev.key, type(e).__name__)
+    await bot.refresh_sheet(reg, ev)
+    why = None
+    if kind == "roster":
+        why = await post_roster(bot, reg, rs, ev, by, by_id, via, ping=t.id in c.pings)
+    elif kind == "open_roster":
+        try:
+            await bot.post_board(reg, rs, rs.events.get(ev.key) or ev, by=by, by_id=by_id, via=via, ping=t.id in c.pings)
+        except RegistryError as e:
+            why = ROSTER_NOT_POSTED_OPEN.format(when=reg.local12(ev.start), why=str(e).rstrip("."))
+    when = reg.local12(t.starts_at)
+    for a in placed:
+        reg.notify(a.discord_id, "times", f"{tc.raid_name(reg, c)}: you play {when}.", run=ev.team)
+    return rs.events.get(ev.key) or ev, why
+
+
+WORDS = {"roster": ("locked roster", "locked rosters"), "open_roster": ("roster with signups open", "rosters with signups open"),
+         "sheet": ("signup sheet", "signup sheets"), "event": ("unposted event", "unposted events")}
+
+
 async def confirm(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | None = None, via: str = "discord") -> str:
-    """Confirm the plan: every held time opens as an ordinary one-off event with the people the plan gives it joined;
-    whoever ticked a held time and plays none goes on that event's bench. A held time that already has a live event
-    opens a second event beside it (`clash`). Each event posts in its own channels when the
-    plan names any (`c.channels`) and starts with the plan's groups on its board. The card is edited to its final state
-    and each person who answered gets one notice. Returns the line for the officer."""
+    """Confirm the plan: every held time not posted already (tc.to_open) opens as an ordinary one-off event
+    (_open_time). A held time that already has a live event opens a second event beside it (`clash`). The card is
+    edited to its final state and each person who answered gets one notice. Returns the line for the officer."""
     cs, rs = store(bot, reg), bot.raids.store(reg)
     if c.state != "open":
         raise RegistryError(tc.GONE)
-    held = [t for t in c.times if t.id in set(c.held)]
-    if not held:
+    held = tc.to_open(c)
+    if not held and not tc.posted(c):
         raise RegistryError(tc.NONE_HELD)
     _warnings, beside = clash(bot, reg, c)
     for t in held:  # every refusal before anything is written
-        rc.refuse_past_start(reg, tc.start_of(t))
-        if (why := rc.open_refusal(reg, rs, c.instance, tc.start_of(t), ADHOC_SCHEDULE)) is not None:
-            raise RegistryError(why)
-        check = getattr(bot, "channel_setting_refusal", None)
-        if c.channels.get(t.id) and check is not None and (why := await check(reg, c.channels[t.id])):
-            raise RegistryError(why)
+        await _refuse(bot, reg, rs, c, t)
     out = tc.left_out(c)
     name = tc.raid_name(reg, c)
     trouble: list[str] = []  # a roster that could not lock or post: the event is open, the officer is told why
     for t in held:
-        roster = tc.post_of(c, t.id) == "roster"
-        ev = await bot.open_run_and_post(reg, rs, c.instance, tc.start_of(t), by, schedule=ADHOC_SCHEDULE, channels=dict(c.channels.get(t.id) or {}) or None,
-                                         beside=t.id in beside, sheet=tc.post_of(c, t.id) == "sheet")
-        placed = [a for u, a in c.answers.items() if c.plan.get(u) == t.id]
-        there = answered_at(bot, reg, c, t) if t.id in beside else set()  # on the event beside it: not benched here too
-        bench = [a for a in out if t.id in a.times and str(a.discord_id) not in there]
-
-        def join(ev=ev, placed=placed, bench=bench) -> None:
-            with rs.store.batch(f"{reg.key}: raid {ev.key}: joined from the choice of times"):
-                for a, status in [*((a, "in") for a in sorted(placed, key=lambda a: a.answered_at)), *((a, "sub") for a in bench)]:
-                    m = reg.members.get(a.discord_id)
-                    if m is None:
-                        continue
-                    try:
-                        rc.set_signup(reg, rs, ev, m, a.character, status, source="officer", spec=a.spec, by=by)
-                    except (RegistryError, ValueError) as e:  # a character retired since they answered: the officers place them by hand
-                        log.info("times %s: %s not joined (%s)", c.key, a.display_name, type(e).__name__)
-        await asyncio.to_thread(join)
-        try:  # the plan's groups become the event's board, by each person's signup name
-            groups = [[ev.signups[u].display_name for u in g if u in ev.signups and ev.signups[u].status == "in"] for g in c.layout.get(t.id, [])]
-            if any(groups):
-                await bot.save_board(reg, rs, ev, groups, by=by, via=via, undo_id=by_id)
-        except Exception as e:  # noqa: BLE001 — the event is open and joined; its board is the officers' to build
-            log.info("times %s: groups not carried to %s (%s)", c.key, ev.key, type(e).__name__)
-        await bot.refresh_sheet(reg, ev)
+        ev, why = await _open_time(bot, reg, rs, c, t, out, beside, by, by_id, via)
         c.events[t.id] = ev.key
-        if roster:
-            if (why := await post_roster(bot, reg, rs, ev, by, by_id, via, ping=t.id in c.pings)) is not None:
-                trouble.append(why)
-        when = reg.local12(t.starts_at)
-        for a in placed:
-            reg.notify(a.discord_id, "times", f"{name}: you play {when}.", run=ev.team)
-    whens = " and ".join(reg.local12(t.starts_at) for t in held)
-    for a in out:
-        reg.notify(a.discord_id, "times", f"{name} is held {whens}. You have no seat and are on the bench.")
+        if why is not None:
+            trouble.append(why)
+    if held and out:
+        whens = " and ".join(reg.local12(t.starts_at) for t in held)
+        for a in out:
+            reg.notify(a.discord_id, "times", f"{name} is held {whens}. You have no seat and are on the bench.")
     c.state = "confirmed"
-    tc.note(c, by, "Confirmed " + ", ".join(reg.local12(t.starts_at) for t in held))
+    tc.note(c, by, "Confirmed " + ", ".join(reg.local12(t.starts_at) for t in held) if held else "Confirmed the plan")
     cs.save(c, "confirmed")
     await refresh_card(bot, reg, c)
-    words = {"roster": ("locked roster", "locked rosters"), "sheet": ("signup sheet", "signup sheets"), "event": ("unposted event", "unposted events")}
-    count = {p: sum(1 for t in held if tc.post_of(c, t.id) == p) for p in tc.POSTS}
-    what = " and ".join(f"{k} {words[p][k != 1]}" for p, k in count.items() if k)
-    line = f"{name}: {what} opened, {len(c.plan)} placed" + (f", {len(out)} on the bench" if out else "")
+    count = {p: sum(1 for t in held if tc.post_kind(c, t.id) == p) for p in WORDS}
+    what = " and ".join(f"{k} {WORDS[p][k != 1]}" for p, k in count.items() if k)
+    line = (f"{name}: {what} opened, {len(c.plan)} placed" + (f", {len(out)} on the bench" if out else "")) if held else f"{name}: the plan is closed"
     await ops_mod.audited(bot.ops, reg, by, line, via=via, by_id=by_id)
     return ". ".join([line, *(w.rstrip(".") for w in trouble)])
+
+
+async def post_now(bot, reg: Registry, c: tc.TimeChoice, tid: str, by: str, by_id: int | None = None, via: str = "discord") -> str:
+    """Post this roster now (the owner, 2026-12-15): held time `tid` opens as its event at once, as Confirm would open
+    it, and the plan stays open for its other times. Its people are pinned there (tc.mark_posted), whoever ticked it and
+    plays none goes on its bench, and the card strikes it with a link. Returns the line for the officer."""
+    rs = bot.raids.store(reg)
+    if c.state != "open":
+        raise RegistryError(tc.GONE)
+    t = c.time(tid)
+    if t is None:
+        raise RegistryError(tc.GONE)
+    if tid in tc.posted(c):
+        raise RegistryError(tc.POSTED.format(when=reg.local12(t.starts_at)))
+    if tid not in c.held:
+        raise RegistryError(tc.NOT_HELD.format(when=reg.local12(t.starts_at)))
+    _warnings, beside = clash(bot, reg, c)
+    beside = {k: v for k, v in beside.items() if k == tid}
+    await _refuse(bot, reg, rs, c, t)
+    out = [a for a in tc.left_out(c) if tid in a.times]
+    ev, why = await _open_time(bot, reg, rs, c, t, out, beside, by, by_id, via)
+    kind = tc.post_kind(c, tid)
+    where = ev.board_channel_id if kind in ("roster", "open_roster") and getattr(ev, "board_channel_id", None) else ev.channel_id
+    await asyncio.to_thread(tc.mark_posted, reg, store(bot, reg), c, tid, ev.key, where, by)
+    await refresh_card(bot, reg, c)
+    name, when = tc.raid_name(reg, c), reg.local12(t.starts_at)
+    k = sum(1 for x in c.plan.values() if x == tid)
+    line = f"{name} {when}: {WORDS[kind][0]} opened, {k} placed" + (f", {len(out)} on the bench" if out else "")
+    await ops_mod.audited(bot.ops, reg, by, line, via=via, by_id=by_id)
+    return ". ".join([line, *([why.rstrip(".")] if why else [])])
 
 
 async def _sheet_after_all(bot, reg: Registry, rs, ev) -> None:

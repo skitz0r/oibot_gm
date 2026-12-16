@@ -2761,7 +2761,30 @@ def _times_rev(c) -> str:
     seats = ";".join(f"{t}:" + "|".join(",".join(g) for g in gs) for t, gs in sorted(c.layout.items()))
     chans = ";".join(f"{t}:" + ",".join(f"{k}={v}" for k, v in sorted(ch.items())) for t, ch in sorted(c.channels.items()))
     return ":".join([c.state, ",".join(c.held), seats, chans, str(len(c.answers)),
-                     ",".join(f"{t}={p}" for t, p in sorted(c.post_as.items())), ",".join(sorted(c.pings))])
+                     ",".join(f"{t}={p}" for t, p in sorted(c.post_as.items())), ",".join(sorted(c.pings)), ",".join(sorted(c.keep_open)),
+                     ",".join(sorted(c.events))])
+
+
+TIMES_KINDS = {"roster": "Roster", "open_roster": "Roster, signups open", "sheet": "Signup sheet", "event": "Don't post yet"}
+
+
+def _times_line(reg: Registry, c, t, channel=None, beside: dict | None = None, unpicked: dict | None = None) -> str:
+    """One held time's line in a box's diff: when, how many placed, what it posts, where, and its warnings."""
+    from . import timechoice as tc
+
+    post = tc.post_of(c, t.id)
+    own = c.channels.get(t.id) or {}
+    lead = own.get(tc.lead_channel(post)) if tc.lead_channel(post) else None
+    made = None
+    if own.get("new_channel") and post != "event":  # a channel the bot makes for that time's event
+        from .registry import new_channel_name_for
+
+        made = own.get("new_channel_name") or new_channel_name_for(tc.raid_name(reg, c), tc.start_of(t).astimezone(reg.tz))
+    return (f"{reg.local12(t.starts_at)} · {sum(1 for x in c.plan.values() if x == t.id)} of {tc.size_of(reg, c)} · {TIMES_KINDS[tc.post_kind(c, t.id)]}"
+            + (f" · new channel #{made}" if made else f" · {channel(lead)}" if channel and lead else "")
+            + (" · ping" if post == "roster" and t.id in c.pings else "")
+            + (" · a second event at this time" + (f", {k} also on the first" if (k := (beside or {}).get(t.id)) else "") if t.id in (beside or {}) else "")
+            + (f" · {u} did not pick this time" if (u := (unpicked or {}).get(t.id)) else ""))
 
 
 def times_confirm_box(reg: Registry, c, channel=None, beside: dict | None = None) -> dict:
@@ -2771,49 +2794,70 @@ def times_confirm_box(reg: Registry, c, channel=None, beside: dict | None = None
     in Discord); a time with none of its own says nothing (the guild's, as any event). `beside` = discord_times.clash's:
     the held times that open as a second event beside one already open, each with how many of its people already
     answered that event — their line says both (a warning: Confirm goes ahead). People an officer placed on a time they
-    did not pick (timechoice.not_picked, read here) are a warning on that time's line too."""
+    did not pick (timechoice.not_picked, read here) are a warning on that time's line too. A time posted early
+    (timechoice.posted) is already open: Confirm opens the others and closes the plan."""
     from . import timechoice as tc
 
     name = tc.raid_name(reg, c)
     title = f"Confirm the plan for {name}?"
     if c.state != "open":
         return refusal_box(title, tc.GONE)
-    held = [t for t in c.times if t.id in set(c.held)]
-    if not held:
+    held = tc.to_open(c)
+    if not held and not tc.posted(c):
         return refusal_box(title, tc.NONE_HELD)
+    if not held:
+        return box(title, [f"The plan for {name} closes and its card stops taking answers.", "Nobody is told."], "Confirm plan", rev=_times_rev(c))
     out = tc.left_out(c)
     _w, unpicked = tc.not_picked(reg, c)
-    n, k = len(held), len(c.plan)
+    k = sum(1 for x in c.plan.values() if x in {t.id for t in held})
     who = f"{k} {'person' if k == 1 else 'people'}"
-    count = {p: sum(1 for t in held if tc.post_of(c, t.id) == p) for p in tc.POSTS}
-    rosters = count["roster"]  # each locks at Confirm, only its roster posted
-    words = {"roster": ("locked roster", "locked rosters"), "sheet": ("signup sheet", "signup sheets"), "event": ("unposted event", "unposted events")}
-    kinds = [f"{k} {words[p][k != 1]}" for p, k in count.items() if k]
+    words = {"roster": ("locked roster", "locked rosters"), "open_roster": ("roster with signups open", "rosters with signups open"),
+             "sheet": ("signup sheet", "signup sheets"), "event": ("unposted event", "unposted events")}
+    count = {p: sum(1 for t in held if tc.post_kind(c, t.id) == p) for p in words}
+    kinds = [f"{n} {words[p][n != 1]}" for p, n in count.items() if n]
     first = f"{name} opens as {' and '.join(kinds)} with {who} placed."
     pinged = any(tc.post_of(c, t.id) == "roster" and t.id in c.pings for t in held)
     bench = (f"{len(out)} {'person has' if len(out) == 1 else 'people have'} no seat and go on the bench." if out else "")
-    confirms = bool(rosters) and bool(reg.schedule_def(c.instance, rc.ADHOC_SCHEDULE).get("confirm"))
+    confirms = bool(count["roster"]) and bool(reg.schedule_def(c.instance, rc.ADHOC_SCHEDULE).get("confirm"))
     told = ("Everyone rostered is pinged and gets a DM asking them to confirm." if confirms and pinged
             else "Everyone rostered gets a DM asking them to confirm." if confirms
             else "Everyone on a pinged roster is mentioned under its post." if pinged
             else "Everyone who answered sees where they play on their Me page.")
-
-    def line(t) -> str:
-        post = tc.post_of(c, t.id)
-        own = c.channels.get(t.id) or {}
-        lead = own.get(tc.lead_channel(post)) if tc.lead_channel(post) else None
-        made = None
-        if own.get("new_channel") and post != "event":  # a channel the bot makes for that time's event
-            from .registry import new_channel_name_for
-
-            made = own.get("new_channel_name") or new_channel_name_for(name, tc.start_of(t).astimezone(reg.tz))
-        return (f"{reg.local12(t.starts_at)} · {sum(1 for x in c.plan.values() if x == t.id)} of {tc.size_of(reg, c)} · {tc.POSTS[post]}"
-                + (f" · new channel #{made}" if made else f" · {channel(lead)}" if channel and lead else "")
-                + (" · ping" if post == "roster" and t.id in c.pings else "")
-                + (" · a second event at this time" + (f", {k} also on the first" if (k := (beside or {}).get(t.id)) else "") if t.id in (beside or {}) else "")
-                + (f" · {u} did not pick this time" if (u := unpicked.get(t.id)) else ""))
-    diff = [line(t) for t in held]
+    diff = [_times_line(reg, c, t, channel, beside, unpicked) for t in held]
     return box(title, [first, bench, told], "Confirm plan", diff=diff, rev=_times_rev(c))
+
+
+def times_post_now_box(reg: Registry, c, tid: str, channel=None, beside: dict | None = None) -> dict:
+    """Post this roster now: held time `tid` opens as its event at once, as Confirm would open it, and the plan keeps
+    taking answers for its other times. Refused when the time is not held or is posted already."""
+    from . import timechoice as tc
+
+    name = tc.raid_name(reg, c)
+    t = c.time(tid)
+    title = f"Post {reg.local12(t.starts_at)} now?" if t is not None else f"Post a time of {name} now?"
+    if c.state != "open" or t is None:
+        return refusal_box(title, tc.GONE)
+    if tid in tc.posted(c):
+        return refusal_box(title, tc.POSTED.format(when=reg.local12(t.starts_at)))
+    if tid not in c.held:
+        return refusal_box(title, tc.NOT_HELD.format(when=reg.local12(t.starts_at)))
+    k = sum(1 for x in c.plan.values() if x == tid)
+    day = reg.local12(t.starts_at, "%a %d %b")
+    kind = tc.post_kind(c, tid)
+    first = {"roster": f"{name} on {day} opens locked, with its roster of {k} posted.",
+             "open_roster": f"{name} on {day} opens with its roster of {k} posted and signups open.",
+             "sheet": f"{name} on {day} opens with its signup sheet and {k} placed.",
+             "event": f"{name} on {day} opens with {k} placed and nothing posted yet."}[kind]
+    rest = [x for x in tc.to_open(c) if x.id != tid] or [x for x in c.times if x.id != tid and x.id not in tc.posted(c)]
+    plan = "The plan keeps taking answers for its other times." if rest else "The plan stays open until you confirm it."
+    pinged = kind in ("roster", "open_roster") and tid in c.pings
+    confirms = kind == "roster" and bool(reg.schedule_def(c.instance, rc.ADHOC_SCHEDULE).get("confirm"))
+    told = ("Everyone rostered is pinged and gets a DM asking them to confirm." if confirms and pinged
+            else "Everyone rostered gets a DM asking them to confirm." if confirms
+            else "Everyone on the roster is mentioned under its post." if pinged
+            else "Everyone placed sees where they play on their Me page.")
+    _w, unpicked = tc.not_picked(reg, c)
+    return box(title, [first, plan, told], "Post now", diff=[_times_line(reg, c, t, channel, beside, unpicked)], rev=_times_rev(c))
 
 
 def times_cancel_box(reg: Registry, c) -> dict:

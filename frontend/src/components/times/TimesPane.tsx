@@ -47,7 +47,8 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [channels, setChannels] = useState(false);
+  // the per-time screen before a box: "all" = Confirm plan's (every held time not posted yet), a time id = Post now's
+  const [channels, setChannels] = useState<false | "all" | string>(false);
   const [refusal, setRefusal] = useState<{ time: string; why: string } | null>(null);  // a channel pick the server refused, shown under its time
   const seq = useRef(0);
   const [ask, dialog] = useConfirmBox([`run:times:${tkey}`]);
@@ -186,8 +187,31 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
       confirmLabel: "Reset Assignments", cancelLabel: "Back", color: "red" }))) return;
     write("clear", {});
   };
-  const sections = v.times.filter((t) => t.held && t.channel_section);
-  const confirmPlan = () => { setRefusal(null); if (sections.length) setChannels(true); else boxed("confirm"); };
+  const sections = v.times.filter((t) => t.held && t.channel_section && (channels === "all" || t.id === channels));
+  const confirmPlan = () => { setRefusal(null); if (v.times.some((t) => t.held && t.channel_section)) setChannels("all"); else boxed("confirm"); };
+  /** Post this roster now: that held time opens as its event through the server's box; the plan stays open. */
+  async function postNow(tid: string) {
+    const fresh = async (): Promise<Box> => {
+      try { return (await api.post<{ box: Box }>(`${base}/post-now`, { time: tid, preview: true })).box; } catch (e) { const b = boxOf(e); if (b) return b; throw e; }
+    };
+    let first: Box;
+    try { first = await fresh(); } catch (e) { fail(e); return; }
+    const said = { text: "" };
+    const done = await ask({
+      box: first, refresh: fresh,
+      act: async (fp) => {
+        try {
+          said.text = (await api.post<{ message: string }>(`${base}/post-now`, { time: tid, seen: fp })).message;
+          return null;
+        } catch (e) { const b = boxOf(e); if (b) return b; throw e; }
+      },
+    });
+    if (!done) return;
+    if (said.text) ok(said.text);
+    onChanged();
+    reload();
+  }
+  const posting = typeof channels === "string" && channels !== "all" ? v.times.find((t) => t.id === channels) : undefined;
   const fill = async () => {
     if (busy) return;
     setBusy(true);
@@ -225,6 +249,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
                 <Table.Th>Players</Table.Th>
                 <Table.Th />
                 <Table.Th />
+                <Table.Th />
                 {v.can_remove && <Table.Th />}
               </Table.Tr>
             </Table.Thead>
@@ -233,13 +258,17 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
                 const free = v.people.filter((p) => p.placed === null && p.times.includes(t.id));
                 return (
                   <Table.Tr key={t.id}>
-                    <Table.Td><Checkbox aria-label={`Hold ${t.when}`} checked={t.held} disabled={busy} onChange={(e) => toggle(t.id, e.currentTarget.checked)} /></Table.Td>
+                    <Table.Td><Checkbox aria-label={`Hold ${t.when}`} checked={t.held} disabled={busy || t.posted} onChange={(e) => toggle(t.id, e.currentTarget.checked)} /></Table.Td>
                     <Table.Td style={{ whiteSpace: "nowrap" }}><Group gap={6} wrap="nowrap">{t.held && <TimeLetter letter={lettersOf(v)[t.id]} when={t.when} on />}<Text size="sm" fw={600}>{t.when}</Text></Group></Table.Td>
                     <Table.Td style={{ whiteSpace: "nowrap" }}><Text size="sm">{t.held ? `${t.placed.length} of ${t.size}` : `${t.could} could play`}</Text></Table.Td>
                     <Table.Td style={{ minWidth: 236 }}><RoleCounts meta={meta} counts={countsOf(t.held ? t.placed : free)} /></Table.Td>
                     <Table.Td style={{ minWidth: 170 }}><Text size="sm" c={t.short ? "red" : "dimmed"}>{t.short ? `needs ${t.short}` : "—"}</Text></Table.Td>
+                    <Table.Td style={{ whiteSpace: "nowrap" }}>
+                      {t.posted && t.event ? <Anchor component={Link} size="sm" to={`/events/${encodeURIComponent(t.event)}`}>Open its event</Anchor>
+                        : t.held ? <Button variant="default" size="xs" disabled={busy} onClick={() => { setRefusal(null); setChannels(t.id); }}>Post now</Button> : null}
+                    </Table.Td>
                     {v.can_remove && (
-                      <Table.Td><Button variant="subtle" color="gray" size="xs" disabled={busy} onClick={() => write("time", { remove: t.id }, onChanged)}>Remove</Button></Table.Td>
+                      <Table.Td>{!t.posted && <Button variant="subtle" color="gray" size="xs" disabled={busy} onClick={() => write("time", { remove: t.id }, onChanged)}>Remove</Button>}</Table.Td>
                     )}
                   </Table.Tr>
                 );
@@ -342,12 +371,14 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
         onAdd={async (when) => { if (await write("time", { add: when }, onChanged)) setAdding(false); }} />
       <EditPlan opened={editing} busy={busy} v={v} onClose={() => setEditing(false)}
         onSave={(name) => { write("name", { name }, () => setEditing(false)); }} />
-      <Modal opened={channels} onClose={() => { if (!busy) setChannels(false); }} title="Confirm plan" centered size="lg" classNames={{ content: css.touch }}>
+      <Modal opened={!!channels} onClose={() => { if (!busy) setChannels(false); }} title={posting ? `Post ${posting.when} now` : "Confirm plan"} centered size="lg" classNames={{ content: css.touch }}>
         <Stack gap="md">
           {sections.map((t) => (
             <Stack key={t.id} gap={6}>
-              <Title order={4} size="h6">{t.when}</Title>
+              {!posting && <Title order={4} size="h6">{t.when}</Title>}
               <SegmentedControl value={t.post} disabled={busy} data={v.posts} onChange={(post) => { write("post", { time: t.id, post }); }} />
+              {t.post === "roster" && <Checkbox label={v.keep_open_label} checked={t.keep_open} disabled={busy}
+                onChange={(e) => { write("keep-open", { time: t.id, on: e.currentTarget.checked }); }} />}
               {t.post === "roster" && <Checkbox label={v.ping_label} checked={t.ping} disabled={busy}
                 onChange={(e) => { write("ping", { time: t.id, on: e.currentTarget.checked }); }} />}
               <ChannelFields section={t.channel_section!} values={t.channels} about={meta.page_words.help_about} gone={meta.page_words.channel_gone} lead={t.lead}
@@ -364,7 +395,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
           ))}
           <Group justify="flex-end" gap="sm">
             <Button variant="default" size="sm" disabled={busy} onClick={() => setChannels(false)}>Back</Button>
-            <Button size="sm" disabled={busy} onClick={() => { setChannels(false); boxed("confirm"); }}>Continue</Button>
+            <Button size="sm" disabled={busy} onClick={() => { setChannels(false); if (posting) postNow(posting.id); else boxed("confirm"); }}>Continue</Button>
           </Group>
         </Stack>
       </Modal>
