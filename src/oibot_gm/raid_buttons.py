@@ -171,9 +171,9 @@ def sent_words(sent: list) -> str:
         return "Nobody could be asked (nobody left)."
     dm = [a.display_name for a in sent if getattr(a, "channel", "dm") != "web"]
     site = [a.display_name for a in sent if getattr(a, "channel", "dm") == "web"]
-    return (("Asked " + ", ".join(dm) + " by DM" if dm else "")
-            + ("; " if dm and site else "") + (", ".join(site) + " wait on the site (DMs off or the DM failed)" if site else "")
-            + ". Their answers post in the event's thread.")
+    return (("Asked " + ", ".join(dm) + " by DM. " if dm else "")
+            + (", ".join(site) + " will see the ask on the site, because a DM could not reach them. " if site else "")
+            + "Their answers post in the event's thread.")
 
 
 # ---------------------------------------------------------------- the ONE confirm screen for lock, cancel and end (§2.3)
@@ -909,7 +909,7 @@ class LootButton(discord.ui.DynamicItem[discord.ui.Button], template=r"loot(?:\.
     """A council button. Actions — session: tick · dist · scores · end · all (Confirm the rest) · discard (Discard batch)
     · keep (Keep open); per drop: ok (Confirm) · ovr (Override…) · later (Decide later) · info (Details) · iok / iovr /
     ide (the ephemeral item card's Confirm / Override… / Disenchant, which edit that card) · why (Give the reason) ·
-    whyr (replace a reason) · ovrr (replace another officer's override) · fix (Correct… / Mistake — correct…) · rm (Remove a
+    whyr (replace a reason) · ovrr (replace another officer's override) · fix (Correct… / Mistake, correct it…) · rm (Remove a
     candidate who left, arg = their id) · guest (record a typed name nobody knows as a new guest)."""
     LABELS = {
         "tick": ("Tick drops…", discord.ButtonStyle.secondary), "dist": ("Distribute", discord.ButtonStyle.primary),

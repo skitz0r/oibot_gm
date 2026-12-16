@@ -927,6 +927,13 @@ def test_the_prices_tab():
                   # 2026-12-09: a place confirmed in game carries a check mark (the server's words) and its spot in the zone
                   "r.verified && (", "d.verified_words", "r.place"):
         assert piece in writs, piece
+    # Crates (2026-12-16): a pane beside Writs — each Merchant's Favor crate, its cheapest fill, what it pays, cost per Favor
+    assert '{ value: "crates", label: "Crates" }' in page and "<CratesView />" in page
+    crates = (SRC / "pages" / "Crates.tsx").read_text()
+    for piece in ("/api/prices/crates", "d.none_words", "r.crate_words", "r.fill.cost_words", "r.pays_words", "r.net_words",
+                  "r.per_favor_words", "f.cost_words", "aria-sort", '"prices"', 'head("favor", "Favor", true, unverified)',
+                  "d.source_words", '{ value: "tier", label: "By level" }', "aria-expanded={opened}"):
+        assert piece in crates, piece
     # Raid mats (2026-12-15): a pane beside Writs, the server's groups and words, a line of the price and of how many are listed
     mats = (SRC / "pages" / "RaidMats.tsx").read_text()
     for piece in ("/api/prices/raid-mats", "d.none_words", "r.low_words", "r.usual_words", "r.change_words", "r.qty_change_words",
@@ -984,10 +991,10 @@ def test_your_holdings_on_the_prices_page():
     page = _code_only((SRC / "pages" / "Prices.tsx").read_text())
     view = _code_only((SRC / "pages" / "Holdings.tsx").read_text())
     keep = _code_only((SRC / "tsm" / "remembered.ts").read_text())
-    assert ('{ value: "market", label: "Market" }, { value: "writs", label: "Writs" }, { value: "raid-mats", label: "Raid mats" }, '
+    assert ('{ value: "market", label: "Market" }, { value: "writs", label: "Writs" }, { value: "crates", label: "Crates" }, { value: "raid-mats", label: "Raid mats" }, '
             '{ value: "holdings", label: "Your holdings" }') in page and "beside={" in page
     assert "localStorage.getItem(PANE_KEY)" in page and "try {" in page
-    assert '{pane === "holdings" ? holdings.view : pane === "writs" ? <WritsView /> : pane === "raid-mats" ? <RaidMatsView /> : (<>' in page, "Market renders the page as it was"
+    assert '{pane === "holdings" ? holdings.view : pane === "writs" ? <WritsView /> : pane === "crates" ? <CratesView /> : pane === "raid-mats" ? <RaidMatsView /> : (<>' in page, "Market renders the page as it was"
     assert page.count("{!onGuild && r.hold && <HoldLineRow hold={r.hold} />}") == 2, "own list only, both row shapes"
     for label in ("Read my TSM file", "Remove my holdings", "Remember this file on this computer", "Pick a different file", "Net worth",
                   "Items at today's prices", "Return on what you bought", "You hold", "Paid each", "Price now", "Worth", "Bags", "Bank",

@@ -195,7 +195,7 @@ def test_reason_and_correct_after_the_council_ended(w):
     r = w.c.post(f"/api/loot/{w.ev.key}/reason", json={"drop_id": "d1", "reason": "she tanks tonight"}, headers=H | {"X-Oibot-Actor": str(OFFICER)})
     assert r.status_code == 200 and "Precedent" in r.json()["message"], r.text
     r = w.c.post(f"/api/loot/{w.ev.key}/reason", json={"drop_id": "d1", "reason": "again"}, headers=H | {"X-Oibot-Actor": str(OFFICER)})
-    assert r.status_code == 409 and "replace?" in r.json()["error"]
+    assert r.status_code == 409 and "Replace it?" in r.json()["error"]
     r = w.c.post(f"/api/loot/{w.ev.key}/correct", json={"drop_id": "d1", "to": bot_pick, "reason": "misclick in game"}, headers=H | {"X-Oibot-Actor": str(OFFICER)})
     assert r.status_code == 200 and "was " + other in r.json()["message"], r.text
 
@@ -430,7 +430,7 @@ def test_items_untiered_list_tier_grid_and_the_reweight_ask(w):
     assert "kept their weight" in r["message"] and w.reg.items()[key].tiers == {spec_key: "S"}
     assert ledger(w.reg)[0]["total_weight"] == 0.5
     r = w.c.post(f"/api/loot/items/{key}/tiers", json={"tiers": {spec_key: "A"}, "reweight": True}, headers=hdr).json()
-    assert r["reweighted"] == 1 and "re-weighted 1" in r["message"]
+    assert r["reweighted"] == 1 and "1 past award(s) re-weighted" in r["message"]
     rows = ledger(w.reg)
     assert rows[-1]["kind"] == "reweight" and rows[0]["raider"] == winner, "who got what never changes"
     ctx = lootctx.RegistryLootContext(w.reg, w.reg.store, None)

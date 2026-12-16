@@ -69,11 +69,11 @@ def loot_log_state(reg) -> dict:
     cfg = reg.config
     if not cfg.loot_log:
         return {"state": "off", "channel_id": str(cfg.loot_channel_id) if cfg.loot_channel_id else None,
-                "text": "Public loot log off — awards are recorded and shown on the site only."}
+                "text": "The public loot log is off. Awards are recorded and shown on the site only."}
     if cfg.loot_channel_id:
         return {"state": "channel", "channel_id": str(cfg.loot_channel_id), "text": "Each confirmed award gets one line in the loot channel."}
     return {"state": "no_channel", "channel_id": None,
-            "text": "Log on, no channel — awards are posted in each event's updates thread (nowhere when the event has none). Pick a channel to keep one log."}
+            "text": "The log is on with no channel. Awards are posted in each event's updates thread, if it has one. Pick a channel to keep one log."}
 
 
 # ---------------------------------------------------------------- where an op points
@@ -129,8 +129,8 @@ def _pick(sessions: list, ev, idx: int | None, ended_ok: bool = False, reg: Regi
     if not sessions:
         if ended_ok:
             return ev.key
-        raise RegistryError(f"No loot council is open on {run} — open it first (loot open, or on the site).")
-    raise RegistryError(f"{run} has one council per roster — say which: " + " or ".join(f"roster {(s.roster_index or 0) + 1}" for s in sessions) + ".")
+        raise RegistryError(f"No loot council is open on {run}. Open one first on the site.")
+    raise RegistryError(f"{run} has one council per roster. Say which: " + " or ".join(f"roster {(s.roster_index or 0) + 1}" for s in sessions) + ".")
 
 
 def _drop(s, ref: str | None, want: str):
@@ -221,15 +221,15 @@ def describe(reg: Registry, op, *, why: str | None = None) -> str:
     sessions = _store_sessions(reg, ev.key)
     if f == "open":
         if ev.state != "locked":
-            raise RegistryError(f"{title} isn't locked — lock the roster first.")
+            raise RegistryError(f"{title} isn't locked. Lock the roster first.")
         if sessions:
-            return f"loot council for {title}: already open — the card is re-posted in its thread"
+            return f"loot council for {title}: already open, so the card is posted again in its thread"
         from .raidcycle import event_channel
 
         where = ("the event's officers' channel" if event_channel(reg, ev, "officers_channel") else "the roster channel" if reg.config.roster_channel_id
                  else "the ops channel" if reg.config.ops_channel_id else None)
         if where is None:
-            raise RegistryError("Set a roster or ops channel first — the loot council's thread goes there.")
+            raise RegistryError("Set a roster or ops channel first. The loot council's thread goes there.")
         n = len(ev.all_rosters)
         return f"open the loot council for {title}: a thread in {where}" + (f" (one per roster: {n})" if n > 1 else "")
     if f == "end":
@@ -244,7 +244,7 @@ def describe(reg: Registry, op, *, why: str | None = None) -> str:
         n_u = sum(len(s.undistributed()) for s in sessions)
         n_r = sum(len(s.pending_reasons) for s in sessions)
         bits = [f"{n_aw} award(s)"] + ([f"{n_p} pick(s) never confirmed"] if n_p else []) + ([f"{n_u} drop(s) never distributed"] if n_u else []) + ([f"{n_r} award(s) waiting for a reason"] if n_r else [])
-        return f"end {title}" + (": " + ", ".join(bits) if sessions else ": no loot council is open") + " — the event is marked done" + (" and the council archived with its summary" if sessions else "")
+        return f"end {title}" + (": " + ", ".join(bits) if sessions else ": no loot council is open") + ", and the event is marked done" + (" and the council archived with its summary" if sessions else "")
     s = _pick(sessions, ev, idx, ended_ok=f in ("reason", "correct"), reg=reg)
     if f == "tick":
         names = [x.strip() for x in (op.value or "").split(",") if x.strip()]
@@ -253,7 +253,7 @@ def describe(reg: Registry, op, *, why: str | None = None) -> str:
         words = []
         for n in names:
             it = reg.item(n if n.isdigit() else None, None if n.isdigit() else n)
-            words.append(it.name if it is not None and it.tiers else (f"{it.name if it else n} (not tiered yet — recorded by name)"))
+            words.append(it.name if it is not None and it.tiers else (f"{it.name if it else n} (not tiered yet, recorded by name)"))
         return f"{title}: tick {', '.join(words)}" + (f" from {op.text.strip()}" if (op.text or "").strip() else "")
     if f == "distribute":
         todo = s.undistributed()
@@ -261,57 +261,57 @@ def describe(reg: Registry, op, *, why: str | None = None) -> str:
             want = {x.strip().lower() for x in op.value.split(",")}
             todo = [d for d in todo if d.drop_id in want or d.item_name.lower() in want]
         if not todo:
-            raise RegistryError("Nothing to distribute — every ticked drop is proposed or awarded.")
-        return f"{title}: judge {len(todo)} drop(s) — " + ", ".join(d.item_name for d in todo) + (" (scores only)" if s.scores_only else "")
+            raise RegistryError("Every ticked drop is already proposed or awarded.")
+        return f"{title}: judge {len(todo)} drop(s): " + ", ".join(d.item_name for d in todo) + (" (scores only)" if s.scores_only else "")
     if f == "award":
         from .loot.session import check_reason
 
         if why is None:
             if not (op.reason or "").strip():
-                raise RegistryError("An award needs a reason — it becomes the precedent the bot cites next time.")
+                raise RegistryError("An award needs a reason. It becomes the precedent the bot cites next time.")
             check_reason(op.reason)
         d = _drop(s, op.value, "open")
         aw = s.awarded(d.drop_id)
         if aw is not None:
-            raise RegistryError(f"{d.item_name} is already recorded to {aw.raider} — use correct.")
+            raise RegistryError(f"{d.item_name} is already recorded to {aw.raider}. Use Correct to change it.")
         to = _who(op.member)
         if not to:
             raise RegistryError("Who gets it? (member = a character, or disenchant)")
         p = s.pending(d.drop_id)
         bot_pick = p.award_to if p else "not judged yet"
-        return f"{d.item_name} ({d.drop_id}): bot picked {bot_pick} → council awards {to} — " + (why or f"“{op.reason.strip()}”") + " · recorded at Confirm"
+        return f"{d.item_name} ({d.drop_id}): bot picked {bot_pick} → council awards {to}: " + (why or f"“{op.reason.strip()}”") + " · recorded at Confirm"
     if f == "confirm":
         if (op.value or "").strip().lower() in ALL_WORDS:
             if not s.proposals:
                 raise RegistryError("Nothing pending to confirm.")
-            return f"{title}: record every pick still pending — " + ", ".join(f"{p.item_name} → {p.to}" + (" (override)" if p.override else "") for p in s.proposals)
+            return f"{title}: record every pick still pending: " + ", ".join(f"{p.item_name} → {p.to}" + (" (override)" if p.override else "") for p in s.proposals)
         d = _drop(s, op.value, "pending")
         p = s.pending(d.drop_id)
         if p is None:
             aw = s.awarded(d.drop_id)
-            raise RegistryError(f"{d.item_name}: already recorded to {aw.raider}." if aw else f"{d.item_name} has no pick yet — distribute it first.")
+            raise RegistryError(f"{d.item_name}: already recorded to {aw.raider}." if aw else f"{d.item_name} has no pick yet. Distribute it first.")
         return f"{title}: record {d.item_name} ({d.drop_id}) → {p.to}" + (f" (override: “{p.override.reason}”)" if p.override else "")
     if f == "discard":
         if (op.value or "").strip().lower() in ALL_WORDS:
             if not s.proposals:
                 raise RegistryError("Nothing pending to discard.")
             n_ov = sum(1 for p in s.proposals if p.override)
-            return f"{title}: discard {len(s.proposals)} pending pick(s) — the ticks stay" + (f", {n_ov} pending override(s) dropped" if n_ov else "") + "; nothing was recorded"
+            return f"{title}: discard {len(s.proposals)} pending pick(s), the ticks stay" + (f", {n_ov} pending override(s) dropped" if n_ov else "") + "; nothing was recorded"
         d = _drop(s, op.value, "pending")
-        return f"{title}: hold {d.item_name} ({d.drop_id}) — its pick is dropped, the drop waits (decide later)"
+        return f"{title}: hold {d.item_name} ({d.drop_id}): its pick is dropped and the drop waits"
     if f in ("reason", "correct"):
         from .loot.session import check_reason
 
         check_reason(op.reason)
         if isinstance(s, str):
-            return f"{s}: {f} for drop {op.value} (the council has ended: the award is found in the ledger)" + (f" → {_who(op.member)}" if f == "correct" else "") + f" — “{op.reason.strip()}”"
+            return f"{s}: {f} for drop {op.value} (the council has ended: the award is found in the ledger)" + (f" → {_who(op.member)}" if f == "correct" else "") + f": “{op.reason.strip()}”"
         d = _drop(s, op.value, "awarded")
         aw = s.awarded(d.drop_id)
         if aw is None:
-            raise RegistryError(f"{d.item_name} isn't recorded yet — award or confirm it instead.")
+            raise RegistryError(f"{d.item_name} isn't recorded yet. Award or confirm it instead.")
         if f == "reason":
-            return f"precedent: {d.item_name} → {aw.raider} over {aw.bot_pick or '?'} — “{op.reason.strip()}”"
-        return f"correct {d.item_name}: recorded to {aw.raider} → {_who(op.member)} — “{op.reason.strip()}” (the old row is voided; no precedent)"
+            return f"precedent: {d.item_name} → {aw.raider} over {aw.bot_pick or '?'}: “{op.reason.strip()}”"
+        return f"correct {d.item_name}: recorded to {aw.raider} → {_who(op.member)}: “{op.reason.strip()}”. The old award is voided and no precedent is kept."
     raise RegistryError(f"loot {f}?")
 
 
@@ -320,7 +320,7 @@ def _describe_retire(reg: Registry, op) -> str:
     restore = (op.text or "").strip().lower() == "restore"
     if len((op.reason or "").strip()) < 3:
         raise RegistryError("Give a reason (a few words): it stays on the precedent.")
-    return f"precedent {p.get('item')} → {p.get('human')} (over {p.get('bot')}, “{p.get('reason')}”): {p.get('status', 'active')} → {'active' if restore else 'retired'} — “{op.reason.strip()}”"
+    return f"precedent {p.get('item')} → {p.get('human')} (over {p.get('bot')}, “{p.get('reason')}”): {p.get('status', 'active')} → {'active' if restore else 'retired'}: “{op.reason.strip()}”"
 
 
 def _precedent(reg: Registry, ref: str | None, ctx=None) -> dict:
@@ -357,11 +357,11 @@ def _describe_wish(reg: Registry, op) -> str:
     iid, nm = reg.wish_item(ref if ref.isdigit() else None, None if ref.isdigit() else ref)
     on = any((e.item_id and e.item_id == iid) or e.name.lower() == nm.lower() for e in c.wishlist)
     if not on and len(c.wishlist) >= WISHLIST_MAX:
-        raise RegistryError(f"{c.label}'s wishlist is full ({WISHLIST_MAX}) — remove one first.")
+        raise RegistryError(f"{c.label}'s wishlist is full ({WISHLIST_MAX}). Remove one first.")
     rank = _rank(op.rank)
     known = reg.item(iid or None, nm) is not None
     return (f"{c.label}'s wishlist: {'move' if on else '+'} {nm}" + (f" to #{rank}" if rank else (" at the end" if not on else ""))
-            + (" (OS)" if _offspec(op.text) else " (MS)") + (f" — “{op.reason.strip()[:120]}”" if (op.reason or "").strip() else "")
+            + (" (OS)" if _offspec(op.text) else " (MS)") + (f": “{op.reason.strip()[:120]}”" if (op.reason or "").strip() else "")
             + ("" if known else " · not on the tables yet: kept by name"))
 
 
@@ -423,9 +423,9 @@ def apply_sync(reg: Registry, op, by: str, ctx=None) -> str:
                 done = ctx.reweight(reg.items().get(item_key(it.id, it.name)) or it, by)
                 if done:
                     reg.store.commit(f"{reg.key}: {done} award(s) of {it.name} re-weighted ({by})")
-                line += f" — re-weighted {done} past award(s)"
+                line += f", {done} past award(s) re-weighted"
             else:
-                line += " — past awards kept their weight"
+                line += ", past awards kept their weight"
         return line
     raise RegistryError("loot needs the bot (Discord side effects): apply it from Discord or the site, not offline")
 
@@ -446,7 +446,7 @@ async def apply_async(reg: Registry, op, by: str, bot, by_id: int | None, via: s
     if f == "open":
         out = await bot.open_council(reg, rs, ev, **kw)
         made = any(c for _, c in out)
-        return f"loot council for {run_title(reg, ev)} " + ("open" if made else "already open") + (" — thread pending" if any(not s.raid_thread_id for s, _ in out) else "")
+        return f"loot council for {run_title(reg, ev)} " + ("open" if made else "already open") + (", thread pending" if any(not s.raid_thread_id for s, _ in out) else "")
     if f == "end":
         return (await bot.end_run(reg, rs, ev, **kw)).replace("**", "")
     sessions = sorted([s for s in bot.events.values() if s.guild == reg.key and s.run_key == ev.key and s.origin == "raid"], key=lambda s: s.roster_index or 0)
