@@ -188,11 +188,13 @@ def build_of(doc: dict, namespace: str) -> str:
     return m.group(1) if m else ""
 
 
-def recipe_row(d: dict, profession: str, category: str) -> dict:
+def recipe_row(d: dict, profession: str, category: str, skipped: list | None = None) -> dict:
     """One recipe response as a recipes.yaml row: {id, name, profession, category, makes {id, name, quantity
     [, quantity_max]} | None, reagents [{id, name, quantity}] [, effect]}. An enchant makes no item: makes is None. quantity is
     the least made; quantity_max is there only when the game makes a varying count. effect is Blizzard's description of
-    the recipe on one line ("Permanently enchant gloves to grant +10 Strength."), there only when Blizzard sends one."""
+    the recipe on one line ("Permanently enchant gloves to grant +10 Strength."), there only when Blizzard sends one.
+    A reagent Blizzard sends with quantity 0 (seen 2026-12-16 on three tailoring recipes) is left out of the row and
+    appended to `skipped` as (recipe id, recipe name, reagent name): the importer reports it and hotfixes.yaml restores it."""
     path = f"/data/wow/recipe/{d.get('id')}"
     _shape(isinstance(d.get("id"), int) and isinstance(d.get("name"), str) and bool(d["name"].strip()), path, "id / name")
     makes = None
@@ -203,6 +205,10 @@ def recipe_row(d: dict, profession: str, category: str) -> dict:
     rows = []
     for r in reagents:
         _shape(isinstance(r, dict), path, "reagent")
+        if r.get("quantity") == 0 and not isinstance(r.get("quantity"), bool):
+            if skipped is not None:
+                skipped.append((d["id"], d["name"].strip(), _ref(r.get("reagent"), path, "reagent")["name"]))
+            continue
         rows.append({**_ref(r.get("reagent"), path, "reagent"), "quantity": _quantity(r.get("quantity"), path)})
     row = {"id": d["id"], "name": d["name"].strip(), "profession": profession, "category": category, "makes": makes, "reagents": rows}
     effect = d.get("description")
@@ -212,11 +218,12 @@ def recipe_row(d: dict, profession: str, category: str) -> dict:
     return row
 
 
-def recipe_rows(bz: Blizzard, professions: dict[int, str]) -> tuple[list[dict], str]:
+def recipe_rows(bz: Blizzard, professions: dict[int, str], skipped: list | None = None) -> tuple[list[dict], str]:
     """Every recipe of the profile's professions (`professions` = Blizzard id → profile profession id), walked
     profession index → profession → skill tier → recipe, as recipes.yaml rows sorted by profession, category, name;
     and the build string. The test profession and any profession not in `professions` are dropped. Every response is
-    validated: an unexpected shape raises ValueError naming its path. Nothing is written here."""
+    validated: an unexpected shape raises ValueError naming its path; a reagent of quantity 0 goes to `skipped`
+    (recipe_row). Nothing is written here."""
     path = "/data/wow/profession/index"
     idx = bz.get(path)
     _shape(isinstance(idx.get("professions"), list), path, "professions")
@@ -238,5 +245,5 @@ def recipe_rows(bz: Blizzard, professions: dict[int, str]) -> tuple[list[dict], 
                 for r in c["recipes"]:
                     rid = _ref(r, tpath, "recipe")["id"]
                     if rid not in rows:  # a recipe listed twice keeps its first category
-                        rows[rid] = recipe_row(bz.get(f"/data/wow/recipe/{rid}"), professions[ref["id"]], c["name"].strip())
+                        rows[rid] = recipe_row(bz.get(f"/data/wow/recipe/{rid}"), professions[ref["id"]], c["name"].strip(), skipped)
     return sorted(rows.values(), key=lambda r: (r["profession"], r["category"], r["name"], r["id"])), build

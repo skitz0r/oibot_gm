@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- oibot_GM weekly recipe check (scripts/agents/recipes_watch.py): re-imports the recipe list and item facts from
+         Blizzard in a throwaway worktree and opens a pull request when they differ from main. No Claude, no restart. -->
+    <key>Label</key>
+    <string>gg.earlyandoften.oibot.recipes</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/opt/homebrew/bin/uv</string>
+        <string>run</string>
+        <string>python</string>
+        <string>scripts/agents/recipes_watch.py</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/jonathanlin/dev/oibot_gm</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <!-- uv, git, gh -->
+        <key>PATH</key>
+        <string>/Users/jonathanlin/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+    </dict>
+
+    <!-- Mondays at 6:00 AM local; a missed run (asleep) runs at wake -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Weekday</key>
+        <integer>1</integer>
+        <key>Hour</key>
+        <integer>6</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>StandardOutPath</key>
+    <string>/Users/jonathanlin/dev/oibot_gm/out/agents/recipes.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/jonathanlin/dev/oibot_gm/out/agents/recipes.log</string>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>

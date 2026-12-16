@@ -53,11 +53,14 @@ def main() -> int:
     integ = yaml.safe_load((root / "integrations.yaml").read_text()) or {}
     ns = ((prof.armory or {}).get("static_namespace") or integ.get("blizzard_namespace") or "").format(region=region)
     bz = Blizzard(region=region, namespace=ns, cache_dir=ROOT / "out" / "blizzard_cache")
-    rows, build = recipe_rows(bz, ids)
+    skipped: list = []
+    rows, build = recipe_rows(bz, ids, skipped)
     counts = Counter(r["profession"] for r in rows)
     names = {d.id: d.name for d in prof.professions.values()}
     (root / "recipes.yaml").write_text(render(rows, build, dict(counts), names))
     print(f"build {build or 'unknown'}: {len(rows)} recipes, {len(counts)} professions")
+    for rid, name, reagent in skipped:  # game data, no secrets: Blizzard sent a count of 0 (a removed reagent)
+        print(f"left out: {reagent} (quantity 0) on {name} ({rid})")
     for pid, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
         print(f"  {names.get(pid, pid)} {n}")
     return 0

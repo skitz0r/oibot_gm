@@ -1,7 +1,8 @@
 #!/bin/sh
 # Install (or reinstall) the news-review, apply and menu-bar LaunchAgents. Does not touch the bot's own agent.
 #   sh scripts/agents/install.sh              # all three
-#   sh scripts/agents/install.sh review apply # some of them (review | apply | menubar)
+#   sh scripts/agents/install.sh review apply # some of them (review | apply | menubar | recipes)
+#   sh scripts/agents/install.sh recipes      # the weekly recipe check alone (not in the default set)
 # Undo: sh scripts/agents/uninstall.sh
 set -eu
 cd "$(dirname "$0")/../.."
@@ -15,7 +16,8 @@ label() {
     review) echo gg.earlyandoften.oibot.news-review ;;
     apply) echo gg.earlyandoften.oibot.apply ;;
     menubar) echo gg.earlyandoften.oibot.menubar ;;
-    *) echo "unknown job $1 (review | apply | menubar)" >&2; exit 2 ;;
+    recipes) echo gg.earlyandoften.oibot.recipes ;;
+    *) echo "unknown job $1 (review | apply | menubar | recipes)" >&2; exit 2 ;;
   esac
 }
 
