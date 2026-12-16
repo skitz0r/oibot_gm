@@ -132,7 +132,7 @@ def test_structured_fields_one_write(g):
 
 def test_summary_and_parser_policy_words(g):
     sec = next(s for s in configops.config_summary(g.reg) if s.key == "plain")
-    assert "Listening: off in every channel — the owner turns it on per channel on the Ops page." in sec.lines
+    assert "Listening is off in every channel. The owner turns it on per channel on the Ops page." in sec.lines
     listen(g.reg, **{str(SIGNUP_CH): "reply", str(GENERAL_CH): "watch"})
     sec = next(s for s in configops.config_summary(g.reg) if s.key == "plain")
     assert f"Listening: <#{SIGNUP_CH}> replies, <#{GENERAL_CH}> watches" in sec.lines

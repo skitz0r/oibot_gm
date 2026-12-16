@@ -143,7 +143,7 @@ def test_structured_fields_and_the_merged_patch(g):
 def test_summary_policy_text_schema_and_the_read_view(g):
     reg = g.reg
     sec = next(s for s in configops.config_summary(reg) if s.key == "plain")
-    assert "Memory: off in every channel — the owner turns it on per listening channel on the Ops page." in sec.lines
+    assert "Memory is off in every channel. The owner turns it on per listening channel on the Ops page." in sec.lines
     plain(reg, set_listen={str(GENERAL_CH): "reply", str(OFFICER_CH): "reply"}, set_remember={str(GENERAL_CH): "shared", str(OFFICER_CH): "channel"})
     sec = next(s for s in configops.config_summary(reg) if s.key == "plain")
     assert f"Memory: <#{GENERAL_CH}> remembers, <#{OFFICER_CH}> remembers here only" in sec.lines

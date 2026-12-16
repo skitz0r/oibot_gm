@@ -2629,7 +2629,7 @@ edits that new family and leaves the one it shared alone.
   schedules (in words, paused ones say so), Recruitment (open or closed, the questions, the invite link and whether it
   is a Discord invite), Plain text, Test bench (with the analytics cards paused while puppets exist) and, for the owner,
   **Host** (who gets the error alerts, the host superusers by name — who can act as owner here — the AI spend against the
-  shared cap, MCP in one sentence — configured, local only or not, its last write in the guild's 12-hour clock, registered in .mcp.json — a parked guild, *Settings on disk (.env) changed since the bot started — restart to apply*); officers read *Host facts: owner
+  shared cap, MCP in one sentence — configured, local only or not, its last write in the guild's 12-hour clock, registered in .mcp.json — a parked guild, *Settings on disk (.env) changed since the bot started. Restart the bot to apply them.*); officers read *Host facts: owner
   only.*; a long block ends *+N more on the site* — the Config page's **Overview** prints the same sections in full
   (for a host superuser the Host lines join the Setup card's one **Host** card — the invite link, servers that aren't guilds
   yet, parked guilds — instead of a second Host card).

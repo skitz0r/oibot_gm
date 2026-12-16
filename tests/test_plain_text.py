@@ -184,11 +184,11 @@ def test_describe_member_and_test_ops(reg, rs):
     assert d(op="dm", member=m.display_name, value="off").startswith(f"{m.display_name}: DMs on → off")
     assert "dm is on | off" in d(op="dm", member=m.display_name, value="maybe")
     reg.add_absence(m.discord_id, "2030-03-01", "2030-03-03", None, "t")
-    assert d(op="absence_clear", member=m.display_name) == f"{m.display_name}: clear absence Fri 1 Mar → Sun 3 Mar — open sheets it had pre-filled re-open for them (a seat freed on a locked event is not handed back)"
+    assert d(op="absence_clear", member=m.display_name) == f"{m.display_name}: clear absence Fri 1 Mar → Sun 3 Mar, open sheets it had pre-filled re-open for them (a seat freed on a locked event is not handed back)"
     assert "no absence starting Mon 1 Apr" in d(op="absence_clear", member=m.display_name, start="2030-04-01")
     reg.add_absence(m.discord_id, "2030-06-10", "2030-06-10", None, "t")
     two = d(op="absence_clear", member=m.display_name)  # two upcoming: the refusal names them the way a person reads dates
-    assert "2 upcoming absences (Fri 1 Mar → Sun 3 Mar, Mon 10 Jun) — say which" in two and "2030-" not in two
+    assert "2 upcoming absences (Fri 1 Mar → Sun 3 Mar, Mon 10 Jun). Say which" in two and "2030-" not in two
     reg.clear_absence(m.discord_id, "2030-06-10", "t")
     assert d(op="test", value="seed 5").startswith("test bench: seed 5 puppet member(s) (now 16 of 80")
     assert "compressed Barrow Deeps event" in d(op="test", value="run barrow_deeps")
@@ -200,7 +200,7 @@ def test_describe_member_and_test_ops(reg, rs):
 
     assert raid_key(reg.profile, "Onyxia’s Lair") == raid_key(reg.profile, "onyxias_lair") == "onyxias_lair"
     assert raid_key(reg.profile, "nowhere") == "nowhere"
-    assert d(op="test", value="clear").startswith("test bench: clear — cancel 0 test event(s) and delete 16 puppet")
+    assert d(op="test", value="clear").startswith("test bench: clear, cancel 0 test event(s) and delete 16 puppet")
     assert "`seed N`" in d(op="test", value="explode")
 
 
@@ -325,7 +325,7 @@ def test_character_ops(reg):
     assert c.offspec is None
     with pytest.raises(RegistryError, match="not a Mage spec"):
         configops.apply(reg, ConfigOp(op="character", member=m.display_name, character="Jonny", field="spec", value="Arms"), "Officer", is_owner=False)
-    with pytest.raises(RegistryError, match="rank lives on the main"):  # D25: rank is the member's, on the main
+    with pytest.raises(RegistryError, match="Rank lives on the main"):  # D25: rank is the member's, on the main
         configops.apply(reg, ConfigOp(op="character", member=m.display_name, character="Jonny", field="rank", value="raider"), "Officer", is_owner=False)
     assert configops.apply(reg, ConfigOp(op="character", member=m.display_name, character="Jonny", field="main"), "Officer", is_owner=False) == f"{m.display_name}: main is Jonny"
     assert configops.apply(reg, ConfigOp(op="character", member=m.display_name, character="Jonny", field="rank", value="raider"), "Officer", is_owner=False) == f"{m.display_name}: rank raider"  # named once (it read "X: X: rank raider")
@@ -349,7 +349,7 @@ def test_absence_clear(reg, rs):
     with pytest.raises(RegistryError, match="(?i)no absence starting Mon 1 Apr"):
         run(configops.apply_async(reg, ConfigOp(op="absence_clear", member=m.display_name, start="2030-04-01"), "Officer", False, bot=bot))
     out = run(configops.apply_async(reg, ConfigOp(op="absence_clear", member=m.display_name), "Officer", False, bot=bot))
-    assert out == f"{m.display_name}: cleared absence Fri 1 Mar → Sun 3 Mar — sheet re-opened"
+    assert out == f"{m.display_name}: cleared absence Fri 1 Mar → Sun 3 Mar, sheet re-opened"
     assert bot.calls == [("absence_cleared", m.display_name, "2030-03-01", "Officer")]
     assert not reg.members[m.discord_id].absences
     reg.add_absence(m.discord_id, "2030-05-01", None, None, "t")
