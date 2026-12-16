@@ -6667,10 +6667,13 @@ a learned item's file gets the slot too). An award without one takes its item's 
 reads RC's button text loosely (major, minor, offspec, pass, other); no response falls back to the offspec flag.
 
 **Raiders** (`loot_report.raiders`, GET /api/loot/raiders?window=4|8|12|all, officers): one row per member (every
-character) or per name for someone nobody registered, who attended a done run or received loot in the window. Raids =
-the runs they attended (Registry.attendance_runs, bench counts) and the events their loot is tied to, each once (a two-raid event they attended part of counts once); loot
-tied to no event counts its day unless they raided that day. Since major = raids after the last major (all of them with
-none). Only raids that some loot was pasted for count (Jon, 2026-12-12). Upgrades per raid was replaced by a stack per raid, one block
+character) or per name for someone nobody registered, who signed up for a looted event or received loot in the window.
+Raids (Jon, 2026-12-16: "the sum of events they were signed up for which we imported loot from") = the events in the
+window that some loot was pasted for and that they signed up for (Join, Tentative or Bench on any of its raids, or a seat
+on it; No thanks and an away answer don't count), each once, plus the events their own loot is tied to. It no longer reads
+Registry.attendance_runs: a never-locked event (the usual RC night) has no seats and no done-run attendance, so most
+raiders showed 1. Loot tied to no event counts its day unless one of those events that day holds it. Since major = those
+raids after the last major (all of them with none). Upgrades per raid was replaced by a stack per raid, one block
 per item in its response's colour, hover names the item (Jon picked C of three mockups: squares, trend line, stacks). Sorted most overdue first. A row opens to GET /api/loot/log?member= (or ?raider= by name).
 
 **Pages.** Loot (officers): Raiders (default) · Awards · Imports, Add from RC. Awards and the members' Loot log are one
