@@ -363,7 +363,7 @@ def test_the_discord_minimums_block_offers_0_as_what_applies(reg, monkeypatch):
         zero = next(o for o in h.modal._items["min"].options if o.value == "0")
         assert zero.label == "the game's minimum"
         await h.submit(h.modal, min="0", note="")
-        assert "Healers: back to the game's minimum — not saved yet." in h.text and "at least 0" not in h.text
+        assert "Healers: back to the game's minimum, not saved yet." in h.text and "at least 0" not in h.text
         await h.pick("Set a minimum for…", "Druid")
         zero = next(o for o in h.modal._items["min"].options if o.value == "0")
         assert zero.label == "no minimum of its own"
