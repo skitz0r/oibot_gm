@@ -5,7 +5,7 @@ An hourly sweep adds only new facts, merges duplicates and links every source.
 Each boss leads with a **Plan**: the call sheet. It says which parts come from a source and which are inferred.
 Tags: **[live]** seen in logs or play after opening · **[confirmed]** two or more independent sources · **[reported]** one source · **[pre-launch]** client data or speculation from before opening.
 
-Last sweep: Wed 16 Dec, 2:30 AM PT.
+Last sweep: Wed 16 Dec, 3:30 AM PT.
 
 ---
 
@@ -283,7 +283,7 @@ Achievement order: Chillhowl, Khalith the Dreadspinner, Amethrax, Ravus and Darl
 - No abilities public yet.
 
 - Sunder vs Expose Armor on the boss in the 30 fastest logged kills: Sunder only 90%, Expose only 7%, both 3%. **[live]** ([Warcraft Logs kill 1](https://forever.warcraftlogs.com/reports/8T7mAkfxJWhrgnPd#fight=1), [Warcraft Logs kill 2](https://forever.warcraftlogs.com/reports/hyd6tXGfHqzKJk4b#fight=50), [Warcraft Logs kill 3](https://forever.warcraftlogs.com/reports/6PdcWZLkbj1G7haA#fight=49))
-- Spec standouts in the logs: Restoration Druid: Kreeg's Stout Beatdown; Restoration Druid: Rumsey Rum Black Label; Protection Paladin: Adaptive Combat Assistant (swap); Holy Priest: Demonic Rune; Subtlety Rogue: Royal Seal of Eldre'Thalas (swap); Affliction Warlock: Royal Seal of Eldre'Thalas (swap) (items used more here than on other bosses). **[live]** ([fastest kill 1](https://forever.warcraftlogs.com/reports/8T7mAkfxJWhrgnPd#fight=1), [fastest kill 2](https://forever.warcraftlogs.com/reports/hyd6tXGfHqzKJk4b#fight=50), [fastest kill 3](https://forever.warcraftlogs.com/reports/6PdcWZLkbj1G7haA#fight=49))
+- Spec standouts in the logs: Restoration Druid: Rumsey Rum Black Label; Restoration Druid: Kreeg's Stout Beatdown; Protection Paladin: Adaptive Combat Assistant (swap); Holy Priest: Demonic Rune; Subtlety Rogue: Royal Seal of Eldre'Thalas (swap); Affliction Warlock: Royal Seal of Eldre'Thalas (swap) (items used more here than on other bosses). **[live]** ([fastest kill 1](https://forever.warcraftlogs.com/reports/8T7mAkfxJWhrgnPd#fight=1), [fastest kill 2](https://forever.warcraftlogs.com/reports/hyd6tXGfHqzKJk4b#fight=50), [fastest kill 3](https://forever.warcraftlogs.com/reports/6PdcWZLkbj1G7haA#fight=49))
 ### Sonya Darkhallow
 - **Plan.** First kill logged (6:01, 2 tanks, 2 healers; melee hits and Shadow Strike killed most players). From client data: melee needs healing through the Fan of Knives bleed. Move off the barrage spot at the end of Enveloping Shadows. Keep out of Shadow Pools, and stand where the Shadow Wave knockback won't push you into one. Tank swap or cooldowns on Shadow Strike's −95% armor. Casters stop casting on the Avatar of Vengeance while it reflects. Shadow Protection on everyone. *(inferred from client data on [umbralmarket](https://umbralmarket.com/forever/guides/barrow-deeps/sonya-darkhallow))*
 - **Type:** unknown yet. Called "the Warden"; likely the final boss.
