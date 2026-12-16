@@ -74,29 +74,24 @@ def line_problems(line: str, label: str) -> list[str]:
 # One sample value per setting. A setting with a label and no sample fails test_every_setting_has_a_sample, so a new
 # setting can't skip this file.
 SCHEDULE_SAMPLES = {
-    "name": "Tuesdays", "kind": "lockout", "slots": ["Wed 19:00"], "days": ["Mon", "Tue"], "time": "19:00",
+    "name": "Tuesdays", "kind": "lockout", "slots": ["Wed 19:00"], "days": [1, 2], "time": "19:00",
     "lineup": [{"raid": HY, "rosters": 2}], "rosters": 2, "active": False, "signup_lead_hours": 72, "nudge": False,
     "nudge_hours_before": 12, "lock_hours_before": 12, "confirm": False, "confirm_hours_before": 3, "autofill": False,
     "fill_ask_hours": 2, "open_dm": True, "split_policy": "first", "auto_lock": False, "auto_lock_fill": False,
     "extra_rosters": True, "weights": {"rank": 5}, "first_come": True, "sheet_channel": "<#123>",
     "officers_channel": "<#123>", "loot_log_channel": "<#123>", "board_channel": "<#123>", "new_channel": True,
     "new_channel_name": "ony", "new_channel_category": "456", "archive_days": 3, "new_channel_then": "day_date",
-    "new_channel_posts": ["sheet"], "new_channel_topic": "Onyxia night", "new_channel_role": "789", "delete_days": 7,
+    "new_channel_posts": ["sheet_channel"], "new_channel_topic": "Onyxia night", "new_channel_role": "789", "delete_days": 7,
 }
 RAID_SAMPLES = {"lockout_days": 5, "duration_hours": 2.5, "first_open": "2026-12-20T19:00", "name": "Hyjal", "size": 20}
+# how the page puts a setting back to its default (None, unless a map is cleared key by key)
+CLEAR_SAMPLES = {"weights": {"rank": None}}
 # settings that are an event's own and never a schedule's (Edit event): their line is Edit event's, not this box's
 EVENT_ONLY = {"first_come"}
 
 # Known offenders on 2026-12-16 (docs/wording.md audit families 1 and 2). The Save box rewrite in the event-channels
 # thread removes them; nothing is added here.
-KNOWN = {
-    ("schedule", "set", "time"), ("schedule", "set", "split_policy"), ("schedule", "set", "weights"),
-    ("schedule", "set", "days"), ("schedule", "set", "new_channel_posts"),
-    # putting the default back: "→ the game's suggestion", "→ the raid's", "Starts: cleared"
-    *(("schedule", "clear", f) for f in (
-        "time", "rosters", "signup_lead_hours", "nudge", "lock_hours_before", "confirm", "confirm_hours_before", "autofill",
-        "fill_ask_hours", "open_dm", "split_policy", "auto_lock", "auto_lock_fill", "extra_rosters")),
-}
+KNOWN: set[tuple[str, str, str]] = set()  # every Save line reads to the rules (2026-12-16); nothing is added here
 
 
 def _schedule_label(field: str) -> str:
@@ -140,7 +135,7 @@ def _render(reg, kind: str, way: str, field: str, sid: str = "tue") -> list[str]
         reg.set_schedule(sid, {field: SCHEDULE_SAMPLES[field]}, "t")
     except Exception:  # a value only a create takes (kind, lineup): nothing to put back
         return []
-    return _box(reg, "schedule", sid, {field: None})
+    return _box(reg, "schedule", sid, {field: CLEAR_SAMPLES.get(field)})
 
 
 @pytest.mark.parametrize("case", [pytest.param(c, id="-".join(c), marks=[pytest.mark.xfail(strict=True, reason="audit 2026-12-16")]
@@ -197,7 +192,7 @@ REFUSALS = [
 ]
 
 
-REFUSALS_KNOWN = {"reminder after locks"}  # names the values but no "Set …" fix yet
+REFUSALS_KNOWN: set[str] = set()  # nothing new is added
 
 
 @pytest.mark.parametrize("case,fields,values", [

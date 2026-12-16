@@ -5,7 +5,7 @@ Name: Raid nights → Tuesdays
 Name: Tuesdays → cleared
 
 ## schedule · set · kind
-Repeats: weekly → days of each lockout
+Repeats: Weekly → Days of each lockout
 
 ## schedule · clear · kind
 (no line)
@@ -17,16 +17,16 @@ Event times: Tue 6:30 PM → Wed 7:00 PM
 Event times: Wed 7:00 PM → no event times
 
 ## schedule · set · days
-Days of each lockout: cleared
+Days of each lockout: No days set → Days 1 and 2
 
 ## schedule · clear · days
-(no line)
+Days of each lockout: Days 1 and 2 → No days set
 
 ## schedule · set · time
-Starts: nothing of its own → 7:00 PM
+Starts: No time set → 7:00 PM
 
 ## schedule · clear · time
-Starts: cleared
+Starts: 7:00 PM → No time set
 
 ## schedule · set · lineup
 Lineup: Hyjal Summit → Hyjal Summit ×2
@@ -38,7 +38,7 @@ Lineup: Hyjal Summit → Hyjal Summit ×2
 Rosters: 1 roster → 2 rosters
 
 ## schedule · clear · rosters
-Rosters: cleared
+Rosters: 2 rosters → 1 roster
 
 ## schedule · set · active
 (no line)
@@ -50,13 +50,13 @@ Rosters: cleared
 Sheet opens: 5 days before → 3 days before
 
 ## schedule · clear · signup_lead_hours
-Sheet opens: 3 days before → the game's suggestion
+Sheet opens: 3 days before → 5 days before (default)
 
 ## schedule · set · nudge
 Signup Reminder: On → Off
 
 ## schedule · clear · nudge
-Signup Reminder: Off → the game's suggestion
+Signup Reminder: Off → Off (default)
 
 ## schedule · set · nudge_hours_before
 Signup Reminder goes out: 3 days before → 12 hours before
@@ -68,67 +68,67 @@ Signup Reminder goes out: 3 days before → 12 hours before
 Locks: 24 hours before → 12 hours before
 
 ## schedule · clear · lock_hours_before
-Locks: 12 hours before → the game's suggestion
+Locks: 12 hours before → 24 hours before (default)
 
 ## schedule · set · confirm
 Lock Confirmation: Yes → No
 
 ## schedule · clear · confirm
-Lock Confirmation: No → the game's suggestion
+Lock Confirmation: No → No (default)
 
 ## schedule · set · confirm_hours_before
 Confirm by: 6 hours before → 3 hours before
 
 ## schedule · clear · confirm_hours_before
-Confirm by: 3 hours before → the game's suggestion
+Confirm by: 3 hours before → 6 hours before (default)
 
 ## schedule · set · autofill
 Automated Fill Requests: On → Off
 
 ## schedule · clear · autofill
-Automated Fill Requests: Off → the game's suggestion
+Automated Fill Requests: Off → Off (default)
 
 ## schedule · set · fill_ask_hours
 An ask waits: 4 hours → 2 hours
 
 ## schedule · clear · fill_ask_hours
-An ask waits: 2 hours → the game's suggestion
+An ask waits: 2 hours → 4 hours (default)
 
 ## schedule · set · open_dm
 Sheet Opening DM: Off → On
 
 ## schedule · clear · open_dm
-Sheet Opening DM: On → the game's suggestion
+Sheet Opening DM: On → Off (default)
 
 ## schedule · set · split_policy
-When one night fills two rosters: the raid's → Raid one first
+When one night fills two rosters: Balanced (raid default) → Raid one first
 
 ## schedule · clear · split_policy
-When one night fills two rosters: Raid one first → the raid's
+When one night fills two rosters: Raid one first → Balanced (raid default)
 
 ## schedule · set · auto_lock
 Auto Lock: On → Off
 
 ## schedule · clear · auto_lock
-Auto Lock: Off → the game's suggestion
+Auto Lock: Off → On (default)
 
 ## schedule · set · auto_lock_fill
 Auto-fill on Auto Lock: On → Off
 
 ## schedule · clear · auto_lock_fill
-Auto-fill on Auto Lock: Off → the game's suggestion
+Auto-fill on Auto Lock: Off → Off (default)
 
 ## schedule · set · extra_rosters
 Extra Rosters: Off → On
 
 ## schedule · clear · extra_rosters
-Extra Rosters: On → the game's suggestion
+Extra Rosters: On → Off (default)
 
 ## schedule · set · weights
-Priority: Rank the raid's → Rank 5
+Priority: Rank 3 (raid default) → Rank 5
 
 ## schedule · clear · weights
-Priority:  → cleared
+Priority: Rank 5 → Rank 3 (raid default)
 
 ## schedule · set · sheet_channel
 Signup sheet: The guild's channel → <#123>
@@ -185,10 +185,10 @@ After the channel name: The day and date → The day and date
 After the channel name: The day and date → The day and date
 
 ## schedule · set · new_channel_posts
-Posts in the event's channel: cleared
+Posts in the event's channel: Signup sheet, Board posts → Signup sheet
 
 ## schedule · clear · new_channel_posts
-(no line)
+Posts in the event's channel: Signup sheet → Signup sheet, Board posts
 
 ## schedule · set · new_channel_topic
 Channel topic: No topic → Onyxia night

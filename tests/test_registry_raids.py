@@ -41,9 +41,9 @@ def test_schedule_hours_and_nudge_window(reg):
     assert _sched(reg)["nudge_hours_before"] == 36
     reg.set_schedule("tue", {"nudge_hours_before": "20"}, "t")
     assert _sched(reg)["nudge_hours_before"] == 20
-    with pytest.raises(RegistryError, match="must go out between Sheet opens and Locks"):
+    with pytest.raises(RegistryError, match="Set the reminder between those two"):
         reg.set_schedule("tue", {"nudge_hours_before": "6"}, "t")  # before the lock
-    with pytest.raises(RegistryError, match="must go out between Sheet opens and Locks"):
+    with pytest.raises(RegistryError, match="Set the reminder between those two"):
         reg.set_schedule("tue", {"nudge_hours_before": "60"}, "t")  # before signups open
     with pytest.raises(RegistryError, match="Confirm by is earlier than Locks. Confirm by is 30 hours before"):
         reg.set_schedule("tue", {"confirm": True, "confirm_hours_before": "30"}, "t")
@@ -78,13 +78,13 @@ def test_set_raid_override_bools_weights_policy(reg):
         reg.set_raid_override("barrow_deeps", "weight_main", "lots", "t")
     with pytest.raises(RegistryError, match="negative"):
         reg.set_raid_override("barrow_deeps", "weight_main", "-2", "t")
-    with pytest.raises(RegistryError, match="unknown raid field"):
+    with pytest.raises(RegistryError, match="There is no raid setting called"):
         reg.set_raid_override("barrow_deeps", "weight_luck", "1", "t")
     with pytest.raises(RegistryError, match="split_policy"):
         reg.set_raid_override("barrow_deeps", "split_policy", "random", "t")
     reg.set_raid_override("barrow_deeps", "split_policy", "rotation", "t")
     assert reg.raid_def("barrow_deeps")["split_policy"] == "rotation"
-    with pytest.raises(RegistryError, match="unknown raid"):
+    with pytest.raises(RegistryError, match="There is no raid called"):
         reg.set_raid_override("molten_core", "nudge", "true", "t")
 
 

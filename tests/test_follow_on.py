@@ -46,7 +46,7 @@ def test_schedule_follow_is_validated_and_read_back(reg):
     assert reg.follow_words(s["follow"]) == "Barrow Deeps ×2" and reg.follow_words(None) == ""
     reg.set_schedule("wed", {"slots": "Wed 18:30"}, "t", raid=FOLLOW)  # Barrow Deeps has no run times of its own in the profile
     assert next(x for x in reg.schedules(FOLLOW) if x["id"] == "wed")["follow"] is None  # every schedule carries the key
-    with pytest.raises(RegistryError, match="unknown raid"):
+    with pytest.raises(RegistryError, match="There is no raid called"):
         reg.set_schedule("tue", {"follow": "nope x2"}, "t")  # an edit names no raid (a named raid means create)
     with pytest.raises(RegistryError, match="itself"):
         reg.set_schedule("tue", {"follow": "hyjal_summit_forever x2"}, "t")

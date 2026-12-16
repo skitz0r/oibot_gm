@@ -29,7 +29,7 @@ def test_raid_set_describe_and_apply(reg):
     with pytest.raises(RegistryError, match="Change it on the schedule"):
         configops.apply(reg, ConfigOp(op="raid_set", target="barrow_deeps", field="nudge_hours_before", value="2"), "owner", is_owner=True)
     configops.apply(reg, configops.coalesce([ConfigOp(op="schedule_set", target="alt", field="raid", value="barrow_deeps"), ConfigOp(op="schedule_set", target="alt", field="slots", value="Sat 20:00")])[0], "officer", is_owner=False)
-    with pytest.raises(RegistryError, match="The Signup Reminder must go out between Sheet opens and Locks"):  # the same rule, on the schedule
+    with pytest.raises(RegistryError, match="Set the reminder between those two"):  # the same rule, on the schedule
         configops.apply(reg, ConfigOp(op="schedule_set", target="alt", field="nudge_hours_before", value="2"), "officer", is_owner=False)
 
 
@@ -43,7 +43,7 @@ def test_set_channel(reg):
     assert configops.describe(reg, ConfigOp(op="set", path="signup_channel", value="<#7>")) == "signup_channel: <#123456> → <#7>"
     with pytest.raises(RegistryError, match="channel mention"):
         configops.apply(reg, ConfigOp(op="set", path="ops_channel", value="general"), "owner", is_owner=True)
-    with pytest.raises(RegistryError, match="unknown setting"):
+    with pytest.raises(RegistryError, match="There is no setting called"):
         configops.apply(reg, ConfigOp(op="set", path="motd", value="hi"), "owner", is_owner=True)
     configops.apply(reg, ConfigOp(op="set", path="timezone", value="Europe/London"), "owner", is_owner=True)
     assert reg.config.timezone == "Europe/London"
@@ -69,7 +69,7 @@ def test_pin_describe(reg, rs):
 def test_pin_apply_refusals(reg, rs):
     ev = open_test_run(reg, rs)
     m = reg.test_members()[0]
-    with pytest.raises(RegistryError, match="unknown member"):
+    with pytest.raises(RegistryError, match="There is no member called"):
         configops.apply(reg, ConfigOp(op="pin", target=ev.team, member="Nobody", value="in"), "officer", is_owner=False, raids=rs)
     with pytest.raises(RegistryError, match="in \\| out \\| clear"):
         configops.apply(reg, ConfigOp(op="pin", target=ev.team, member=m.display_name, value="maybe"), "officer", is_owner=False, raids=rs)

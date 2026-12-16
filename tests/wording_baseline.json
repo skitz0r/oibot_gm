@@ -11,14 +11,14 @@
   "src/oibot_gm/raidcycle.py": 2
  },
  "code_refusal": {
-  "src/oibot_gm/configops.py": 21,
+  "src/oibot_gm/configops.py": 6,
   "src/oibot_gm/consequences.py": 1,
   "src/oibot_gm/discord_feed.py": 1,
   "src/oibot_gm/discord_pool.py": 1,
   "src/oibot_gm/discord_registry.py": 1,
   "src/oibot_gm/inbox.py": 1,
-  "src/oibot_gm/raidcycle.py": 6,
-  "src/oibot_gm/registry.py": 16,
+  "src/oibot_gm/raidcycle.py": 2,
+  "src/oibot_gm/registry.py": 9,
   "src/oibot_gm/web/api_ops.py": 1,
   "src/oibot_gm/web/api_setup.py": 1
  },

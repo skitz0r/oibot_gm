@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, PrivateAttr
 from .llm.provider import Provider
 from .constants import OLD_WORDS_PROMPT, PAGE_WORDS, ROLES, schedule_line_label, switch_words
 from .loot_ops import SCHEMA as LOOT_SCHEMA
-from .registry import NEW_CHANNEL_FIELDS, PLAIN_GROUPS, PLAIN_WEB, RANKS, SCHEDULE_CHANNELS, PlainPolicy, Registry, RegistryError, join_words, readable_config, schedule_class
+from .registry import NEW_CHANNEL_FIELDS, PLAIN_GROUPS, PLAIN_WEB, RANKS, SCHEDULE_CHANNELS, PlainPolicy, Registry, RegistryError, join_words, no_member, no_raid, no_setting, readable_config, schedule_class
 
 log = logging.getLogger(__name__)
 
@@ -827,7 +827,7 @@ def _character_member(reg: Registry, op: ConfigOp):
     digits = ref[2:-1].lstrip("!") if ref.startswith("<@") and ref.endswith(">") else ""
     if (op.field or "").strip().lower() == "add" and digits.isdigit():
         return int(digits), None
-    raise RegistryError(f"unknown member {ref or '?'}")
+    raise RegistryError(no_member(ref))
 
 
 NO_CONFIRM = "Characters aren't confirmed any more. A character counts as soon as it is registered."
@@ -889,7 +889,7 @@ def people_needs_actor(op: ConfigOp) -> bool:
 def _need_member(reg: Registry, ref: str | None):
     m = _member(reg, ref)
     if not m:
-        raise RegistryError(f"unknown member {ref or '?'}")
+        raise RegistryError(no_member(ref))
     return m
 
 
@@ -930,7 +930,7 @@ def _regular_args(reg: Registry, op: ConfigOp):
     recurring schedule)."""
     rid = (op.target or "").strip()
     if rid not in reg.profile.raids:
-        raise RegistryError(f"unknown raid {rid or '?'} (one of {', '.join(reg.profile.raids)})")
+        raise RegistryError(no_raid(reg.profile, rid))
     m = _need_member(reg, op.member)
     v = (op.value or "add").strip().lower()
     if v not in ("add", "remove", "on", "off", "yes", "no", "true", "false"):
@@ -1481,7 +1481,7 @@ def _test_run_args(reg: Registry, arg: str) -> tuple[str, str, bool]:
     words = arg.lower().split()
     raid = next((w for w in words if w in reg.profile.raids), None)
     if raid is None:
-        raise RegistryError(f"unknown raid {arg or '?'} (one of {', '.join(reg.profile.raids)})")
+        raise RegistryError(no_raid(reg.profile, arg))
     extra = [w for w in words if w != raid and w not in TEMPOS and w not in ("dm", "dms", "tempo")]
     if extra:
         raise RegistryError(f"a test event is `run <raid> [{'|'.join(TEMPOS)}] [dm]` — not {' '.join(extra)}")
@@ -3221,7 +3221,7 @@ def _describe_schedule(reg: Registry, op: ConfigOp) -> str:
     if rid is None:
         raise RegistryError(NO_SCHEDULE.format(sid=sid))
     if rid not in reg.profile.raids:
-        raise RegistryError(f"unknown raid {rid} (one of {', '.join(reg.profile.raids)})")
+        raise RegistryError(no_raid(reg.profile, rid))
     name = reg.raid_def(rid).get("name", rid)
     cur = next((s for s in reg.schedules(rid) if s["id"] == sid), None)
     if cur is not None and raid:  # a named raid means create (Registry.schedule_raid): an id in use is taken — its own
@@ -3315,7 +3315,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
             return f"test bench: {kind} {words} (now {n} test members)"
         if kind == "comp":
             if arg not in reg.profile.raids:
-                raise RegistryError(f"unknown raid {arg or '?'} (one of {', '.join(reg.profile.raids)})")
+                raise RegistryError(no_raid(reg.profile, arg))
             return f"test bench: a {reg.raid_def(arg).get('name', arg)} comp sandbox two weeks out with all {n} test members joined (not posted); Auto-fill groups on its event page shows the best comp from them"
         if kind == "run":
             from .presets import TEMPOS
@@ -3632,7 +3632,7 @@ def apply(reg: Registry, op: ConfigOp, by: str, is_owner: bool, policy_store=Non
     if op.op == "absence":
         m = _member(reg, op.member)
         if not m:
-            raise RegistryError(f"unknown member {op.member}")
+            raise RegistryError(no_member(op.member))
         _, a = reg.add_absence(m.discord_id, op.start or "", op.end, op.reason, by, by_id=by_id)
         return f"{m.display_name} absent {reg.span_label(a.start, a.end)}"
     if op.op == "pin":
@@ -3640,7 +3640,7 @@ def apply(reg: Registry, op: ConfigOp, by: str, is_owner: bool, policy_store=Non
 
         m = _member(reg, op.member)
         if not m:
-            raise RegistryError(f"unknown member {op.member}")
+            raise RegistryError(no_member(op.member))
         want = _pin_value(op.value)
         rs, ev = _live_event(reg, op.target, raids)
         inbox.pin_write(reg, rs, ev, m, want, by)  # THE pin write (with the bot: inbox.pin_member, from _apply_async)
@@ -3912,7 +3912,7 @@ async def _apply_async(reg: Registry, op: ConfigOp, by: str, is_owner: bool, pol
 
         m = _member(reg, op.member)
         if not m:
-            raise RegistryError(f"unknown member {op.member}")
+            raise RegistryError(no_member(op.member))
         m, a, touched = await discord_people.record_absence(bot, reg, m.discord_id, op.start or "", op.end, op.reason, by, by_id=by_id, via=via or "discord")
         return f"{m.display_name} absent {reg.span_label(a.start, a.end)}" + sheets_words(reg, bot, touched)
     if bot is not None and (op.op in ("role_add", "role_remove", "plain") or (op.op == "recruit" and (op.field or "").strip().lower().startswith("member_role"))):
@@ -3945,7 +3945,7 @@ async def _apply_async(reg: Registry, op: ConfigOp, by: str, is_owner: bool, pol
 
         m = _member(reg, op.member)
         if not m:
-            raise RegistryError(f"unknown member {op.member}")
+            raise RegistryError(no_member(op.member))
         want = _pin_value(op.value)
         rs, ev = _live_event(reg, op.target, raids)
         await inbox.pin_member(bot, reg, rs, ev, m, want, by=by, by_id=by_id, via=via or "discord", audit=False)  # apply_async audits the line
@@ -4028,7 +4028,7 @@ def _apply_set(reg: Registry, op: ConfigOp, by: str, raids=None) -> str:
             raise RegistryError(f"{op.path}: need a channel mention")
         setattr(cfg, f"{op.path}_id", cid)
     else:
-        raise RegistryError(f"unknown setting {op.path}")
+        raise RegistryError(no_setting(op.path))
     reg.save_config(f"{op.path} → {op.value} (by {by})")
     return f"{op.path} = {op.value}"
 
@@ -4216,7 +4216,7 @@ async def _apply_with_bot(reg: Registry, op: ConfigOp, by: str, bot, by_id: int 
             return await bot.test_compose(reg, rs, add, remove, by, via=via, by_id=by_id)
         if kind == "comp":
             if arg not in reg.profile.raids:
-                raise RegistryError(f"unknown raid {arg or '?'} (one of {', '.join(reg.profile.raids)})")
+                raise RegistryError(no_raid(reg.profile, arg))
             ev = await bot.test_comp(reg, rs, arg, by, by_id, via=via)
             return f"comp sandbox {run_words(reg, ev)}: {len(reg.test_members())} test members joined; Auto-fill groups on its event page shows the best comp from them"
         from .presets import TEMPOS
@@ -4811,7 +4811,7 @@ def ops_from_fields(reg: Registry, kind: str, target: str | None, fields: dict |
                     raise RegistryError("error_dm_ids is the whole list of Discord user ids (null = the owner, [] = nobody)")
                 ops.append(ConfigOp(op="set", path="error_dms", value="owner" if v is None else (", ".join(f"<@{int(x)}>" for x in v) or "none")))
             else:
-                raise RegistryError(f"unknown setting {f} (one of {', '.join(SETTINGS_FIELDS)}, officer_roles, channel:<kind>, error_dm_ids, timezone_runs)")
+                raise RegistryError(no_setting(f))
         if tz_runs not in (None, ""):
             for o in ops:
                 if o.op == "set" and o.path == "timezone":
@@ -5047,7 +5047,7 @@ def _raid_ops(reg: Registry, inst: str, d: dict) -> list[ConfigOp]:
     from .registry import RAID_WEIGHT_DEFAULTS, SCHEDULE_TIMING, TIMING_ON_SCHEDULE, role_limit_refusal
 
     if inst not in reg.profile.raids:
-        raise RegistryError(f"unknown raid {inst or '?'} (one of {', '.join(reg.profile.raids)})")
+        raise RegistryError(no_raid(reg.profile, inst))
     cur, want = reg.raid_def(inst), {}
     d = dict(d)
     if any(f in d for f in (*SCHEDULE_TIMING, "cadence")):
@@ -5084,7 +5084,7 @@ def _raid_ops(reg: Registry, inst: str, d: dict) -> list[ConfigOp]:
         want["first_open"] = str(fo)
     unknown = [f for f in d if f not in ("weights", "first_open", "instance") + RAID_FORM_FIELDS + OWN_RAID_FORM_FIELDS]
     if unknown:
-        raise RegistryError(f"unknown raid field {unknown[0]}")
+        raise RegistryError(no_setting(unknown[0], "raid setting"))
     return [ConfigOp(op="raid_set", target=inst, field=f, value=v) for f, v in want.items()]
 
 
@@ -5611,15 +5611,41 @@ def _schedule_value_words(reg: Registry, rid: str, setting: str, value, s: dict 
     from .constants import hours_words
     from .registry import schedule_value
 
+    def default_of(v):  # docs/wording.md rule 2: a default is named with its value, "24 hours before (default)"
+        return f"{v} {PAGE_WORDS['default_mark']}"
+
+    def fallback():  # what the setting goes back to: the seeded sheet timing, else the raid's own
+        got = _suggested(reg, rid, (s or {}).get("id"))[1].get(setting)
+        if got is None:
+            got = reg.raid_def(rid).get(setting)
+        return got if got is not None else (True if setting == "active" else None)
+
     def one(v):
         if setting in _HOUR_FIELDS:
             if v is None:
-                return PAGE_WORDS["suggested"]
+                d = fallback()
+                return default_of(one(d)) if d is not None else PAGE_WORDS["suggested"]
             return hours_words(v) if setting == "fill_ask_hours" else f"{hours_words(v)} before"
         if setting in _SWITCH_FIELDS or setting == "active":
-            return PAGE_WORDS["suggested"] if v is None else switch_words(setting, v)
+            if v is None:
+                d = fallback()
+                return default_of(switch_words(setting, d)) if d is not None else PAGE_WORDS["suggested"]
+            return switch_words(setting, v)
         if setting == "split_policy":
-            return PAGE_WORDS["split"].get(str(v), str(v)) if v else PAGE_WORDS["raids_own"]
+            if not v:
+                raid = reg.raid_def(rid).get("split_policy") or "balanced"
+                return f"{PAGE_WORDS['split'].get(str(raid), str(raid))} {PAGE_WORDS['raid_default_mark']}"
+            return PAGE_WORDS["split"].get(str(v), str(v))
+        if setting == "time":
+            return reg.time_label(v) if v else PAGE_WORDS["no_time"]
+        if setting == "days":
+            days = [str(d) for d in (v or [])]
+            return f"Day{'s' if len(days) > 1 else ''} {' and '.join(days)}" if days else PAGE_WORDS["no_days"]
+        if setting == "kind":
+            return {"weekly": "Weekly", "lockout": "Days of each lockout", "pickup": "Opened by an officer"}.get(str(v), str(v))
+        if setting == "rosters":
+            n = int(v or 1)
+            return f"{n} roster{'' if n == 1 else 's'}"
         if setting == "name":
             return v or ""
         if setting in SCHEDULE_CHANNELS:  # '#alt-signups', or "The guild's #raid-signups" (an empty value)
@@ -5641,10 +5667,11 @@ def _schedule_value_words(reg: Registry, rid: str, setting: str, value, s: dict 
             return None
         new = {str(k).removeprefix("weight_"): (None if v in (None, "") else v) for k, v in dict(raw).items()}
         own = dict((s or {}).get("weights") or {})
-        side = lambda m: ", ".join(f"{PAGE_WORDS['priority'].get(k, k)} {_num_words(m.get(k))}" for k in new)  # noqa: E731
+        raid_w = dict(reg.raid_def(rid).get("weights") or {})
+        side = lambda m: ", ".join(f"{PAGE_WORDS['priority'].get(k, k)} {_num_words(m.get(k), raid_w.get(k))}" for k in new)  # noqa: E731
         return side(new) if s is None else (side(own), side(new))
     try:
-        new = schedule_value(setting, value)
+        new = None if value is None else schedule_value(setting, value)
     except (RegistryError, TypeError, ValueError):
         return None
     if one(None) is None and setting != "name":
@@ -5697,10 +5724,10 @@ def made_value_words(reg: Registry, f: str, v, s: dict | None = None) -> str:
     return str(v)
 
 
-def _num_words(v) -> str:
-    """A priority weight: its number ('5'), or the raid's when the schedule sets none."""
+def _num_words(v, raid=None) -> str:
+    """A priority weight: its number ('5'), or the raid's number when the schedule sets none ('3 (raid default)')."""
     if v is None:
-        return PAGE_WORDS["raids_own"]
+        return f"{float(raid):g} {PAGE_WORDS['raid_default_mark']}" if raid is not None else PAGE_WORDS["raids_own"]
     return f"{float(v):g}"
 
 

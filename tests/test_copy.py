@@ -813,7 +813,8 @@ def test_a_schedules_timing_refusal_reads_in_the_editors_labels(reg):
                         ({"confirm": True, "confirm_hours_before": 30}, "confirm")):
         with pytest.raises(RegistryError) as e:
             reg.set_schedule(sid, fields, "t")
-        assert str(e.value).split(". ")[0] == TIMING_REFUSALS[key].split(". ")[0], (fields, str(e.value))
+        want = re.escape(TIMING_REFUSALS[key].split(". ")[0]).replace(r"\{", "{").replace(r"\}", "}")
+        assert re.fullmatch(re.sub(r"\{\w+\}", ".+", want), str(e.value).split(". ")[0]), (fields, str(e.value))
         assert "{" not in str(e.value) and " before" in str(e.value), "the numbers are filled in"
     with pytest.raises(RegistryError) as e:
         reg.set_schedule(sid, {"lock_hours_before": "soon"}, "t")

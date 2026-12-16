@@ -313,6 +313,8 @@ PAGE_WORDS = {
     # how one night's joiners are split into two rosters (registry.SPLIT_POLICIES)
     "split": {"balanced": "Balanced", "first": "Raid one first", "rotation": "Rotation"},
     "on": "on", "off": "off", "raids_own": "the raid's", "suggested": "the game's suggestion",
+    # a Save line's value that is the default (docs/wording.md rule 2): the value, then where it comes from
+    "default_mark": "(default)", "raid_default_mark": "(raid default)", "no_time": "No time set", "no_days": "No days set",
     # a schedule's Regulars when its raid left the game (no seats to count against), and a night's absences
     "regulars_one": "1 regular", "regulars_n": "{n} regulars", "away_n": "{n} away",
     # the Me page reached from a finished or cancelled event's sheet title (its run hash matches no row)

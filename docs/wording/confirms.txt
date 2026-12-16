@@ -6957,10 +6957,10 @@ This can't go ahead.
 Lorath hasn't answered Join, Tentative or Bench on this event.
 
 ## board_move_box title · before the lock
-Put cbottoms on the roster?
+Put Bramble on the roster?
 
 ## board_move_box · before the lock
-cbottoms takes an open seat in Group 1.
+Bramble takes an open seat in Group 1.
 Nothing is sent before the lock.
 
 ## open_now_box title · three days early
