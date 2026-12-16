@@ -85,7 +85,7 @@ def test_a_label_in_use_and_the_cap_are_refused(reg):
         reg.issue_feed_token("jon's   pc", "Owner")
     for n in range(FEED_TOKEN_MAX - 1):
         reg.issue_feed_token(f"PC {n}", "Owner")
-    with pytest.raises(RegistryError, match="revoke one"):
+    with pytest.raises(RegistryError, match="Revoke one"):
         reg.issue_feed_token("one more", "Owner")
     reg.revoke_feed_token("PC 0", "Owner")
     reg.issue_feed_token("one more", "Owner")  # a revoke frees a place

@@ -248,7 +248,7 @@ def test_confirm_for_describe_and_apply(g, rs):
     yes = ConfigOp(op="confirm_for", target=ev.key, member=ms[1].display_name, value="yes")
     assert configops.describe(reg, yes).endswith(f"{ms[1].display_name} → confirmed")
     no = ConfigOp(op="confirm_for", target=ev.key, member=ms[2].display_name, value="no")
-    assert "can't make it — seat freed" in configops.describe(reg, no)
+    assert "can't make it. Their seat is freed" in configops.describe(reg, no)
     with pytest.raises(RegistryError, match="needs the bot"):
         configops.apply(reg, yes, "Officer", True)
     bot = PlacementBot(rs)
@@ -297,7 +297,7 @@ def test_api_officers_read_owner_writes(web_client, g):
     assert "Events → officers or @Raid Lead" in r.json()["message"]
     assert any("plain-text permissions" in t for _, t in w.bot.ops.lines)
     bad = w.c.post("/api/admin/plain-permissions", json={"groups": {"runs": ["admins"]}}, headers={"Authorization": f"Bearer {w.token}", "X-Requested-With": "oibot"})
-    assert bad.status_code == 400 and "who is" in bad.json()["error"]
+    assert bad.status_code == 400 and "Who is" in bad.json()["error"]
 
 
 def test_web_plain_change_uses_the_same_check(web_client, g, monkeypatch):

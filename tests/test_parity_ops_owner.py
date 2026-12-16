@@ -149,7 +149,7 @@ def test_policy_describe(reg):
     ps = PolicyStore(reg.store, reg.key)
     assert "loot policy: replace the whole text" in configops.describe(reg, ConfigOp(op="policy", doc="loot", field="replace", text="# Loot\n\n1. Tanks first."))
     assert configops.describe(reg, ConfigOp(op="policy", doc="loot", field="remove", text="bigger upgrades first")).startswith("loot policy: remove “2. Bigger upgrades first.”")
-    assert "no line like" in configops.describe(reg, ConfigOp(op="policy", doc="loot", field="remove", text="free pizza"))
+    assert "No line like" in configops.describe(reg, ConfigOp(op="policy", doc="loot", field="remove", text="free pizza"))
     assert "compile the current text" in configops.describe(reg, ConfigOp(op="policy", doc="comp", field="compile"))
     assert "compile the current text" in configops.describe(reg, ConfigOp(op="policy", doc="persona", field="compile")), "the persona is shown back too"
     assert "shown back to confirm" in configops.describe(reg, ConfigOp(op="policy", doc="persona", field="replace", text="Be terse."))

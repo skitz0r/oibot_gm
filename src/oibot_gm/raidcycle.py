@@ -46,7 +46,7 @@ FIRST_COME = "first come, first rostered"
 # bench / tentative: the event board's second and third bank sections (the Bench and Tentative answers no group holds)
 BANK_WORDS = {"open": "Not placed", "locked": "Not rostered", "bench": "Bench", "tentative": "Tentative"}
 # who the bot waits on before the lock (rc.expected_from) — the officers' box on the site and the health card
-NOT_ANSWERED_WORDS = {"regulars": "Regulars who haven't answered", "everyone": "Haven't answered — no regulars set, everyone counts",
+NOT_ANSWERED_WORDS = {"regulars": "Regulars who haven't answered", "everyone": "Haven't answered, no regulars set, everyone counts",
                       "test": "Test bench, not answered"}
 # an answer to a fill / pre-lock ask (FillAsk.answer; None = still out)
 ASK_ANSWER_WORDS = {"yes": "said yes", "no": "said no", "expired": "no answer in time", "released": "closed", None: "waiting"}
@@ -63,7 +63,7 @@ LEAD_SEAT_BONUS = 1000  # a follow-on's solve: the lead's rostered beat every se
 # a later raid of a run (part ≥ 1) is never locked by itself while an earlier raid is open: the first raid's lock builds them all
 LATER_PART_LOCK = "Lock {first} first. Its lock builds every raid of the event."
 # a member's own Join / Bench after lock: the sheet's SignupButton and plain text (configops.authorize) refuse it in these words
-LOCKED_JOIN = "The roster is locked — answer your confirmation DM, or press Can't make it on the sheet."
+LOCKED_JOIN = "The roster is locked, answer your confirmation DM, or press Can't make it on the sheet."
 STATES = ("open", "locked", "done", "cancelled")
 LEGACY_STATES = {"proposed": "locked", "accepted": "locked"}  # pre-2026-09 files
 MAX_ROSTERS_PER_SLOT = 4
@@ -1641,7 +1641,7 @@ def refuse_past_start(reg: Registry, start: datetime, now_: datetime | None = No
     the comp sandbox opens two weeks out."""
     ref = now_ or reg.now_local()
     if start < ref - timedelta(minutes=PAST_GRACE_MINUTES):
-        raise RegistryError(f"{reg.local12(start)} is in the past — pick a time from now on")
+        raise RegistryError(f"{reg.local12(start)} is in the past. Pick a time from now on")
 
 
 def next_runs_preview(reg: Registry, instance: str, *, fields: dict | None = None, schedule: str | None = None, schedule_fields: dict | None = None,
@@ -4033,7 +4033,7 @@ class PlanChanged(RegistryError):
     """An officer's Ask / Send carried a plan fingerprint that is no longer current: nothing was sent; `plan` is the
     plan as it is now (the card, modal or wizard shows it instead)."""
 
-    def __init__(self, plan: "Plan", msg: str = "The sheet changed since you looked — the suggestions have been refreshed; check them and send again."):
+    def __init__(self, plan: "Plan", msg: str = "The sheet changed since you looked. The suggestions have been refreshed, so check them and send again."):
         super().__init__(msg)
         self.plan = plan
 
@@ -4512,7 +4512,7 @@ def pick_asks(plan: Plan, picks: dict | None = None, limit: int | None = None, s
             raise RegistryError(f"seat {i + 1} has no option {k + 1}")
         for a in st.options[k]:
             if a.discord_id in seen:
-                raise RegistryError(f"{a.display_name} is picked for two seats — pick someone else for one of them")
+                raise RegistryError(f"{a.display_name} is picked for two seats. Pick someone else for one of them")
             seen.add(a.discord_id)
             out.append(a.model_copy())
     return out
@@ -4529,7 +4529,7 @@ def send_batch(plan: Plan, picks: dict | None = None, limit: int | None = None, 
     if plan.phase == "prelock" or not asks:
         return asks, 0
     if plan.room == 0:
-        raise RegistryError(f"{plan.out} asks are still out — at most {FILL_MAX_OPEN} at a time; ask again once some are answered.")
+        raise RegistryError(f"{plan.out} asks are still out. At most {FILL_MAX_OPEN} at a time; ask again once some are answered.")
     keep = asks[:plan.room]
     ids = {a.discord_id for a in keep}
     keep = [a for a in keep if a.pair is None or a.pair in ids]  # never a swap without its tied backfill
@@ -4755,7 +4755,7 @@ def batch_preview(plan: Plan, picks: dict | None = None) -> list[str]:
     if not asks:
         return ["Nobody to ask."] + [f"Still short if everyone says yes: {still_short_words(plan)}"]
     return ([f"{n + 1}. {ln}" for n, ln in enumerate(batch_lines(asks))]
-            + ([f"{held} more wait — at most {FILL_MAX_OPEN} asks out at once"] if held else [])
+            + ([f"{held} more wait, at most {FILL_MAX_OPEN} asks out at once"] if held else [])
             + [f"Still short if everyone says yes: {still_short_words(plan)}"])
 
 
@@ -4785,7 +4785,7 @@ def _ask_words(a: FillAsk) -> str:
 
 def held_back_words(plan: Plan) -> str:
     """What an officer's send after lock left for later (the FILL_MAX_OPEN cap), or ""."""
-    return f" · {plan.held_back} more wait — at most {FILL_MAX_OPEN} asks out at once; ask again once some are answered" if plan.held_back else ""
+    return f" · {plan.held_back} more wait, at most {FILL_MAX_OPEN} asks out at once; ask again once some are answered" if plan.held_back else ""
 
 
 def still_short_words(plan: Plan) -> str:
@@ -4943,8 +4943,8 @@ def apply_fill_answer(reg: Registry, rs: RaidStore, ev: RaidEvent, ask: FillAsk,
         away = m is not None and m.absent_on(run_day(reg, ev))
         ev.log.append(f"{'suggestion' if ev.state == 'open' else 'fill'}: {ask.display_name}'s yes not taken ({'away that day' if away else 'answered No thanks'})")
         rs.save(ev, f"fill {ask.display_name} yes refused")
-        return (f"{ask.display_name} is marked away that day, so the yes wasn't taken — clear the absence first, then answer the sheet" if away
-                else f"{ask.display_name} answered No thanks for this event, so the yes wasn't taken — change the answer on the sheet first")
+        return (f"{ask.display_name} is marked away that day, so the yes wasn't taken. Clear the absence first, then answer the sheet." if away
+                else f"{ask.display_name} answered No thanks for this event, so the yes wasn't taken. Change the answer on the sheet first.")
     ask.answer, ask.answered_at = ("yes" if yes else "no"), now()
     if not yes or not m:
         ev.log.append(f"{'suggestion' if ev.state == 'open' else 'fill'}: {ask.display_name} declined ({ask.kind})")
@@ -4953,9 +4953,9 @@ def apply_fill_answer(reg: Registry, rs: RaidStore, ev: RaidEvent, ask: FillAsk,
     other = partner_of(ev, ask)
     if other is not None and other.answer is None:  # the partner hasn't answered: hold this yes, change nothing
         ask.held = True
-        ev.log.append(f"{'suggestion' if ev.state == 'open' else 'fill'}: {ask.display_name} said yes — waiting for {other.display_name} (a tied pair needs both)")
+        ev.log.append(f"{'suggestion' if ev.state == 'open' else 'fill'}: {ask.display_name} said yes, waiting for {other.display_name} (a tied pair needs both)")
         rs.save(ev, f"fill {ask.display_name} yes, held")
-        return f"{ask.display_name} said yes — waiting for {other.display_name}; nothing changes until both say yes"
+        return f"{ask.display_name} said yes, waiting for {other.display_name}; nothing changes until both say yes"
     close_parallel(reg, rs, ev, ask)  # D14: the first yes of a parallel pair takes the seat; the other ask closes
     line = _apply_yes(reg, rs, ev, ask, m)
     if other is not None and other.held:  # the partner said yes first: now both happen
@@ -4991,7 +4991,7 @@ def _apply_yes(reg: Registry, rs: RaidStore, ev: RaidEvent, ask: FillAsk, m: Mem
         if kept:
             return (f"{ask.display_name} said yes as {c.label} ({ask.role}), but the officers are keeping the open seat, so they are "
                     "not rostered. An officer can move them in on the board.")
-        return f"{ask.display_name} said yes as {c.label} ({ask.role}), but there is no free seat — not rostered (move them in on the board)"
+        return f"{ask.display_name} said yes as {c.label} ({ask.role}), but there is no free seat, so they are not rostered. Move them in on the board."
     rs.save(ev, f"fill {ask.display_name} in")
     return f"{ask.display_name} {'swaps to' if ask.kind == 'alt' else 'is in as'} {c.label} ({ask.role})"
 
@@ -5002,7 +5002,7 @@ def _prelock_yes(reg: Registry, rs: RaidStore, ev: RaidEvent, ask: FillAsk, m: M
     c = next((c for c in m.active() if c.label == ask.character), None) or m.main
     if not c:
         rs.save(ev, f"fill {ask.display_name} yes (no character)")
-        return f"{ask.display_name} said yes, but has no active character — set their answer on the sheet"
+        return f"{ask.display_name} said yes, but has no active character. Set their answer on the sheet."
     old = ev.signups.get(str(m.discord_id))
     s = carry_joined(old, _signup(reg, m, c, "in", "fill"))
     if ask.kind in ("offspec", "flex") and ask.spec != c.spec:
@@ -5010,9 +5010,9 @@ def _prelock_yes(reg: Registry, rs: RaidStore, ev: RaidEvent, ask: FillAsk, m: M
     what = f"{c.label} as {s.spec}" if s.spec != c.spec or ask.kind in ("offspec", "flex") else c.label
     s.note = f"agreed before lock to come as {what}"
     ev.signups[str(m.discord_id)] = s
-    ev.log.append(f"suggestion: {ask.display_name} said yes — Join as {what} ({ask.role})" + (f", was {LABELS.get(old.status, old.status)} as {old.character} {old.spec}" if old else ""))
+    ev.log.append(f"suggestion: {ask.display_name} said yes, Join as {what} ({ask.role})" + (f", was {LABELS.get(old.status, old.status)} as {old.character} {old.spec}" if old else ""))
     rs.save(ev, f"suggestion {ask.display_name} yes")
-    return f"{ask.display_name} said yes: Join as {what} ({ask.role}) — the lock builds the roster"
+    return f"{ask.display_name} said yes: Join as {what} ({ask.role}), the lock builds the roster"
 
 
 def release_prelock_asks(ev: RaidEvent) -> list[FillAsk]:
@@ -5428,9 +5428,9 @@ def split_reason_text(reason: dict, role=None) -> str:
     else:
         need = " and ".join(f"{n} {r}{'s' if n != 1 else ''}" for r, n in reason["short"].items())
     if reason["roles_allow"] == 0:
-        return f"1 roster is short {need}" if reason["bodies_allow"] <= 1 else f"Enough people for {reason['bodies_allow']} rosters — even one is short {need}"
+        return f"1 roster is short {need}" if reason["bodies_allow"] <= 1 else f"Enough people for {reason['bodies_allow']} rosters, but even one is short {need}"
     nth = ORDINALS[reason["run"] - 1] if reason["run"] <= len(ORDINALS) else f"roster {reason['run']}"
-    return f"Enough people for {reason['bodies_allow']} rosters — a {nth} is short {need}"
+    return f"Enough people for {reason['bodies_allow']} rosters, but a {nth} is short {need}"
 
 
 def run_split_reason(reg: Registry, ev: "RaidEvent") -> dict | None:
@@ -5955,14 +5955,14 @@ def board_layout(reg: Registry, ev: RaidEvent) -> list[list[str]]:
 class BoardChanged(RegistryError):
     """A whole-board write made on a board that changed since its author looked (its `rev` is stale)."""
 
-    def __init__(self, msg: str = "The board changed since you looked (someone else moved people) — check it and try again."):
+    def __init__(self, msg: str = "The board changed since you looked, because someone else moved people. Check it and try again."):
         super().__init__(msg)
 
 
 class SolverBusy(RegistryError):
     """RaidMixin.solving: the solver is already working on this run (a lock, an auto-fill, a split preview)."""
 
-    def __init__(self, msg: str = "the roster is already being built — try again in a moment"):
+    def __init__(self, msg: str = "The roster is already being built. Try again in a moment."):
         super().__init__(msg)
 
 
@@ -7551,12 +7551,12 @@ def open_when(reg: Registry, instance: str, value: str | None, schedule: str | N
         if re.fullmatch(r"\d{1,2}:\d{2}", when):  # a bare time: the next upcoming run at that clock time
             hit = next(((s, t) for s, t in nxt if t.astimezone(reg.tz).strftime("%H:%M") == when.zfill(5)), None)
             if hit is None:
-                raise RegistryError(f"{instance} has no upcoming event at {reg.time_label(when.zfill(5))} — give the date too")
+                raise RegistryError(f"{instance} has no upcoming event at {reg.time_label(when.zfill(5))}. Give the date too")
             return hit[1], hit[0]["id"], ""
         try:
             parsed = datetime.fromisoformat(when.replace(" ", "T", 1))
         except ValueError:
-            raise RegistryError("I couldn't tell which time you meant — pick a day and time with the picker, or name them, e.g. Thu 10 Dec 7:30 PM (guild time)")
+            raise RegistryError("I couldn't tell which time you meant. Pick a day and time with the picker, or name them, e.g. Thu 10 Dec 7:30 PM (guild time)")
         if parsed.tzinfo is not None:
             start, note = parsed.astimezone(reg.tz), ""
         else:
@@ -7565,9 +7565,9 @@ def open_when(reg: Registry, instance: str, value: str | None, schedule: str | N
             sid = open_schedule(reg, instance, start, None)
         return start, sid, note
     if sid == ADHOC_SCHEDULE:
-        raise RegistryError("a one-off event starts at the day and time you pick — pick one")
+        raise RegistryError("A one-off event starts at the day and time you pick. Pick one.")
     if sched is not None and sched["kind"] == "pickup":
-        raise RegistryError(f"{sched['name']} is a schedule opened by an officer — pick the date and time it starts")
+        raise RegistryError(f"{sched['name']} is a schedule opened by an officer. Pick the date and time it starts.")
     if not nxt:
         fo = reg.first_open(instance)
         has = [s for s in reg.schedules(instance) if s["kind"] != "pickup" and (sched is None or s["id"] == sid)]
@@ -7841,8 +7841,8 @@ def regulars_not_rostered(reg: Registry, ev: RaidEvent) -> list[dict]:
     return out
 
 
-FILL_STATE_WORDS = {"idle": "No seat to fill yet.", "asking": "Asking for open seats — waiting for answers.", "filled": "Every seat is filled.",
-                    "exhausted": "Nobody left to ask — recruit, or move someone in on the board.",
+FILL_STATE_WORDS = {"idle": "No seat to fill yet.", "asking": "Asking for open seats, waiting for answers.", "filled": "Every seat is filled.",
+                    "exhausted": "Nobody is left to ask. Recruit, or move someone in on the board.",
                     "suggested": "Waiting for an officer: a role swap would cover a seat."}
 # Pause automatic asks (D18): the paused state's words, before the fill state
 AUTO_ASKS_PAUSED = "Automated Fill Requests are paused"
@@ -8187,7 +8187,7 @@ def join_while_away(reg: Registry, ev: RaidEvent, m: Member, mine: bool = True) 
         return None
     who = "You're" if mine else f"{m.display_name} is"
     their = "your" if mine else "their"
-    return (f"{who} marked away {reg.day_label(day)} — joined for this event; {their} absence {reg.span_label(a.start, a.end)} "
+    return (f"{who} marked away {reg.day_label(day)}, joined for this event; {their} absence {reg.span_label(a.start, a.end)} "
             "still stands for the other sheets (I'm back clears it).")
 
 # ---------------------------------------------------------------- the member inbox (dual interfaces phase 2 B, design §5.40)
@@ -8301,7 +8301,7 @@ def add_parallel_twins(reg: Registry, ev: RaidEvent, plan: "Plan", batch: list[F
                 continue
             twin = opt[0].model_copy()
             twin.parallel_of, twin.reason = a.discord_id, a.reason
-            twin.why = (twin.why or "") + f" · asked in parallel: {a.display_name}'s DMs are off and the raid is close — the first yes takes the seat"
+            twin.why = (twin.why or "") + f" · asked in parallel: {a.display_name}'s DMs are off and the raid is close, so the first yes takes the seat"
             out.append(twin)
             ids.add(twin.discord_id)
             break
@@ -8324,7 +8324,7 @@ def close_parallel(reg: Registry, rs: "RaidStore", ev: RaidEvent, ask: FillAsk) 
         a.answered_by = None
         ev.log.append(f"fill: {a.display_name}'s ask withdrawn ({ask.display_name} said yes first)")
         if a.channel == "web":
-            reg.notify(a.discord_id, "ask_closed", f"Never mind the seat question for {run_words(reg, ev)} — someone else took the seat first.", run=ev.key)
+            reg.notify(a.discord_id, "ask_closed", f"Never mind the seat question for {run_words(reg, ev)}. Someone else took the seat first.", run=ev.key)
     if gone:
         rs.save(ev, f"fill: parallel ask(s) closed for {ask.display_name}'s yes")
     return gone
@@ -8473,19 +8473,19 @@ def _answer_state(reg: Registry, ev: RaidEvent, m: Member, *, stamp: bool = Fals
         where = f" · roster {i + 1} of {len(ev.all_rosters)}" if len(ev.all_rosters) > 1 else ""
         ask = next((a for a in reversed(m.placement_asks) if a["roster"] == ev.team), None)
         if not run_confirms(reg, ev):
-            then = " — you're in; press Can't make it on the sheet if that changes."
+            then = ". You're in. Press Can't make it on the sheet if that changes."
         elif ask and ask.get("answer") == "yes":
-            then = " — confirmed."
+            then = ". You are confirmed."
         elif ask and ask.get("answer") is None:
             by = f" by {reg.local12(ev.confirm_by)}" if ev.confirm_by else ""
-            then = f" — confirm{by} ({'your DM or ' if reachable(m) and ask.get('channel', 'dm') == 'dm' else ''}your Me page)."
+            then = f". Confirm{by} in {'your DM or on ' if reachable(m) and ask.get('channel', 'dm') == 'dm' else ''}your Me page."
         else:
             then = "."
         return f"You're **rostered** as {p.character or s.character} ({p.spec}) for {run}{where}{then}"
     if s.status == "in":
-        return f"You joined {run} but weren't rostered — you're in line for a freed seat; {dm}."
+        return f"You joined {run} but weren't rostered. If a seat frees up, {dm}."
     if s.status == "sub":
-        return f"You're on the **Bench** for {run} — not rostered; the officers ask you if a seat opens."
+        return f"You're on the **Bench** for {run}. You're not rostered, and the officers ask you if a seat opens."
     if s.status == "maybe":
         return TENTATIVE_LOCKED.format(run=run)
     return f"You're **No thanks** for {run}."
@@ -8493,8 +8493,8 @@ def _answer_state(reg: Registry, ev: RaidEvent, m: Member, *, stamp: bool = Fals
 
 # the Tentative receipt (design 2026-11-28 §7): open — what the bot does (nothing) and the way to decide; locked — not in
 # line for a freed seat, in one sentence
-TENTATIVE_OPEN = "You're **Tentative** as {as_} for {run} — the bot won't roster or ask you; an officer may. Press Join when you know."
-TENTATIVE_LOCKED = "You're **Tentative** for {run} — not rostered and not in line for a freed seat."
+TENTATIVE_OPEN = "You're **Tentative** as {as_} for {run}, the bot won't roster or ask you; an officer may. Press Join when you know."
+TENTATIVE_LOCKED = "You're **Tentative** for {run}, not rostered and not in line for a freed seat."
 
 
 # the on-behalf union (B5): every verb an officer may record for a member on one run, in the members' own words, raid-night

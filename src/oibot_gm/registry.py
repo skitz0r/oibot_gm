@@ -369,7 +369,7 @@ PLAIN_GROUPS: dict[str, tuple[str, list[str], str]] = {
     "raids": ("Auras", ["owner"], "fortitude is party-wide"),
     "setup": ("Guild setup", ["owner"], "post raid sheets in #signups · add @Raid Lead as an officer role"),
     "test": ("Test bench", ["officers"], "seed 20 puppets · clear the test bench"),
-    "loot": ("Loot council", ["officers"], "award the Syphon to Eltam instead — tanks progression · confirm the rest · tier the Robe S for holy priests"),
+    "loot": ("Loot council", ["officers"], "award the Syphon to Eltam instead, tanks progression · confirm the rest · tier the Robe S for holy priests"),
 }
 PLAIN_WHO = ("everyone", "registered", "officers", "owner")  # plus "role:<discord role id>"
 # act = anything the person's groups allow · self = own record only (other requests are refused with where to go)
@@ -578,7 +578,7 @@ class ConfigChanged(RegistryError):
 
     def __init__(self, section: str, msg: str | None = None, reg: "Registry | None" = None):
         self.section = section
-        super().__init__(msg or f"The {section_words(section, reg)} changed since you looked — check them and try again.")
+        super().__init__(msg or f"The {section_words(section, reg)} changed since you looked. Check them and try again.")
 
 
 class CharactersChanged(RegistryError):
@@ -587,7 +587,7 @@ class CharactersChanged(RegistryError):
 
     def __init__(self, m: "Member"):
         self.member = m
-        super().__init__(f"{m.display_name}'s characters changed since you loaded them — reload, then make your change again.")
+        super().__init__(f"{m.display_name}'s characters changed since you loaded them. Reload, then make your change again.")
 
 
 class WishlistChanged(RegistryError):
@@ -783,7 +783,7 @@ def create_guild(store: GitStore, cfg: GuildConfig, profile: GameProfile, code_r
 
     code_root = code_root or Path(__file__).resolve().parents[2]
     if is_fixture_root(code_root, store.root):
-        raise RegistryError("the data root is the code repo's fixtures/ — a guild can't be created there")
+        raise RegistryError("the data root is the code repo's fixtures/. A guild can't be created there")
     if not GUILD_KEY_RE.fullmatch(cfg.key or "") or cfg.key in RESERVED_GUILD_KEYS:
         raise RegistryError(f"bad guild key {cfg.key!r}")
     if (store.root / cfg.key).exists():
@@ -2543,15 +2543,15 @@ class Registry:
 
         label = " ".join(str(label or "").split())
         if not label:
-            raise RegistryError("Give the token a label — whose PC runs the companion (\"Jon's PC\").")
+            raise RegistryError("Give the token a label, such as whose PC runs the companion (\"Jon's PC\").")
         if len(label) > FEED_LABEL_MAX:
             raise RegistryError(f"A label is at most {FEED_LABEL_MAX} characters.")
         with self.config_lock:
             active = [t for t in self.config.feed_tokens if t.active]
             if any(t.label.casefold() == label.casefold() for t in active):
-                raise RegistryError(f"A token labelled “{label}” is already in use — revoke it first, or pick another label.")
+                raise RegistryError(f"A token labelled “{label}” is already in use. Revoke it first, or pick another label.")
             if len(active) >= FEED_TOKEN_MAX:
-                raise RegistryError(f"{self.config.name} has {FEED_TOKEN_MAX} companion tokens — revoke one before issuing another.")
+                raise RegistryError(f"{self.config.name} has {FEED_TOKEN_MAX} companion tokens. Revoke one before issuing another.")
             token = new_token()
             used = {t.id for t in self.config.feed_tokens}
             tid = feed_token_id(used)
@@ -2571,7 +2571,7 @@ class Registry:
         with self.config_lock:
             rec = self.feed_token(ref)
             if rec is None:
-                raise RegistryError(f"No companion token {ref!r} — the Companions list shows the labels.")
+                raise RegistryError(f"No companion token {ref!r}. The Companions list shows the labels.")
             if not rec.active:
                 raise RegistryError(f"“{rec.label}” was already revoked.")
             rec.revoked_at, rec.revoked_by = now(), str(by or "?")
@@ -2849,11 +2849,11 @@ class Registry:
         if m is None:
             raise RegistryError("No record for that member.")
         if m.test:
-            raise RegistryError(f"{m.display_name} is a test member — the test bench clears them.")
+            raise RegistryError(f"{m.display_name} is a test member. The test bench clears them.")
         if not m.left_at:
-            raise RegistryError(f"{m.display_name} is still in the server — retire their characters instead (the record stays).")
+            raise RegistryError(f"{m.display_name} is still in the server. Retire their characters instead (the record stays).")
         if seats:
-            raise RegistryError(f"{m.display_name} is rostered on {', '.join(seats)} — release that seat first.")
+            raise RegistryError(f"{m.display_name} is rostered on {', '.join(seats)}. Release that seat first.")
         path = self.store.root / self.key / "members" / f"{m.discord_id}.json"
         if path.exists():
             path.unlink()
@@ -3711,7 +3711,7 @@ class Registry:
         self.save_applicant(a, f"{by} {a.status} application from {a.display_name} ({a.name})")
         # the decision's copy on the Me page (D26; the decision DM itself is one they wait on, the bot's to send) — the
         # decision and its date, never the officer's name (application_state)
-        self.notify(a.discord_id, "application", (f"Your application for {a.label} was accepted — welcome." if accept
+        self.notify(a.discord_id, "application", (f"Your application for {a.label} was accepted. Welcome." if accept
                                                   else f"Your application for {a.label} wasn't accepted this time.")
                     + (f" Note: {a.decision_note}" if a.decision_note else ""))
         return a, char
@@ -4492,7 +4492,7 @@ class Registry:
         trades = {p.id for p in out if prof.profession(p.id).group in ("crafting", "gathering")}
         held_trades = {pid for pid in kept if pid in prof.professions and prof.profession(pid).group in ("crafting", "gathering")}
         if not trusted and len(trades) > slots and not trades <= held_trades:  # over the slots is kept only when nothing is added
-            raise RegistryError("A character has two trade professions — drop one first.")
+            raise RegistryError("A character has two trade professions. Drop one first.")
         return out
 
     def _list_recipes(self, d, given: list, trusted: bool, keep_unmatched=frozenset(), *, held: Profession | None = None) -> list[Recipe]:
@@ -5419,7 +5419,7 @@ class Registry:
         days = self.attendance_window(window_days)
         tracked = self.attendance_tracked(days, at)
         if tracked["first"] is None:
-            return "not tracked yet — counts from the first raid that ends"
+            return "not tracked yet, counts from the first raid that ends"
         att, total = self.attendance(member, days, bench=True, at=at)
         t = at or self.now_local()
         first = datetime.fromisoformat(tracked["first"])
@@ -5457,7 +5457,7 @@ class Registry:
             if v is None:
                 if sk not in own:
                     if prof is not None and sk in prof.tiers:
-                        raise RegistryError(f"{sk}: that tier comes from the game profile — set another tier instead of clearing it.")
+                        raise RegistryError(f"{sk}: that tier comes from the game profile. Set another tier instead of clearing it.")
                     continue
                 own.pop(sk)
             else:
@@ -5529,7 +5529,7 @@ class Registry:
         if it is not None:
             return int(it.id or 0), it.name
         if not nm:
-            raise RegistryError(f"No item {iid} on the tables — give the item's name.")
+            raise RegistryError(f"No item {iid} on the tables. Give the item's name.")
         return iid, nm
 
     def set_wishlist(self, discord_id: int, character: str | None, rows: list[dict], by: str, *, rev: str | None = None) -> str:
@@ -5541,7 +5541,7 @@ class Registry:
         with self.config_lock:
             m, c = self.wish_character(discord_id, character)
             if rev is not None and rev != self.wishlist_rev(m, c.label):
-                raise WishlistChanged(f"{c.label}'s wishlist changed since you opened it — reload it and try again.")
+                raise WishlistChanged(f"{c.label}'s wishlist changed since you opened it. Reload it and try again.")
             old = list(c.wishlist)
             entries: list[tuple[int, int, WishlistEntry]] = []
             for i, row in enumerate(rows or []):
@@ -5562,7 +5562,7 @@ class Registry:
                                   **({"added_at": prev.added_at} if prev else {}))
                 entries.append((rank, i, e))
             if len(entries) > WISHLIST_MAX:
-                raise RegistryError(f"A wishlist holds up to {WISHLIST_MAX} items per character — drop one first.")
+                raise RegistryError(f"A wishlist holds up to {WISHLIST_MAX} items per character. Drop one first.")
             new = [e for _, _, e in sorted(entries, key=lambda t: (t[0], t[1]))]
             for n, e in enumerate(new, 1):
                 e.rank = n
@@ -6326,7 +6326,7 @@ class Registry:
                 if t.tzinfo is None:
                     t = t.replace(tzinfo=_Z(self.config.timezone))
                 over["first_open"] = t.isoformat()
-            value = self.local12(over["first_open"]) if over.get("first_open") else "no first lockout set — weekly events start at the next event time; a day-of-lockout schedule needs one"  # stored ISO, shown in words
+            value = self.local12(over["first_open"]) if over.get("first_open") else "no first lockout set, weekly events start at the next event time; a day-of-lockout schedule needs one"  # stored ISO, shown in words
         elif field in ("tank_min", "tank_max", "healer_min", "healer_max", "dps_min", "dps_max"):
             raise RegistryError(role_limit_refusal(field, value))  # the old limit fields: a minimum is set as a minimum (set_minimums)
         else:
@@ -6505,7 +6505,7 @@ class Registry:
                 over["family"] = bid
             else:
                 if fid not in self.profile.families and fid not in {x.id for x in self.profile.buffs}:
-                    raise RegistryError(f"unknown family {fid}; known: {', '.join(sorted(self.profile.families))} — or create it first")
+                    raise RegistryError(f"unknown family {fid}; known: {', '.join(sorted(self.profile.families))}, or create it first")
                 over["family"] = fid
         elif field == "strength":
             try:
@@ -6951,7 +6951,7 @@ class Registry:
         if any(not c.isdigit() for c in p.channels):
             raise RegistryError("channels are keyed by channel id")
         if any(not str(c).isdigit() for c in p.listen):
-            raise RegistryError("listening is set per channel, by channel id — DMs aren't a channel")
+            raise RegistryError("Listening is set per channel, by channel id. DMs aren't a channel.")
         wrong = [f"<#{c}>={m}" for c, m in p.listen.items() if m not in LISTEN_MODES]
         if wrong:
             raise RegistryError(f"listening is {' or '.join(LISTEN_MODES)}, not {', '.join(wrong)}")
@@ -6959,15 +6959,15 @@ class Registry:
             listed = p.channels.get(c)
             mode = listed or ("act" if c in (str(self.config.ops_channel_id), str(self.config.analytics_channel_id)) else p.default)
             if mode == "ignore":
-                raise RegistryError(f"<#{c}> ignores plain text, so the bot can't listen there — set its plain-text mode first")
+                raise RegistryError(f"<#{c}> ignores plain text, so the bot can't listen there. Set its plain-text mode first")
         if any(not str(c).isdigit() for c in p.remember):
-            raise RegistryError("memory is set per channel, by channel id — DMs aren't a channel")
+            raise RegistryError("Memory is set per channel, by channel id. DMs aren't a channel.")
         wrong = [f"<#{c}>={m}" for c, m in p.remember.items() if m not in MEMORY_MODES]
         if wrong:
             raise RegistryError(f"memory is {' or '.join(MEMORY_MODES)}, not {', '.join(wrong)}")
         for c in p.remember:
             if c not in p.listen:
-                raise RegistryError(f"<#{c}> isn't a listening channel, so the bot can't remember what is said there — set its Listening first")
+                raise RegistryError(f"<#{c}> isn't a listening channel, so the bot can't remember what is said there. Set its Listening first")
         # a group left at its default is not stored, so a changed default later reaches it
         p.groups = {g: w for g, w in p.groups.items() if w != PLAIN_GROUPS[g][1]}
         before = self.config.plain
@@ -7245,10 +7245,10 @@ class Registry:
             if why:
                 raise RegistryError(why)
             if by_id is not None and int(by_id) == m.discord_id and not self.is_owner_id(by_id):
-                raise RegistryError("You can't set your own rank — another officer does that.")
+                raise RegistryError("You can't set your own rank. Another officer does that.")
             main = m.main
             if main is None:
-                raise RegistryError(f"{m.display_name} has no main yet — rank lives on the main (they register or plan one first).")
+                raise RegistryError(f"{m.display_name} has no main yet. Rank lives on the main (they register or plan one first).")
             if main.rank == rank and all(c.rank == "alt" for c in m.characters if c is not main):
                 return m, main
             settle_ranks(m, rank)
@@ -7330,8 +7330,8 @@ class Registry:
         known = dict(self.series("recurring"))
         if key not in known:
             if key in dict(self.series("adhoc")):
-                raise RegistryError(f"{self.series_label(key)} is opened by an officer, so it has no regulars — first come, first rostered")
-            raise RegistryError(f"no recurring schedule {key or '?'}" + (f" (recurring: {', '.join(known.values())})" if known else " — add a weekly or lockout schedule first"))
+                raise RegistryError(f"{self.series_label(key)} is opened by an officer, so it has no regulars. First come, first rostered")
+            raise RegistryError(f"no recurring schedule {key or '?'}" + (f" (recurring: {', '.join(known.values())})" if known else ". Add a weekly or lockout schedule first"))
         return key
 
     def regulars(self, key: str) -> list[tuple[Member, RegisteredCharacter]]:
@@ -7359,7 +7359,7 @@ class Registry:
         key = self._recurring_series(key)
         m = self.members.get(discord_id)
         if m is None or not m.active():
-            raise RegistryError("they have no registered characters yet — they register first")
+            raise RegistryError("They have no registered characters yet. They register first.")
         if m.test:
             raise RegistryError(f"{m.display_name} is a test puppet: a test event treats every puppet as a regular already")
         c = self.own_character(m.active(), character) if character else m.main
@@ -7373,7 +7373,7 @@ class Registry:
                 other.rosters.remove(key)
         c.rosters.append(key)
         rid = self.schedule_entry(key)["raid"]
-        warn = [f"{c.label} is also a regular on {self.series_label(k)} — the same raid's lockout: one save covers both nights"
+        warn = [f"{c.label} is also a regular on {self.series_label(k)}, the same raid's lockout: one save covers both nights"
                 for k in c.rosters if k != key and self.first_raid(k) == rid]
         self.save(m, f"{by}: {m.display_name} ({c.label}) regular on {key}" + (f" (was {before.label})" if before else ""))
         return m, c, warn
@@ -7655,7 +7655,7 @@ class Registry:
         if officer:  # an officer answered for them (RaidMixin.answer_placement_for): the Bot activity tab says so
             ask["officer"] = officer
         run = (self.config.roster(roster) or {}).get("name") or "the event"  # the run as people read it (raid + 12-hour start), never its key
-        line = f"{m.display_name} confirmed {ask['character']} on {run}" if yes else f"{m.display_name} can't make {run} — seat re-opened"
+        line = f"{m.display_name} confirmed {ask['character']} on {run}" if yes else f"{m.display_name} can't make {run}, seat re-opened"
         return m, ask, line
 
     @_member_write
@@ -7688,7 +7688,7 @@ class Registry:
         cap lives here, so the Discord modal, the web and plain text all refuse it the same way)."""
         text = (reason or "").strip()
         if len(text) > ABSENCE_REASON_MAX:
-            raise RegistryError(f"A reason is at most {ABSENCE_REASON_MAX} characters (this one has {len(text)}) — shorten it; only officers read it.")
+            raise RegistryError(f"A reason is at most {ABSENCE_REASON_MAX} characters (this one has {len(text)}). Shorten it; only officers read it.")
         return text or None
 
     def absence_overlap(self, m: Member | None, start: str, end: str) -> Absence | None:
@@ -7704,7 +7704,7 @@ class Registry:
         if clash is not None:
             who = m.display_name
             raise RegistryError(f"{who} is already away {self.span_label(clash.start, clash.end)}" + (f" (recorded by {clash.by})" if clash.by != who else "")
-                                + " — clear that one first (I'm back), or pick days outside it.")
+                                + ". Clear that one first (I'm back), or pick days outside it.")
         return s, e
 
     def add_absence(self, discord_id: int, start: str, end: str | None, reason: str | None, by: str, display_name: str | None = None, *,
@@ -7887,7 +7887,7 @@ class Registry:
                 continue
             if c is not m.main:
                 if rank != "alt":
-                    raise RegistryError(f"{label} is an alt — rank lives on the main ({m.main.label if m.main else 'none yet'}).")
+                    raise RegistryError(f"{label} is an alt. Rank lives on the main ({m.main.label if m.main else 'none yet'}).")
                 continue
             if rank != c.rank:
                 self.set_rank(discord_id, rank, by, by_id=by_id)

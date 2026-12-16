@@ -625,7 +625,7 @@ def test_open_preview_resolves_dst_nights_and_matches_a_scheduled_run(reg, rs):
     assert hit["kind"] == "scheduled" and hit["occurrence"] == rc.occurrence_stamp(reg, datetime.fromisoformat(hit["start"])) and "key" not in hit
     again = rc.open_preview(reg, rs, "barrow_deeps", hit["start"], None)  # the exact instant carried back by Open
     assert again["occurrence"] == hit["occurrence"] and again["start"] == hit["start"]
-    with pytest.raises(RegistryError, match="pick one"):
+    with pytest.raises(RegistryError, match="Pick one"):
         rc.open_when(reg, "barrow_deeps", None, "adhoc")
 
 
@@ -1180,7 +1180,7 @@ def test_plain_text_use_refuses_a_proposal_solved_on_an_older_board(reg, rs):
     run(bot.board_move(reg, rs, ev, names[0], (0, 0), by="Kara"))  # another officer's move after the proposal
     moved = rc.board_layout(reg, ev)
     use = ConfigOp(op="run_propose", target=ev.key, field="use")
-    with pytest.raises(rc.BoardChanged, match="ask for a fresh one"):
+    with pytest.raises(rc.BoardChanged, match="Ask for a fresh one"):
         run(configops._propose(reg, rs, ev, use, "Jon", bot, 1, None))
     assert rc.board_layout(reg, ev) == moved and ev.split_strategy != "rotation", "nothing written"
     configops.split_seen(bot)[(reg.key, ev.key, 1)] = {"strategy": "rotation", "layouts": [[names[:3], names[3:6]]], "rev": "stale0000000"}
