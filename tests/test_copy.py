@@ -810,10 +810,11 @@ def test_a_schedules_timing_refusal_reads_in_the_editors_labels(reg):
     sid = "tue"
     reg.set_schedule(sid, {"slots": "Tue 19:30", "name": "Tuesday raid"}, "t", raid="barrow_deeps")
     for fields, key in (({"nudge_hours_before": 2}, "reminder"), ({"signup_lead_hours": 20}, "opens"),
-                        ({"confirm_hours_before": 30}, "confirm")):
+                        ({"confirm": True, "confirm_hours_before": 30}, "confirm")):
         with pytest.raises(RegistryError) as e:
             reg.set_schedule(sid, fields, "t")
-        assert str(e.value) == TIMING_REFUSALS[key], (fields, str(e.value))
+        assert str(e.value).split(". ")[0] == TIMING_REFUSALS[key].split(". ")[0], (fields, str(e.value))
+        assert "{" not in str(e.value) and " before" in str(e.value), "the numbers are filled in"
     with pytest.raises(RegistryError) as e:
         reg.set_schedule(sid, {"lock_hours_before": "soon"}, "t")
     assert str(e.value) == "Locks takes a number of hours."
