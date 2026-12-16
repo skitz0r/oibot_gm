@@ -4144,7 +4144,7 @@ You can read your TSM file again once a minute has passed since your last try.
 
 ## armory_link_consequence · own, a new name
 The armory shows Bram Kettle, a level 60 Warrior.
-Your Ashgrove takes that name, and the armory's professions replace its own.
+Your Ashgrove is renamed Bram Kettle, and its professions come from the armory.
 You can unlink it at any time.
 
 ## armory_link_consequence · own, the same name
@@ -4154,7 +4154,7 @@ You can unlink it at any time.
 
 ## armory_link_consequence · own, below level 10, no class
 The guild's roster shows Pip Wobble, a level 1 character.
-Your Ashgrove takes that name, and its professions follow the armory from level 10.
+Your Ashgrove is renamed Pip Wobble, and its professions follow the armory from level 10.
 You can unlink it at any time.
 
 ## armory_link_consequence · own, below level 10, the same name
@@ -4179,7 +4179,7 @@ You can unlink it at any time.
 
 ## armory_link_consequence · an officer, a new name
 The armory shows Bram Kettle, a level 60 Warrior.
-Bramble's Ashgrove takes that name, and the armory's professions replace its own.
+Bramble's Ashgrove is renamed Bram Kettle, and its professions come from the armory.
 They see the link on their Me page, and you can unlink it at any time.
 
 ## armory_link_consequence · an officer, the same name
@@ -4189,7 +4189,7 @@ They see the link on their Me page, and you can unlink it at any time.
 
 ## armory_link_consequence · an officer, below level 10, no class
 The guild's roster shows Pip Wobble, a level 1 character.
-Bramble's Ashgrove takes that name, and its professions follow the armory from level 10.
+Bramble's Ashgrove is renamed Pip Wobble, and its professions follow the armory from level 10.
 They see the link on their Me page, and you can unlink it at any time.
 
 ## armory_link_consequence · an officer, below level 10, the same name
@@ -4374,12 +4374,12 @@ Each member sees the link on their Me page.
 You can unlink it at any time.
 
 ## armory_seed_consequence · 2 picks, 0 refused
-2 characters are linked to the armory, each on its own.
+2 characters are linked to the armory.
 Each member sees the link on their Me page.
 You can unlink any of them at any time.
 
 ## armory_seed_consequence · 12 picks, 0 refused
-12 characters are linked to the armory, each on its own.
+12 characters are linked to the armory.
 Each member sees the link on their Me page.
 You can unlink any of them at any time.
 
@@ -4389,7 +4389,7 @@ One pick is refused, and its reason is shown.
 Each member sees the link on their Me page.
 
 ## armory_seed_consequence · 3 picks, 2 refused
-3 characters are linked to the armory, each on its own.
+3 characters are linked to the armory.
 2 picks are refused, and each reason is shown.
 Each member sees the link on their Me page.
 
@@ -4461,12 +4461,12 @@ Bram Kettle is registered to Bramble but not linked. Something went wrong while 
 
 ## armory_link_consequence · long names, own, profile, a new name
 The armory shows Bramwell Ashcroftson, a level 60 Warrior.
-Your Bramwell Kettleworth takes that name, and the armory's professions replace its own.
+Your Bramwell Kettleworth is renamed Bramwell Ashcroftson, and its professions come from the armory.
 You can unlink it at any time.
 
 ## armory_link_consequence · long names, an officer, profile, a new name
 The armory shows Bramwell Ashcroftson, a level 60 Warrior.
-Annabelle Rose Whitford's Bramwell Kettleworth takes that name, and the armory's professions replace its own.
+Annabelle Rose Whitford's Bramwell Kettleworth is renamed Bramwell Ashcroftson, and its professions come from the armory.
 They see the link on their Me page, and you can unlink it at any time.
 
 ## armory_give_consequence · long names, profile, a new name, main
@@ -4501,12 +4501,12 @@ They see it on their Me page, and you can unlink it at any time.
 
 ## armory_link_consequence · long names, own, roster, a new name, no class
 The guild's roster shows Bramwell Ashcroftson, a level 7 character.
-Your Bramwell Kettleworth takes that name, and its professions follow the armory from level 10.
+Your Bramwell Kettleworth is renamed Bramwell Ashcroftson, and its professions follow the armory from level 10.
 You can unlink it at any time.
 
 ## armory_link_consequence · long names, an officer, roster, a new name, no class
 The guild's roster shows Bramwell Ashcroftson, a level 7 character.
-Annabelle Rose Whitford's Bramwell Kettleworth takes that name, and its professions follow the armory from level 10.
+Annabelle Rose Whitford's Bramwell Kettleworth is renamed Bramwell Ashcroftson, and its professions follow the armory from level 10.
 They see the link on their Me page, and you can unlink it at any time.
 
 ## armory_give_consequence · long names, roster, a new name, no class, main
@@ -4918,27 +4918,27 @@ All 8 answers stand, and each person gets a notice.
 You can change it again until the roster locks.
 
 ## reschedule_consequence · timing only, the auto-fill of an Auto Lock that is off
-This event keeps its own Auto-fill on Auto Lock for when Auto Lock is on.
+This event's Auto-fill on Auto Lock changes, and it applies once Auto Lock is on.
 Answers stand.
 You can change it again until the roster locks.
 
 ## reschedule_consequence · timing only, two times
-This event takes its own lock time and reminder time.
+Only this event gets the new lock time and reminder time.
 All 8 answers stand, and each person gets a notice.
 You can change it again until the roster locks.
 
 ## reschedule_consequence · timing only, everything
-This event takes its own lock time, confirm-by, reminder, Automated Fill Requests and fill ask wait.
+Only this event gets the new lock time, confirm-by, reminder, Automated Fill Requests and fill ask wait.
 All 8 answers stand, and each person gets a notice.
 You can change it again until the roster locks.
 
 ## reschedule_consequence · a move with its own lock time and automatic asks
-The event moves to Sat 28 Nov 8:30 PM with its own lock time and Automated Fill Requests.
+The event moves to Sat 28 Nov 8:30 PM, with a new lock time and Automated Fill Requests.
 All 8 answers stand, and each person gets a notice.
 The sheet in Discord shows the new time.
 
 ## reschedule_consequence · a move with everything
-The event moves to Sat 28 Nov 8:30 PM with its own sheet timing.
+The event moves to Sat 28 Nov 8:30 PM, with new sheet timing.
 All 8 answers stand, and each person gets a notice.
 The sheet in Discord shows the new time.
 
@@ -5026,7 +5026,7 @@ Answers stand.
 You can change it again until the roster locks.
 
 ## reschedule_consequence · an event's every own setting
-This event takes its own lock time, Automated Fill Requests, confirmation, seating, priority and split.
+Only this event gets the new lock time, Automated Fill Requests, confirmation, seating, priority and split.
 All 8 answers stand, and each person gets a notice.
 The first to join now get the seats, whatever the priority.
 
@@ -6067,7 +6067,7 @@ You can change it again until the roster locks.
 Change Sat 28 Nov 7:30 PM?
 
 ## reschedule_box edit · a move and every field
-The event moves to Sat 28 Nov 8:30 PM with its own settings.
+The event moves to Sat 28 Nov 8:30 PM, with new settings.
 All 8 answers stand, and each person gets a notice.
 The first to join now get the seats, whatever the priority.
 

@@ -179,7 +179,7 @@ def test_a_schedules_run_changes_alone(bot, reg, rs):
     t = next(t for s, t in rc.upcoming(reg, H, now, 24 * 21) if s["id"] == sid and t - now >= timedelta(hours=30))
     first = rc.open_run(reg, rs, H, t, by="scheduler", schedule=sid)
     said = cq.lineup_consequence(reg, rs, first, L(H, (BD, 2)))
-    assert said == ["Barrow Deeps joins the lineup after Hyjal Summit.", "Nobody has answered yet.", "Its schedule keeps its own lineup."]
+    assert said == ["Barrow Deeps joins the lineup after Hyjal Summit.", "Nobody has answered yet.", "The schedule's lineup stays the same."]
     edit(bot, reg, rs, first, L(H, (BD, 2)))
     assert reg.schedule_entry(sid) == entry, "the schedule is never touched"
     assert rc.event_of_occurrence(rs, sid, first.occurrence) is first

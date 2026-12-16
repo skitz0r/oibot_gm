@@ -790,19 +790,19 @@ def _what_changes(reg: Registry, name: str, first: rc.RaidEvent, start, moves: b
         head = f"The event moves to {reg.local12(start)}"
         if not names:
             return head + "."
-        full = f"{head} with its own {_and(names)}."
-        return full if _words(full) <= 20 else f"{head} with its own {whole}."
+        full = f"{head}, with a new {_and(names)}."
+        return full if _words(full) <= 20 else f"{head}, with new {whole}."
     several = len(rc.event_lineup(reg, first)) > 1
     if several and changed.get("confirm"):  # only the first raid asks the rostered to confirm: the short form says so too
         names = [f"confirmation on {name}" if n == TIMING_NAMES["confirm"] else n for n in names]
     phrases = _timing_phrases(reg, first.start, changed, rc.run_team(reg, first), name if several else None)
     if not phrases:  # only the auto-fill of an Auto Lock that is off: it waits for Auto Lock, nothing else changes now
-        return "This event keeps its own Auto-fill on Auto Lock for when Auto Lock is on."
+        return "This event's Auto-fill on Auto Lock changes, and it applies once Auto Lock is on."
     detail = "For this event, " + _and(phrases) + "."
     if _words(detail) <= 20:
         return detail
-    listed = f"This event takes its own {_and(names)}."
-    return listed if _words(listed) <= 20 else f"This event takes its own {whole}."
+    listed = f"Only this event gets the new {_and(names)}."
+    return listed if _words(listed) <= 20 else f"Only this event gets the new {whole}."
 
 
 def reschedule_consequence(reg: Registry, rs, ev: rc.RaidEvent, start, timing: dict | None) -> list[str]:
@@ -1155,7 +1155,7 @@ def lineup_consequence(reg: Registry, rs, ev: rc.RaidEvent, lineup: list[dict]) 
     change, told = out
     out = [change, *losses, told] if 1 + len(losses) + 1 <= 3 else [*losses, told]
     if len(out) < 3:
-        extra = early or times or ("Its schedule keeps its own lineup." if first.schedule else None)
+        extra = early or times or ("The schedule's lineup stays the same." if first.schedule else None)
         if extra:
             out.append(extra)
     assert all(x in out for x in (loss, trim) if x), "a removed raid's or roster's losses are never dropped from the confirm"
@@ -2633,10 +2633,10 @@ def armory_link_consequence(reg: Registry, m, c, found, by_id) -> list[str]:
     own = by_id is not None and int(by_id) == int(m.discord_id)
     who = _whose(m, by_id, start=True)
     if found.source == "roster":
-        change = (f"{who} {c.label} takes that name, and its professions follow the armory from level 10." if full != c.label
+        change = (f"{who} {c.label} is renamed {full}, and its professions follow the armory from level 10." if full != c.label
                   else f"{who} {c.label} follows the armory, and its professions follow it from level 10.")
     else:
-        change = (f"{who} {c.label} takes that name, and the armory's professions replace its own." if full != c.label
+        change = (f"{who} {c.label} is renamed {full}, and its professions come from the armory." if full != c.label
                   else f"The armory's professions replace those on {_whose(m, by_id, start=False)} {c.label}.")
     told = "You can unlink it at any time." if own else "They see the link on their Me page, and you can unlink it at any time."
     return [seen, change, told]
@@ -2735,7 +2735,7 @@ def armory_seed_consequence(n: int, refused: int = 0) -> list[str]:
     if n == 0:
         return ["No character is linked, because every pick is refused."]
     first = ("One character is linked to the armory." if n == 1
-             else f"{n} characters are linked to the armory, each on its own.")
+             else f"{n} characters are linked to the armory.")
     told = "Each member sees the link on their Me page."
     if refused:
         return [first, "One pick is refused, and its reason is shown." if refused == 1 else f"{refused} picks are refused, and each reason is shown.", told]
