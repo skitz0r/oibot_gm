@@ -254,7 +254,7 @@ class CharWizard(CharArmory, MemberWizard):
 
         d, ico = self.draft, _ico(interaction)
         offs = [o for o in wopts.specs_of(self.reg, d["cls"], ico, current=d["offspec"], none_label="none") if o.value != d["spec"]]
-        await self.show(interaction, f"**{d['label']}** · {d['cls']} — new: **{d['spec']}{'/' + d['offspec'] if d['offspec'] else ''}**",
+        await self.show(interaction, f"**{d['label']}** · {d['cls']}, new: **{d['spec']}{'/' + d['offspec'] if d['offspec'] else ''}**",
                         self.select("Main spec", wopts.specs_of(self.reg, d["cls"], ico, current=d["spec"]), self.on_spec),
                         self.select("Offspec (optional)", offs, self.on_offspec),
                         self.button("Review", self.review, discord.ButtonStyle.primary), self.button("Back", self.hub), self.button("Cancel", self.cancel))
@@ -288,18 +288,18 @@ class CharWizard(CharArmory, MemberWizard):
     async def pick_rank(self, interaction: discord.Interaction) -> None:
         m = self.member()
         if not m.main:
-            await self.finish(interaction, f"{self.member_name} has no main yet — rank lives on the main.")
+            await self.finish(interaction, f"{self.member_name} has no main yet. Rank lives on the main.")
             return
         self.draft.update(idx=m.characters.index(m.main), label=m.main.label, old=m.main.rank)
         await self.show(interaction, f"**{self.member_name}** is **{m.main.rank}** (main: {m.main.label}). New rank?\n"
-                        "-# Rank belongs to the player and lives on the main — alts always read alt, and a new main takes the rank with it.",
+                        "-# Rank belongs to the player and lives on the main. Alts always read alt, and a new main takes the rank with it.",
                         self.select("Pick the rank", [Opt(r, r, "current" if r == m.main.rank else None, default=r == m.main.rank) for r in RANK_CHOICES], self.rank_picked),
                         self.button("Back", self.hub), self.button("Cancel", self.cancel))
 
     async def rank_picked(self, interaction: discord.Interaction, values: list[str]) -> None:
         self.draft["rank"] = values[0]
         if values[0] == self.draft["old"]:
-            await self.show(interaction, f"**{self.member_name}** is already **{values[0]}** — pick a different rank, or cancel.",
+            await self.show(interaction, f"**{self.member_name}** is already **{values[0]}**. Pick a different rank, or cancel.",
                             self.button("Pick again", self.pick_rank, discord.ButtonStyle.primary), self.button("Cancel", self.cancel))
             return
         await self.review(interaction)
@@ -343,7 +343,7 @@ class CharWizard(CharArmory, MemberWizard):
             await self.refuse(interaction, str(e), self.start, "Start over")
             return
         if self.draft["action"] == "spec" and (self.draft["spec"], self.draft["offspec"]) == (c.spec, c.offspec):
-            await self.show(interaction, f"**{c.label}** is already {c.spec}{'/' + c.offspec if c.offspec else ''} — pick a different spec.",
+            await self.show(interaction, f"**{c.label}** is already {c.spec}{'/' + c.offspec if c.offspec else ''}. Pick a different spec.",
                             self.button("Change", self.spec_screen, discord.ButtonStyle.primary), self.button("Cancel", self.cancel))
             return
         try:
@@ -553,7 +553,7 @@ class RegularAddWizard(RegularsWizard):
         key = self.draft["series"]
         back = self.after_member if self.draft.get("many_chars") else (self.pick_member if not self.preset else self.back_to_series())
         if key in c.rosters:
-            await self.show(interaction, f"**{c.label}** is already a regular of **{self.label()}** — nothing to add.",
+            await self.show(interaction, f"**{c.label}** is already a regular of **{self.label()}**. Nothing to add.",
                             *([self.button("Back", back)] if back else []), self.button("Cancel", self.cancel))
             return
         lines = [f"Make **{c.label}** · {c.cls} {c.spec} ({m.display_name}) a regular of **{self.label()}**?",
@@ -564,7 +564,7 @@ class RegularAddWizard(RegularsWizard):
         rid = self.reg.first_raid(key)
         twin = [k for k in c.rosters if k != key and self.reg.first_raid(k) == rid]
         if twin:
-            lines.append(f"-# ⚠️ {c.label} is also a regular of {', '.join(self.reg.series_label(k) for k in twin)} — the same raid, so the same lockout.")
+            lines.append(f"-# ⚠️ {c.label} is also a regular of {', '.join(self.reg.series_label(k) for k in twin)}. The same raid, so the same lockout.")
         await self.show(interaction, "\n".join(lines), self.button("Confirm", self.save, discord.ButtonStyle.success),
                         *([self.button("Back", back)] if back else []), self.button("Cancel", self.cancel))
 
@@ -603,7 +603,7 @@ class RegularRemoveWizard(RegularsWizard):
     async def start(self, interaction: discord.Interaction) -> None:
         if not self.held():
             who = "You aren't" if self.self_service else (f"{self.member().display_name} isn't" if self.member() else "Nobody is")
-            await self.finish(interaction, f"{who} a regular of any recurring raid — nothing to remove.")
+            await self.finish(interaction, f"{who} a regular of any recurring raid. Nothing to remove.")
             return
         await self.pick_series(interaction)
 
@@ -747,7 +747,7 @@ def absences_text(reg: Registry, days: int) -> str:
     label = next((name for d, name in ABSENCE_HORIZONS if d == days), f"the next {days} days")
     out = ""
     for i, line in enumerate(lines):
-        more = f"\nand {len(lines) - i} more — the Members page lists them all"
+        more = f"\nand {len(lines) - i} more. The Members page lists them all"
         if len(out) + len(line) + len(more) + 1 > 1900:
             return out + more
         out += ("\n" if out else "") + line
@@ -825,7 +825,7 @@ class SetWizard(OfficerWizard):
 
         m = self.member()
         if m is None or not m.active():
-            await self.finish(interaction, "They aren't registered (no active character) — nothing to set.")
+            await self.finish(interaction, "They aren't registered (no active character). Nothing to set.")
             return
         self.title = f"Set for {m.display_name}"
         runs = self.runs(m)
@@ -869,7 +869,7 @@ class SetWizard(OfficerWizard):
                 await self.chosen(i, a)
             style = discord.ButtonStyle.danger if a["key"] in ("callout", "confirm_no", "fill_no", "no_thanks") else discord.ButtonStyle.secondary
             buttons.append(self.button(a["label"], press, style))
-        await self.show(interaction, f"**{m.display_name}** on {rc.run_words(self.reg, ev)} — now: {now}.\nWhat do you record for them?",
+        await self.show(interaction, f"**{m.display_name}** on {rc.run_words(self.reg, ev)}, now: {now}.\nWhat do you record for them?",
                         *buttons[:20], self.button("Cancel", self.cancel))
 
     async def chosen(self, interaction: discord.Interaction, action: dict) -> None:

@@ -206,7 +206,7 @@ def test_raid_open_ad_hoc_pickup_template_is_adhoc_without_a_series(reg, rs, rai
         await FLOWS["raid_open"](h.command(), reg)
         await h.pick("Pick the raid", RID)
         await h.press("One-off event")
-        await h.press("Pickup — pick a time")
+        await h.press("Pickup. Pick a time")
         await h.submit(h.modal, day=day, hour="21", minute="0")
         await h.press("Open")
     asyncio.run(go())

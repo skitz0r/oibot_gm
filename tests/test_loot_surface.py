@@ -476,7 +476,7 @@ def test_override_is_a_grouped_select_then_the_reason_modal_whose_submit_is_the_
         assert h.selects() == ["Award to…"] and "the bot picked" in h.text
         sel = h.screen["view"].children[0]
         descs = [o.description for o in sel.options]
-        assert any(d.startswith("In the table") for d in descs) and descs[-2:] == ["nobody gets it — recorded as disenchanted", "type their character's name"]
+        assert any(d.startswith("In the table") for d in descs) and descs[-2:] == ["nobody gets it, recorded as disenchanted", "type their character's name"]
         assert p.to not in [o.value for o in sel.options], "the current pick isn't offered again"
         target = next(o.value for o in sel.options if (o.description or "").startswith("In the table"))
         await h.pick("Award to…", target)
@@ -581,7 +581,7 @@ def test_override_on_a_recorded_drop_points_at_correct(night):
     run(n.bot.confirm(n.reg, n.s, only={"d1"}, by="Mira"))
     h = officer_h(n)
     run(FLOWS["loot_override"](h.card_press(), n.reg, sid=n.s.id, drop="d1"))
-    assert "use Correct" in h.text
+    assert "Use Correct" in h.text
 
 
 # ---------------------------------------------------------------- Tick drops…

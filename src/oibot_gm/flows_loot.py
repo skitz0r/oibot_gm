@@ -30,7 +30,7 @@ log = logging.getLogger(__name__)
 TABLE_TOP = 7  # the Override select's "In the table" rows (the rest of the 25 are rostered tonight)
 NAME_RE = re.compile(r"[^\W\d_]{2,24}( [^\W\d_]{2,24})?")  # a character name: letters only (accents allowed), 2–24 — WoW: Forever's "First Last" too
 COPIES = [Opt(str(n), f"{n} cop{'y' if n == 1 else 'ies'}", default=n == 1) for n in range(1, 6)]
-ENDED = "This council has ended — its summary is in the thread; the site keeps its history."
+ENDED = "This council has ended, its summary is in the thread; the site keeps its history."
 NEW_BOSS, TRASH, NOT_LISTED, BY_MEMBER = "__new", "?", "__name", "__member"
 
 
@@ -296,7 +296,7 @@ async def _press_ide(interaction, bot, reg, session, btn) -> None:
         await say(interaction, "Nothing pending on that drop any more.")
         return
     await interaction.response.send_modal(reason_modal(reg.key, session.id, btn.drop, "de", arg=ls.batch_rev(session), item=p.item_name, who=DISENCHANT,
-                                                       hint=f"Disenchant instead of giving it to {p.award_to} — recorded at once"))
+                                                       hint=f"Disenchant instead of giving it to {p.award_to}, recorded at once"))
 
 
 async def _press_why(interaction, bot, reg, target, btn) -> None:
@@ -391,7 +391,7 @@ class LootModal(discord.ui.Modal):
         self.who_item = None
         if who_text:
             self.who_item = discord.ui.TextInput(custom_id="who", max_length=49, min_length=2, placeholder="their character's name (first and last, if they have one)")
-            self.add_item(discord.ui.Label(text="Who (not on the roster)", description="a character name — checked against the signups, the roster and past guests", component=self.who_item))
+            self.add_item(discord.ui.Label(text="Who (not on the roster)", description="a character name. Checked against the signups, the roster and past guests", component=self.who_item))
         elif who:
             from .raid_views import loot_who
 
@@ -586,7 +586,7 @@ async def loot_modal_submit(interaction: discord.Interaction, ids: tuple, values
             raise RegistryError("Pick who gets it.")
         if kind in ("ovr", "fix") and who not in (DISENCHANT,) and not _on_roster(bot, reg, target, who):
             if not NAME_RE.fullmatch(who):
-                raise RegistryError("That isn't a character name (one or two words, letters only, 2–24 each) — check the spelling.")
+                raise RegistryError("That isn't a character name (one or two words, letters only, 2–24 each). Check the spelling.")
             known = offroster_name(bot, reg, target, who)
             if known:
                 who = known  # the spelling the run's signups, the registry or the ledger already have
@@ -616,9 +616,9 @@ async def loot_modal_submit(interaction: discord.Interaction, ids: tuple, values
             await bot.override(reg, session, drop, DISENCHANT, reason, by=by, by_id=by_id, batch_rev=arg, rejudge=False)
             await bot.confirm(reg, session, only={drop}, expect_to=DISENCHANT, by=by, by_id=by_id)
             try:
-                await interaction.edit_original_response(view=_item_card(bot, reg, session, drop, outcome=f"✅ disenchanted — recorded by you · {bot.loot_clock(reg)}"))
+                await interaction.edit_original_response(view=_item_card(bot, reg, session, drop, outcome=f"✅ disenchanted, recorded by you · {bot.loot_clock(reg)}"))
             except Exception:  # noqa: BLE001 — not opened from the item card
-                await say(interaction, f"✅ {_drop_name(session, drop)} disenchanted — recorded.")
+                await say(interaction, f"✅ {_drop_name(session, drop)} disenchanted, recorded.")
             return
         if kind == "fix":
             line = await bot.correct(reg, target, drop, who, reason, by=by, by_id=by_id)
@@ -681,7 +681,7 @@ def recipient_opts(bot, reg: Registry, target, drop: str, *, exclude: str | None
             continue
         seen.add(nm.lower())
         rostered.append(Opt(nm, nm, "Rostered tonight", emoji=ico("spec", f"{pl.cls}:{pl.spec}") or None))
-    tail = [Opt(DISENCHANT, "Disenchant", "nobody gets it — recorded as disenchanted"),
+    tail = [Opt(DISENCHANT, "Disenchant", "nobody gets it, recorded as disenchanted"),
             Opt(NOT_LISTED, "Someone not on the roster…", "type their character's name")]
     room = MAX_OPTIONS - len(table) - len(tail)
     if len(rostered) > room:
@@ -709,7 +709,7 @@ async def open_loot_override(interaction: discord.Interaction, reg: Registry, *,
         p = target.pending(drop)
         a = target.awarded(drop)
         if p is None and a is not None:
-            await say(interaction, f"{a.item_name} was recorded at {bot.loot_clock(reg, a.confirmed_at)} by {a.by or '?'} — use Correct.")
+            await say(interaction, f"{a.item_name} was recorded at {bot.loot_clock(reg, a.confirmed_at)} by {a.by or '?'}. Use Correct.")
             return
         bot_pick = p.award_to if p is not None else None
         current = p.to if p is not None else None
@@ -746,7 +746,7 @@ async def open_loot_override(interaction: discord.Interaction, reg: Registry, *,
             hit = ev.seat_of(m) if ev is not None else None
             name = (hit[1].character or hit[1].signup_name) if hit else (m.main.label if m.main else None)
         if not name:
-            await wiz.refuse(i, f"{getattr(u, 'display_name', 'They')} has no registered character — use Someone not on the roster… and type it.", back)
+            await wiz.refuse(i, f"{getattr(u, 'display_name', 'They')} has no registered character. Use Someone not on the roster… and type it.", back)
             return
         await wiz.open_form(i, reason_modal(reg.key, sid, drop, kind, arg=rev, item=item, who=name, hint=hint))
 
@@ -828,7 +828,7 @@ class TickWizard(Wizard):
         boss = self.draft["boss"]
         its = self.items_for(boss)
         if not its:
-            await self.show(interaction, f"**{boss_name(boss)}**: no loot table yet — name the item.",
+            await self.show(interaction, f"**{boss_name(boss)}**: no loot table yet. Name the item.",
                             self.button("Not on the table", self.not_listed, discord.ButtonStyle.primary), self.button("Back", self.start))
             return
         pages = (len(its) - 1) // self.PAGE + 1
@@ -840,7 +840,7 @@ class TickWizard(Wizard):
         if pages > 1:
             items += [self.button("◀ Prev", self.prev, disabled=page == 0), self.button("Next ▶", self.next, disabled=page >= pages - 1)]
         items.append(self.button("Back", self.start))
-        await self.show(interaction, f"**{boss_name(boss)}**" + (f" · page {page + 1} of {pages}" if pages > 1 else "") + " — pick what dropped (several at once is fine).", *items)
+        await self.show(interaction, f"**{boss_name(boss)}**" + (f" · page {page + 1} of {pages}" if pages > 1 else "") + ". Pick what dropped (several at once is fine).", *items)
 
     async def prev(self, interaction: discord.Interaction) -> None:
         self.draft["page"] = max(0, self.draft["page"] - 1)
@@ -910,7 +910,7 @@ class TickWizard(Wizard):
                         self.button("Another boss", self.start), self.button("Done", self.done))
 
     async def done(self, interaction: discord.Interaction) -> None:
-        await self.finish(interaction, "Done — the council card shows the drops.")
+        await self.finish(interaction, "Done. The council card shows the drops.")
 
     async def untick(self, interaction: discord.Interaction) -> None:
         from .raid_views import DROP_MARK, boss_name
@@ -918,7 +918,7 @@ class TickWizard(Wizard):
         s = self.session
         rows = [d for d in s.drop_list if s.drop_state(d) != "awarded"][-MAX_OPTIONS:]
         if not rows:
-            await self.refuse(interaction, "Nothing to un-tick — every drop is recorded (use Correct… for a recorded one).", self.start)
+            await self.refuse(interaction, "Nothing to un-tick, every drop is recorded (use Correct… for a recorded one).", self.start)
             return
         opts = [Opt(d.drop_id, f"{d.item_name}", f"{DROP_MARK[s.drop_state(d)]} {boss_name(d.boss)} · {s.drop_state(d)}") for d in rows]
         await self.show(interaction, "Un-tick which? A proposed drop loses its proposal; a recorded one can't be un-ticked (use Correct…).",
@@ -962,10 +962,10 @@ async def distribute_press(interaction: discord.Interaction, bot, reg: Registry,
     the proposals arrive on cards in the thread. A second press while it judges: "Distributing already (Jonny, …)"."""
     und = session.undistributed()
     if not und:
-        await say(interaction, "Nothing to distribute — tick what dropped first (every ticked drop is proposed or recorded).")
+        await say(interaction, "Nothing to distribute. Tick what dropped first (every ticked drop is proposed or recorded).")
         return
     secs = min(60, max(10, 5 * len(und)))
-    text = f"⚖️ Judging {len(und)} drop(s) — about {secs} s. The proposals appear on cards in the council's thread."
+    text = f"⚖️ Judging {len(und)} drop(s), about {secs} s. The proposals appear on cards in the council's thread."
     if interaction.response.is_done():
         await interaction.edit_original_response(content=text, view=None)
     else:
@@ -978,9 +978,9 @@ async def distribute_press(interaction: discord.Interaction, bot, reg: Registry,
     except RegistryError as e:
         await interaction.edit_original_response(content=_err(e))
         return
-    out = f"⚖️ {len(res['proposals'])} proposal(s) — on the cards in the thread." + (" (scores only)" if res.get("scores_only") else "")
+    out = f"⚖️ {len(res['proposals'])} proposal(s), on the cards in the thread." + (" (scores only)" if res.get("scores_only") else "")
     if res["stale"]:
-        out += f" {len(res['stale'])} drop(s) changed while judging — press Distribute again."
+        out += f" {len(res['stale'])} drop(s) changed while judging. Press Distribute again."
     await interaction.edit_original_response(content=out)
 
 
@@ -993,7 +993,7 @@ async def open_loot_distribute(interaction: discord.Interaction, reg: Registry, 
         return
     todo = [s for s in bot.loot_sessions(reg) if s.origin == "raid" and s.undistributed()]
     if not todo:
-        await say(interaction, "Nothing to distribute — tick what dropped first (Tick drops… on the council card).")
+        await say(interaction, "Nothing to distribute. Tick what dropped first (Tick drops… on the council card).")
         return
     if len(todo) == 1:
         await distribute_press(interaction, bot, reg, todo[0])
@@ -1061,12 +1061,12 @@ async def open_gm_precedents(interaction: discord.Interaction, reg: Registry, **
     wiz = loot_wizard(bot, reg, interaction, "Precedents")
     rows = [p for p in bot.loot_precedents(reg) if p.get("import_id")][-MAX_OPTIONS:][::-1]
     if not rows:
-        await wiz.finish(interaction, "No active precedents yet — one is written when the council confirms an override, or gives the reason for a companion award.")
+        await wiz.finish(interaction, "No active precedents yet, one is written when the council confirms an override, or gives the reason for a companion award.")
         return
     by_id = {p["import_id"]: p for p in rows}
 
     def line(p: dict) -> str:
-        return f"**{p.get('item')}**: bot picked {p.get('bot')}, council gave {p.get('human')} — “{p.get('reason')}” · {p.get('by', '?')}, {when_label(reg, p.get('date'))}"
+        return f"**{p.get('item')}**: bot picked {p.get('bot')}, council gave {p.get('human')}. “{p.get('reason')}” · {p.get('by', '?')}, {when_label(reg, p.get('date'))}"
 
     async def picked(i: discord.Interaction, values: list[str]) -> None:
         p = by_id.get(values[0])

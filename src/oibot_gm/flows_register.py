@@ -108,7 +108,7 @@ class RegisterWizard(Wizard):
             if self.lead:
                 head = f"**{self.lead}**\n{head}"
         elif self.plan_only:
-            head = "Pick the class, main spec and an optional offspec — no name needed yet."
+            head = "Pick the class, main spec and an optional offspec. No name needed yet."
         else:
             head = ("Pick the class, main spec and an optional offspec, then **Continue** to name it "
                     "(or leave the name blank until launch). Your role follows the spec; an offspec in another role counts as flexibility.")
@@ -163,7 +163,7 @@ class RegisterWizard(Wizard):
     # ---- register: the name form (a blank first name = planned)
     def name_form(self) -> Form:
         d = self.draft
-        return Form(f"{d['cls']} {d['spec']} — almost done", name_fields(first=d["first"], last=d["last"], first_optional=True), self.names_submitted)
+        return Form(f"{d['cls']} {d['spec']}, almost done", name_fields(first=d["first"], last=d["last"], first_optional=True), self.names_submitted)
 
     async def reopen_names(self, interaction: discord.Interaction) -> None:
         await self.open_form(interaction, self.name_form())
@@ -171,7 +171,7 @@ class RegisterWizard(Wizard):
     async def names_submitted(self, interaction: discord.Interaction, v: dict[str, str]) -> None:
         self.draft["first"], self.draft["last"] = v.get("first", ""), v.get("last", "")
         if self.draft["last"] and not self.draft["first"]:
-            await self.refuse(interaction, "A last name needs a first name — or leave both blank to plan the character and name it at launch.", self.reopen_names)
+            await self.refuse(interaction, "A last name needs a first name, or leave both blank to plan the character and name it at launch.", self.reopen_names)
             return
         await self.save_register(interaction)
 
@@ -194,7 +194,7 @@ class RegisterWizard(Wizard):
         tail = " An officer will confirm the character." if name else " Add the name at launch on the Me page."
         await self.finish(interaction, f"✅ {what}{roles}.{tail}")
         await _emit(interaction, reg, f"**{m.display_name}** {'registered' if name else 'planned'} {c.label} ({c.cls} {c.spec}{', main' if c.is_main else ', alt'})"
-                    + (f" · roles {self.roles}" if self.roles else "") + ("" if not name else " — pending confirmation"))
+                    + (f" · roles {self.roles}" if self.roles else "") + ("" if not name else ", pending confirmation"))
 
     # ---- plan only: confirm, then set_plan
     async def confirm_plan(self, interaction: discord.Interaction) -> None:
@@ -240,7 +240,7 @@ class RegisterWizard(Wizard):
         if not self.questions:  # no guild questions: keep the free box the application always had
             fields.append(Field("about", "Anything else? (optional)", required=False, paragraph=True, default=d["about"] or None, max_length=600,
                                 placeholder="experience, what you're looking for"))
-        return Form(f"{d['cls']} {d['spec']} — application", fields, self.apply_names_submitted)
+        return Form(f"{d['cls']} {d['spec']}, application", fields, self.apply_names_submitted)
 
     async def reopen_apply(self, interaction: discord.Interaction) -> None:
         await self.open_form(interaction, self.apply_form())
@@ -265,7 +265,7 @@ class RegisterWizard(Wizard):
     async def schedule_screen(self, interaction: discord.Interaction) -> None:
         choices = opts.schedules(self.reg, current=self.draft["schedules"])
         picked = opts.schedule_names(self.reg, self.draft["schedules"])
-        text = ("Which of our raid schedules can you make? Pick every one that fits — or none — then **Continue**."
+        text = ("Which of our raid schedules can you make? Pick every one that fits, or none. Then **Continue**."
                 + (f"\n-# Picked: {'; '.join(picked)}" if picked else ""))
         await self.show(interaction, text,
                         self.select("Raid schedules you can make", choices, self.on_schedules, min_values=0, max_values=len(choices)),
@@ -286,7 +286,7 @@ class RegisterWizard(Wizard):
         """Between two modals (a modal submit can't open another): one button to the next page of questions."""
         n = len(self.pages())
         label = "Answer the questions" if n == 1 else (f"Answer the questions (1 of {n})" if page == 0 else f"Next questions ({page + 1} of {n})")
-        text = "Next, a few questions from the officers." if page == 0 else f"Thanks — page {page + 1} of {n} of the officers' questions is next. Your answers so far are kept."
+        text = "Next, a few questions from the officers." if page == 0 else f"Thanks, page {page + 1} of {n} of the officers' questions is next. Your answers so far are kept."
         await self.show(interaction, text, self.button(label, lambda i: self.open_form(i, self.question_form(page)), discord.ButtonStyle.primary),
                         self.button("Cancel", self.cancel))
 
@@ -392,7 +392,7 @@ class RegisterWizard(Wizard):
                           + (f"\n-# {where}" if where else ""))
 
 
-NEWCOMER = "New here? Apply first — the officers take it from there."
+NEWCOMER = "New here? Apply first. The officers take it from there."
 
 
 def clip(text: str, n: int) -> str:
@@ -440,7 +440,7 @@ async def open_register(interaction: discord.Interaction, reg: Registry, *, slot
         if not reg.config.recruitment.open:
             own = reg.application_state(interaction.user.id)
             await interaction.response.send_message((f"{lead}\n" if lead else "") + (f"{own['text']}\n" if own else "")
-                                                    + f"{reg.config.name} isn't taking applications right now — check back later, or ask an officer.", ephemeral=True)
+                                                    + f"{reg.config.name} isn't taking applications right now. Check back later, or ask an officer.", ephemeral=True)
             return
     await RegisterWizard(reg, interaction.user.id, slot=slot, plan_only=plan_only, mode=mode, roles=roles, lead=lead).start(interaction)
 
@@ -536,7 +536,7 @@ class CharNameWizard(Wizard):
             return
         m = self.reg.members.get(uid)
         c = next((x for x in (m.active() if m else []) if x.name and x.label.lower() == f"{d['first']} {d['last']}".strip().lower()), None) if m else None
-        head = f"✅ {_char_line(interaction, c, self.reg, m)} — an officer will confirm it." if c else "✅ Named — an officer will confirm it."
+        head = f"✅ {_char_line(interaction, c, self.reg, m)}. An officer will confirm it." if c else "✅ Named. An officer will confirm it."
         await self.finish(interaction, head + "".join(f"\n• {line}" for line in res["ripple"]))
 
 

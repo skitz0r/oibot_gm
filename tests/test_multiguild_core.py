@@ -119,7 +119,7 @@ def test_loader_skips_a_broken_guild_and_refuses_two_folders_on_one_server(tmp_p
     g = Guilds(store, ROOT)
     assert set(g.by_key) == {"good", "other"}, "every broken guild is skipped, the others still load"
     errs = "\n".join(g.load_errors)
-    assert "twina and twinb" in errs and "neither loaded" in errs
+    assert "twina and twinb" in errs and "Neither loaded" in errs
     for bad in ("renamed", "broken", "noprof", "Bad Key"):
         assert bad in errs, bad
 
@@ -978,7 +978,7 @@ def test_loot_thread_check_is_per_guild(duo, monkeypatch):
     assert sorted((s.id, s.guild) for s in bot.events.values()) == [(ev_a.key, GUILD), (ev_b.key, GUILD2)]
     assert duo.rs_b.events[ev_b.key].thread_id and duo.rs_a.events[ev_a.key].thread_id == thread_a
     again = loot(duo.a, 1)
-    assert again.text.endswith(f"Loot council is open — card re-posted in <#{thread_a}>") and len(bot.events) == 2
+    assert again.text.endswith(f"Loot council is open. Card re-posted in <#{thread_a}>") and len(bot.events) == 2
 
 
 def test_healthz_reports_each_guild(duo):

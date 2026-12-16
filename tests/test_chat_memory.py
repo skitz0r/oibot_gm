@@ -164,9 +164,9 @@ def test_summary_policy_text_schema_and_the_read_view(g):
     table = C().plain_table(reg)
     assert table["remember"] == [{"id": str(GENERAL_CH), "name": "general", "mode": "shared"}, {"id": str(OFFICER_CH), "name": "officer-chat", "mode": "channel"}]
     text = plain_read_text(reg, table, OPS_CH)
-    assert "• #general: Replies — listening, remembers" in text and "• #officer-chat: Replies — listening, remembers here only" in text
-    assert plain_read_text(reg, table, GENERAL_CH).split("\n", 1)[0].endswith("— listening (Replies), remembers")
-    assert plain_read_text(reg, table, OFFICER_CH).split("\n", 1)[0].endswith("— listening (Replies), remembers here only")
+    assert "• #general: Replies, listening, remembers" in text and "• #officer-chat: Replies, listening, remembers here only" in text
+    assert plain_read_text(reg, table, GENERAL_CH).split("\n", 1)[0].endswith(", listening (Replies), remembers")
+    assert plain_read_text(reg, table, OFFICER_CH).split("\n", 1)[0].endswith(", listening (Replies), remembers here only")
 
 
 def test_host_facts_name_the_memory_model_never_a_path(g, monkeypatch):

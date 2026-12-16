@@ -419,7 +419,7 @@ PERM_CHECK_S = 3600  # the hourly permission check (design §3.4 X3)
 LEFT_SWEEP_N = 20  # the fallback sweep (no list request): members looked up per guild per hour (Member.left_at without the members intent)
 LEFT_SWEEP_AGE_S = 6 * 3600  # … each at most one REST fetch per 6 h (cached_member's max_age)
 INVITE_CHECK_S = 86400  # Registry invite validity, checked daily (design §3.3 R-06)
-UNREACHABLE = "Discord is unreachable right now — try again in a minute; nothing was changed."
+UNREACHABLE = "Discord is unreachable right now. Try again in a minute; nothing was changed."
 
 
 def channel_name(bot, cid) -> str:
@@ -551,7 +551,7 @@ def plain_read_text(reg: Registry, table: dict, here) -> str:
     heard = reg.listen_mode(here) if here is not None else None
     kept = reg.memory_mode(here) if here is not None else None
     lines = [f"**{where}: {PLAIN_MODE_WORDS.get(mode, mode)}** — {plain_why(reg, here)}"
-             + (f" — listening ({LISTEN_WORDS.get(heard, heard)})" if heard else "")
+             + (f", listening ({LISTEN_WORDS.get(heard, heard)})" if heard else "")
              + (f", {MEMORY_WORDS[kept].lower()}" if heard and kept in MEMORY_WORDS else ""), "", "**Who may change what**"]
     lines += [f"• {g['label']}: {g['who']}" for g in table["groups"]]
     lines += ["", "**Where**", f"• DMs to the bot: {PLAIN_MODE_WORDS.get(table['dm'], table['dm'])}",
@@ -565,7 +565,7 @@ def plain_read_text(reg: Registry, table: dict, here) -> str:
     for c in table.get("listen") or []:  # §5.59: where the bot reads untagged messages and answers what is clearly for it
         label = "#" + c["name"] if c.get("name") else "<#" + str(c["id"]) + ">"
         kept = remembers.get(str(c["id"]))
-        lines.append(f"• {label}: {LISTEN_WORDS.get(c['mode'], c['mode'])} — listening" + (f", {MEMORY_WORDS[kept].lower()}" if kept in MEMORY_WORDS else ""))
+        lines.append(f"• {label}: {LISTEN_WORDS.get(c['mode'], c['mode'])}, listening" + (f", {MEMORY_WORDS[kept].lower()}" if kept in MEMORY_WORDS else ""))
     return "\n".join(lines)
 
 
@@ -597,7 +597,7 @@ class SetupMixin:
                 raise ValueError(UNREACHABLE)
             raise ValueError("that channel isn't a text channel I can see")
         if not isinstance(ch, discord.TextChannel):
-            raise ValueError(f"#{getattr(ch, 'name', channel_id)} isn't a text channel — pick a text channel")
+            raise ValueError(f"#{getattr(ch, 'name', channel_id)} isn't a text channel. Pick a text channel")
         if getattr(getattr(ch, "guild", None), "id", None) != reg.config.discord_guild_id:
             raise ValueError("That channel is in another server.")  # the site, MCP and plain text all come through here
         missing = perms.missing_for(ch, kind)
@@ -696,7 +696,7 @@ class SetupMixin:
         didn't answer is 'unknown', never dead."""
         url = reg.config.invite_url
         if not url:
-            return {"state": "none", "text": "No invite link — the homepage has no Join button.", "checked": None}
+            return {"state": "none", "text": "No invite link. The homepage has no Join button.", "checked": None}
         cache: dict = self.__dict__.setdefault("_invite_status", {})
         hit = cache.get(reg.key)
         now = time.time()
@@ -709,7 +709,7 @@ class SetupMixin:
             await fetch(url)
             status = {"state": "ok", "text": "The invite works.", "checked": now}
         except discord.NotFound:
-            status = {"state": "dead", "text": "The invite is dead (expired or deleted) — the homepage's Join button fails. Create a new one.", "checked": now}
+            status = {"state": "dead", "text": "The invite is dead (expired or deleted). The homepage's Join button fails. Create a new one.", "checked": now}
         except Exception as e:  # noqa: BLE001 — a blip isn't a dead invite
             return {"state": "unknown", "text": "Couldn't check the invite.", "checked": None}
         cache[reg.key] = {"url": url, "at": now, "status": status}
@@ -864,7 +864,7 @@ class SetupMixin:
             ops = getattr(self, "ops", None)
             if ops is not None:
                 level = "error" if any(k in REQUIRED_KINDS for k in fresh) else "warn"
-                await ops.emit(reg.config, level, "Channel check: " + " · ".join(fresh.values()) + " — the Config page fixes it.")
+                await ops.emit(reg.config, level, "Channel check: " + " · ".join(fresh.values()) + ". The Config page fixes it.")
                 if "ops" in fresh and getattr(ops, "known", None) is not None:  # the posts that fail next say the same thing: no second DM
                     from .ops import OPS_CHANNEL_SIG
 
@@ -902,7 +902,7 @@ class SetupMixin:
         rows.append({"key": "owner", "label": "Owner", "state": "ok" if cfg.owner_discord_id else "bad",
                      "text": f"<@{cfg.owner_discord_id}>" if cfg.owner_discord_id else "nobody", "test": "config.owner_discord_id"})
         if cfg.detached_at:
-            rows.append({"key": "detached", "label": "Server", "state": "bad", "text": "the bot is no longer in this guild's Discord server — invite it back",
+            rows.append({"key": "detached", "label": "Server", "state": "bad", "text": "the bot is no longer in this guild's Discord server. Invite it back",
                          "test": "config.detached_at (on_guild_remove)"})
         problems = self.channel_problems(reg)
         for kind, attr in CHANNEL_KINDS.items():
@@ -910,7 +910,7 @@ class SetupMixin:
             label = CHANNEL_LABELS[kind][0]
             if not cid:
                 how = "the site's Config › Channels"
-                text = f"not set — the bot can't post without it: {how}" if kind in REQUIRED_KINDS else f"not set — pick one with {how}"
+                text = f"not set. The bot can't post without it: {how}" if kind in REQUIRED_KINDS else f"not set. Pick one with {how}"
                 rows.append({"key": f"channel:{kind}", "label": label, "state": "bad" if kind in REQUIRED_KINDS else "warn", "text": text,
                              "test": f"config.{attr}"})
             elif kind in problems:
@@ -921,13 +921,13 @@ class SetupMixin:
                 rows.append({"key": f"channel:{kind}", "label": label, "state": "ok", "text": f"<#{cid}>", "test": f"perms.missing_for(<#{cid}>, {kind!r})"})
         roles = reg.officer_role_names()
         rows.append({"key": "officer_roles", "label": "Officer roles", "state": "ok" if cfg.officer_role_ids else "warn",
-                     "text": ", ".join(roles) if cfg.officer_role_ids else "none — Manage Server only", "test": "config.officer_role_ids"})
+                     "text": ", ".join(roles) if cfg.officer_role_ids else "no officer role, so Manage Server only", "test": "config.officer_role_ids"})
         if g is not None:
             missing = perms.missing_for(g)
             rows.append({"key": "permissions", "label": "Server permissions", "state": "bad" if missing else "ok",
                          "text": ("missing " + perms.words(missing)) if missing else "everything the invite asks for", "test": "perms.missing_for(guild)"})
             for p in perms.optional_missing(g):
-                rows.append({"key": f"optional:{p}", "label": perms.WORDS.get(p, p), "state": "warn", "text": f"optional — with it, {perms.OPTIONAL[p]}",
+                rows.append({"key": f"optional:{p}", "label": perms.WORDS.get(p, p), "state": "warn", "text": f"optional, with it, {perms.OPTIONAL[p]}",
                              "test": f"guild.me.guild_permissions.{p}"})
         targets = reg.error_dm_targets()
         rows.append({"key": "error_dms", "label": "Error alerts", "state": "ok" if targets else "warn", "text": reg.error_dm_words(), "test": "config.error_dm_ids"})
@@ -1105,12 +1105,12 @@ class SetupMixin:
                     raise  # a cancel (shutdown) still unwinds — after the token is withdrawn
                 why = ("their DMs from this server are closed" if isinstance(e, discord.Forbidden) else
                        "Discord refused the DM" if isinstance(e, discord.HTTPException) else "the DM failed")
-                raise RegistryError(f"Couldn't DM {name} ({why}) — not delivered — nothing is active. Ask them to allow DMs from server members, "
+                raise RegistryError(f"Couldn't DM {name} ({why}), not delivered. Nothing is active. Ask them to allow DMs from server members, "
                                     "or issue the token on the site (Config › Companions) and hand it over yourself.") from None
             token = None  # delivered: the owner never sees it
         where = f"DMed to {name}" if deliver_to is not None else "shown once on the site"
         await ops_mod.audited(self.ops, reg, by, f"issued companion token “{rec.label}” ({rec.id}) — {where}", via=via, by_id=by_id)
-        msg = (f"Token “{rec.label}” sent to {name}." if deliver_to is not None else f"Token “{rec.label}” issued — copy it now; it won't be shown again.")
+        msg = (f"Token “{rec.label}” sent to {name}." if deliver_to is not None else f"Token “{rec.label}” issued. Copy it now; it won't be shown again.")
         from .feed import LISTEN_OFF, listen_state
 
         ls = listen_state(getattr(self, "feed", None)) if listening else {"listening": False, "local_only": False, "words": LISTEN_OFF}
@@ -1130,7 +1130,7 @@ class SetupMixin:
         except Exception:  # noqa: BLE001 — the owner's error alert names it; the hub still says nothing is delivered
             log.exception("companion token %s: withdrawing the undelivered token failed", rec.id)
             if self.ops is not None:
-                await self.ops.emit(reg.config, "error", f"companion token “{rec.label}” ({rec.id}): its DM to {name} failed and the withdraw failed too — revoke it on Config › Companions")
+                await self.ops.emit(reg.config, "error", f"companion token “{rec.label}” ({rec.id}): its DM to {name} failed and the withdraw failed too. Revoke it on Config › Companions")
             return
         if cancelled:  # shutting down: the log keeps the line (the ops channel may not be reachable any more)
             log.warning("[%s] companion token %s (%s) withdrawn: the DM to %s was cancelled", reg.key, rec.label, rec.id, name)
@@ -1145,7 +1145,7 @@ class SetupMixin:
         closed = await self.feed.close_token(rec.id) if getattr(self, "feed", None) is not None else 0
         await ops_mod.audited(self.ops, reg, by, f"revoked companion token “{rec.label}” ({rec.id})" + (f" — {closed} companion disconnected" if closed else ""),
                               via=via, level="warn", by_id=by_id)
-        return f"“{rec.label}” revoked" + (" — its companion was disconnected." if closed else ".")
+        return f"“{rec.label}” revoked" + (", its companion was disconnected." if closed else ".")
 
 
 FEED_URL_ENV = "OIBOT_FEED_URL"  # optional: the address raid leaders' companions dial (ws://<tailnet name>:8787/feed), named in the token DM
@@ -1303,7 +1303,7 @@ class LootLogMixin:
             warned = self.__dict__.setdefault("_loot_log_warned", set())
             if guild_key not in warned:
                 warned.add(guild_key)
-                note = ("The public loot log is on but no loot channel is set — award lines go to each event's updates thread. "
+                note = ("The public loot log is on but no loot channel is set. Award lines go to each event's updates thread. "
                         "Pick one on the Config page.")
                 ops = getattr(self, "ops", None)
                 if ops is not None:
@@ -1323,6 +1323,6 @@ class LootLogMixin:
         except Exception as e:  # noqa: BLE001 — the award is recorded; the public line is a courtesy
             ops = getattr(self, "ops", None)
             if ops is not None:
-                await ops.emit(reg.config, "warn", f"loot log: couldn't post in #{getattr(ch, 'name', ch)} ({type(e).__name__}) — check the bot's Send Messages there")
+                await ops.emit(reg.config, "warn", f"loot log: couldn't post in #{getattr(ch, 'name', ch)} ({type(e).__name__}). Check the bot's Send Messages there")
             return False
         return True

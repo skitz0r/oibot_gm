@@ -185,7 +185,7 @@ class OpenWizard(Wizard, LineupBlock):
             async def picked(interaction: discord.Interaction, values: list[str]) -> None:
                 await self._template(values[0])(interaction)
             return [self.select("Pick the schedule", [Opt(s["id"], s["name"], "pick a day and time next") for s in tpls], picked)]
-        return [self.button(f"{s['name']} — pick a time", self._template(s["id"])) for s in tpls]
+        return [self.button(f"{s['name']}. Pick a time", self._template(s["id"])) for s in tpls]
 
     def is_adhoc(self, sid: str | None) -> bool:
         if sid == ADHOC_SCHEDULE:
@@ -230,7 +230,7 @@ class OpenWizard(Wizard, LineupBlock):
         if len(ups) > 1:
             items.append(self.button("Another upcoming event", self.another))
         items += [self.button("One-off event", self.adhoc), self.button("Cancel", self.cancel)]
-        await self.show(interaction, f"**{self.name()}** — which event?\n-# A one-off event opens at a time you pick: {rc.FIRST_COME}, no regulars, no reminder.", *items)
+        await self.show(interaction, f"**{self.name()}**, which event?\n-# A one-off event opens at a time you pick: {rc.FIRST_COME}, no regulars, no reminder.", *items)
 
     async def another(self, interaction: discord.Interaction) -> None:
         """The other upcoming runs of every recurring schedule (the value names the schedule).
@@ -243,7 +243,7 @@ class OpenWizard(Wizard, LineupBlock):
             return
         many = self.many()
         page_btns: list[discord.ui.Item] = []
-        head = f"**{self.name()}** — which upcoming event?"
+        head = f"**{self.name()}**, which upcoming event?"
         if len(others) > OTHER_STARTS:
             tz = self.reg.tz
             weeks = sorted({(t.astimezone(tz).date() - timedelta(days=t.astimezone(tz).weekday())) for _s, t in others})
@@ -272,7 +272,7 @@ class OpenWizard(Wizard, LineupBlock):
             await self.open_when(interaction)
             return
         await self.show(interaction, f"**{self.name()}** · a one-off event — {rc.FIRST_COME}, no regulars, no reminder. From a schedule an officer opens, or its own settings?",
-                        *self.template_buttons(), self.button("Own settings — pick a day and time", self.open_when),
+                        *self.template_buttons(), self.button("Own settings. Pick a day and time", self.open_when),
                         self.button("Back", self.shortlist), self.button("Cancel", self.cancel))
 
     def no_slot_reason(self) -> str:
@@ -337,7 +337,7 @@ class OpenWizard(Wizard, LineupBlock):
             return
         start, note = combine_when(self.reg, v)
         if start <= self.reg.now_local():
-            await self.refuse(interaction, f"{self.reg.local12(start)} has already passed — pick a later time.", self.open_when, "Pick again")
+            await self.refuse(interaction, f"{self.reg.local12(start)} has already passed. Pick a later time.", self.open_when, "Pick again")
             return
         self.draft["start"], self.draft["note"], self.draft["matched"] = start, note, None
         if self.draft.get("schedule") == ADHOC_SCHEDULE:
@@ -580,7 +580,7 @@ class OpenWizard(Wizard, LineupBlock):
     async def save(self, interaction: discord.Interaction) -> None:
         start = self.draft["start"]
         if start <= self.reg.now_local():
-            await self.refuse(interaction, f"{self.reg.local12(start)} has passed while this was open — pick another time.", self.shortlist, "Pick again")
+            await self.refuse(interaction, f"{self.reg.local12(start)} has passed while this was open. Pick another time.", self.shortlist, "Pick again")
             return
         await self.working(interaction, "Opening…")
         ev = await interaction.client.open_run_and_post(self.reg, self.rs, self.rid, start, by=interaction.user.display_name,
@@ -618,7 +618,7 @@ async def open_raid_sheet(interaction: discord.Interaction, reg: Registry, *, ch
         except RegistryError as e:  # a channel of another server
             line = str(e)
         if channel is not None and not officer and getattr(channel, "id", None) != getattr(i.channel, "id", None):
-            line += f"\n-# Only officers choose where a sheet goes — your copy is here, not in #{getattr(channel, 'name', 'that channel')}."
+            line += f"\n-# Only officers choose where a sheet goes. Your copy is here, not in #{getattr(channel, 'name', 'that channel')}."
         await wiz.finish(i, line)
     await with_run(interaction, reg, title="Re-post a sheet", then=body)
 
@@ -831,9 +831,9 @@ async def open_raid_loot(interaction: discord.Interaction, reg: Registry, *, key
         for session, created in opened:
             label = f"{session.label}: " if session.roster_index is not None and session.label else ""
             if not session.raid_thread_id:
-                lines.append(f"{label}the council is open, but I couldn't reach the officer channel — its thread is pending. I try again on reconnect.")
+                lines.append(f"{label}the council is open, but I couldn't reach the officer channel, its thread is pending. I try again on reconnect.")
                 continue
-            lines.append(f"{label}" + ("Loot thread open: " if created else "Loot council is open — card re-posted in ") + f"<#{session.raid_thread_id}>")
+            lines.append(f"{label}" + ("Loot thread open: " if created else "Loot council is open. Card re-posted in ") + f"<#{session.raid_thread_id}>")
         await wiz.finish(i, "\n".join(lines))
         # a new council's session card is its thread's first message (LootSurfaceMixin.loot_open_thread: Tick drops… is
         # the one tick path); an open one gets a fresh card and its pending picks at the bottom of the thread
@@ -952,11 +952,11 @@ async def show_suggestions(i: discord.Interaction, wiz: Wizard, rs, key: str, no
         wiz.draft["picks"] = {}  # a new plan: earlier picks pointed at its predecessor's seats
     wiz.draft["rev"], wiz.draft["key"] = plan.rev, key
     picks = wiz.draft.setdefault("picks", {})
-    when = "before lock — a yes changes their signup, nobody is rostered until the lock" if plan.phase == "prelock" else "after lock — a yes takes the seat (role swaps need your Ask)"
+    when = "before lock. A yes changes their signup, nobody is rostered until the lock" if plan.phase == "prelock" else "after lock. A yes takes the seat (role swaps need your Ask)"
     lines = ([note] if note else []) + [f"{run_title(reg, ev)} · {when}"]
     withdraw = withdraw_select(wiz, rs, key, ev)  # an ask already out can be closed early from here (D15)
     if not plan.seats:
-        tail = (" — the minimums are covered by who joined and the regulars yet to answer." if plan.phase == "prelock"
+        tail = (". The minimums are covered by who joined and the regulars yet to answer." if plan.phase == "prelock"
                 else f" beyond the asks still out (waiting on {', '.join(plan.waiting)})." if plan.waiting else ".")
         if withdraw is None or show_only:
             await wiz.finish(i, "\n".join(lines + ["Nothing is short" + tail]))
@@ -972,7 +972,7 @@ async def show_suggestions(i: discord.Interaction, wiz: Wizard, rs, key: str, no
         chosen = []
         lines.append(f"⚠️ {e}")
     if plan.waiting:
-        lines.append(f"Asked, waiting on {', '.join(plan.waiting)} — their seats count as covered until they answer.")
+        lines.append(f"Asked, waiting on {', '.join(plan.waiting)}, their seats count as covered until they answer.")
     seats = []  # (the seat's line, the code-written reason)
     for n, st in enumerate(plan.seats):
         what = st.role or "seat"
@@ -1075,11 +1075,11 @@ def fit_partial(lines: list[str], plan: rc.Plan, picks: dict, limit: int | None 
         body = [f"{n + 1}. {ln}" for n, ln in enumerate(rc.batch_lines(asks))]
         rest = n_seats - k
         text = "\n".join(lines + ["", f"**Send DMs exactly these {len(asks)}:**"] + body
-                         + ([f"-# {rest} more seat{'s' if rest != 1 else ''} wait — the site's Events page (More › Fill seats…) lists them all"] if rest else [])
-                         + ([f"-# {held} more wait — at most {rc.FILL_MAX_OPEN} asks out at once"] if held else []))
+                         + ([f"-# {rest} more seat{'s' if rest != 1 else ''} wait. The site's Events page (More › Fill seats…) lists them all"] if rest else [])
+                         + ([f"-# {held} more wait, at most {rc.FILL_MAX_OPEN} asks out at once"] if held else []))
         if len(text) <= limit:
             return k, text
-    return None, "\n".join(lines) + "\n⚠️ Too many asks to show here, so Send stays off — send them from the site's Events page (More › Fill seats…)."
+    return None, "\n".join(lines) + "\n⚠️ Too many asks to show here, so Send stays off. Send them from the site's Events page (More › Fill seats…)."
 
 
 SUGGEST_TEXT_MAX = 1900  # what a wizard screen holds (Discord's 2000 less room for the wizard's own lines)
@@ -1094,11 +1094,11 @@ def fit_suggestions(lines: list[str], seats: list[tuple[str, str]], batch: list[
         return full, True
     bare = [ln for ln, _why in seats]
     for keep in range(len(bare), -1, -1):
-        more = [f"-# +{len(bare) - keep} more seat{'s' if len(bare) - keep != 1 else ''} — the selects below and the site list them all"] if keep < len(bare) else []
+        more = [f"-# +{len(bare) - keep} more seat{'s' if len(bare) - keep != 1 else ''}. The selects below and the site list them all"] if keep < len(bare) else []
         text = "\n".join(lines + bare[:keep] + more + batch)
         if len(text) <= limit:
             return text, True
-    warn = "⚠️ Too many asks to show here, so Send stays off — send them from the site's Raids page (Suggest)."
+    warn = "⚠️ Too many asks to show here, so Send stays off. Send them from the site's Raids page (Suggest)."
     out = "\n".join(lines)
     for ln in batch:
         if len(out) + len(ln) + len(warn) + 2 > limit:
@@ -1139,7 +1139,7 @@ async def open_raid_fill(interaction: discord.Interaction, reg: Registry, *, pre
             await wiz.finish(i, "No event is live.")
             return
         if sheet_state(ev) != "open" and not ev.all_rosters:
-            await wiz.finish(i, "The roster is still being built — try again in a moment.")
+            await wiz.finish(i, "The roster is still being built. Try again in a moment.")
             return
         # before and after lock: the plan, the exact batch Send DMs, then Send / Cancel (RaidMixin.send_plan with the
         # rev this screen was drawn with — a stale plan is refused and re-shown); nothing goes out before Send.

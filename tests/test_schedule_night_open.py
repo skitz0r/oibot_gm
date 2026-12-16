@@ -110,13 +110,13 @@ def test_discord_warns_on_a_pickup_template_on_a_schedule_night_and_offers_a_far
         await FLOWS["raid_open"](h.command(), reg)
         await h.pick("Pick the raid", RID)
         await h.press("One-off event")
-        await h.press("Pickup — pick a time")
+        await h.press("Pickup. Pick a time")
         await h.submit(h.modal, day=near.date().isoformat(), hour=str(near.hour), minute=str(near.minute))
         assert rc.NIGHT_BESIDE_ONE_OFF.format(name="Raid nights") in h.text
         assert "Open" in h.buttons(), "a warning: Open stays"
         await h.press("Change")
         await h.press("One-off event")
-        await h.press("Own settings — pick a day and time")
+        await h.press("Own settings. Pick a day and time")
         assert far.date().isoformat() in [o.value for o in h.modal._items["day"].options]
         await h.submit(h.modal, day=far.date().isoformat(), hour=str(far.hour), minute=str(far.minute))
         assert "The sheet opens now" in h.text, "a one-off at a schedule's night is that schedule's run: box 11"

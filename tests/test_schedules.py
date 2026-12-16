@@ -495,8 +495,8 @@ def test_raid_open_lists_schedules_by_name_and_opens_a_pickup_template_at_a_pick
         await FLOWS["raid_open"](h2.command(), reg)
         await h2.pick("Pick the raid", RID)
         await h2.press("One-off event")
-        assert h2.buttons() == ["Pickup — pick a time", "Own settings — pick a day and time", "Back", "Cancel"]
-        await h2.press("Pickup — pick a time")
+        assert h2.buttons() == ["Pickup. Pick a time", "Own settings. Pick a day and time", "Back", "Cancel"]
+        await h2.press("Pickup. Pick a time")
         assert h2.modal.title == "Open Pickup"
         await h2.submit(h2.modal, day=day, hour="21", minute="0")
         assert "Pickup" in h2.text and "9:00 PM" in h2.text and "seats go first come, first rostered" in h2.text
