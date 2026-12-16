@@ -26,7 +26,9 @@ scripts/agents/        loop EVERY guild (Api().guilds()): review.py (daily 9:00 
                        re-read + guard again before the restart (restart_pending otherwise — owed to the game VERSION, kept when its guild is no longer listed;
                        `auto: False` = the proposal moved meanwhile: restarted at the next quiet poll / the owner's Apply now without moving it), health/revert — by the
                        SCRIPT; the gate refuses a profile approval that wasn't the owner's (news.profile_approval_refusal → failed); --pr), menubar.py (rumps via uv --with),
-                       install/uninstall.sh; plists in scripts/launchd/
+                       recipes_watch.py (Mondays 6:00 AM, no Claude: re-imports recipes.yaml + item_facts.yaml in a throwaway worktree on origin/main,
+                       contents differ → branch recipes-refresh-<date> + gh pr create; status out/agents/recipes.json; not on the Agents page),
+                       install/uninstall.sh (recipes only when named); plists in scripts/launchd/
   web/api_agents.py    /api/news, /api/proposals… (resolve via decide_proposal; job_of = bearer + X-Oibot-Job; a bare bearer never approves or
                        dismisses (D8: X-Oibot-Actor); /interrupted = the owner's recovery; `consequence` per proposal), /api/agents
                        (the monitor + apply_mode, elsewhere/install per job, owner's mcp card and llm usage), /api/agents/quiet (quiet_state),

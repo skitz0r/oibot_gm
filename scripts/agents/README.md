@@ -30,6 +30,15 @@ Claude runs with the project MCP server only (`.mcp.json`, token from `.env`), `
 explicit allow list; anything else — other MCP writes, web access, Write — is refused, never prompted. See the exact
 command lines with `--dry-run` (below). It uses the Claude Code login of the user the agents run as.
 
+## The weekly recipe check
+`recipes_watch.py` (plist `gg.earlyandoften.oibot.recipes`, Mondays 6:00 AM) re-imports the recipe list and item facts
+from Blizzard in a throwaway worktree on `origin/main` and opens a pull request when anything differs. Blizzard hotfixes
+recipes without changing the build number, so it compares the files' contents. No Claude, no restart; the bot's
+checkout is never touched. A change Blizzard's API doesn't serve yet goes by hand in `profiles/forever/hotfixes.yaml`; the
+PR lists entries there Blizzard has caught up with. Install it with `sh scripts/agents/install.sh recipes`; it needs `gh`
+signed in. Run it now: `uv run python scripts/agents/recipes_watch.py` (`--no-pr` keeps the branch local). Log:
+`out/agents/recipes.log`, last result: `out/agents/recipes.json`.
+
 ## Install / uninstall
 ```
 sh scripts/agents/install.sh               # review + apply + menu bar (or name some: review apply menubar)

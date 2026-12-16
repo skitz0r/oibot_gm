@@ -2,7 +2,7 @@
 lives in code that knows about TBC or Forever by name."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -223,6 +223,30 @@ def load_item_use(path: Path) -> dict[int, ItemUse]:
                 out[int(r["id"])] = ItemUse(str(r.get("use") or ""), str(needs.get("profession") or ""), int(needs.get("skill") or 0))
         _ITEM_USE_CACHE[stamp] = out
     return _ITEM_USE_CACHE[stamp]
+
+
+def load_hotfixes(path: Path) -> tuple[dict[int, list[dict]], dict[int, str]]:
+    """hotfixes.yaml (hand-kept: what the game changed that Blizzard's data API doesn't serve yet) → ({recipe id: its
+    reagents}, {item id: its "Use:" text}); ({}, {}) when the profile has none. Laid over recipes.yaml and item_facts.yaml
+    by GameProfile.load, so every reader (Professions, Raid mats, Prep, the answers) sees the game as it plays.
+    scripts/recipes_watch.py lists the entries Blizzard has caught up with, to be deleted."""
+    if not path.exists():
+        return {}, {}
+    doc = yaml.safe_load(path.read_text()) or {}
+    recipes = {int(r["id"]): [{"id": int(x["id"]), "name": str(x["name"]), "quantity": int(x["quantity"])} for x in r["reagents"]]
+               for r in (doc.get("recipes") or []) if r.get("reagents")}
+    uses = {int(r["id"]): str(r["use"]) for r in (doc.get("items") or []) if r.get("use")}
+    return recipes, uses
+
+
+def with_hotfixes(recipes: dict[int, RecipeDef], item_use: dict[int, ItemUse], path: Path) -> tuple[dict, dict]:
+    """The imported recipes and item uses with hotfixes.yaml laid over them (new dicts: the load caches stay the import)."""
+    fix_r, fix_u = load_hotfixes(path)
+    if not fix_r and not fix_u:
+        return recipes, item_use
+    recipes = {**recipes, **{i: replace(recipes[i], reagents=rs) for i, rs in fix_r.items() if i in recipes}}
+    item_use = {**item_use, **{i: replace(item_use.get(i, ItemUse()), text=t) for i, t in fix_u.items()}}
+    return recipes, item_use
 
 
 def load_item_facts(path: Path) -> dict[int, tuple[int, int, int, str]]:
@@ -492,6 +516,7 @@ class GameProfile:
                 for r in (pdoc.get("recipes") or [])}
         integ = (y("integrations.yaml") or {}) if (root / "integrations.yaml").exists() else {}
         writs, writs_source = load_writs(root / "writs.yaml")
+        recipes, item_use = with_hotfixes(load_recipes(root / "recipes.yaml"), load_item_use(root / "item_facts.yaml"), root / "hotfixes.yaml")
         return cls(
             name=c["profile"],
             label=str((meta or {}).get("label") or c["profile"].title()),
@@ -515,9 +540,9 @@ class GameProfile:
             professions=professions,
             profession_rules=rules,
             recipe_seed=seed,
-            recipes=load_recipes(root / "recipes.yaml"),
+            recipes=recipes,
             item_facts=load_item_facts(root / "item_facts.yaml"),
-            item_use=load_item_use(root / "item_facts.yaml"),
+            item_use=item_use,
             writs=writs,
             writs_source=writs_source,
             raid_mats=load_raid_mats(root / "raid_mats.yaml"),
