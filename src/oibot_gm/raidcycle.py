@@ -1394,6 +1394,8 @@ def ensure_run(reg: Registry, instance: str, start: datetime, by: str = "schedul
         lock = float(lock_hours)
         confirm = min(confirm, lock)
         rd = {**rd, "nudge_hours_before": max(float(rd["nudge_hours_before"]), lock)}
+    if not rd.get("confirm"):  # a Confirm by nobody is asked by (Lock Confirmation off) never lands before the lock
+        confirm = min(confirm, lock)
     c = cutoffs or {}
     if not c:  # test runs pass their own compressed cutoffs and mean them
         available = (start - reg.now_local()).total_seconds() / 3600
