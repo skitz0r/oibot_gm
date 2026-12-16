@@ -380,17 +380,6 @@ type SchedDraft = {
   channels: Record<string, string | null>;
 };
 /** The places the server's Channels section names (opts.channels.fields): never a hand-kept list (Post board review I1). */
-/** The channel name a weekly schedule's next event gets when Name is left blank (registry.new_channel_name_for:
- *  'onyxia-mon-21-dec'), from its raid and the first slot's day ('Mon'): the Name box's example. */
-function nextChannelName(raid: string, day: string): string | null {
-  const want = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(day);
-  if (want < 0) return null;
-  const at = new Date();
-  at.setDate(at.getDate() + ((want - at.getDay() + 7) % 7 || 7));
-  const mon = at.toLocaleString("en-US", { month: "short" });
-  return `${raid} ${day} ${at.getDate()} ${mon}`.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 90);
-}
-
 const channelKeys = (o: Opts): string[] => [...o.channels.fields.map((f) => f.key), ...(o.channels.new_channel?.keys ?? [])];
 const TIMING_HOURS = ["signup_lead_hours", "nudge_hours_before", "lock_hours_before", "confirm_hours_before", "fill_ask_hours"] as const;
 const TIMING_SWITCHES = ["nudge", "autofill", "open_dm", "confirm", "auto_lock", "auto_lock_fill", "extra_rosters"] as const;
@@ -539,7 +528,8 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
   const set = (patch: Partial<SchedDraft>) => { setD({ ...d, ...patch }); setRefusal(null); };
   const setTiming = (k: string, v: number | boolean) => { setTimingTyped(true); set({ timing: { ...d.timing, [k]: v } }); };
   const firstRaid = opts.raids.find((r) => r.id === d.lineup[0]?.raid);
-  const madeName = d.kind === "weekly" && firstRaid && d.slots[0] ? nextChannelName(firstRaid.name, d.slots[0].split(" ")[0]) : null;
+  // the made channel's name the next event takes (the server's, by the first slot's day): the Name box's example
+  const madeName = d.kind === "weekly" && d.slots[0] ? firstRaid?.made_names?.[d.slots[0].split(" ")[0]] ?? null : null;
   const startClock = d.kind === "weekly" ? (d.slots[0] ? d.slots[0].split(" ")[1] : null) : d.kind === "lockout" ? d.time : null;
   const pickup = d.kind === "pickup";
   const shown = (k: string) => !(pickup && PICKUP_HIDDEN.has(k));

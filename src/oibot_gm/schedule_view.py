@@ -7,7 +7,7 @@ word; every time is Registry.local12 words; "5 days before" is constants.hours_w
 (web/api_schedules.py) run these in a thread."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from . import consequences as cq
 from . import raidcycle as rc
@@ -123,9 +123,25 @@ def _num(h):
     return int(h) if float(h).is_integer() else float(h)
 
 
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+
+def made_names(reg: Registry, raid_name: str) -> dict[str, str]:
+    """The made channel's name a weekly schedule's next event takes on each slot day ('Mon' → 'onyxia-mon-21-dec'):
+    registry.new_channel_name_for on the next such day after today, in guild time. The schedule editor's Name example."""
+    from .registry import new_channel_name_for
+
+    today = reg.now_local()
+    out = {}
+    for i, day in enumerate(WEEKDAYS):
+        ahead = (i - today.weekday()) % 7 or 7
+        out[day] = new_channel_name_for(raid_name, today + timedelta(days=ahead))
+    return out
+
+
 def editor_options(reg: Registry, names: dict | None = None) -> dict:
     """What the schedule editor picks from (New schedule and Edit): {raids (the palette — New event's — with each raid's
-    lockout_days, weights (the raid's own, what "Use the raid's" falls back to) and timing (the game's suggestion a new
+    lockout_days, made_names (Mon..Sun → the made channel's name of the next such day, made_names), weights (the raid's own, what "Use the raid's" falls back to) and timing (the game's suggestion a new
     schedule starts from)), adhoc {timing, weights} (a pickup's), lineups (Start from › Copy a lineup: New event's),
     lineup_max, lineup_full, hours {field: [{value, words}]} ("5 days before"; a fill ask's wait "2 hours"), presets
     [{name, values}] (presets.PRESETS), split_policies, max_weight, channels (event_view.channel_section: the Channels
@@ -137,7 +153,7 @@ def editor_options(reg: Registry, names: dict | None = None) -> dict:
     raids = []
     for r in base["raids"]:
         rd = reg.raid_def(r["id"])
-        raids.append({**r, "lockout_days": int(rd.get("lockout_days") or 7),
+        raids.append({**r, "lockout_days": int(rd.get("lockout_days") or 7), "made_names": made_names(reg, rd.get("name") or r["id"]),
                       "weights": {k: _num((rd.get("weights") or {}).get(k, v)) for k, v in RAID_WEIGHT_DEFAULTS.items()},
                       "timing": reg.timing_suggestion(r["id"])})
     seen: dict[str, set] = {f: set() for f in ("signup_lead_hours", "nudge_hours_before", "lock_hours_before", "confirm_hours_before", "fill_ask_hours")}

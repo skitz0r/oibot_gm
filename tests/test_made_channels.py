@@ -258,3 +258,18 @@ def test_the_delete_box_says_what_goes_and_that_it_cant_be_undone():
                                                     "The 4 channels already past 30 days go at the next check.",
                                                     "A deleted channel can't be brought back."]
     assert len(cq.archive_delete_consequence(1, 0)) == 2
+
+
+def test_the_schedule_editor_names_the_next_events_channel_per_slot_day(reg):
+    from datetime import timedelta
+
+    from oibot_gm import schedule_view
+    from oibot_gm.registry import new_channel_name_for
+
+    raid = schedule_view.editor_options(reg)["raids"][0]
+    names = raid["made_names"]
+    assert list(names) == ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    today = reg.now_local()
+    tomorrow = today + timedelta(days=1)
+    assert names[tomorrow.strftime("%a")] == new_channel_name_for(raid["name"], tomorrow)
+    assert names[today.strftime("%a")] == new_channel_name_for(raid["name"], today + timedelta(days=7)), "today's day means next week"
