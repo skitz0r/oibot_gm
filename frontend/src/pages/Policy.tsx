@@ -26,7 +26,7 @@ export function PolicyPage() {
   if (!docs) return <Text c="dimmed">Loading…</Text>;
   return (
     <Stack gap="lg">
-      <PageTitle title="Policy" intro="What officers wrote, and what the bot applies. An edit is a draft until its reading is confirmed; Discard puts the text before it back. The same steps work in Discord (/gm policy, /gm rule) and in plain text." />
+      <PageTitle title="Policy" intro="What officers wrote, and what the bot applies." />
       {docs.map((d) => <DocCard key={d.doc} d={d} onChange={(n) => setDocs((cur) => (cur || []).map((x) => (x.doc === n.doc ? n : x)))} reload={load} />)}
     </Stack>
   );

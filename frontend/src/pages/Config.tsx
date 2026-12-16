@@ -76,7 +76,7 @@ export function ConfigPage({ meta }: { meta: Meta }) {
   const lab = (field: string, text: string) => <>{text}{saved === field && <Text span size="xs" c="teal" ml={8}>✓ saved</Text>}</>;
   return (
     <Stack gap="lg">
-      <PageTitle title={meta.guilds.length > 1 ? `Configuration · ${meta.guild}` : "Configuration"} intro={ro ? "Read-only for officers; the owner edits here, with /gm config, or in plain text via /gm change or an @mention in the ops channel." : "Each function of the bot lives in a channel. Changing a channel does what the slash command does: the registration and absence cards are posted, the analytics cards re-post."} />
+      <PageTitle title={meta.guilds.length > 1 ? `Configuration · ${meta.guild}` : "Configuration"} intro={ro ? "Only the owner can change these settings." : undefined} />
       <Tabs value={tab} onChange={setTab} keepMounted={false}>
         <Tabs.List>
           <Tabs.Tab value="overview">Overview</Tabs.Tab>
@@ -141,7 +141,7 @@ export function ConfigPage({ meta }: { meta: Meta }) {
             <Card>
               <CardHeader title="Test bench" hint="rehearse the whole cycle with puppet members" action={data.test_bench.members > 0 ? <Badge color="yellow" variant="light">{data.test_bench.members} test members · {data.test_bench.runs.length} test event{data.test_bench.runs.length === 1 ? "" : "s"}</Badge> : <Badge color="gray" variant="outline">idle</Badge>} />
               <Box p="md">
-                <Text size="sm">The test bench lives on the Members page: seed or compose puppets, open a test event, answer as them and follow the live feed. <Anchor component={Link} to="/members#test-bench">Open the test bench</Anchor> · in Discord: <Code>/gm test</Code>.</Text>
+                <Text size="sm"><Anchor component={Link} to="/members#test-bench">Open the test bench on the Members page</Anchor></Text>
               </Box>
             </Card>
 

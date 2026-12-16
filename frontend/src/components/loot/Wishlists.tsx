@@ -39,7 +39,7 @@ export function Wishlists({ meta }: { meta: Meta }) {
           <Table>
             <Table.Thead><Table.Tr><Table.Th>Item</Table.Th><Table.Th>Wanted by</Table.Th></Table.Tr></Table.Thead>
             <Table.Tbody>
-              {data.items.length === 0 && <Table.Tr><Table.Td colSpan={2}><Text size="sm" c="dimmed">No wishlists yet — members build theirs on the Me page or with /me wishlist.</Text></Table.Td></Table.Tr>}
+              {data.items.length === 0 && <Table.Tr><Table.Td colSpan={2}><Text size="sm" c="dimmed">Nobody has a wishlist yet. Members add one on the Me page.</Text></Table.Td></Table.Tr>}
               {data.items.map((w) => (
                 <Table.Tr key={w.key}>
                   <Table.Td><Text size="sm" fw={600}><ItemName id={w.item_id} name={w.name} /></Text>{w.boss && <Text size="xs" c="dimmed">{w.boss}</Text>}</Table.Td>
