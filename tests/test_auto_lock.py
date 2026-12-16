@@ -254,7 +254,7 @@ def test_the_site_edits_both_and_the_box_reads_the_editors_words(reg, rs, web_bo
     assert ok.status_code == 200, ok.text
     assert rc.auto_lock(reg, ev) is False and rc.auto_lock_fill(reg, ev) is False
     waits = cq.reschedule_consequence(reg, rs, ev, None, {"auto_lock_fill": True})
-    assert waits[0] == "This event keeps its own Auto-fill on Auto Lock for when Auto Lock is on.", waits
+    assert waits[0] == "This event's Auto-fill on Auto Lock changes, and it applies once Auto Lock is on.", waits
     j = web_bot.c.get(f"/api/event/{ev.key}", headers=H()).json()
     assert j["edit"]["values"]["auto_lock"] is False and {"auto_lock", "auto_lock_fill"} <= set(j["edit"]["fields"])
 

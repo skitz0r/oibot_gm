@@ -112,7 +112,6 @@
  },
  "default_hint": {
   "src/oibot_gm/configops.py": 2,
-  "src/oibot_gm/consequences.py": 2,
   "src/oibot_gm/constants.py": 1,
   "src/oibot_gm/web/app.py": 1
  },
