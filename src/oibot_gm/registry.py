@@ -1924,6 +1924,16 @@ def join_words(words: list[str]) -> str:
     return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1] if words else ""
 
 
+def raid_key(profile, arg) -> str:
+    """A raid as a caller names it → its id: the id itself, or its name in any case ("Barrow Deeps", "onyxia's lair"),
+    the way no_raid lists raids, so a caller retrying from that refusal resolves. Anything else comes back as given."""
+    a = str(arg or "").strip()
+    if a in profile.raids:
+        return a
+    low = a.lower().replace("’", "'")
+    return next((k for k, r in profile.raids.items() if str(r.get("name", "")).lower().replace("’", "'") == low), a)
+
+
 def no_raid(profile, rid) -> str:
     """A raid that isn't in the game, named the way a person reads raids (docs/wording.md rule 9): never the ids."""
     names = join_words([r.get("name", k) for k, r in profile.raids.items()])
