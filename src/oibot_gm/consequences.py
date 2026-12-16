@@ -838,7 +838,7 @@ def reschedule_consequence(reg: Registry, rs, ev: rc.RaidEvent, start, timing: d
     if beside:  # another event of the raid at that minute: a warning, never a refusal (the owner, 2026-12-07)
         out.append(beside)
     elif mv.locks_now:
-        out.append("It locks within a minute, because its lock time has passed.")
+        out.append("The event locks within a minute, because its lock time has passed.")
     elif mv.seating is not None:  # the seating switched: what decides a seat now, in its own sentence (SEATING_WORDS)
         out.append(SEATING_WORDS[mv.seating])
     elif absorbed:
@@ -2060,7 +2060,7 @@ def schedule_create_box(reg: Registry, entry: dict) -> dict:
     name = entry.get("name") or entry.get("id")
     rep = repeat_words(reg, entry)
     if (entry.get("kind") or "weekly") == "pickup":
-        lines = ["It opens no event by itself.", "An officer opens each event from it with Open the sheet.",
+        lines = ["This schedule opens no event by itself.", "An officer opens each event from it with Open the sheet.",
                  "You can edit or remove the schedule at any time."]
     elif rep is None:
         lines = ["No event opens until the schedule has event times.", "You can pause or edit the schedule at any time."]

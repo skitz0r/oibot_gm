@@ -219,7 +219,7 @@ def test_turning_auto_lock_on_after_the_lock_time_says_it_locks_within_a_minute(
     ev, _ask = _past_its_lock(reg, rs)
     rc.reschedule(reg, rs, ev, timing={"auto_lock": False}, by="o")
     said = cq.reschedule_consequence(reg, rs, ev, None, {"auto_lock": True})
-    assert said[-1] == "It locks within a minute, because its lock time has passed.", said
+    assert said[-1] == "The event locks within a minute, because its lock time has passed.", said
     off = cq.reschedule_consequence(reg, rs, ev, None, {"lock_hours_before": 4})
     assert "within a minute" not in " ".join(off), "an Auto Lock off event never locks by the clock"
 

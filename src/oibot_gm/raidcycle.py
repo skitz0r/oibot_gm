@@ -8256,11 +8256,11 @@ def open_rules(reg: Registry, instance: str, sid: str | None, kind: str) -> list
     sd = reg.schedule_def(instance, sid)
     lock = hours_words(float(sd["lock_hours_before"]))
     if kind == "adhoc":
-        return [f"It's a one-off event, so seats go {FIRST_COME}.",
+        return [f"This is a one-off event, so seats go {FIRST_COME}.",
                 "There are no regulars or reminders" + (", and the rostered are asked to confirm." if sd.get("confirm") else ", and Join is the commitment."),
-                f"It locks {lock} before the start, and a role swap waits for an officer."]
-    return ["It's a scheduled event, so its regulars are expected." + (" The rostered are asked to confirm." if sd.get("confirm") else ""),
-            f"It locks {lock} before the start."]
+                f"Signups lock {lock} before the start, and a role swap waits for an officer."]
+    return ["This is a scheduled event, so its regulars are expected." + (" The rostered are asked to confirm." if sd.get("confirm") else ""),
+            f"Signups lock {lock} before the start."]
 
 
 def reachable(m: Member | None) -> bool:
