@@ -967,6 +967,21 @@ OFFICERS_ON_SHEET = "The officers' cards can't go in the channel where the signu
 # Discord category it goes in (None = the guild's event_category_id); `archive_days` = move it to the guild's Archive
 # category this many days after the event (None = it stays where it is). Never on by default: nothing is made unasked.
 NEW_CHANNEL_FIELDS = ("new_channel", "new_channel_name", "new_channel_category", "archive_days")
+# the rest of a made channel's setup (the owner, 2026-12-16, thread "Set weekly event channels on schedules"), set on a
+# schedule (its own section) or an event's form and carried the same way: `new_channel_then` what follows the name
+# (MADE_THEN; None = the day and date when no name is typed, nothing when one is — the rule before it existed);
+# `new_channel_posts` which of the event's posts go in it (MADE_PLACES; None = MADE_POSTS_DEFAULT); `new_channel_topic`
+# the channel's Discord topic; `new_channel_role` the one role that sees it besides officers and the bot (None = whoever
+# sees its category); `delete_days` how long it stays in Archive before the bot deletes it (0 = never; None = the
+# guild's archive_delete_days).
+NEW_CHANNEL_FIELDS += ("new_channel_then", "new_channel_posts", "new_channel_topic", "new_channel_role", "delete_days")
+MADE_THEN = ("day_date", "date", "name_only")
+MADE_PLACES = ("sheet_channel", "board_channel", "loot_log_channel")
+MADE_POSTS_DEFAULT = ("sheet_channel", "board_channel")
+MADE_TOPIC_MAX = 1024  # Discord's limit on a text channel's topic
+NEW_CHANNEL_POSTS_NONE = "Tick at least one post for the event's channel."
+NEW_CHANNEL_THEN_BAD = "Pick what follows the channel's name from the list."
+NEW_CHANNEL_TOPIC_LONG = f"A channel topic holds at most {MADE_TOPIC_MAX} characters."
 ARCHIVE_DAYS = (1, 2, 3, 7, 14, 30)  # the presets for archive_days and the guild's archive_delete_days
 NEW_CHANNEL_NAME_MAX = 90  # Discord's 100, with room for its own de-duplication
 NEW_CHANNEL_DAYS = "Pick how many days after the event from the list."
@@ -1417,10 +1432,24 @@ def channel_slug(text: str) -> str:
     return _re.sub(r"-{2,}", "-", _re.sub(r"[^a-z0-9]+", "-", str(text or "").lower())).strip("-")[:NEW_CHANNEL_NAME_MAX].strip("-")
 
 
-def new_channel_name_for(raid_name: str, start) -> str:
-    """The name a made channel takes when none was typed: the raid and its start's day in guild time,
-    'barrow-deeps-thu-17-dec' (the owner's scheme, 2026-12-15)."""
-    return channel_slug(f"{raid_name} {start.strftime('%a')} {start.day} {start.strftime('%b')}")
+def new_channel_name_for(raid_name: str, start, then: str = "day_date") -> str:
+    """The name a made channel takes: `raid_name` (the raid's, or the name typed) and what follows it (MADE_THEN) on
+    its start's day in guild time — 'barrow-deeps-thu-17-dec' (the owner's scheme, 2026-12-15), 'onyxia-21-dec', 'onyxia' (name_only)."""
+    tail = {"day_date": f"{start.strftime('%a')} {start.day} {start.strftime('%b')}", "date": f"{start.day} {start.strftime('%b')}"}.get(then, "")
+    return channel_slug(f"{raid_name} {tail}")
+
+
+def made_then(ask: dict) -> str:
+    """What follows a made channel's name (MADE_THEN): the one asked for, else the day and date with no typed name and
+    nothing with one (a name typed before Then existed stays exactly as typed)."""
+    t = ask.get("new_channel_then")
+    return t if t in MADE_THEN else ("name_only" if ask.get("new_channel_name") else "day_date")
+
+
+def made_posts(ask: dict) -> tuple[str, ...]:
+    """Which of the event's places post in its made channel (MADE_PLACES order): the ones asked for, else MADE_POSTS_DEFAULT."""
+    got = ask.get("new_channel_posts")
+    return tuple(p for p in MADE_PLACES if p in got) if got else MADE_POSTS_DEFAULT
 
 
 def new_channel_value(field: str, value):
@@ -1437,8 +1466,34 @@ def new_channel_value(field: str, value):
         if not slug:
             raise RegistryError(NEW_CHANNEL_NAME_BAD)
         return slug
-    if field == "new_channel_category":
+    if field in ("new_channel_category", "new_channel_role"):
         return channel_value(value)
+    if field == "new_channel_then":
+        raw = str(value or "").strip()
+        if not raw:
+            return None
+        if raw not in MADE_THEN:
+            raise RegistryError(NEW_CHANNEL_THEN_BAD)
+        return raw
+    if field == "new_channel_posts":
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return None
+        got = [str(x).strip() for x in (value.split(",") if isinstance(value, str) else value)]
+        out = [p for p in MADE_PLACES if p in got]
+        if not out or any(x not in MADE_PLACES for x in got if x):
+            raise RegistryError(NEW_CHANNEL_POSTS_NONE)
+        return None if tuple(out) == MADE_POSTS_DEFAULT else out
+    if field == "new_channel_topic":
+        raw = " ".join(str(value or "").split())
+        if len(raw) > MADE_TOPIC_MAX:
+            raise RegistryError(NEW_CHANNEL_TOPIC_LONG)
+        return raw or None
+    if field == "delete_days":
+        if value is None or str(value).strip().lower() in ("", *INHERIT_WORDS):
+            return None
+        if str(value).strip().lower() in ("0", "off", "no", "false", "never"):
+            return 0
+        return new_channel_value("archive_days", value)
     if field == "archive_days":
         if value is None or str(value).strip().lower() in ("", *INHERIT_WORDS, "off", "no", "false"):
             return None

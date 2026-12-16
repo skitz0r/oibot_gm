@@ -2806,6 +2806,8 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
     MADE_NO_CATEGORY = "Pick the category new event channels go in, here or on the Config page."
     MADE_CATEGORY_GONE = "The category picked for new event channels is gone. Pick another."
     MADE_NO_PERMISSION = "I can't make channels in {category}. Give the bot Manage Channels there."
+    MADE_NO_ROLES = "I can't limit who sees channels in {category}. Give the bot Manage Permissions there."
+    MADE_ROLE_GONE = "The role picked to see the event's channel is gone. Pick another."
 
     def _category(self, reg, cid):
         """The Discord category `cid` of this guild's server, else None (gone, not a category, or a client without one)."""
@@ -2815,9 +2817,11 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         ch = guild.get_channel(int(cid)) if guild is not None and cid else None
         return ch if isinstance(ch, discord.CategoryChannel) or getattr(ch, "type", None) == discord.ChannelType.category else None
 
-    def category_refusal(self, reg, cid) -> str | None:
+    def category_refusal(self, reg, cid, role=None) -> str | None:
         """Why the bot can't make an event's channel in category `cid` (the event's pick, else the guild's), else None:
-        none picked, gone, or the bot lacks Manage Channels there. A client without a server (a test fake) passes."""
+        none picked, gone, or the bot lacks Manage Channels there; with `role` (registry new_channel_role: only that
+        role sees it), the role is gone or the bot lacks Manage Permissions there. A client without a server (a test
+        fake) passes."""
         guild = self.get_guild(int(reg.config.discord_guild_id)) if hasattr(self, "get_guild") else None
         if guild is None:
             return None
@@ -2826,9 +2830,33 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         cat = self._category(reg, cid)
         if cat is None:
             return self.MADE_CATEGORY_GONE
-        if not cat.permissions_for(guild.me).manage_channels:
+        perms = cat.permissions_for(guild.me)
+        if not perms.manage_channels:
             return self.MADE_NO_PERMISSION.format(category=cat.name)
+        if role:
+            if not hasattr(guild, "get_role") or guild.get_role(int(role)) is None:
+                return self.MADE_ROLE_GONE
+            if not getattr(perms, "manage_roles", False):
+                return self.MADE_NO_ROLES.format(category=cat.name)
         return None
+
+    def made_overwrites(self, reg, guild, role) -> dict | None:
+        """The permission overwrites of a made channel only `role` sees (registry new_channel_role): hidden from
+        everyone, shown to that role, to every officer role and to the bot (with what it needs to post, thread, move and
+        delete it). None without a role: the channel copies its category's permissions."""
+        if not role or guild is None:
+            return None
+        import discord
+
+        hide, see = discord.PermissionOverwrite(view_channel=False), discord.PermissionOverwrite(view_channel=True)
+        out = {guild.default_role: hide}
+        for rid in [int(role), *[int(r) for r in reg.config.officer_role_ids or []]]:
+            if (r := guild.get_role(rid)) is not None:
+                out[r] = see
+        out[guild.me] = discord.PermissionOverwrite(view_channel=True, send_messages=True, embed_links=True, read_message_history=True,
+                                                    create_public_threads=True, send_messages_in_threads=True, manage_threads=True,
+                                                    manage_messages=True, manage_channels=True)
+        return out
 
     async def make_event_channel(self, reg, rs, ev) -> None:
         """Make the channel `ev`'s event asked for (rc.made_channel_ask) in its category, once, before its sheet or board
@@ -2840,12 +2868,17 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             return
         first = rc.first_part(rs, ev)
         cid = rc.made_channel_category(reg, ask)
-        why = self.category_refusal(reg, cid)
+        why = self.category_refusal(reg, cid, ask.get("new_channel_role"))
         cat = self._category(reg, cid) if not why else None
         name = rc.made_channel_name(reg, first, ask)
         if why is None and cat is not None:
+            extra = {}
+            if ask.get("new_channel_topic"):
+                extra["topic"] = ask["new_channel_topic"]
+            if (ow := self.made_overwrites(reg, getattr(cat, "guild", None) or self.get_guild(int(reg.config.discord_guild_id)), ask.get("new_channel_role"))):
+                extra["overwrites"] = ow
             try:
-                ch = await cat.create_text_channel(name, reason=f"oibot: the channel of {run_title(reg, first)}")
+                ch = await cat.create_text_channel(name, reason=f"oibot: the channel of {run_title(reg, first)}", **extra)
             except Exception as e:  # noqa: BLE001 — Discord refused: the event keeps the guild's channels
                 log.warning("%s: channel for %s not made: %s", reg.key, first.key, e)
                 why = f"Discord refused to make #{name}."
@@ -2863,7 +2896,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
     async def made_channels_tick(self, reg, rs) -> None:
         """The scheduler's minute for the channels the bot made (rc.made_channel_due): one an event asked to move to
         Archive moves there that many days after the event (Discord's category move, taking that category's
-        permissions); one in Archive is deleted once the guild's archive_delete_days have passed (off unless an officer
+        permissions, except a channel limited to one role, which keeps its own); one in Archive is deleted once the guild's archive_delete_days have passed (off unless an officer
         turned it on). An Archive with no room, or none set, leaves the channel where it is with ONE line in the
         officers' channel. A channel somebody deleted is let go. Nobody is DMed."""
         at = datetime.now(timezone.utc)
@@ -2880,7 +2913,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
                 if not reg.config.archive_category_id or getattr(ch, "category_id", None) != int(reg.config.archive_category_id):
                     continue  # moved out of Archive by hand: the officers keep it
                 try:
-                    await ch.delete(reason=f"oibot: in Archive for {reg.config.archive_delete_days} days")
+                    await ch.delete(reason=f"oibot: in Archive for {rc.made_delete_days(reg, first)} days")
                 except Exception as e:  # noqa: BLE001
                     log.warning("%s: archived channel %s not deleted: %s", reg.key, ch.id, e)
                     continue
@@ -2897,7 +2930,9 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
                 said = f"{arch.name} is full, so #{ch.name} stays where it is."
             else:
                 try:
-                    await ch.edit(category=arch, sync_permissions=True, reason="oibot: the event is over")
+                    # a channel limited to one role keeps its own permissions (the role, the officers, the bot's
+                    # Manage Channels for the delete): syncing would show it to whoever sees Archive
+                    await ch.edit(category=arch, sync_permissions=not first.made_channel_role, reason="oibot: the event is over")
                 except Exception as e:  # noqa: BLE001
                     log.warning("%s: channel %s not archived: %s", reg.key, ch.id, e)
                     said = f"#{ch.name} could not move to {arch.name}, so it stays where it is."
@@ -2921,7 +2956,8 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         client without the check (a test fake) passes."""
         from .registry import CHANNEL_KIND_OF
 
-        if chans.get("new_channel") and (why := self.category_refusal(reg, chans.get("new_channel_category") or reg.config.event_category_id)):
+        if chans.get("new_channel") and (why := self.category_refusal(reg, chans.get("new_channel_category") or reg.config.event_category_id,
+                                                                      chans.get("new_channel_role"))):
             return why
         check = getattr(self, "_channel_or_refuse", None)
         if check is None:

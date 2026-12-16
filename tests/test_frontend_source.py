@@ -1776,7 +1776,10 @@ def test_each_sheet_timing_switch_carries_the_servers_help():
     assert f"with {F['autofill']} off" in help_["autofill"] and "with this off" not in help_["autofill"]
     assert f"no answer for as long as {F['fill_ask_hours']}, asks the next person" in help_["autofill"]
     assert set(help_) == {"nudge", "confirm", "autofill", "open_dm", "auto_lock", "auto_lock_fill", "extra_rosters",
-                          "sheet_channel", "officers_channel", "loot_log_channel", "board_channel"}  # the Channels section's (?)s
+                          "sheet_channel", "officers_channel", "loot_log_channel", "board_channel",  # the Channels section's (?)s
+                          # the made channel's (?)s: the schedule's own section and an event's form (the owner, 2026-12-16)
+                          "new_channel", "new_channel_name", "new_channel_base", "new_channel_then", "new_channel_category",
+                          "new_channel_posts", "new_channel_topic", "new_channel_role", "archive_days", "delete_days"}
     assert f"With {F['auto_lock']} off" in help_["auto_lock"] and f"With {F['auto_lock_fill']} off" in help_["auto_lock_fill"]
     for k, text in help_.items():
         sentences = [x for x in text.split(". ") if x]
