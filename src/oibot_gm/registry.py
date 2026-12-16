@@ -1593,7 +1593,7 @@ def schedule_value(field: str, value):
         return parse_follow(value)
     if field == "then":  # a row's raids past the second (set_schedule writes them through `lineup`)
         return parse_then(value)
-    raise RegistryError(f"unknown schedule setting {field} (one of {', '.join(SCHEDULE_FIELDS)})")
+    raise RegistryError(no_setting(field, "schedule setting"))
 
 
 def schedule_weights(value) -> dict | None:
@@ -1922,6 +1922,20 @@ def lift_timing(cfg: "GuildConfig", raids: dict, skip=frozenset()) -> tuple[list
 
 def join_words(words: list[str]) -> str:
     return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1] if words else ""
+
+
+def no_raid(profile, rid) -> str:
+    """A raid that isn't in the game, named the way a person reads raids (docs/wording.md rule 9): never the ids."""
+    names = join_words([r.get("name", k) for k, r in profile.raids.items()])
+    return f"There is no raid called {rid}. The raids are {names}." if rid else f"Name a raid. The raids are {names}."
+
+
+def no_member(ref) -> str:
+    return f"There is no member called {ref}." if ref else "Name a member."
+
+
+def no_setting(field, what: str = "setting") -> str:
+    return f"There is no {what} called {field}."
 
 
 def _clabel(c: dict) -> str:
@@ -5884,7 +5898,7 @@ class Registry:
         if not raid:
             raise RegistryError(NO_SCHEDULE.format(sid=sid or "?"))
         if raid not in self.profile.raids:
-            raise RegistryError(f"unknown raid {raid}; known: {', '.join(self.profile.raids)}")
+            raise RegistryError(no_raid(self.profile, raid))
         return raid, True
 
     @_config_verb(_schedule_section)
@@ -5901,7 +5915,7 @@ class Registry:
             return []
         bad = [f for f in fields if f not in SCHEDULE_FIELDS]
         if bad:
-            raise RegistryError(f"unknown schedule setting {bad[0]} (one of {', '.join(SCHEDULE_FIELDS)})")
+            raise RegistryError(no_setting(bad[0], "schedule setting"))
         instance, new = self.schedule_raid(sid, raid, create="kind" in fields)
         snap = self._snapshot_raid(instance)
         try:
@@ -6103,7 +6117,7 @@ class Registry:
             lines = [self._apply_raid_override(instance, f, v, by, commit=False) for f, v in fields.items() if f != "schedules"]
             if "schedules" in fields:
                 if instance not in self.profile.raids:
-                    raise RegistryError(f"unknown raid {instance}; known: {', '.join(self.profile.raids)}")
+                    raise RegistryError(no_raid(self.profile, instance))
                 self._write_schedules(instance, fields["schedules"], message="", save=False)
                 named = [r["id"] for r in self.raid_rows(instance)]
                 lines.append(f"{instance}: schedules = {', '.join(named) or 'no schedules of its own'}")
@@ -6219,7 +6233,7 @@ class Registry:
             later = ([s["follow"]] if s.get("follow") else []) + list(s.get("then") or [])
             for f in later:
                 if f["raid"] not in self.profile.raids:
-                    raise RegistryError(f"{name}: unknown raid {f['raid']} for the later raid (one of {', '.join(self.profile.raids)})")
+                    raise RegistryError(f"{name}: " + no_raid(self.profile, f['raid']))
                 if f["raid"] == eff.get("id"):
                     raise RegistryError(f"{name}: a later raid is another raid, not the raid itself")
             if later and eff.get("id") in self.profile.raids:
@@ -6244,7 +6258,7 @@ class Registry:
         Sheet timing (SCHEDULE_TIMING) is each schedule's own: refused with TIMING_ON_SCHEDULE; the old role limits
         (tank_min … dps_max) with role_limit_refusal — a minimum is Registry.set_minimums."""
         if instance not in self.profile.raids:
-            raise RegistryError(f"unknown raid {instance}; known: {', '.join(self.profile.raids)}")
+            raise RegistryError(no_raid(self.profile, instance))
         if field in SCHEDULE_TIMING:  # sheet timing is each schedule's own (C7): refused before anything changes
             raise RegistryError(TIMING_ON_SCHEDULE)
         if field in ("slots", "schedules"):  # a raid has no run times of its own: they belong to a schedule (phase 3)
@@ -6306,7 +6320,7 @@ class Registry:
         elif field in ("tank_min", "tank_max", "healer_min", "healer_max", "dps_min", "dps_max"):
             raise RegistryError(role_limit_refusal(field, value))  # the old limit fields: a minimum is set as a minimum (set_minimums)
         else:
-            raise RegistryError(f"unknown raid field {field}")
+            raise RegistryError(no_setting(field, "raid setting"))
         if commit:
             self._check_raid(instance)
             self._prune_raid(instance)

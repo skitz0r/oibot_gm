@@ -78,13 +78,13 @@ def test_set_raid_override_bools_weights_policy(reg):
         reg.set_raid_override("barrow_deeps", "weight_main", "lots", "t")
     with pytest.raises(RegistryError, match="negative"):
         reg.set_raid_override("barrow_deeps", "weight_main", "-2", "t")
-    with pytest.raises(RegistryError, match="unknown raid field"):
+    with pytest.raises(RegistryError, match="There is no raid setting called"):
         reg.set_raid_override("barrow_deeps", "weight_luck", "1", "t")
     with pytest.raises(RegistryError, match="split_policy"):
         reg.set_raid_override("barrow_deeps", "split_policy", "random", "t")
     reg.set_raid_override("barrow_deeps", "split_policy", "rotation", "t")
     assert reg.raid_def("barrow_deeps")["split_policy"] == "rotation"
-    with pytest.raises(RegistryError, match="unknown raid"):
+    with pytest.raises(RegistryError, match="There is no raid called"):
         reg.set_raid_override("molten_core", "nudge", "true", "t")
 
 

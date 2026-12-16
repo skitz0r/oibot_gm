@@ -167,7 +167,7 @@ def test_describe_run_ops(reg, rs):
     assert "There is no live event by that name." in d(op="run_lock", target="bd-0101-0000"), "the target is never echoed: it may be a key"
     o = d(op="run_open", target="barrow_deeps", value="2030-01-08 19:30")
     assert o.startswith("open Barrow Deeps Tue 8 Jan 7:30 PM now:") and "no signup channel" in o
-    assert "unknown raid" in d(op="run_open", target="nowhere")
+    assert "There is no raid called" in d(op="run_open", target="nowhere")
     bad = d(op="run_open", target="barrow_deeps", value="tonight")
     assert "couldn't tell which time" in bad and "7:30 PM" in bad and "19:30" not in bad and "2026-" not in bad
 
@@ -180,7 +180,7 @@ def test_describe_member_and_test_ops(reg, rs):
     assert d(op="character", member=m.display_name, character=m.main.label, field="retire") == f"{m.display_name}: retire {m.main.label} (their main; the next character becomes main)"
     assert "class is fixed" in d(op="character", member=m.display_name, character=m.main.label, field="cls", value="Mage")
     assert "has no active character named Ghost" in d(op="character", member=m.display_name, character="Ghost", field="spec", value="Arms")
-    assert "unknown member Nobody" in d(op="character", member="Nobody", character="X", field="retire")
+    assert "There is no member called Nobody" in d(op="character", member="Nobody", character="X", field="retire")
     assert d(op="dm", member=m.display_name, value="off").startswith(f"{m.display_name}: DMs on → off")
     assert "dm is on | off" in d(op="dm", member=m.display_name, value="maybe")
     reg.add_absence(m.discord_id, "2030-03-01", "2030-03-03", None, "t")
@@ -192,7 +192,7 @@ def test_describe_member_and_test_ops(reg, rs):
     reg.clear_absence(m.discord_id, "2030-06-10", "t")
     assert d(op="test", value="seed 5").startswith("test bench: seed 5 puppet member(s) (now 16 of 80")
     assert "compressed Barrow Deeps event" in d(op="test", value="run barrow_deeps")
-    assert "unknown raid" in d(op="test", value="run nowhere")
+    assert "There is no raid called" in d(op="test", value="run nowhere")
     assert d(op="test", value="clear").startswith("test bench: clear — cancel 0 test event(s) and delete 16 puppet")
     assert "`seed N`" in d(op="test", value="explode")
 
@@ -212,7 +212,7 @@ def test_run_answer(reg, rs):
     # by character name, by raid id, with a character
     run(configops.apply_async(reg, ConfigOp(op="run_answer", target="barrow_deeps", member=ms[1].main.name, value="Bench", character=ms[1].main.label), "Officer", False, bot=bot))
     assert bot.calls[-1] == ("set_answer", ev.key, ms[1].display_name, "sub", ms[1].main.label, "Officer")
-    with pytest.raises(RegistryError, match="unknown member"):
+    with pytest.raises(RegistryError, match="There is no member called"):
         run(configops.apply_async(reg, ConfigOp(op="run_answer", target=ev.key, member="Nobody", value="join"), "Officer", False, bot=bot))
 
 
@@ -387,7 +387,7 @@ def test_test_bench(reg, rs):
     assert t["test"] is True and t["test_by"] == 42 and t["cutoff_hard_hours"] == 25 / 60 and t["confirm_hours"] == 15 / 60
     assert bot.calls == [("post_sheet", ev.key, 777)]
     bot.calls.clear()
-    with pytest.raises(RegistryError, match="unknown raid"):
+    with pytest.raises(RegistryError, match="There is no raid called"):
         run(configops.apply_async(reg, ConfigOp(op="test", value="run nowhere"), "Officer", False, bot=bot))
     assert run(configops.apply_async(reg, ConfigOp(op="test", value="clear"), "Officer", False, bot=bot)) == "test bench: 18 test member(s) removed, 0 test event(s) cancelled"
     assert bot.calls == [("test_bench_clear", "Officer")] and not reg.test_members()
