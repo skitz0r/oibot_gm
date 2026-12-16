@@ -36,6 +36,8 @@ type Preview = OpenPreview & {
   facts: Fact[]; lineup: (PictureStep & { raid: string; starts: number })[]; notes: string[]; refusal_box: Box | null; box: Box | null;
   /** another event of the raid at that minute (rc.open_beside): the open goes ahead beside it */
   beside?: string | null; warnings?: string[]; links?: TextLink[];
+  /** the name a channel made for it takes until one is typed (registry.new_channel_name_for) */
+  new_channel_name?: string | null;
 };
 type Opened = { message: string; key: string };
 
@@ -192,7 +194,8 @@ function NewEvent({ meta }: { meta: Meta }) {
           {!scheduled && (  /* where this one-off posts: collapsed, empty = the guild's channels */
             <div style={{ marginTop: 12 }}>
               <ChannelFields section={opts.channels} values={chans} about={meta.page_words.help_about} gone={meta.page_words.channel_gone}
-                onChange={(k, v) => setChans((c) => ({ ...c, [k]: v }))} />
+                nameDefault={p?.new_channel_name ?? null}
+                onChange={(k, v) => setChans((c) => ({ ...c, [k]: v }))} onPatch={(x) => setChans((c) => ({ ...c, ...x }))} />
             </div>
           )}
         </ViewSection>
@@ -377,7 +380,7 @@ type SchedDraft = {
   channels: Record<string, string | null>;
 };
 /** The places the server's Channels section names (opts.channels.fields): never a hand-kept list (Post board review I1). */
-const channelKeys = (o: Opts): string[] => o.channels.fields.map((f) => f.key);
+const channelKeys = (o: Opts): string[] => [...o.channels.fields.map((f) => f.key), ...(o.channels.new_channel?.keys ?? [])];
 const TIMING_HOURS = ["signup_lead_hours", "nudge_hours_before", "lock_hours_before", "confirm_hours_before", "fill_ask_hours"] as const;
 const TIMING_SWITCHES = ["nudge", "autofill", "open_dm", "confirm", "auto_lock", "auto_lock_fill", "extra_rosters"] as const;
 /** a pickup template opens when an officer opens it and reminds nobody: these mean nothing there */
@@ -606,7 +609,7 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
           {/* where the events it opens post: collapsed, empty = the guild's (events already open keep theirs) */}
           <div style={{ marginTop: 16 }}>
             <ChannelFields section={opts.channels} values={d.channels} about={W.help_about} gone={W.channel_gone}
-              onChange={(k, v) => set({ channels: { ...d.channels, [k]: v } })} />
+              onChange={(k, v) => set({ channels: { ...d.channels, [k]: v } })} onPatch={(x) => set({ channels: { ...d.channels, ...x } })} />
           </div>
         </ViewSection>
         <ViewSection title={F.weights} action={<Button variant="subtle" size="sm" onClick={() => set({ weights: Object.fromEntries(Object.keys(d.weights).map((k) => [k, ""])), split: "" })}>{useRaids}</Button>}>

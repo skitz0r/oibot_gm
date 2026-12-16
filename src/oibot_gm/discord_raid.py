@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import discord
 
@@ -2385,6 +2385,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             raise RegistryError(why)
         ev = rc.open_run(reg, rs, instance, start, by=by, schedule=schedule, follow=follow, lineup=lineup, lock_hours=lock_hours, first_rosters=first_rosters,
                          auto_lock=auto_lock, auto_lock_fill=auto_lock_fill, channels=channels, beside=beside, extra_rosters=extra_rosters)
+        await self.make_event_channel(reg, rs, ev)  # its own channel first (asked for on the form or its schedule)
         channel = self.sheet_channel(reg, ev) if sheet else None
         if channel and not ev.message_id:
             await self.post_sheet(reg, rs, ev, channel)
@@ -2802,6 +2803,117 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
                 out.append(f"{what[f]} the guild's " + (channel_name(self, g) if g else "channel"))
         return ", ".join(out)
 
+    MADE_NO_CATEGORY = "Pick the category new event channels go in, here or on the Config page."
+    MADE_CATEGORY_GONE = "The category picked for new event channels is gone. Pick another."
+    MADE_NO_PERMISSION = "I can't make channels in {category}. Give the bot Manage Channels there."
+
+    def _category(self, reg, cid):
+        """The Discord category `cid` of this guild's server, else None (gone, not a category, or a client without one)."""
+        import discord
+
+        guild = self.get_guild(int(reg.config.discord_guild_id)) if hasattr(self, "get_guild") else None
+        ch = guild.get_channel(int(cid)) if guild is not None and cid else None
+        return ch if isinstance(ch, discord.CategoryChannel) or getattr(ch, "type", None) == discord.ChannelType.category else None
+
+    def category_refusal(self, reg, cid) -> str | None:
+        """Why the bot can't make an event's channel in category `cid` (the event's pick, else the guild's), else None:
+        none picked, gone, or the bot lacks Manage Channels there. A client without a server (a test fake) passes."""
+        guild = self.get_guild(int(reg.config.discord_guild_id)) if hasattr(self, "get_guild") else None
+        if guild is None:
+            return None
+        if not cid:
+            return self.MADE_NO_CATEGORY
+        cat = self._category(reg, cid)
+        if cat is None:
+            return self.MADE_CATEGORY_GONE
+        if not cat.permissions_for(guild.me).manage_channels:
+            return self.MADE_NO_PERMISSION.format(category=cat.name)
+        return None
+
+    async def make_event_channel(self, reg, rs, ev) -> None:
+        """Make the channel `ev`'s event asked for (rc.made_channel_ask) in its category, once, before its sheet or board
+        posts: it becomes the event's own signup sheet and board posts channel (rc.set_made_channel). A channel that can't
+        be made (no category, no permission, Discord refused) leaves the event on the guild's channels, and the ops feed
+        hears it in one line. Nobody is DMed."""
+        ask = rc.made_channel_ask(reg, rs, ev)
+        if not ask:
+            return
+        first = rc.first_part(rs, ev)
+        cid = rc.made_channel_category(reg, ask)
+        why = self.category_refusal(reg, cid)
+        cat = self._category(reg, cid) if not why else None
+        name = rc.made_channel_name(reg, first, ask)
+        if why is None and cat is not None:
+            try:
+                ch = await cat.create_text_channel(name, reason=f"oibot: the channel of {run_title(reg, first)}")
+            except Exception as e:  # noqa: BLE001 — Discord refused: the event keeps the guild's channels
+                log.warning("%s: channel for %s not made: %s", reg.key, first.key, e)
+                why = f"Discord refused to make #{name}."
+            else:
+                rc.set_made_channel(reg, rs, first, ch.id, ask)
+                await self.ops.emit(reg.config, "info", f"{run_title(reg, first)}: made its channel #{name}.")
+                return
+        if why is None:  # a client without a server (a test fake): nothing to make
+            return
+        first.made_channel_gone = True  # asked for once: never tried again every minute
+        first.log.append(f"its own channel was not made: {why}")
+        rs.save(first, "own channel not made")
+        await self.ops.emit(reg.config, "warn", f"{run_title(reg, first)}: its channel was not made, so it posts in the guild's channels. {why}")
+
+    async def made_channels_tick(self, reg, rs) -> None:
+        """The scheduler's minute for the channels the bot made (rc.made_channel_due): one an event asked to move to
+        Archive moves there that many days after the event (Discord's category move, taking that category's
+        permissions); one in Archive is deleted once the guild's archive_delete_days have passed (off unless an officer
+        turned it on). An Archive with no room, or none set, leaves the channel where it is with ONE line in the
+        officers' channel. A channel somebody deleted is let go. Nobody is DMed."""
+        at = datetime.now(timezone.utc)
+        for first in [e for e in rs.events.values() if e.made_channel_id and not e.follows]:
+            due = rc.made_channel_due(reg, rs, first, at)
+            if due is None:
+                continue
+            ch = self.get_channel(int(first.made_channel_id))
+            if ch is None:
+                first.made_channel_gone = True
+                rs.save(first, "own channel gone")
+                continue
+            if due == "delete":
+                if not reg.config.archive_category_id or getattr(ch, "category_id", None) != int(reg.config.archive_category_id):
+                    continue  # moved out of Archive by hand: the officers keep it
+                try:
+                    await ch.delete(reason=f"oibot: in Archive for {reg.config.archive_delete_days} days")
+                except Exception as e:  # noqa: BLE001
+                    log.warning("%s: archived channel %s not deleted: %s", reg.key, ch.id, e)
+                    continue
+                first.made_channel_gone = True
+                first.log.append(f"its channel #{ch.name} was deleted from Archive")
+                rs.save(first, "own channel deleted")
+                await self.ops.emit(reg.config, "info", f"{run_title(reg, first)}: deleted #{ch.name} from Archive.")
+                continue
+            arch = self._category(reg, reg.config.archive_category_id) if reg.config.archive_category_id else None
+            said = None
+            if arch is None:
+                said = f"No Archive category is set, so #{ch.name} stays where it is."
+            elif len(arch.channels) >= 50:
+                said = f"{arch.name} is full, so #{ch.name} stays where it is."
+            else:
+                try:
+                    await ch.edit(category=arch, sync_permissions=True, reason="oibot: the event is over")
+                except Exception as e:  # noqa: BLE001
+                    log.warning("%s: channel %s not archived: %s", reg.key, ch.id, e)
+                    said = f"#{ch.name} could not move to {arch.name}, so it stays where it is."
+                else:
+                    first.made_channel_archived_at = at.isoformat(timespec="seconds")
+                    first.log.append(f"its channel #{ch.name} moved to {arch.name}")
+                    rs.save(first, "own channel archived")
+                    continue
+            if first.made_channel_said != said:  # each reason once, never every minute
+                first.made_channel_said = said
+                rs.save(first, "own channel not archived")
+                officer_ch = self.officer_channel(reg, first)
+                if officer_ch is not None:
+                    with contextlib.suppress(Exception):
+                        await officer_ch.send(said)
+
     async def channel_setting_refusal(self, reg, chans: dict) -> str | None:
         """Why one of a schedule's or an event's own channels can't be saved, or None: the check the guild's channel
         setting runs (SetupMixin._channel_or_refuse — reachable, a text channel of this server, the bot's permissions
@@ -2809,11 +2921,13 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         client without the check (a test fake) passes."""
         from .registry import CHANNEL_KIND_OF
 
+        if chans.get("new_channel") and (why := self.category_refusal(reg, chans.get("new_channel_category") or reg.config.event_category_id)):
+            return why
         check = getattr(self, "_channel_or_refuse", None)
         if check is None:
             return None
         for f, v in chans.items():
-            if not v:
+            if not v or f not in CHANNEL_KIND_OF:
                 continue
             try:
                 check(reg, CHANNEL_KIND_OF[f], int(v))

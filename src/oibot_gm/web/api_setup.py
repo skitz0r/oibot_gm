@@ -25,6 +25,7 @@ OPS-01/S-01/S-05/S-06, §3.3 D).
 """
 from __future__ import annotations
 
+import asyncio
 import os
 
 from fastapi import FastAPI, HTTPException, Request
@@ -126,6 +127,74 @@ def install_setup_api(app: FastAPI, bot, *, who, body, need_owner, as_int) -> No
         if isinstance(res, JSONResponse):
             return res
         return {"message": "; ".join(res["applied"]) or "channels: no change", "results": res["results"], "channels": channel_rows(v.reg)}
+
+    def event_channels_view(reg) -> dict:
+        """Config › Channels › Event channels (the owner, 2026-12-15): the two categories, the delete rule, the server's
+        categories for the pickers, how full Archive is, and one sentence per category the bot can't use."""
+        from .. import event_view
+        from ..constants import PAGE_WORDS as W
+        from ..registry import ARCHIVE_DAYS
+
+        cfg = reg.config
+        cats = event_view.category_options(reg) if discord_ready(bot, reg) else []
+        problems = []
+        cat_of = getattr(bot, "_category", None)
+        guild = bot.get_guild(int(cfg.discord_guild_id)) if getattr(bot, "get_guild", None) else None
+        holds = None
+        for cid, words in ((cfg.event_category_id, "I can't make channels in {name}. Give the bot Manage Channels there."),
+                           (cfg.archive_category_id, "I can't move channels into {name}. Give the bot Manage Channels there.")):
+            cat = cat_of(reg, cid) if cat_of is not None and cid and guild is not None else None
+            if cat is not None and not cat.permissions_for(guild.me).manage_channels:
+                problems.append(words.format(name=cat.name))
+        if cfg.archive_category_id and cat_of is not None and guild is not None:
+            arch = cat_of(reg, cfg.archive_category_id)
+            holds = len(arch.channels) if arch is not None else None
+        return {"event_category": str(cfg.event_category_id) if cfg.event_category_id else None,
+                "archive_category": str(cfg.archive_category_id) if cfg.archive_category_id else None,
+                "delete_days": str(cfg.archive_delete_days) if cfg.archive_delete_days else None,
+                "categories": cats, "problems": problems,
+                "holds": W["archive_holds"].format(n=holds) if holds is not None else None,
+                "words": {k: W[k] for k in ("event_channels", "event_category", "archive_category", "archive_delete", "archive_delete_after", "made_category_unset")},
+                "days": [{"value": str(d), "label": W["made_days"][str(d)]} for d in ARCHIVE_DAYS]}
+
+    def archive_due(reg, days: int) -> int:
+        """How many channels the bot made sit in Archive longer than `days` now (they go at the next check)."""
+        from datetime import datetime, timedelta, timezone
+
+        rs = bot.raids.store(reg) if getattr(bot, "raids", None) is not None else None
+        at = datetime.now(timezone.utc)
+        return sum(1 for e in (rs.events.values() if rs else []) if e.made_channel_archived_at and not e.made_channel_gone
+                   and at >= datetime.fromisoformat(e.made_channel_archived_at) + timedelta(days=days))
+
+    @app.get("/api/admin/event-channels")
+    async def event_channels_get(request: Request):
+        """Officers read, the owner edits: Config › Channels › Event channels (event_channels_view)."""
+        v = await who(request, officer=True)
+        return {**event_channels_view(v.reg), "owner": v.owner}
+
+    @app.post("/api/admin/event-channels")
+    async def event_channels_set(request: Request):
+        """Owner: {event_category, archive_category, delete_days, seen?}. Turning deleting on, or making it sooner, answers
+        first with its box ({box: {sentences}}, nothing written) until `seen` is true. → the view and the line written."""
+        from .. import consequences as cq
+        from ..registry import new_channel_value
+
+        v, d = await body(request, officer=True)
+        need_owner(v)
+        reg = v.reg
+        try:
+            days = new_channel_value("archive_days", d.get("delete_days"))
+        except RegistryError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+        was = reg.config.archive_delete_days
+        if days and (not was or days < was) and not d.get("seen"):
+            return {"box": cq.box("Turn on deleting channels in Archive?", cq.archive_delete_consequence(days, archive_due(reg, days)),
+                                  "Turn on deleting", danger=True)}
+        try:
+            line = await asyncio.to_thread(reg.set_event_channels, d.get("event_category"), d.get("archive_category"), days, v.name)
+        except RegistryError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+        return {**event_channels_view(reg), "owner": v.owner, "message": line}
 
     @app.post("/api/admin/news-webhook")
     async def news_webhook(request: Request):

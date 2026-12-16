@@ -204,7 +204,10 @@ PAGE_WORDS = {
                         # a schedule's and an event's own channels (design 2026-11-27-event-channels): the Channels section
                         "sheet_channel": "Signup sheet", "officers_channel": "Officers' cards", "loot_log_channel": "Loot log",
                         # the fourth (design 2026-11-27-post-board): where Post board on the event page posts
-                        "board_channel": "Board posts"},
+                        "board_channel": "Board posts",
+                        # a channel the bot makes for each event (the owner, 2026-12-15): Channels section's extra fields
+                        "new_channel": "A new channel for each event", "new_channel_name": "Channel name",
+                        "new_channel_category": "Channel goes in", "archive_days": "Move the event's channel to Archive"},
     # the (?) beside each switch of Sheet timing (the schedule editor and Edit event): exactly who gets what, when and
     # where — read from discord_raid.post_health / dm_on_open / lock_run / confirm_one / run_fill, raidcycle.fill_batch
     # (FILL_OVERASK one more than the shortfall, FILL_MAX_OPEN asks out at once) and expire_confirmation_asks
@@ -253,6 +256,15 @@ PAGE_WORDS = {
     "channel_sheets": "The signup sheet's channel",
     "channel_from_schedule": "{channel}, the schedule's", "channel_from_event": "{channel}, this event's own",
     "channel_gone": "a channel the bot can't see",
+    # a channel the bot makes for one event (the owner, 2026-12-15): the choice in Signup sheet and Board posts, the
+    # name and category beside it, the move to Archive with its days, and Config's Event channels card
+    "made_channel": "A new channel for this event", "made_name": "Name", "made_category": "In",
+    "made_category_guilds": "{category} (the guild's)", "made_category_unset": "Pick a category",
+    "made_archive": "Move the event's channel to Archive", "made_after": "after the event",
+    "made_days": {"1": "1 day", "2": "2 days", "3": "3 days", "7": "7 days", "14": "14 days", "30": "30 days"},
+    "event_channels": "Event channels", "event_category": "New event channels go in", "archive_category": "Archive",
+    "archive_delete": "Delete channels in Archive", "archive_delete_after": "after they move there",
+    "archive_holds": "Archive holds {n} of Discord's 50.",
     # the (?)'s name for a screen reader: "What Signup Reminder does"
     "help_about": "What {name} does",
     # Edit event's seating choice beside PAGE_WORDS["first_to_join"], and its one-line states: after the lock, and once the

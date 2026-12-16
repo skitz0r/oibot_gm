@@ -2211,10 +2211,12 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         """The one-off open form's own channels (design 2026-11-27-event-channels): `channels` {sheet_channel,
         officers_channel, loot_log_channel, board_channel}, a channel id (or empty: the guild's) → {field: id as text} for those that
         name one. A value that is no channel is refused in one sentence (registry.CHANNEL_WHEN)."""
-        from ..registry import SCHEDULE_CHANNELS, channel_value
+        from ..registry import SCHEDULE_CHANNELS, channel_value, new_channel_args
 
         t = d.get("channels")
-        return {k: v for k in SCHEDULE_CHANNELS if isinstance(t, dict) and k in t and (v := channel_value(t[k]))}
+        out = {k: v for k in SCHEDULE_CHANNELS if isinstance(t, dict) and k in t and (v := channel_value(t[k]))}
+        out.update(new_channel_args(t))  # a channel the bot makes for it (registry.NEW_CHANNEL_FIELDS)
+        return out
 
     OPEN_UNREAD = cq.OPEN_UNREAD
     open_box = cq.open_box_for  # the one box /raid open prints too
@@ -2244,13 +2246,26 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
                 p = rc.open_preview(v.reg, rs, rid, p["start"], p["schedule"])
         except RegistryError as e:
             return box_refused(e)
-        own = channel_args(d).get("sheet_channel")  # the New event form's own sheet channel: a one-off posts there
-        if own and p.get("schedule") in (None, rc.ADHOC_SCHEDULE) and not p.get("exists"):
+        try:
+            own_args = channel_args(d)
+        except RegistryError as e:
+            return box_refused(e)
+        own = own_args.get("sheet_channel")  # the New event form's own sheet channel: a one-off posts there
+        one_off = p.get("schedule") in (None, rc.ADHOC_SCHEDULE) and not p.get("exists")
+        if own and one_off:
             p["channel"] = int(own)
         ch = bot.get_channel(int(p["channel"])) if p.get("channel") else None
         p["channel_name"] = getattr(ch, "name", None)
+        # the name a channel made for it would take (the New event page's Name field shows it until one is typed)
+        if p.get("start"):
+            from ..registry import new_channel_name_for
+
+            start = datetime.fromisoformat(str(p["start"]))
+            p["new_channel_name"] = new_channel_name_for(v.reg.raid_def(rid).get("name", rid), start.astimezone(v.reg.tz))
+        made = own_args.get("new_channel") and one_off
         # where the sheet goes, in one sentence from code (the confirm prints it; the page composes none)
-        p["posts"] = (f"The sheet posts in #{p['channel_name'] or 'the signup channel'}." if p.get("channel")
+        p["posts"] = (f"The sheet posts in a new channel, #{own_args.get('new_channel_name') or p.get('new_channel_name')}." if made
+                      else f"The sheet posts in #{p['channel_name'] or 'the signup channel'}." if p.get("channel")
                       else "No signup channel is set, so the sheet waits until one is.")
         try:
             p["box"] = open_box(v.reg, rid, p)

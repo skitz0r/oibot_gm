@@ -42,7 +42,7 @@ WHY = {"manage_messages": "to pin the card", "create_public_threads": "for the e
        "send_messages_in_threads": "to post in those threads", "read_message_history": "to re-read the news"}
 # not in the invite: the bot does without them and says what they would add
 OPTIONAL = {"manage_roles": "Accept gives the applicant the member role (D31)",
-            "manage_channels": "the registration channel is made read-only for @everyone"}
+            "manage_channels": "the registration channel is made read-only for @everyone, and events can have channels of their own"}
 
 
 def required(kind: str | None) -> tuple[str, ...]:

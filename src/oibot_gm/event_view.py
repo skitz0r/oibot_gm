@@ -113,7 +113,8 @@ def channel_label(names: dict | None, cid) -> str:
     return f"#{name}" if name else PAGE_WORDS["channel_gone"]
 
 
-def channel_section(reg: Registry, values: dict, names: dict | None, *, back: dict | None = None) -> dict:
+def channel_section(reg: Registry, values: dict, names: dict | None, *, back: dict | None = None, made: bool = True,
+                    name_default: str | None = None) -> dict:
     """The Channels section of the schedule editor, New event and Edit event (design 2026-11-27-event-channels): {title,
     fields [{key, label, help, value (its own channel id | null), empty (the empty option: the channel it falls back to —
     "#raid-signups (the guild's)", or "(the schedule's)" when `back` names one)}], options [{value, label, group}] (the
@@ -135,7 +136,38 @@ def channel_section(reg: Registry, values: dict, names: dict | None, *, back: di
             empty = PAGE_WORDS["channel_guild_unset"]
         fields.append({"key": f, "label": F[f], "help": field_help(f, F[f]), "value": values.get(f) or None, "empty": empty})
     opts = [{"value": str(cid), "label": f"#{name}", "group": None} for cid, name in (names or {}).items()]
-    return {"title": PAGE_WORDS["channels"], "fields": fields, "options": opts}
+    out = {"title": PAGE_WORDS["channels"], "fields": fields, "options": opts}
+    if made:
+        out["new_channel"] = made_channel_block(reg, name_default)
+    return out
+
+
+def category_options(reg: Registry) -> list[dict]:
+    """The server's categories [{value, label}] in Discord's order, read from the running client (perms.CLIENT); [] when
+    the bot is not connected (a test, Discord unreachable)."""
+    from . import perms
+
+    client = perms.CLIENT
+    guild = client.get_guild(int(reg.config.discord_guild_id)) if client is not None and hasattr(client, "get_guild") else None
+    cats = sorted(getattr(guild, "categories", None) or [], key=lambda c: c.position)
+    return [{"value": str(c.id), "label": c.name} for c in cats]
+
+
+def made_channel_block(reg: Registry, name_default: str | None = None) -> dict:
+    """The words and choices of "A new channel for this event" (registry.NEW_CHANNEL_FIELDS), beside a Channels
+    section: which selects offer it, the extra keys the form sends back, the name's default, the server's categories
+    with the guild's named in the empty choice, and the Archive tick with its day presets. ChannelFields draws it."""
+    from .registry import ARCHIVE_DAYS, NEW_CHANNEL_FIELDS
+
+    cats = category_options(reg)
+    g = reg.config.event_category_id
+    gname = next((c["label"] for c in cats if c["value"] == str(g)), None) if g else None
+    W = PAGE_WORDS
+    return {"label": W["made_channel"], "fields": ["sheet_channel", "board_channel"], "keys": list(NEW_CHANNEL_FIELDS),
+            "name_label": W["made_name"], "name_default": name_default, "category_label": W["made_category"],
+            "category_empty": W["made_category_guilds"].format(category=gname) if gname else W["made_category_unset"],
+            "categories": cats, "archive_label": W["made_archive"], "after": W["made_after"],
+            "days": [{"value": str(d), "label": W["made_days"][str(d)]} for d in ARCHIVE_DAYS], "days_default": "2"}
 
 
 def channel_facts(reg: Registry, own: dict, names: dict | None, *, schedule: dict | None = None) -> list[dict]:
@@ -507,7 +539,7 @@ def edit_options(reg: Registry, rs, first: "rc.RaidEvent", timing: dict, *, name
     parts = [p for p in rc.event_parts(rs, first) if p.state not in CLOSED]
     locked = first.state != "open"
     return {"fields": [] if started else list(EDIT_AFTER_LOCK if locked else EDIT_FIELDS), "values": timing,
-            "channels": channel_section(reg, rc.own_channels(reg, first), names, back=rc.schedule_channels(reg, first)),
+            "channels": channel_section(reg, rc.own_channels(reg, first), names, back=rc.schedule_channels(reg, first), made=False),
             "note": PAGE_WORDS["edit_started"] if started else None,
             "splits": [{"key": p.key, "raid": reg.raid_def(p.instance).get("name", p.instance), "value": rc.run_strategy(reg, p)} for p in parts],
             "hours": {f: hours[f] for f in ("lock_hours_before", "nudge_hours_before", "confirm_hours_before", "fill_ask_hours")},
