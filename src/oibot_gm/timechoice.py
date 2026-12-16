@@ -517,12 +517,13 @@ def set_ping(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, on: bool, 
 def set_channels(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, channels: dict, by: str) -> None:
     """The channels the event of time `tid` will use once confirmed ({field: channel id}, registry.SCHEDULE_CHANNELS;
     an empty value = the guild's). The officers' cards may not share the signup sheet's channel (registry.channel_clash)."""
-    from .registry import SCHEDULE_CHANNELS, channel_clash, channel_value
+    from .registry import SCHEDULE_CHANNELS, channel_clash, channel_value, new_channel_args
 
     _need_open(c)
     if c.time(tid) is None:
         raise RegistryError(GONE)
     own = {f: v for f in SCHEDULE_CHANNELS if (v := channel_value((channels or {}).get(f)))}
+    own.update(new_channel_args(channels))  # a channel the bot makes for that time's event (registry.NEW_CHANNEL_FIELDS)
     if why := channel_clash(reg.config, own.get("sheet_channel"), own.get("officers_channel")):
         raise RegistryError(why)
     if own:

@@ -461,6 +461,12 @@ class GuildConfig(BaseModel):
     # the board posts (design 2026-11-27-post-board): where an officer's Post board on the event page posts each raid's
     # board and keeps it current; unset = each event's signup sheet channel
     board_channel_id: Optional[int] = None
+    # event channels (the owner, 2026-12-15): the Discord CATEGORY a made event channel goes in unless the event picks
+    # another, the category "Move the event's channel to Archive" moves it to, and how many days after that move the
+    # bot deletes a channel it made (None = never: deleting is off until an officer turns it on). Config › Channels.
+    event_category_id: Optional[int] = None
+    archive_category_id: Optional[int] = None
+    archive_delete_days: Optional[int] = None
     loot_log: bool = True  # the public loot log is on (off: awards are recorded and shown on the site only)
     news_keywords: list[str] = Field(default_factory=list)  # extra words that make a news item relevant (over the profile's news.yaml)
     # Jon, 2026-12-14: the lock only closes signups by default. True once the start turned Auto-fill on Auto Lock, Lock
@@ -954,7 +960,18 @@ GUILD_CHANNEL_OF = {"sheet_channel": "signup_channel_id", "officers_channel": "r
 CHANNEL_KIND_OF = {"sheet_channel": "signup", "officers_channel": "roster", "loot_log_channel": "loot", "board_channel": "board"}  # perms / set_channel's kinds
 CHANNEL_WHEN = "Pick the channel from the list."
 OFFICERS_ON_SHEET = "The officers' cards can't go in the channel where the signup sheet is posted. Pick another channel."
-SCHEDULE_FIELDS = ("name", "kind", "active", "slots", "days", "time", "rosters", "weights", "follow", "lineup") + SCHEDULE_CADENCE + SCHEDULE_CHANNELS
+# A channel the bot MAKES for one event (the owner, 2026-12-15, thread "Design dedicated event channels"): asked for on a
+# schedule, a one-off's form or a choice of times' held time, stamped on the run dict like the channels above, made when the
+# event opens (RaidMixin.make_event_channel) and then the event's own sheet and board posts channel. `new_channel` True =
+# make one; `new_channel_name` its name (None = new_channel_name_for: the raid and the date); `new_channel_category` the
+# Discord category it goes in (None = the guild's event_category_id); `archive_days` = move it to the guild's Archive
+# category this many days after the event (None = it stays where it is). Never on by default: nothing is made unasked.
+NEW_CHANNEL_FIELDS = ("new_channel", "new_channel_name", "new_channel_category", "archive_days")
+ARCHIVE_DAYS = (1, 2, 3, 7, 14, 30)  # the presets for archive_days and the guild's archive_delete_days
+NEW_CHANNEL_NAME_MAX = 90  # Discord's 100, with room for its own de-duplication
+NEW_CHANNEL_DAYS = "Pick how many days after the event from the list."
+NEW_CHANNEL_NAME_BAD = "A channel name needs a letter or a number."
+SCHEDULE_FIELDS = ("name", "kind", "active", "slots", "days", "time", "rosters", "weights", "follow", "lineup") + SCHEDULE_CADENCE + SCHEDULE_CHANNELS + NEW_CHANNEL_FIELDS
 # `lineup` (set_schedule): the whole lineup [{raid, rosters[, starts]}] at once, replacing rosters / follow / then — a
 # schedule row keeps its raids past the second under `then` (to_stored_schedule / from_stored_schedule)
 # the values a schedule OWNS (C7: nine, then issue 14's Auto Lock and its auto-fill): every stored schedule carries them written out in full (write_out_timing), seeded
@@ -1392,6 +1409,58 @@ def channel_value(value) -> str | None:
     return raw
 
 
+def channel_slug(text: str) -> str:
+    """A Discord text channel's name from any text: lower case, letters, digits and single hyphens ('Barrow Deeps' →
+    'barrow-deeps'), at most NEW_CHANNEL_NAME_MAX. '' when nothing is left."""
+    import re as _re
+
+    return _re.sub(r"-{2,}", "-", _re.sub(r"[^a-z0-9]+", "-", str(text or "").lower())).strip("-")[:NEW_CHANNEL_NAME_MAX].strip("-")
+
+
+def new_channel_name_for(raid_name: str, start) -> str:
+    """The name a made channel takes when none was typed: the raid and its start's day in guild time,
+    'barrow-deeps-thu-17-dec' (the owner's scheme, 2026-12-15)."""
+    return channel_slug(f"{raid_name} {start.strftime('%a')} {start.day} {start.strftime('%b')}")
+
+
+def new_channel_value(field: str, value):
+    """One NEW_CHANNEL_FIELDS setting in its stored form (None = not set). new_channel: a bool, only True is kept;
+    new_channel_name: channel_slug (blank = the derived name; one with nothing left: NEW_CHANNEL_NAME_BAD);
+    new_channel_category: a category id as text (channel_value's rules); archive_days: one of ARCHIVE_DAYS."""
+    if field == "new_channel":
+        return True if value is not None and str(value).strip() and parse_bool(value) else None
+    if field == "new_channel_name":
+        raw = str(value or "").strip()
+        if not raw:
+            return None
+        slug = channel_slug(raw)
+        if not slug:
+            raise RegistryError(NEW_CHANNEL_NAME_BAD)
+        return slug
+    if field == "new_channel_category":
+        return channel_value(value)
+    if field == "archive_days":
+        if value is None or str(value).strip().lower() in ("", *INHERIT_WORDS, "off", "no", "false"):
+            return None
+        try:
+            n = int(str(value).strip())
+        except ValueError:
+            raise RegistryError(NEW_CHANNEL_DAYS)
+        if n not in ARCHIVE_DAYS:
+            raise RegistryError(NEW_CHANNEL_DAYS)
+        return n
+    raise KeyError(field)
+
+
+def new_channel_args(d: dict | None) -> dict:
+    """The NEW_CHANNEL_FIELDS a form sent (a one-off's `channels`, a held time's, a schedule's fields), validated →
+    {field: stored value} for those set; {} = no channel is made. The name, category and days are kept only beside
+    new_channel."""
+    d = d if isinstance(d, dict) else {}
+    out = {f: v for f in NEW_CHANNEL_FIELDS if f in d and (v := new_channel_value(f, d[f])) is not None}
+    return out if out.get("new_channel") else {}
+
+
 def channel_clash(cfg, sheet: str | None, officers: str | None) -> str | None:
     """OFFICERS_ON_SHEET when the officers' cards a schedule or an event names (`officers`, its own) would share a channel
     with its signup sheet (its own `sheet`, else the guild's signup channel) — or when its own sheet channel is where the
@@ -1413,6 +1482,8 @@ def schedule_value(field: str, value):
         return None
     if field in SCHEDULE_CHANNELS:
         return channel_value(value)
+    if field in NEW_CHANNEL_FIELDS:
+        return new_channel_value(field, value)
     if field == "weights":
         return schedule_weights(value)
     if field == "name":
@@ -1567,8 +1638,8 @@ def schedule_def_of(rd: dict, sid: str | None) -> dict:
             eff["nudge_hours_before"] = default_nudge_hours(eff["signup_lead_hours"], eff["lock_hours_before"])
     for k in RAID_BOOL_FIELDS:
         eff[k] = parse_bool(eff[k])
-    for k in SCHEDULE_CHANNELS:  # the schedule's own channel, else None (the guild's): never a raid's
-        eff[k] = s.get(k) or None
+    for k in SCHEDULE_CHANNELS + NEW_CHANNEL_FIELDS:  # the schedule's own channel (or made channel), else None: never a raid's
+        eff[k] = s.get(k) if s.get(k) is not None else None
     eff["weights"] = {**RAID_WEIGHT_DEFAULTS, **base_w, **own_w}
     eff["class"] = cls
     source = {k: ("own" if k in own else inherited) for k in SCHEDULE_CADENCE}
@@ -2307,6 +2378,26 @@ class Registry:
         return [int(x) for x in ids]
 
     @_config_verb("settings")
+    def set_event_channels(self, event_category, archive_category, delete_days, by: str) -> str:
+        """Config › Channels › Event channels (the owner, 2026-12-15): the category a made event channel goes in, the
+        Archive category, and how many days after a channel moves to Archive the bot deletes it (None = never). Category
+        ids as text or numbers (None / '' = not set); the days one of ARCHIVE_DAYS. One settings commit. → the change in words."""
+        cats = []
+        for v in (event_category, archive_category):
+            cv = channel_value(v)
+            cats.append(int(cv) if cv else None)
+        days = new_channel_value("archive_days", delete_days)
+        if cats[0] and cats[0] == cats[1]:
+            raise RegistryError("New event channels and Archive need two different categories.")
+        cfg = self.config
+        before = (cfg.event_category_id, cfg.archive_category_id, cfg.archive_delete_days)
+        cfg.event_category_id, cfg.archive_category_id, cfg.archive_delete_days = cats[0], cats[1], days
+        if before == (cats[0], cats[1], days):
+            return "Event channels: no change"
+        line = f"event channels: categories {cats[0] or '-'} / archive {cats[1] or '-'}, delete after {days or 'never'} (by {by})"
+        self.save_config(line)
+        return line
+
     def set_error_dms(self, ids, by: str) -> str:
         """Who gets the error alerts: a list of Discord ids ([] = nobody — errors stay in the ops channel) or None (the owner,
         the default). One settings commit. Errors only: info and warn lines never DM anyone (D46)."""
