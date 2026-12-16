@@ -519,7 +519,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
   schedule_view.py     the Schedules page's read model (§5.67 phase 4), PURE: schedule_list(reg) → {active, paused (each {id, name, repeats}),
                        STORED_FIELDS includes SCHEDULE_CHANNELS; editor_options(reg, names) carries the Channels section; schedule_json's details add channel_facts.
                        reserved_ids (RESERVED_SCHEDULE_IDS: the editor holds no copy), orphans (a removed schedule's leftover regulars with box 18),
-                       editor (editor_options: the palette with lockout_days / weights / timing_suggestion, pickup defaults, lineups, hour choices in
+                       editor (editor_options: the palette with lockout_days / made_names (Mon..Sun → the next such day's made channel name) / weights / timing_suggestion, pickup defaults, lineups, hour choices in
                        words, presets, split_policies, MAX_WEIGHT 6)}; schedule_json(reg, rs, sid, now) → {id, name, active, chip, kind, gone
                        (rc.gone_sentence + GONE_TAIL when a lineup raid left the game), details (Repeats — repeats_words —, First event / Next event if
                        resumed, Priority, Lock Confirmation, Automated Fill Requests, Answers; those two and timing's Reminder carry `help`), lineup (seats None for a gone raid), timing, next

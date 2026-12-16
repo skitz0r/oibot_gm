@@ -400,7 +400,8 @@ understands; it answers in the words below.
 - **A channel made for one event.** Signup sheet and Board posts also offer **A new channel for this event** — on New
   event, New schedule and Edit schedule (each event the schedule opens gets one) and on Confirm plan for a held time.
   Picked, it shows **Name** (the raid and the day, *barrow-deeps-thu-17-dec*, until you type another; the bot keeps
-  letters, digits and hyphens), **In** (the Discord category; empty means the guild's, *Raid nights (the guild's)*) and
+  letters, digits and hyphens; on a weekly schedule the box shows the next event's name, and left empty each week's
+  channel gets its own date, while a typed name is used for every week), **In** (the Discord category; empty means the guild's, *Raid nights (the guild's)*) and
   the tick **Move the event's channel to Archive** with how many days **after the event** (1, 2, 3, 7, 14 or 30). The
   bot makes the channel when the event opens, or at Confirm for a held time, and the event's signup sheet, its thread,
   its board post with its ping and its assignments all go there; the officers' cards stay in the officers' channel. It

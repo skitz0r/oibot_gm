@@ -248,7 +248,9 @@ export interface OrphanRegular { key: string; label: string; uid: string; displa
  *  and the game's suggested timing), a pickup's, Copy a lineup, the lineup limit, the sheet-timing choices in words
  *  ("5 days before"), the presets, the split policies and the highest weight. */
 export interface ScheduleEditorOptions {
-  raids: { id: string; name: string; size: number; hours: number; lockout_days: number; weights: Record<string, number>; timing: Record<string, number | boolean> }[];
+  raids: { id: string; name: string; size: number; hours: number; lockout_days: number;
+    /** Mon..Sun → the made channel's name the next such day's event takes (schedule_view.made_names) */
+    made_names?: Record<string, string>; weights: Record<string, number>; timing: Record<string, number | boolean> }[];
   adhoc: { timing: Record<string, number | boolean>; weights: Record<string, number> };
   lineups: { id: string; name: string; lineup: { raid: string; rosters: number; starts: number }[] }[];
   lineup_max: number; lineup_full: string;
