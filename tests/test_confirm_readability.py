@@ -156,6 +156,10 @@ class Dump:
         for p in paths:
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(text)
+        # the wording gate (docs/wording.md): the same text, committed, so a PR that changes a confirm shows it as a diff
+        from test_wording_gate import check_snapshot
+
+        check_snapshot("confirms.txt", text)
 
 
 # ------------------------------------------------------------------------------------------------------- the cases
