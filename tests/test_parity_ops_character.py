@@ -33,7 +33,7 @@ def test_planned_add_starts_a_record_and_replans_the_main(reg):
     reg.set_rank(uid, "raider", "t")  # D25: the member's rank (stored on the main)
     # re-planning the main replaces it and keeps its rank
     op = ConfigOp(op="character", member=f"<@{uid}>", field="add", value="Priest Discipline Holy", text="main")
-    assert configops.describe(reg, op) == "Newbie: plan Priest Discipline/Holy (main) — replaces the planned Priest Holy"
+    assert configops.describe(reg, op) == "Newbie: plan Priest Discipline/Holy (main), replaces the planned Priest Holy"
     configops.apply(reg, op, "Newbie", is_owner=False)
     m = reg.members[uid]
     assert [(c.spec, c.offspec, c.rank) for c in m.active()] == [("Discipline", "Holy", "raider")]
@@ -82,7 +82,7 @@ def test_flex_add_and_clear(reg):
     assert f"({own} already comes from the spec)" in line
     assert apply(reg, member=m.display_name, character=label, field="flex", value="none") == f"{m.display_name}: {label}: flex none"
     assert reg.members[m.discord_id].main.flex == []
-    with pytest.raises(RegistryError, match="flex roles are"):
+    with pytest.raises(RegistryError, match="Flex roles are"):
         apply(reg, member=m.display_name, character=label, field="flex", value="dancer")
 
 

@@ -273,7 +273,7 @@ def test_test_run_tempo_and_dm(reg, rs):
     assert t["test_by"] == OWNER and t.get("open_dm") is True
     minutes = (ev.start - reg.now_local()).total_seconds() / 60
     assert 18 <= minutes <= 21
-    assert "a test event is `run <raid>" in configops.describe(reg, ConfigOp(op="test", value="run barrow_deeps turbo"))
+    assert "A test event is `run <raid>" in configops.describe(reg, ConfigOp(op="test", value="run barrow_deeps turbo"))
 
 
 def test_test_answer_mix_and_seed_all(reg, rs):

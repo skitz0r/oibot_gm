@@ -351,7 +351,7 @@ def test_the_recruitment_wizard_is_owner_only(reg):
 def test_the_plain_text_recruit_op(reg):
     assert configops.OP_GROUP["recruit"] == "setup" and "recruit" in configops.OWNER_OPS
     add = ConfigOp(op="recruit", field="question_add", value="Why us?", reason="a line", text="required")
-    assert configops.describe(reg, add) == "add question 1: “Why us?” (required) — hint: a line"
+    assert configops.describe(reg, add) == "add question 1: “Why us?” (required), hint: a line"
     configops.apply(reg, add, "Owner", True)
     configops.apply(reg, ConfigOp(op="recruit", field="question_add", value="Raiding experience"), "Owner", True)
     assert [(q.label, q.hint, q.required) for q in reg.config.recruitment.questions] == [("Why us?", "a line", True), ("Raiding experience", None, False)]

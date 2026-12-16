@@ -56,7 +56,7 @@ def test_applicant_resolution(reg, app):
 
 def test_describe_and_offline_refusal(reg, app):
     op = ConfigOp(op="application", member="nyxie", value="accept", reason="Welcome aboard")
-    assert configops.describe(reg, op) == ("application from nyxie (Nyx Starfall, Priest Holy): open → accepted — registers Nyx Starfall as their main, "
+    assert configops.describe(reg, op) == ("application from nyxie (Nyx Starfall, Priest Holy): open → accepted, registers Nyx Starfall as their main, "
                                            "rank trial; note to them: “Welcome aboard”; they get a DM and the review card updates")
     assert "open → declined" in configops.describe(reg, ConfigOp(op="application", member="Nyx Starfall", value="decline"))
     assert "accept | decline" in configops.describe(reg, ConfigOp(op="application", member="nyxie", value="maybe"))

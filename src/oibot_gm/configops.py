@@ -853,7 +853,7 @@ def _rank_rows(reg: Registry, op: ConfigOp):
     """(member, rows) of a rank op as the character table writes it (D25: the member's rank, on the main)."""
     m, c = _char_target(reg, op)
     if not c.is_main:
-        raise RegistryError(f"{c.label} is an alt — rank lives on the main ({m.main.label if m.main else 'none yet'}).")
+        raise RegistryError(f"{c.label} is an alt. Rank lives on the main ({m.main.label if m.main else 'none yet'}).")
     return m, [{"label": c.label, "rank": (op.rank or op.value or "").strip().lower()}]
 
 
@@ -912,7 +912,7 @@ def _yes_no(value: str | None) -> bool:
 def _placement_ask(reg: Registry, ev, m) -> dict:
     """The open Confirm / Can't make it ask a locked run holds for this member (what the DM buttons answer)."""
     if ev.state != "locked":
-        raise RegistryError(f"{run_words(reg, ev)} isn't locked yet — confirmations start at lock (set their answer instead)")
+        raise RegistryError(f"{run_words(reg, ev)} isn't locked yet. Confirmations start at lock, so set their answer instead.")
     ask = next((a for a in reg.open_placement_asks(m.discord_id) if a["roster"] == ev.team), None)
     if ask is None:
         raise RegistryError(f"{m.display_name} has no confirmation waiting on {run_words(reg, ev)}")
@@ -1488,7 +1488,7 @@ def _test_run_args(reg: Registry, arg: str) -> tuple[str, str, bool]:
         raise RegistryError(no_raid(reg.profile, arg))
     extra = [w for w in words if w != raid and w not in TEMPOS and w not in ("dm", "dms", "tempo")]
     if extra:
-        raise RegistryError(f"a test event is `run <raid> [{'|'.join(TEMPOS)}] [dm]` — not {' '.join(extra)}")
+        raise RegistryError(f"A test event is `run <raid> [{'|'.join(TEMPOS)}] [dm]`, not {' '.join(extra)}.")
     tempo = next((w for w in words if w in TEMPOS), DEFAULT_TEMPO)
     return raid, tempo, any(w in ("dm", "dms") for w in words)
 
@@ -1535,7 +1535,7 @@ def _test_answer_run(reg: Registry, rs, run: str | None):
         return ev
     tests = [e for e in rs.live() if rc.is_test_run(reg, e)]
     if len(tests) != 1:
-        raise RegistryError(f"{len(tests)} live test events — say which ({', '.join(run_words(reg, e) for e in tests) or 'none: open one first'})")
+        raise RegistryError(f"There are {len(tests)} live test events. Say which ({', '.join(run_words(reg, e) for e in tests) or 'none: open one first'})")
     return tests[0]
 
 
@@ -1593,7 +1593,7 @@ def _flex_roles(value: str) -> list[str]:
         return []
     bad = [w for w in words if w not in ROLE_WORDS]
     if bad:
-        raise RegistryError(f"flex roles are {', '.join(ROLES)} (or none) — not {', '.join(bad)}")
+        raise RegistryError(f"Flex roles are {', '.join(ROLES)} (or none), not {', '.join(bad)}.")
     return list(dict.fromkeys(ROLE_WORDS[w] for w in words))
 
 
@@ -1631,7 +1631,7 @@ def _character_rows(reg: Registry, m, op: ConfigOp) -> tuple[list[dict], str]:
             main = slot == "main" or (slot == "" and not (m and m.main))
             prev = next((c for c in (m.characters if m else []) if c.status == "planned" and c.is_main == main), None)
             return ([{"cls": cls, "spec": spec, "offspec": off, "main": main}],
-                    f"{who}: plan {what} ({'main' if main else 'alt'})" + (f" — replaces the planned {prev.cls} {prev.spec}" if prev else ""))
+                    f"{who}: plan {what} ({'main' if main else 'alt'})" + (f", replaces the planned {prev.cls} {prev.spec}" if prev else ""))
         name, _, surname = label.partition(" ")
         main = slot == "main"
         return ([{"name": name, "surname": surname.strip() or None, "cls": cls, "spec": spec, "offspec": off, "main": main}],
@@ -1647,21 +1647,21 @@ def _character_rows(reg: Registry, m, op: ConfigOp) -> tuple[list[dict], str]:
         return [{"label": cur.label, "cls": cur.cls, "spec": cur.spec, "offspec": off}], f"{cur.label}: offspec {cur.offspec or '—'} → {off or '—'}"
     if f == "name":
         if cur.name:
-            raise RegistryError(f"{cur.label} already has a name — a character isn't renamed; retire it and add the new name")
+            raise RegistryError(f"{cur.label} already has a name. A character isn't renamed, so retire it and add the new name.")
         name, _, surname = value.partition(" ")
         return [{"label": cur.label, "cls": cur.cls, "spec": cur.spec, "offspec": cur.offspec, "name": name, "surname": surname.strip() or None}], f"{who}: name the planned {cur.label} {value}"
     if f == "rank":  # D25: rank is the member's, on the main
         if value not in RANKS:
             raise RegistryError(f"rank is one of {', '.join(RANKS)}")
         if not cur.is_main:
-            raise RegistryError(f"{cur.label} is an alt — rank lives on the main ({m.main.label if m.main else 'none yet'})")
+            raise RegistryError(f"{cur.label} is an alt. Rank lives on the main ({m.main.label if m.main else 'none yet'})")
         return [{"label": cur.label, "rank": value}], f"{who}: rank {cur.rank} → {value}"
     if f == "main":
         return [{"label": cur.label, "main": True}], f"{who}: main {m.main.label if m.main else '—'} → {cur.label}"
     if f == "retire":  # describe() adds the ripple (seats live in the run files, named as a person reads them)
         return [{"label": cur.label, "retire": True}], f"{who}: retire {cur.label}" + (" (their main; the next character becomes main)" if cur.is_main else "")
     if f == "delete":
-        return ([{"label": cur.label, "delete": True}], f"{who}: DELETE {cur.label} outright — no history is kept (retire keeps it)"
+        return ([{"label": cur.label, "delete": True}], f"{who}: DELETE {cur.label} outright. No history is kept, while retire keeps it."
                 + (" · it is their main: the next character becomes main" if cur.is_main else ""))
     if f == "flex":
         roles = _flex_roles(value)
@@ -1672,7 +1672,7 @@ def _character_rows(reg: Registry, m, op: ConfigOp) -> tuple[list[dict], str]:
                 f"{cur.label}: flex {', '.join(cur.flex) or 'none'} → {', '.join(new) or 'none'}"
                 + (f" ({', '.join(implied)} already comes from the spec)" if implied else ""))
     if f in ("cls", "class"):
-        raise RegistryError(f"{cur.label}'s class is fixed — retire it and add the new character")
+        raise RegistryError(f"{cur.label}'s class is fixed. Retire it and add the new character.")
     raise RegistryError(CHARACTER_FIELDS)
 
 
@@ -1818,7 +1818,7 @@ def _absence_start(reg: Registry, m, start: str | None, today: str) -> str:
     ups = m.upcoming_absences(today)
     if len(ups) == 1:
         return ups[0].start
-    raise RegistryError(f"{m.display_name} has {len(ups)} upcoming absences" + (f" ({', '.join(reg.span_label(a.start, a.end) for a in ups)}) — say which" if ups else ""))
+    raise RegistryError(f"{m.display_name} has {len(ups)} upcoming absences" + (f" ({', '.join(reg.span_label(a.start, a.end) for a in ups)}). Say which" if ups else ""))
 
 
 def _range(value: str | None) -> tuple[int | None, int | None]:
@@ -2198,13 +2198,13 @@ def _move_to(reg: Registry, ev, value: str | None, mover: str) -> tuple[tuple[in
         m = _member(reg, v)
         other = ev.signups.get(str(m.discord_id)) if m else None
     if other is None:
-        raise RegistryError(f"move to g<N>, <roster>.<group>, bench or someone on the board to swap with — not “{v}”")
+        raise RegistryError(f"Move to g<N>, <roster>.<group>, bench or someone on the board to swap with, not “{v}”.")
     if other.display_name == mover:
         raise RegistryError(f"{mover} can't swap with themselves")
     layout = rc.board_layout(reg, ev)
     at = next(((gi, g.index(other.display_name)) for gi, g in enumerate(layout) if other.display_name in g), None)
     if at is None:
-        raise RegistryError(f"{other.display_name} isn't in a group — say which group {mover} goes to")
+        raise RegistryError(f"{other.display_name} isn't in a group. Say which group {mover} goes to")
     return at, f"{other.display_name}'s place in {_group_words(reg, ev, at[0])}", other.display_name
 
 
@@ -2224,9 +2224,9 @@ def _move_plan(reg: Registry, ev, op: ConfigOp) -> tuple[str, tuple[int, int] | 
     locked = ev.state != "open"
     effect = ""
     if locked and origin is None and to is not None:  # the quiet path (rc.apply_layout_locked): nobody asked or told
-        effect = " — rostered, nobody gets a DM" + (f"; {swap} comes off the roster and keeps their answer" if swap else "")
+        effect = ", rostered, nobody gets a DM" + (f"; {swap} comes off the roster and keeps their answer" if swap else "")
     elif locked and origin is not None and to is None:
-        effect = " — off the roster, keeps their answer, nobody gets a DM"
+        effect = ", off the roster, keeps their answer, nobody gets a DM"
     elif not locked:
         effect = " (the layout the lock will use)"
     head = f"swap {name} ({_group_words(reg, ev, origin)}) with {swap}" if swap and origin is not None else f"move {name}: {_group_words(reg, ev, origin)} → {where}"
@@ -2388,11 +2388,11 @@ def _ended_event(reg: Registry, target: str | None, raids=None):
     if ev is None:
         raise RegistryError("There is no ended event by that name. Name the raid whose event ended." if key else "Name the event.")
     if ev.state == "cancelled":
-        raise RegistryError(f"{run_words(reg, ev)} was cancelled — a cancelled event is never reopened; open a new one.")
+        raise RegistryError(f"{run_words(reg, ev)} was cancelled. A cancelled event is never reopened, so open a new one.")
     if ev.state == "locked":  # a locked roster to change is Unlock's, never Reopen's
         raise RegistryError(REOPEN_LOCKED.format(event=run_words(reg, ev)))
     if ev.state != "done":
-        raise RegistryError(f"{run_words(reg, ev)} is {ev.state} — only an event that ended can be reopened.")
+        raise RegistryError(f"{run_words(reg, ev)} is {ev.state}. Only an event that ended can be reopened.")
     return rs, ev
 
 
@@ -2590,7 +2590,7 @@ def _plain_who(reg: Registry, value: str) -> list[str]:
         if tok is None:
             rid = reg.role_id_for(w)
             if rid is None:
-                raise RegistryError(f"who is everyone, registered, officers, owner or a role — I don't know “{w}” (mention the role: @Role)")
+                raise RegistryError(f"Who is everyone, registered, officers, owner or a role. I don't know “{w}” (mention the role: @Role)")
             tok = f"role:{rid}"
         out.append(tok)
     return list(dict.fromkeys(out))
@@ -2762,7 +2762,7 @@ def _plain_warning(reg: Registry, patch: dict, channel) -> str:
     before, after = reg.plain_mode(channel), sh.plain_mode(channel)
     where = "in DMs" if channel is None else ("here" if channel == PLAIN_WEB else "in this channel")
     if after == "ignore" and before != "ignore":
-        return f" ⚠ {where} the bot would ignore @mentions, yours too — undo it from another channel"
+        return f" ⚠ {where} the bot would ignore @mentions, yours too. Undo it from another channel"
     if before == "act" and after != "act":
         return f" ⚠ plain text would stop acting {where} (it becomes {after}); you, the owner, still can"
     return ""
@@ -2830,7 +2830,7 @@ def _recruit(reg: Registry, op: ConfigOp) -> tuple[dict, str]:
         req = (op.text or "optional").strip().lower() == "required"
         hint = (op.reason or "").strip() or None
         return ({"questions": qs + [{"label": value, "hint": hint, "required": req}]},
-                f"add question {len(qs) + 1}: “{value}”" + (" (required)" if req else " (optional)") + (f" — hint: {hint}" if hint else ""))
+                f"add question {len(qs) + 1}: “{value}”" + (" (required)" if req else " (optional)") + (f", hint: {hint}" if hint else ""))
     if f == "question_remove":
         idx = _question_index(qs, value)
         gone = qs.pop(idx)
@@ -2910,7 +2910,7 @@ def _applicant(reg: Registry, ref: str | None):
         low = r.lower()
         hit = [a for a in opens if low in (a.display_name.lower(), a.label.lower(), a.name.lower())]
     if len(hit) > 1:
-        raise RegistryError(f"{r} could be {', '.join(f'{a.display_name} ({a.label})' for a in hit)} — say which")
+        raise RegistryError(f"{r} could be {', '.join(f'{a.display_name} ({a.label})' for a in hit)}. Say which")
     if not hit:
         raise RegistryError(f"no open application from {r} (open: {listed})")
     return hit[0]
@@ -2972,7 +2972,7 @@ def _policy_edit(reg: Registry, op: ConfigOp, policy_store=None) -> tuple[str, s
     docs = ("loot", "comp") if op.op == "policy_append" else DOCS
     if doc not in docs:
         raise RegistryError(f"doc is one of {', '.join(docs)}")
-    after = " — shown back to confirm; Discard puts the previous one back" if doc == "persona" else " — I show my reading of it to confirm; Discard puts the previous text back"
+    after = ", shown back to confirm; Discard puts the previous one back" if doc == "persona" else ", I show my reading of it to confirm; Discard puts the previous text back"
     cur = ps.read(doc)
     text = (op.text or "").strip()
     if op.op == "policy_append":
@@ -2995,7 +2995,7 @@ def _policy_edit(reg: Registry, op: ConfigOp, policy_store=None) -> tuple[str, s
         lines = cur.splitlines()
         hit = [i for i, l in enumerate(lines) if _norm_rule(l) == want] or [i for i, l in enumerate(lines) if want in _norm_rule(l)]
         if len(hit) != 1:
-            raise RegistryError((f"“{text}” matches {len(hit)} lines — quote more of it" if hit else f"no line like “{text}” in the {doc} policy"))
+            raise RegistryError((f"“{text}” matches {len(hit)} lines. Quote more of it" if hit else f"no line like “{text}” in the {doc} policy"))
         gone = lines.pop(hit[0])
         return doc, "\n".join(lines) + "\n", f"{doc} policy: remove “{gone.strip()}”{after}"
     raise RegistryError(f"policy field is one of {', '.join(POLICY_FIELDS)}")
@@ -3008,7 +3008,7 @@ def _describe_new(reg: Registry, op: ConfigOp) -> str:
     if op.op == "application":
         a, accept, note = _application(reg, op)
         return (f"application from {a.display_name} ({a.label}, {a.cls} {a.spec}): open → {'accepted' if accept else 'declined'}"
-                + (f" — registers {a.label} as their main, rank trial" if accept else "") + (f"; note to them: “{note}”" if note else "")
+                + (f", registers {a.label} as their main, rank trial" if accept else "") + (f"; note to them: “{note}”" if note else "")
                 + "; they get a DM and the review card updates")
     if op.op == "proposal":
         from .news import shared_profile_others
@@ -3016,7 +3016,7 @@ def _describe_new(reg: Registry, op: ConfigOp) -> str:
         _, p, state = _proposal(reg, op)
         others = shared_profile_others(getattr(reg.store, "guilds", None), reg) if state == "approved" and p.kind == "profile" else []
         return (f"news proposal {p.id} “{p.title}” ({p.kind}, {p.confidence}): {p.state} → {state}"
-                + (" — the apply job carries it out the next time it runs" if state == "approved" else "")
+                + (", the apply job carries it out the next time it runs" if state == "approved" else "")
                 + (f"; it edits game data {', '.join(others)} also use{'s' if len(others) == 1 else ''}, so only the owner of every guild on this "
                    "game version can approve it" if others else "")
                 + ("; only the owner approves a game-data change (the bot restarts for every server)" if state == "approved" and p.kind == "profile" and not others else "")
@@ -3219,7 +3219,7 @@ def _describe_schedule(reg: Registry, op: ConfigOp) -> str:
         held = sorted({m.display_name for m, _c in reg.schedule_regulars(sid)})
         return (f"{name}: remove schedule {cur['name']} ({reg.schedule_label(rid, cur)})"
                 + "; events already open keep their times"
-                + (f"; its {len(held)} regular{'s' if len(held) != 1 else ''} come off it ({', '.join(held)}) — nobody is DMed" if held else ""))
+                + (f"; its {len(held)} regular{'s' if len(held) != 1 else ''} come off it ({', '.join(held)}), nobody is DMed" if held else ""))
     sid, fields, raid = _schedule_write_fields(op)
     rid = _schedule_raid(reg, op)
     if rid is None:
@@ -3274,11 +3274,11 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
             head = f"open {reg.raid_def(rid).get('name', rid)}{sname} {reg.local12(start)}"
             if have.followed_by:  # its follow-on as it stands
                 then = f", then {rc.follow_words_of(reg, have)} at {reg.local12(rc.follow_start(reg, rid, have.start))}"
-                return f"{head}{then}: already {have.state} — nothing new is posted"
+                return f"{head}{then}: already {have.state}, nothing new is posted"
             if fw:
                 return (f"{head}: already {have.state}. {rc.OPEN_FOLLOW_REFUSAL}"
                         " Cancel it and open the night again.")
-            return f"{head}: already {have.state} — nothing new is posted"
+            return f"{head}: already {have.state}, nothing new is posted"
         if have is not None:  # that time's run is closed: open_run refuses it
             raise RegistryError(rc.closed_run_refusal(rs, have) or "That time's event can't be opened again. Pick another time.")
         why = rc.open_refusal(reg, rs, rid, start, sid)  # a closed night: refused here as the open itself refuses it
@@ -3327,12 +3327,12 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
 
             raid, tempo, dm = _test_run_args(reg, arg)
             label, start_in, nudge_in, lock_in, confirm_in = TEMPOS[tempo]
-            return (f"test bench: open a compressed {reg.raid_def(raid).get('name', raid)} event now ({label.lower()} tempo) — starts in {start_in} min, nudge {nudge_in}, "
+            return (f"test bench: open a compressed {reg.raid_def(raid).get('name', raid)} event now ({label.lower()} tempo), starts in {start_in} min, nudge {nudge_in}, "
                     f"lock {lock_in}, confirm {confirm_in} min before; only the {n} puppet(s) and you are on it"
                     + ("; every puppet is DMed when it opens (the DMs reach you)" if dm else ""))
         rs = rc.RaidStore(reg.store, reg.key)
         runs = [run_words(reg, e) for e in rs.live() if (cfg.roster(e.team) or {}).get("test")]
-        return f"test bench: clear — cancel {len(runs)} test event(s){' (' + ', '.join(runs) + ')' if runs else ''} and delete {n} puppet member(s) and their placements"
+        return f"test bench: clear, cancel {len(runs)} test event(s){' (' + ', '.join(runs) + ')' if runs else ''} and delete {n} puppet member(s) and their placements"
     if op.op == "character":  # the change, then its ripple into sheets and seats in the words every surface prints
         from . import raidcycle as rc
 
@@ -3346,7 +3346,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         a = next((a for a in m.absences if a.start == start), None)
         if a is None:
             raise RegistryError(f"{m.display_name} has no absence starting {reg.day_label(start)}")
-        return f"{m.display_name}: clear absence {reg.span_label(a.start, a.end)}" + " — open sheets it had pre-filled re-open for them (a seat freed on a locked event is not handed back)"
+        return f"{m.display_name}: clear absence {reg.span_label(a.start, a.end)}" + ", open sheets it had pre-filled re-open for them (a seat freed on a locked event is not handed back)"
     if op.op == "dm":
         m = _need_member(reg, op.member)
         v = (op.value or "").strip().lower()
@@ -3360,7 +3360,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         if not add:
             if on is None:
                 raise RegistryError(f"{m.display_name} isn't a regular of {label}")
-            return f"{label}: {m.display_name} ({on.label}) off the regulars — they can still Join its sheets"
+            return f"{label}: {m.display_name} ({on.label}) off the regulars, they can still Join its sheets"
         reg._recurring_series(key)
         c = next((x for x in m.active() if x.matches(op.character)), None) if op.character else m.main
         if c is None:
@@ -3368,7 +3368,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         first = reg.first_raid(key)
         twin = [reg.series_label(k) for k in c.rosters if k != key and reg.first_raid(k) == first]
         return (f"{label}: {m.display_name} ({c.label}) becomes a regular" + (f" (replaces {on.label})" if on is not None and on is not c else " (already is)" if on is c else "")
-                + " — expected on every sheet, and being a regular counts at lock (Priority); nothing is answered for them"
+                + ", expected on every sheet, and being a regular counts at lock (Priority); nothing is answered for them"
                 + (f" · warning: {c.label} is also a regular of {', '.join(twin)} (same lockout)" if twin else ""))
     if op.op == "run_reopen":  # a run that ENDED: not a live one
         rs, ev = _ended_event(reg, op.target)
@@ -3422,7 +3422,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
             raise RegistryError(why)
         rows = rc.open_placement_rows(reg, ev)
         dm = [m.display_name for m, a in rows if a.get("channel", "dm") == "dm" and not m.dm_opt_out]
-        return f"{label}: remind the unconfirmed — the Confirm / Can't DM again to {len(dm)} ({', '.join(dm)})" + (f"; {len(rows) - len(dm)} wait on the site" if len(rows) > len(dm) else "") + " (once an hour)"
+        return f"{label}: remind the unconfirmed, the Confirm / Can't DM again to {len(dm)} ({', '.join(dm)})" + (f"; {len(rows) - len(dm)} wait on the site" if len(rows) > len(dm) else "") + " (once an hour)"
     if op.op == "run_pause":
         paused = _pause_value(op)
         if ev.state not in ("open", "locked"):
@@ -3431,17 +3431,17 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         parts, flip = rc.pause_scope(rs, ev, paused)
         whom = f"every raid of {run_words(reg, rc.first_part(rs, ev))}" if len(parts) > 1 else label
         if not flip:
-            return f"{whom}: Automated Fill Requests are already {'paused' if paused else 'on'} — nothing changes"
+            return f"{whom}: Automated Fill Requests are already {'paused' if paused else 'on'}, nothing changes"
         if paused:
-            return f"{whom}: pause Automated Fill Requests — nothing goes out on its own; an officer’s Fill seats… still sends"
+            return f"{whom}: pause Automated Fill Requests, nothing goes out on its own; an officer’s Fill seats… still sends"
         raids = rc.join_words([reg.raid_def(p.instance).get("name", p.instance) for p in flip]) if len(parts) > 1 else "the event"
-        return f"{whom}: resume Automated Fill Requests — fill asks may go out for the open seats of {raids} on the next pass"
+        return f"{whom}: resume Automated Fill Requests, fill asks may go out for the open seats of {raids} on the next pass"
     if op.op == "run_withdraw":
         m = _need_member(reg, op.member)
         ask = next((a for a in ev.fill_asks if a.discord_id == m.discord_id and a.pending), None)
         if ask is None:
             raise RegistryError(f"No ask is out for {m.display_name} on {label}.")
-        return f"{label}: withdraw the {'suggestion' if ask.phase == 'prelock' else 'fill'} ask to {m.display_name} — their card says never mind (no DM)" + (", and the tied half of the swap is released" if ask.pair else "")
+        return f"{label}: withdraw the {'suggestion' if ask.phase == 'prelock' else 'fill'} ask to {m.display_name}, their card says never mind (no DM)" + (", and the tied half of the swap is released" if ask.pair else "")
     if op.op == "run_answer":
         m = _need_member(reg, op.member)
         want = _answer_value(op.value)
@@ -3450,25 +3450,25 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         spec = (op.field or "").strip() if want != "out" else ""
         char = (f" as {op.character}" if op.character else "") + (f", playing {spec}" if spec else "")
         locked, seat = ev.state == "locked", ev.seat_of(m) if ev.state == "locked" else None  # the quiet path after the lock
-        effect = {"in": (" — keeps the seat, nobody gets a DM" if seat else " — waits in Not rostered, nobody gets a DM") if locked else "",
+        effect = {"in": (", keeps the seat, nobody gets a DM" if seat else ", waits in Not rostered, nobody gets a DM") if locked else "",
                   # Tentative in full sentences (the Confirm rule): what changes, then who is told
                   "maybe": ". Their seat opens. Nobody gets a DM." if seat else ". Nobody gets a DM." if locked else
                            ". They come off the board. The bot never rosters or asks them." if cur is not None and cur.status != "maybe" and rc.tentative_kept(ev, cur) else
                            ". The bot never rosters or asks them.",
-                  "sub": " — keeps the seat until set No thanks, nobody gets a DM" if seat else " — nobody gets a DM" if locked else "",
-                  "out": " — seat open, nobody gets a DM" if seat else ""}[want]
+                  "sub": ", keeps the seat until set No thanks, nobody gets a DM" if seat else ", nobody gets a DM" if locked else "",
+                  "out": ", seat open, nobody gets a DM" if seat else ""}[want]
         note = (op.reason or "").strip()
         if want == "out" and note:  # a callout with its reason (RaidMixin.call_out): its own fan-out, not the quiet path —
             from . import inbox  # the box's sentences (a notice, the seat asked for); the note is for the officers only
 
-            effect = " — " + inbox.action_consequence(reg, ev, m, "callout") + f" Note for the officers: “{note}”"
+            effect = ", " + inbox.action_consequence(reg, ev, m, "callout") + f" Note for the officers: “{note}”"
         if (op.text or "").strip() and want != "out":  # a switch for ONE raid of the event (issue 15)
             if not spec:
                 raise RegistryError(RAID_SWITCH_NEEDS_SPEC)
             part = rc.event_raid(reg, rs, ev, op.text)
             plays = f"{op.character}, {spec}" if op.character and cur is not None and op.character != cur.character else spec
             answer = f" → {rc.LABELS[want]} for the whole event, and" if cur is None or cur.status != want else ""
-            return f"{label}: {m.display_name}{answer} plays {plays} for {rc._raid_name(reg, part.instance)} alone — their answer stays for the other raids ({now})"
+            return f"{label}: {m.display_name}{answer} plays {plays} for {rc._raid_name(reg, part.instance)} alone, their answer stays for the other raids ({now})"
         if want == "maybe":  # Tentative in one voice: full sentences, head and effect alike (the Confirm rule)
             before = f"They answered {rc.LABELS[cur.status]} as {cur.character} before." if cur else "They had not answered before."
             return f"{label}: {m.display_name} is marked Tentative{char}. {before}{effect[1:]}"
@@ -3483,8 +3483,8 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
             if ask is None:
                 raise
             return (f"{label}: {m.display_name} answers their fill ask ({ask.kind}: {ask.character} {ask.spec}) → "
-                    + ("yes — takes the seat" if yes else "no — the next candidate is asked"))
-        return f"{label}: {m.display_name} → " + ("confirmed" if yes else "can't make it — seat freed, the fill engine looks for cover")
+                    + ("yes, takes the seat" if yes else "no, the next candidate is asked"))
+        return f"{label}: {m.display_name} → " + ("confirmed" if yes else "can't make it, seat freed, the fill engine looks for cover")
     if op.op == "run_move":
         return f"{label}: " + _move_plan(reg, ev, op)[2]
     if op.op == "run_assign":  # the Confirm rule's sentences; a refusal is assignments' own sentence (_assign_preview)
@@ -3493,15 +3493,15 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         f, v = _propose_args(reg, ev, op)
         strategy = v or ev.split_strategy or reg.raid_def(ev.instance).get("split_policy", "balanced")
         if f == "use":
-            return f"{label}: put the last proposal you were shown (here, on the site or in Discord) on the board with its strategy, in one write — the lock uses it"
-        return f"{label}: {'another' if f == 'another' else 'a'} {strategy} proposal for the groups — shown here, the board unchanged"
+            return f"{label}: put the last proposal you were shown (here, on the site or in Discord) on the board with its strategy, in one write. The lock uses it."
+        return f"{label}: {'another' if f == 'another' else 'a'} {strategy} proposal for the groups, shown here, the board unchanged"
     if op.op == "run_sheet":
         where = "this channel" if channel not in (_UNSET, None, PLAIN_WEB) else "the channel you ask in (not DMs or the site)"
         if op._sheet_copy is True:  # a member (D21): the live sheet stays where it is
-            return f"{label}: post a read-only copy of the sheet in {where} — the live sheet (and its buttons) stays where it is"
+            return f"{label}: post a read-only copy of the sheet in {where}, the live sheet (and its buttons) stays where it is"
         if op._sheet_copy is False:
             return f"{label}: move the live sheet to {where}; its buttons and later updates follow the new message"
-        return f"{label}: post the sheet in {where} — an officer's re-post moves the live sheet there, anyone else's is a read-only copy"
+        return f"{label}: post the sheet in {where}, an officer's re-post moves the live sheet there, anyone else's is a read-only copy"
     if op.op == "run_lock":
         from .consequences import lock_fill
 
@@ -3532,9 +3532,9 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         if ev.state == "open":  # before lock: the planner's suggestions (an officer's Ask sends them)
             plan = rc.role_plan(reg, rs, ev)
             if not plan.seats:
-                return f"{label}: nothing to suggest — the tank/healer minimums are covered by who joined" + (" and the regulars yet to answer" if plan.expected else "")
+                return f"{label}: nothing to suggest, the tank/healer minimums are covered by who joined" + (" and the regulars yet to answer" if plan.expected else "")
             head = f"{label}: {'suggestions before lock (nothing sent)' if v == 'preview' else 'ask these by DM (a yes changes their signup, seats nobody; unanswered asks close at lock)'}"
-            return head + " — " + " | ".join(rc.plan_lines(reg, plan))
+            return head + ", " + " | ".join(rc.plan_lines(reg, plan))
         if ev.state != "locked":
             raise RegistryError(f"{label} is {ev.state}")
         nd = rc.needs(reg, ev, rc.run_team(reg, ev))
@@ -3546,7 +3546,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
             return head
         # the exact batch an Apply sends (rc.send_batch through RaidMixin.send_plan with this plan's rev): each ask,
         # role swaps marked and the tied backfill named — so the diff shows every swap before an officer applies it
-        return head + " — " + " | ".join(rc.batch_preview(rc.role_plan(reg, rs, ev)))
+        return head + ", " + " | ".join(rc.batch_preview(rc.role_plan(reg, rs, ev)))
     if op.op == "run_strategy":
         v = (op.value or "").strip().lower()
         from .registry import SPLIT_POLICIES
@@ -3566,7 +3566,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         if ev.state != "open":
             raise RegistryError(f"{label} is {ev.state}, so there is no board to fill.")
         placed = sum(len(g) for g in (ev.layout or []))
-        return f"{label}: auto-fill the board — the bot builds the groups, placing the {len(ev.by_status('in'))} joined around the {placed} already placed (nothing is locked or sent)"
+        return f"{label}: auto-fill the board, the bot builds the groups, placing the {len(ev.by_status('in'))} joined around the {placed} already placed (nothing is locked or sent)"
     if op.op == "run_board":
         layout = _layout(op.value)
         _board_check(ev, layout)
@@ -3578,7 +3578,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         added, removed = sorted(after - before), sorted(before - after)
         # after the lock: the quiet path (rc.apply_layout_locked) — nobody asked, DMed or told
         return (f"{label}: roster → {groups}" + (f"; rostered: {', '.join(added)}" if added else "") + (f"; off the roster, keeping their answer: {', '.join(removed)}" if removed else "")
-                + ("" if added or removed else " (group moves only)") + " — nobody gets a DM")
+                + ("" if added or removed else " (group moves only)") + ", nobody gets a DM")
     raise RegistryError(f"unsupported op {op.op}")
 
 
@@ -3746,7 +3746,7 @@ def apply(reg: Registry, op: ConfigOp, by: str, is_owner: bool, policy_store=Non
             reg.regular_remove(m.discord_id, key, by)
             return f"{m.display_name} is no longer a regular of {reg.series_label(key)}"
         mm, c, warn = reg.regular_add(m.discord_id, key, by, op.character or None)
-        return f"{mm.display_name} ({c.label}) is a regular of {reg.series_label(key)}" + "".join(f" — warning: {w}" for w in warn)
+        return f"{mm.display_name} ({c.label}) is a regular of {reg.series_label(key)}" + "".join(f", warning: {w}" for w in warn)
     if op.op == "test":
         kind, arg = _test_op(op.value)
         if kind == "seed":
@@ -3797,7 +3797,7 @@ def apply(reg: Registry, op: ConfigOp, by: str, is_owner: bool, policy_store=Non
         if ev.state == "open":  # before lock: the suggestions, code-written (Claude may rephrase, never invent)
             plan = rc.role_plan(reg, rs, ev)
             if not plan.seats:
-                return f"{run_words(reg, ev)}: nothing to suggest — the tank/healer minimums are covered"
+                return f"{run_words(reg, ev)}: nothing to suggest, the tank/healer minimums are covered"
             return f"{run_words(reg, ev)}: suggestions before lock (nothing sent): " + " | ".join(rc.plan_lines(reg, plan))
         team = rc.run_team(reg, ev)
         nd = rc.needs(reg, ev, team)
@@ -4106,7 +4106,7 @@ async def _apply_policy(reg: Registry, op: ConfigOp, by: str, bot, ps, by_id: in
     line = await asyncio.to_thread(apply, reg, op, by, True, ps, None, None, by_id) if text is not None else f"{doc} policy: compiling the current text"
     provider = getattr(getattr(bot, "ctx", None), "provider", None)
     if provider is None and doc != "persona":
-        return line + " — the bot can't read sentences right now, so there is no reading yet"
+        return line + ", the bot can't read sentences right now, so there is no reading yet"
     try:
         compiled, _ = await asyncio.to_thread(policy_mod.compile_pending, ps, doc, provider)
     except policy_mod.PolicyPendingError as e:  # someone edited the doc while it compiled: their text stays, compile again
@@ -4120,7 +4120,7 @@ async def _apply_policy(reg: Registry, op: ConfigOp, by: str, bot, ps, by_id: in
             ps.store.commit(f"{ps.key}: policy {doc}: the pending edit before the failed compile restored")
         raise RegistryError(f"The bot couldn't compile the {doc} policy. " + ("The text is back as it was. Try again in a minute." if text is not None else "Nothing changed."))
     amb = len(getattr(compiled, "ambiguities", None) or [])
-    return (line.replace(" (compile pending)", "") + f" — my reading: {compiled_count(compiled)} item(s)" + (f", {amb} question(s)" if amb else "")
+    return (line.replace(" (compile pending)", "") + f", my reading: {compiled_count(compiled)} item(s)" + (f", {amb} question(s)" if amb else "")
             + ", waiting for Confirm or Discard")
 
 
@@ -4176,7 +4176,7 @@ async def _apply_with_bot(reg: Registry, op: ConfigOp, by: str, bot, by_id: int 
         res = await discord_people.save_characters(bot, reg, uid, rows, by, by_id=by_id, officer=True, via=via)  # authorize() decided who may
         if not res["lines"]:
             raise AlreadySet(f"{m.display_name if m else by}'s characters already read that.")
-        return res["message"].replace("\n", " — ", 1).replace("\n", "; ")
+        return res["message"].replace("\n", ", ", 1).replace("\n", "; ")
     if op.op in ROWS_OF:  # the same verb: a one-row table (rank on the main, D25; set_main; one character's confirm)
         from . import discord_people
 
@@ -4202,7 +4202,7 @@ async def _apply_with_bot(reg: Registry, op: ConfigOp, by: str, bot, by_id: int 
         m = _need_member(reg, op.member)
         start = _absence_start(reg, m, op.start, reg.now_local().date().isoformat())
         a, lines = await discord_people.im_back(bot, reg, m.discord_id, start, by, by_id=by_id, via=via)
-        return f"{m.display_name}: cleared absence {reg.span_label(a.start, a.end)}" + (" — " + "; ".join(lines) if lines else "")
+        return f"{m.display_name}: cleared absence {reg.span_label(a.start, a.end)}" + (", " + "; ".join(lines) if lines else "")
     if op.op == "test":  # SetupMixin's bench verbs, the same /gm test …, the site's Test bench and MCP call; each writes its audit line
         kind, arg = _test_op(op.value)
         if kind == "seed":
@@ -4233,7 +4233,7 @@ async def _apply_with_bot(reg: Registry, op: ConfigOp, by: str, bot, by_id: int 
         ev, posted = await bot.open_test_run(reg, rs, raid, start_in=start_in, nudge_in=nudge_in, lock_in=lock_in, confirm_in=confirm_in, dm=dm, by=by, by_id=by_id, channel=here,
                                              via=via)
         return (f"test event {run_words(reg, ev)} open ({tempo}): starts {reg.local12(ev.start, '%I:%M %p')}, nudge {nudge_in}, lock {lock_in} min before, confirm by {confirm_in} min before"
-                + (", every puppet DMed (to you)" if dm else "") + (f" — sheet in <#{posted.id}>" if posted is not None and getattr(posted, "id", None) else ""))
+                + (", every puppet DMed (to you)" if dm else "") + (f", sheet in <#{posted.id}>" if posted is not None and getattr(posted, "id", None) else ""))
     if op.op == "run_reopen":  # RaidMixin.reopen_run: the closed card's Reopen, the site and MCP share it
         rs, ev = _ended_event(reg, op.target, rs)
         return await bot.reopen_run(reg, rs, ev, by=by, by_id=by_id, via=via)
@@ -4329,7 +4329,7 @@ async def _apply_with_bot(reg: Registry, op: ConfigOp, by: str, bot, by_id: int 
         return f"{run_words(reg, ev)}: " + " ".join(lines)
     if op.op == "run_sheet":
         if channel_id is None or channel_id == PLAIN_WEB:
-            raise RegistryError("a sheet is re-posted in the channel you ask in — ask in a server channel (from the site or MCP: repost_sheet)")
+            raise RegistryError("A sheet is re-posted in the channel you ask in. Ask in a server channel (from the site or MCP: repost_sheet)")
         channel = bot.get_channel(int(channel_id))
         if channel is None:
             raise RegistryError("I can't post in this channel")
@@ -4359,7 +4359,7 @@ async def _apply_with_bot(reg: Registry, op: ConfigOp, by: str, bot, by_id: int 
         sent, plan = await bot.send_plan(reg, rs, ev, rev=rev, by=by)
         if not sent and not plan.asks:
             return f"{run_words(reg, ev)}: nothing to ask"
-        return f"{run_words(reg, ev)}: asked " + (", ".join(f"{a.display_name} ({a.kind})" for a in sent) or "nobody (DMs off)") + (" — a yes changes their signup; the lock builds the roster" if prelock else rc.held_back_words(plan))
+        return f"{run_words(reg, ev)}: asked " + (", ".join(f"{a.display_name} ({a.kind})" for a in sent) or "nobody (DMs off)") + (", a yes changes their signup; the lock builds the roster" if prelock else rc.held_back_words(plan))
     if op.op == "run_board":  # the whole board (RaidMixin.save_board, the site's and MCP's write): refused when it changed
         layout = _layout(op.value)
         from . import raidcycle as rc
@@ -4403,9 +4403,9 @@ async def _propose(reg: Registry, rs, ev, op: ConfigOp, by: str, bot, by_id: int
         elif (ev.last_proposal or {}).get("layout") and by_id is not None and (ev.last_proposal or {}).get("by_id") == by_id:
             layout, strategy, shown = ev.last_proposal["layout"], ev.last_proposal.get("strategy"), ev.last_proposal.get("rev")
         else:
-            raise RegistryError("no proposal to use yet — ask for one first")
+            raise RegistryError("There is no proposal to use yet. Ask for one first.")
         if shown and shown != rc.board_rev(reg, ev):  # solved against an older board: never overwrite the moves made since
-            raise rc.BoardChanged("The board changed since that proposal (someone moved people) — ask for a fresh one.")
+            raise rc.BoardChanged("The board changed since that proposal (someone moved people). Ask for a fresh one.")
         line = await bot.save_board(reg, rs, ev, layout, rev=rev, by=by, via=via, strategy=strategy, undo_id=by_id)
         seen.pop(key, None)
         return f"{run_words(reg, ev)}: {strategy or 'the last'} proposal used — {line}"
@@ -4459,14 +4459,14 @@ def invite_words(url: str | None) -> str:
         return "Invite link: none, so the homepage shows no Join button."
     u = url.strip()
     if re.match(r"^https://(discord\.gg|(www\.)?discord(app)?\.com/invite)/[A-Za-z0-9-]+/?$", u):
-        return f"Invite link: {u} — the homepage's Join our Discord button opens it."
-    return f"Invite link: {u} — not a Discord invite link, so the Join button may not work."
+        return f"Invite link: {u}. The homepage's Join our Discord button opens it."
+    return f"Invite link: {u}. This is not a Discord invite link, so the Join button may not work."
 
 
 def listed_words(public: bool) -> str:
     """GuildConfig.public (B10) as the Config Overview and /gm config show say it."""
-    return ("Homepage: listed — a public card and a public schedule page" if public
-            else "Homepage: unlisted — no public card or schedule page; its members still log in")
+    return ("Homepage: listed, a public card and a public schedule page" if public
+            else "Homepage: unlisted, no public card or schedule page; its members still log in")
 
 
 def config_summary(reg: Registry, bot=None, audience: str = "officer") -> list[SummarySection]:
@@ -4507,7 +4507,7 @@ def config_summary(reg: Registry, bot=None, audience: str = "officer") -> list[S
         if not cid:
             chan_lines.append(f"{label}: not set")
         elif seen is not None and str(cid) not in seen:
-            chan_lines.append(f"{label}: <#{cid}> — not a channel the bot can see any more")
+            chan_lines.append(f"{label}: <#{cid}>, not a channel the bot can see any more")
         else:
             chan_lines.append(f"{label}: <#{cid}>")
     out.append(SummarySection(key="channels", title="Channels", lines=chan_lines))
@@ -4520,7 +4520,7 @@ def config_summary(reg: Registry, bot=None, audience: str = "officer") -> list[S
 
         def week(s):  # each schedule's own sheet timing (C7): a pickup template opens when an officer opens it
             sd = reg.schedule_def(rid, s["id"])
-            return (f"{s['name']}: {reg.schedule_label(rid, s)} — opens {_hours_words(sd['signup_lead_hours'])} before, "
+            return (f"{s['name']}: {reg.schedule_label(rid, s)}, opens {_hours_words(sd['signup_lead_hours'])} before, "
                     f"locks {_hours_words(sd['lock_hours_before'])} before, confirm by {_hours_words(sd['confirm_hours_before'])} before, "
                     f"autofill {'on' if sd.get('autofill', True) else 'off'}")
         words = "; ".join(week(s) for s in scheds) or "no schedule, so nothing opens on its own. Add one on the Raids page."
@@ -4557,7 +4557,7 @@ def listen_summary(reg: Registry) -> str:
     """'Listening: <#1> replies, <#2> watches' or how to turn it on (§5.59)."""
     chans = reg.listen_channels()
     if not chans:
-        return "Listening: off in every channel — the owner turns it on per channel on the Ops page."
+        return "Listening is off in every channel. The owner turns it on per channel on the Ops page."
     return "Listening: " + ", ".join(f"<#{c}> {listen_word(m)}" for c, m in chans.items())
 
 
@@ -4565,7 +4565,7 @@ def memory_summary(reg: Registry) -> str:
     """'Memory: <#1> remembers, <#2> remembers here only' or how to turn it on (§5.61)."""
     chans = reg.memory_channels()
     if not chans:
-        return "Memory: off in every channel — the owner turns it on per listening channel on the Ops page."
+        return "Memory is off in every channel. The owner turns it on per listening channel on the Ops page."
     return "Memory: " + ", ".join(f"<#{c}> {memory_word(m)}" for c, m in chans.items())
 
 
@@ -4591,14 +4591,14 @@ def host_facts(reg: Registry, bot=None) -> list[str]:
     state = mem.MEMORIES.model_state() if mem.MEMORIES is not None else "off"  # a state, never a path (§5.61)
     lines.append("Memory model: loaded" if state == "loaded" else "Memory model: not loaded yet (the bot downloads it once; until then it remembers words without the meaning search)")
     if reg.config.detached_at:
-        lines.append(f"Parked since {reg.local12(reg.config.detached_at)}: the bot is no longer in this server — invite it back")
+        lines.append(f"Parked since {reg.local12(reg.config.detached_at)}: the bot is no longer in this server. Invite it back.")
     started = float(getattr(bot, "started_at", 0) or 0) if bot is not None else 0.0
     try:
         changed = started and ENV_FILE.exists() and ENV_FILE.stat().st_mtime > started
     except OSError:
         changed = False
     if changed:
-        lines.append("Settings on disk (.env) changed since the bot started — restart to apply.")
+        lines.append("Settings on disk (.env) changed since the bot started. Restart the bot to apply them.")
     return lines
 
 
@@ -4800,7 +4800,7 @@ def ops_from_fields(reg: Registry, kind: str, target: str | None, fields: dict |
                 if v is None:
                     v = []
                 if not isinstance(v, (list, tuple)):  # the WHOLE list; a bare '123' would be read character by character
-                    raise RegistryError("officer_roles is the whole list of officer roles, e.g. [\"123456789\", \"Officer\"] — [] for none")
+                    raise RegistryError("officer_roles is the whole list of officer roles, e.g. [\"123456789\", \"Officer\"]. [] for none")
                 want = []
                 for r in v:
                     rid = reg.role_id_for(r)
@@ -5547,7 +5547,7 @@ class Described(BaseModel):
         out = []
         for ln in self.lines:
             body = "; ".join(f"{p.label + ': ' if p.label else ''}" + (f"{p.before} → {p.after or '—'}" if p.before is not None else (p.after or "")) for p in ln.parts) or ln.text
-            out.append(f"- {ln.label}: {body}" + ("".join(f" ({n})" for n in ln.notes)) + (f" — refused: {ln.error}" if ln.error else ""))
+            out.append(f"- {ln.label}: {body}" + ("".join(f" ({n})" for n in ln.notes)) + (f", refused: {ln.error}" if ln.error else ""))
         out += [f"refused: {x}" for x in self.refused]
         out += [f"note: {c}" for c in self.consequences]
         return render("\n".join(out) or "nothing to change", reg, "mcp", channels)
