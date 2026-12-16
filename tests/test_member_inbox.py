@@ -544,6 +544,7 @@ def test_picker_select_from_five_with_the_main_preselected_and_nothing_dropped(r
 DM_CALL_SITES = {
     ("discord_raid.py", "dm_on_open"): "an ask: answer the sheet (open_dm, per raid)",
     ("discord_raid.py", "post_health"): "an ask: the reminder nudge — answer the sheet before the lock",
+    ("discord_raid.py", "send_reminders"): "an ask: the reminder nudge (post_health's, or an officer's Send of the held batch) — answer the sheet",
     ("discord_raid.py", "_send_asks"): "an ask: a fill / swap / pre-lock question",
     ("discord_raid.py", "confirm_one"): "an ask: Confirm / Can't make it",
     ("discord_raid.py", "remind"): "an ask: the same Confirm card again (Remind)",

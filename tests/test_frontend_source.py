@@ -141,16 +141,17 @@ def test_one_host_card_and_no_raw_key_value_dump():
 
 def test_me_characters_edit_from_the_row_menu_without_a_status_column():
     """Jon, 2026-12-14: spec, offspec and extra roles are edited from each character's ⋮ (with Sync now, Unlink, Retire,
-    Delete), not a whole-table Edit mode; the Status column ("confirmed") is gone — a character not confirmed yet says so
-    under its name in the Members page's words; the header names Member / Guest and the in-game rank, never "your rank
-    is trial"."""
+    Delete), not a whole-table Edit mode; the Status column ("confirmed") is gone and so is the confirm itself (Jon,
+    2026-12-15); a planned character says so under its name, and with the armory on it is named by Set name… (one
+    lookup) instead of Name…; the header names Member / Guest and the in-game rank, never "your rank is trial"."""
     src = (SRC / "components" / "CharacterTable.tsx").read_text()
     assert ">Status</Table.Th>" not in src and "StatusBadge" not in src and "StatusBadge" not in (SRC / "components" / "Cells.tsx").read_text()
     for item in (">Spec…</Menu.Item>", ">Extra roles…</Menu.Item>", ">Name…</Menu.Item>"):
         assert item in src, item
     assert "startEdit" not in src and "Save changes" not in src and ">Add a character</Button>" in src
     assert "your rank is" not in src and "me.standing" in src and "me.guild_rank" in src
-    assert "Waits for an officer's confirm." in src
+    assert "officer's confirm" not in src and "confirmed" not in src
+    assert "Planned: no name yet." in src and "!meta.armory" in src
     assert "me.rank" not in src
 
 def test_absence_row_wraps_instead_of_overflowing_the_card():
@@ -401,8 +402,8 @@ def test_members_page_reads_by_its_shape():
     assert "<Select" not in page, "no live select in a row: Rank… is a dialog from the member's ⋮"
     assert not (SRC / "components" / "LeftServer.tsx").exists() and "/api/admin/left" not in page and "/api/members/attendance/all" not in page
     assert "Not in the Discord server" in page and "No character yet" in page and "r.left_line" in page and "r.remove_consequence" in page
-    assert 'aria-label="Find a member or a character"' in page and "Confirm characters…" in page and "<ConfirmWalk " in page
-    for f_ in ("away", "confirm", "left", "bare"):
+    assert 'aria-label="Find a member or a character"' in page and "Confirm characters…" not in page and "ConfirmWalk" not in page
+    for f_ in ("away", "left", "bare"):
         assert f'chip("{f_}"' in page, f_
     assert 'tt="none"' in page and 'tt="uppercase"' not in page
     for name, code in f.items():
@@ -423,11 +424,11 @@ def test_members_confirms_print_only_the_servers_sentences():
     page = f["Members"]
     assert 'message: p.sentences.join("\\n")' in page and "preview: true" in page and "message: r.remove_consequence" in page
     assert '"/api/members/dm"' in page and '"/api/members/set"' in page
-    assert "rank_choices" in page and '"alt"' not in page and "own.rank" in page and "own.confirm" in page
+    assert "rank_choices" in page and '"alt"' not in page and "own.rank" in page and "own.confirm" not in page
     edit = f["MemberEdit"]
     assert 'message: said.join("\\n")' in edit and "body(true)" in edit and "rev: r.characters_rev" in edit
     dialogs = f["PeopleDialogs"]
-    assert dialogs.count("preview: true") == 2 and "said.sentences.map" in dialogs and "rev: said.rev" in dialogs
+    assert dialogs.count("preview: true") == 1 and "said.sentences.map" in dialogs and "rev: said.rev" in dialogs
     assert "r.attendance" in page and "att " not in page
 
 
@@ -740,17 +741,17 @@ def test_armory_link_pages_preview_and_print_only_the_servers_sentences():
     me = _code_only((SRC / "components" / "CharacterTable.tsx").read_text())
     for name, code in (("ArmoryLink", link), ("ArmoryMap", amap), ("ArmorySeed", seed), ("MoveCharacter", move)):
         assert not re.search(r"message:\s*[`\"'\[]", code), f"{name}: a confirm message written in the browser"
-    for label in ("Link to the armory…", "Sync now", "Keep professions by hand", "Follow the armory again", "Unlink…"):
+    for label in ("Set name…", "Sync now", "Keep professions by hand", "Follow the armory again", "Unlink…"):
         assert f'"{label}"' in link, label
     assert "if (!meta.armory || !c.armory || !linkable(c)) return [];" in link, "no armory action where the version has none"
     assert 'message: p.sentences.join("\\n")' in link and "preview: true" in link
     assert "${base}/find" in link and "armory_id: looked.found.id" in link and "typed.current === asked" in link
     assert "e.status === 409" in link, "a name that now finds another character asks for a new look"
-    assert "Look it up" in link and "Link it" in link and "useDirty(" in link
+    assert "Look it up" in link and ">Set name<" in link and ">Set name without linking<" in link and "useDirty(" in link
     assert "Not updated from the armory yet" in link and "in the guild" in link and "not in the guild" in link
     assert "Keep professions by hand to edit them." in link
     # Members: the mark and flags on each row (not for puppets), the actions, Move on every version, the card behind meta.armory
-    assert "<ArmoryMark c={c} />" in page and "armory.actions(c, r.uid)" in page and "Move to another member…" in page
+    assert "<ArmoryMark c={c} />" in page and "armory.actions(c, r.uid, r.characters_rev || undefined)" in page and "Move to another member…" in page
     assert "{meta.armory && <Box" in page and "<ArmoryMap " in page and "<MoveCharacter " in page
     assert "meta.armory" not in move, "a move works on every game version (R11)"
     assert '"/api/members/move"' in move and move.count("preview: true") == 1 and "said.sentences.join" in move
@@ -762,7 +763,7 @@ def test_armory_link_pages_preview_and_print_only_the_servers_sentences():
     assert '"/api/armory/seed/apply"' in seed and "rev: data.rev" in seed and "e.status === 409" in seed and "setChanged(e.message)" in seed
     assert "p.results" in seed and "x.results" in seed, "each refused pick is named before and after the press"
     # Me: the line and the actions; a synced character's professions are read-only with why
-    assert "armory.actions(c)" in me and "armoryWords(c)" in me and "syncedSentence(c)" in me and "synced(c)" in me
+    assert "armory.actions(c, undefined, me.characters_rev || undefined)" in me and "armoryWords(c)" in me and "syncedSentence(c)" in me and "synced(c)" in me
     assert "synced={synced(c) ? syncedSentence(c) : undefined}" in page
     # review round: Enter never spends a lookup while one is out; the answer's key names the character too; the ⋮ spins per
     # member + character; Give and Move register as edit modes; a Give refusal leaves Give it pressable; the review's link
@@ -792,7 +793,7 @@ def test_armory_link_pages_preview_and_print_only_the_servers_sentences():
     guild = (SRC / "components" / "ArmoryGuildCard.tsx").read_text()
     assert ">Realm type<" in guild and ">Kind<" not in guild
     # D5 — a puppet's characters never offer the armory: Members gates the mark and the actions on !r.test
-    assert "{!r.test && armory.actions(c, r.uid)" in page and "{!r.test && <ArmoryMark c={c} />}" in page
+    assert "{!r.test && armory.actions(c, r.uid, r.characters_rev || undefined)" in page and "{!r.test && <ArmoryMark c={c} />}" in page
 
 
 # auction prices §4.6: the pages that print item names, and the one place in each that is not a link (a button's label —
@@ -926,6 +927,11 @@ def test_the_prices_tab():
                   # 2026-12-09: a place confirmed in game carries a check mark (the server's words) and its spot in the zone
                   "r.verified && (", "d.verified_words", "r.place"):
         assert piece in writs, piece
+    # Raid mats (2026-12-15): a pane beside Writs, the server's groups and words, a line of the price and of how many are listed
+    mats = (SRC / "pages" / "RaidMats.tsx").read_text()
+    for piece in ("/api/prices/raid-mats", "d.none_words", "r.low_words", "r.usual_words", "r.change_words", "r.qty_change_words",
+                  "r.uses_words", "<Sparkline data={r.price}", "<Sparkline data={r.listed}", "aria-sort", '"prices"', "css.zoneRow"):
+        assert piece in mats, piece
     # 2026-11-15: the card browses every mover — the server's groups, orders, steps, page size and empty sentence
     for piece in ("movers.groups.map(", "movers.sorts.map(", "movers.steps.map(", "movers?.none_words", "movers?.page", "r.diff_words", "Show more"):
         assert piece in page, piece
@@ -978,9 +984,10 @@ def test_your_holdings_on_the_prices_page():
     page = _code_only((SRC / "pages" / "Prices.tsx").read_text())
     view = _code_only((SRC / "pages" / "Holdings.tsx").read_text())
     keep = _code_only((SRC / "tsm" / "remembered.ts").read_text())
-    assert '{ value: "market", label: "Market" }, { value: "writs", label: "Writs" }, { value: "holdings", label: "Your holdings" }' in page and "beside={" in page
+    assert ('{ value: "market", label: "Market" }, { value: "writs", label: "Writs" }, { value: "raid-mats", label: "Raid mats" }, '
+            '{ value: "holdings", label: "Your holdings" }') in page and "beside={" in page
     assert "localStorage.getItem(PANE_KEY)" in page and "try {" in page
-    assert '{pane === "holdings" ? holdings.view : pane === "writs" ? <WritsView /> : (<>' in page, "Market renders the page as it was"
+    assert '{pane === "holdings" ? holdings.view : pane === "writs" ? <WritsView /> : pane === "raid-mats" ? <RaidMatsView /> : (<>' in page, "Market renders the page as it was"
     assert page.count("{!onGuild && r.hold && <HoldLineRow hold={r.hold} />}") == 2, "own list only, both row shapes"
     for label in ("Read my TSM file", "Remove my holdings", "Remember this file on this computer", "Pick a different file", "Net worth",
                   "Items at today's prices", "Return on what you bought", "You hold", "Paid each", "Price now", "Worth", "Bags", "Bank",
@@ -2028,7 +2035,7 @@ def test_list_sections_stand_apart():
     lp = (SRC / "components" / "ListPage.tsx").read_text()
     assert "css.groupCount" in lp and "{g.items.length}" in lp and "g.quiet ? css.quiet" in lp and "it.struck ? css.struck" in lp
     ev = (SRC / "pages" / "Events.tsx").read_text()
-    assert '"cancelled", to: `/events/${encodeURIComponent(r.key)}` })), quiet: true }' in ev and 'struck: r.state === "cancelled"' in ev
+    assert '{ label: "History", items: history(list, past), quiet: true }' in ev and 'struck: r.state === "cancelled"' in ev
     css = (SRC / "pages" / "listpage.module.css").read_text()
     assert ".group::after" in css and ".item.quiet" in css and ".struck" in css
 
@@ -2048,3 +2055,28 @@ def test_professions_one_search_two_answers():
     assert "{r.does && <Text" in src, "what a recipe does shows under it (the search finds it)"
     css = (SRC / "pages" / "professions.module.css").read_text()
     assert ".answers:empty { display: none; }" in css and ".section::after" in css
+
+
+def test_the_plan_page_shows_answers_before_the_roster_and_sorts_people_by_class():
+    """The owner, 2026-12-15: Answers (a column per offered time, Not answered as Members / Guests, Can't make any)
+    sits between Times and Roster and folds; Roster appears once a time is held; every list of people on the plan is
+    sorted by class then name through Answers.byClass."""
+    pane = _code_only((SRC / "components" / "times" / "TimesPane.tsx").read_text())
+    answers = _code_only((SRC / "components" / "times" / "Answers.tsx").read_text())
+    board = _code_only((SRC / "components" / "times" / "TimesBoard.tsx").read_text())
+    assert pane.index(">Times</Title>") < pane.index(">Answers</Title>") < pane.index(">Roster</Title>")
+    assert "held.length > 0 && v.answered > 0 &&" in pane and "aria-expanded={!folded}" in pane and "localStorage" in pane
+    assert '"Members"' in answers and '"Guests"' in answers and "!m.test" in answers and "Can't make any" in answers
+    assert ".sort(byClass(meta))" in board and "No time is held" not in board
+
+
+def test_the_plan_page_keeps_a_history_and_past_plans_stay_on_the_events_list():
+    """The owner, 2026-12-15: every answer, change and officer act is shown on the plan page as a When / Who / What table
+    with Who and What filters, folded like Answers, also on a confirmed or cancelled plan; the Events list's History
+    keeps confirmed and cancelled plans beside the events."""
+    pane = _code_only((SRC / "components" / "times" / "TimesPane.tsx").read_text())
+    hist = _code_only((SRC / "components" / "times" / "TimesHistory.tsx").read_text())
+    events = _code_only((SRC / "pages" / "Events.tsx").read_text())
+    assert pane.count("{historySect}") == 2 and "times.history.folded" in pane
+    assert 'aria-label="Who"' in hist and 'aria-label="What"' in hist and "byClass(meta)" in hist and "Show older" in hist
+    assert "/api/times" in events and "past" in events

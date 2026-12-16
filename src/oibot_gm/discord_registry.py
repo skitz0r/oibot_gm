@@ -452,8 +452,6 @@ def char_line(ico, c, rank: str | None = None) -> str:
     if c.status == "planned":
         flags.append("planned")
     flags.append(rank or c.rank)  # standing.shown_rank where the caller has the guild
-    if not c.confirmed_by and c.status != "planned":
-        flags.append("unconfirmed")
     return f"{ico('class', c.cls)} **{c.label}** · {c.spec}{'/' + c.offspec if c.offspec else ''} · _{', '.join(flags)}_"
 
 
@@ -1289,22 +1287,11 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         e = discord.Embed(title=f"{reg.config.name} · {len(chars)} characters · {len(reg.members)} members", colour=TEAL)
         by_cls: dict[str, list[str]] = {}
         for m, c in chars:
-            by_cls.setdefault(c.cls, []).append(f"{'★ ' if c.is_main else ''}{c.label} · {c.spec} · {standing.shown_rank(reg, m, c)}{' ⏳' if not c.confirmed_by else ''} · {m.display_name}")
+            by_cls.setdefault(c.cls, []).append(f"{'★ ' if c.is_main else ''}{c.label} · {c.spec} · {standing.shown_rank(reg, m, c)} · {m.display_name}")
         for cls, lines in by_cls.items():
             e.add_field(name=f"{ico('class', cls)} {cls} ({len(lines)})", value="\n".join(lines)[:1000], inline=True)
-        pend = reg.pending()
-        from .flows_roster import confirm_pending_view
-
-        e.set_footer(text=f"★ main · ⏳ unconfirmed ({len(pend)})")
-        view = fade(confirm_pending_view(reg, len(pend)), interaction)
-        await interaction.response.send_message(embed=e, view=view or discord.utils.MISSING, ephemeral=True)
-
-    @roster.command(name="confirm", description="Confirm registered characters: pick from the unconfirmed ones, one after another")
-    async def roster_confirm(interaction: discord.Interaction):
-        reg, interaction = await officer(interaction)
-        if not reg:
-            return
-        await FLOWS["roster_confirm"](interaction, reg)
+        e.set_footer(text="★ main")
+        await interaction.response.send_message(embed=e, ephemeral=True)
 
     @roster.command(name="rank", description="Set a member's character rank: pick the character and rank")
     @app_commands.describe(member="whose character")
@@ -1591,7 +1578,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
             await FLOWS["channel_set"](interaction, reg, kind="loot", channel=channel, clear=clear, log=log)
 
     @config.command(name="ask-audience", description="Owner: who may ask the bot free-form questions (/ask, DMs, @mentions); others get the static guide")
-    @app_commands.choices(audience=[app_commands.Choice(name=a, value=a) for a in ("officers", "confirmed", "registered", "everyone")])
+    @app_commands.choices(audience=[app_commands.Choice(name=a, value=a) for a in ("officers", "registered", "everyone")])
     async def cfg_ask_audience(interaction: discord.Interaction, audience: app_commands.Choice[str]):
         reg, interaction = await need(interaction)
         if not reg:
@@ -1666,7 +1653,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         e = discord.Embed(title=f"oibot_GM status · {reg.config.name}", colour=TEAL)
         e.add_field(name="Bot" + whole, value=f"up {up // 3600}h{(up % 3600) // 60}m · profile {reg.profile.name}", inline=True)
         e.add_field(name="Data repo" + whole, value=f"{st.root.name} @ {st.head()} · push {'on' if st.push_enabled else 'off'}", inline=True)
-        e.add_field(name="Registry", value=f"{len(reg.members)} members · {len(chars)} characters · {len(reg.pending())} unconfirmed", inline=True)
+        e.add_field(name="Registry", value=f"{len(reg.members)} members · {len(chars)} characters", inline=True)
         e.add_field(name="Config", value=f"owner {'<@%d>' % reg.config.owner_discord_id if reg.config.owner_discord_id else '—'} · ops {'<#%d>' % reg.config.ops_channel_id if reg.config.ops_channel_id else '—'} · officer roles {', '.join(reg.officer_role_names()) or '—'}", inline=False)
         e.add_field(name="LLM" + whole, value=provider.summary()[:1000] if provider else "off", inline=False)
         from .discord_feed import feed_status

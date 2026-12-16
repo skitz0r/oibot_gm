@@ -43,9 +43,9 @@ understands; it answers in the words below.
   nobody confirms twice. *Leaving after …* on the Me page (or `/raid out`, picking the later raid) frees that place and
   keeps your other seats; *I'm staying* on the Me page undoes it. Cancelling any raid of the event cancels the whole
   event.
-- **Bot activity** — the event page's second tab: every DM the bot sent for that event (Confirm asks, open seats,
-  asks before the lock, role switches, the opening DM, reminders) and what came back, what it still waits on first.
-  Officers only; the event's own **Activity** log is a different list (what changed on the event).
+- **DMs** — the event page's second tab: the DMs waiting for an officer's OK (the bot sends none on its own), the asks
+  waiting for an answer, and each person the bot DMed about that event with how they answered. Officers only; the
+  event's own **Activity** log is a different list (what changed on the event).
 - **One-off** — an event an officer opens for one night: with **New event**, or from a schedule an officer opens
   (*Opened by an officer*). It has no regulars; by default it is first come and locks 2 hours before, and it asks
   nobody to confirm.
@@ -75,7 +75,8 @@ understands; it answers in the words below.
   event only Automated Fill Requests); one an officer turns back on after that stays on. **No DM goes out about an
   event unless one of these switches allows it**: *Signup Reminder* and *Sheet Opening DM* start *Off* too, on a new
   schedule and a new one-off. A schedule saved before keeps what it holds. Someone the bot has marked as not in the
-  Discord server is never DMed and is never expected on a sheet; an ask for them waits on their Me page. The *Details* of an event, a coming-up night and a schedule name them the
+  Discord server is never DMed and is never expected on a sheet; an ask for them waits on their Me page. Even with a
+  switch on, the DM waits for an officer's OK on the event's **DMs** tab (§4). The *Details* of an event, a coming-up night and a schedule name them the
   same way, with the same **(?)**: *Lock Confirmation* (*Yes* / *No*), *Automated Fill Requests* (*On* / *Off*) and
   the *Reminder*'s time:
   - **Signup Reminder** — when the reminder goes out (**Goes out**), each regular with no answer gets a DM with Join,
@@ -163,7 +164,7 @@ understands; it answers in the words below.
   Events page's **Role switches** add one plain line with no button — *"Tentative and could cover healer: Nyx (Holy)."*
   — and nothing is ever sent to them: Ask and Send never reach that line, and the bot's own fill asks skip a tentative
   person even when an officer rostered them by hand (an officer's own press on their row still may). Answering Tentative
-  closes any ask the person still had open (the Bot activity tab says *closed because they answered Tentative*). A
+  closes any ask the person still had open (the DMs tab says *closed because they answered Tentative*). A
   switch for one raid needs Join or Bench: for a tentative person it is refused with *"Nyx answered Tentative, so record
   their Join or Bench before a switch for Barrow Deeps."*, and answering Tentative drops such a switch in the same one
   log line. On a locked roster an officer's role switch for a rostered tentative keeps their seat.
@@ -228,10 +229,9 @@ understands; it answers in the words below.
   is rostered after every member: last among equals on a schedule's event, and after every member who joined on a
   one-off. Pugs can win loot, scored with a lower rank than trial. A pug who applies and is accepted becomes a trial
   member and keeps their answers.
-- **Confirm a character** — an officer's check that a newly registered character is real and is the member's; until
-  then it *waits for a confirm*. It is not an event's **Confirm** (the rostered saying they will come). Another officer
-  confirms yours; the member sees it on their Me page. Officers walk the waiting ones with **Confirm characters…** on
-  the Members page or `/roster confirm`.
+- **Set name…** — where the game has an armory, a character gets its name from one armory lookup: the name you type is
+  looked up and, when found, the character takes that name and is linked in the same press. A character counts as soon
+  as it is registered; nobody confirms it (the owner, 2026-12-15).
 - **Retire / delete** — **retire** takes a character off sheets, rosters and the regulars and keeps it on the record as
   retired, with its history; **delete** removes it from the record for good. Either way a seat it holds is released.
   Prefer retire.
@@ -457,14 +457,14 @@ Log in with Discord. Every member gets **Me**, **Events** (below; an officer has
 **Professions** (who can make what, §3 *Professions*).
 Someone who has applied sees **Your application** at the top of Me: waiting, or the decision.
 Everything below can also be done there:
-your characters (**Add a character**: main or alt, class, spec/offspec, first + last name; the crown marks your main; each row's **⋮** menu has *Make main*, *Spec…*, *Extra roles…*, *Name…* for a planned one, *Professions…*, the armory's actions, *Retire* and *Delete* — when the change reaches a sheet or a seat, the confirm says so first; a character an officer hasn't confirmed yet says *Waits for an officer's confirm.* under its name; the card's header shows **Member** or **Guest** and your in-game rank, §8), absences (*Add*: **From** a day **for how long**, previewed; **I'm back** clears one),
+your characters (**Add a character**: main or alt, class, spec/offspec, first + last name; the crown marks your main; each row's **⋮** menu has *Make main*, *Spec…*, *Extra roles…*, *Name…* for a planned one where the game has no armory (*Set name…* where it has one, §2a), *Professions…*, the armory's actions, *Retire* and *Delete* — when the change reaches a sheet or a seat, the confirm says so first; a planned character says *Planned: no name yet.* under its name where there is no armory line; **Add a character** looks the name up first (**Look it up**) and fills in the class the armory shows, then **Add and link**, or **Add without linking** when the armory doesn't find it; the card's header shows **Member** or **Guest** and your in-game rank, §8), absences (*Add*: **From** a day **for how long**, previewed; **I'm back** clears one),
 your sheets and confirmations, **My loot** and your **Wishlist** (§9), and the DM switch on **Me**.
 **What the bot remembers you saying** lists your own words the bot keeps from a remembering channel, each with **Forget** (§8c *Memory*). **Me is your
 inbox** (§4 *Your inbox*): every ask waiting for you — Confirm / Can't make it, a seat or swap question, a pre-lock
 "could you come?" — as a card with its two buttons and its deadline, then your **Notices** (what happened that you
 should know: not rostered, a seat released, an officer answered for you, an event cancelled…), and **My sheets** with
 Join · Tentative · Bench · No thanks (and *Can't make it…* once an event is locked) — the same answers as the sheet's buttons; each sheet's badge says where you stand (*rostered*, *not rostered* when the lock left you out, or your answer) and the event's state (*open for signup*, *locked — the roster stands*), and its raid links to the event on **Events**. **Events** shows what the signup sheet in Discord shows everyone: a list of live events (*Open*, each with your own answer, and *locked — the roster stands* beside it once it locks) and the next nights (*Coming up*, a line each until their sheet opens), beside one event — its date with the raids it plays under it, **Your answer** (an ask waiting for you, then the same buttons as the Me page; with no character yet it says to register one first), its *Details* (lineup, priority, when it locks, when to confirm by, the sheet in Discord), the *Signups* by class (*Joined*, *Tentative*, *Bench*, *No thanks*, *Away*) and, once it locks, the *Roster*: each roster's groups, one member per line, with the confirmation marks on the first raid and, under each name, what that person keeps up in the raid (a raid that locked with nobody on it says so). If the page can't load, it says so and tries again by itself. Nothing there changes anything but your own answer. Every Discord link to an event opens it, and a link to an event that has finished or was cancelled says so above the list. On a phone the list comes first, then the event under *Back to Events*. An officer's Events page is the one below, unchanged; officers get **Events** (every event in a list — *Open*, *Coming up*, *History* — beside one event in sections, with **New event**, **Edit lineup** and the **More** menu for the raid-night levers: §4 *The Events page*; the old Rosters address opens it, and an old link to one night opens its event), **Schedules** (every schedule in a list — *Active* and *Paused*, each with when it repeats — beside one schedule in sections; on a phone the list first, then the schedule under *Back to Schedules*. A schedule's header has **Edit**, **Pause** / **Resume** and **Remove**, each showing the bot's box first — what changes, who is told, what can be undone — and writing on its second press; a box whose facts changed while it was open shows the new ones and waits again. *Details* (when it repeats, its first event — or the next one if resumed —, priority, *Lock Confirmation* (*Yes* / *No*), *Auto Lock* and, while it is *On*, *Auto-fill on Auto Lock* (*On* / *Off*), *Automated Fill Requests* (*On* / *Off*), one answer for the whole evening when it plays several raids; those and *Sheet timing*'s *Reminder* carry the editor's **(?)**, the same sentence), *Lineup* (each raid with its start and seats), *Sheet timing* (when the sheet opens, the reminder, the lock — *An officer locks it.* when Auto Lock is off —, confirm by, and how many open events keep their own timing), *Next events* (the next three nights with when each sheet opens and locks — or *An officer locks it.*; a night links its event, or its coming-up page on the Events page) and *Regulars* (how many for how many seats, who is expected without regulars, what the regulars are short, the next four weeks — each short night with **Open this event early** while it can open, greyed with the reason when it can't —, **Add a member** by searching the members, and each regular with a **Remove** that asks first; their answer on an open event is untouched). A schedule whose raid left the game is listed, says so, shows no next events and keeps its Remove. Regulars of a removed schedule are listed under the list, each with Remove. **New schedule** and **Edit** open the lineup builder: *Start from* (a new one copies a lineup), *Details* (the name; a new one's id), *Lineup* (the same builder as New event; an edit keeps the first raid), *Repeats* (**Weekly** event times, **Day N of each lockout** and its start — both picked, never typed — or **Opened by an officer**, chosen once when the schedule is made), *Sheet timing* (when the sheet opens and locks from a list such as *5 days before*, a preset, **Auto Lock** with **Auto-fill on Auto Lock** under it (greyed while Auto Lock is off), **Signup Reminder** with when it **Goes out**, **Lock Confirmation** with **Confirm by**, **Automated Fill Requests** with how long **An ask waits**, **Sheet Opening DM** — each switch with a **(?)** that says exactly who is sent what and when, §1a *The four switches*) and *Priority* (the five weights from 0 to 6 and the split; **Use the raid's** clears them). One **Save** shows the bot's box first — changing event times while an event is open says that event keeps its timing — and saves nothing when nothing changed. If another officer saved the schedule meanwhile, your edits stay, the bot says the schedule changed, and **Reload** drops them after *Leave without saving?*; an id another schedule already has is refused under the Save, and you change the id there. The Raids page's *Played in* links here), **Raids** (the game's raids as a list beside one raid — on a phone the list first, then the raid under *Back to Raids*; three views, switched at the top: **Rules** — *Details* (size, groups, lockout, length, when the first sheet opens, and the schedules it is played in, each a link) and *Group make-up* (each minimum a roster takes, *In each roster* · *Minimum*: the game's tank and healer minimums and the guild's own); **Priority** — when the priority is used (*More people join than there are seats*), that one-off events are first to join whatever the priority, and the five weights as bars, highest first; **Readiness** — *Who could play* (a *ready* / *thin* / *short* chip with the bot's sentence saying why when it isn't ready, mains for the raid's seats, alts, who could switch role) and *Against the make-up* (each minimum with how many mains the guild has, red when short — the same minimums as the Rules view, one answer). Any officer presses **Edit** on Rules or Priority: the lockout, the length (in half hours), the first opening (a day from a calendar and a time in 15-minute steps, never typed), a minimum per row (on a minimum the guild set, 0 takes it away so the game's applies again — a 0 is never kept; a minimum only the game sets starts at the game's number and can only be raised), **Add a role or class**, and each weight from 0 to 6; the size is the game's and is never edited. **Save** shows the bot's box first — what changes, old → new, and when it applies — and writes on its second press; **Discard edits** leaves the edit mode. **Reset to defaults** shows what goes back to the game's defaults (the minimums by name, and the schedules) before it does. Leaving a page with unsaved edits — the top bar, a list pick, *Back to …* — asks *Leave without saving?* with **Keep editing** and **Discard edits**. The old Readiness address opens the Readiness view), **Auras** (what the guild knows about each buff; the owner edits),
-**Members** (find a person, fix one thing on their record, confirm their characters: a line of counts that are also filters — *in the server*, *away now*, *characters wait for a confirm*, *not in the server*, *no character yet* — a search over member and character names, **Confirm characters…**, which walks every character waiting for an officer's confirm one at a time with **Skip** · **Confirm** · **Done for now** (your own are left out: another officer confirms yours) and **Add a member** (§3); then the tabs **Members** · **Absences** · **Test bench**. **Members** has one row per member: the name with an *owner* / *officer* / *puppet* badge only when they are one, their attendance sentence under it, each character as one line of icons — class, name in its class colour, a crown on the main, the spec, the offspec dimmed, extra roles dashed, a hollow mark and *waits for a confirm* until an officer confirms it, *regular of …* under it (a link to the Schedules page) — the in-game rank (§8), and a standing line only when there is something to say: *away until Fri 6 Nov*, *⏳ Barrow Deeps on Tue 3 Nov waits for their Confirm* (a link to its event), *DMs off, so asks wait on their Me page*. The member's **⋮** holds **Rank…** (a pug or puppet's, §8), **Record an absence…**, **Turn DMs on / off for <name>…**, **Edit characters** and **Remove record…** (not in the server); each character's **⋮** holds **Spec…**, **Extra roles…**, **Make main**, **Confirm**, **Retire…** and **Delete…**. An item that doesn't apply stays in the menu, greyed, with the reason under it (*already the main*; on your own record *Another officer sets your rank.*). Every press shows the bot's own sentences first — the same words Discord's `/roster char` prints — and changes nothing until you press again. **Edit characters** turns that one member's row into inputs with **Cancel** and **Save <name>'s characters** beside it; Save says first what the change does to their events (a seat handed back, a sheet answer that now reads the new spec) and, if someone changed the record meanwhile, keeps your edit and asks you to reload. Once the guild's roster is read the rows stand in two sections, **Members** (a character on the guild's roster) then **Guests**, in search results too. At the foot, folded: **Not in the Discord server** (each with *not in the server · noticed Sun 25 Oct* and **Remove record…**), **No character yet** and the test bench's puppets. **Absences** is the list of everyone away, with when, the reason and who recorded it, *away now* in grey under the days, and an **I'm back** button (on a phone each absence is a card, the days and the reason under the name); with nobody away it says so and that an absence is recorded from a member's ⋮ (**Record an absence…**, a window titled *Record an absence for <name>*). **Test bench** seeds or composes puppet members, opens and answers test events, follows them in a live feed and opens a comp sandbox, see §8a. On a phone every member is a card with thumb-sized buttons), **Config** (an **Overview**: the **Setup** checklist, then the whole configuration in words — the owner also sees the host's facts — then **Settings** (with *The guild in the armory* where the game has an armory, §8), **Channels**, **Recruitment and more** (with the **Loot scoring** weights, §9) and, for the owner, **Companions** — the loot companion tokens, §8; owner edits; officers read; it shows who owns the guild — handing it over is `/gm config owner` in the server, §8), **Loot** (Tonight — the live council; History; Precedents with Retire and Distil;
+**Members** (find a person, fix one thing on their record: a line of counts that are also filters — *in the server*, *away now*, *not in the server*, *no character yet* — a search over member and character names and **Add a member** (§3); then the tabs **Members** · **Absences** · **Test bench**. **Members** has one row per member: the name with an *owner* / *officer* / *puppet* badge only when they are one, their attendance sentence under it, each character as one line of icons — class, name in its class colour, a crown on the main, the spec, the offspec dimmed, extra roles dashed, *regular of …* under it (a link to the Schedules page) — the in-game rank (§8), and a standing line only when there is something to say: *away until Fri 6 Nov*, *⏳ Barrow Deeps on Tue 3 Nov waits for their Confirm* (a link to its event), *DMs off, so asks wait on their Me page*. The member's **⋮** holds **Rank…** (a pug or puppet's, §8), **Record an absence…**, **Turn DMs on / off for <name>…**, **Edit characters** and **Remove record…** (not in the server); each character's **⋮** holds **Spec…**, **Extra roles…**, **Make main**, **Retire…** and **Delete…**. An item that doesn't apply stays in the menu, greyed, with the reason under it (*already the main*; on your own record *Another officer sets your rank.*). Every press shows the bot's own sentences first — the same words Discord's `/roster char` prints — and changes nothing until you press again. **Edit characters** turns that one member's row into inputs with **Cancel** and **Save <name>'s characters** beside it; Save says first what the change does to their events (a seat handed back, a sheet answer that now reads the new spec) and, if someone changed the record meanwhile, keeps your edit and asks you to reload. Once the guild's roster is read the rows stand in two sections, **Members** (a character on the guild's roster) then **Guests**, in search results too. At the foot, folded: **Not in the Discord server** (each with *not in the server · noticed Sun 25 Oct* and **Remove record…**), **No character yet** and the test bench's puppets. **Absences** is the list of everyone away, with when, the reason and who recorded it, *away now* in grey under the days, and an **I'm back** button (on a phone each absence is a card, the days and the reason under the name); with nobody away it says so and that an absence is recorded from a member's ⋮ (**Record an absence…**, a window titled *Record an absence for <name>*). **Test bench** seeds or composes puppet members, opens and answers test events, follows them in a live feed and opens a comp sandbox, see §8a. On a phone every member is a card with thumb-sized buttons), **Config** (an **Overview**: the **Setup** checklist, then the whole configuration in words — the owner also sees the host's facts — then **Settings** (with *The guild in the armory* where the game has an armory, §8), **Channels**, **Recruitment and more** (with the **Loot scoring** weights, §9) and, for the owner, **Companions** — the loot companion tokens, §8; owner edits; officers read; it shows who owns the guild — handing it over is `/gm config owner` in the server, §8), **Loot** (Tonight — the live council; History; Precedents with Retire and Distil;
 Items — the untiered list, the tier grid and the loot history import; Wishlists — who wants what, and the ThatsMyBIS import; §9), **Ops** (the
 bot's recent actions and the plain-text permissions; a badge counts errors folded into an earlier alert), **Applications**
 (the open applications oldest first with every answer in full, the earlier verdicts, Accept / Decline with the same
@@ -535,11 +535,12 @@ right now. Try again in a minute.*; a string that would unpack past any real gui
 character links whether or not the owner has linked the guild — §8; what a link does is in §3, *The armory*).
 - **Me.** Under each named character a line says *Linked to the armory · Updated Thu 12 Nov 8:00 PM · in the guild* (*not in
   the guild* when the guild's roster doesn't list it; nothing when that isn't known yet; *professions kept by hand* when
-  you switched them off), or *Not linked to the armory yet. Link to the armory… in this row's ⋮ looks it up first.* The
-  character's **⋮** holds **Link to the armory…** — a window with the first name and surname filled in from your record (under
-  the surname: *Leave it empty if the character has none.*); **Look it up** shows what the armory found (the class icon, the name, the level) with the
+  you switched them off), or *Not linked to the armory yet.* The
+  character's **⋮** holds **Set name…** — a window with the first name and surname filled in from your record (empty for a
+  planned character); **Look it up** shows what the armory found (the class icon, the name, the level) with the
   bot's own sentences, or why not in one sentence (not found, the name is taken, *Wait a moment before looking up another
-  name.*, or the armory is down), and **Link it** links exactly the character on screen; nothing is linked before that.
+  name.*, or the armory is down), and **Set name** names and links exactly the character on screen; nothing is linked before that.
+  A planned character the armory doesn't find can still take the typed name with **Set name without linking**.
   Once linked: **Sync now** (checks it with the armory at once; no confirm), **Keep professions by hand** (or **Follow
   the armory again**) and **Unlink…**, each showing the bot's sentences before anything changes. While the armory keeps a
   character's professions, its professions line says *Updated from the armory Thu 12 Nov 8:00 PM. Keep professions by
@@ -559,7 +560,7 @@ character links whether or not the owner has linked the guild — §8; what a li
     first name and class as exactly one character in the guild, and nobody else here could be it) — **Link the sure
     matches…** shows the bot's count and any it would refuse, then links each on its own and names any refusal;
     **Likely** (same class and a close name) — each with its best match and why, **Confirm**, or **Pick another…** for
-    another match (**Link this one**) or **Look it up by name…**; **No match** — **Link to the armory…** per character.
+    another match (**Link this one**) or **Look it up by name…**; **No match** — **Set name…** per character.
     If the roster or the records changed since you looked, it shows the new proposal and says so; nothing was linked.
   - **In the guild, not claimed (N)** (folded) lists the guild's characters no record here is linked to — class, name,
     level — each with **Give to a member…**: pick the member, then which of their characters it is (one of the same class
@@ -611,7 +612,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   the bot do exactly the same (one verb behind all three): on the Me page the row's ⋮ (**Make main** · **Spec…** ·
   **Extra roles…** · **Retire** · **Delete**) and **Add a character** print the very sentences `/me char` prints before
   anything changes (a seat handed back, a sheet answer that now reads the new spec); when it touches no event, the
-  first press saves. A new character with a name waits for an officer's confirm; one without a
+  first press saves. A new character counts at once; one without a
   name stays planned. The crown marks your main; an alt carries no mark.
   - **Alts**: the *Register a character* button once you have a main, `/me char action:Add an alt` (first and last name, like the button), `/me plan alt`.
   - **Spec/offspec**: a sheet you answered shows the new spec at once (sheets keep the spec you answered with) — a
@@ -788,7 +789,12 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   - **Done yet?**: a row's copy button copies a line like
     `/run print("Writ for Mithril Spurs: "..(C_QuestLog.IsQuestFlaggedCompleted(94328) and "done" or "not done"))`.
     Paste it in the game's chat to see whether this character has done that writ. The quest numbers are unverified too.
-- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above, **Writs** the writs table and **Your holdings** shows
+- **Raid mats, on the site** (`/app/prices/raid-mats` opens it): every material raid consumables are made from (flasks, elixirs,
+  potions, oils and stones, food, explosives), in groups: herbs, ore and stone, elemental, enchanting, cloth, meat and fish,
+  other drops, and runes and drinks bought ready-made. A row shows the lowest price now and how many are listed, each against
+  its usual over the last 30 days, with a line of each over those days; under the name, a few consumables it goes into.
+  Pick one group or All, type part of a material's or a consumable's name to narrow it, or press a heading to sort inside each group.
+- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above, **Writs** the writs table, **Raid mats** the materials and **Your holdings** shows
   what you hold, read from your own TradeSkillMaster file (the TSM addon). The page remembers which one you looked at
   last. There is nothing about holdings in Discord, and the bot can't answer questions about them.
   - **Reading your file**: press **Read my TSM file** and pick `TradeSkillMaster.lua`, or drop the file on the view. It is
@@ -802,6 +808,9 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
     reach the site: item ids and how many you hold in bags, bank, mail and on the auction house, your purchases of those
     items (how many, the price each and when), your gold added up, and how many characters it covers. No character,
     account, realm or other player's name is sent.
+  - **Which character holds it**: under each item's name are the characters holding it, with how many each when it is
+    more than one (*Thalindra 40 · Brakka 12*). Your browser keeps these names itself, so they show only in the browser
+    that read the file; read it again in another browser to see them there. The name box finds a character too.
   - **Once a minute**: you can read your file once a minute. A second try sooner says *"Your TSM file was tried less than
     a minute ago. Try again in a minute."*, even when the first try was refused and even after **Remove my holdings**.
     You need to be registered to keep your holdings (*"Register first with /register to keep your holdings."*). If
@@ -1336,7 +1345,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    or, when the event is gone, the bot's sentence that it is no longer on the list. On the left the list: **Open** (every live event, soonest first, its start and
    the raids it plays or the schedule it comes from), **Coming up** (each active schedule's next three nights with no
    sheet yet) and **History** (finished and cancelled events, newest first, 20 at a time; **Show older** adds the next
-   20). Each part's heading has its count and a line across the list; History's events are drawn dimmer, and a cancelled
+   20; confirmed and cancelled choices of times stand among them by their first time, each opening its plan page with
+   its history). Each part's heading has its count and a line across the list; History's events are drawn dimmer, and a cancelled
    one's date is struck through. On a desktop the first open event is shown (else the first night coming up); on a phone the list comes first
    and an event opens under *Back to Events*. An event reads in sections. The header has its start, its state
    (*open for signup*, *locked — the roster stands*), **Reschedule**, **Edit lineup**, **Edit event** (the event's own settings, see
@@ -1454,7 +1464,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    **Resume Automated Fill Requests** once locked, **Re-post the sheet…** (it moves the sheet to another channel), **Loot** (open
    the loot council; once open, a link to Loot › Tonight) and **End the event** once locked, or once an event nobody
    locked has started (quiet: its sheet is edited, nobody is told). The fill asks and the
-   callouts are on the **Bot activity** tab (below), no longer in this menu. What can't be pressed
+   callouts are on the **DMs** tab (below), no longer in this menu. What can't be pressed
    yet is greyed with the bot's reason under it. Remind and End show the bot's own box first; when it changed while open
    (someone answered, a drop was distributed) the new box comes back and waits again, and nothing is sent or ended; on a finished event
    **More** has **Reopen** for an end made by mistake, within the hour (within a day when the bot ended it at its close); on a finished or cancelled event, **Delete event** removes
@@ -1465,36 +1475,25 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    *another split like this*) and **Place the rest** — **Auto-fill groups** is the lock's own placement, and **Clear the
    board** is in the event's More menu; plain text, MCP (`propose_split`, `set_layout`, `autofill`) and a test event's card
    on the Test bench keep the older tools.
-   **Bot activity** — the event page has two tabs at the top: **Event** (everything above) and **Bot activity**, with
-   the number of DMs still waiting for an answer beside it when there are any. Open, locked and finished events have it;
-   a link to `/events/<event>#bot-activity` opens it. It shows every DM the bot sent for this event and what came back,
-   nothing an officer could not already see on the event. **Waiting for an answer** comes first, soonest deadline first:
-   *Confirm* (the lock asked a rostered person to confirm), *Open seat* (a fill ask after the lock), *Could you come?*
-   (an officer's ask before the lock) and *Role switch* (an ask to switch role or character). Each row has the person
-   (their character with its spec icon), the kind, the raid it is for and, on a raid of several rosters, the roster (only
-   on an event of several raids or rosters), when it was sent and when it closes, each with how long ago or how long to
-   go. While Automated Fill Requests are paused, one line above the list says so and who paused them. A waiting
-   *Open seat*, *Could you come?* or *Role switch* has **Withdraw**: that ask (not another one the same person holds)
-   closes and the DM card says so, as before; an ask that closed meanwhile is refused in one sentence (*The ask to
-   Kestrel is no longer out, so nothing was withdrawn.*). A *Confirm* has none; taking someone off the roster is the
-   board's job. **Sent and answered** follows, newest first: each ask with how it ended — *said yes*, *said no* /
-   *can't make it*, *confirmed for them by Kara* / *can't make it, answered for them by Kara* (an officer answered),
-   *no answer in time*, *withdrawn by Kara*, *closed by the lock* (an ask before the lock nobody answered), *closed
-   because the other half of the swap said no*, *closed because they called out*, *closed because someone else took the
-   seat first*, *closed when the event was cancelled*, *closed when the event locked again without them*; a yes that
-   was waiting for the other half of a swap reads *said yes, then closed because …*; an ask closed before these were
-   kept reads *closed without an answer*. Then the sheet's **Sheet opening DM** and each **Signup reminder** as one row
-   with *Sent to 6 people.* (press it for the names), each **Remind the unanswered** press likewise with who pressed it,
-   and every *Can't make it* a member pressed on a DM card, with its note and *after the lock* when it came after the
-   lock. A Can't make it from the sheet in the channel, the Me page, `/raid out`, plain text, MCP or an officer stays
-   on the Signups list and in the event's log, not here. Only one week's event shows its own Confirm asks, never an
-   earlier week's. A DM the bot could not deliver (the person's DMs are closed) says *Not delivered, so it waits on
-   their Me page.*; a send to many says *Not delivered to 1 person.* Two filters narrow the list: by kind and by person.
-   With nothing to show it says *The bot is not waiting on anyone for this event.* / *The bot has sent no DMs for this
-   event yet.* The bot records its opening DMs, reminders, failed DMs and where a Can't make it came from starting 28 Nov
-   2026; an event opened earlier shows its asks and answers and says the rest was not recorded. Board moves, settings,
-   channels, the lock itself and loot are not here (the event's **Activity** log has them). Nothing on this tab sends a
-   DM.
+   **DMs** — the event page has two tabs at the top: **Event** (everything above) and **DMs**, with a number beside it
+   when DMs wait for an officer's OK (amber) or for an answer. A link to `/events/<event>#bot-activity` opens it.
+   **The bot never DMs anyone about an event on its own** (Jon, 14 Dec 2026): the sheet's *Sheet opening DM*, the
+   *Signup reminder*, an *Open seat* ask the fill engine picks and the lock's *Confirm* asks each wait as one batch per
+   kind. An amber bar under the event's buttons says so (*1 DM waits for your OK · Signup reminder to 15*), and a card
+   in the officers' channel names the event and the people, with **Send to 15**, **Choose who**, **Don't send** and
+   **Open the event**. On the tab, **Waiting for your OK** lists each batch with since when and who; **Send…** shows
+   everyone ticked (untick who should not get it), *15 people get the Signup reminder DM. A sent DM can't be taken
+   back.*, then **Send to N**. Only those people get it, and only if it still applies to them (someone who answered
+   meanwhile gets no reminder). **Don't send** closes it and nobody is DMed. A batch nobody sent closes by itself once
+   it can't go any more (*The event locked before anyone sent it.*, *The deadline passed before anyone sent it.*), and
+   the officers' card says so. A seat whose Confirm ask was never sent is never freed for want of an answer. An
+   officer's own **Ask** and **Remind the unanswered** are the OK and send at once. **Waiting for an answer** follows
+   when asks are out (*Confirm*, *Open seat*, *Could you come?*, *Role switch*, with when it was sent and closes, and
+   **Withdraw** on a waiting ask). **Each person** lists everyone the bot DMed or wants to, people with something
+   waiting first: each DM on a line with when it went and how it ended (*Joined Tue 15 Dec 10:35 AM*, *Bench …*, *No
+   answer yet*, *Not delivered*, an ask's *said yes* / *no answer in time*, *Waits for your OK*, *Not sent*), the first
+   12 with *Show N more*, and a filter by person. An event opened before 28 Nov 2026 says its earlier DMs were not
+   recorded. Board moves, settings and loot are on the event's **Activity** log instead.
    **Assignments** (under the board, open or locked events) is who does what in the raid the Board's raid switch
    picked. It folds from its heading; it starts open and your browser remembers your choice. Up to four cards: Debuffs,
    Totems and Blessings show only when someone on the roster can use them, and Custom always shows. **Debuffs**: a line per debuff
@@ -2217,7 +2216,7 @@ the first was (*"Already answered (yes, by Kestrel at 5:12 PM)."*). A tied pair 
 Kestrel's answer*. Under the asks, your **Notices**: outcomes the bot used to DM, or never told you, now land here
 instead — *not rostered* at lock (how many seats, how many joined, and that a freed seat would reach you), a seat
 released (by the board, an absence, a missed confirmation), something an officer answered for you, an event cancelled,
-a schedule you were a regular of removed, your application's decision, a character confirmed, a loot award (a
+a schedule you were a regular of removed, your application's decision, a loot award (a
 correction reaches both — the one who gets the item and the one who held it). Notices
 are kept 30 days (the newest 20); *Mark read* clears the bold. **DMs off** changes where asks wait, never whether you
 are asked: before lock and for confirmations you are asked in the same order as everyone else, on the Me page, with
@@ -2271,14 +2270,20 @@ move again.
 When the officers don't know which night works, they offer several times for one raid and let people say which they
 can make. The card in the signup channel lists every time ("Thu 10 Dec 9:30 PM") with how many tanks, healers and
 damage dealers could play it on the line under it, and how many have answered at the bottom. Press **Pick my times**, choose your character and its spec, tick every time you can make and press **Save**;
-press it again to change your answer. **Can't make any** says so. The Me page on the site has the same picker under
+press it again to see and change your answer: it opens with the times you picked, in your own clock. **Can't make any** says so. The Me page on the site has the same picker under
 **Times to pick**. You are placed in at most one of the times, even with several characters.
 
 **Officers.** `/raid times` › **Offer new times** (a raid, each time from the day, hour and minutes selects, and when
 answers close), or **Choice of times** on the Events page. Up to 10 times, at least 2, and up to 5 choices open at
 once. The plan is on the site under Events › Open and in `/raid times`:
 
-- **Tick the times to hold.** Nobody is placed by it: everyone who picked a held time is listed under **Not placed**.
+- **Answers** shows who picked which time before anything is held: a column per offered time with everyone who picked it,
+  grouped by class and alphabetical inside each class. A held time's column carries its letter, and someone the plan puts on
+  another time is dimmed. Under the columns, **Not answered** lists every member who has not answered, Members first, then
+  Guests, as the Members page splits them; **Can't make any** lists those who answered none. A name opens Answer for them.
+  The arrow beside *Answers* folds the section away, and this browser remembers it.
+- **Tick the times to hold.** The **Roster** section appears under Answers: the held times' groups, then **Not placed**,
+  sorted by class like Answers. Nobody is placed by holding: everyone who picked a held time is listed under Not placed.
   A held time says what it still needs; a time not held counts the people who are still free. Unticking a time puts
   its people back under Not placed.
 - **Auto-fill** spreads the people over the held times: each person plays one time they picked, a time takes the
@@ -2288,7 +2293,7 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   event's groups are built, and a group you placed someone in by hand keeps them.
 - **Letters.** Each held time has a letter (A, B, … in time order), on its row and on its block of the board. A
   person's line carries the letter of every held time they picked, the one they play filled in. **Not placed** lists
-  everyone who picked a time and plays none, also before any time is held.
+  everyone who picked a time and plays none.
 - **Groups.** On the site's board every held time shows its groups, as an event's board does: the raid-wide buffs,
   and under each group the auras it has and the ones it misses.
 - **By hand.** Drag a person into a group of a held time, or use their menu (**{time} · Group 2**); in the
@@ -2303,7 +2308,7 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   the Events list and `/raid times` show it.
 - **Add a time** and **Remove** change the offer while the plan is open. A new time starts with nobody ticked, so
   people press **Pick my times** again; nobody gets a DM. A removed time takes its ticks with it.
-- **Answer for someone** (officers): beside *Who can make which time* on the site, and on the plan in `/raid times`. Pick
+- **Answer for someone** (officers): beside *Answers* on the site, and on the plan in `/raid times`. Pick
   a member (everyone registered, the test bench's puppets last), tick the times they can make, and their character and
   spec when they have a choice, then **Save** or **Can't make any**. Their answer so far is filled in, so it also
   changes one. **Answer for them** in a person's menu on the board opens it for that person. Nothing is written before
@@ -2332,7 +2337,15 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   a held time and has no seat goes on that event's bench. The card is edited to show each event and who has no seat,
   and everyone placed or left out gets a notice on their Me page. From then on each event is locked, moved or
   cancelled like any other.
-- **Cancel these times** drops the times and answers; no event opens.
+- **Cancel these times** ends the plan; no event opens. The plan stays under the Events page's **History**, struck through, with its answers and its history.
+- **History** (under Roster, folds like Answers) keeps every line of the plan, newest first: *When*, *Who* and *What*.
+  A member's line names their character: *Picked Wed 16, Fri 18*, *Added Sat 19*, *Dropped Wed 16*, *Can't make any*,
+  *now comes as Kazor · Arms*, *Placed on Fri 18 · Group 1*, *Back to Not placed*, with *by <officer>* when an officer
+  answered or placed them. An officer's line names what they did to the plan: offered, added or removed a time, held or
+  let go of one, auto-filled, reset assignments, named it, set how a time posts, confirmed or cancelled it. **Who**
+  shows one person or officer and **What** shows only answers or only plan changes. 30 lines show; **Show older** adds
+  30 more. A confirmed or cancelled plan keeps its History and stays under the Events page's **History** by its first
+  time, linking to the plan page.
 
 Over MCP: `offer_times`, `get_times`, `times_answer`, `times_plan`, `times_confirm`. `times_plan` with `fill` is Auto-fill, and it also takes `group` with a move, `clear`, `name` and a time's `channels`. `offer_times` can name another
 channel of the guild's server for the card. Plain text does not offer or confirm a choice of times.
@@ -2445,9 +2458,7 @@ edits that new family and leaves the one it shared alone.
   member's (on the main): no character to pick, and the choices are trial, raider, core, social and pug; once the guild's
   armory roster is read only pug still counts (§8). Every confirm names
   the member once (*"Kestrel's character Kestrelle retires, and …"*) and prints the same sentences as the Members page.
-  `/roster confirm` alone walks the characters waiting for a confirm (§1a) — never your
-  own (self-confirm defeats the badge; the owner aside); the member sees it on their Me page, no DM. Rank, confirm
-  and every character change go through the one character save, whichever surface you use (Discord, the Members page,
+  Rank and every character change go through the one character save, whichever surface you use (Discord, the Members page,
   plain text, MCP), so two officers at once never half-apply each other's change.
   `/roster absences` lists the guild's upcoming absences
   (days in words, with reasons) for the next 30 days; a select switches the horizon (a week … three months) — no
@@ -2460,7 +2471,7 @@ edits that new family and leaves the one it shared alone.
   Raid-Helper in one go. `scripts/raidhelper_roster.py --members event.json` turns the event's export into rows (each
   person's Discord id, display name, character, class and spec) and MCP `import_members` (§8b) writes them through the
   Members page's route: each person gets the record `/register` would have written, keyed by their real Discord id, with
-  that character as their main at rank trial and unconfirmed (confirm and rank them on the Members page as usual).
+  that character as their main at rank trial (rank them on the Members page as usual).
   Someone already registered is skipped and named, never changed; so is a character name someone else holds. Preview
   first: the same lists, nothing written.
 - Regulars: `/roster add` (pick the recurring schedule, then the member — or name them in the command — then the
@@ -3002,9 +3013,7 @@ next unopened events, so "groups for tonight" and "open Saturday's alt night" st
   "offspec for Jonny: none", "name Jon's planned Shaman Stormcall" (planned characters only — a named
   character is never renamed: retire it and add the new one; its class never changes either), "rank Jonny
   raider" (the member's rank — name their main; an alt is refused; a planned "Priest (Holy)" several members share
-  needs the member named: "rank Jon's Priest (Holy) raider"), "make Jonny Jon's main", "retire Jon's alt Jonny"; "confirm Jonny", or "confirm everyone pending" (every
-  unconfirmed character at once — the diff lists them; officers' requests are read against that list; a character
-really called All or Pending is confirmed alone); "Mira is away
+  needs the member named: "rank Jon's Priest (Holy) raider"), "make Jonny Jon's main", "retire Jon's alt Jonny" ("confirm Jonny" says characters aren't confirmed any more); "Mira is away
   Nov 1–3" (the diff lists the live sheets those days touch — No thanks, or a rostered seat freed — before anything is
   saved); "Marrow is back, clear her absence" (by start
   date when she has several — the bot lists them as days, e.g. "Fri 1 Mar → Sun 3 Mar, Mon 10 Jun"); "turn DMs off for Marrow" (off: her Confirm and fill asks wait on her Me page; she is still asked, in order).
@@ -3163,7 +3172,7 @@ character) counts as someone else; a character you name must be one of yours. Re
 *"Only officers can change someone else's absence."*, *"Plain text can't change events in #general — use
 #officer-ops."* Every applied plain-text change is logged in the ops channel with who asked and where.
 What the bot reads your sentence against depends on who you are, decided before it reads it: an officer's request is
-matched against the open applications, the news proposals waiting, the unconfirmed characters and the member-role
+matched against the open applications, the news proposals waiting and the member-role
 names too; a member's never is, so a question the bot asks a member back can't name an applicant. Names people chose
 (members, characters, applicants, the boards, news titles) reach it only as quoted data, and every time it sees comes
 with the same time in 12-hour words beside it, so a question it asks back reads "Tue 6 Oct 7:30 PM", never 19:30.
@@ -3712,8 +3721,8 @@ For an item nobody ran through RCLootCouncil (a roll, a BoE, a trade), press **A
 in an event's **Loot** section. Pick the character (or type the name of someone nobody registered), the item (a name the
 tables don't know is kept as typed), the day from the calendar, the event (the bot suggests the one that ran that day;
 **No event** keeps it on the log only), a response if one fits (Major Upgrade, Minor Upgrade or Offspec) and a note.
-If that character already has that item on that day, the box says so and the button reads **Add anyway**. A character
-the event didn't roster is named in yellow; you can still add them. The award counts like a pasted one: it shows on
+If that character already has that item on that day, the box says so and the button reads **Add anyway**. Someone
+the event didn't roster shows in yellow, and the entry can still be added. The award counts like a pasted one: it shows on
 Awards, the Loot log and the event, and on Raiders. Loot › Imports lists it as **By hand** with **Undo**. Nothing is
 posted in Discord.
 
@@ -3927,7 +3936,7 @@ application's status and the note sent to you (never which officer decided).
 tank?", "what does Monix play?" or "is @Monix playing healer?" and the answer reads every member's characters (spec,
 class, role, which one is the main) and rank, the same facts the site and the sheets already show. A member the question
 names — by name, by character or by @mention — comes first in that list. It never carries anyone's absences or their
-reasons, applications, the loot council's scores and reasons, someone else's attendance numbers, unconfirmed marks, who
+reasons, applications, the loot council's scores and reasons, someone else's attendance numbers, who
 is an officer, or the bot's own running (spend, errors, setup): those stay with officers, in a DM or an officer channel.
 An @mention in a question reads as that person's name, for every way you ask (an @mention of the bot, a DM, a channel
 the bot listens in).
@@ -3961,11 +3970,11 @@ decisions; an applicant's own answers only when you name them), **absences** (th
 with the reason, and every minimum — met ones too — each with its reason), **news** (the last kept
 items, every proposal and its state — waiting ones first, then applied, reverted or dismissed with the commit — and the
 review jobs with their last three runs), **loot** (the last precedents with their reasons and the last awards, or a named
-member's; "why did we override …" brings it too — a member asking about loot gets only their own awards), **bank** (the unconfirmed characters first, then every member's characters and rank, who is
+member's; "why did we override …" brings it too — a member asking about loot gets only their own awards), **bank** (every member's characters and rank, who is
 an officer), **policy** (each doc,
 compiled or not; the text when you name it), **auras** (the whole buffs table, the game's defaults + the guild's changes — members get this one too) and the
 **test bench**. An officer's snapshot always carries one index line with counts (open applications, proposals to
-decide (proposed or failed), unconfirmed characters, unanswered confirmations, fill asks, who is away this week) and says which sections
+decide (proposed or failed), unanswered confirmations, fill asks, who is away this week) and says which sections
 were left out, so that when an answer needs one of them it can say what to ask for. An officer who names a member (display name or character)
 or an applicant gets their record too, absence reasons included. Members never get other people's reasons,
 applications, ops, precedents, proposals or who holds which privilege.

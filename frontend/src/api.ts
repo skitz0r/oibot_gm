@@ -298,7 +298,7 @@ export interface ReadinessView {
   level: string; standing_why: string | null;
 }
 /** A row of the Events list (GET /api/event-list): `key` = the event's first raid, `title` its start in words. */
-export interface EventRow { key: string; title: string; subtitle: string; state: "open" | "locked" | "done" | "cancelled"; chip: string }
+export interface EventRow { key: string; title: string; subtitle: string; state: "open" | "locked" | "done" | "cancelled"; chip: string; /** ISO start: past choices of times sort among these */ at: string }
 /** A schedule's night with no event yet: found again by (schedule, occurrence). */
 export interface ComingRow { schedule: string; occurrence: string; title: string; subtitle: string }
 export interface EventList { open: EventRow[]; coming: ComingRow[]; history: EventRow[]; history_more: boolean; /** "Times in Berlin." — the guild's time zone, once on the page */ tz_words: string }
@@ -363,10 +363,23 @@ export interface BotActivityRow {
 /** GET /api/event/{key}/activity — the event page's Bot activity tab. */
 export interface BotActivity {
   key: string; pending_count: number; paused: string[]; pending: BotActivityRow[]; history: BotActivityRow[];
-  pending_title: string; history_title: string; empty_pending: string; empty_history: string; unrecorded: string | null;
+  pending_title: string; unrecorded: string | null;
   filters: { kinds: { value: string; label: string }[]; people: { value: string; label: string }[]; all_kinds: string; everyone: string };
   read_only: boolean;
+  /** the DMs the bot holds for an officer's OK (dm_ok), the amber bar's words, and each person's DMs */
+  holds: DmHold[]; holds_bar: string | null; holds_line: string | null; holds_title: string; empty_holds: string;
+  each: { person: EventPerson; waiting: boolean; lines: { kind_label: string; when: string; answer: string; tone: "yes" | "no" | "waiting" | "closed" | "hold" }[] }[];
+  each_title: string; empty_each: string; show_more: string;
+  hold_words: { send: string; drop: string; choose: string; waits: string };
 }
+/** One batch of DMs waiting for an officer's OK (dm_ok.hold_json); `key` is the raid it is on. */
+export interface DmHold {
+  id: string; key: string; kind: string; kind_label: string; where: string | null; people: EventPerson[]; count: number;
+  state: string; since: string; at: string; done: string | null; send_to: string; count_words: string; confirm: { one: string[]; many: string[] };
+}
+/** POST /api/event/{key}/dms/{id}: Send (to `ids`, all when absent) or Don't send. */
+export const dmHold = (key: string, id: string, body: { action: "send" | "drop"; ids?: string[] }) =>
+  api.post<{ message: string }>(`/api/event/${encodeURIComponent(key)}/dms/${encodeURIComponent(id)}`, body);
 /** GET /api/event/{key} (any raid's key answers as its event). */
 export interface EventView {
   key: string; title: string; state: EventRow["state"]; chip: string; kind: "one_off" | "scheduled"; schedule: { id: string; name: string } | null;
@@ -608,6 +621,16 @@ export interface Writs {
   places: boolean; places_words: string; places_url: string; no_zone_words: string; check_words: string; verified_words: string;
   tiers: string[]; no_tier_words: string;  // the levels lowest first ([] = none on record: no Level column)
 }
+/** GET /api/prices/raid-mats (2026-12-15): what raid consumables are made from, in the version's groups. Prices in copper
+ *  (null = none listed / no history) and in the server's words ("" = none); `usual` = the middle of the last 30 days;
+ *  `price` / `listed` = lines over those 30 days (null = nothing to draw); `uses_words` = what it goes into ("" = bought ready-made). */
+export interface RaidMatRow {
+  id: number; name: string; low: number | null; low_words: string; qty: number;
+  usual: number | null; usual_words: string; change_words: string; up: boolean | null;
+  usual_qty: number | null; qty_change_words: string; qty_up: boolean | null;
+  uses_words: string; price: PriceSpark | null; listed: PriceSpark | null;
+}
+export interface RaidMats { ready: boolean; groups: { name: string; rows: RaidMatRow[] }[]; none_words: string }
 /** GET /api/admin/market: the guild's auction house (officers read, the owner picks). `words` = the choice in words (or what
  *  is missing), `prices` = how recent the prices are, `clear_sentences` = Turn prices off…'s confirm. */
 export interface MarketState {
@@ -632,7 +655,7 @@ export interface ProfessionsData {
   unmatched?: UnlistedRecipe[];
 }
 /** `rosters` = the locked runs it holds a seat on (words); `regular_on` = the recurring schedules it is a regular of (words). */
-export interface Character { label: string; name: string | null; surname: string | null; cls: string; spec: string; offspec: string | null; is_main: boolean; status: string; rank: string; rosters: string[]; regular_on?: string[]; confirmed: boolean; role: string; off_role: string | null; flex?: string[]; professions?: Profession[];
+export interface Character { label: string; name: string | null; surname: string | null; cls: string; spec: string; offspec: string | null; is_main: boolean; status: string; rank: string; rosters: string[]; regular_on?: string[]; role: string; off_role: string | null; flex?: string[]; professions?: Profession[];
   /** armory link §5.4 (web/api_armory.char_extras): null where the version has no armory; `profession_sync` = the armory keeps
    *  its professions (false = kept by hand); `flags` (officers read them) = "class" · "missing" · "outside" */
   armory?: CharArmory | null; profession_sync?: boolean; flags?: ArmoryFlag[] }
@@ -854,9 +877,9 @@ export interface PeoplePreview { sentences: string[]; rev?: string; message?: st
 export interface AbsenceRow { uid: string; display_name: string; start: string; end: string; span: string; reason: string | null; by: string; current: boolean; test?: boolean }
 /** An absence or I'm back preview: the span and what it does to each live sheet, in words; nothing written. */
 export interface AbsencePreview { preview: true; message: string; lines: string[]; span: string; start?: string; end?: string; sentences?: string[] }
-/** GET /api/members: `rank_choices` = the ranks an officer gives (never alt); `pending` = characters waiting for an officer's
- *  confirm; `own` = the refusals on the viewer's own record ({} for the owner). */
-export interface Members { rows: MemberRow[]; members: number; tz: string; rank_choices?: string[]; pending?: number; own?: { rank?: string; confirm?: string };
+/** GET /api/members: `rank_choices` = the ranks an officer gives (never alt); `own` = the refusals on the viewer's own
+ *  record ({} for the owner). */
+export interface Members { rows: MemberRow[]; members: number; tz: string; rank_choices?: string[]; own?: { rank?: string };
   /** the guild's in-game ranks seat them (standing.guild_ranks_in_use): Rank… stays only for a pug or a puppet */ guild_ranks?: boolean }
 /** Clearing an absence: `message` is the headline plus the ripple; `lines` is the ripple alone (sheets re-opened, seat that had been freed). */
 export interface AbsenceCleared { message: string; lines: string[] }
@@ -1080,6 +1103,11 @@ export interface TextPreview extends OpsReply { reply?: string; questions?: stri
 // ---- an event with a choice of times (timechoice.view, web/api_times.py)
 /** GET /api/times: the open choices of times, soonest first, as Events list rows. */
 export interface TimesRow { key: string; title: string; subtitle: string; state_words: string }
+/** GET /api/times `past`: a confirmed or cancelled choice of times as an Events › History item; `at` = its first offered time (ISO). */
+export interface PastTimesRow { key: string; title: string; subtitle: string; state: "confirmed" | "cancelled"; at: string }
+/** One line of a choice of times' History (timechoice.history_rows), newest first: who did it, the person it is about
+ *  (uid, the character and class they answered with), "answer" or "plan", and what happened. */
+export interface TimesHistoryRow { when: string; by: string; /** an officer did it for that person */ for: boolean; uid: string | null; who: string | null; cls: string | null; spec: string | null; kind: "answer" | "plan"; what: string }
 /** GET /api/times-new: what the New page picks from; `today` = the GUILD's date. */
 export interface TimesNew { today: string; max_times: number; raids: { id: string; name: string; size: number }[] }
 /** One person who answered: the character they answer with, the time ids they ticked, the held time they play (null =
@@ -1109,13 +1137,17 @@ export interface TimesView {
   name: string | null; label: string; max_name: number; n_groups: number; group_size: number;
   any_held: boolean; any_placed: boolean; warnings?: string[]; answered: number; cannot: string[]; left_out: string[]; can_add: boolean; can_remove: boolean; max_times: number;
   card_posted: boolean; times: TimesSlot[]; people: TimesPerson[]; boxes: { confirm: Box; cancel: Box };
+  /** the plan's History, newest first (officers) */
+  history: TimesHistoryRow[];
   /** the Post as choices: "sheet" (an open signup sheet) or "roster" (locked at Confirm, only the roster posted) */
   posts: { value: string; label: string }[]; ping_label: string;
   /** Answer for someone (officers, while open): every registered member, the test bench's puppets last, with what they answered so far */
   members?: TimesMember[];
 }
-/** One member an officer may answer for on a choice of times: their characters and their answer so far (null = none yet). */
+/** One member an officer may answer for on a choice of times: their characters, their answer so far (null = none yet), Member / Guest as
+ *  the Members page has it (null = a puppet, or no guild roster read yet) and whether they are a test-bench puppet. */
 export interface TimesMember { uid: string; display_name: string; chars: { label: string; cls: string; spec: string; main: boolean; specs: string[] }[];
+  standing: "member" | "guest" | null; test: boolean;
   answer: { character: string; spec: string; times: string[] } | null }
 /** GET /api/me/times: every open choice of times a member answers, their own answer and the characters they may answer with. */
 export interface MyTimesRow { key: string; raid_name: string; state_words: string; closed: boolean; times: { id: string; when: string }[];

@@ -1,0 +1,186 @@
+# Raid mats (the Prices page's Raid mats pane, the owner 2026-12-15): what raid consumables are made from, grouped.
+# consumables: what raiders bring (the raid prep lists, profiles/<v>/raid_prep.yaml and the guide's logged kills, plus what
+#   Forever consumable guides recommend: conquestcapped, skycoach, rankedboost, icy-veins; checked December 2026), by the
+#   item id the recipe list (recipes.yaml) makes. A pane row's "goes into" names the ones its material reaches through recipes.
+# groups: the materials, by the item id the recipe list gives them: every base material those recipes reach (crafted steps
+#   in between, like bars, oils and blasting powder, are walked through; vendor_sold in integrations.yaml is left out), and
+#   `bought`: consumables raiders buy rather than make. tests/test_raid_mats.py checks the ids against the recipe list.
+consumables:
+  - {id: 3387, name: Limited Invulnerability Potion}
+  - {id: 3824, name: Shadow Oil}
+  - {id: 3829, name: Frost Oil}
+  - {id: 5633, name: Great Rage Potion}
+  - {id: 5634, name: Free Action Potion}
+  - {id: 7676, name: Thistle Tea}
+  - {id: 9030, name: Restorative Potion}
+  - {id: 9088, name: Gift of Arthas}
+  - {id: 9187, name: Elixir of Greater Agility}
+  - {id: 9206, name: Elixir of Greater Strength}
+  - {id: 9224, name: Potion of Demon Slaying}
+  - {id: 9264, name: Elixir of Shadow Power}
+  - {id: 10646, name: Goblin Sapper Charge}
+  - {id: 12404, name: Dense Sharpening Stone}
+  - {id: 12643, name: Dense Weightstone}
+  - {id: 13442, name: Mighty Rage Potion}
+  - {id: 13444, name: Major Mana Potion}
+  - {id: 13445, name: Elixir of Greater Defense}
+  - {id: 13446, name: Major Healing Potion}
+  - {id: 13452, name: Elixir of the Mongoose}
+  - {id: 13453, name: Elixir of Brute Force}
+  - {id: 13454, name: Greater Arcane Elixir}
+  - {id: 13455, name: Greater Stoneshield Potion}
+  - {id: 13456, name: Greater Frost Protection Potion}
+  - {id: 13457, name: Greater Fire Protection Potion}
+  - {id: 13458, name: Greater Nature Protection Potion}
+  - {id: 13459, name: Greater Shadow Protection Potion}
+  - {id: 13461, name: Greater Arcane Protection Potion}
+  - {id: 13462, name: Purification Potion}
+  - {id: 13510, name: Flask of the Titans}
+  - {id: 13511, name: Flask of Distilled Wisdom}
+  - {id: 13512, name: Flask of Supreme Power}
+  - {id: 13513, name: Flask of Chromatic Resistance}
+  - {id: 13928, name: Grilled Squid}
+  - {id: 13931, name: Nightfin Soup}
+  - {id: 13933, name: Lobster Stew}
+  - {id: 13934, name: Mightfish Steak}
+  - {id: 13935, name: Baked Salmon}
+  - {id: 14530, name: Heavy Runecloth Bandage}
+  - {id: 17708, name: Elixir of Frost Power}
+  - {id: 18253, name: Major Rejuvenation Potion}
+  - {id: 18262, name: Elemental Sharpening Stone}
+  - {id: 18641, name: Dense Dynamite}
+  - {id: 19440, name: Powerful Anti-Venom}
+  - {id: 20004, name: "Major Troll's Blood Elixir"}
+  - {id: 20007, name: Mageblood Elixir}
+  - {id: 20008, name: Living Action Potion}
+  - {id: 20452, name: Smoked Desert Dumplings}
+  - {id: 20747, name: Lesser Mana Oil}
+  - {id: 20748, name: Brilliant Mana Oil}
+  - {id: 20749, name: Brilliant Wizard Oil}
+  - {id: 20750, name: Wizard Oil}
+  - {id: 21546, name: Elixir of Holy Power}
+  - {id: 246948, name: Distilled Firewater}
+  - {id: 247755, name: Elixir of Minor Force}
+  - {id: 249870, name: "Sage's Tea"}
+  - {id: 249876, name: Wicked Smoothie}
+  - {id: 250066, name: Soaring Pamplona}
+  - {id: 250067, name: Bat Hachee}
+  - {id: 250068, name: Savory Turtle Stew}
+  - {id: 250070, name: Bear Bruscitti}
+  - {id: 250071, name: Steaming Stag Steak}
+  - {id: 250072, name: Swiftstrike Steak}
+  - {id: 250081, name: Clam Linguine}
+  - {id: 250328, name: Elixir of Cunning}
+  - {id: 250329, name: Elixir of the Phalanx}
+  - {id: 250332, name: "Cleric's Elixir"}
+  - {id: 250333, name: "Greater Cleric's Elixir"}
+  - {id: 250334, name: Elixir of Fortitude}
+  - {id: 250335, name: Elixir of Greater Fortitude}
+  - {id: 250336, name: Elixir of Wicked Regeneration}
+  - {id: 250337, name: Elixir of the Owl}
+  - {id: 250338, name: Elixir of Sages}
+  - {id: 250340, name: Lesser Mageblood Elixir}
+  - {id: 250341, name: Greater Mageblood Elixir}
+  - {id: 250343, name: Elixir of Nature Power}
+  - {id: 250347, name: Elixir of Greater Spirit}
+  - {id: 250348, name: Elixir of the Whale}
+  - {id: 250350, name: Elixir of Ferocity}
+  - {id: 250351, name: Elixir of the Grizzly}
+  - {id: 250936, name: Superior Spellblasting Potion}
+  - {id: 250937, name: Major Spellblasting Potion}
+  - {id: 250943, name: Major Frenzy Potion}
+  - {id: 250948, name: "Superior Mender's Potion"}
+  - {id: 250949, name: "Major Mender's Potion"}
+  - {id: 250950, name: Potion of Venomous Blood}
+  - {id: 250951, name: Caustic Smog Potion}
+  - {id: 250953, name: Dragonfire Potion}
+  - {id: 250954, name: Potion of Elemental Purging}
+  - {id: 250955, name: Potion of Beast Slaying}
+  - {id: 260814, name: SAF-T Clever Dynamite}
+  - {id: 274273, name: Flask of Natural Accuracy}
+  - {id: 274274, name: Flask of Natural Aggression}
+  - {id: 274275, name: Flask of Natural Precision}
+  - {id: 274276, name: Flask of Natural Swiftness}
+  - {id: 284869, name: Unsanctified Grenade}
+groups:
+  - name: Herbs
+    items:
+      - {id: 8836, name: "Arthas' Tears"}
+      - {id: 13468, name: Black Lotus}
+      - {id: 8839, name: Blindweed}
+      - {id: 248822, name: Death Lotus}
+      - {id: 248821, name: Demonsage}
+      - {id: 13463, name: Dreamfoil}
+      - {id: 3818, name: Fadeleaf}
+      - {id: 4625, name: Firebloom}
+      - {id: 8845, name: Ghost Mushroom}
+      - {id: 13464, name: Golden Sansam}
+      - {id: 3821, name: Goldthorn}
+      - {id: 3369, name: Grave Moss}
+      - {id: 8846, name: Gromsblood}
+      - {id: 13467, name: Icecap}
+      - {id: 3358, name: "Khadgar's Whisker"}
+      - {id: 3356, name: Kingsblood}
+      - {id: 248823, name: Marefoil}
+      - {id: 13465, name: Mountain Silversage}
+      - {id: 13466, name: Plaguebloom}
+      - {id: 8831, name: Purple Lotus}
+      - {id: 765, name: Silverleaf}
+      - {id: 3820, name: Stranglekelp}
+      - {id: 8838, name: Sungrass}
+      - {id: 2452, name: Swiftthistle}
+      - {id: 3819, name: Wintersbite}
+  - name: Ore and stone
+    items:
+      - {id: 12365, name: Dense Stone}
+      - {id: 3858, name: Mithril Ore}
+      - {id: 249426, name: Pitchblende}
+      - {id: 7912, name: Solid Stone}
+      - {id: 10620, name: Thorium Ore}
+      - {id: 7911, name: Truesilver Ore}
+  - name: Elemental
+    items:
+      - {id: 7069, name: Elemental Air}
+      - {id: 7067, name: Elemental Earth}
+      - {id: 7068, name: Elemental Fire}
+      - {id: 7070, name: Elemental Water}
+      - {id: 10286, name: Heart of the Wild}
+  - name: Enchanting
+    items:
+      - {id: 11176, name: Dream Dust}
+      - {id: 16204, name: Illusion Dust}
+      - {id: 14344, name: Large Brilliant Shard}
+  - name: Cloth
+    items:
+      - {id: 4338, name: Mageweave Cloth}
+      - {id: 14047, name: Runecloth}
+  - name: Meat and fish
+    items:
+      - {id: 3730, name: Big Bear Meat}
+      - {id: 3404, name: Buzzard Wing}
+      - {id: 13888, name: Darkclaw Lobster}
+      - {id: 6359, name: Firefin Snapper}
+      - {id: 13893, name: Large Raw Mightfish}
+      - {id: 12223, name: Meaty Bat Wing}
+      - {id: 6358, name: Oily Blackmouth}
+      - {id: 13759, name: Raw Nightfin Snapper}
+      - {id: 13889, name: Raw Whitescale Salmon}
+      - {id: 13755, name: Raw Winter Squid}
+      - {id: 20424, name: Sandworm Meat}
+      - {id: 5471, name: Stag Meat}
+      - {id: 13422, name: Stonescale Eel}
+      - {id: 12202, name: Tiger Meat}
+      - {id: 3712, name: Turtle Meat}
+      - {id: 7974, name: Zesty Clam Meat}
+  - name: Other drops
+    items:
+      - {id: 19441, name: Huge Venom Sac}
+      - {id: 5637, name: Large Fang}
+      - {id: 8766, name: Morning Glory Dew}
+      - {id: 8146, name: Wicked Claw}
+  - name: Runes and drinks
+    bought: true
+    items:
+      - {id: 20520, name: Dark Rune}
+      - {id: 21151, name: Rumsey Rum Black Label}
+      - {id: 12820, name: Winterfall Firewater}

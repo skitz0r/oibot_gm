@@ -1,0 +1,1 @@
+import{S as e,bt as t,gt as n,lt as r}from"./Page-2xTi0atW.js";var i=t(),a=r(t=>{let r=n([`Input`,`InputWrapper`,`TextInput`],null,t);return(0,i.jsx)(e,{component:`input`,...r,__staticSelector:`TextInput`})});a.classes=e.classes,a.displayName=`@mantine/core/TextInput`;export{a as t};

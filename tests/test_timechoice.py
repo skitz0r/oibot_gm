@@ -687,3 +687,81 @@ def test_the_site_answers_for_someone_officers_only(reg: Registry, rs, monkeypat
     assert r.status_code == 200 and r.json()["message"].endswith(": 1 of 2 times.") and m.display_name in r.json()["message"]
     v = c.get(f"/api/times/{key}", headers=h).json()
     assert next(x for x in v["members"] if x["uid"] == str(m.discord_id))["answer"]["times"] == [v["times"][0]["id"]]
+
+
+def test_the_plan_view_says_who_is_a_member_or_guest_for_not_answered(reg: Registry, rs, monkeypatch):
+    """The owner, 2026-12-15: the plan page's Answers section lists who has not answered, Members then Guests, as the
+    Members page splits them. Each `members` row carries `standing` (discord_armory.guild_standing; None for a puppet)
+    and `test`, so the page can leave the test bench out."""
+    from fastapi.testclient import TestClient
+
+    from oibot_gm import discord_armory
+    from oibot_gm.web import app as web
+    from test_member_inbox_web import WebNightBot
+    from test_mcp import TOKEN, bearer
+
+    monkeypatch.setenv(web.MCP_TOKEN_ENV, TOKEN)
+    monkeypatch.delenv("OIBOT_WEB_DEV", raising=False)
+    puppets = reg.test_members()
+    real = puppets[:2]
+    for m in real:  # two of the bench stand in for real members (the fixture seeds puppets only)
+        m.test = False
+    guest, member, puppet = real[0], real[1], puppets[2]
+    monkeypatch.setattr(discord_armory, "guild_standing", lambda r, m: ("guest", None) if m is guest else ("member", 2))
+    c = TestClient(web.create_app(WebNightBot(reg, rs)))
+    h = bearer()
+    when = [s.strftime("%Y-%m-%d %H:%M") for s in starts(reg, 2)]
+    key = c.post("/api/times", json={"raid": "barrow_deeps", "starts": when}, headers=h).json()["key"]
+    rows = {x["uid"]: x for x in c.get(f"/api/times/{key}", headers=h).json()["members"]}
+    assert (rows[str(guest.discord_id)]["standing"], rows[str(guest.discord_id)]["test"]) == ("guest", False)
+    assert (rows[str(member.discord_id)]["standing"], rows[str(member.discord_id)]["test"]) == ("member", False)
+    assert (rows[str(puppet.discord_id)]["standing"], rows[str(puppet.discord_id)]["test"]) == (None, True)
+
+
+def test_the_history_keeps_every_answer_change_and_officer_action(reg: Registry, cs, store):
+    """The owner, 2026-12-15: "maintain history with visible audit log … need to see when people answer, change answers,
+    etc". Each answer, change and officer action is one Entry, newest first in history_rows; nothing changed = no line;
+    a plan saved before Entry still shows its old lines."""
+    c = post(reg, cs)
+    t1, t2, t3 = (t.id for t in c.times)
+    day = lambda t: reg.local12(c.time(t).starts_at, "%a %d")  # noqa: E731
+    m, o = reg.test_members()[:2]
+    tc.set_answer(reg, cs, c, m, None, [t1, t2])
+    tc.set_answer(reg, cs, c, m, None, [t1, t2])  # the same answer again: no new line
+    tc.set_answer(reg, cs, c, m, None, [t2, t3])
+    tc.set_answer(reg, cs, c, o, None, [], by="Officer Jane", officer=True)
+    tc.set_held(reg, cs, c, [t2], "Officer Jane")
+    tc.move(reg, cs, c, m.discord_id, t2, "Officer Jane")
+    rows = tc.history_rows(reg, tc.ChoiceStore(store, GUILD).choices[c.key])  # read back from the data repo
+    what = [(r["by"], r["uid"], r["kind"], r["what"]) for r in rows]
+    a = c.answers[str(m.discord_id)]
+    assert what == [
+        ("Officer Jane", str(m.discord_id), "plan", f"Placed on {day(t2)} · Group 1"),
+        ("Officer Jane", None, "plan", f"Held {reg.local12(c.time(t2).starts_at)}"),
+        ("Officer Jane", str(o.discord_id), "answer", "Can't make any"),
+        (m.display_name, str(m.discord_id), "answer", f"Added {day(t3)}, dropped {day(t1)}"),
+        (m.display_name, str(m.discord_id), "answer", f"Picked {day(t1)}, {day(t2)}"),
+        ("t", None, "plan", f"Offered {day(t1)}, {day(t2)}, {day(t3)}"),
+    ]
+    assert [r["for"] for r in rows] == [True, False, True, False, False, False]
+    assert rows[0]["who"] == a.character and rows[0]["cls"] == a.cls and rows[0]["when"].endswith(("AM", "PM"))
+    c.history, c.log = [], ["2026-12-01T10:00:00+00:00 Officer Jane: posted 3 times"]
+    assert tc.history_rows(reg, c) == [{"when": reg.local12("2026-12-01T10:00:00+00:00"), "by": "Officer Jane", "for": False, "uid": None, "who": None,
+                                        "cls": None, "spec": None, "kind": "plan", "what": "Posted 3 times"}]
+
+
+def test_the_picker_opens_with_what_the_member_answered(reg: Registry, cs):
+    """Jon 2026-12-15: the card is shared, so Pick my times says what you picked (native stamps, your own clock)."""
+    from oibot_gm import discord_times as dt
+
+    c = post(reg, cs)
+    m = reg.test_members()[0]
+    assert dt.my_answer(c, m) == dt.NOT_PICKED
+    tc.set_answer(reg, cs, c, m, None, [])
+    assert dt.my_answer(c, m) == dt.PICKED_NONE
+    tc.set_answer(reg, cs, c, m, None, [c.times[2].id, c.times[0].id])
+    a = c.answers[str(m.discord_id)]
+    lines = dt.my_answer(c, m).split("\n")
+    assert lines[0] == f"You picked, as {a.character} · {a.spec}:"
+    assert lines[1:] == [f"<t:{int(tc.start_of(t).timestamp())}:F>" for t in (c.times[0], c.times[2])]
+    assert dt.picker_text(reg, c, m).startswith(f"**{tc.label(reg, c)}**\nYou picked")

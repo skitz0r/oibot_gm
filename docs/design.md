@@ -262,7 +262,7 @@ Status: **built** (running), **aligned** (designed, not built), **new** (added h
 **Members**
 | Flow | Status | Notes |
 |---|---|---|
-| Onboarding: `/register` (character, class/spec, main) → officer `/roster confirm` → rank | built | Unconfirmed characters show ⏳; unregistered signups are treated as trials. |
+| Onboarding: `/register` (character, class/spec, main) → rank | built | A character counts once registered (the officer's confirm was removed 2026-12-15, see armory link D11); unregistered signups are treated as trials. |
 | Alt registration `/char add`; change main `/char main` (rank follows the player); `/char spec`; `/char retire` (history kept) | built | |
 | Rename / realm transfer | new | Registry key becomes an id; name is an attribute with history. |
 | Standing availability | removed (§5.20) | Members answer each run's sheet; nothing standing is stored. |
@@ -4776,6 +4776,13 @@ section is the record as built; where it differs from the spec it says so.
   along, its appeals become theirs, its signups and seats on live runs move; the ledger stays append-only.
 - **D10 A change check, not a re-download.** No event stream exists: linked characters are checked hourly with "changed
   since"; the roster every three hours (Blizzard's own cache).
+- **D11 One lookup names a character; no character confirm (the owner, 2026-12-15).** Where the game has an armory, *Set
+  name…* replaces both *Name…* and *Link to the armory…* on the site: the typed name is looked up and, when found, the
+  character takes that name and is linked in one press; a planned character takes the name even when the armory doesn't
+  find it (*Set name without linking*). Add a character looks the name up first and links on the add. The officer's
+  character confirm is removed everywhere (site, Discord's `/roster confirm`, plain text, MCP): it gated only
+  ask_audience=confirmed, which now reads as registered. `confirmed_by` stays in old data and is never read. Planned
+  characters stay. Discord's `/me` keeps its separate Name and Link screens for now.
 
 **The designer's calls** (the owner saw them and did not overrule):
 - **C1** A check writes professions (D5), level and the armory's name; never spec, main / alt, rank or absences.
@@ -5401,6 +5408,12 @@ still to be measured and recorded in the operator notes.
 largest first; a second press reverses, a third returns to the server's order; no figure sorts last; the choice is kept
 in the browser's `localStorage`), on each row's `by` {paid, low, worth, gain} in copper — sort keys only, never printed
 (the words stay the server's). A name box above the table filters the rows; totals stay over everything held.
+
+**Which character holds it (2026-12-15, the owner).** Under each row's name, the characters holding it (one name alone,
+several as 'Ann 12 · Bo 3', most first). The names stay in the browser, as the spec's anti-goal says: the worker's reply
+carries `who` = tsmFile.heldBy beside the body, and the page keeps it in localStorage (`oibot.holdings.who.<guild>:<uid>`)
+with the read_words of the read it belongs to; a read from another browser (other read_words) hides it, Remove my
+holdings clears it. The name box matches a character too.
 
 **Groups, a smallest worth and Watch (2026-12-05, the owner).** The payload carries `groups` (prices.watch_groups, the
 watch list's own) and each row's `group`: chips under the name box, only the groups the list holds, counts after the
@@ -6588,6 +6601,20 @@ a table.
 **Known limits.** The plan shows who plays each time, not their groups; the board is the event's after Confirm. The
 spread seats by first answer, not by the raid's priority weights. A person left out of every held time is benched on
 each held time they ticked.
+
+**Answers before the plan (the owner, 2026-12-15).** The plan page splits into **Answers** and **Roster**. Answers is a
+column per offered time with everyone who picked it, by class then name, then Not answered (every registered member
+with no answer, puppets left out, split Members / Guests by `discord_armory.guild_standing`) and Can't make any. It
+folds, remembered per browser. Roster (the held times' groups and Not placed) appears once a time is held. Picked from
+mockups: a column per time over a per-card day strip or a person-by-time grid, and two sections over a switch or rows
+that open in the Times table.
+
+**The plan's history (the owner, 2026-12-15).** Every answer, change of answer and officer act is kept on the plan as a
+`timechoice.Entry` (`history`; the old string `log` is still read, never written). `answer_words` turns old → new into
+one line (Picked / Added, dropped / Can't make any / now comes as), and an answer that changes nothing writes none.
+The plan page shows it as a When / Who / What table with Who and What filters, folded like Answers. Confirmed and
+cancelled plans are no longer dropped from view: `/api/times` returns them as `past`, and the Events list merges them
+into History by first time. Picked from mockups: a filterable table over event-style activity lines or a by-day log.
 
 ### 5.72 The loot log from an RCLootCouncil paste (built 2026-12-12)
 

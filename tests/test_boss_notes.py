@@ -89,7 +89,7 @@ def test_the_page_has_raid_and_boss_navigation():
 
 def test_the_csp_admits_exactly_the_pages_script():
     digest = base64.b64encode(hashlib.sha256(bn.JS.encode()).digest()).decode()
-    assert f"'sha256-{digest}'" in bn.CSP and "unsafe-inline' https://fonts" in bn.CSP and "script-src 'unsafe-inline'" not in bn.CSP
+    assert f"'sha256-{digest}'" in bn.CSP and "style-src 'unsafe-inline' 'self'; font-src 'self';" in bn.CSP and "googleapis" not in bn.CSP and "script-src 'unsafe-inline'" not in bn.CSP
     assert f"<script>{bn.JS}</script>" in bn.page(bn.parse(SAMPLE))
 
 

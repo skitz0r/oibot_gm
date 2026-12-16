@@ -74,91 +74,14 @@ def pick_value(h, label):
     return next(o.value for o in h._items()[0].options if o.value.endswith("|" + label))
 
 
-def test_confirm_walks_two_pending_in_a_row(reg, rs, officer):
-    a, b = reg.test_members()[:2]
-    reg.add_character(a.discord_id, a.display_name, "Altone", "Mage", "Fire", None, False)
-    reg.add_character(b.discord_id, b.display_name, "Alttwo", "Priest", "Holy", None, False)
-    h = harness(reg, rs)
-
-    async def go():
-        await FLOWS["roster_confirm"](h.command(), reg)
-        assert "2 characters waiting" in h.text
-        opt = h._items()[0].options
-        assert any("Altone · Mage Fire · " + a.display_name == o.label for o in opt)
-        await h.pick(h.selects()[0], pick_value(h, "Altone"))
-        assert f"{a.display_name}'s character Altone is confirmed as a Fire Mage." in h.text  # consequences.confirm_consequence
-        assert "They see it on their Me page." in h.text and "get a DM" not in h.text, "the confirm screen says what the save does"
-        await h.press("Confirm")
-        assert "✅ Confirmed **Altone**" in h.text and "1 character waiting" in h.text
-        await h.press("Confirm next")
-        assert "character Alttwo is confirmed as" in h.text
-        await h.press("Confirm")
-        assert "Nothing left to confirm" in h.text and h.screen["view"] is None
-    run(go())
-    assert reg.find("Altone")[1].confirmed_by == "Tester" and reg.find("Alttwo")[1].confirmed_by == "Tester"
-    assert not h.dms, "no 'welcome aboard' DM (the DM rule)"
-    for m, label in ((a, "Altone"), (b, "Alttwo")):  # the member hears it on their Me page instead (D26)
-        assert [n["text"] for n in reg.notices(m.discord_id)] == [f"{label} was confirmed by Tester. Welcome aboard."]
-    assert len(h.client.ops.lines) == 2
 
 
-def test_confirm_refuses_one_someone_else_confirmed(reg, rs, officer):
-    a = reg.test_members()[0]
-    reg.add_character(a.discord_id, a.display_name, "Raced", "Mage", "Fire", None, False)
-    h = harness(reg, rs)
-
-    async def go():
-        await FLOWS["roster_confirm"](h.command(), reg)
-        await h.pick(h.selects()[0], pick_value(h, "Raced"))
-        reg.confirm(a.discord_id, "Raced", "Other Officer")  # meanwhile
-        await h.press("Confirm")
-        assert "already confirmed by Other Officer" in h.text and "Back to the list" in h.buttons()
-        await h.press("Back to the list")
-        assert "Nothing left to confirm" in h.text
-    run(go())
-    assert reg.find("Raced")[1].confirmed_by == "Other Officer" and not h.dms
 
 
-def test_confirm_never_offers_your_own_character(reg, rs, officer):
-    me = reg.test_members()[0]
-    reg.add_character(me.discord_id, me.display_name, "Mineown", "Mage", "Fire", None, False)
-    h = harness(reg, rs)
-    h.user = user(me)
-    run(FLOWS["roster_confirm"](h.command(), reg))
-    assert "Nothing left to confirm" in h.text  # self-confirm defeats the badge (the owner aside)
 
 
-def test_confirm_cancel_writes_nothing_and_list_button_opens_it(reg, rs, officer):
-    a = reg.test_members()[0]
-    reg.add_character(a.discord_id, a.display_name, "Waiting", "Mage", "Fire", None, False)
-    h = harness(reg, rs)
-    view = flows_roster.confirm_pending_view(reg, len(reg.pending()))
-    assert view.children[0].label == "Confirm 1 character" and view.timeout is not None
-
-    async def go():
-        await view.children[0].callback(h.command())
-        assert "Confirm characters" in h.text
-        await h.pick(h.selects()[0], pick_value(h, "Waiting"))
-        await h.press("Cancel")
-        assert "nothing was changed" in h.text
-    run(go())
-    assert not reg.find("Waiting")[1].confirmed_by
-    assert flows_roster.confirm_pending_view(reg, 0) is None
 
 
-def test_confirm_pages_past_25(reg, rs, officer):
-    names = [f"Pend{chr(97 + i)}{chr(97 + j)}" for i in range(2) for j in range(15)]  # 30 unconfirmed
-    for i, n in enumerate(names):
-        m = reg.test_members()[i % len(reg.test_members())]
-        reg.add_character(m.discord_id, m.display_name, n, "Mage", "Fire", None, False)
-    h = harness(reg, rs)
-
-    async def go():
-        await FLOWS["roster_confirm"](h.command(), reg)
-        assert len(h._items()[0].options) == 25 and "More →" in h.buttons()
-        await h.press("More →")
-        assert len(h._items()[0].options) == 5 and "← Previous" in h.buttons()
-    run(go())
 
 
 # ---- /roster rank: the MEMBER's rank (D25), on the main — no character pick
@@ -373,7 +296,7 @@ def test_step_down_is_self_service(reg, rs, officer, rosters):
 
 # ---- officers only
 
-@pytest.mark.parametrize("name", ["roster_confirm", "roster_rank", "roster_set_main", "roster_add", "roster_remove"])
+@pytest.mark.parametrize("name", ["roster_rank", "roster_set_main", "roster_add", "roster_remove"])
 def test_non_officer_is_stopped_at_entry(reg, rs, officer, name):
     officer["officer"] = False
     h = harness(reg, rs)

@@ -409,6 +409,32 @@ def _character(reg, uid: int, label: str) -> tuple[Member, RegisteredCharacter]:
 character_of = _character  # the public name (the site's routes): (member, named active character) or the verbs' refusal
 
 
+def planned_of(reg, uid: int, label: str):
+    """(member, character) when `label` names one of the member's planned characters (no name yet), else None: Set name…
+    on it looks the name up, names it and links it in one press (the owner, 2026-12-15)."""
+    m = reg.members.get(uid)
+    if m is None or not label:
+        return None
+    c = reg.own_character([x for x in m.active() if not x.name], label)
+    return (m, c) if c is not None else None
+
+
+def claim_refusal(reg, uid: int, found: "Found", *, officer: bool) -> str | None:
+    """Why armory character `found` can't become a character of member `uid` that has no name here yet (a planned one,
+    or a new one): another record holds that armory character, or another record holds its name. None = it can."""
+    full = f"{found.name} {found.surname}" if found.surname else found.name
+    hit = reg.armory_holder(found.id)
+    if hit is not None:
+        return (f"{full} in the armory is linked to {hit[0].display_name}'s {hit[1].label}. Unlink it there first." if officer
+                else "That armory character is already linked here. Ask an officer.")
+    taken = reg.holder_of(full)
+    if taken is not None and int(taken[0].discord_id) != int(uid):
+        return reg.name_taken_refusal(full, taken[0], officer=officer)
+    if taken is not None:
+        return f"You already have a character named {full}." if not officer else f"{taken[0].display_name} already has a character named {full}."
+    return None
+
+
 async def _redraw(bot, reg, rs, keys: list[str]) -> None:
     for key in dict.fromkeys(keys):
         ev = rs.events.get(key)
@@ -859,6 +885,6 @@ async def armory_tick(bot, reg):
     return st["task"]
 
 
-__all__ = ["Found", "MISSING_AFTER", "NOT_FOUND", "OFFICER_ONLY", "ROSTER_EVERY", "SYNC_EVERY", "SYNC_LIMITED", "SYNC_NOW_EVERY",
+__all__ = ["claim_refusal", "planned_of", "Found", "MISSING_AFTER", "NOT_FOUND", "OFFICER_ONLY", "ROSTER_EVERY", "SYNC_EVERY", "SYNC_LIMITED", "SYNC_NOW_EVERY",
            "armory_tick", "find_for_link", "flags", "guild_standing", "in_guild", "last_checked", "link_character", "reset_state", "roster_refresh",
            "rank_words", "roster_snapshot", "set_profession_sync", "sync_character", "sync_guild", "unclaimed", "unlink_character", "updated_words"]

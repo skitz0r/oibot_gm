@@ -1,7 +1,7 @@
 """The Discord side of an event with a choice of times (design §5.71; timechoice.py is the record and the spread).
 
 THE place for: the card in the signup channel (`card`, `post_card`, `refresh_card`, `cards_restore`), its two persistent buttons
-(`TimesButton`: Pick my times, Can't make any), the member's private picker (`picker`), the per-guild stores
+(`TimesButton`: Pick my times, Can't make any), the member's private picker (`picker`, opening with `my_answer`: what they picked, the card being shared), the per-guild stores
 (`store`) and `confirm`, which opens one ordinary one-off event per held time with its people joined.
 """
 from __future__ import annotations
@@ -205,6 +205,26 @@ def receipt(reg: Registry, c: tc.TimeChoice, a: tc.Answer) -> str:
     return f"✅ {a.character} · {a.spec}\n" + "\n".join(whens)
 
 
+NOT_PICKED = "You haven't picked any times yet."
+PICKED_NONE = "You said you can't make any of these times."
+
+
+def my_answer(c: tc.TimeChoice, m) -> str:
+    """What the member answered, for the top of their private picker: each picked time as a native stamp (their own
+    clock), that they can't make any, or that they haven't picked yet. The card is shared, so this is where they see it."""
+    a = c.answers.get(str(m.discord_id))
+    if a is None:
+        return NOT_PICKED
+    whens = [f"<t:{int(tc.start_of(t).timestamp())}:F>" for t in c.times if t.id in a.times]
+    if not whens:
+        return PICKED_NONE
+    return "\n".join([f"You picked, as {a.character} · {a.spec}:", *whens])
+
+
+def picker_text(reg: Registry, c: tc.TimeChoice, m) -> str:
+    return f"**{tc.label(reg, c)}**\n{my_answer(c, m)}"
+
+
 async def answer(bot, reg: Registry, c: tc.TimeChoice, m, character: str | None, times: list[str], *, spec: str | None = None,
                  by: str | None = None, officer: bool = False) -> tc.Answer:
     """One answer written (in a thread: the spread runs) and the card redrawn."""
@@ -314,7 +334,7 @@ class TimesButton(discord.ui.DynamicItem[discord.ui.Button], template=r"times(?:
                 text = f"❌ {e}"
             await interaction.followup.send(text, ephemeral=True)
             return
-        await interaction.response.send_message(f"**{tc.label(reg, c)}**", view=picker(bot, reg, c, m, interaction), ephemeral=True)
+        await interaction.response.send_message(picker_text(reg, c, m), view=picker(bot, reg, c, m, interaction), ephemeral=True)
 
 
 async def post(bot, reg: Registry, instance: str, starts: list, closes, by: str, by_id: int | None = None, via: str = "discord",
@@ -417,7 +437,7 @@ async def confirm(bot, reg: Registry, c: tc.TimeChoice, by: str, by_id: int | No
     for a in out:
         reg.notify(a.discord_id, "times", f"{name} is held {whens}. You have no seat and are on the bench.")
     c.state = "confirmed"
-    c.log.append(f"{tc.now()} {by}: confirmed {len(held)} times")
+    tc.note(c, by, "Confirmed " + ", ".join(reg.local12(t.starts_at) for t in held))
     cs.save(c, "confirmed")
     await refresh_card(bot, reg, c)
     words = {"roster": ("locked roster", "locked rosters"), "sheet": ("signup sheet", "signup sheets"), "event": ("unposted event", "unposted events")}

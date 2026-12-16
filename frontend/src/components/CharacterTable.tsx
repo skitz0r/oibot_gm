@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { useDirty } from "../hooks/useDirty";
 import { ActionIcon, Button, Card, Group, Menu, Modal, MultiSelect, SegmentedControl, Select, Stack, Table, Text, TextInput, Tooltip } from "@mantine/core";
 import { IconCrown, IconDots, IconPlus, IconTrash } from "@tabler/icons-react";
-import { api, ApiError, type Character, type Me, type Meta, type TableSaved } from "../api";
+import { api, ApiError, type ArmoryFound, type Character, type Me, type Meta, type TableSaved } from "../api";
 import { ProfessionLine } from "./ProfessionLine";
 import { ProfessionsEditor } from "./ProfessionsEditor";
-import { armoryWords, EDITING_FIRST, linkable, synced, syncedSentence, useArmoryActions } from "./ArmoryLink";
+import { armoryWords, EDITING_FIRST, FoundCard, linkable, synced, syncedSentence, useArmoryActions } from "./ArmoryLink";
 import { GameIcon } from "./Icons";
 import { CharacterCell, SpecCell } from "./Cells";
 import { CardHeader, fail, ok } from "./Page";
@@ -48,7 +48,7 @@ export function CharacterTable({ meta, me, onChanged, onEditing }: { meta: Meta;
   const [ask, dialog] = useConfirm();
   const [prof, setProf] = useState<Character | null>(null);  // the one character whose professions are edited in place (it registers its own useDirty)
   const hasProfs = !!meta.professions?.list.length;
-  const armory = useArmoryActions(meta, "/api/me/armory", onChanged);  // Link to the armory… · Sync now · the switch · Unlink…
+  const armory = useArmoryActions(meta, "/api/me/armory", onChanged);  // Set name… · Sync now · the switch · Unlink…
   const armoryOn = (c: Character) => !!meta.armory && !!c.armory && linkable(c);
   useEffect(() => { onEditing?.(open !== null || prof !== null); }, [open, prof]);  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {  // the editor's character renamed, moved away or now kept by the armory: the editor closes with it
@@ -76,8 +76,8 @@ export function CharacterTable({ meta, me, onChanged, onEditing }: { meta: Meta;
   const retire = (c: Character) => act(c.label, { label: c.label, retire: true }, `Retire ${c.label}?`, "Retire", "orange");
   const del = (c: Character) => act(c.label, { label: c.label, delete: true }, `Delete ${c.label}?`, "Delete", "red");
   const standing = [me.standing ? STANDING[me.standing] : null, me.guild_rank].filter(Boolean).join(" · ");
-  // a character not yet confirmed says so under its name (the Members page's words): there is no Status column
-  const waits = (c: Character) => (!c.name ? "Planned: no name yet." : !c.confirmed ? "Waits for an officer's confirm." : null);
+  // a planned character says so under its name, unless the armory line below already offers Set name…
+  const waits = (c: Character) => (!c.name && !armoryOn(c) ? "Planned: no name yet." : null);
 
   return (
     <Card>
@@ -103,12 +103,12 @@ export function CharacterTable({ meta, me, onChanged, onEditing }: { meta: Meta;
                       {!c.is_main && <Menu.Item leftSection={<IconCrown size={14} />} onClick={() => makeMain(c)}>Make main</Menu.Item>}
                       <Menu.Item onClick={() => setOpen({ kind: "spec", c })}>Spec…</Menu.Item>
                       <Menu.Item onClick={() => setOpen({ kind: "flex", c })}>Extra roles…</Menu.Item>
-                      {!c.name && <Menu.Item onClick={() => setOpen({ kind: "name", c })}>Name…</Menu.Item>}
+                      {!c.name && !meta.armory && <Menu.Item onClick={() => setOpen({ kind: "name", c })}>Name…</Menu.Item>}
                       {hasProfs && <Menu.Item disabled={synced(c) || (prof !== null && prof.label !== c.label)} onClick={() => setProf(c)}>
                         <Text size="sm" inherit>Professions…</Text>
                         {synced(c) && <Text size="xs" c="dimmed">the armory keeps them: Keep professions by hand first</Text>}
                       </Menu.Item>}
-                      {armory.actions(c).map((a) => prof?.label === c.label
+                      {armory.actions(c, undefined, me.characters_rev || undefined).map((a) => prof?.label === c.label
                         ? <Menu.Item key={a.key} disabled><Text size="sm" inherit>{a.label}</Text><Text size="xs" c="dimmed">{EDITING_FIRST}</Text></Menu.Item>
                         : <Menu.Item key={a.key} color={a.color} onClick={a.run}>{a.label}</Menu.Item>)}
                       <Menu.Divider />
@@ -125,7 +125,7 @@ export function CharacterTable({ meta, me, onChanged, onEditing }: { meta: Meta;
                     {waits(c) && <Text size="xs" c="dimmed" mb={hasProfs || armoryOn(c) ? 4 : 0}>{waits(c)}</Text>}
                     {armoryOn(c) && (
                       <Text size="xs" c="dimmed" mb={hasProfs ? 4 : 0}>
-                        {c.armory?.linked ? armoryWords(c) : "Not linked to the armory yet. Link to the armory… in this row's ⋮ looks it up first."}
+                        {c.armory?.linked ? armoryWords(c) : "Not linked to the armory yet."}
                       </Text>
                     )}
                     {!hasProfs ? null : prof?.label === c.label
@@ -142,7 +142,7 @@ export function CharacterTable({ meta, me, onChanged, onEditing }: { meta: Meta;
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
-      <CharacterDialog meta={meta} me={me} open={open} onClose={() => setOpen(null)} act={act} />
+      <CharacterDialog meta={meta} me={me} open={open} onClose={() => setOpen(null)} act={act} onLinked={onChanged} />
       {armory.dialogs}
       {dialog}
     </Card>
@@ -154,7 +154,7 @@ type Act = (key: string, row: Record<string, unknown>, title: string, confirmLab
 /** The card's one dialog: Add a character (class, spec, offspec, first + last name, main or alt), or a row's Spec…
  *  (spec + offspec), Extra roles… (flex) or Name… (a planned character's first + last name). Its button runs the row
  *  through `act` — the server's preview, its sentences if any, then the write — and closes on a save. */
-function CharacterDialog({ meta, me, open, onClose, act }: { meta: Meta; me: Me; open: Dialog | null; onClose: () => void; act: Act }) {
+function CharacterDialog({ meta, me, open, onClose, act, onLinked }: { meta: Meta; me: Me; open: Dialog | null; onClose: () => void; act: Act; onLinked: () => void }) {
   const [cls, setCls] = useState<string | null>(null);
   const [spec, setSpec] = useState<string | null>(null);
   const [off, setOff] = useState<string | null>(null);
@@ -163,8 +163,26 @@ function CharacterDialog({ meta, me, open, onClose, act }: { meta: Meta; me: Me;
   const [surname, setSurname] = useState("");
   const [slot, setSlot] = useState<"main" | "alt">("alt");
   const [busy, setBusy] = useState(false);
+  // Add a character with a name: the armory lookup (Look it up), its answer for the boxes as they are now
+  const [found, setFound] = useState<{ key: string; f: ArmoryFound; said: string[] } | null>(null);
+  const [miss, setMiss] = useState<{ key: string; words: string } | null>(null);
+  const [looking, setLooking] = useState(false);
+  const nameKey = `${name.trim()}\u0000${surname.trim()}`;
+  const hit = found?.key === nameKey ? found : null;
+  const missed = miss?.key === nameKey ? miss : null;
+  async function lookUp() {
+    if (!name.trim() || looking) return;
+    const asked = nameKey;
+    setLooking(true); setFound(null); setMiss(null);
+    try {
+      const r = await api.post<{ found: ArmoryFound; sentences: string[] }>("/api/me/armory/find", { label: null, name: name.trim(), surname: surname.trim() || null });
+      setFound({ key: asked, f: r.found, said: r.sentences });
+      if (r.found.cls && meta.classes[r.found.cls]) { setCls(r.found.cls); if (cls !== r.found.cls) { setSpec(Object.keys(meta.classes[r.found.cls])[0]); setOff(null); } }
+    } catch (e) { setMiss({ key: asked, words: (e as Error).message }); } finally { setLooking(false); }
+  }
   useEffect(() => {
     if (!open) return;
+    setFound(null); setMiss(null);
     const c = open.kind === "add" ? null : open.c;
     setCls(c?.cls ?? null); setSpec(c?.spec ?? null); setOff(c?.offspec ?? null); setFlex([...(c?.flex || [])]);
     setName(""); setSurname(""); setSlot(me.characters.length ? "alt" : "main");
@@ -174,8 +192,11 @@ function CharacterDialog({ meta, me, open, onClose, act }: { meta: Meta; me: Me;
 
   let title = "", label = "", asks = "", row: Record<string, unknown> | null = null;
   if (open?.kind === "add") {
-    title = "Add a character"; label = "Add it"; asks = "Add this character?";
-    row = cls && spec ? { label: null, cls, spec, offspec: off, name: name.trim(), surname: surname.trim(), slot } : null;
+    title = "Add a character"; asks = "Add this character?";
+    label = hit ? "Add and link" : missed ? "Add without linking" : "Add it";
+    const looked = !meta.armory || !name.trim() || !!hit || !!missed;  // with the armory, a typed name is looked up first
+    const nm = hit ? { name: hit.f.name, surname: hit.f.surname || "" } : { name: name.trim(), surname: surname.trim() };
+    row = cls && spec && looked ? { label: null, cls, spec, offspec: off, ...nm, slot } : null;
   } else if (open?.kind === "spec") {
     title = `${open.c.label}'s spec`; label = "Save the spec"; asks = `Change ${open.c.label}'s spec?`;
     row = spec && (spec !== open.c.spec || (off || null) !== (open.c.offspec || null)) ? { label: open.c.label, spec, offspec: off || "" } : null;
@@ -192,7 +213,14 @@ function CharacterDialog({ meta, me, open, onClose, act }: { meta: Meta; me: Me;
     if (!open || !row) return;
     setBusy(true);
     const key = open.kind === "add" ? "add" : open.c.label;
-    const saved = await act(key, row, asks, label);
+    let saved = await act(key, row, asks, label);
+    if (saved && open.kind === "add" && hit) {  // Add and link: the new character takes the found one's armory link
+      try {
+        const full = hit.f.surname ? `${hit.f.name} ${hit.f.surname}` : hit.f.name;
+        const r = await api.post<{ message: string }>("/api/me/armory/link", { label: full, name: hit.f.name, surname: hit.f.surname, armory_id: hit.f.id });
+        ok(r.message);
+      } catch (e) { fail(e); saved = true; } finally { onLinked(); }
+    }
     setBusy(false);
     if (saved) onClose();
   }
@@ -209,6 +237,14 @@ function CharacterDialog({ meta, me, open, onClose, act }: { meta: Meta; me: Me;
         {open?.kind === "add" && (
           <>
             {me.characters.length > 0 && <SegmentedControl value={slot} onChange={(v) => setSlot(v as "main" | "alt")} data={[{ value: "alt", label: "Alt" }, { value: "main", label: "Main" }]} />}
+            {names}
+            {meta.armory && (
+              <>
+                <Group justify="flex-end"><Button variant="light" size="sm" loading={looking} disabled={!name.trim()} onClick={lookUp}>Look it up</Button></Group>
+                {hit && <FoundCard meta={meta} f={hit.f} sentences={hit.said} />}
+                {missed && <Text size="sm" c="red">{missed.words}</Text>}
+              </>
+            )}
             <Select label="Class" data={Object.keys(meta.classes)} value={cls} allowDeselect={false}
               onChange={(v) => { setCls(v); setSpec(v ? Object.keys(meta.classes[v])[0] : null); setOff(null); }} />
           </>
@@ -220,7 +256,7 @@ function CharacterDialog({ meta, me, open, onClose, act }: { meta: Meta; me: Me;
           </>
         )}
         {open?.kind === "flex" && <MultiSelect label="Could also play" placeholder="No extra roles" data={choices} value={flex.filter((x) => choices.includes(x))} onChange={setFlex} />}
-        {(open?.kind === "add" || open?.kind === "name") && names}
+        {open?.kind === "name" && names}
         <Group justify="flex-end" gap="sm">
           <Button variant="default" size="sm" onClick={onClose}>Back</Button>
           <Button size="sm" loading={busy} disabled={!row} onClick={go}>{label}</Button>

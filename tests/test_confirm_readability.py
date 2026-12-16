@@ -357,6 +357,11 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
     join(reg, rs, t, reg.test_members()[:6])
     dump.add("consequence(lock)", "test run", cq.consequence("lock", reg, t))
 
+    # ---- Send on DMs held for an officer's OK (dm_ok): one person, several, each kind
+    from oibot_gm import dm_ok
+    for kind, label in dm_ok.KIND_WORDS.items():
+        for n in (1, 15):
+            dump.add("dm_hold_consequence", f"{kind}, {n}", cq.dm_hold_consequence(label, n))
     # ---- regular_remove
     m = ms[0]
     reg.regular_add(m.discord_id, "barrow-deeps", "t")
@@ -749,6 +754,9 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
         dump.add("armory_link_consequence", f"{who}, below level 10, no class", cq.armory_link_consequence(reg, am, ac, low, by), link_names)
         dump.add("armory_link_consequence", f"{who}, below level 10, the same name", cq.armory_link_consequence(reg, am, ac, low_same, by), link_names)
         dump.add("armory_unlink_consequence", who, cq.armory_unlink_consequence(reg, am, ac, by), link_names)
+        dump.add("armory_new_consequence", f"{who}, a new character", cq.armory_new_consequence(reg, am, other, by), link_names)
+        dump.add("armory_new_consequence", f"{who}, a new character from the guild roster", cq.armory_new_consequence(reg, am, low, by), link_names)
+    dump.add("armory_new_consequence", "a first character, no record yet", cq.armory_new_consequence(reg, None, other, None), link_names)
     for on in (True, False):
         dump.add("profession_sync_consequence", f"on={on}", cq.profession_sync_consequence(on, ac.label), link_names)
         dump.add("profession_sync_consequence", f"on={on}, no name", cq.profession_sync_consequence(on), link_names)
@@ -2025,16 +2033,10 @@ def people_cases(reg, rs, runs, ms, dump):
         dump.add("rank_consequence", f"trial to core, {who}", _said(cq.rank_consequence, reg, tank, "core", by_id=by))
         dump.add("rank_consequence", f"the same rank, {who}", _said(cq.rank_consequence, reg, tank, tank.rank, by_id=by))
         dump.add("rank_consequence", f"alt, {who}", _said(cq.rank_consequence, reg, tank, "alt", by_id=by))
-        dump.add("confirm_consequence", f"a named character, {who}", _said(cq.confirm_consequence, reg, tank, alt, by_id=by))
         for on in (False, True):
             dump.add("dm_consequence", f"turn {'on' if on else 'off'}, {who}", _said(cq.dm_consequence, reg, tank, on, by_id=by))
             tank.dm_opt_out = not on
     tank.dm_opt_out = False
-    c = next(x for x in tank.active() if x.label == "Briarvane")
-    c.confirmed_by = "Officer"
-    dump.add("confirm_consequence", "already confirmed, an officer", _said(cq.confirm_consequence, reg, tank, "Briarvane", by_id=OFFICER_ID))
-    reg.set_plan(REAL + 61, "Planner", "Priest", "Holy", None, "main")
-    dump.add("confirm_consequence", "a planned character, an officer", _said(cq.confirm_consequence, reg, reg.members[REAL + 61], "Priest (Holy)", by_id=OFFICER_ID), {"Priest"})
     nomain = SimpleNamespace(discord_id=REAL + 62, display_name="Nomain", main=None, rank=None, dm_opt_out=False)
     dump.add("rank_consequence", "no main yet, an officer", _said(cq.rank_consequence, reg, nomain, "core", by_id=OFFICER_ID), {"Nomain"})
     # professions: an officer's fix of a recipe typed before the game's list (armory link §4.3): pick it, or remove it

@@ -149,9 +149,9 @@ def test_healthz_gives_guild_keys_only_to_this_machine(two):
     duo.b.config.public = False
     tunnel = TestClient(web.create_app(bot), client=("203.0.113.9", 4000))
     body = tunnel.get("/healthz").json()
-    assert body["ok"] and body["guilds"] == 2 and "per_guild" not in body and GUILD2 not in tunnel.get("/healthz").text
+    assert body == {"ok": True} and GUILD2 not in tunnel.get("/healthz").text, "through the tunnel: up or not, nothing more"
     proxied = c.get("/healthz", headers={"cf-connecting-ip": "203.0.113.9"}).json()
-    assert "per_guild" not in proxied, "a loopback hop through the tunnel is still anonymous"
+    assert proxied == {"ok": True}, "a loopback hop through the tunnel is still anonymous"
     assert set(c.get("/healthz").json()["per_guild"]) == {GUILD, GUILD2}, "this machine (launchd tooling) sees every guild"
 
 

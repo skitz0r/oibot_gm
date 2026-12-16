@@ -2210,7 +2210,7 @@ def raid_reset_box(reg: Registry, rid: str, *, unsaved: int = 0) -> dict:
 # sentence and before the closing ones. A change that can't go raises RegistryError with one sentence (the route answers
 # 400 with it, the wizard shows it as its refusal).
 
-PEOPLE_VERBS = ("retire", "delete", "main", "spec", "flex", "professions", "rank", "confirm", "dm", "back", "save")
+PEOPLE_VERBS = ("retire", "delete", "main", "spec", "flex", "professions", "rank", "dm", "back", "save")
 RANK_CHOICES = tuple(r for r in RANKS if r != "alt")
 """The ranks an officer gives a member (the Members page's Rank…, /roster rank): the player ranks and social — never
 'alt', which only an alt reads (D25)."""
@@ -2382,9 +2382,7 @@ def profession_consequence(reg: Registry, m, label: str, entries: list[dict], *,
 
 
 OWN_RANK = "Another officer sets your rank."
-OWN_CONFIRM = "Another officer confirms your characters."
-"""The refusals on your own record (the owner aside): the Members page greys Rank… and Confirm with these words
-(GET /api/members `own`), and the confirm walk skips your own characters with OWN_CONFIRM."""
+"""The refusal on your own record (the owner aside): the Members page greys Rank… with these words (GET /api/members `own`)."""
 
 
 def rank_consequence(reg: Registry, m, rank: str, *, by_id: int | None = None) -> list[str]:
@@ -2400,20 +2398,6 @@ def rank_consequence(reg: Registry, m, rank: str, *, by_id: int | None = None) -
     if m.rank == rank:
         raise RegistryError(f"{v.Whose} rank is already {rank}.")
     return [f"{v.Whose} rank goes from {m.rank} to {rank}.", f"It lives on {v.their} main and counts toward priority from the next lock."]
-
-
-def confirm_consequence(reg: Registry, m, label: str, *, by_id: int | None = None) -> list[str]:
-    """An officer's check that a character is real and theirs (Registry.confirm): never your own (the owner aside);
-    the member hears it on their Me page (a notice — never a DM)."""
-    v = _Voice(reg, m, by_id)
-    c = _char(reg, m, label, v)
-    if v.own and not v.owner:
-        raise RegistryError(OWN_CONFIRM)
-    if c.status != "active" or not c.name:
-        raise RegistryError("A planned character is confirmed once it has a name.")
-    if c.confirmed_by:
-        raise RegistryError(f"{c.label} was already confirmed by {c.confirmed_by}.")
-    return [f"{v.Whose} character {c.label} is confirmed as {_a(c.spec)} {c.cls}.", *([] if v.own else ["They see it on their Me page."])]
 
 
 def dm_consequence(reg: Registry, m, on: bool, *, by_id: int | None = None) -> list[str]:
@@ -2486,8 +2470,6 @@ def people_consequence(reg: Registry, rs, m, verb: str, *, by_id: int | None = N
         return profession_consequence(reg, m, label, professions or [], by_id=by_id)
     if verb == "rank":
         return rank_consequence(reg, m, rank, by_id=by_id)
-    if verb == "confirm":
-        return confirm_consequence(reg, m, label, by_id=by_id)
     if verb == "dm":
         return dm_consequence(reg, m, bool(on), by_id=by_id)
     if verb == "back":
@@ -2649,6 +2631,21 @@ def armory_link_consequence(reg: Registry, m, c, found, by_id) -> list[str]:
     return [seen, change, told]
 
 
+def armory_new_consequence(reg: Registry, m, found, by_id) -> list[str]:
+    """The confirm before a NEW character is added and linked in one press (Add a character with a lookup, the owner
+    2026-12-15): what the armory shows, that the new character takes that name and the armory's professions, and that
+    it can be unlinked. `m` None = a member with no record yet (their own first character)."""
+    full = f"{found.name} {found.surname}" if found.surname else found.name
+    what = f"a level {int(found.level)} {found.cls}" if found.cls else f"a level {int(found.level)} character"
+    seen = f"The guild's roster shows {full}, {what}." if found.source == "roster" else f"The armory shows {full}, {what}."
+    who = "Your" if m is None else _whose(m, by_id, start=True)
+    change = (f"{who} new character takes that name, and its professions follow the armory from level 10." if found.source == "roster"
+              else f"{who} new character takes that name and the armory's professions.")
+    own = m is None or (by_id is not None and int(by_id) == int(m.discord_id))
+    told = "You can unlink it at any time." if own else "They see the link on their Me page, and you can unlink it at any time."
+    return [seen, change, told]
+
+
 def armory_unlink_consequence(reg: Registry, m, c, by_id) -> list[str]:
     """The confirm before unlinking `c` (spec §5.2 "Unlink"): the record keeps what it last had, its professions are
     kept by hand from now on."""
@@ -2741,8 +2738,8 @@ def armory_sync_sentence(label: str, result: str) -> str:
     return {"updated": f"{label} is updated from the armory.", "unchanged": f"{label} already matches the armory.",
             "missing": f"The armory no longer finds {label}, so it keeps what it last had.", "limited": SYNC_LIMITED}.get(result, SYNC_LIMITED)
 
-__all__ = ["BOARD_VERBS", "CONFIRM_DM", "NAME_TOKEN", "NOBODY_DM", "NO_SHEET_CHANGES", "NO_SHEET_IN_DAYS", "OTHER_TOKEN", "OWN_CONFIRM", "OWN_RANK", "PEOPLE_VERBS", "RANK_CHOICES", "TO_TOKEN",
-           "VERBS", "absence_consequence", "armory_created_words", "armory_give_consequence", "armory_seed_consequence", "armory_sync_sentence", "armory_link_consequence", "armory_unlink_consequence", "armory_guild_clear_consequence", "armory_guild_consequence", "back_consequence", "confirm_consequence", "consequence", "consequences_json", "delete_consequence", "dm_consequence", "ended_line",
+__all__ = ["armory_new_consequence", "BOARD_VERBS", "CONFIRM_DM", "NAME_TOKEN", "NOBODY_DM", "NO_SHEET_CHANGES", "NO_SHEET_IN_DAYS", "OTHER_TOKEN", "OWN_RANK", "PEOPLE_VERBS", "RANK_CHOICES", "TO_TOKEN",
+           "VERBS", "absence_consequence", "armory_created_words", "armory_give_consequence", "armory_seed_consequence", "armory_sync_sentence", "armory_link_consequence", "armory_unlink_consequence", "armory_guild_clear_consequence", "armory_guild_consequence", "back_consequence", "consequence", "consequences_json", "delete_consequence", "dm_consequence", "ended_line",
            "flex_consequence", "forget_consequence", "main_consequence", "memory_off_consequence", "memory_shared_consequence", "move_consequence", "people_consequence", "profession_consequence", "profession_sync_consequence", "rank_consequence", "regular_remove", "reopen_sentence",
            "retire_consequence", "save_consequence", "series_words", "spec_consequence", "board_post_box"]
 
@@ -2851,3 +2848,10 @@ def autofill_sentences(before: list[list[str]], after: list[list[str]], locked: 
     else:
         first = f"Auto-fill moves {_who(moved)} to {'another group' if len(moved) == 1 else 'other groups'}."
     return [first, "You can still move anyone by hand before the lock."]
+
+
+def dm_hold_consequence(kind_label: str, n: int) -> list[str]:
+    """Send on a batch of DMs held for an officer's OK (dm_ok; the DMs tab's confirm, read before the press): who gets
+    which DM, and that it can't be taken back."""
+    who = "1 person gets" if n == 1 else f"{n} people get"
+    return [f"{who} the {kind_label} DM.", "A sent DM can't be taken back."]

@@ -35,6 +35,7 @@ from .discord_pool import AbsenceButton, AbsencesMixin, LootLogMixin, LootWishBu
 from .flows_test import TestAnswerButton
 from .discord_news import NewsMixin, ProposalButton
 from .discord_raid import RaidContext, RaidMixin
+from .dm_ok_post import DmOkButton
 from .raid_buttons import FillButton, LootButton, LootPick, LootStartButton, PlaceButton, RunButton, SignupButton
 from .raid_commands import register_raid_commands
 from .raid_scheduler import RaidSchedulerMixin
@@ -903,7 +904,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
         if bad:
             raise SystemExit("command descriptions over 100 chars: " + ", ".join(bad))
         self.add_dynamic_items(SignupButton, FillButton, PlaceButton, RunButton, RegisterButton, ApplicationButton, GuideSelect, AbsenceButton, ProposalButton, CfgApplyButton,
-                               LootButton, LootPick, LootStartButton, LootWishButton, TestAnswerButton, AppealButton, TimesButton)
+                               LootButton, LootPick, LootStartButton, LootWishButton, TestAnswerButton, AppealButton, TimesButton, DmOkButton)
         self.tree.on_error = self._on_command_error
 
     async def _on_command_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
@@ -1701,7 +1702,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
             except OSError as e:
                 log.warning("legacy agent runs not tagged: %s", e)
         for reg in self.registries.ordered():
-            await self.ops.emit(reg.config, "info", f"bot online · data @ {st.head()} · {len(reg.members)} members / {len(reg.all_characters())} characters · {len(reg.pending())} unconfirmed")
+            await self.ops.emit(reg.config, "info", f"bot online · data @ {st.head()} · {len(reg.members)} members / {len(reg.all_characters())} characters")
             if reg.config.analytics_channel_id and not getattr(self, "_pool_booted", False):
                 await self.refresh_pool(reg)  # state may have changed while offline (PRs to the data repo)
             if not getattr(self, "_pool_booted", False):

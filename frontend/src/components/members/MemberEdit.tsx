@@ -111,7 +111,6 @@ export function MemberEdit({ meta, r, ask, onCancel, onSaved }: { meta: Meta; r:
       </div>
       <Group justify="space-between" wrap="wrap" gap="xs">
         <Button size="sm" variant="subtle" leftSection={<IconPlus size={14} />} onClick={add}>Add a character for {r.display_name}</Button>
-        <Text size="xs" c="dimmed">A new character waits for an officer's confirm. Retire keeps the history; Delete… is on the character's ⋮.</Text>
       </Group>
     </Stack>
   );

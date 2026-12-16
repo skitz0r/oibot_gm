@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from . import dm_ok
 from . import raidcycle as rc
 from .registry import Registry
 
@@ -21,12 +22,12 @@ CLOSED = ("done", "cancelled")
 KIND_WORDS = {"confirm": "Confirm", "fill": "Open seat", "prelock": "Could you come?", "swap": "Role switch",
               "open": "Sheet opening DM", "reminder": "Signup reminder", "remind": "Remind the unanswered",
               "callout": "Can't make it"}
+# a person's answer on the sheet, as the Each person list says it beside a DM that asked for one
+ANSWERED = {"in": "Joined", "maybe": "Tentative", "sub": "Bench", "out": "No thanks"}
+ANSWER_TONE = {"in": "yes", "maybe": "waiting", "sub": "yes", "out": "no"}
 KIND_ORDER = tuple(KIND_WORDS)
 WORDS = {
     "pending_title": "Waiting for an answer",
-    "history_title": "Sent and answered",
-    "empty_pending": "The bot is not waiting on anyone for this event.",
-    "empty_history": "The bot has sent no DMs for this event yet.",
     "unrecorded": "Opening DMs, reminders, undelivered DMs and Can't make it answers from a DM card before this list began were not recorded for this event.",
     "all_kinds": "Every kind", "everyone": "Everyone",
     "sent": "Sent", "closes": "Closes", "answered": "Answered", "closed": "Closed", "said": "Said",
@@ -36,6 +37,8 @@ WORDS = {
     "on_site": "Sent to their Me page, not by DM.",
     "held": "Said yes. It waits for the other half of the swap.",
     "paused": "Automated Fill Requests are paused",
+    "show_more": "Show {n} more", "no_answer": "No answer yet", "not_reached": "Not delivered", "since": "Since",
+    "empty_people": "The bot has sent no DMs for this event yet, and none wait for your OK.",
 }
 CONFIRM_OUTCOMES = {"yes": "said yes", "no": "can't make it", "expired": "no answer in time",
                     "cancelled": "closed when the event was cancelled", "withdrawn": "withdrawn by an officer",
@@ -237,7 +240,7 @@ def _callout_rows(reg: Registry, p: "rc.RaidEvent", where, now) -> list:
 
 def activity_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", now: datetime | None = None) -> dict:
     """BotActivity: {key (the first raid's), pending_count, paused [sentence], pending [row], history [row],
-    pending_title, history_title, empty_pending, empty_history, unrecorded (a sentence | null), filters {kinds, people,
+    pending_title, unrecorded (a sentence | null), filters {kinds, people,
     all_kinds, everyone}, read_only}. A row: {id, kind, kind_label, where (the raid, and the roster — only on an event
     of several raids or rosters), person {uid, display_name, character, cls, spec, icon_title} | null, people / failed_people (a send to many, unfolded), summary,
     failed_summary, times [{label, when, rel}], outcome, tone (yes | no | waiting | closed), detail (the ask's reason,
@@ -249,6 +252,7 @@ def activity_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", now: da
     live = any(p.state not in CLOSED for p in parts)
     several = len(parts) > 1
     pending, history, paused = [], [], []
+    holds, done_holds = [], []
     for p in parts:
         name = reg.raid_def(p.instance).get("name", p.instance or p.team)  # the reader raid_views.raid_name uses
         where = name if several else None
@@ -257,6 +261,8 @@ def activity_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", now: da
         ap, ah = _ask_rows(reg, p, where, p_live, now)
         pending += cp + ap
         history += ch + ah + _batch_rows(reg, p, where, now) + _callout_rows(reg, p, where, now)
+        for h in p.dm_holds:
+            (holds if h.state == "waiting" else done_holds).append(dm_ok.hold_json(reg, p, h, _person, where))
         if p_live and p.state == "locked" and p.autofill_paused:
             line = WORDS["paused"] + (f" by {p.autofill_paused_by}" if p.autofill_paused_by else "") + "."
             paused.append(f"{name}: {line}" if several else line)
@@ -269,13 +275,65 @@ def activity_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", now: da
         for x in ([r["person"]] if r["person"] else []) + r["people"] + r["failed_people"]:
             if x.get("uid"):
                 people.setdefault(x["uid"], x["display_name"])
+    each = _each_person(reg, parts, rows, holds, done_holds, now)
     for r in rows:
         r.pop("sort", None)
-    return {"key": first.key, "pending_count": len(pending), "paused": paused, "pending": pending, "history": history,
-            "pending_title": WORDS["pending_title"], "history_title": WORDS["history_title"],
-            "empty_pending": WORDS["empty_pending"], "empty_history": WORDS["empty_history"],
+    return {"key": first.key, "holds": holds, "holds_bar": dm_ok.bar_words(len(holds)),
+            "holds_line": " · ".join(f"{h['kind_label']} to {h['count']}" for h in holds) or None,
+            "holds_title": dm_ok.WORDS["waiting_title"], "empty_holds": dm_ok.WORDS["empty_waiting"],
+            "each": each, "each_title": dm_ok.WORDS["people_title"], "empty_each": WORDS["empty_people"],
+            "show_more": WORDS["show_more"],
+            "hold_words": {"send": dm_ok.WORDS["send"], "drop": dm_ok.WORDS["drop"], "choose": dm_ok.WORDS["choose_title"],
+                           "waits": dm_ok.WORDS["waits"]}, "pending_count": len(pending), "paused": paused, "pending": pending, "history": history,
+            "pending_title": WORDS["pending_title"],
             "unrecorded": None if all(p.dms_whole for p in parts) else WORDS["unrecorded"],
             "filters": {"kinds": [{"value": k, "label": KIND_WORDS[k]} for k in kinds],
                         "people": [{"value": u, "label": n} for u, n in sorted(people.items(), key=lambda x: x[1].lower())],
                         "all_kinds": WORDS["all_kinds"], "everyone": WORDS["everyone"]},
             "read_only": not live}
+
+
+def _each_person(reg: Registry, parts, rows: list, holds: list, done_holds: list, now) -> list[dict]:
+    """The DMs tab's Each person list: one entry per person the bot DMed (or wants to) about this event, each DM on a
+    line with when and how it ended — their answer on the sheet beside an opening DM or a reminder, the ask's own
+    outcome beside an ask, Waits for your OK beside a held one. People with something waiting first, then by name."""
+    signups = {}
+    for p in parts:
+        for uid, sg in p.signups.items():
+            signups.setdefault(str(uid), sg)
+    out: dict[str, dict] = {}
+
+    def line(person: dict, kind_label: str, when: str, answer: str, tone: str, sort: str) -> None:
+        if not person.get("uid"):
+            return
+        e = out.setdefault(person["uid"], {"person": person, "lines": [], "waiting": False})
+        e["lines"].append({"kind_label": kind_label, "when": when, "answer": answer, "tone": tone, "sort": sort})
+        e["waiting"] = e["waiting"] or tone == "hold"
+
+    def answer_of(uid: str) -> tuple[str, str]:
+        sg = signups.get(uid)
+        if sg is None:
+            return WORDS["no_answer"], "closed"
+        return f"{ANSWERED.get(sg.status, sg.status)} {reg.local12(sg.updated_at)}", ANSWER_TONE.get(sg.status, "closed")
+
+    for r in rows:
+        when = f"{r['times'][0]['when']}" if r["times"] else ""
+        if r["kind"] in ("open", "reminder", "remind"):
+            for x in r["people"]:
+                a, t = answer_of(x["uid"]) if r["kind"] != "remind" else (WORDS["no_answer"], "closed")
+                line(x, r["kind_label"], when, a, t, r.get("sort") or "")
+            for x in r["failed_people"]:
+                line(x, r["kind_label"], when, WORDS["not_reached"], "no", r.get("sort") or "")
+        elif r["person"]:
+            line(r["person"], r["kind_label"], when, r["outcome"] or WORDS["no_answer"], r["tone"], r.get("sort") or "")
+    for h in holds:
+        for x in h["people"]:
+            line(x, h["kind_label"], f"{WORDS['since']} {h['at']}", dm_ok.WORDS["waits"], "hold", "~")
+    for h in done_holds:
+        if h["state"] == "sent":
+            continue  # its DMs are on the rows above
+        for x in h["people"]:
+            line(x, h["kind_label"], h["at"], dm_ok.WORDS["not_sent"], "closed", "")
+    for e in out.values():
+        e["lines"].sort(key=lambda x: x.pop("sort"))
+    return sorted(out.values(), key=lambda e: (not e["waiting"], e["person"]["display_name"].lower()))

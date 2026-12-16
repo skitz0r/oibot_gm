@@ -188,7 +188,8 @@ def _row(reg: Registry, rs, first, *, history: bool) -> dict:
         subtitle = f"{raids} · {rc.RUN_STATE_WORDS[state]}"
     else:
         subtitle = name if sid else raids
-    return {"key": first.key, "title": reg.local12(first.start), "subtitle": subtitle, "state": state, "chip": rc.RUN_STATE_WORDS[state]}
+    return {"key": first.key, "title": reg.local12(first.start), "subtitle": subtitle, "state": state, "chip": rc.RUN_STATE_WORDS[state],
+            "at": first.start.isoformat()}  # ISO: Events › History sorts past choices of times among these
 
 
 def event_list(reg: Registry, rs: "rc.RaidStore", now: datetime, offset: int = 0) -> dict:

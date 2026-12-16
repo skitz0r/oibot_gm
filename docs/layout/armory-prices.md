@@ -142,6 +142,15 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        places and ids: profiles/<v>/writs.yaml (UNVERIFIED, hand-copied from fan sites 2026-12-09; profiles.load_writs → WritPlace
                        {item, zone, place, customer, at, quest, writ_id, item_id, tier, verified} by case-folded item name + {ids, places} sources); the site marks the
                        column with a "!" carrying places_words
+  raid_mats.py         the Prices page's Raid mats pane (the owner, 2026-12-15), BLOCKING (reads the history file; the route runs it in a thread),
+                       reads only: GameProfile.raid_mats = profiles/<v>/raid_mats.yaml (profiles.load_raid_mats → RaidMats{consumables {id: name},
+                       groups (RaidMatGroup name, items ((id, name)…), bought)}; empty = no pane rows). uses(profile) = THE walk from each consumable's
+                       recipe through every reagent another recipe makes (never a transmute — an item only a transmute makes, like Elemental Fire,
+                       is a material of its own; DEPTH 4) → {material id: consumable names A to Z}; tests/test_raid_mats.py pins the file's groups to
+                       exactly that walk less integrations.yaml prep.vendor_sold. view(reg, now=) → {ready, groups [{name, rows}], none_words}:
+                       a row = low / qty now, usual (median of the hourly lowest over DAYS 30, a young history from where it starts) and
+                       change_words / up, the same for qty, uses_words (first NAMES 3), price / listed = PriceSpark-shaped lines, a point per
+                       STEP 6 h; not ready while prices are hidden; cached per price table. No 'falling behind' flag yet (the owner, 2026-12-15).
   holdings.py          a member's holdings (2026-12-05 holdings spec; no network or model; logs, prints and ops-lines no uid, id, count or gold): parse(d, read_at=) = THE check
                        of the body the browser posts after reading the member's TSM file — {v: 1, gold, characters, items [{id, bags, bank, mail,
                        auctions}], buys [{id, qty, price, at}]}, exactly those keys, whole non-negative numbers (a bool isn't one) within MAX_*
@@ -173,7 +182,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
   web/api_armory.py    install_armory_api (called from api.py; armory link §5.2, §5.4, §5.5) = thin callers of the discord_armory / armory_seed
                        verbs: POST /api/me/armory/find|link|unlink|switch|sync (the session's own character by `label`, never a uid) and
                        /api/members/armory/<same> (officers, `uid` | `member`); link names the `armory_id` its find showed (else 400 LOOK_FIRST,
-                       another → 409; LOOKUPS_PER_MINUTE 6 per person → 429); POST /api/members/armory/give → armory_seed.give (no rule in the
+                       another → 409; LOOKUPS_PER_MINUTE 6 per person → 429); Set name… (2026-12-15): `label` null = a new character
+                       (find previews armory_new_consequence; link refuses ADD_FIRST), a planned label (discord_armory.planned_of) needs a typed
+                       name (NAME_FIRST) and is named through discord_people.save_characters then linked; both refused first by discord_armory.claim_refusal; POST /api/members/armory/give → armory_seed.give (no rule in the
                        route); GET /api/armory/map (officers: counts linked / not yet over armory_seed.considered, `unclaimed`, the roster's age; `members` only for MCP);
                        GET /api/armory/seed + POST …/seed/apply (`rev` → 409 with the fresh proposal; the preview = armory_seed.check, the
                        sentence counts the picks that pass); POST /api/members/move (discord_armory.move_character; on EVERY game version, R11).
@@ -203,6 +214,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        can name, watched or not (the owner's decision 2026-11-14, replacing C6; an unnamed id only when it is on the viewer's
                        own list, else 400 NO_MATCH; the answer's `used_in` = prices.used_in_words;
                        GET /api/prices/writs → prices.writs (members, site only; 404 where auctions.available is false);
+                       GET /api/prices/raid-mats → raid_mats.view (members, site only; 404 where auctions.available is false);
                        GET /api/prices/movers?window=3|6|12|24|168 → prices.movers (members, site only — an experiment: dips / rising against the
                        usual price over the window, one history read in a thread; an unknown window 400; 404 where auctions.available is false); an unknown span 400); the chart's spans = prices.SPANS (24 hours first — the default — then 7 / 30 / 90 days, 1 year; a history younger than the span starts the x axis where the history does); a watch list row carries `spark` = prices.spark (the last 24 hours, with change_words '+12%' and up = the line's colour; before 2026-11-14 the last seven days
                        as [t, low | null] over since..until, None with nothing to draw — the page's Sparkline; read in the routes' thread)

@@ -25,7 +25,7 @@ export function RosterChar({ meta, row }: { meta: Meta; row: RosterRow }) {
 /** Link characters to the armory (spec §5.5, officers): the registered characters set against the linked guild's roster,
  *  in three groups, each explained in a sentence. **Sure**: one confirm links them all. **Likely**: each row with its best
  *  match and up to two others — **Confirm** or **Pick another…** (another of the matches, or a name looked up through the
- *  link dialog). **No match**: **Link to the armory…** per row. Every link previews first: the confirm prints ONLY the
+ *  link dialog). **No match**: **Set name…** per row. Every link previews first: the confirm prints ONLY the
  *  server's sentences and each pick it would refuse (its one sentence); the answer names each refusal. A review that
  *  moved since it was read (409) shows the new one with the server's sentence. The proposal reloads after every write. */
 export function ArmorySeed({ meta, rows, openLink, onChanged }: { meta: Meta; rows: MemberRow[]; openLink: (t: LinkTarget) => void; onChanged: () => void }) {
@@ -143,7 +143,7 @@ export function ArmorySeed({ meta, rows, openLink, onChanged }: { meta: Meta; ro
       {data.none.map((r) => (
         <div key={`${r.uid}:${r.label}`} className={css.seedRow}>
           {who(r)}<span />
-          <Group justify="flex-end"><Button size="compact-sm" variant="default" onClick={() => openLink(target(r))}>Link to the armory…</Button></Group>
+          <Group justify="flex-end"><Button size="compact-sm" variant="default" onClick={() => openLink(target(r))}>Set name…</Button></Group>
         </div>
       ))}
       {!data.none.length && <Text size="sm" c="dimmed" px="md" py="sm">Every registered character has a match on the roster or is linked already.</Text>}
