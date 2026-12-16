@@ -244,7 +244,7 @@ understands; it answers in the words below.
 - **The companion** — a small program the raid leader runs next to the game; it reads the game's chat log and tells the
   bot what dropped, who looted it and which bosses died. It needs a token from the owner (Config › Companions or
   `/gm config companion`).
-- **Leveling guide** — your own RestedXP guide, unlocked on **Me › Leveling guide**: you paste the **import string**
+- **Leveling guide** — your own RestedXP guide, unlocked on the **Leveling guide** page: you paste the **import string**
   the addon's Export button gives you and the **BattleTag** of the account it was issued to (its key), and you get back a
   **companion addon** that loads the guide on any of your characters, a one-file **route explorer** to browse offline, and
   the guides as readable text. For you alone: nobody else can open your files, and the string and the BattleTag are not kept.
@@ -522,7 +522,8 @@ use; `/help` in Discord links to it. Only
 members of the Discord server can log in; officer pages follow the same rules as the officer commands.
 
 **The rail** starts with **Me** and **Loot log**, then **Tools**: **Professions** and, where the game version has auction
-houses, **Prices**, **Writs** and **Crates**. **Help** sits at the foot of the rail. **The officers' rail** reads, in order: **Events**, **Schedules**, **Raids**, then **Members**, **Applications**,
+houses, **Prices**, **Writs** and **Crates**, and on WoW: Forever the **Leveling guide** (an old Me › Leveling guide link
+opens it). **Help** sits at the foot of the rail. **The officers' rail** reads, in order: **Events**, **Schedules**, **Raids**, then **Members**, **Applications**,
 **Loot**, **Auras**, **Ops**, **Policy**, **Agents** and **Config**. The old Rosters and Readiness addresses open the
 Events page and the Raids page's Readiness view. On a phone the rail is behind the menu button at the top left.
 
@@ -544,7 +545,7 @@ reloaded under you: the Config page's Settings say *Someone changed the settings
 edits)** — a field you didn't touch takes the new value; a field you edited that someone else changed too is listed
 (*yours … · saved now …*) with **Keep mine** / **Take theirs**, and Save waits until you've picked for each.
 
-**Leveling guide** (every member, **Me › Leveling guide** — WoW: Forever only): RestedXP locks a bought guide to the Battle.net
+**Leveling guide** (every member, the **Leveling guide** page in the rail's Tools — WoW: Forever only): RestedXP locks a bought guide to the Battle.net
 account it was issued to. Paste the **import string** the addon's Export button gives you (it starts with a number and a bar, `78|…`)
 and that account's **BattleTag**, press **Build my guide**, and the site unlocks it for you: **RXPGuides_LocalGuides.zip** (a companion
 addon — unzip it into *Interface/AddOns* next to RXPGuides and the guide loads on any character of yours), **explorer.html** (the
@@ -557,7 +558,7 @@ the string again rebuilds them. When the host has a copy of the RXPGuides addon 
 free 1–20 starter guides, so a bought 20–60 guide reads as one 1–60 route. A wrong BattleTag answers *That BattleTag doesn't unlock
 this guide*; a paste that isn't an import string says so.
 
-**Issue for your other account** (the second card on **Me › Leveling guide**; for your own accounts only). RestedXP sells the
+**Issue for your other account** (the second card on the **Leveling guide** page; for your own accounts only). RestedXP sells the
 guide per Battle.net account; if you play on another account of your own, this lets you run your purchase there. Paste the
 **import string**, the **BattleTag it was issued to**, and **your other account's BattleTag**, then press **Issue an import string**:
 a file `RXPGuides-import-<Name>.txt` downloads with the import string that account's RestedXP accepts (open the addon's Import on that
@@ -1076,8 +1077,8 @@ In Discord (every reply is private to you):
   BattleTag in the pop-up. The bot DMs you the guide as a **.txt** file: *"Your guild guide (Horde · Mon 9 Nov 3:00 PM),
   locked to Name#1234: import the attached string with RestedXP. Download the file and copy all of it. Discord's preview shows only the start."* You asked for it, so this DM is one you act on. If your
   DMs are closed to the bot, the file comes on the private reply instead. If Discord won't carry the file (too big for
-  the server, or refused for another reason), the bot says *"Discord won't take this file, so get it on the Me page's
-  Leveling guide tab"* with the link. The file is named for the guild's day of the upload. Nothing is written and no ops
+  the server, or refused for another reason), the bot says *"Discord won't take this file, so get it on the
+  Leveling guide page"* with the link. The file is named for the guild's day of the upload. Nothing is written and no ops
   line is posted.
 - `/guide upload file: faction:` — attach the import string saved as a text file and pick the faction (a **.txt**, or the
   file as the guide tools save it, with no ending at all). The bot checks
@@ -1092,7 +1093,7 @@ In Discord (every reply is private to you):
   (none when they withdrew their own, and none when they no longer have a record here — the sentence then just says the
   guide *is withdrawn*). One ops line each.
 
-On the site, **Me › Leveling guide** starts with two cards. **Guild guides** lists each faction's versions (when, who
+On the site, the **Leveling guide** page starts with two cards. **Guild guides** lists each faction's versions (when, who
 uploaded it, a *Latest* badge, how many guides it holds); type your BattleTag once in the field at the top (it is kept
 for this visit only) and press **Get it for my BattleTag** on any version: the file downloads. Officers also see
 withdrawn versions, dimmed with who withdrew them and when, and each row's **⋮** has **Withdraw…** or **Restore…** with

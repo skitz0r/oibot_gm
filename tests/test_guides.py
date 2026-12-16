@@ -291,8 +291,11 @@ def test_the_me_page_has_the_tab_and_the_component_renders_from_the_status_only(
     from pathlib import Path
 
     src = Path(__file__).resolve().parents[1] / "frontend" / "src"
-    me = (src / "pages" / "Me.tsx").read_text()
-    assert 'Tabs.Tab value="guide">Leveling guide' in me and "meta.guides" in me and "<GuideTools meta={meta} />" in me
+    page = (src / "pages" / "LevelingGuide.tsx").read_text()  # the Me page's tab until 2026-12-16, a page in the rail's Tools now
+    assert "<GuideLibrary />" in page and "<GuideTools meta={meta} />" in page
+    app = (src / "App.tsx").read_text()
+    assert '<Route path="/leveling-guide" element={meta.guides ?' in app and 'q.get("tab") !== "guide"' in app
+    assert "...(meta.guides ? [LEVELING] : [])" in app
     comp = (src / "components" / "GuideTools.tsx").read_text()
     assert 'sandbox="allow-scripts allow-downloads"' in comp and "/api/me/guide/explorer" in comp
     assert "battletag: tag.trim()" in comp and "setText(\"\")" in comp and "setTag(\"\")" in comp, "the string and the key are dropped after the build"

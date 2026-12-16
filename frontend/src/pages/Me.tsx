@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Box, Button, Card, Group, Stack, Switch, Tabs, Text, Title } from "@mantine/core";
-import { useSearchParams } from "react-router-dom";
+import { Box, Button, Card, Group, Stack, Switch, Text, Title } from "@mantine/core";
 import css from "./me.module.css";
 import { api, type Me, type Meta, type MyRegular } from "../api";
 import { AskCard, NoticesCard } from "../components/AskCard";
@@ -16,19 +15,14 @@ import { CharacterTable } from "../components/CharacterTable";
 import { AbsencesCard } from "../components/AbsencesCard";
 import { AttendanceCard } from "../components/AttendanceCard";
 import { MyApplication } from "../components/MyApplication";
-import { GuideTools } from "../components/GuideTools";
-import { GuideLibrary } from "../components/GuideLibrary";
 import { MyMemories } from "../components/MyMemories";
 import { MyAnswer } from "../components/MyAnswer";
 import { TimesToPick } from "../components/times/TimesToPick";
 
 
-/** Me: the member's own record and inbox, and — when the game version has the tool (meta.guides, §5.55) — a second tab,
- *  Leveling guide, where they unlock their own RestedXP guide. The tab is the URL's ?tab= so a link can open it. */
+/** Me: the member's own record and inbox. The Leveling guide was this page's second tab until 2026-12-16; it is a page in
+ *  the rail's Tools now (pages/LevelingGuide.tsx), and an old /me?tab=guide link opens it (App.tsx MeRoute). */
 export function MePage({ meta }: { meta: Meta }) {
-  const [params, setParams] = useSearchParams();
-  const tab = meta.guides && params.get("tab") === "guide" ? "guide" : "me";
-  const go = (t: string) => setParams((p) => { const n = new URLSearchParams(p); if (t === "me") n.delete("tab"); else n.set("tab", t); return n; }, { replace: true });
   const [me, setMe] = useState<Me | null>(null);
   const [editing, setEditing] = useState(false);
   const [ask, confirmDialog] = useConfirm();
@@ -75,22 +69,6 @@ export function MePage({ meta }: { meta: Meta }) {
       <Box><Title order={1} size="h2">{me.display_name}</Title><Text c="dimmed" size="sm" mt={4}>{summary}</Text></Box>
     </Group>
   );
-  if (meta.guides) {
-    return (
-      <Stack gap="lg">
-        {header}
-        <Tabs value={tab} onChange={(v) => v && go(v)} keepMounted={false}>
-          <Tabs.List mb="md">
-            <Tabs.Tab value="me">My record</Tabs.Tab>
-            <Tabs.Tab value="guide">Leveling guide</Tabs.Tab>
-          </Tabs.List>
-          <Tabs.Panel value="me">{record(me)}</Tabs.Panel>
-          <Tabs.Panel value="guide"><Stack gap="lg"><GuideLibrary /><GuideTools meta={meta} /></Stack></Tabs.Panel>
-        </Tabs>
-        {confirmDialog}
-      </Stack>
-    );
-  }
   return <Stack gap="lg">{header}{record(me)}{confirmDialog}</Stack>;
 
   function record(me: Me) {
