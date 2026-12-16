@@ -819,8 +819,8 @@ TIMING_REFUSALS = {
                "Set Confirm by to {lock} or less, or Locks to {confirm} or more.",
     "opens": "Sheet opens must come before Locks. Sheet opens is {opens} and Locks is {lock}. "
              "Set Sheet opens to more than {lock}, or Locks to less than {opens}.",
-    "reminder": "The Signup Reminder must go out between Sheet opens and Locks. "
-                "It goes out {reminder}, Sheet opens is {opens} and Locks is {lock}.",
+    "reminder": "The Signup Reminder goes out {reminder}. Locks is {lock} and Sheet opens is {opens}. "
+                "Set the reminder between those two.",
     "hours": "{label} takes a number of hours.",
     "negative": "{label} can't be less than 0 hours.",
 }
