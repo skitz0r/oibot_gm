@@ -728,8 +728,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        schedule_remove, the box first) and POST /api/admin/raid/regulars by the schedule's id
 ```
   timechoice.py        THE record and rules of an event with a choice of times (§5.71; no Discord, no network, no model): TimeChoice
-                       (`<guild>/choices/<key>.json`: times, held, answers, layout = held time id → groups of uid (THE plan; plan = uid → time id is read from it, _sync), moves = hand placements, name, channels = time id → its event's own channels, post_as = time id → what Confirm posts (POSTS: sheet | roster | event; post_of, lead_channel), pings = Roster times that ping, avoided, events
-                       once confirmed) through ChoiceStore (save → LISTENERS, the web's `run:times:<key>` topic); create (2..MAX_TIMES future
+                       (`<guild>/choices/<key>.json`: times, held, answers, layout = held time id → groups of uid (THE plan; plan = uid → time id is read from it, _sync), moves = hand placements, name, channels = time id → its event's own channels, post_as = time id → what Confirm posts (POSTS: sheet | roster | event; post_of, lead_channel), pings = Roster times that ping, keep_open = Roster times that keep signups open (post_kind → "open_roster"; set_keep_open), avoided, events
+                       once confirmed or posted early, posted_in = the channel a time posted early went to) through ChoiceStore (save → LISTENERS, the web's `run:times:<key>` topic); create (2..MAX_TIMES future
                        times, MAX_OPEN open per guild), set_answer (a member's own refused once closed(c); officer=True until Confirm),
                        add_time / remove_time / set_held / move(uid, tid, group, index: swap on a person, GROUP_FULL) / auto_fill / clear (Reset Assignments) / rename / set_post / set_ping / set_channels / cancel — each saves; _regroup = the groups of each time after a spread (roster.solver, hand placements pinned); summary_of = comp.groups_summary of a time's groups (no solve); label = the plan's name else the raid's; only auto_fill and another_plan spread, the others place nobody (_prune drops a place on a time no longer held or ticked, a hand place on an unticked time aside until set_answer changes their times; move refuses a full time, never a time not picked: not_picked = its NOT_PICKED warnings + per-time count, not_picked_on = one held time's sentence, the board block's line); spread = THE
                        assignment (CP-SAT: one held time per person, only a ticked one or their hand place, size per time; seats, then full times, then minimums,
@@ -740,6 +740,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        note(c, by, text, a=…, kind=…) is THE writer (every act above and discord_times.confirm call it; the old string `log` is read, never written);
                        answer_words(reg, c, old, new) = THE answer line (None = nothing changed, no line); history_rows = newest first for the page;
                        past_rows = confirmed / cancelled plans for the Events list's History (key, title, subtitle, state, at = first time).
+                       POSTED EARLY (the owner, 2026-12-15): posted(c) = THE set of held times already opened from an open plan (c.events while open);
+                       to_open(c) = the held times Confirm still opens; mark_posted pins the time's people (moves) for good; _need_unposted refuses
+                       every write that would change a posted time (move, set_held, remove_time, set_post / set_ping / set_keep_open / set_channels:
+                       POSTED); spread, _regroup and clear keep its people; left_out leaves it out.
   discord_times.py     its Discord side: store(bot, reg) = THE per-guild ChoiceStore (kept on the bot); card(reg, c, ico) (open: one row
                        per time, time_row = the guild's day in bold + the native short time, the role icon + number of who ticked
                        it on the line under it, a blank line between times; the answered count and state in the footer; closed: no buttons; confirmed: each event and its people; cancelled),
@@ -750,7 +754,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        the placed, "sub" for left_out who ticked it; one `times` notice each; no DM; per time post_of: sheet = open_run_and_post as ever; event = sheet=False, nothing posted;
                        roster = sheet=False, then post_roster locks it with the plan's groups as they stand (lock_run fill=False, by_person) and posts its
                        board (post_board, ping = the time is in pings) — a lock that fails posts the sheet after all (_sheet_after_all), a post that fails
-                       leaves the locked event for Post board; the officer's line says why, ROSTER_NOT_*) and cancel — each one audit line.
+                       leaves the locked event for Post board; the officer's line says why, ROSTER_NOT_*; open_roster = sheet AND board posted, no lock) and cancel — each one audit line.
+                       _open_time = THE opening of one held time (confirm and post_now both call it); post_now(c, tid) = Post this roster now: one
+                       held time opens, tc.mark_posted, the card strikes it (POSTED_WORDS + a link), the plan stays open; the picker leaves posted times out.
   web/api_times.py     install_times_api (from api.py): GET /api/times ({rows, past = tc.past_rows}), /api/times-new, /api/times/{key} (view + boxes), /api/me/times;
                        POST /api/times, …/answer (`member` = an officer answering for them), …/held, …/time {add|remove}, …/move,
-                       …/fill, …/clear, …/name, …/post {time, post}, …/ping {time, on}, …/channels (each → {view}; GET's view also carries `members` = tc.answerable for Answer for someone and the Answers section's Not answered, each row plus `test` and `standing` = discord_armory.guild_standing's member / guest, None for a puppet or before the roster is read), …/confirm and …/cancel (preview → box, seen = fp, 409 with the fresh box).
+                       …/fill, …/clear, …/name, …/post {time, post}, …/ping {time, on}, …/keep-open {time, on}, …/channels (each → {view}; GET's view also carries `members` = tc.answerable for Answer for someone and the Answers section's Not answered, each row plus `test` and `standing` = discord_armory.guild_standing's member / guest, None for a puppet or before the roster is read), …/confirm, …/post-now {time} (cq.times_post_now_box) and …/cancel (preview → box, seen = fp, 409 with the fresh box).

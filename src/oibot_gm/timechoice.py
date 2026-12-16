@@ -51,6 +51,9 @@ PING_LABEL = "Ping everyone on the roster"  # the same words as Post board's tic
 POST_UNKNOWN = "Pick Signup sheet, Roster or Don't post yet."
 GROUP_TIME_LIMIT_S = 3.0
 NO_FILL = "Nobody who is not placed can make a held time."
+KEEP_OPEN_LABEL = "Keep signups open"  # a Roster time whose event posts its roster and does not lock (the owner, 2026-12-15)
+POSTED = "{when} is already posted. Change its roster on its event."
+NOT_HELD = "Hold {when} before you post it."
 LISTENERS: list = []  # fn(guild_key, choice_key) after every save (the web's live topic)
 
 
@@ -102,8 +105,10 @@ class TimeChoice(BaseModel):
     channels: dict[str, dict[str, str]] = Field(default_factory=dict)  # time id → its event's own channels {field: id}
     post_as: dict[str, str] = Field(default_factory=dict)  # time id → what Confirm posts for it (POSTS; absent = "sheet")
     pings: list[str] = Field(default_factory=list)  # Roster times whose post pings everyone on the roster (board_post.ping_roster)
+    keep_open: list[str] = Field(default_factory=list)  # Roster times whose event keeps its signups open: no lock (KEEP_OPEN_LABEL)
+    posted_in: dict[str, int] = Field(default_factory=dict)  # time id → the channel its early post went to (the card links it)
     avoided: list[dict[str, str]] = Field(default_factory=list)  # unused since Another plan went (2026-12-07); kept so stored files read
-    events: dict[str, str] = Field(default_factory=dict)  # time id → the event's key, once confirmed
+    events: dict[str, str] = Field(default_factory=dict)  # time id → the event's key, once confirmed or posted early (posted())
     channel_id: Optional[int] = None
     message_id: Optional[int] = None
     created_by: str = ""
@@ -261,6 +266,36 @@ def _need_open(c: TimeChoice) -> None:
         raise RegistryError(GONE)
 
 
+def posted(c: TimeChoice) -> set[str]:
+    """The held times already posted from an open plan (Post this roster now, the owner 2026-12-15): their event is
+    open, their people stay where they are, and the plan goes on for its other times. Nothing on the plan changes them."""
+    return set(c.events) if c.state == "open" else set()
+
+
+def _need_unposted(reg: Registry, c: TimeChoice, *tids: str | None) -> None:
+    for tid in tids:
+        if tid and tid in posted(c) and (t := c.time(tid)) is not None:
+            raise RegistryError(POSTED.format(when=reg.local12(t.starts_at)))
+
+
+def to_open(c: TimeChoice) -> list[OfferedTime]:
+    """The held times Confirm opens: every held one not posted already."""
+    held, done = set(c.held), posted(c)
+    return [t for t in c.times if t.id in held and t.id not in done]
+
+
+def mark_posted(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, ev_key: str, channel_id: int | None, by: str) -> None:
+    """Held time `tid` is posted early as event `ev_key`: everyone the plan puts there is pinned to it for good."""
+    c.events[tid] = ev_key
+    if channel_id:
+        c.posted_in[tid] = int(channel_id)
+    for u, t in c.plan.items():
+        if t == tid:
+            c.moves[u] = tid
+    note(c, by, f"Posted {reg.local12(c.time(tid).starts_at)}")
+    cs.save(c, "posted one time")
+
+
 def note(c: TimeChoice, by: str, text: str, *, a: "Answer | None" = None, kind: str = "plan") -> None:
     """Add a line to the plan's history (Entry): `a` = the answer it is about (its person and what they come as)."""
     c.history.append(Entry(at=now(), by=by, kind=kind, text=text, uid=str(a.discord_id) if a else None, name=a.display_name if a else None, who=a.character if a else None,
@@ -303,7 +338,7 @@ def set_answer(reg: Registry, cs: ChoiceStore, c: TimeChoice, m: Member, charact
     a = Answer(discord_id=m.discord_id, display_name=m.display_name, character=ch.label, cls=ch.cls, spec=spec, role=role, times=picked,
                source="officer" if officer else "member", answered_at=old.answered_at if old else now())
     u = str(m.discord_id)
-    if old is not None and set(old.times) != set(picked) and c.moves.get(u) not in picked:
+    if old is not None and set(old.times) != set(picked) and c.moves.get(u) not in picked and c.moves.get(u) not in posted(c):
         c.moves.pop(u, None)  # their times changed: a hand place on a time they don't pick now gives way to their word
     c.answers[u] = a
     _prune(c)  # a place on a time they no longer tick is dropped (a hand place there is kept while their times stand)
@@ -355,6 +390,7 @@ def remove_time(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, by: str
         raise RegistryError(GONE)
     if len(c.times) <= 2:
         raise RegistryError(ONE_TIME)
+    _need_unposted(reg, c, tid)
     c.times = [x for x in c.times if x.id != tid]
     c.held = [x for x in c.held if x != tid]
     c.channels.pop(tid, None)
@@ -371,6 +407,7 @@ def set_held(reg: Registry, cs: ChoiceStore, c: TimeChoice, held: list[str], by:
     _need_open(c)
     if set(held) - {t.id for t in c.times}:
         raise RegistryError(GONE)
+    _need_unposted(reg, c, *(posted(c) - set(held)))
     was = set(c.held)
     c.held = [t.id for t in c.times if t.id in set(held)]
     _prune(c)
@@ -394,6 +431,7 @@ def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | Non
     if a is None:
         raise RegistryError("That person has not answered.")
     origin = _seat(c, u)
+    _need_unposted(reg, c, tid, origin[0] if origin else None)
     if not tid:
         if origin:
             c.layout[origin[0]][origin[1]].remove(u)
@@ -452,7 +490,8 @@ def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | Non
 def _prune(c: TimeChoice) -> None:
     """Drop every place on a time that is no longer held, or that its person no longer ticks unless an officer placed
     them there by hand (set_answer lets go of that hand place when the person's own times change)."""
-    ok = lambda u, t: t in c.held and u in c.answers and (t in c.answers[u].times or c.moves.get(u) == t)  # noqa: E731
+    done = posted(c)
+    ok = lambda u, t: t in c.held and u in c.answers and (t in c.answers[u].times or c.moves.get(u) == t or t in done)  # noqa: E731
     c.layout = {t: [[u for u in g if ok(u, t)] for g in gs] for t, gs in c.layout.items() if t in c.held}
     _sync(c)
 
@@ -460,7 +499,10 @@ def _prune(c: TimeChoice) -> None:
 def clear(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> None:
     """Reset Assignments: everyone goes back to Not placed, hand placements too. The held times stay held."""
     _need_open(c)
-    c.layout, c.plan, c.moves = {}, {}, {}
+    done = posted(c)  # a posted time's people stay: they are on its event
+    c.layout = {t: gs for t, gs in c.layout.items() if t in done}
+    c.moves = {u: t for u, t in c.moves.items() if t in done}
+    _sync(c)
     note(c, by, "Reset assignments")
     cs.save(c, "cleared")
 
@@ -493,6 +535,7 @@ def set_post(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, post: str,
     _need_open(c)
     if c.time(tid) is None:
         raise RegistryError(GONE)
+    _need_unposted(reg, c, tid)
     if post not in POSTS:
         raise RegistryError(POST_UNKNOWN)
     if post == "sheet":
@@ -509,9 +552,28 @@ def set_ping(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, on: bool, 
     _need_open(c)
     if c.time(tid) is None:
         raise RegistryError(GONE)
+    _need_unposted(reg, c, tid)
     c.pings = [t for t in c.pings if t != tid] + ([tid] if on else [])
     note(c, by, f"{reg.local12(c.time(tid).starts_at)} {'pings' if on else 'does not ping'} the roster")
     cs.save(c, "ping")
+
+
+def set_keep_open(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, on: bool, by: str) -> None:
+    """Whether held time `tid`'s Roster keeps its event's signups open (KEEP_OPEN_LABEL): its roster is posted and the
+    event does not lock, so late answers land on the board as not placed. Read only when that time posts as Roster."""
+    _need_open(c)
+    if c.time(tid) is None:
+        raise RegistryError(GONE)
+    _need_unposted(reg, c, tid)
+    c.keep_open = [t for t in c.keep_open if t != tid] + ([tid] if on else [])
+    note(c, by, f"{reg.local12(c.time(tid).starts_at)} {'keeps' if on else 'closes'} its signups")
+    cs.save(c, "keep open")
+
+
+def post_kind(c: TimeChoice, tid: str) -> str:
+    """POSTS' pick for `tid`, with a Roster that keeps signups open told apart: "open_roster"."""
+    post = post_of(c, tid)
+    return "open_roster" if post == "roster" and tid in c.keep_open else post
 
 
 def set_channels(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, channels: dict, by: str) -> None:
@@ -522,6 +584,7 @@ def set_channels(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, channe
     _need_open(c)
     if c.time(tid) is None:
         raise RegistryError(GONE)
+    _need_unposted(reg, c, tid)
     own = {f: v for f in SCHEDULE_CHANNELS if (v := channel_value((channels or {}).get(f)))}
     own.update(new_channel_args(channels))  # a channel the bot makes for that time's event (registry.NEW_CHANNEL_FIELDS)
     if why := channel_clash(reg.config, own.get("sheet_channel"), own.get("officers_channel")):
@@ -542,8 +605,11 @@ def _regroup(reg: Registry, c: TimeChoice) -> None:
     from .roster import solver
 
     cap, n = group_size(reg), n_groups(reg, c)
-    out: dict[str, list[list[str]]] = {}
+    done = posted(c)
+    out: dict[str, list[list[str]]] = {t: gs for t, gs in c.layout.items() if t in done}  # a posted time's groups are its event's
     for t in c.held:
+        if t in done:
+            continue
         us = [u for u, x in c.plan.items() if x == t and u in c.answers]
         if not us:
             continue
@@ -609,12 +675,14 @@ def spread(reg: Registry, c: TimeChoice) -> dict[str, str]:
     each time's tank and healer minimums (a time with no tank or no healer at all costs most), then seats earlier
     answers first. Hand placements (`c.moves`) are kept.
     Only Auto-fill calls it: no other write places anyone."""
-    held = [t.id for t in c.times if t.id in set(c.held)]
-    people = sorted((a for u, a in c.answers.items() if any(t in held for t in a.times) or c.moves.get(u) in held),
+    done = posted(c)
+    kept = {u: t for u, t in c.plan.items() if t in done}  # a posted time's people stay on it and play nothing else
+    held = [t.id for t in c.times if t.id in set(c.held) and t.id not in done]
+    people = sorted((a for u, a in c.answers.items() if str(a.discord_id) not in kept and (any(t in held for t in a.times) or c.moves.get(u) in held)),
                     key=lambda a: (a.answered_at, a.discord_id))
     if not held or not people:
-        c.plan = {}
-        c.moves = {}
+        c.plan = dict(kept)
+        c.moves = {u: t for u, t in c.moves.items() if t in done}
         return c.plan
     size = size_of(reg, c)
     mins = {r: int(n) for r, n in reg.minimums(c.instance, size).items() if r in ("tank", "healer") and int(n) > 0}
@@ -660,7 +728,7 @@ def spread(reg: Registry, c: TimeChoice) -> dict[str, str]:
     status = solver.Solve(model)
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):  # nothing (else) fits: the plan stays as it is
         return c.plan
-    c.plan = {u: t for (u, t), v in x.items() if solver.Value(v)}
+    c.plan = {**kept, **{u: t for (u, t), v in x.items() if solver.Value(v)}}
     return c.plan
 
 
@@ -750,8 +818,8 @@ def not_picked(reg: Registry, c: TimeChoice) -> tuple[list[str], dict[str, int]]
 
 
 def left_out(c: TimeChoice) -> list[Answer]:
-    """Who ticked a held time and plays none, earliest answer first."""
-    held = set(c.held)
+    """Who ticked a held time not posted yet and plays none, earliest answer first."""
+    held = set(c.held) - posted(c)
     return sorted((a for u, a in c.answers.items() if u not in c.plan and held & set(a.times)), key=lambda a: (a.answered_at, a.discord_id))
 
 
@@ -810,7 +878,8 @@ def view(reg: Registry, c: TimeChoice, uid: int | None = None) -> dict:
                "held": is_held, "ticked": len(ticked), "could": len(free), "roles": _roles(free), "size": size,
                "placed": [_person(a, t.id, str(a.discord_id) in c.moves) for a in placed],
                "short": short_words(reg, c, placed) if is_held else "", "not_picked": not_picked_on(reg, c, t.id)[0], "event": c.events.get(t.id),
-               "channels": dict(c.channels.get(t.id, {})), "post": post_of(c, t.id), "lead": lead_channel(post_of(c, t.id)), "ping": t.id in c.pings, "groups": [], "summary": None}
+               "channels": dict(c.channels.get(t.id, {})), "post": post_of(c, t.id), "lead": lead_channel(post_of(c, t.id)), "ping": t.id in c.pings,
+               "keep_open": t.id in c.keep_open, "posted": t.id in posted(c), "groups": [], "summary": None}
         if is_held:
             row["groups"] = [[_person(c.answers[u], t.id, u in c.moves) for u in g if u in c.answers] for g in groups_of(reg, c, t.id)]
             row["summary"] = summary_of(reg, c, t.id)
@@ -827,7 +896,8 @@ def view(reg: Registry, c: TimeChoice, uid: int | None = None) -> dict:
             "answered": len(answers), "cannot": [a.display_name for a in answers if not a.times],
             "left_out": [a.display_name for a in out],
             "mine": _person(mine, c.plan.get(str(uid)), False) if mine else None,
-            "posts": [{"value": k, "label": w} for k, w in POSTS.items()], "ping_label": PING_LABEL,
+            "posts": [{"value": k, "label": w} for k, w in POSTS.items()], "ping_label": PING_LABEL, "keep_open_label": KEEP_OPEN_LABEL,
+            "any_to_open": bool(to_open(c)),
             "max_times": MAX_TIMES, "can_remove": len(c.times) > 2 and c.state == "open", "can_add": len(c.times) < MAX_TIMES and c.state == "open"}
 
 

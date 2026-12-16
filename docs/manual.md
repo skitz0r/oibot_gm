@@ -2342,6 +2342,9 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   - **Don't post yet** opens the event with nothing posted. Place its sheet later with `/raid sheet`, or post its
     board from the event page.
 
+  A Roster time can also tick **Keep signups open**: the event posts its roster and its signup sheet and does not lock,
+  so someone who joins later shows under Not placed on its board, and it locks on its own clock like any one-off.
+
   Under the choice is the one channel it posts in (the signup sheet's, or the board posts' for a Roster); the other
   places fold away under **Channels**, the same four as a one-off event's (the signup sheet, the officers' cards, the
   loot log, the board posts). A channel left empty is the guild's. In `/raid times` you pick a time, then Post as, then
@@ -2356,6 +2359,12 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   a held time and has no seat goes on that event's bench. The card is edited to show each event and who has no seat,
   and everyone placed or left out gets a notice on their Me page. From then on each event is locked, moved or
   cancelled like any other.
+- **Post now** beside a held time (on the site's Times table, or **Post one time now** in `/raid times`) opens that one
+  time's event at once, with the same Post as, ticks and channels as Confirm, and the plan stays open for its other
+  times. Its people stay on it: Auto-fill, Reset Assignments and a change of their own answer leave them there, and the
+  time can't be moved, let go of or removed. Anyone who picked it and has no seat goes on its bench. The card strikes the
+  time and links the channel it posted in, and **Pick my times** no longer offers it. The site's row links to its event.
+  **Confirm plan** later opens only the held times not posted yet; with every held time posted it just closes the plan.
 - **Cancel these times** ends the plan; no event opens. The plan stays under the Events page's **History**, struck through, with its answers and its history.
 - **History** (under Roster, folds like Answers) keeps every line of the plan, newest first: *When*, *Who* and *What*.
   A member's line names their character: *Picked Wed 16, Fri 18*, *Added Sat 19*, *Dropped Wed 16*, *Can't make any*,

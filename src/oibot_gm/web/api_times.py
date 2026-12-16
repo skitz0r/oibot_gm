@@ -68,7 +68,7 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
         for row in v["times"]:
             t = c.time(row["id"])
             name = new_channel_name_for(raid_name, tc.start_of(t).astimezone(reg.tz)) if t is not None else None
-            row["channel_section"] = event_view.channel_section(reg, row["channels"], names, name_default=name) if row["held"] and c.state == "open" else None
+            row["channel_section"] = event_view.channel_section(reg, row["channels"], names, name_default=name) if row["held"] and not row["posted"] and c.state == "open" else None
         v["boxes"] = {"confirm": confirm_box(reg, c), "cancel": cq.times_cancel_box(reg, c)}
         # people the plan puts on two events at once, then people placed on a time they did not pick
         v["warnings"] = (dt.clash(bot, reg, c)[0] + tc.not_picked(reg, c)[0]) if c.state == "open" else []
@@ -271,6 +271,32 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
     @app.post("/api/times/{key}/confirm")
     async def times_confirm(request: Request, key: str):
         return await boxed(request, key, confirm_box, dt.confirm)
+
+    @app.post("/api/times/{key}/post-now")
+    async def times_post_now(request: Request, key: str):
+        """{time, preview | seen}: Post this roster now — that held time opens as its event, the plan stays open."""
+        try:
+            d = await request.json()
+        except Exception:  # noqa: BLE001 — an empty body: `boxed` refuses it the usual way
+            d = {}
+        tid = str((d or {}).get("time") or "")
+
+        def make(reg, c) -> dict:
+            from .. import event_view
+            from .api_setup import channel_names
+
+            names = channel_names(bot, reg)
+            beside = dt.clash(bot, reg, c)[1] if c.state == "open" else {}
+            return cq.times_post_now_box(reg, c, tid, lambda cid: event_view.channel_label(names, cid), beside={k: v for k, v in beside.items() if k == tid})
+
+        async def act(bot_, reg, c, by, uid, via="web"):
+            return await dt.post_now(bot_, reg, c, tid, by, uid, via=via)
+        return await boxed(request, key, make, act)
+
+    @app.post("/api/times/{key}/keep-open")
+    async def times_keep_open(request: Request, key: str):
+        """{time, on}: whether that Roster time keeps its event's signups open (no lock)."""
+        return await write(request, key, tc.set_keep_open, lambda reg, d: (str(d.get("time") or ""), d.get("on") is True))
 
     @app.post("/api/times/{key}/cancel")
     async def times_cancel(request: Request, key: str):

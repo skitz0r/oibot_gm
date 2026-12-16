@@ -124,7 +124,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        THE pin write (every surface; re-renders the sheet's pin footer). Never a DM from here
 ```
   (consequences.py)    times_confirm_box / times_cancel_box (§5.71): Confirm plan (signup sheets or locked rosters as c.post says, people joined, the bench, the Me page or the confirm DM; diff =
-                       a line per held time, with its own sheet channel named by the caller's `channel(id)` words; refused with none held; a `beside` time's line ends "a second event at this time" and how many of its people are also on the first) and Cancel these times; fp carries the held times, the groups, the channels and the post.
+                       a line per held time, with its own sheet channel named by the caller's `channel(id)` words; refused with none held; a `beside` time's line ends "a second event at this time" and how many of its people are also on the first) and Cancel these times; fp carries the held times, the groups, the channels, the post, keep_open and
+                       the times posted early. Confirm counts only tc.to_open (all posted: "The plan … closes"). times_post_now_box(reg, c, tid, channel, beside) = Post now's
+                       box (one held time opens, the plan keeps taking answers); _times_line = THE per-time diff line both share (TIMES_KINDS words).
   (consequences.py)    pug_join_consequence(reg, ev, cls, spec, status) (Jon, 2026-12-08): a pug's first answer, one line under a
                        "Confirm" title (Jon, 2026-12-09: no more) — "Join Hyjal Summit at Fri 11 Dec 6:30 PM as Holy Priest."
                        Shown by the sheet's PugWizard and the site's PugAnswer (POST /api/me/run/{key}/pug with preview).
