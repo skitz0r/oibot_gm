@@ -37,7 +37,7 @@ LABELS = {"in": "Join", "maybe": "Tentative", "sub": "Bench", "out": "No thanks"
 # ---- the run's vocabulary, defined ONCE (design §5.56 phase 2): the Discord cards and DMs read these, the site gets
 # them through /api/meta (web/api.py meta_json) and never keeps a copy of its own
 # a run's state in words — the card's badge, History, the fill state, the Me page, the closed Discord cards
-RUN_STATE_WORDS = {"open": "open for signup", "locked": "locked — the roster stands", "done": "finished", "cancelled": "cancelled"}
+RUN_STATE_WORDS = {"open": "open for signup", "locked": "locked", "done": "finished", "cancelled": "cancelled"}
 # the one sentence for a run whose rostered aren't asked to confirm (ad hoc by default, D5) — every surface
 NO_CONFIRMATIONS = "nobody is asked to confirm"
 # how an ad hoc run seats people (D4)

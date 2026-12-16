@@ -32,7 +32,7 @@ Claude-assisted Guild Master bot for WoW raiding guilds. Prototype. Read `docs/d
   derived, rev, series, ephemeral, ev/rc/ctx, matrix, override(s) as a config noun (the loot verb *Override…* stays). An empty
   list, card or section names what is missing and how to fill it (never "none yet" / "not set" / "none" / "—" alone); a bare
   dash in a table cell or an icon column stays (the Iconography rule — no words beside icons), and a review diff's "not set →
-  #loot" is a value, not an empty state. A tooltip adds only why or where; a number's owner is in its label. Read-aloud test: a
+  #loot" is a value, not an empty state. A tooltip adds only why or where, except the (?) beside a setting, which says exactly what the setting does (the owner, 2026-12-16; `docs/wording.md` rule 8); a number's owner is in its label. Read-aloud test: a
   raid leader who never saw the code gets it first time. **Edge states (the owner's review, 2026-11-21):** a screen nobody
   answered (a timeout, a restart) is DELETED, not worded — wizard.Wizard.on_timeout, pending_views, guild_picker,
   discord_policy.PendingView; a plain timed View goes out through wizard.fade so its buttons come off; where words must stay

@@ -235,8 +235,8 @@ def test_open_the_sheet_now(reg, rs):
     lock_at = start - timedelta(hours=24)
     b = cq.open_now_box(reg, start, opens, lock_at)
     assert (b["title"], b["verb"]) == (f"Open the sheet for {reg.local12(start, '%a %d %b')}?", "Open the sheet")
-    assert b["sentences"] == ["The sheet opens now, three days early, and stays up until the event.", "It posts in the signup channel.",
-                              f"It locks {reg.local12(lock_at)}, and the schedule won't open that night again."]
+    assert b["sentences"] == ["The sheet opens now, three days early, and stays up until the event.", "The sheet posts in the signup channel.",
+                              f"Signups lock {reg.local12(lock_at)}, and the schedule won't open that night again."]
     assert cq.open_now_box(reg, start, reg.now_local() + timedelta(hours=5), lock_at)["sentences"][0] == \
         "The sheet opens now, five hours early, and stays up until the event."
     far = start_in(reg, 42)  # no horizon (the owner's tweaks): six weeks out says the same, in days
@@ -244,7 +244,7 @@ def test_open_the_sheet_now(reg, rs):
     # the sheet's opening is 6:30 PM 37 days from today: run before 6:30 AM that is more than 37 and a half days away,
     # and the sentence rounds to the nearer day (38) — the count depends on the clock when the suite runs
     assert re.fullmatch(r"The sheet opens now, 3[78] days early, and stays up until the event\.", b["sentences"][0]), b["sentences"][0]
-    assert cq.open_now_box(reg, start, reg.now_local(), lock_at)["sentences"][2] == f"It still locks {reg.local12(lock_at)}."
+    assert cq.open_now_box(reg, start, reg.now_local(), lock_at)["sentences"][2] == f"Signups still lock {reg.local12(lock_at)}."
 
 
 # ---------------------------------------------------------------- a stale box (Review Focus 5)

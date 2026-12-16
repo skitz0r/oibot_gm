@@ -116,7 +116,7 @@ def test_lock_after_suggestions_releases_open_asks_and_cards_say_what_happened(r
         assert "**Locked short**" in card
     dms = bot.dms[p["Kael"].discord_id]
     confirm = text_of(dms[-1])
-    assert "**Kael** · Group" in confirm and "You're rostered as **Protection**, your offspec — as you agreed." in confirm  # the bot's ico is a stub here
+    assert "**Kael** · Group" in confirm and "You're rostered as **Protection**, your offspec, as you agreed." in confirm  # the bot's ico is a stub here
 
 
 # ---------------------------------------------------------------- D3: after lock, role swaps need an officer
@@ -250,7 +250,7 @@ def test_lock_card_lists_spec_switches_and_benched_regulars(reg, rs):
     assert "**Regulars not rostered**\n<spec:Rogue:Combat> Benched" in card
     sg = ev.signups[str(people["Kael"].discord_id)]
     confirm = text_of(views.confirm_layout(reg, ev, rc.run_team(reg, ev), ico, sg, 0, 0, sg.discord_id))
-    assert "<spec:Warrior:Protection> **Kael**" in confirm and "You're rostered as **Protection**, your offspec — you signed up as Fury." in confirm
+    assert "<spec:Warrior:Protection> **Kael**" in confirm and "You're rostered as **Protection**, your offspec. You signed up as Fury." in confirm
 
 
 def test_lock_card_says_locked_short_when_the_lock_came_out_short(reg, rs):

@@ -25,8 +25,8 @@ from .registry import Member, Registry, RegistryError
 
 # the one sentence for the DM toggle (design B2): the Me page's card, `/me view`, `/me dms`, the officers' DM column and the
 # manual say exactly this — and it is true (no channel posts are promised)
-DM_OFF_SENTENCE = "With DMs off, Confirm and fill asks wait on your Me page and the sheet; nothing is sent anywhere else."
-DM_ON_SENTENCE = "With DMs on, Confirm and fill asks arrive as a DM with two buttons (they also show on your Me page)."
+DM_OFF_SENTENCE = "With DMs off, Confirm and fill asks wait on your Me page and the sheet."
+DM_ON_SENTENCE = "With DMs on, Confirm and fill asks arrive as a DM with two buttons. They also show on your Me page."
 ASK_KIND_WORDS = {"confirm": "Confirm your seat", "fill": "A seat is open", "swap": "Could you switch?", "prelock": "Could you come?"}
 
 
@@ -107,9 +107,9 @@ def inbox_lines(reg: Registry, rs, uid: int, limit: int = 6) -> list[str]:
     for a in asks_of(reg, rs, uid):
         where = "your DM or the Me page" if a["channel"] == "dm" else "the Me page"
         if a["held"]:
-            lines.append(f"⏳ {a['raid']} {a['when']}: you said yes — waiting for {a['waiting_for'] or 'the other half'}")
+            lines.append(f"⏳ {a['raid']} {a['when']}: you said yes. Waiting for {a['waiting_for'] or 'the other half'}.")
         else:
-            lines.append(f"❓ {a['title']}: {a['raid']} {a['when']} as {a['character']}" + (f" — by {a['deadline']}" if a["deadline"] else "") + f" ({where})")
+            lines.append(f"❓ {a['title']}: {a['raid']} {a['when']} as {a['character']}" + (f", answer by {a['deadline']}" if a["deadline"] else "") + f" ({where})")
     for n in notices_of(reg, uid, unread=True):
         lines.append(f"• {n['text']}")
     return lines[:limit] + ([f"-# +{len(lines) - limit} more on the {_me_page(reg)}"] if len(lines) > limit else [])
