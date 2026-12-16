@@ -24,6 +24,7 @@ from .registry import (
     SCHEDULE_CHANNELS,
     SCHEDULE_TIMING,
     SPLIT_POLICIES,
+    channel_slug,
     Registry,
     RegistryError,
     parse_lineup,
@@ -139,11 +140,57 @@ def made_names(reg: Registry, raid_name: str) -> dict[str, str]:
     return out
 
 
+def made_facts(reg: Registry, s: dict, start) -> list[dict]:
+    """A schedule's Details rows for the channel it makes for each event (registry.NEW_CHANNEL_FIELDS), none when it
+    makes none: the next event's channel name and category, which posts go there, and the move to Archive and the
+    delete with their days — each with the editor's label and (?)."""
+    from .event_view import _fact, category_options, role_options
+    from .registry import made_posts, made_then, new_channel_args, new_channel_name_for
+
+    ask = new_channel_args({f: s.get(f) for f in s})
+    if not ask:
+        return []
+    F, W = PAGE_WORDS["schedule_fields"], PAGE_WORDS
+    raid = reg.raid_def(s["raid"]).get("name", s["raid"])
+    base = ask.get("new_channel_name") or raid
+    name = new_channel_name_for(base, start.astimezone(reg.tz), made_then(ask)) if start else channel_slug(base)
+    cid = ask.get("new_channel_category") or reg.config.event_category_id
+    cat = next((c["label"] for c in category_options(reg) if c["value"] == str(cid)), None) if cid else None
+    where = f"#{name}" + (f" in {cat}" if cat else "")
+    out = [_fact(F["new_channel"], where, hint="new_channel"),
+           _fact(F["new_channel_posts"], ", ".join(F[p] for p in made_posts(ask)), hint="new_channel_posts")]
+    if role := ask.get("new_channel_role"):
+        label = next((r["label"] for r in role_options(reg) if r["value"] == str(role)), None)
+        out.append(_fact(F["new_channel_role"], label or W["role_gone"], hint="new_channel_role"))
+    if ask.get("archive_days"):
+        out.append(_fact(F["archive_days"], f"{W['made_days'][str(ask['archive_days'])]} {W['made_after']}", hint="archive_days"))
+        days = ask.get("delete_days")
+        days = reg.config.archive_delete_days if days is None else days
+        if days:
+            out.append(_fact(F["delete_days"], f"{W['made_days'][str(days)]} {W['made_delete_after']}", hint="delete_days"))
+    return out
+
+
+def made_dates(reg: Registry) -> dict[str, list[dict]]:
+    """What follows a made channel's name (registry.MADE_THEN) on the next three such days after today, per weekday, in
+    guild time: 'Mon' → [{at: '2026-12-21', day_date: 'mon-21-dec', date: '21-dec'}, …]. The schedule editor puts the
+    name in front and shows the next three events' channels."""
+    from .registry import new_channel_name_for
+
+    today = reg.now_local()
+    out = {}
+    for i, day in enumerate(WEEKDAYS):
+        ahead = (i - today.weekday()) % 7 or 7
+        out[day] = [{"at": (d := today + timedelta(days=ahead + 7 * w)).date().isoformat(),
+                     **{t: new_channel_name_for("", d, t) for t in ("day_date", "date")}} for w in range(3)]
+    return out
+
+
 def editor_options(reg: Registry, names: dict | None = None) -> dict:
     """What the schedule editor picks from (New schedule and Edit): {raids (the palette — New event's — with each raid's
-    lockout_days, made_names (Mon..Sun → the made channel's name of the next such day, made_names), weights (the raid's own, what "Use the raid's" falls back to) and timing (the game's suggestion a new
+    lockout_days, made_names (Mon..Sun → the made channel's name of the next such day, made_names), made_base (the raid's name as a channel name), weights (the raid's own, what "Use the raid's" falls back to) and timing (the game's suggestion a new
     schedule starts from)), adhoc {timing, weights} (a pickup's), lineups (Start from › Copy a lineup: New event's),
-    lineup_max, lineup_full, hours {field: [{value, words}]} ("5 days before"; a fill ask's wait "2 hours"), presets
+    made_dates (made_dates: what follows a made channel's name on the next three of each weekday), lineup_max, lineup_full, hours {field: [{value, words}]} ("5 days before"; a fill ask's wait "2 hours"), presets
     [{name, values}] (presets.PRESETS), split_policies, max_weight, channels (event_view.channel_section: the Channels
     section's fields, empty = the guild's, and the server's text channels — `names`, id → name)}. Every word the
     editor's selects show is here."""
@@ -154,6 +201,7 @@ def editor_options(reg: Registry, names: dict | None = None) -> dict:
     for r in base["raids"]:
         rd = reg.raid_def(r["id"])
         raids.append({**r, "lockout_days": int(rd.get("lockout_days") or 7), "made_names": made_names(reg, rd.get("name") or r["id"]),
+                      "made_base": channel_slug(rd.get("name") or r["id"]),
                       "weights": {k: _num((rd.get("weights") or {}).get(k, v)) for k, v in RAID_WEIGHT_DEFAULTS.items()},
                       "timing": reg.timing_suggestion(r["id"])})
     seen: dict[str, set] = {f: set() for f in ("signup_lead_hours", "nudge_hours_before", "lock_hours_before", "confirm_hours_before", "fill_ask_hours")}
@@ -177,7 +225,8 @@ def editor_options(reg: Registry, names: dict | None = None) -> dict:
                                       "weights": dict(ADHOC_WEIGHTS)},
             "lineups": base["lineups"], "lineup_max": base["lineup_max"], "lineup_full": base["lineup_full"], "hours": hours,
             "presets": [{"name": p[1], "values": dict(zip(CADENCE_FIELDS, p[2:]))} for p in PRESETS],
-            "split_policies": list(SPLIT_POLICIES), "max_weight": MAX_WEIGHT, "channels": channel_section(reg, {}, names)}
+            "split_policies": list(SPLIT_POLICIES), "max_weight": MAX_WEIGHT, "channels": channel_section(reg, {}, names),
+            "made_dates": made_dates(reg)}
 
 
 def stored_entry(s: dict) -> dict:
@@ -336,6 +385,7 @@ def schedule_json(reg: Registry, rs: "rc.RaidStore", sid: str, now: datetime | N
     from .event_view import channel_facts
 
     details += channel_facts(reg, {f: s.get(f) for f in SCHEDULE_CHANNELS}, names)  # only those that differ from the guild's
+    details += made_facts(reg, s, starts[0] if starts else None)
 
     def before(h) -> str:
         return f"{hours_words(h)} before"

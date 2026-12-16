@@ -250,7 +250,9 @@ export interface OrphanRegular { key: string; label: string; uid: string; displa
 export interface ScheduleEditorOptions {
   raids: { id: string; name: string; size: number; hours: number; lockout_days: number;
     /** Mon..Sun → the made channel's name the next such day's event takes (schedule_view.made_names) */
-    made_names?: Record<string, string>; weights: Record<string, number>; timing: Record<string, number | boolean> }[];
+    made_names?: Record<string, string>;
+    /** the raid's name as a channel name: the made channel's name when none is typed */
+    made_base?: string; weights: Record<string, number>; timing: Record<string, number | boolean> }[];
   adhoc: { timing: Record<string, number | boolean>; weights: Record<string, number> };
   lineups: { id: string; name: string; lineup: { raid: string; rosters: number; starts: number }[] }[];
   lineup_max: number; lineup_full: string;
@@ -259,6 +261,8 @@ export interface ScheduleEditorOptions {
   split_policies: string[]; max_weight: number;
   /** the Channels section of New schedule and Edit schedule (empty = the guild's) */
   channels: ChannelSection;
+  /** Mon..Sun → what follows a made channel's name on the next three such days (schedule_view.made_dates) */
+  made_dates?: Record<string, { at: string; day_date: string; date: string }[]>;
 }
 export interface ScheduleList { active: ScheduleRow[]; paused: ScheduleRow[]; reserved_ids: string[]; orphans: OrphanRegular[]; editor: ScheduleEditorOptions }
 /** GET /api/schedules/{id} (schedule_view.schedule_json). `next` is empty while paused or gone (`next_empty` says why);
@@ -443,9 +447,17 @@ export interface ChannelSection {
  *  the name's default, the server's categories (the empty choice names the guild's) and the Archive tick's day presets. */
 export interface NewChannelBlock {
   label: string; fields: string[]; keys: string[];
+  /** the schedule's own section: its title, its switch's label, and the (?) of every control (PAGE_WORDS schedule_field_help) */
+  title: string; switch_label: string; help: Record<string, { key: string; text: string; about: string } | null>;
   name_label: string; name_default: string | null;
   category_label: string; category_empty: string; categories: { value: string; label: string }[];
   archive_label: string; after: string; days: { value: string; label: string }[]; days_default: string;
+  /** what follows the name (registry.MADE_THEN), which posts go in the channel (registry.MADE_PLACES; the default when unset) */
+  then_label: string; then: { value: string; label: string }[];
+  posts_label: string; posts: { value: string; label: string }[]; posts_default: string[];
+  topic_label: string; role_label: string; role_empty: string; roles: { value: string; label: string }[];
+  /** the delete from Archive: `delete_guild` the guild's days in words ("14 days (the guild's)"), null when the guild deletes none */
+  delete_label: string; delete_after: string; delete_guild: string | null; delete_default: string;
 }
 /** One move a short raid could take (rc.event_switches): `from` / `to` in words ('Shadow', 'Nyx, Shadow', 'no answer yet'),
  *  `button` the server's word (Switch · Answer for them · Ask), `raids` the raids it helps, `box` its confirmation box;

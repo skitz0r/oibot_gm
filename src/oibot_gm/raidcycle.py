@@ -21,8 +21,8 @@ from .models import Player, RosterResult
 from .profiles import GameProfile
 from .registry import (ADHOC_SCHEDULE, ADHOC_WEIGHTS, DEFAULT_RAID_SIZE, FOLLOW_SCHEDULE, LINEUP_MAX, RAID_DEFAULTS, RAID_WEIGHT_DEFAULTS, Member, Registry,
                        RegisteredCharacter, RegistryError, can_cover, join_words, now, schedule_class, schedule_def_of, slot_words,
-                       GUILD_CHANNEL_OF, NEW_CHANNEL_FIELDS, SCHEDULE_CHANNELS, channel_clash, channel_value, new_channel_args,
-                       new_channel_name_for)
+                       GUILD_CHANNEL_OF, NEW_CHANNEL_FIELDS, SCHEDULE_CHANNELS, channel_clash, channel_slug, channel_value,
+                       made_posts, made_then, new_channel_args, new_channel_name_for)
 from .roster import explain, solver
 from .store import GitStore
 
@@ -356,6 +356,8 @@ class RaidEvent(BaseModel):
     # an Archive with no room gets. Older files have none
     made_channel_id: Optional[int] = None
     made_channel_archive_days: Optional[int] = None
+    made_channel_delete_days: Optional[int] = None  # the event's own delete_days (0 = never; None = the guild's)
+    made_channel_role: Optional[str] = None  # the one role that sees it (new_channel_role): the Archive move keeps its permissions
     made_channel_archived_at: Optional[str] = None
     made_channel_gone: bool = False
     made_channel_said: Optional[str] = None
@@ -2140,9 +2142,10 @@ def made_channel_ask(reg: Registry, rs: "RaidStore", ev: "RaidEvent") -> dict:
 
 
 def made_channel_name(reg: Registry, ev: "RaidEvent", ask: dict) -> str:
-    """The name the made channel takes: the one typed, else the raid and the day ('barrow-deeps-thu-17-dec')."""
+    """The name the made channel takes: the one typed (else the raid's) and what follows it (registry.made_then) on the
+    event's day — 'barrow-deeps-thu-17-dec', 'onyxia-21-dec', or a typed 'thursday-run' alone."""
     name = reg.raid_def(ev.instance).get("name", ev.instance) if ev.instance else "raid"
-    return ask.get("new_channel_name") or new_channel_name_for(name, ev.start.astimezone(reg.tz))
+    return new_channel_name_for(ask.get("new_channel_name") or name, ev.start.astimezone(reg.tz), made_then(ask)) or channel_slug(name)
 
 
 def made_channel_category(reg: Registry, ask: dict) -> int | None:
@@ -2152,17 +2155,18 @@ def made_channel_category(reg: Registry, ask: dict) -> int | None:
 
 
 def set_made_channel(reg: Registry, rs: "RaidStore", ev: "RaidEvent", cid: int, ask: dict) -> None:
-    """Keep the channel the bot just made for `ev`'s event: on the first raid (made_channel_id, the archive days asked
-    for) and as the event's own signup sheet channel and board posts channel on every raid's dict (set_own_channel), so
-    every later post, move and fallback reads it like a picked channel. A board posts channel the event already names
-    stays."""
+    """Keep the channel the bot just made for `ev`'s event: on the first raid (made_channel_id, the archive and delete
+    days asked for) and as the event's own channel for each place asked to post there (registry.made_posts: the signup
+    sheet and board posts unless the ask names others) on every raid's dict (set_own_channel), so every later post, move
+    and fallback reads it like a picked channel. A board posts or loot log channel the event already names stays."""
     first = first_part(rs, ev)
     first.made_channel_id, first.made_channel_archive_days = int(cid), ask.get("archive_days")
+    first.made_channel_delete_days, first.made_channel_role = ask.get("delete_days"), ask.get("new_channel_role")
     first.log.append(f"its own channel was made (<#{cid}>)")
     rs.save(first, "own channel made")
-    set_own_channel(reg, rs, first, "sheet_channel", str(cid))
-    if not event_channel(reg, first, "board_channel"):
-        set_own_channel(reg, rs, first, "board_channel", str(cid))
+    for place in made_posts(ask):
+        if place == "sheet_channel" or not event_channel(reg, first, place):
+            set_own_channel(reg, rs, first, place, str(cid))
 
 
 def event_ended_at(rs: "RaidStore", first: "RaidEvent") -> datetime | None:
@@ -2174,14 +2178,21 @@ def event_ended_at(rs: "RaidStore", first: "RaidEvent") -> datetime | None:
     return max(stamps) if stamps else None
 
 
+def made_delete_days(reg: Registry, first: "RaidEvent") -> int | None:
+    """How many days the made channel of `first`'s event stays in Archive before the bot deletes it: the event's own
+    (delete_days, from its schedule or form; 0 = never), else the guild's archive_delete_days. None / 0 = never."""
+    own = first.made_channel_delete_days
+    return (own or None) if own is not None else reg.config.archive_delete_days
+
+
 def made_channel_due(reg: Registry, rs: "RaidStore", first: "RaidEvent", at: datetime) -> str | None:
     """What the clock does next to the channel the bot made for `first`'s event at `at` (aware): "archive" (its archive
-    days have passed since the event ended and it is not moved yet), "delete" (it is in Archive and the guild's
-    archive_delete_days have passed since the move), else None. Only a channel the bot made and still has is touched."""
+    days have passed since the event ended and it is not moved yet), "delete" (it is in Archive and made_delete_days
+    have passed since the move), else None. Only a channel the bot made and still has is touched."""
     if not first.made_channel_id or first.made_channel_gone or first.follows:
         return None
     if first.made_channel_archived_at:
-        days = reg.config.archive_delete_days
+        days = made_delete_days(reg, first)
         if days and at >= datetime.fromisoformat(first.made_channel_archived_at) + timedelta(days=int(days)):
             return "delete"
         return None
