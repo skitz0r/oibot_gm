@@ -830,12 +830,21 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   - **Done yet?**: a row's copy button copies a line like
     `/run print("Writ for Mithril Spurs: "..(C_QuestLog.IsQuestFlaggedCompleted(94328) and "done" or "not done"))`.
     Paste it in the game's chat to see whether this character has done that writ. The quest numbers are unverified too.
+- **Crates, on the site** (`/app/prices/crates` opens it): every crate that earns *Merchant's Favor*. You buy a Waylaid
+  crate, fill it with one stack of what it asks for, and turn it in for Favor and some money. A row shows the crate's
+  lowest price, its **Cheapest fill** (the stack and what it costs), what it **Pays back**, the **Cost** left after that,
+  and the cost **Per Favor**; the cheapest per Favor first. A cost with a minus sign means the crate pays back more than
+  it costs. Press the arrow beside a crate to see every way to fill it, each stack priced. Press a heading to sort by it,
+  pick **By level** to group the crates, or type part of a crate's or an item's name to narrow the table.
+  - The crates, their fills and the **Favor** they pay are **unverified**: copied by hand from fan guides. The **!**
+    names the source. Expert pay is from the game's test server, and Artisan pay isn't known, so those crates sort last.
+  - Prices are each item's lowest listing, so buying many crates or a big stack can cost more than the table shows.
 - **Raid mats, on the site** (`/app/prices/raid-mats` opens it): every material raid consumables are made from (flasks, elixirs,
   potions, oils and stones, food, explosives), in groups: herbs, ore and stone, elemental, enchanting, cloth, meat and fish,
   other drops, and runes and drinks bought ready-made. A row shows the lowest price now and how many are listed, each against
   its usual over the last 30 days, with a line of each over those days; under the name, a few consumables it goes into.
   Pick one group or All, type part of a material's or a consumable's name to narrow it, or press a heading to sort inside each group.
-- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above, **Writs** the writs table, **Raid mats** the materials and **Your holdings** shows
+- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above, **Writs** the writs table, **Crates** the Merchant's Favor crates, **Raid mats** the materials and **Your holdings** shows
   what you hold, read from your own TradeSkillMaster file (the TSM addon). The page remembers which one you looked at
   last. There is nothing about holdings in Discord, and the bot can't answer questions about them.
   - **Reading your file**: press **Read my TSM file** and pick `TradeSkillMaster.lua`, or drop the file on the view. It is

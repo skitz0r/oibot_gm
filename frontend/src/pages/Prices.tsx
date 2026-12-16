@@ -8,13 +8,14 @@ import { CardHeader, PageTitle, fail, ok } from "../components/Page";
 import { PriceChart, Sparkline, trendOf } from "../components/PriceChart";
 import { useLive } from "../hooks/useLive";
 import { HoldLineRow, useHoldings } from "./Holdings";
+import { CratesView } from "./Crates";
 import { RaidMatsView } from "./RaidMats";
 import { WritsView } from "./Writs";
 import css from "./prices.module.css";
 
-const PANE_KEY = "oibot.prices.pane";  // Market, Writs, Raid mats or Your holdings, remembered in this browser only
-type Pane = "market" | "writs" | "raid-mats" | "holdings";
-const PANES: Pane[] = ["market", "writs", "raid-mats", "holdings"];
+const PANE_KEY = "oibot.prices.pane";  // Market, Writs, Crates, Raid mats or Your holdings, remembered in this browser only
+type Pane = "market" | "writs" | "crates" | "raid-mats" | "holdings";
+const PANES: Pane[] = ["market", "writs", "crates", "raid-mats", "holdings"];
 
 /** The Prices tab (price watch §4.3; D1, D3, C5, C6, C12, C16), for every member where the version has auction houses:
  *  the search (GET /api/prices/find, the Professions box's search — D2) with Watch / Stop watching per row, then Your
@@ -368,11 +369,11 @@ export function PricesPage({ meta }: { meta: Meta }) {
   return (
     <Stack gap="lg" className={css.touch}>
       <PageTitle title="Prices" right={holdings.right}
-        beside={<SegmentedControl value={pane} onChange={choosePane} data={[{ value: "market", label: "Market" }, { value: "writs", label: "Writs" }, { value: "raid-mats", label: "Raid mats" }, { value: "holdings", label: "Your holdings" }]} />}
+        beside={<SegmentedControl value={pane} onChange={choosePane} data={[{ value: "market", label: "Market" }, { value: "writs", label: "Writs" }, { value: "crates", label: "Crates" }, { value: "raid-mats", label: "Raid mats" }, { value: "holdings", label: "Your holdings" }]} />}
         intro={pane === "market" ? "The lowest price each item is listed for on the guild's auction house, and the items you keep an eye on." : undefined} />
       {words && <Text size="sm" c="dimmed" mt={-8}>{words}{list?.checked ? ` · ${list.checked}` : ""}</Text>}
 
-      {pane === "holdings" ? holdings.view : pane === "writs" ? <WritsView /> : pane === "raid-mats" ? <RaidMatsView /> : (<>
+      {pane === "holdings" ? holdings.view : pane === "writs" ? <WritsView /> : pane === "crates" ? <CratesView /> : pane === "raid-mats" ? <RaidMatsView /> : (<>
 
       {/* two columns on a wide screen (the owner, 2026-11-15): the search and Movers on the left, the watch list on the
           right, staying in view while Movers scrolls; one column below that, the watch list first */}

@@ -142,6 +142,14 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        places and ids: profiles/<v>/writs.yaml (UNVERIFIED, hand-copied from fan sites 2026-12-09; profiles.load_writs → WritPlace
                        {item, zone, place, customer, at, quest, writ_id, item_id, tier, verified} by case-folded item name + {ids, places} sources); the site marks the
                        column with a "!" carrying places_words
+  crates.py            the Prices page's Crates pane (the owner, 2026-12-16), reads only: GameProfile.crates = profiles/<v>/crates.yaml
+                       (profiles.load_crates → Crate{id, tier, kind, favor, pays (copper; a `fine` crate takes its level's fine_favor /
+                       fine_pays; None = not on record), fills (CrateFill id, name, qty)} + crates_source {name, url, read} + crate_tiers,
+                       UNVERIFIED fan data; tests/test_crates.py pins fill names to the recipe list / item facts). view(reg) → {ready,
+                       rows, none_words, source_words, source_url, tiers, no_favor_words}: a row per crate with crate_low/words/qty,
+                       fills (each stack priced at its lowest, cheapest first), fill (cheapest priced), pays_words, net (crate + fill −
+                       pays; signed() '−' when it pays more, gain) and per_favor; cheapest per Favor first; not ready while prices are
+                       hidden; answered once per price table. GET /api/prices/crates (members, site only; 404 without auction houses).
   raid_mats.py         the Prices page's Raid mats pane (the owner, 2026-12-15), BLOCKING (reads the history file; the route runs it in a thread),
                        reads only: GameProfile.raid_mats = profiles/<v>/raid_mats.yaml (profiles.load_raid_mats → RaidMats{consumables {id: name},
                        groups (RaidMatGroup name, items ((id, name)…), bought)}; empty = no pane rows). uses(profile) = THE walk from each consumable's
