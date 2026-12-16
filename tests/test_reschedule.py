@@ -454,7 +454,7 @@ def test_the_confirm_says_it_locks_now_and_names_a_clash_of_people(reg, rs):
     join(reg, rs, ev, people)
     soon = reg.now_local() + timedelta(hours=2)
     lines = cq.reschedule_consequence(reg, rs, ev, soon, None)
-    assert lines[-1] == "It locks within a minute, because its lock time has passed."
+    assert lines[-1] == "The event locks within a minute, because its lock time has passed."
     later = ev.start + timedelta(days=2)
     other = rc.open_run(reg, rs, HYJAL, later + timedelta(hours=1), schedule=rc.ADHOC_SCHEDULE)
     join(reg, rs, other, people)

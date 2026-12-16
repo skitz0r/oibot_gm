@@ -881,7 +881,7 @@ class LootMixin:
                 item = ctx.item(aw.item_id or None, aw.item_name)
                 tier, weight = scoring.weight_for(ctx.profile, item, spec, ctx.loot_cfg) if item is not None else ("?", float(ctx.loot_cfg.get("untiered_weight", 0.5)))
             if who.lower() == aw.raider.lower() or (who != DISENCHANT and reg.award_is_for(aw, who)):  # its new or old name (§5.2)
-                raise RegistryError(f"It is already recorded to {aw.raider}.")
+                raise RegistryError(f"This award is already recorded to {aw.raider}.")
             n = 1 + sum(1 for i in ctx.import_ids if i.startswith(base + "-c"))
             new = aw.model_copy(update={"raider": who, "discord_id": uid, "tier": tier, "total_weight": weight, "offspec": False, "source": "correct",
                                         "by": by, "confirmed_at": now_iso(), "import_id": f"{base}-c{n}", "void": False})
@@ -942,7 +942,7 @@ class LootMixin:
             roster = self.loot_roster(session)
             who = DISENCHANT if who_in.lower() in ("disenchant", DISENCHANT) else ls.recipient_of(reg, roster, who_in)[0]
             if who.lower() == aw.raider.lower() or (who != DISENCHANT and reg.award_is_for(aw, who)):  # its new or old name (§5.2)
-                raise RegistryError(f"It is already recorded to {aw.raider}.")
+                raise RegistryError(f"This award is already recorded to {aw.raider}.")
             n = 1 + sum(1 for a in session.awards if a.drop_id == drop_id and a.source == "correct")
             new = ls.make_award(ctx, session, d, who, roster, source="correct", by=by, bot_pick=aw.bot_pick, reg=reg)
             new.import_id = f"{session.id}-{drop_id}-c{n}"
