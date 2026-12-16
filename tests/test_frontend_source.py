@@ -657,6 +657,11 @@ def test_the_rail_has_tools_and_help_at_its_foot():
     shell = app[app.index("<AppShell.Navbar"):app.index("</AppShell.Navbar>")]
     assert shell.index('section("Tools")') < shell.index('section("Officers")') < shell.index("link(HELP)") < shell.index('label="Refresh"')
     assert '<Box mt="auto" pt="md">{link(HELP)}</Box>' in shell
+    # the pages that are all prices print the Prices page's status line (one component), and the sentence alone with no table
+    for rel in ("pages/Prices.tsx", "pages/Writs.tsx", "pages/Crates.tsx"):
+        assert "<PriceStatus words=" in (SRC / rel).read_text(), rel
+    for rel in ("pages/Writs.tsx", "pages/Crates.tsx"):
+        assert "if (!d.ready) return <PriceStatus words={d.words} />;" in (SRC / rel).read_text(), rel
 
 
 def test_a_member_has_events_in_the_rail_and_an_officer_has_it_once():

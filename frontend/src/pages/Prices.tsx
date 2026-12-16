@@ -6,6 +6,7 @@ import { api, ApiError, type Bargains, type Meta, type Prep, type MoverRow, type
 import { ItemName } from "../components/ItemName";
 import { CardHeader, PageTitle, fail, ok } from "../components/Page";
 import { PriceChart, Sparkline, trendOf } from "../components/PriceChart";
+import { PriceStatus } from "../components/PriceStatus";
 import { useLive } from "../hooks/useLive";
 import { HoldLineRow, useHoldings } from "./Holdings";
 import { RaidMatsView } from "./RaidMats";
@@ -369,7 +370,7 @@ export function PricesPage({ meta }: { meta: Meta }) {
       <PageTitle title="Prices" right={holdings.right}
         beside={<SegmentedControl value={pane} onChange={choosePane} data={[{ value: "market", label: "Market" }, { value: "raid-mats", label: "Raid mats" }, { value: "holdings", label: "Your holdings" }]} />}
         intro={pane === "market" ? "The lowest price each item is listed for on the guild's auction house, and the items you keep an eye on." : undefined} />
-      {words && <Text size="sm" c="dimmed" mt={-8}>{words}{list?.checked ? ` · ${list.checked}` : ""}</Text>}
+      <PriceStatus words={words} checked={list?.checked} />
 
       {pane === "holdings" ? holdings.view : pane === "raid-mats" ? <RaidMatsView /> : (<>
 

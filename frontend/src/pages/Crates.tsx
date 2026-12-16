@@ -3,6 +3,7 @@ import { ActionIcon, Card, CloseButton, Group, SegmentedControl, Stack, Table, T
 import { IconArrowDown, IconArrowUp, IconChevronDown, IconChevronRight, IconSearch } from "@tabler/icons-react";
 import { api, type CrateRow, type Crates } from "../api";
 import { ItemName } from "../components/ItemName";
+import { PriceStatus } from "../components/PriceStatus";
 import { PageTitle, fail } from "../components/Page";
 import { useLive } from "../hooks/useLive";
 import css from "./prices.module.css";
@@ -45,7 +46,9 @@ export function CratesView() {
   const load = () => api.get<Crates>("/api/prices/crates").then(setD).catch(fail);
   useEffect(() => { load(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   useLive(load, ["prices"]);
-  if (d === null || !d.ready) return null;
+  if (d === null) return null;
+  // prices hidden, off or out of date: the server's sentence saying why stands in for the table
+  if (!d.ready) return <PriceStatus words={d.words} />;
 
   const chooseGroup = (v: string) => {
     setByTier(v === "tier");
@@ -122,6 +125,8 @@ export function CratesView() {
   };
 
   return (
+    <>
+    <PriceStatus words={d.words} />
     <Card p={0}>
       {d.rows.length === 0 ? <Text size="sm" c="dimmed" px="md" py="sm">{d.none_words}</Text> : (
         <Stack gap={0}>
@@ -164,6 +169,7 @@ export function CratesView() {
         </Stack>
       )}
     </Card>
+    </>
   );
 }
 
