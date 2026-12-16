@@ -41,9 +41,9 @@ def test_schedule_hours_and_nudge_window(reg):
     assert _sched(reg)["nudge_hours_before"] == 36
     reg.set_schedule("tue", {"nudge_hours_before": "20"}, "t")
     assert _sched(reg)["nudge_hours_before"] == 20
-    with pytest.raises(RegistryError, match="must go out between Sheet opens and Locks"):
+    with pytest.raises(RegistryError, match="Set the reminder between those two"):
         reg.set_schedule("tue", {"nudge_hours_before": "6"}, "t")  # before the lock
-    with pytest.raises(RegistryError, match="must go out between Sheet opens and Locks"):
+    with pytest.raises(RegistryError, match="Set the reminder between those two"):
         reg.set_schedule("tue", {"nudge_hours_before": "60"}, "t")  # before signups open
     with pytest.raises(RegistryError, match="Confirm by is earlier than Locks. Confirm by is 30 hours before"):
         reg.set_schedule("tue", {"confirm": True, "confirm_hours_before": "30"}, "t")

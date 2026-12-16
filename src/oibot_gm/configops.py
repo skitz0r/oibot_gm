@@ -5611,15 +5611,41 @@ def _schedule_value_words(reg: Registry, rid: str, setting: str, value, s: dict 
     from .constants import hours_words
     from .registry import schedule_value
 
+    def default_of(v):  # docs/wording.md rule 2: a default is named with its value, "24 hours before (default)"
+        return f"{v} {PAGE_WORDS['default_mark']}"
+
+    def fallback():  # what the setting goes back to: the seeded sheet timing, else the raid's own
+        got = _suggested(reg, rid, (s or {}).get("id"))[1].get(setting)
+        if got is None:
+            got = reg.raid_def(rid).get(setting)
+        return got if got is not None else (True if setting == "active" else None)
+
     def one(v):
         if setting in _HOUR_FIELDS:
             if v is None:
-                return PAGE_WORDS["suggested"]
+                d = fallback()
+                return default_of(one(d)) if d is not None else PAGE_WORDS["suggested"]
             return hours_words(v) if setting == "fill_ask_hours" else f"{hours_words(v)} before"
         if setting in _SWITCH_FIELDS or setting == "active":
-            return PAGE_WORDS["suggested"] if v is None else switch_words(setting, v)
+            if v is None:
+                d = fallback()
+                return default_of(switch_words(setting, d)) if d is not None else PAGE_WORDS["suggested"]
+            return switch_words(setting, v)
         if setting == "split_policy":
-            return PAGE_WORDS["split"].get(str(v), str(v)) if v else PAGE_WORDS["raids_own"]
+            if not v:
+                raid = reg.raid_def(rid).get("split_policy") or "balanced"
+                return f"{PAGE_WORDS['split'].get(str(raid), str(raid))} {PAGE_WORDS['raid_default_mark']}"
+            return PAGE_WORDS["split"].get(str(v), str(v))
+        if setting == "time":
+            return reg.time_label(v) if v else PAGE_WORDS["no_time"]
+        if setting == "days":
+            days = [str(d) for d in (v or [])]
+            return f"Day{'s' if len(days) > 1 else ''} {' and '.join(days)}" if days else PAGE_WORDS["no_days"]
+        if setting == "kind":
+            return {"weekly": "Weekly", "lockout": "Days of each lockout", "pickup": "Opened by an officer"}.get(str(v), str(v))
+        if setting == "rosters":
+            n = int(v or 1)
+            return f"{n} roster{'' if n == 1 else 's'}"
         if setting == "name":
             return v or ""
         if setting in SCHEDULE_CHANNELS:  # '#alt-signups', or "The guild's #raid-signups" (an empty value)
@@ -5641,10 +5667,11 @@ def _schedule_value_words(reg: Registry, rid: str, setting: str, value, s: dict 
             return None
         new = {str(k).removeprefix("weight_"): (None if v in (None, "") else v) for k, v in dict(raw).items()}
         own = dict((s or {}).get("weights") or {})
-        side = lambda m: ", ".join(f"{PAGE_WORDS['priority'].get(k, k)} {_num_words(m.get(k))}" for k in new)  # noqa: E731
+        raid_w = dict(reg.raid_def(rid).get("weights") or {})
+        side = lambda m: ", ".join(f"{PAGE_WORDS['priority'].get(k, k)} {_num_words(m.get(k), raid_w.get(k))}" for k in new)  # noqa: E731
         return side(new) if s is None else (side(own), side(new))
     try:
-        new = schedule_value(setting, value)
+        new = None if value is None else schedule_value(setting, value)
     except (RegistryError, TypeError, ValueError):
         return None
     if one(None) is None and setting != "name":
@@ -5697,10 +5724,10 @@ def made_value_words(reg: Registry, f: str, v, s: dict | None = None) -> str:
     return str(v)
 
 
-def _num_words(v) -> str:
-    """A priority weight: its number ('5'), or the raid's when the schedule sets none."""
+def _num_words(v, raid=None) -> str:
+    """A priority weight: its number ('5'), or the raid's number when the schedule sets none ('3 (raid default)')."""
     if v is None:
-        return PAGE_WORDS["raids_own"]
+        return f"{float(raid):g} {PAGE_WORDS['raid_default_mark']}" if raid is not None else PAGE_WORDS["raids_own"]
     return f"{float(v):g}"
 
 

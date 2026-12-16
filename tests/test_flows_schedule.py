@@ -149,7 +149,7 @@ def test_a_refused_timing_is_the_boxs_refusal_and_the_draft_stays(reg, rs, store
     run(h.press("Back"))
     assert "Signup Reminder goes out: 36 hours before → 1 hour before" in h.text
     run(h.press("Review changes"))
-    assert "Signup Reminder must go out" in h.text and h.buttons() == ["Back"]
+    assert "Set the reminder between those two." in h.text and h.buttons() == ["Back"]
     run(h.press("Back"))
     assert "→ 1 hour before" in h.text, "the draft is kept"
     run(h.press("Back"))  # to the list: nothing written
