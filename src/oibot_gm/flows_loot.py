@@ -491,7 +491,7 @@ async def _answer_submit(interaction: discord.Interaction, text: str, *, kind: s
     if kind == "why" and msg is not None and getattr(msg, "id", None) not in cards and hasattr(msg, "edit"):
         try:
             await msg.edit(view=None)
-        except Exception:  # noqa: BLE001 — a line that keeps its buttons answers "already gave a reason — replace?"
+        except Exception:  # noqa: BLE001 — a line that keeps its buttons answers "already gave a reason. Replace it?"
             pass
 
 
@@ -602,7 +602,7 @@ async def loot_modal_submit(interaction: discord.Interaction, ids: tuple, values
             try:
                 line = await bot.override(reg, session, drop, who, reason, by=by, by_id=by_id, batch_rev=None if arg in (None, "r") else arg, replace=arg == "r")
             except LootChanged as e:
-                if "replace?" not in str(e):
+                if "Replace it?" not in str(e):
                     await _refreshed_submit(bot, reg, session, interaction, e)
                     return
                 stash[(reg.key, sid, drop, by_id, "ovr")] = {"who": who, "reason": reason}

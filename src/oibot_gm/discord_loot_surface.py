@@ -13,7 +13,7 @@ always shows the state the verbs left:
     edited in place after every write; re-posted at the bottom (the old ones stubbed) when a pick appears that no card
     shows, so the live controls are always on the newest messages;
   · thread LINES for what happened (ticks, kills, companion awards, corrections), with the buttons a line needs
-    (Give the reason · Mistake — correct · Correct · Distribute · Keep open), all persistent LootButtons;
+    (Give the reason · Mistake, correct it · Correct · Distribute · Keep open), all persistent LootButtons;
   · the end: the summary in the thread, the session card's final state, the starter line edited, the thread archived.
 
 The council sends NO DMs (the DM rule), except one: a companion award arriving after the council ended DMs the officers
@@ -42,7 +42,7 @@ log = logging.getLogger(__name__)
 TICK_S = 4.0  # the session card's judging ticker
 AFTER_END_H = 6  # a companion award this long after a council ended DMs the officers (once)
 FRESH_CARD_S = 60  # a session card posted this recently is not re-posted by loot_repost (a thread created late)
-LLM_DOWN = "The bot can't read sentences right now — use the buttons on the cards."
+LLM_DOWN = "The bot can't read sentences right now. Use the buttons on the cards."
 
 
 def _utc(s) -> datetime | None:
@@ -101,8 +101,8 @@ def loot_budget_note(provider) -> str | None:
     frac = max(overall, own)
     if frac < BUDGET_WARN:
         return None
-    return (f"⚠ {min(100, round(frac * 100))}% of this month's LLM budget for loot is spent — when it runs out, picks go by score "
-            "alone (each says so); Scores only on the card saves what is left.")
+    return (f"⚠ {min(100, round(frac * 100))}% of this month's LLM budget for loot is spent. When it runs out, picks go by score "
+            "alone. Scores only on the card saves what is left.")
 
 
 class LootSurfaceMixin:
@@ -202,7 +202,7 @@ class LootSurfaceMixin:
         from .raid_views import loot_label
 
         if not self.loot_live(session):
-            raise RegistryError("This council isn't live any more — bind the companion on tonight's card.")
+            raise RegistryError("This council has ended. Bind the companion on tonight's card.")
         if not self.loot_bind(reg.key, session.id, character):
             raise RegistryError(f"{character}'s companion isn't waiting to be bound any more.")
         self._surface().setdefault("unrouted_shown", set()).discard((reg.key, character.lower()))
@@ -230,7 +230,7 @@ class LootSurfaceMixin:
         from .raid_views import guild_prefix, loot_label, run_label, run_title
 
         label = loot_label(session)
-        starter = await ch.send(f"{guild_prefix(reg)}⚔ Loot council · {label}{run_label(reg, ev)} — opening…")
+        starter = await ch.send(f"{guild_prefix(reg)}⚔ Loot council · {label}{run_label(reg, ev)}, opening…")
         thread = await starter.create_thread(name=(("rehearsal · " if session.test else "loot · ") + label + run_title(reg, ev))[:100])
         session.cards["channel"] = ch.id
         session.cards["starter"] = starter.id
@@ -271,7 +271,7 @@ class LootSurfaceMixin:
 
             old = session.cards.get("loot")
             if old:
-                await self._loot_edit(thread, old, view=loot_stub_layout("this card moved — the council's card is the newest one below"))
+                await self._loot_edit(thread, old, view=loot_stub_layout("The council's card moved to the newest message below."))
                 try:
                     await thread.get_partial_message(old).unpin()
                 except Exception:  # noqa: BLE001
@@ -323,7 +323,7 @@ class LootSurfaceMixin:
         return msg
 
     def loot_view(self, reg, session: LootSession, kind: str, drop_id: str | None = None):
-        """The persistent buttons a thread line carries (None: none): Give the reason + Mistake — correct under a
+        """The persistent buttons a thread line carries (None: none): Give the reason + Mistake, correct it under a
         companion award against the bot's pick, Correct under a conflict, Wrong? Fix under an in-game award with no proposal,
         Distribute under ticked drops / the interrupted line, Keep open under the closing notice."""
         if session.origin != "raid":
@@ -332,7 +332,7 @@ class LootSurfaceMixin:
 
         items = []
         if kind == "mismatch" and drop_id:
-            items = [LootButton(session.guild, session.id, drop_id, "why"), LootButton(session.guild, session.id, drop_id, "fix", label="Mistake — correct")]
+            items = [LootButton(session.guild, session.id, drop_id, "why"), LootButton(session.guild, session.id, drop_id, "fix", label="Mistake, correct it")]
         elif kind == "conflict" and drop_id:
             items = [LootButton(session.guild, session.id, drop_id, "fix")]
         elif kind == "manual" and drop_id:  # an in-game award with no proposal: recorded first, fixed second (L21)
@@ -380,7 +380,7 @@ class LootSurfaceMixin:
         if not chunks and not cur:
             return 0
         for k, mid in cur:
-            await self._loot_edit(thread, mid, view=loot_stub_layout("superseded — the current proposals are below"))
+            await self._loot_edit(thread, mid, view=loot_stub_layout("Replaced by the proposals below."))
         new: dict[str, int] = {}
         for i, ids in enumerate(chunks):
             try:
@@ -454,7 +454,7 @@ class LootSurfaceMixin:
         from .discord_loot import CLOSING_NOTICE_MIN
 
         owed = len(session.pending_reasons) + len(session.conflicts)
-        msg = await self.loot_post(session, f"⏳ This council closes in {CLOSING_NOTICE_MIN} min — the raid is over and no pick is waiting."
+        msg = await self.loot_post(session, f"⏳ This council closes in {CLOSING_NOTICE_MIN} min. The raid is over and no pick is waiting."
                                    + (f" {owed} award(s) still need a reason or a correction; they stay fixable after the end." if owed else ""),
                                    view=self.loot_view(reg, session, "closing"))
         if msg is not None and getattr(msg, "id", None):
@@ -474,7 +474,7 @@ class LootSurfaceMixin:
             await self._loot_edit(thread, session.cards.get("loot"), view=loot_closed_layout(reg, ev, session, text))
             for k, mid in session.cards.items():
                 if k.startswith("batch:"):
-                    await self._loot_edit(thread, mid, view=loot_stub_layout("the council ended — the summary is below"))
+                    await self._loot_edit(thread, mid, view=loot_stub_layout("The council ended. The summary is below."))
             if session.cards.get("closing"):
                 await self._loot_edit(thread, session.cards["closing"], content="⏳ The council ended.", view=None)
         ch_id, starter = session.cards.get("channel"), session.cards.get("starter")
@@ -482,7 +482,7 @@ class LootSurfaceMixin:
         ch = get(ch_id) if get and ch_id else None
         if ch is not None and starter and ev is not None:
             first = text.split("\n")[1] if "\n" in text else ""
-            await self._loot_edit(ch, starter, content=f"{guild_prefix(reg)}⚔ Loot council · {loot_label(session)}{run_label(reg, ev)} — ended" + (f": {first}" if first else "") + f" · <#{session.raid_thread_id}>")
+            await self._loot_edit(ch, starter, content=f"{guild_prefix(reg)}⚔ Loot council · {loot_label(session)}{run_label(reg, ev)}, ended" + (f": {first}" if first else "") + f" · <#{session.raid_thread_id}>")
         if thread is not None and hasattr(thread, "edit"):
             try:
                 await thread.edit(archived=True)
@@ -525,7 +525,7 @@ class LootSurfaceMixin:
             view = discord.ui.View(timeout=None)
             view.add_item(LootStartButton(reg.key))
             try:
-                msg = await ch.send(f"{guild_prefix(reg)}📡 Drops arriving from {who}'s log but no event is live — start a one-off event for tonight? "
+                msg = await ch.send(f"{guild_prefix(reg)}📡 Drops arriving from {who}'s log but no event is live. Start a one-off event for tonight? "
                                     "They're held 10 minutes; a loot council opened by then takes them.", view=view)
             except Exception as e:  # noqa: BLE001
                 log.warning("loot no-run prompt failed: %s", e)
@@ -586,9 +586,9 @@ class LootSurfaceMixin:
         what = "; ".join(f"{(r.get('ev') or {}).get('item_name') or (r.get('ev') or {}).get('item_id')} → {(r.get('ev') or {}).get('recipient', '?')}" for r in rows[:8])
         run = ended.get("run_key") or ended.get("id")
         url = loot_site_url(reg, run)  # the key only inside the link, never in the words (self.loot_where names the run)
-        text = (f"{guild_prefix(reg)}In-game awards arrived after the loot council for {self.loot_where(reg, ended.get('id') or run)} ended: {what}. They are not recorded yet — "
-                + (f"record or correct them on the site: {url}" if url else "open a loot council to record them, or record them on the site")
-                + " (held 10 minutes, then listed in the ops channel).")
+        text = (f"{guild_prefix(reg)}In-game awards arrived after the loot council for {self.loot_where(reg, ended.get('id') or run)} ended: {what}. They are not recorded yet. "
+                + (f"Record or correct them on the site: {url}." if url else "Open a loot council to record them, or record them on the site.")
+                + " They are held 10 minutes, then listed in the ops channel.")
         n = 0
         for uid in self.loot_officer_ids(reg):
             try:
@@ -671,7 +671,7 @@ class LootSurfaceMixin:
                 await message.reply("⛔ " + bad + " The card's buttons still work.")
                 return
             if not session.proposals:
-                await message.reply("Nothing is proposed yet — tick the drops and press Distribute; then tell me who should get what.")
+                await message.reply("No pick is proposed yet. Tick the drops and press Distribute, then tell me who should get what.")
                 return
             try:
                 with for_guild(reg.key):  # D45: the parse is the council's guild's spend (to_thread copies the context)
@@ -699,11 +699,11 @@ class LootSurfaceMixin:
                 sent = await message.reply(answer[:1900])
                 conversation.remember(reg, here, uid, text, answer[:1900], message_id=getattr(message, "id", None), reply_message_id=getattr(sent, "id", None))
                 return
-            await message.reply((fb.reply or "Ask me about a proposal — who, why, or why not someone else.")[:1900])
+            await message.reply((fb.reply or "Ask me who a proposal goes to, why, or why not someone else.")[:1900])
             return
         changes, refused = loot_changes(self, session, fb, text)
         if not changes:
-            await message.reply("⛔ " + ("\n⛔ ".join(refused) if refused else "I couldn't tell which drop or who — use Override… on the card."))
+            await message.reply("⛔ " + ("\n⛔ ".join(refused) if refused else "I couldn't tell which drop or who. Use Override… on the card."))
             return
         from . import loot_ops
 
@@ -739,7 +739,7 @@ def loot_changes(bot, session: LootSession, fb, message: str) -> tuple[list[dict
         elif who.lower() in cands or who.lower() in names:
             to = cands.get(who.lower()) or names[who.lower()]
         else:
-            refused.append(f"{p.item_name}: {who or '?'} isn't rostered or in the table — use Override… on the card for someone off the roster")
+            refused.append(f"{p.item_name}: {who or '?'} isn't rostered or in the table. Use Override… on the card for someone off the roster.")
             continue
         reason = (ch.reason or "").strip()
         inferred = not reason or reason.lower() not in low
@@ -776,7 +776,7 @@ def loot_op(session: LootSession, ch: dict):
     return ConfigOp(op="loot", field="award", target=session.id, value=ch["drop_id"], member=ch["to"], reason=ch.get("reason") or "")
 
 
-WHY = "why? — press Give the reason (it becomes the precedent)"
+WHY = "why? Press Give the reason. It becomes the precedent."
 
 
 def _confirm_view_base():

@@ -3505,8 +3505,8 @@ depends on the order, ✎ scores only, 🆕 untiered. Each item has **Confirm** 
 shown it), **Override…**, **Decide later** (nothing recorded; the drop waits, shown *held*, and Distribute judges it
 again) and **Details**. The last card ends with **Confirm the rest (N)** (every pick still waiting) and **Discard
 batch** (asks first: the ticks stay, pending overrides go with the proposals, nothing was recorded so nothing is
-undone). The cards are edited as things change; when new proposals arrive the old cards say *"superseded — the current
-proposals are below"*, so the buttons you need are always on the newest messages. A press on something that changed
+undone). The cards are edited as things change; when new proposals arrive the old cards say *"Replaced by the
+proposals below."*, so the buttons you need are always on the newest messages. A press on something that changed
 since you looked is refused with what changed — *"The batch changed (Jonny overrode the Syphon at 8:13 PM) — look
 again"* — and the cards are redrawn; nothing is recorded that you didn't see.
 
@@ -3524,7 +3524,7 @@ says so and offers **Record <name> as a guest** — a second, deliberate press, 
 override is shown as pending (⚠, with who set it) and is **not recorded until Confirm**; the reason becomes a precedent
 the bot cites next time only when the award is confirmed. If another officer already set that drop, you are asked
 whether to replace theirs (**Replace their override…**); your own you can simply change. An override re-scores the
-other picks; while that runs, **Confirm the rest** waits (*"Re-scoring 2 item(s) — Confirm the rest waits"*) —
+other picks; while that runs, **Confirm the rest** waits (*"Re-scoring 2 item(s). Confirm the rest waits"*) —
 confirming one item at a time still works; a pick you held or discarded while a re-score ran stays held or gone.
 
 **Roster changes** after the council opened count at once: someone who joins the roster is a candidate straight away
@@ -3545,12 +3545,12 @@ kills and in-game awards to the bot (its token is set up in §8). When the maste
 bot matches it to one copy of the item: the copy whose pick names who got it (two copies of a token can be handed out in either order), or a copy an
 officer already confirmed to them (never recorded twice). To the pick shown (the override if there is one) → recorded.
 To someone else → **recorded at once** (the game is the truth) and the thread line carries two buttons — **Give the
-reason** (it becomes the precedent) or **Mistake — correct** (it was a misclick: the record is fixed, no precedent);
+reason** (it becomes the precedent) or **Mistake, correct it** (it was a misclick: the record is fixed, no precedent);
 the site lists the same under *Waiting for a reason or a correction*. A drop nobody distributed is recorded straight
 away — *"[item] → Kestrel · recorded"* with **Wrong? Fix**; a sub who isn't registered is recorded by name. A reason
 given twice asks before replacing the first.
 
-**Correct** in Discord (and *Mistake — correct*, *Wrong? Fix*, or **Correct…** beside the award on the site) is the same two
+**Correct** in Discord (and *Mistake, correct it*, *Wrong? Fix*, or **Correct…** beside the award on the site) is the same two
 presses as Override: who it should be recorded to, then what went wrong (the old record is kept, marked void). A
 correction also retires the precedent of the award it fixed — the bot never cites a council decision that, per the
 correction, never happened — and an award whose reason was given (even if that precedent was later retired) never goes
@@ -3571,7 +3571,7 @@ item stay two drops.
 
 **No event live.** Drops arriving when no event is live are held for 10 minutes (a restart keeps them; the site shows them
 waiting) and the officer channel (roster, else ops — never the public loot log) asks once *"Drops arriving from Jon's
-log but no event is live — start a one-off event for tonight?"* with **Start a one-off event**. Held drops go into the
+log but no event is live. Start a one-off event for tonight?"* with **Start a one-off event**. Held drops go into the
 council of **their own raid** when it opens (one opened near the raid's time; never a council days early) — a drop or kill
 that arrives just after a council ended stays with that ended raid and is never replayed into the next raid's council,
 and one a council refuses stays held. Anything still held after 10 minutes is listed in the ops channel as **not
@@ -3584,7 +3584,7 @@ breaks) or **disconnected**, in the thread and at the top of Loot › Tonight.
 **Kills and stamps.** The companion sends every event's time as an instant (it reads the chat log's clock on the PC
 that wrote it), so the thread's *"☠ Gatekeeper down (8:15 PM)"* shows in each reader's own time zone. Each kill counts
 toward **Bosses 3 / 6** on the lock card, a test event's card on the Test bench and Loot › Tonight, and a killed boss's
-drops are judged first. When the raid's **last boss** goes down the thread says once *"All bosses down — End the event?"*
+drops are judged first. When the raid's **last boss** goes down the thread says once *"All bosses down. End the event?"*
 (on a split raid, each roster's thread — once every roster's last boss is down) and the lock card shows the same
 line with its End button reading **End the event** — the same End as always (the confirm screen first, then the raid and its council close). A raid whose bosses the game profile doesn't list yet shows *Bosses 3* and never asks. A companion
 older than the one in the repo sends kills with a clock time only; the bot refuses those (it won't guess which time zone
@@ -3641,7 +3641,7 @@ drops per boss (the *Drops* block ticks by item name, a boss and how many copies
 with **Confirm** / **Override…** / **Decide later** — a row opens its whole candidate table (tier, upgrade, attendance,
 rank, wishlist place, recent loot, score; no model call to browse it) — **Confirm the rest** and **Discard batch**,
 **Distribute**, **Scores only**, **End council**, the awards *Waiting for a reason or a correction* (**Give the
-reason…** / **Mistake — correct…** / **Correct…**), what is *Still owed from ended councils*, the companion chip and
+reason…** / **Mistake, correct it…** / **Correct…**), what is *Still owed from ended councils*, the companion chip and
 drops held with no event live. What you do there edits the Discord cards; what an officer presses in Discord shows there
 at once. Opening the council from the site makes the Discord thread the same way `/raid loot` does.
 

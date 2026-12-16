@@ -1406,9 +1406,9 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
                 done = ctx.reweight(new_it, by_of(v))  # on the loop: the council reads this context
                 if done:
                     reg.store.commit(f"{reg.key}: {done} award(s) of {it.name} re-weighted ({by_of(v)})")
-                line += f" — re-weighted {done} past award(s)"
+                line += f", {done} past award(s) re-weighted"
             else:
-                line += " — past awards kept their weight"
+                line += ", past awards kept their weight"
         if changes:
             DRAFTS.pop((reg.key, k), None)  # the draft became tiers (or was overruled): nothing left to confirm
             await ops_mod.audited(bot.ops, reg, by_of(v), f"tiers: {line}", via=v.via, by_id=v.uid)

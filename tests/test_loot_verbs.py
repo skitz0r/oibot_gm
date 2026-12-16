@@ -222,7 +222,7 @@ def test_untick_a_proposed_drop_drops_its_proposal_and_an_awarded_one_is_refused
     tick_one(c, copies=2)
     run(c.bot.distribute(c.reg, c.s, by="Officer"))
     run(c.bot.confirm(c.reg, c.s, only={"d1"}, by="Officer"))
-    with pytest.raises(RegistryError, match="already awarded to .* use Correct"):
+    with pytest.raises(RegistryError, match="already awarded to .* Press Correct"):
         run(c.bot.tick(c.reg, c.s, remove=["d1"], by="Officer"))
     run(c.bot.tick(c.reg, c.s, remove=["d2"], by="Officer"))
     assert [d.drop_id for d in c.s.drop_list] == ["d1"] and not c.s.proposals
@@ -284,7 +284,7 @@ def test_override_rules(council):
     run(c.bot.override(c.reg, c.s, "d1", b, "no, this one", by="Mira", replace=True))
     assert c.s.pending("d1").to == b
     run(c.bot.confirm(c.reg, c.s, only={"d1"}, by="Mira"))
-    with pytest.raises(RegistryError, match="use Correct"):
+    with pytest.raises(RegistryError, match="Press Correct"):
         run(c.bot.override(c.reg, c.s, "d1", a, "again", by="Jonny"))
 
 
@@ -386,7 +386,7 @@ def test_distribute_appends_a_batch_and_counts_pending_picks_as_provisional(coun
     assert second["batch"] == 2 and [p.drop_id for p in second["proposals"]] == ["d2"]
     assert [b["n"] for b in c.s.batches] == [1, 2] and c.s.pending("d1").batch == 1
     assert c.s.pending("d2").to != c.s.pending("d1").to, "the earlier pending pick counted as a provisional award"
-    with pytest.raises(RegistryError, match="Nothing to distribute"):
+    with pytest.raises(RegistryError, match="Every ticked drop is already proposed or awarded"):
         run(c.bot.distribute(c.reg, c.s, by="Officer"))
 
 
@@ -764,7 +764,7 @@ def test_roster_changes_reach_the_council_live(council):
     try:
         assert [p.discord_id for p in c.s.departed] == [gone.discord_id], "left the roster: still a candidate until removed"
         assert gone.main.label in [p.character for p in c.bot.loot_roster(c.s)]
-        assert any("left the roster — still a candidate?" in ln for _, ln in c.bot.posts)
+        assert any("left the roster but is still a candidate" in ln for _, ln in c.bot.posts)
         run(c.bot.remove_candidate(c.reg, c.s, gone.discord_id, by="Officer"))
         assert gone.main.label not in [p.character for p in c.bot.loot_roster(c.s)]
     finally:
@@ -913,7 +913,7 @@ def test_a_drop_nobody_can_take_is_never_recorded_to_nobody(council):
     assert {p.to for p in out["proposals"]} == {"(nobody)"}
     with pytest.raises(RegistryError, match="Nobody rostered is a candidate"):
         run(c.bot.confirm(c.reg, c.s, only={"d1"}, by="Officer"))
-    with pytest.raises(RegistryError, match="every pick waiting has no candidate"):
+    with pytest.raises(RegistryError, match="Every pick waiting has no candidate"):
         run(c.bot.confirm(c.reg, c.s, by="Officer"))
     run(c.bot.override(c.reg, c.s, "d1", "disenchant", "nobody needs it", by="Officer", rejudge=False))
     run(c.bot.confirm(c.reg, c.s, only={"d1"}, by="Officer"))
@@ -1215,7 +1215,7 @@ def test_end_waits_for_an_in_flight_distribute_and_an_ended_council_is_never_wri
         task = asyncio.create_task(bot.distribute(reg, s, by="Officer"))
         while not prov.entered.is_set():
             await asyncio.sleep(0.01)
-        with pytest.raises(LootBusy, match=r"Distributing already \(Officer.*wait for it, or retry End"):
+        with pytest.raises(LootBusy, match=r"Distributing already \(Officer.*Wait for it, or press End again"):
             await bot.end_run(reg, rs, ev, by="Mira")
         prov.go.set()
         await task
@@ -1379,7 +1379,7 @@ def test_confirm_the_rest_waits_for_the_rescore_an_override_starts(council):
 
     async def go():
         await c.bot.override(c.reg, c.s, "d1", other, "tank needs it", by="Jonny")  # spawns the re-judge of d2, d3
-        with pytest.raises(LootBusy, match=r"Re-scoring 2 item\(s\) — Confirm the rest waits"):
+        with pytest.raises(LootBusy, match=r"Re-scoring 2 item\(s\)\. Confirm the rest waits"):
             await c.bot.confirm(c.reg, c.s, batch_rev=ls.batch_rev(c.s), by="Mira")
         await c.bot.confirm(c.reg, c.s, only={"d1"}, expect_to=other, by="Mira")  # per item stays allowed
         await c.bot.loot_settle()
