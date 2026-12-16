@@ -241,7 +241,7 @@ class LootMixin:
     async def loot_closing(self, reg, session: LootSession) -> None:
         """The scheduler's one notice before an auto-end, with a Keep open button."""
         owed = len(session.pending_reasons) + len(session.conflicts)
-        await self.loot_post(session, f"⏳ This council closes in {CLOSING_NOTICE_MIN} min — the raid is over and no pick is waiting."
+        await self.loot_post(session, f"⏳ This council closes in {CLOSING_NOTICE_MIN} min. The raid is over and no pick is waiting."
                              + (f" {owed} award(s) still need a reason or a correction; they stay fixable after the end." if owed else ""),
                              view=self.loot_view(reg, session, "closing"))
 
@@ -251,7 +251,7 @@ class LootMixin:
         c = session.pending_count()
         parts = ([f"{c['proposals']} pick(s) waiting for Confirm"] if c["proposals"] else []) + ([f"{c['undistributed']} drop(s) nobody judged"] if c["undistributed"] else [])
         await self.loot_post(session, "⏳ The raid is over, but this council still has " + (" and ".join(parts) or "a judge running")
-                             + " — Confirm or Discard them, or end the council (the summary keeps what was pending).")
+                             + ". Confirm or Discard them, or end the council. The summary keeps what was pending.")
 
     async def _audit(self, reg, by: str, line: str, via: str, by_id: int | None, level: str = "info") -> None:
         if reg is None or getattr(self, "ops", None) is None:
@@ -272,7 +272,7 @@ class LootMixin:
         """Every verb, right after taking the session lock: a council that ended meanwhile (end_run archived and forgot
         it) is never written again — a stale reference would re-create its live file and bring it back on a restart."""
         if self.events.get(session.key) is not session:
-            raise RegistryError("This loot council has ended — nothing was changed. Its awards can still be corrected from the site.")
+            raise RegistryError("This loot council has ended, so nothing was changed. Its awards can still be corrected from the site.")
 
     def _rescoring(self) -> dict:
         """(guild, session id) → drops a re-judge after an override is about to re-score (set before the task starts)."""
@@ -314,7 +314,7 @@ class LootMixin:
                 await self.loot_ensure_thread(reg, have)
             return have, False
         await self._audit(reg, by, f"opened the loot council for {rc.run_words(reg, ev)}" + (f" (roster {roster + 1})" if roster is not None else "")
-                          + (" (rehearsal)" if s.test else "") + ("" if thread_id else " — thread pending"), via, by_id)
+                          + (" (rehearsal)" if s.test else "") + ("" if thread_id else ", thread pending"), via, by_id)
         if replay:
             await self.feed_replay(reg, ev)
         return s, True
@@ -395,11 +395,11 @@ class LootMixin:
             return 0
         n = 0
         for pr in session.pending_reasons:
-            await self.loot_post(session, f"⚠ **{pr.get('item')}** → **{pr.get('recipient')}** in game, but the bot proposed **{pr.get('bot')}** — still waiting for a reason.",
+            await self.loot_post(session, f"⚠ **{pr.get('item')}** → **{pr.get('recipient')}** in game, but the bot proposed **{pr.get('bot')}**. A reason is still missing.",
                                  view=self.loot_view(reg, session, "mismatch", pr.get("drop_id")))
             n += 1
         for cf in session.conflicts:
-            await self.loot_post(session, f"⚠ **{cf.get('item')}**: in game it went to **{cf.get('in_game')}**, recorded to **{cf.get('recorded')}** — Correct?",
+            await self.loot_post(session, f"⚠ **{cf.get('item')}**: in game it went to **{cf.get('in_game')}**, recorded to **{cf.get('recorded')}**. Press Correct if that is wrong.",
                                  view=self.loot_view(reg, session, "conflict", cf.get("drop_id")))
             n += 1
         und = session.undistributed()
@@ -433,7 +433,7 @@ class LootMixin:
                     continue
                 aw = session.awarded(did)
                 if aw is not None:
-                    raise RegistryError(f"{d.item_name} is already awarded to {aw.raider} — use Correct.")
+                    raise RegistryError(f"{d.item_name} is already awarded to {aw.raider}. Press Correct to change it.")
             store = session.store()
             with store.batch(f"{session.guild}: loot {session.id}: drops ticked by {by}"):
                 for a in add:
@@ -502,7 +502,7 @@ class LootMixin:
             if rejudge:
                 todo += [p.drop_id for p in session.proposals if (only is None or p.drop_id in only) and p.drop_id not in todo]
             if not todo:
-                raise RegistryError("Nothing to distribute — tick what dropped first (every ticked drop is proposed or awarded).")
+                raise RegistryError("Every ticked drop is already proposed or awarded. Tick what dropped first.")
             roster = self.loot_roster(session)
             if not roster:
                 raise RegistryError("Nobody is rostered on this raid, so there is nobody to judge for.")
@@ -527,7 +527,7 @@ class LootMixin:
             st["flight"].pop(key, None)
             if self.events.get(key) is not session:  # ended while the judge ran (end_run refuses that; a stale reference)
                 session.distributing = None
-                raise RegistryError("This loot council ended while it was judging — nothing was recorded.")
+                raise RegistryError("This loot council ended while it was judging, so nothing was recorded.")
             merged, stale = ls.merge(ctx, session, snap, self.loot_roster(session), results)
             new = [p for p in merged if p.batch == n]
             if new:
@@ -538,7 +538,7 @@ class LootMixin:
             if merged:
                 session.note_change(by, f"{by} distributed {len(merged)} at {self.loot_clock(reg)}")
             session.save(f"{session.guild}: loot {session.id}: {len(merged)} proposals ({by})" + (f", {len(stale)} stale" if stale else ""))
-        line = (f"⚖️ {len(merged)} proposal(s)" + (" (re-judged)" if rejudge else "") + (f" · {len(stale)} drop(s) changed while judging — distribute again" if stale else "")) if merged or stale else None
+        line = (f"⚖️ {len(merged)} proposal(s)" + (" (re-judged)" if rejudge else "") + (f" · {len(stale)} drop(s) changed while judging, distribute again" if stale else "")) if merged or stale else None
         if merged or stale:
             await self._audit(reg, by, f"loot {self.loot_where(reg, session.id)}: distributed {len(merged)}" + (" (scores only)" if scores_only else ""), via, by_id)
             await self.loot_notify(reg, session, line, kind="distribute")
@@ -567,7 +567,7 @@ class LootMixin:
                 raise RegistryError("That drop isn't on this council any more.")
             aw = session.awarded(drop_id)
             if aw is not None:
-                raise RegistryError(f"{d.item_name} was recorded at {self.loot_clock(reg, aw.confirmed_at)} by {aw.by or '?'} — use Correct.")
+                raise RegistryError(f"{d.item_name} was recorded at {self.loot_clock(reg, aw.confirmed_at)} by {aw.by or '?'}. Press Correct to change it.")
             if batch_rev is not None and batch_rev != ls.batch_rev(session):
                 raise self._changed(session, "The batch changed")
             ctx = self.loot_ctx(session)
@@ -584,7 +584,7 @@ class LootMixin:
                 session.proposals.append(p)
             mine = by_id is not None and p.override is not None and p.override.by_id == by_id  # by id, never by display name
             if p.override and not replace and not mine:
-                raise LootChanged(f"{p.override.by} already set this to {p.override.to} ('{p.override.reason}') — replace?")
+                raise LootChanged(f"{p.override.by} already set this to {p.override.to} ('{p.override.reason}'). Replace it?")
             who = DISENCHANT if who_in.lower() in ("disenchant", DISENCHANT) else ls.recipient_of(reg, roster, who_in)[0]
             if who == p.award_to:
                 p.override = None
@@ -595,8 +595,8 @@ class LootMixin:
             session.note_change(by, what)
             session.save(f"{session.guild}: loot {session.id}: {what}"[:150])
         target = "disenchant" if who == DISENCHANT else who
-        line = f"⚠ **{d.item_name}** → **{target}** (bot picked {p.award_to}) — “{reason}” · not recorded until Confirm" if p.override else f"↩ **{d.item_name}** back to the bot's pick **{who}**"
-        await self._audit(reg, by, f"loot {self.loot_where(reg, session.id)}: {d.item_name} → {target} (bot: {p.award_to}) — {reason}", via, by_id)
+        line = f"⚠ **{d.item_name}** → **{target}** (bot picked {p.award_to}): “{reason}” · not recorded until Confirm" if p.override else f"↩ **{d.item_name}** back to the bot's pick **{who}**"
+        await self._audit(reg, by, f"loot {self.loot_where(reg, session.id)}: {d.item_name} → {target} (bot: {p.award_to}): {reason}", via, by_id)
         await self.loot_notify(reg, session, line, kind="override")
         others = [x.drop_id for x in session.proposals if x.drop_id != drop_id and not x.override]
         if rejudge and others:
@@ -630,7 +630,7 @@ class LootMixin:
             if only is None:
                 busy = self.loot_rescoring(session)
                 if busy:  # decision 7: a re-score may move the very picks Confirm the rest would record
-                    raise LootBusy(f"Re-scoring {busy} item(s) — Confirm the rest waits until it's done.")
+                    raise LootBusy(f"Re-scoring {busy} item(s). Confirm the rest waits until that is done.")
                 if batch_rev is not None and batch_rev != ls.batch_rev(session):
                     raise self._changed(session, "The batch changed")
                 chosen = list(session.proposals)
@@ -642,7 +642,7 @@ class LootMixin:
                         aw = session.awarded(did)
                         if aw is not None:
                             raise RegistryError(f"Already recorded ({aw.by or '?'}, {self.loot_clock(reg, aw.confirmed_at)}): {aw.item_name} → {aw.raider}.")
-                        raise RegistryError("Nothing pending on that drop — distribute it first.")
+                        raise RegistryError("That drop has no pick waiting. Distribute it first.")
                     want = expect_to.get(did) if isinstance(expect_to, dict) else expect_to
                     if want is not None and p.to.lower() != str(want).lower():
                         raise self._changed(session, f"The pick changed: {p.item_name} now goes to {p.to}")
@@ -651,10 +651,10 @@ class LootMixin:
                 raise RegistryError("Nothing pending to confirm.")
             nobody = [p for p in chosen if p.to == NOBODY]
             if nobody and only is not None:
-                raise RegistryError(f"Nobody rostered is a candidate for {nobody[0].item_name} — override it to someone, or disenchant it.")
+                raise RegistryError(f"Nobody rostered is a candidate for {nobody[0].item_name}. Override it to someone, or disenchant it.")
             chosen = [p for p in chosen if p.to != NOBODY]  # Confirm-all leaves those waiting for an override
             if not chosen:
-                raise RegistryError("Nothing to confirm: every pick waiting has no candidate — override them to someone, or disenchant.")
+                raise RegistryError("Every pick waiting has no candidate. Override each to someone, or disenchant it.")
             awards = self._record(reg, session, chosen, by, source)
         lines = await self._after_record(reg, session, awards, by, by_id, via)
         return {"awards": awards, "lines": lines, "batch_rev": ls.batch_rev(session)}
@@ -725,8 +725,8 @@ class LootMixin:
             session.note_change(by, what)
             session.save(f"{session.guild}: loot {session.id}: {what}")
         n_ov = sum(1 for p in gone if p.override)
-        line = (f"⏸ {', '.join(p.item_name for p in gone)} held — still waiting" if only is not None else
-                f"🗑 {len(gone)} proposal(s) discarded — the ticks stay" + (f"; {n_ov} pending override(s) dropped" if n_ov else "") + "; nothing was recorded")
+        line = (f"⏸ {', '.join(p.item_name for p in gone)} held, still waiting" if only is not None else
+                f"🗑 {len(gone)} proposal(s) discarded, the ticks stay" + (f"; {n_ov} pending override(s) dropped" if n_ov else "") + "; nothing was recorded")
         await self._audit(reg, by, f"loot {self.loot_where(reg, session.id)}: {line}", via, by_id)
         await self.loot_notify(reg, session, line, kind="discard")
         return line
@@ -755,7 +755,7 @@ class LootMixin:
             if have is None and not session.test:
                 have = precedent_any(ctx, aw.import_id)
             if have is not None and not replace:
-                raise LootChanged(f"{have.get('by', '?')} already gave a reason at {self.loot_clock(reg, have.get('at'))} — replace?")
+                raise LootChanged(f"{have.get('by', '?')} already gave a reason at {self.loot_clock(reg, have.get('at'))}. Replace it?")
             prec = ls.precedent_row(session, aw, reason, by, bot=(pr or {}).get("bot") or aw.bot_pick)
             store = session.store()
             with store.batch(f"{session.guild}: loot {session.id}: reason for {aw.item_name} ({by})"):
@@ -768,7 +768,7 @@ class LootMixin:
                 session.save(f"{session.guild}: loot {session.id}: reason for {aw.item_name}")
                 if not session.test:
                     ctx.append_precedent(prec)
-        line = f"📌 Precedent: {aw.item_name} → {aw.raider} over {prec['bot']} — “{reason}”"
+        line = f"📌 Precedent: {aw.item_name} → {aw.raider} over {prec['bot']}: “{reason}”"
         await self._audit(reg, by, f"loot {self.loot_where(reg, session.id)}: {line}", via, by_id)
         await self.loot_notify(reg, session, line, kind="reason")
         return line
@@ -849,8 +849,8 @@ class LootMixin:
             ctx.reload()  # resolve the ref against the file as it is now
             p = ctx.set_precedent_status(str(ref or "").strip(), want, reason, by)
             await asyncio.to_thread(reg.store.commit, f"{reg.key}: precedent {p.get('ref')} {want} ({by})")
-        line = (f"🗄 Precedent retired: {p.get('item')} → {p.get('human')} (was “{p.get('reason')}”) — “{reason}”" if not restore
-                else f"📌 Precedent restored: {p.get('item')} → {p.get('human')} — “{reason}”")
+        line = (f"🗄 Precedent retired: {p.get('item')} → {p.get('human')} (was “{p.get('reason')}”): “{reason}”" if not restore
+                else f"📌 Precedent restored: {p.get('item')} → {p.get('human')}: “{reason}”")
         await self._audit(reg, by, line, via, by_id)
         return line
 
@@ -892,7 +892,7 @@ class LootMixin:
                 self._retire_corrected(ctx, aw.import_id, reason, by)
                 reg.store.commit(msg)
         target = "disenchant" if who == DISENCHANT else who
-        line = f"✎ **{aw.item_name}**: was {aw.raider}, now **{target}** — “{reason}”"
+        line = f"✎ **{aw.item_name}**: was {aw.raider}, now **{target}**: “{reason}”"
         await self._audit(reg, by, f"loot {self.loot_where(reg, sid)}: {line.replace('**', '')}", via, by_id)
         return line
 
@@ -909,14 +909,14 @@ class LootMixin:
                 raise RegistryError("Nothing is recorded on that drop.")
             have = precedent_any(ctx, import_id)
             if have is not None and not replace:
-                raise LootChanged(f"{have.get('by', '?')} already gave a reason at {self.loot_clock(reg, have.get('at'))} — replace?")
+                raise LootChanged(f"{have.get('by', '?')} already gave a reason at {self.loot_clock(reg, have.get('at'))}. Replace it?")
             prec = {"date": aw.received.isoformat(), "event": _run_of(run_key), "item": aw.item_name, "item_id": aw.item_id, "drop_id": drop_id,
                     "import_id": import_id, "bot": aw.bot_pick or "?", "human": aw.raider, "reason": reason, "by": by, "at": now_iso(),
                     "policy_version": aw.policy_version, "status": "active"}
             with reg.store.batch(f"{reg.key}: loot {run_key}: reason for {aw.item_name} ({by})"):
                 ctx.append_precedent(prec)
                 reg.store.commit(f"{reg.key}: loot {run_key}: reason for {aw.item_name} ({by})")
-        line = f"📌 Precedent: {aw.item_name} → {aw.raider} over {prec['bot']} — “{reason}”"
+        line = f"📌 Precedent: {aw.item_name} → {aw.raider} over {prec['bot']}: “{reason}”"
         await self._audit(reg, by, f"loot {self.loot_where(reg, run_key)}: {line}", via, by_id)
         return line
 
@@ -937,7 +937,7 @@ class LootMixin:
             d = session.drop(drop_id)
             aw = session.awarded(drop_id)
             if d is None or aw is None:
-                raise RegistryError("Nothing is recorded on that drop yet — Override or Confirm it instead.")
+                raise RegistryError("That drop has no award recorded yet. Override or Confirm it instead.")
             ctx = self.loot_ctx(session)
             roster = self.loot_roster(session)
             who = DISENCHANT if who_in.lower() in ("disenchant", DISENCHANT) else ls.recipient_of(reg, roster, who_in)[0]
@@ -962,7 +962,7 @@ class LootMixin:
                     ls.sync_ledger(ctx, session)
                     self._retire_corrected(ctx, aw.import_id, reason, by)
         target = "disenchant" if who == DISENCHANT else who
-        line = f"✎ **{d.item_name}**: was {aw.raider}, now **{target}** — “{reason}”"
+        line = f"✎ **{d.item_name}**: was {aw.raider}, now **{target}**: “{reason}”"
         await self._audit(reg, by, f"loot {self.loot_where(reg, session.id)}: {line.replace('**', '')}", via, by_id)
         await self.loot_notify(reg, session, line, kind="correct")
         return line
@@ -1005,7 +1005,7 @@ class LootMixin:
             session.scores_only = {"by": by, "at": now_iso()} if on else None
             session.note_change(by, f"{by} turned scores only {'on' if on else 'off'}")
             session.save(f"{session.guild}: loot {session.id}: scores only {'on' if on else 'off'}")
-        line = "✎ Scores only " + ("on — picks by score, no model call" if on else "off")
+        line = "✎ Scores only " + ("on: picks by score alone" if on else "off")
         await self._audit(reg, by, f"loot {self.loot_where(reg, session.id)}: scores only {'on' if on else 'off'}", via, by_id)
         await self.loot_notify(reg, session, line, kind="scores_only")
         return line
@@ -1035,11 +1035,11 @@ class LootMixin:
             by_char.setdefault("disenchant" if a.raider == DISENCHANT else a.raider, []).append(a.item_name or "?")
         where = self.loot_where(reg, session.run_key or session.id)  # the run named, never its key
         lines = [f"**Loot council · {where}" + (f" · {session.label}" if session.roster_index is not None and session.label else "") + "**"
-                 + (" (rehearsal — nothing was recorded)" if session.test else "")]
+                 + (" (rehearsal, nothing was recorded)" if session.test else "")]
         lines.append(f"{len(live)} award(s) to {len(by_char)} recipient(s)" + (f" · {len(overrides)} override(s)" if overrides else "") + (f" · the council agreed with the bot on {agreed}/{len(live)}" if live else ""))
         lines += [f"• **{w}**: {', '.join(i)}" for w, i in sorted(by_char.items(), key=lambda kv: (-len(kv[1]), kv[0]))]
         if overrides:
-            lines.append("Overrides: " + "; ".join(f"{o['item']}: {o['bot']} → {o['human']} — “{o['reason']}”" for o in overrides))
+            lines.append("Overrides: " + "; ".join(f"{o['item']}: {o['bot']} → {o['human']}: “{o['reason']}”" for o in overrides))
         if never:
             lines.append(f"{len(never)} proposal(s) never confirmed: " + ", ".join(f"{x['item']} → {x['to']}" + (" (override)" if x["override"] else "") for x in never))
         if undist:
@@ -1050,7 +1050,7 @@ class LootMixin:
                 "undistributed": undist, "reasons_pending": list(session.pending_reasons), "conflicts": list(session.conflicts),
                 "test": session.test, "ended_at": now_iso(), "text": "\n".join(lines)}
 
-    ALL_DOWN_LINE = (f"☠ All bosses down — {RUN_WORDS['end']}? The lock card's {RUN_WORDS['end']} asks once more, "
+    ALL_DOWN_LINE = (f"☠ All bosses down. {RUN_WORDS['end']}? The lock card's {RUN_WORDS['end']} asks once more, "
                      "then closes it.")
 
     async def loot_boss_down(self, reg, session: LootSession, boss: str) -> bool:
@@ -1194,7 +1194,7 @@ class LootMixin:
         for s in sessions:
             f = st["flight"].get(s.key) or s.distributing
             if f:
-                raise LootBusy(f"Distributing already ({f.get('by', '?')}, {f.get('clock') or self.loot_clock(self.loot_reg(s), f.get('since'))}) — wait for it, or retry End.")
+                raise LootBusy(f"Distributing already ({f.get('by', '?')}, {f.get('clock') or self.loot_clock(self.loot_reg(s), f.get('since'))}). Wait for it, or press End again.")
 
     def loot_closing_state(self, reg, rs, ev, now: datetime | None = None) -> dict | None:
         """The scheduler's view of a council on a run past its close: {'state': 'open' | 'held' | 'closing' | 'end',
@@ -1274,7 +1274,7 @@ class LootMixin:
                 s.interrupted = {**s.distributing, "at": now_iso()}
                 s.distributing = None
                 s.save(f"{s.guild}: loot {s.id}: distribute interrupted by a restart")
-                line = f"⚠ Distribute was interrupted at {self.loot_clock(reg, s.interrupted.get('since'))} — press Distribute to judge the {len(s.interrupted.get('drops') or [])} drop(s) again."
+                line = f"⚠ Distribute was interrupted at {self.loot_clock(reg, s.interrupted.get('since'))}. Press Distribute to judge the {len(s.interrupted.get('drops') or [])} drop(s) again."
                 out.append(line)
                 await self.loot_notify(reg, s, line, kind="interrupted")
             if s.thread_id:
@@ -1331,7 +1331,7 @@ class LootMixin:
                     p = hit[1]
                     s.departed = [x for x in s.departed if x.discord_id != p.discord_id]
                     s.roster_notes.append({"at": now_iso(), "kind": "added" if uid in change.get("added", []) else "changed", "uid": uid, "name": p.character or p.signup_name})
-                    lines.append(f"➕ {p.character or p.signup_name} rostered — now a candidate")
+                    lines.append(f"➕ {p.character or p.signup_name} rostered, now a candidate")
                 for uid in change.get("removed", []):
                     i = freed_from.get(str(uid))
                     if s.roster_index is not None and i is not None and i != s.roster_index:
@@ -1341,7 +1341,7 @@ class LootMixin:
                         continue
                     s.departed.append(p.model_copy())
                     s.roster_notes.append({"at": now_iso(), "kind": "removed", "uid": uid, "name": p.character or p.signup_name})
-                    lines.append(f"➖ {p.character or p.signup_name} left the roster — still a candidate?")
+                    lines.append(f"➖ {p.character or p.signup_name} left the roster but is still a candidate")
                 if lines:
                     s.roster_notes = s.roster_notes[-50:]
                     s.save(f"{guild_key}: loot {s.id}: roster changed")
@@ -1505,12 +1505,12 @@ class LootMixin:
 
         def row_what(r: dict) -> str:
             ended = r.get("after_end")
-            return what(r.get("ev") or {}) + (f" (after {ended}'s council ended — record it on that raid)" if ended else "")
+            return what(r.get("ev") or {}) + (f" (after {ended}'s council ended, so record it on that raid)" if ended else "")
         chars = ", ".join(sorted({(r.get("comp") or {}).get("character", "?") for r in rows}))
-        head = (f"companion events from {chars}'s log were held, and their companion token was revoked before a council took them — NOT recorded: "
+        head = (f"companion events from {chars}'s log were held, and their companion token was revoked before a council took them. These were NOT recorded: "
                 if why == "revoked" else
                 f"companion events from {chars}'s log waited {FEED_BUFFER_S // 60} min with no loot council taking them and were NOT recorded: ")
-        text = head + "; ".join(row_what(r) for r in rows) + " — record them by hand (the raid's loot council, or the site)."
+        text = head + "; ".join(row_what(r) for r in rows) + ". Record them by hand in the raid's loot council or on the site."
         cfg_for = getattr(self.registries, "cfg_for", None)
         cfg = cfg_for(guild_key) if cfg_for else None
         if cfg is not None and getattr(self, "ops", None) is not None:
@@ -1604,7 +1604,7 @@ class LootMixin:
     # ------------------------------------------------------------ the thread's buttons (the Discord surface's)
     def loot_view(self, reg, session: LootSession, kind: str, drop_id: str | None = None):
         """The buttons a thread line carries: none here — LootSurfaceMixin.loot_view gives a council's lines their
-        persistent LootButtons (Give the reason · Mistake — correct · Correct · Distribute · Keep open)."""
+        persistent LootButtons (Give the reason · Mistake, correct it · Correct · Distribute · Keep open)."""
         return None
 
     # ------------------------------------------------------------ helpers for callers

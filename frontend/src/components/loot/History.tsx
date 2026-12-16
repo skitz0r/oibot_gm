@@ -55,7 +55,7 @@ export function History() {
               </Table.Tbody>
             </Table>
             {one.overrides.length > 0 && <Text size="sm" fw={600}>Overrides</Text>}
-            {one.overrides.map((o, i) => <Text key={i} size="sm"><ItemName name={o.item} />: the bot picked {o.bot}, the council gave it to {o.human} — “{o.reason}” <Text span size="xs" c="dimmed">({o.by})</Text></Text>)}
+            {one.overrides.map((o, i) => <Text key={i} size="sm"><ItemName name={o.item} />: the bot picked {o.bot}, the council gave it to {o.human}: “{o.reason}” <Text span size="xs" c="dimmed">({o.by})</Text></Text>)}
           </Stack>
         )}
       </Modal>
@@ -111,7 +111,7 @@ export function Precedents() {
       </Card>
       {distil && <DistilModal onClose={() => setDistil(false)} />}
       <ReasonModal opened={!!target} title={target ? `${target.restore ? "Restore" : "Retire"} the precedent on ${target.p.item}` : ""}
-        message={target ? `${target.p.item}: the bot picked ${target.p.bot}, the council gave it to ${target.p.human} — “${target.p.reason}”. ${target.restore ? "The bot cites it again." : "The bot stops citing it; it stays in the record."}` : ""}
+        message={target ? `${target.p.item}: the bot picked ${target.p.bot}, the council gave it to ${target.p.human}: “${target.p.reason}”. ${target.restore ? "The bot cites it again." : "The bot stops citing it; it stays in the record."}` : ""}
         label="Why (kept on the precedent)" onClose={() => setTarget(null)}
         onSubmit={async (reason) => {
           try { const r = await api.post<{ message: string }>("/api/loot/precedents/retire", { ref: target!.p.ref, reason, restore: target!.restore }); ok(r.message); load(); return true; } catch (e) { fail(e); return false; }

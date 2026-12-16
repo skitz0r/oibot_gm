@@ -1552,7 +1552,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         solver's own sentence) when no preview can be made. `fill=False`: the lock as it stands (rc.board_as_it_stands,
         no solve) — an empty board previews as the empty roster a person's lock writes (F3)."""
         if ev.state != "open":
-            raise RegistryError(f"{run_title(reg, ev)} is already {rc.RUN_STATE_WORDS.get(ev.state, ev.state).split(' — ')[0]}, and the preview is for an open sheet.")
+            raise RegistryError(f"{run_title(reg, ev)} is already {rc.RUN_STATE_WORDS.get(ev.state, ev.state)}, and the preview is for an open sheet.")
         strategy = rc.run_strategy(reg, ev)  # the lock's own strategy and budget: the preview is the roster the lock builds
         if not fill:  # exactly the board: nothing to solve
             rosters = rc.board_as_it_stands(reg, rs, ev)

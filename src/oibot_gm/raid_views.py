@@ -676,7 +676,7 @@ def boss_lines(reg: Registry, ev: rc.RaidEvent, i: int) -> list[str]:
     mine = per.get(i) or per.get(None) or prog
     out = [f"☠ Bosses {mine['done']}" + (f" / {mine['total']}" if mine["total"] else "")]
     if i == 0 and prog["all_down"]:
-        out.append(f"**All bosses down — {RUN_WORDS['end']}?**")  # the End button's own label (backlog 9)
+        out.append(f"**All bosses down. {RUN_WORDS['end']}?**")  # the End button's own label (backlog 9)
     return out
 
 

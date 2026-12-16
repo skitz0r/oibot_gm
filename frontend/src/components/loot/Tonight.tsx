@@ -54,7 +54,7 @@ export function Tonight({ meta, goItems }: { meta: Meta; goItems: () => void }) 
                 <Text size="sm"><b><ItemName name={r.item} /></b> → {r.recipient} in game (the bot picked {r.bot || "?"}) · {r.received_label}</Text>
                 <Group gap="xs">
                   <Button size="xs" onClick={() => setOwed({ kind: "reason", run: r.run, session: r.session, drop: r.drop_id, item: r.item, recipient: r.recipient })}>Give the reason…</Button>
-                  <Button size="xs" variant="default" onClick={() => setOwed({ kind: "correct", run: r.run, session: r.session, drop: r.drop_id, item: r.item })}>Mistake — correct…</Button>
+                  <Button size="xs" variant="default" onClick={() => setOwed({ kind: "correct", run: r.run, session: r.session, drop: r.drop_id, item: r.item })}>Mistake, correct it…</Button>
                 </Group>
               </Group>
             ))}
@@ -291,7 +291,7 @@ function CouncilBlock({ meta, run, c, onState, goItems, many }: { meta: Meta; ru
                 <Text size="sm"><b><ItemName name={r.item} /></b> → {r.recipient} in game; the bot picked {r.bot}</Text>
                 <Group gap={4}>
                   <Button size="compact-xs" onClick={() => setReason({ drop: r.drop_id, item: r.item, recipient: r.recipient || "" })}>Give the reason…</Button>
-                  <Button size="compact-xs" variant="default" onClick={() => setCorrect({ drop: r.drop_id, item: r.item, current: r.recipient || "" })}>Mistake — correct…</Button>
+                  <Button size="compact-xs" variant="default" onClick={() => setCorrect({ drop: r.drop_id, item: r.item, current: r.recipient || "" })}>Mistake, correct it…</Button>
                 </Group>
               </Group>
             ))}

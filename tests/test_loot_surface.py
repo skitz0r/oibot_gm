@@ -549,7 +549,7 @@ def test_a_second_officers_override_asks_to_replace(night):
 
     async def go():
         await h.submit(flows_loot.reason_modal(GUILD, n.s.id, "d1", "ovr", item="Shard of Doom", who=names[1]), who=names[1], reason="my call instead")
-        assert "Jonny already set this" in h.text and "replace?" in h.text
+        assert "Jonny already set this" in h.text and "Replace it?" in h.text
         rep = button(h.screen["view"], "Replace their override")
         await rep.callback(h.card_press())
         assert isinstance(h.modal, flows_loot.LootModal) and h.modal.custom_id.endswith(":ovr:r")
@@ -660,7 +660,7 @@ def test_a_mismatch_line_carries_give_the_reason_and_mistake_correct(night):
     run(n.bot.distribute(n.reg, n.s, by="Mira", by_id=OFFICER))
     run(n.bot.loot_notify(n.reg, n.s, "⚠ mismatch", kind="mismatch", drop_id="d1"))
     line = n.thread.sent[-1]
-    assert labels(line.view) == ["Give the reason", "Mistake — correct"]
+    assert labels(line.view) == ["Give the reason", "Mistake, correct it"]
     assert all(b.item.custom_id.startswith(f"loot.{GUILD}:{n.s.id}:d1:") for b in line.view.children)
     run(n.bot.loot_notify(n.reg, n.s, "📒 manual", kind="manual", drop_id="d1"))
     assert labels(n.thread.sent[-1].view) == ["Wrong? Fix"]
@@ -696,7 +696,7 @@ def test_give_the_reason_writes_the_precedent_and_a_second_asks_to_replace(night
         await h.submit(reason="he was promised it last week")
         assert "📌 Precedent" in h.text
         await h.submit(flows_loot.reason_modal(GUILD, n.s.id, "d1", "why", item="Shard of Doom"), reason="a different reason")
-        assert "already gave a reason" in h.text and "replace?" in h.text
+        assert "already gave a reason" in h.text and "Replace it?" in h.text
         await button(h.screen["view"], "Replace with my reason").callback(h.card_press())
         assert h.modal.custom_id.endswith(":why:r")
         await h.submit(reason="a different reason")
@@ -713,7 +713,7 @@ def test_mistake_correct_is_the_grouped_select_then_the_reason(night):
     h = officer_h(n)
 
     async def go():
-        await LootButton(GUILD, n.s.id, "d1", "fix", label="Mistake — correct").callback(h.card_press())
+        await LootButton(GUILD, n.s.id, "d1", "fix", label="Mistake, correct it").callback(h.card_press())
         assert h.selects() == ["Record it to…"] and "no precedent" in h.text
         await h.pick("Record it to…", bot_pick)
         assert h.modal.custom_id == f"lootmodal.{GUILD}:{n.s.id}:d1:fix"
@@ -1096,7 +1096,7 @@ def test_an_override_sentence_becomes_a_diff_and_apply_waits_for_a_real_reason(n
     msg = Msg(n, f"? give the shard to {other}")
     run(n.bot.loot_chat(msg, n.s))
     text, view = msg.replies[-1]
-    assert isinstance(view, LootChatConfirmView) and f"council awards {other} — why? (my guess: “he needs it”)" in text and view.apply.item.disabled
+    assert isinstance(view, LootChatConfirmView) and f"council awards {other}: why? (my guess: “he needs it”)" in text and view.apply.item.disabled
     assert view.edit.item.label == "Give the reason"
     assert not n.s.pending("d1").override, "nothing before Apply"
     view.changes[0].update(reason="tanks progression first", inferred=False)
@@ -1226,7 +1226,7 @@ def test_a_chat_confirm_never_records_a_pick_added_after_the_sentence(night, mon
     from oibot_gm import configops
 
     line = configops.describe(n.reg, view.req.ops[0])
-    assert isinstance(view, LootChatConfirmView) and f"• {line}" in text and "record every pick still pending — Shard of Doom →" in line, "the one describe() wording"
+    assert isinstance(view, LootChatConfirmView) and f"• {line}" in text and "record every pick still pending: Shard of Doom →" in line, "the one describe() wording"
     monkeypatch.undo()  # the real context again for the verbs
     tick(n, name="Unseen")
     run(n.bot.distribute(n.reg, n.s, by="auto"))  # meanwhile a pick nobody saw arrives
@@ -1287,7 +1287,7 @@ def test_a_chat_award_with_no_reason_asks_why_instead_of_an_error_line(night, mo
     p = n.s.pending("d1")
     other = next(c.character for c in p.result.candidates if c.character != p.to)
     text, view = chat_diff(n, monkeypatch, nl.LootFeedback(kind="override", reply="", changes=[nl.LootChange(item_id=1, award_to=other, reason="")]))
-    assert f"Shard of Doom (d1): bot picked {p.to} → council awards {other} — why? — press Give the reason (" in text, text
+    assert f"Shard of Doom (d1): bot picked {p.to} → council awards {other}: why? Press Give the reason. It becomes the precedent." in text, text
     assert "needs a reason" not in text and view.apply.item.disabled and view.edit.item.label == "Give the reason"
     monkeypatch.undo()
     h = officer_h(n)
