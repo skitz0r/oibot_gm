@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, PrivateAttr
 from .llm.provider import Provider
 from .constants import OLD_WORDS_PROMPT, PAGE_WORDS, ROLES, schedule_line_label, switch_words
 from .loot_ops import SCHEMA as LOOT_SCHEMA
-from .registry import NEW_CHANNEL_FIELDS, PLAIN_GROUPS, PLAIN_WEB, RANKS, SCHEDULE_CHANNELS, PlainPolicy, Registry, RegistryError, join_words, no_member, no_raid, no_setting, readable_config, schedule_class
+from .registry import NEW_CHANNEL_FIELDS, PLAIN_GROUPS, PLAIN_WEB, RANKS, SCHEDULE_CHANNELS, PlainPolicy, Registry, RegistryError, join_words, no_member, no_raid, no_setting, raid_key, readable_config, schedule_class
 
 log = logging.getLogger(__name__)
 
@@ -928,7 +928,7 @@ def _layout(value: str | None) -> list[list[str]]:
 def _regular_args(reg: Registry, op: ConfigOp):
     """op=regular → (member, schedule id, add?): `target` = the raid, `field` = the schedule id (none = the raid's only
     recurring schedule)."""
-    rid = (op.target or "").strip()
+    rid = raid_key(reg.profile, op.target)
     if rid not in reg.profile.raids:
         raise RegistryError(no_raid(reg.profile, rid))
     m = _need_member(reg, op.member)
@@ -1478,7 +1478,11 @@ def _test_run_args(reg: Registry, arg: str) -> tuple[str, str, bool]:
     """'barrow_deeps quick dm' → (raid, tempo, DM every puppet when it opens); tempo defaults to presets.DEFAULT_TEMPO."""
     from .presets import DEFAULT_TEMPO, TEMPOS
 
-    words = arg.lower().split()
+    low = arg.lower().replace("’", "'")
+    named = next((k for k, r in reg.profile.raids.items() if (n := str(r.get("name", "")).lower().replace("’", "'")) and n in low), None)
+    if named:  # a raid named in words ("Barrow Deeps quick dm"), the way no_raid lists them
+        low = low.replace(str(reg.profile.raids[named]["name"]).lower().replace("’", "'"), named)
+    words = low.split()
     raid = next((w for w in words if w in reg.profile.raids), None)
     if raid is None:
         raise RegistryError(no_raid(reg.profile, arg))
@@ -3314,6 +3318,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
             words = ", ".join(f"{r['count']} {r['spec']} {r['cls']}" for r in rows)
             return f"test bench: {kind} {words} (now {n} test members)"
         if kind == "comp":
+            arg = raid_key(reg.profile, arg)
             if arg not in reg.profile.raids:
                 raise RegistryError(no_raid(reg.profile, arg))
             return f"test bench: a {reg.raid_def(arg).get('name', arg)} comp sandbox two weeks out with all {n} test members joined (not posted); Auto-fill groups on its event page shows the best comp from them"
@@ -4215,6 +4220,7 @@ async def _apply_with_bot(reg: Registry, op: ConfigOp, by: str, bot, by_id: int 
             add, remove = (rows, []) if kind == "add" else ([], _test_removals(reg, rows))
             return await bot.test_compose(reg, rs, add, remove, by, via=via, by_id=by_id)
         if kind == "comp":
+            arg = raid_key(reg.profile, arg)
             if arg not in reg.profile.raids:
                 raise RegistryError(no_raid(reg.profile, arg))
             ev = await bot.test_comp(reg, rs, arg, by, by_id, via=via)

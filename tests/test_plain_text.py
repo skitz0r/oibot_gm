@@ -193,6 +193,13 @@ def test_describe_member_and_test_ops(reg, rs):
     assert d(op="test", value="seed 5").startswith("test bench: seed 5 puppet member(s) (now 16 of 80")
     assert "compressed Barrow Deeps event" in d(op="test", value="run barrow_deeps")
     assert "There is no raid called" in d(op="test", value="run nowhere")
+    # a raid named the way its refusal lists raids ("The raids are Barrow Deeps, …") resolves too (PR 120's follow-up)
+    assert "compressed Barrow Deeps event" in d(op="test", value="run Barrow Deeps")
+    assert "comp sandbox" in d(op="test", value="comp barrow deeps")
+    from oibot_gm.registry import raid_key
+
+    assert raid_key(reg.profile, "Onyxia’s Lair") == raid_key(reg.profile, "onyxias_lair") == "onyxias_lair"
+    assert raid_key(reg.profile, "nowhere") == "nowhere"
     assert d(op="test", value="clear").startswith("test bench: clear — cancel 0 test event(s) and delete 16 puppet")
     assert "`seed N`" in d(op="test", value="explode")
 
