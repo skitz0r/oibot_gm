@@ -655,6 +655,19 @@ export interface RaidMatRow {
   uses_words: string; price: PriceSpark | null; listed: PriceSpark | null;
 }
 export interface RaidMats { ready: boolean; groups: { name: string; rows: RaidMatRow[] }[]; none_words: string }
+/** GET /api/prices/crates (2026-12-16): a row per Waylaid Crate — prices in copper (null = none listed / not on record)
+ *  and in the server's words ("" = none); `fills` cheapest first, `short` = fewer listed than it takes; `best_id` = the
+ *  cheapest fill with enough listed; `per_favor` = (crate + that fill − the silver paid) over the Favor. */
+export interface CrateFill { id: number; name: string; qty: number; each_words: string; cost: number | null; cost_words: string; listed: number; short: boolean }
+export interface CrateRow {
+  id: number; name: string; tier: string; tier_rank: number | null;
+  crate_low: number | null; crate_words: string; crate_qty: number;
+  fills: CrateFill[]; best_id: number | null; fill_low: number | null; fill_words: string;
+  total: number | null; total_words: string;
+  favor: number | null; silver: number | null; reward_words: string;
+  per_favor: number | null; per_favor_words: string;
+}
+export interface Crates { ready: boolean; rows: CrateRow[]; none_words: string; source_words: string; source_url: string; tiers: string[] }
 /** GET /api/admin/market: the guild's auction house (officers read, the owner picks). `words` = the choice in words (or what
  *  is missing), `prices` = how recent the prices are, `clear_sentences` = Turn prices off…'s confirm. */
 export interface MarketState {

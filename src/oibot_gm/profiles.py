@@ -325,6 +325,42 @@ def load_raid_mats(path: Path) -> RaidMats:
                                  for g in doc.get("groups") or []))
 
 
+@dataclass(frozen=True)
+class CrateFill:
+    """One way to fill a Waylaid Crate (crates.yaml `fills`): `qty` of the item, in one stack."""
+    id: int
+    name: str
+    qty: int
+
+
+@dataclass(frozen=True)
+class CrateDef:
+    """One Waylaid Crate (crates.yaml, UNVERIFIED game data): the crate's item id, its name after "Waylaid Crate: ", its
+    tier (Apprentice | Journeyman | Expert | Artisan), the Merchant's Favor and silver (copper) a sealed one pays (None =
+    not on record), and the fills any ONE of which seals it."""
+    id: int
+    name: str
+    tier: str = ""
+    favor: int | None = None
+    silver: int | None = None
+    fills: tuple = ()
+
+
+def load_crates(path: Path) -> tuple[tuple, dict[str, dict[str, str]]]:
+    """crates.yaml → (CrateDef… in the file's order, {"fills": source, "rewards": source} — each {name, url, read});
+    ((), {}) when the profile has none."""
+    if not path.exists():
+        return (), {}
+    doc = yaml.safe_load(path.read_text()) or {}
+    crates = tuple(CrateDef(id=int(c["id"]), name=str(c["name"]), tier=str(c.get("tier") or ""),
+                            favor=int(c["favor"]) if c.get("favor") is not None else None,
+                            silver=int(c["silver"]) if c.get("silver") is not None else None,
+                            fills=tuple(CrateFill(id=int(f["id"]), name=str(f["name"]), qty=int(f["qty"])) for f in c.get("fills") or []))
+                   for c in doc.get("crates") or [])
+    sources = {k: {kk: str(vv) for kk, vv in (doc.get(f"{k}_source") or {}).items()} for k in ("fills", "rewards")}
+    return crates, sources
+
+
 def norm_recipe(name: str) -> str:
     """THE recipe-name key: lower-case, punctuation folded to spaces, runs of spaces to one. 'Devilsaur  Gauntlets,' and
     'devilsaur gauntlets' are one recipe; 'Gauntlet' and 'Gauntlets' are two until an officer merges them."""
@@ -478,6 +514,8 @@ class GameProfile:
     writs: dict = field(default_factory=dict)  # writs.yaml: {asked-for item name, case-folded: WritPlace} — UNVERIFIED places and ids
     writs_source: dict = field(default_factory=dict)  # writs.yaml {"ids": {name, url, read}, "places": {…}}
     raid_mats: RaidMats = field(default_factory=RaidMats)  # raid_mats.yaml: the Raid mats pane's consumables and material groups
+    crates: tuple = ()  # crates.yaml: the Waylaid Crates (CrateDef), UNVERIFIED fills and rewards; () = no Crates pane rows
+    crates_source: dict = field(default_factory=dict)  # crates.yaml {"fills": {name, url, read}, "rewards": {…}}
     armory: dict[str, Any] | None = None  # integrations.yaml `armory` {region, profile_namespace, static_namespace, classes, rulesets}; None = no armory
     auctions: dict[str, Any] | None = None  # integrations.yaml `auctions` {dynamic_namespace, factions, reference_items}; None = no prices
     item_url: str | None = None  # integrations.yaml `wowhead_item_url` ({id} filled per item: the site's item links); None = no links
@@ -516,6 +554,7 @@ class GameProfile:
                 for r in (pdoc.get("recipes") or [])}
         integ = (y("integrations.yaml") or {}) if (root / "integrations.yaml").exists() else {}
         writs, writs_source = load_writs(root / "writs.yaml")
+        crates, crates_source = load_crates(root / "crates.yaml")
         recipes, item_use = with_hotfixes(load_recipes(root / "recipes.yaml"), load_item_use(root / "item_facts.yaml"), root / "hotfixes.yaml")
         return cls(
             name=c["profile"],
@@ -546,6 +585,8 @@ class GameProfile:
             writs=writs,
             writs_source=writs_source,
             raid_mats=load_raid_mats(root / "raid_mats.yaml"),
+            crates=crates,
+            crates_source=crates_source,
             armory=dict(integ["armory"]) if integ.get("armory") else None,
             auctions=dict(integ["auctions"]) if integ.get("auctions") else None,
             item_url=str(integ["wowhead_item_url"]) if integ.get("wowhead_item_url") else None,

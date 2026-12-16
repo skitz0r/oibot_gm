@@ -151,6 +151,14 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        a row = low / qty now, usual (median of the hourly lowest over DAYS 30, a young history from where it starts) and
                        change_words / up, the same for qty, uses_words (first NAMES 3), price / listed = PriceSpark-shaped lines, a point per
                        STEP 6 h; not ready while prices are hidden; cached per price table. No 'falling behind' flag yet (the owner, 2026-12-15).
+  crates.py            the Prices page's Crates pane (the owner, 2026-12-16), PURE (reads the price table only): GameProfile.crates =
+                       profiles/<v>/crates.yaml (profiles.load_crates → CrateDef{id, name, tier, favor, silver (copper), fills (CrateFill id, name,
+                       qty)…} + crates_source {fills, rewards}; UNVERIFIED fan-site data; () = no rows). view(reg) → {ready, rows, none_words
+                       NONE_WORDS, source_words (the Reward heading's "!"), source_url, tiers CRATE_TIERS}: a row = the crate's low / qty, every
+                       fill's cost (qty × low; `short` = fewer listed than it takes) cheapest first, best_id = the cheapest not short, total =
+                       crate + best, reward_words (reward_words(favor, silver): '10 Favor · 5s'), per_favor = (total − silver) / favor; the
+                       cheapest Favor first; not ready while prices are hidden; cached per price table. tests/test_crates.py pins the fill
+                       names to the recipe list.
   holdings.py          a member's holdings (2026-12-05 holdings spec; no network or model; logs, prints and ops-lines no uid, id, count or gold): parse(d, read_at=) = THE check
                        of the body the browser posts after reading the member's TSM file — {v: 1, gold, characters, items [{id, bags, bank, mail,
                        auctions}], buys [{id, qty, price, at}]}, exactly those keys, whole non-negative numbers (a bool isn't one) within MAX_*
@@ -215,6 +223,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        own list, else 400 NO_MATCH; the answer's `used_in` = prices.used_in_words;
                        GET /api/prices/writs → prices.writs (members, site only; 404 where auctions.available is false);
                        GET /api/prices/raid-mats → raid_mats.view (members, site only; 404 where auctions.available is false);
+                       GET /api/prices/crates → crates.view (members, site only; 404 where auctions.available is false);
                        GET /api/prices/movers?window=3|6|12|24|168 → prices.movers (members, site only — an experiment: dips / rising against the
                        usual price over the window, one history read in a thread; an unknown window 400; 404 where auctions.available is false); an unknown span 400); the chart's spans = prices.SPANS (24 hours first — the default — then 7 / 30 / 90 days, 1 year; a history younger than the span starts the x axis where the history does); a watch list row carries `spark` = prices.spark (the last 24 hours, with change_words '+12%' and up = the line's colour; before 2026-11-14 the last seven days
                        as [t, low | null] over since..until, None with nothing to draw — the page's Sparkline; read in the routes' thread)

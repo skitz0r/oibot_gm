@@ -984,10 +984,10 @@ def test_your_holdings_on_the_prices_page():
     page = _code_only((SRC / "pages" / "Prices.tsx").read_text())
     view = _code_only((SRC / "pages" / "Holdings.tsx").read_text())
     keep = _code_only((SRC / "tsm" / "remembered.ts").read_text())
-    assert ('{ value: "market", label: "Market" }, { value: "writs", label: "Writs" }, { value: "raid-mats", label: "Raid mats" }, '
+    assert ('{ value: "market", label: "Market" }, { value: "writs", label: "Writs" }, { value: "crates", label: "Crates" }, { value: "raid-mats", label: "Raid mats" }, '
             '{ value: "holdings", label: "Your holdings" }') in page and "beside={" in page
     assert "localStorage.getItem(PANE_KEY)" in page and "try {" in page
-    assert '{pane === "holdings" ? holdings.view : pane === "writs" ? <WritsView /> : pane === "raid-mats" ? <RaidMatsView /> : (<>' in page, "Market renders the page as it was"
+    assert '{pane === "holdings" ? holdings.view : pane === "writs" ? <WritsView /> : pane === "crates" ? <CratesView /> : pane === "raid-mats" ? <RaidMatsView /> : (<>' in page, "Market renders the page as it was"
     assert page.count("{!onGuild && r.hold && <HoldLineRow hold={r.hold} />}") == 2, "own list only, both row shapes"
     for label in ("Read my TSM file", "Remove my holdings", "Remember this file on this computer", "Pick a different file", "Net worth",
                   "Items at today's prices", "Return on what you bought", "You hold", "Paid each", "Price now", "Worth", "Bags", "Bank",

@@ -32,6 +32,8 @@ profiles/forever/      assignments.yaml (2026-12-02) = the raid board's assignme
                        writs.yaml (2026-12-09) = the 150 Craftsman's Writs, UNVERIFIED (hand-copied from fan sites; `ids_source` / `places_source`
                        {name, url, read}, `writs` [{item (the name after "Craftsman's Writ: "), item_id, writ_id, quest, tier (Journeyman | Expert | Artisan, read from the reputation reward 75 / 125 / 200), zone?, place?, customer?, at?, verified? (the owner confirmed the place in game)}]) →
                        profiles.load_writs → GameProfile.writs {case-folded item: WritPlace} / writs_source; prices.writs reads it; tbc has none
+                       crates.yaml (2026-12-16) = the 30 Waylaid Crates, UNVERIFIED (`fills_source` / `rewards_source`; `crates` [{id, name, tier,
+                       favor | null, silver (copper) | null, fills [{id, name, qty}]}]) → profiles.load_crates → GameProfile.crates; crates.view reads it
 fixtures/demo/         anonymized shadow-guild data (real copy in fixtures/25bg, gitignored): REAL (BisCouncil ledger, WCL attendance/roster) + MOCK (tiers, wishlists, policy, ranks)
 src/oibot_gm/
   constants.py         ROLES / MARK (+ MARK_WORDS) / LEVEL_COLOUR / LEVEL_WORDS / TEAL shared by Discord, web and render (no per-module copies); CLOCK12 + fmt12 = the one 12-hour formatter behind every clock that is not Registry.local12;

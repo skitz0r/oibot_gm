@@ -44,7 +44,7 @@ import time
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from .. import auctions, discord_auctions, holdings, prices, raid_mats
+from .. import auctions, crates, discord_auctions, holdings, prices, raid_mats
 from .. import ops as ops_mod
 from ..consequences import holdings_remove_sentences
 from ..registry import WATCH_MAX, ConfigChanged, RegistryError
@@ -454,6 +454,15 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
         if not auctions.available(v.reg):
             raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
         return await asyncio.to_thread(raid_mats.view, v.reg)
+
+    @app.get("/api/prices/crates")
+    async def prices_crates(request: Request):
+        """Every member (site only): each Waylaid Crate with its price, what each fill costs, the Favor and silver it pays
+        and what one Favor costs through it (crates.view, in a thread). 404 without auction houses."""
+        v = await who(request)
+        if not auctions.available(v.reg):
+            raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
+        return await asyncio.to_thread(crates.view, v.reg)
 
     # ---- the guild's auction house: officers read, the owner picks / clears
     def market_state(v) -> dict:
