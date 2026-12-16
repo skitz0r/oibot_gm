@@ -812,13 +812,25 @@ RAID_HOURS_FIELDS = ("signup_lead_hours", "lock_hours_before", "confirm_hours_be
 # a schedule's timing refused, in the editors' own labels (PAGE_WORDS schedule_fields / constants.schedule_line_label):
 # what must come before what, never the field names (the owner, 2026-11-24). No schedule name: every surface prints a
 # refusal under its own line's label ("Hyjal Summit · Tuesday raid night"), so a name here said it twice
+# (the owner, 2026-12-16: "not intelligible") each names the numbers it compares and the two ways out, every hours
+# value in hours_words with "before" ('4 hours before'); `timing_refusal` fills them in
 TIMING_REFUSALS = {
-    "confirm": "Confirm by can't come before Locks.",
-    "opens": "Sheet opens must come before Locks.",
-    "reminder": "The Signup Reminder must go out between Sheet opens and Locks.",
+    "confirm": "Confirm by is earlier than Locks. Confirm by is {confirm} and Locks is {lock}. "
+               "Set Confirm by to {lock} or less, or Locks to {confirm} or more.",
+    "opens": "Sheet opens must come before Locks. Sheet opens is {opens} and Locks is {lock}. "
+             "Set Sheet opens to more than {lock}, or Locks to less than {opens}.",
+    "reminder": "The Signup Reminder must go out between Sheet opens and Locks. "
+                "It goes out {reminder}, Sheet opens is {opens} and Locks is {lock}.",
     "hours": "{label} takes a number of hours.",
     "negative": "{label} can't be less than 0 hours.",
 }
+
+
+def timing_refusal(key: str, se: dict) -> str:
+    """TIMING_REFUSALS[key] with the schedule's own numbers ('4 hours before'), from its effective settings `se`."""
+    w = lambda f: f"{hours_words(se[f])} before"  # noqa: E731
+    return TIMING_REFUSALS[key].format(confirm=w("confirm_hours_before"), lock=w("lock_hours_before"),
+                                       opens=w("signup_lead_hours"), reminder=w("nudge_hours_before"))
 
 
 def hours_label(field: str) -> str:
@@ -6194,12 +6206,14 @@ class Registry:
         for s in scheds:
             name = s.get("name") or s["id"]
             se = schedule_def_of(eff, s["id"])
-            if se["lock_hours_before"] < se["confirm_hours_before"]:
-                raise RegistryError(TIMING_REFUSALS["confirm"])
+            # Confirm by only matters while Lock Confirmation is on: off, the editor hides it and the event opens with
+            # it no later than the lock (raidcycle.ensure_run), so a hidden value never refuses a Locks change
+            if parse_bool(se.get("confirm")) and se["lock_hours_before"] < se["confirm_hours_before"]:
+                raise RegistryError(timing_refusal("confirm", se))
             if se["signup_lead_hours"] <= se["lock_hours_before"]:
-                raise RegistryError(TIMING_REFUSALS["opens"])
+                raise RegistryError(timing_refusal("opens", se))
             if not (se["lock_hours_before"] <= float(se["nudge_hours_before"]) <= se["signup_lead_hours"]):
-                raise RegistryError(TIMING_REFUSALS["reminder"])
+                raise RegistryError(timing_refusal("reminder", se))
             if not 1 <= int(s.get("rosters") or 1) <= MAX_SCHEDULE_ROSTERS:
                 raise RegistryError(f"{name}: a raid holds 1 to {MAX_SCHEDULE_ROSTERS} rosters")
             later = ([s["follow"]] if s.get("follow") else []) + list(s.get("then") or [])

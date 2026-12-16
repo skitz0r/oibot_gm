@@ -142,8 +142,7 @@ export function MadeSection({ block, values, patch, about, base, preview }: {
     <Stack gap="md">
       <Help center nc={block} k="new_channel" about={about.replace("{name}", block.switch_label)}>
         <Switch label={block.switch_label} checked={on}
-          onChange={(e) => patch(e.currentTarget.checked ? { new_channel: "1", new_channel_then: values.new_channel_then ?? "day_date" }
-            : { new_channel: null })} />
+          onChange={(e) => patch({ new_channel: e.currentTarget.checked ? "1" : null })} />
       </Help>
       {on && <MadeFields key={values.new_channel_name ?? ""} block={block} values={values} patch={patch} about={about}
         schedule={{ base, preview }} />}

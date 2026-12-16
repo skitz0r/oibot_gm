@@ -5626,9 +5626,11 @@ def _schedule_value_words(reg: Registry, rid: str, setting: str, value, s: dict 
             from .consequences import channel_words
 
             return _cap(channel_words(reg, setting, v))
+        if setting in NEW_CHANNEL_FIELDS:  # the value alone, never the label again (the owner, 2026-12-16)
+            return made_value_words(reg, setting, v, s)
         return None
 
-    from .registry import SCHEDULE_CHANNELS
+    from .registry import NEW_CHANNEL_FIELDS, SCHEDULE_CHANNELS
 
     if setting == "weights":  # a map (JSON from a typed draft): every key named, one set to None goes back to the raid's
         import json
@@ -5653,6 +5655,46 @@ def _schedule_value_words(reg: Registry, rid: str, setting: str, value, s: dict 
     if setting in _HOUR_FIELDS + _SWITCH_FIELDS and cur is None:
         cur = reg.schedule_def(rid, s["id"]).get(setting)
     return one(cur), one(new)
+
+
+def made_value_words(reg: Registry, f: str, v, s: dict | None = None) -> str:
+    """One made-channel setting's VALUE as the schedule's Save box shows it beside its label ('Off', 'On',
+    'Bot Stuff', 'The guild's: Raid nights', 'The day and date', 'Officer', 'Whoever sees the category', '2 days after
+    the event'): an unset value says what it falls back to, never "nothing of its own". `s` = the schedule as stored
+    (a name typed without Then reads as the name alone)."""
+    from .event_view import category_options, role_options
+    from .registry import MADE_POSTS_DEFAULT, made_then
+
+    W, F = PAGE_WORDS, PAGE_WORDS["schedule_fields"]
+    if f == "new_channel":
+        return "On" if v else "Off"
+    if f == "new_channel_name":
+        return f"#{v}" if v else "The raid's name"
+    if f == "new_channel_then":
+        return _cap(W["made_then"][v or made_then({"new_channel_name": (s or {}).get("new_channel_name")})])
+    if f == "new_channel_category":
+        cats = category_options(reg)
+        if v:
+            return next((c["label"] for c in cats if c["value"] == str(v)), "A category the bot can’t see")
+        g = reg.config.event_category_id
+        gname = next((c["label"] for c in cats if c["value"] == str(g)), None) if g else None
+        return f"The guild’s: {gname}" if gname else "The guild’s, once one is set on the Config page"
+    if f == "new_channel_posts":
+        return ", ".join(F[p] for p in (v or MADE_POSTS_DEFAULT))
+    if f == "new_channel_topic":
+        return v or "No topic"
+    if f == "new_channel_role":
+        if not v:
+            return "Whoever sees the category"
+        return next((r["label"] for r in role_options(reg) if r["value"] == str(v)), "A role the bot can’t see")
+    if f == "archive_days":
+        return f"{W['made_days'][str(v)]} {W['made_after']}" if v else "Off, the channel stays where it is"
+    if f == "delete_days":
+        if v is None:
+            g = reg.config.archive_delete_days
+            return f"The guild’s: {W['made_days'][str(g)]} {W['made_delete_after']}" if g else "Off, the channel stays in Archive"
+        return f"{W['made_days'][str(v)]} {W['made_delete_after']}" if v else "Off, the channel stays in Archive"
+    return str(v)
 
 
 def _num_words(v) -> str:
