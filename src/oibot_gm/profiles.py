@@ -325,6 +325,46 @@ def load_raid_mats(path: Path) -> RaidMats:
                                  for g in doc.get("groups") or []))
 
 
+@dataclass(frozen=True)
+class CrateFill:
+    """One way to fill a crate (crates.yaml `fills`): a stack of `qty` of item `id`."""
+    id: int
+    name: str
+    qty: int
+
+
+@dataclass(frozen=True)
+class Crate:
+    """One Merchant's Favor crate (crates.yaml `crates`, the owner 2026-12-16, UNVERIFIED): the crate's item id, its level
+    and kind, what turning it in pays (`favor` / `pays` copper, from its level's row; None = not on record) and its fills."""
+    id: int
+    tier: str
+    kind: str
+    favor: int | None = None
+    pays: int | None = None
+    fills: tuple = ()
+
+
+def load_crates(path: Path) -> tuple[tuple, dict, tuple]:
+    """crates.yaml → (crates in the file's order, the source {name, url, read}, the levels lowest first); empty when the
+    profile has none. A crate of crafted goods (`fine`) takes its level's fine_favor / fine_pays."""
+    if not path.exists():
+        return (), {}, ()
+    doc = yaml.safe_load(path.read_text()) or {}
+    tiers = {str(t["name"]): t for t in doc.get("tiers") or []}
+
+    def pay(tier: str, key: str) -> int | None:
+        v = (tiers.get(tier) or {}).get(key)
+        return int(v) if v is not None else None
+
+    crates = tuple(Crate(id=int(c["id"]), tier=str(c["tier"]), kind=str(c["kind"]),
+                         favor=pay(str(c["tier"]), "fine_favor" if c.get("fine") else "favor"),
+                         pays=pay(str(c["tier"]), "fine_pays" if c.get("fine") else "pays"),
+                         fills=tuple(CrateFill(id=int(f["id"]), name=str(f["name"]), qty=int(f["qty"])) for f in c.get("fills") or []))
+                   for c in doc.get("crates") or [])
+    return crates, {k: str(v) for k, v in (doc.get("source") or {}).items()}, tuple(tiers)
+
+
 def norm_recipe(name: str) -> str:
     """THE recipe-name key: lower-case, punctuation folded to spaces, runs of spaces to one. 'Devilsaur  Gauntlets,' and
     'devilsaur gauntlets' are one recipe; 'Gauntlet' and 'Gauntlets' are two until an officer merges them."""
@@ -478,6 +518,9 @@ class GameProfile:
     writs: dict = field(default_factory=dict)  # writs.yaml: {asked-for item name, case-folded: WritPlace} — UNVERIFIED places and ids
     writs_source: dict = field(default_factory=dict)  # writs.yaml {"ids": {name, url, read}, "places": {…}}
     raid_mats: RaidMats = field(default_factory=RaidMats)  # raid_mats.yaml: the Raid mats pane's consumables and material groups
+    crates: tuple = ()  # crates.yaml: the Crates pane's Merchant's Favor crates (Crate), UNVERIFIED
+    crates_source: dict = field(default_factory=dict)  # crates.yaml `source` {name, url, read}
+    crate_tiers: tuple = ()  # crates.yaml `tiers` names, lowest first
     armory: dict[str, Any] | None = None  # integrations.yaml `armory` {region, profile_namespace, static_namespace, classes, rulesets}; None = no armory
     auctions: dict[str, Any] | None = None  # integrations.yaml `auctions` {dynamic_namespace, factions, reference_items}; None = no prices
     item_url: str | None = None  # integrations.yaml `wowhead_item_url` ({id} filled per item: the site's item links); None = no links
@@ -516,6 +559,7 @@ class GameProfile:
                 for r in (pdoc.get("recipes") or [])}
         integ = (y("integrations.yaml") or {}) if (root / "integrations.yaml").exists() else {}
         writs, writs_source = load_writs(root / "writs.yaml")
+        crates, crates_source, crate_tiers = load_crates(root / "crates.yaml")
         recipes, item_use = with_hotfixes(load_recipes(root / "recipes.yaml"), load_item_use(root / "item_facts.yaml"), root / "hotfixes.yaml")
         return cls(
             name=c["profile"],
@@ -546,6 +590,9 @@ class GameProfile:
             writs=writs,
             writs_source=writs_source,
             raid_mats=load_raid_mats(root / "raid_mats.yaml"),
+            crates=crates,
+            crates_source=crates_source,
+            crate_tiers=crate_tiers,
             armory=dict(integ["armory"]) if integ.get("armory") else None,
             auctions=dict(integ["auctions"]) if integ.get("auctions") else None,
             item_url=str(integ["wowhead_item_url"]) if integ.get("wowhead_item_url") else None,

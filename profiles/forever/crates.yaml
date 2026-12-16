@@ -1,0 +1,50 @@
+# Merchant's Favor crates (the Prices page's Crates pane, the owner 2026-12-16). UNVERIFIED game data, hand-copied from
+#   fan guides, not Blizzard's: a Waylaid crate is bought (or dropped), filled with ONE of its fills (a stack of the item),
+#   then turned in for Merchant's Favor and money. Read by profiles.load_crates → GameProfile.crates; the pane marks the
+#   Favor column unverified with the source below.
+# tiers: what a crate of each level pays when turned in — `favor` and `pays` (copper) for an ordinary crate (gathered
+#   goods: herbs, ore, textiles, curiosities) and `fine_favor` / `fine_pays` for one of crafted goods (fabrics, ingots,
+#   parts). Apprentice and Journeyman are confirmed by several guides; Expert Favor is a beta figure (wow-professions via
+#   forevermastery), its money conquestcapped's; Artisan pays nothing on record (no Favor column figure, sorted last).
+# crates: the crate's item id (the auction house's), level, kind, `fine` (crafted goods), and its fills [{id, name, qty}],
+#   by the ids the recipe list and item facts give them (tests/test_crates.py checks the names).
+source:
+  name: conquestcapped.com, 60.tools and forevermastery.com Merchant's Favor guides
+  url: https://conquestcapped.com/guides/wow-forever/wow-forever-merchants-favor/
+  read: 2026-12-16
+tiers:
+  - {name: Apprentice, favor: 5, pays: 250, fine_favor: 10, fine_pays: 500}
+  - {name: Journeyman, favor: 10, pays: 500, fine_favor: 20, fine_pays: 1000}
+  - {name: Expert, favor: 15, pays: 750, fine_favor: 30, fine_pays: 1500}
+  - {name: Artisan}
+crates:
+  - {id: 248682, tier: Apprentice, kind: Herbs, fills: [{id: 2447, name: "Peacebloom", qty: 20}, {id: 765, name: "Silverleaf", qty: 20}, {id: 2449, name: "Earthroot", qty: 10}, {id: 785, name: "Mageroyal", qty: 10}, {id: 2450, name: "Briarthorn", qty: 10}]}
+  - {id: 248683, tier: Apprentice, kind: Ore, fills: [{id: 2770, name: "Copper Ore", qty: 20}, {id: 2771, name: "Tin Ore", qty: 20}]}
+  - {id: 248684, tier: Apprentice, kind: Textiles, fills: [{id: 2589, name: "Linen Cloth", qty: 40}, {id: 2318, name: "Light Leather", qty: 20}]}
+  - {id: 248685, tier: Apprentice, kind: Curiosities, fills: [{id: 10940, name: "Strange Dust", qty: 20}, {id: 10939, name: "Greater Magic Essence", qty: 4}, {id: 10978, name: "Small Glimmering Shard", qty: 6}, {id: 11084, name: "Large Glimmering Shard", qty: 2}]}
+  - {id: 248702, tier: Apprentice, kind: Fabrics, fine: true, fills: [{id: 4231, name: "Cured Light Hide", qty: 2}, {id: 2996, name: "Bolt of Linen Cloth", qty: 20}]}
+  - {id: 248703, tier: Apprentice, kind: Ingots, fine: true, fills: [{id: 2840, name: "Copper Bar", qty: 20}, {id: 3576, name: "Tin Bar", qty: 20}, {id: 2841, name: "Bronze Bar", qty: 10}]}
+  - {id: 248704, tier: Apprentice, kind: Parts, fine: true, fills: [{id: 4359, name: "Handful of Copper Bolts", qty: 16}, {id: 4361, name: "Copper Tube", qty: 16}, {id: 4363, name: "Copper Modulator", qty: 4}]}
+  - {id: 248686, tier: Journeyman, kind: Herbs, fills: [{id: 3820, name: "Stranglekelp", qty: 10}, {id: 2453, name: "Bruiseweed", qty: 10}, {id: 3355, name: "Wild Steelbloom", qty: 10}, {id: 3369, name: "Grave Moss", qty: 10}, {id: 3356, name: "Kingsblood", qty: 10}]}
+  - {id: 248687, tier: Journeyman, kind: Ore, fills: [{id: 2775, name: "Silver Ore", qty: 10}, {id: 2772, name: "Iron Ore", qty: 20}]}
+  - {id: 248688, tier: Journeyman, kind: Textiles, fills: [{id: 2592, name: "Wool Cloth", qty: 20}, {id: 4306, name: "Silk Cloth", qty: 40}, {id: 2319, name: "Medium Leather", qty: 20}]}
+  - {id: 248689, tier: Journeyman, kind: Curiosities, fills: [{id: 11083, name: "Soul Dust", qty: 20}, {id: 11082, name: "Greater Astral Essence", qty: 4}, {id: 11138, name: "Small Glowing Shard", qty: 6}, {id: 11139, name: "Large Glowing Shard", qty: 2}]}
+  - {id: 248705, tier: Journeyman, kind: Fabrics, fine: true, fills: [{id: 2997, name: "Bolt of Woolen Cloth", qty: 6}, {id: 4305, name: "Bolt of Silk Cloth", qty: 10}, {id: 4233, name: "Cured Medium Hide", qty: 2}]}
+  - {id: 248706, tier: Journeyman, kind: Ingots, fine: true, fills: [{id: 2842, name: "Silver Bar", qty: 10}, {id: 3575, name: "Iron Bar", qty: 20}]}
+  - {id: 248707, tier: Journeyman, kind: Parts, fine: true, fills: [{id: 4371, name: "Bronze Tube", qty: 8}, {id: 4375, name: "Whirring Bronze Gizmo", qty: 7}, {id: 4382, name: "Bronze Framework", qty: 4}, {id: 10558, name: "Gold Power Core", qty: 45}]}
+  - {id: 248690, tier: Expert, kind: Earthly Herbs, fills: [{id: 3357, name: "Liferoot", qty: 20}, {id: 3818, name: "Fadeleaf", qty: 10}, {id: 3821, name: "Goldthorn", qty: 10}, {id: 3358, name: "Khadgar's Whisker", qty: 10}]}
+  - {id: 248691, tier: Expert, kind: Flowering Herbs, fills: [{id: 3819, name: "Wintersbite", qty: 10}, {id: 4625, name: "Firebloom", qty: 10}, {id: 8831, name: "Purple Lotus", qty: 20}, {id: 8836, name: "Arthas' Tears", qty: 10}]}
+  - {id: 248692, tier: Expert, kind: Ore, fills: [{id: 2776, name: "Gold Ore", qty: 10}, {id: 3858, name: "Mithril Ore", qty: 20}]}
+  - {id: 248693, tier: Expert, kind: Textiles, fills: [{id: 4338, name: "Mageweave Cloth", qty: 40}, {id: 4234, name: "Heavy Leather", qty: 20}]}
+  - {id: 248694, tier: Expert, kind: Curiosities, fills: [{id: 11137, name: "Vision Dust", qty: 20}, {id: 11135, name: "Greater Mystic Essence", qty: 4}, {id: 11177, name: "Small Radiant Shard", qty: 6}, {id: 11178, name: "Large Radiant Shard", qty: 2}]}
+  - {id: 248708, tier: Expert, kind: Fabrics, fine: true, fills: [{id: 4339, name: "Bolt of Mageweave", qty: 8}, {id: 4236, name: "Cured Heavy Hide", qty: 2}]}
+  - {id: 248709, tier: Expert, kind: Ingots, fine: true, fills: [{id: 3860, name: "Mithril Bar", qty: 20}, {id: 3859, name: "Steel Bar", qty: 15}, {id: 3577, name: "Gold Bar", qty: 10}]}
+  - {id: 248710, tier: Expert, kind: Parts, fine: true, fills: [{id: 4387, name: "Iron Strut", qty: 8}, {id: 10559, name: "Mithril Tube", qty: 5}, {id: 10560, name: "Unstable Trigger", qty: 12}, {id: 10561, name: "Mithril Casing", qty: 5}]}
+  - {id: 248695, tier: Artisan, kind: Earthly Herbs, fills: [{id: 13464, name: "Golden Sansam", qty: 10}, {id: 8838, name: "Sungrass", qty: 20}, {id: 8839, name: "Blindweed", qty: 10}, {id: 8845, name: "Ghost Mushroom", qty: 10}, {id: 8846, name: "Gromsblood", qty: 10}]}
+  - {id: 248696, tier: Artisan, kind: Flowering Herbs, fills: [{id: 13463, name: "Dreamfoil", qty: 20}, {id: 13465, name: "Mountain Silversage", qty: 20}, {id: 13466, name: "Plaguebloom", qty: 20}, {id: 13467, name: "Icecap", qty: 20}]}
+  - {id: 248697, tier: Artisan, kind: Ore, fills: [{id: 7911, name: "Truesilver Ore", qty: 10}, {id: 10620, name: "Thorium Ore", qty: 20}, {id: 11370, name: "Dark Iron Ore", qty: 20}]}
+  - {id: 248698, tier: Artisan, kind: Textiles, fills: [{id: 14047, name: "Runecloth", qty: 40}, {id: 4304, name: "Thick Leather", qty: 20}, {id: 8170, name: "Rugged Leather", qty: 20}]}
+  - {id: 248699, tier: Artisan, kind: Curiosities, fills: [{id: 11176, name: "Dream Dust", qty: 20}, {id: 11175, name: "Greater Nether Essence", qty: 4}, {id: 14343, name: "Small Brilliant Shard", qty: 6}, {id: 14344, name: "Large Brilliant Shard", qty: 2}]}
+  - {id: 248711, tier: Artisan, kind: Fabrics, fine: true, fills: [{id: 14048, name: "Bolt of Runecloth", qty: 8}, {id: 8172, name: "Cured Thick Hide", qty: 2}]}
+  - {id: 248712, tier: Artisan, kind: Ingots, fine: true, fills: [{id: 11371, name: "Dark Iron Bar", qty: 2}, {id: 6037, name: "Truesilver Bar", qty: 10}, {id: 12359, name: "Thorium Bar", qty: 20}]}
+  - {id: 248713, tier: Artisan, kind: Parts, fine: true, fills: [{id: 15994, name: "Thorium Widget", qty: 5}, {id: 18631, name: "Truesilver Transformer", qty: 5}, {id: 16000, name: "Thorium Tube", qty: 2}]}

@@ -645,6 +645,22 @@ export interface Writs {
   places: boolean; places_words: string; places_url: string; no_zone_words: string; check_words: string; verified_words: string;
   tiers: string[]; no_tier_words: string;  // the levels lowest first ([] = none on record: no Level column)
 }
+/** GET /api/prices/crates (2026-12-16): a row per Merchant's Favor crate (the version's crates.yaml, UNVERIFIED) — prices
+ *  in copper (null = none listed / not on record) and in the server's words ("" = none); `fills` cheapest first, `fill` the
+ *  cheapest priced one; `net` = crate + that fill − what it pays (below zero = it pays more than it costs, `gain`). */
+export interface CrateFill { id: number; name: string; qty: number; each: number | null; each_words: string; listed: number; cost: number | null; cost_words: string }
+export interface CrateRow {
+  id: number; name: string; tier: string; tier_rank: number | null; kind: string; favor: number | null;
+  crate_low: number | null; crate_words: string; crate_qty: number;
+  fills: CrateFill[]; fill: CrateFill | null;
+  pays: number | null; pays_words: string;
+  net: number | null; net_words: string; gain: boolean;
+  per_favor: number | null; per_favor_words: string;
+}
+export interface Crates {
+  ready: boolean; rows: CrateRow[]; none_words: string;
+  source_words: string; source_url: string; tiers: string[]; no_favor_words: string;
+}
 /** GET /api/prices/raid-mats (2026-12-15): what raid consumables are made from, in the version's groups. Prices in copper
  *  (null = none listed / no history) and in the server's words ("" = none); `usual` = the middle of the last 30 days;
  *  `price` / `listed` = lines over those 30 days (null = nothing to draw); `uses_words` = what it goes into ("" = bought ready-made). */
