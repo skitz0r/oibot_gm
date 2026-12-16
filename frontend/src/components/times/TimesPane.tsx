@@ -250,7 +250,6 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
                 <Table.Th />
                 <Table.Th />
                 <Table.Th />
-                {v.can_remove && <Table.Th />}
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -264,12 +263,12 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
                     <Table.Td style={{ minWidth: 236 }}><RoleCounts meta={meta} counts={countsOf(t.held ? t.placed : free)} /></Table.Td>
                     <Table.Td style={{ minWidth: 170 }}><Text size="sm" c={t.short ? "red" : "dimmed"}>{t.short ? `needs ${t.short}` : "—"}</Text></Table.Td>
                     <Table.Td style={{ whiteSpace: "nowrap" }}>
-                      {t.posted && t.event ? <Anchor component={Link} size="sm" to={`/events/${encodeURIComponent(t.event)}`}>Open its event</Anchor>
-                        : t.held ? <Button variant="default" size="xs" disabled={busy} onClick={() => { setRefusal(null); setChannels(t.id); }}>Post now</Button> : null}
+                      <Group gap="xs" wrap="nowrap" justify="flex-end">
+                        {t.posted && t.event ? <Anchor component={Link} size="sm" to={`/events/${encodeURIComponent(t.event)}`}>Open its event</Anchor>
+                          : t.held ? <Button variant="default" size="xs" disabled={busy} onClick={() => { setRefusal(null); setChannels(t.id); }}>Post now</Button> : null}
+                        {v.can_remove && !t.posted && <Button variant="subtle" color="gray" size="xs" disabled={busy} onClick={() => write("time", { remove: t.id }, onChanged)}>Remove</Button>}
+                      </Group>
                     </Table.Td>
-                    {v.can_remove && (
-                      <Table.Td>{!t.posted && <Button variant="subtle" color="gray" size="xs" disabled={busy} onClick={() => write("time", { remove: t.id }, onChanged)}>Remove</Button>}</Table.Td>
-                    )}
                   </Table.Tr>
                 );
               })}
