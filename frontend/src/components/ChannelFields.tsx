@@ -92,7 +92,7 @@ function MadeFields({ block, values, patch, nameDefault }: {
     <Stack gap="xs" maw={560}>
       <Group gap="sm" align="flex-end" wrap="wrap">
         <TextInput label={block.name_label} w={260} maw="100%" placeholder={placeholder} value={name}
-          ff="monospace" onChange={(e) => setName(e.currentTarget.value)}
+          styles={{ input: { fontFamily: "monospace" } }} onChange={(e) => setName(e.currentTarget.value)}
           onBlur={() => { if ((values.new_channel_name ?? "") !== name.trim()) patch({ new_channel_name: name.trim() || null }); }} />
         <Select label={block.category_label} w={260} maw="100%" allowDeselect={false} comboboxProps={{ withinPortal: true }}
           value={cat ?? FALLBACK} data={[{ value: FALLBACK, label: block.category_empty }, ...block.categories]}
