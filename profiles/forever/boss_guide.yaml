@@ -1,4 +1,4 @@
-updated: Tue 15 Dec, 7:29 PM PT
+updated: Tue 15 Dec, 8:10 PM PT
 raids:
 - id: hyjal-summit
   name: Hyjal Summit
@@ -12920,7 +12920,7 @@ raids:
       rotation interrupts every Shriek.'
     strategy:
       all:
-      - 'Kill every Fragmented Soul with AoE before it reaches her: sets of 5, 8, then 11-12 (about 34k each). They can''t be slowed.'
+      - 'Kill every Fragmented Soul with AoE before it reaches her: sets of 5, 8, then 11-12 (about 34k each). Frost Trap''s slow lands on them in the logs.'
       - Without enough AoE, kill her before the third set.
       - Soul Rip players run out together so clones spawn in one spot. Step out of puddles at once.
       - Melee stand at the very edge of her hitbox during Soul Tether.
