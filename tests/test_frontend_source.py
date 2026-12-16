@@ -648,6 +648,17 @@ def test_an_event_link_opens_the_member_event_view():
     assert "<EventRoute meta={meta} />" in events and "officer(" not in events, "a member opens /events too"
 
 
+def test_the_rail_has_tools_and_help_at_its_foot():
+    """The owner, 2026-12-16: Me and Loot log at the top, then a Tools section (Professions; Prices, Writs and Crates where
+    the version has auction houses), the Officers section, and Help at the foot above Refresh."""
+    app = _code_only((SRC / "App.tsx").read_text())
+    assert 'const NAV = [{ to: "/me", label: "Me", icon: IconUser }, { to: "/loot-log", label: "Loot log", icon: IconClipboardList }];' in app
+    assert "const tools = pricesTab ? [PROFESSIONS, ...PRICE_TOOLS] : [PROFESSIONS];" in app
+    shell = app[app.index("<AppShell.Navbar"):app.index("</AppShell.Navbar>")]
+    assert shell.index('section("Tools")') < shell.index('section("Officers")') < shell.index("link(HELP)") < shell.index('label="Refresh"')
+    assert '<Box mt="auto" pt="md">{link(HELP)}</Box>' in shell
+
+
 def test_a_member_has_events_in_the_rail_and_an_officer_has_it_once():
     """The members' rail gains Events after Me for a viewer who is not an officer; an officer keeps only the Officers
     section's Events, so the rail never shows two."""
@@ -912,9 +923,14 @@ def test_the_prices_tab():
     # Prep: the third tab, the server's rows and sentences
     for piece in ("/api/prices/prep", "prep?.hint_words", "p.none_words", "p.below_words", "p.below_none", "r.uses_words", "r.profit_words"):
         assert piece in page, piece
-    # Writs (2026-12-09): a pane beside Market, a table sorted by any column over the server's rows and words
-    assert '{ value: "writs", label: "Writs" }' in page and "<WritsView />" in page
-    # 2026-12-09: the address names the pane — /prices/writs opens Writs, choosing a pane moves the address
+    # Writs (2026-12-09) and Crates (2026-12-16) left the Prices switch for their own pages in the rail's Tools (the
+    # owner, 2026-12-16); their old addresses /prices/writs and /prices/crates open the new ones
+    assert '"writs"' not in page and '"crates"' not in page and "WritsView" not in page and "CratesView" not in page
+    assert '{ to: "/writs", label: "Writs"' in app and '{ to: "/crates", label: "Crates"' in app
+    assert '<Route path="/prices/writs" element={<Moved to="/writs" />} />' in app
+    assert '<Route path="/prices/crates" element={<Moved to="/crates" />} />' in app
+    assert app.index('path="/prices/writs"') < app.index('path="/prices/:pane?"')
+    # 2026-12-09: the address names the pane — /prices/raid-mats opens Raid mats, choosing a pane moves the address
     assert "useParams()" in page and 'navigate(`/prices${p === "market" ? "" : `/${p}`}' in page
     writs = (SRC / "pages" / "Writs.tsx").read_text()
     for piece in ("/api/prices/writs", "d.none_words", "r.writ_words", "r.item_words", "r.total_words", "aria-sort", '"prices"',
@@ -927,8 +943,7 @@ def test_the_prices_tab():
                   # 2026-12-09: a place confirmed in game carries a check mark (the server's words) and its spot in the zone
                   "r.verified && (", "d.verified_words", "r.place"):
         assert piece in writs, piece
-    # Crates (2026-12-16): a pane beside Writs — each Merchant's Favor crate, its cheapest fill, what it pays, cost per Favor
-    assert '{ value: "crates", label: "Crates" }' in page and "<CratesView />" in page
+    # Crates (2026-12-16): each Merchant's Favor crate, its cheapest fill, what it pays, cost per Favor
     crates = (SRC / "pages" / "Crates.tsx").read_text()
     for piece in ("/api/prices/crates", "d.none_words", "r.crate_words", "r.fill.cost_words", "r.pays_words", "r.net_words",
                   "r.per_favor_words", "f.cost_words", "aria-sort", '"prices"', 'head("favor", "Favor", true, unverified)',
@@ -991,10 +1006,10 @@ def test_your_holdings_on_the_prices_page():
     page = _code_only((SRC / "pages" / "Prices.tsx").read_text())
     view = _code_only((SRC / "pages" / "Holdings.tsx").read_text())
     keep = _code_only((SRC / "tsm" / "remembered.ts").read_text())
-    assert ('{ value: "market", label: "Market" }, { value: "writs", label: "Writs" }, { value: "crates", label: "Crates" }, { value: "raid-mats", label: "Raid mats" }, '
+    assert ('{ value: "market", label: "Market" }, { value: "raid-mats", label: "Raid mats" }, '
             '{ value: "holdings", label: "Your holdings" }') in page and "beside={" in page
     assert "localStorage.getItem(PANE_KEY)" in page and "try {" in page
-    assert '{pane === "holdings" ? holdings.view : pane === "writs" ? <WritsView /> : pane === "crates" ? <CratesView /> : pane === "raid-mats" ? <RaidMatsView /> : (<>' in page, "Market renders the page as it was"
+    assert '{pane === "holdings" ? holdings.view : pane === "raid-mats" ? <RaidMatsView /> : (<>' in page, "Market renders the page as it was"
     assert page.count("{!onGuild && r.hold && <HoldLineRow hold={r.hold} />}") == 2, "own list only, both row shapes"
     for label in ("Read my TSM file", "Remove my holdings", "Remember this file on this computer", "Pick a different file", "Net worth",
                   "Items at today's prices", "Return on what you bought", "You hold", "Paid each", "Price now", "Worth", "Bags", "Bank",
@@ -1661,7 +1676,7 @@ def test_the_final_look_fixes():
     Locks on one row, as the mockup; Open this run early is a plain button (red is for what cannot be undone)."""
     app = _code_only((SRC / "App.tsx").read_text())
     assert 'aria-label="Pages" style={{ width: 44, height: 44 }}' in app and 'ff="heading"' in app and 'ff="Manrope"' not in app
-    assert '<NavLink component="button" mt="md" label="Tell the bot…"' in app and '<NavLink component="button" mt="auto" label="Refresh"' in app
+    assert '<NavLink component="button" mt="md" label="Tell the bot…"' in app and '<Box mt="auto" pt="md">{link(HELP)}</Box>' in app
     assert app.count("minHeight: mobile ? 44 : undefined") >= 3
     css = (SRC / "pages" / "listpage.module.css").read_text()
     for rule in ("[data-combobox-option][data-combobox-option]) { min-height: 44px", ".touch :global(.mantine-Anchor-root) { display: inline-flex; align-items: center; min-height: 44px",

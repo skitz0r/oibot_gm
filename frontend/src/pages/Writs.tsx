@@ -3,7 +3,7 @@ import { ActionIcon, Card, CloseButton, CopyButton, Group, SegmentedControl, Sta
 import { IconArrowDown, IconArrowUp, IconCheck, IconCircleCheck, IconCopy, IconSearch } from "@tabler/icons-react";
 import { api, type WritRow, type Writs } from "../api";
 import { ItemName } from "../components/ItemName";
-import { fail } from "../components/Page";
+import { PageTitle, fail } from "../components/Page";
 import { useLive } from "../hooks/useLive";
 import css from "./prices.module.css";
 
@@ -37,7 +37,7 @@ function Priced({ words, qty }: { words: string; qty: number }) {
   );
 }
 
-/** The Prices page's Writs pane (the owner, 2026-12-09): every Craftsman's Writ (GET /api/prices/writs) — the item it
+/** The Writs page (a pane of Prices until 2026-12-16, now its own place in the rail's Tools) (the owner, 2026-12-09): every Craftsman's Writ (GET /api/prices/writs) — the item it
  *  asks for, where it is turned in (the version's writs.yaml, UNVERIFIED: the heading carries a "!" whose tooltip names
  *  the source), the writ's lowest price, the item's, and both together — in a table sorted by any column (a press:
  *  lowest / A to Z first, then the other way, then the server's order) and, By zone, grouped under each turn-in zone
@@ -183,5 +183,15 @@ export function WritsView() {
         </Stack>
       )}
     </Card>
+  );
+}
+
+/** /writs: the rail's Tools entry — the title, then the view (an old /prices/writs address lands here). */
+export function WritsPage() {
+  return (
+    <Stack gap="lg" className={css.touch}>
+      <PageTitle title="Writs" />
+      <WritsView />
+    </Stack>
   );
 }
