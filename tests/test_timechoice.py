@@ -450,11 +450,11 @@ def test_the_wizard_offers_times_holds_two_and_confirms(reg: Registry, rs, monke
         assert "Pick a time" in h.selects() and "Channels" not in h.selects() and "Post as" not in h.selects()
         await h.pick("Pick a time", t2)
         await h.pick("Post as", "roster")
-        assert c.post_as == {t2: "roster"} and "Ping everyone on the roster" in h.selects()
-        await h.pick("Ping everyone on the roster", "yes")
-        assert c.pings == [t2]
+        assert c.post_as == {t2: "roster"} and "Roster" in h.selects()
+        await h.pick("Roster", "ping")
+        assert c.pings == [t2] and c.keep_open == []
         await h.pick("Post as", "sheet")
-        assert c.post_as == {} and "Ping everyone on the roster" not in h.selects()
+        assert c.post_as == {} and "Roster" not in h.selects()
         await h.pick("Pick a time", t1)
         await h.pick("Channels", "loot_log_channel")
         await pick_widget(h, discord.ui.ChannelSelect, "Pick the channel", SimpleNamespace(id=62004, name="alt-loot"))
@@ -765,3 +765,114 @@ def test_the_picker_opens_with_what_the_member_answered(reg: Registry, cs):
     assert lines[0] == f"You picked, as {a.character} · {a.spec}:"
     assert lines[1:] == [f"<t:{int(tc.start_of(t).timestamp())}:F>" for t in (c.times[0], c.times[2])]
     assert dt.picker_text(reg, c, m).startswith(f"**{tc.label(reg, c)}**\nYou picked")
+
+
+def test_one_time_posts_early_with_signups_open_and_the_plan_goes_on(reg: Registry, rs, monkeypatch):
+    """Post this roster now (the owner, 2026-12-15): one held time opens as its event with its roster posted and its
+    signups open (no lock); the plan keeps taking answers for its other times, the posted time's people stay put, and
+    Confirm later opens only the rest."""
+    from fastapi.testclient import TestClient
+
+    from oibot_gm import discord_times as dt
+    from oibot_gm.web import app as web
+    from test_member_inbox_web import WebNightBot
+    from test_mcp import TOKEN, bearer
+
+    monkeypatch.setenv(web.MCP_TOKEN_ENV, TOKEN)
+    monkeypatch.delenv("OIBOT_WEB_DEV", raising=False)
+    bot = WebNightBot(reg, rs)
+    reg.config.signup_channel_id = bot.signup.id
+    c = TestClient(web.create_app(bot))
+    h = bearer()
+    when = [s.strftime("%Y-%m-%d %H:%M") for s in starts(reg, 3)]
+    key = c.post("/api/times", json={"raid": "barrow_deeps", "starts": when}, headers=h).json()["key"]
+    t1, t2, t3 = (t["id"] for t in c.get(f"/api/times/{key}", headers=h).json()["times"])
+    ms = reg.test_members()
+    for i, m in enumerate(ms):
+        c.post(f"/api/times/{key}/answer", json={"member": str(m.discord_id), "times": [t1, t2]}, headers=h)
+    assert c.post(f"/api/times/{key}/post-now", json={"time": t1, "preview": True}, headers=h).status_code == 400  # not held
+    c.post(f"/api/times/{key}/held", json={"held": [t1, t2]}, headers=h)
+    c.post(f"/api/times/{key}/fill", json={}, headers=h)
+    c.post(f"/api/times/{key}/post", json={"time": t1, "post": "roster"}, headers=h)
+    v = c.post(f"/api/times/{key}/keep-open", json={"time": t1, "on": True}, headers=h).json()["view"]
+    assert v["times"][0]["keep_open"] is True and v["keep_open_label"] == "Keep signups open"
+    box = c.post(f"/api/times/{key}/post-now", json={"time": t1, "preview": True}, headers=h).json()["box"]
+    k = sum(1 for row in v["times"] if row["id"] == t1 for _ in row["placed"])
+    assert box["verb"] == "Post now" and box["sentences"][0].endswith(f"opens with its roster of {k} posted and signups open.")
+    assert box["sentences"][1] == "The plan keeps taking answers for its other times."
+    assert box["diff"][0].endswith("· Roster, signups open")
+    r = c.post(f"/api/times/{key}/post-now", json={"time": t1, "seen": box["fp"]}, headers=h)
+    assert r.status_code == 200, r.text
+    ch = tc.ChoiceStore(reg.store, GUILD).choices[key]
+    assert ch.state == "open" and set(ch.events) == {t1} and tc.posted(ch) == {t1}
+    ev = rs.events[ch.events[t1]]
+    assert ev.state == "open" and ev.message_id and ev.board_channel_id, "the sheet and the roster are both up, nothing locked"
+    on_t1 = sorted(u for u, t in ch.plan.items() if t == t1)
+    assert sorted(u for u, sg in ev.signups.items() if sg.status == "in") == on_t1
+    # the posted time is frozen: no move, no let-go, no re-post; Auto-fill and Reset keep its people
+    who = on_t1[0]
+    r = c.post(f"/api/times/{key}/move", json={"uid": who, "to": t2}, headers=h)
+    assert r.status_code == 400 and "already posted" in r.json()["error"]
+    assert c.post(f"/api/times/{key}/held", json={"held": [t2]}, headers=h).status_code == 400
+    assert c.post(f"/api/times/{key}/post-now", json={"time": t1, "preview": True}, headers=h).status_code == 400
+    c.post(f"/api/times/{key}/clear", json={}, headers=h)
+    c.post(f"/api/times/{key}/fill", json={}, headers=h)
+    ch = tc.ChoiceStore(reg.store, GUILD).choices[key]
+    assert sorted(u for u, t in ch.plan.items() if t == t1) == on_t1, "a posted time's people stay put and play nothing else"
+    # a member changing their answer keeps their seat on the posted time
+    m = reg.members[int(who)]
+    c.post(f"/api/times/{key}/answer", json={"member": who, "times": [t2]}, headers=h)
+    assert tc.ChoiceStore(reg.store, GUILD).choices[key].plan.get(who) == t1
+    # the card strikes the posted time and still takes answers for the others
+    live = tc.ChoiceStore(reg.store, GUILD).choices[key]
+    embed, view = dt.card(reg, live, bot.ico)
+    assert "~~" in embed.description and view is not None
+    # Confirm opens only the other held time
+    box = c.post(f"/api/times/{key}/confirm", json={"preview": True}, headers=h).json()["box"]
+    assert len(box["diff"]) == 1
+    r = c.post(f"/api/times/{key}/confirm", json={"seen": box["fp"]}, headers=h)
+    assert r.status_code == 200, r.text
+    ch = tc.ChoiceStore(reg.store, GUILD).choices[key]
+    assert ch.state == "confirmed" and set(ch.events) == {t1, t2} and ch.events[t1] == ev.key
+    assert m.display_name not in {sg.display_name for sg in rs.events[ch.events[t2]].signups.values() if sg.status == "in"}
+
+
+def test_the_wizard_posts_one_time_now_and_the_plan_stays_open(reg: Registry, rs, monkeypatch):
+    import asyncio
+
+    from oibot_gm import discord_registry
+    from oibot_gm import discord_times as dt
+    from oibot_gm import flows_times  # noqa: F401 — registers the flow
+    from oibot_gm.wizard import FLOWS
+    from test_member_inbox_web import WebNightBot
+    from wizard_harness import Harness
+
+    monkeypatch.setattr(discord_registry, "is_officer", lambda i, r: True)
+    bot = WebNightBot(reg, rs)
+    reg.config.signup_channel_id = bot.signup.id
+    h = Harness(reg, rs, client=bot)
+
+    async def go():
+        c, _ = await dt.post(bot, reg, "barrow_deeps", starts(reg, 2), None, "t")
+        t1, t2 = (t.id for t in c.times)
+        for m in reg.test_members()[:12]:
+            await dt.answer(bot, reg, c, m, None, [t1, t2])
+        tc.set_held(reg, dt.store(bot, reg), c, [t1, t2], "t")
+        tc.auto_fill(reg, dt.store(bot, reg), c, "t")
+        await FLOWS["raid_times"](h.command(), reg)
+        await h.pick("Open a plan", c.key)
+        await h.press("Post one time now")
+        await h.pick("Pick a time", t1)
+        await h.pick("Post as", "roster")
+        await h.pick("Roster", "keep")
+        assert c.keep_open == [t1]
+        await h.press("Continue")
+        assert "**Post " in h.text and "signups open" in h.text
+        await h.press("Post now")
+        assert "roster with signups open opened" in h.text and "~~<t:" in h.text
+        assert c.state == "open" and tc.posted(c) == {t1}
+        assert h.buttons().count("Post one time now") == 1
+        return c, t1
+    c, t1 = asyncio.run(go())
+    ev = rs.events[c.events[t1]]
+    assert ev.state == "open" and ev.board_channel_id

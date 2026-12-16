@@ -35,6 +35,9 @@ def plan_text(reg: Registry, c: tc.TimeChoice, ico) -> str:
     v = tc.view(reg, c)
     lines = [v["state_words"], f"{v['answered']} answered", ""]
     for row in v["times"]:
+        if row["posted"]:
+            lines.append(f"~~<t:{row['unix']}:F>~~ · {dt.POSTED_WORDS} · {len(row['placed'])} of {row['size']}")
+            continue
         if row["held"]:
             got = {r: sum(1 for p in row["placed"] if tc.kind(p["role"]) == r) for r in tc.ROLES}
             line = f"☑ <t:{row['unix']}:F> · {len(row['placed'])} of {row['size']} · {dt.role_icons(ico, got)}"
@@ -156,6 +159,7 @@ class TimesWizard(Wizard):
                   self.button("Add a time", self.add_time, disabled=len(c.times) >= tc.MAX_TIMES),
                   self.button("Edit plan", self.edit_plan),
                   self.button("Answer for someone", self.answer_who),
+                  self.button("Post one time now", self.post_one, disabled=not tc.to_open(c)),
                   self.button("Confirm plan", self.confirm, discord.ButtonStyle.success, disabled=not held),
                   self.button("Cancel these times", self.cancel_times, discord.ButtonStyle.danger),
                   self.button("Close", self.close)]
@@ -307,11 +311,16 @@ class TimesWizard(Wizard):
 
     async def confirm(self, interaction: discord.Interaction) -> None:
         """Confirm plan: each held time's Channels first (the site's Confirm asks the same), then the box."""
+        self.now = False
+        await self.channels(interaction)
+
+    async def post_one(self, interaction: discord.Interaction) -> None:
+        """Post one time now: the same screen for one held time, then its box; the plan stays open."""
+        self.now = True
         await self.channels(interaction)
 
     def held_times(self, c: tc.TimeChoice) -> list:
-        held = set(c.held)
-        return [t for t in c.times if t.id in held]
+        return tc.to_open(c)
 
     async def channels(self, interaction: discord.Interaction, tid: str | None = None, note: str = "") -> None:
         """Per held time: what Confirm posts (Post as: Signup sheet or Roster) and the Channels of its event, the four a
@@ -349,20 +358,29 @@ class TimesWizard(Wizard):
             lead = tc.lead_channel(post)
             order = [*([lead] if lead else []), *(x for x in CHANNELS if x != lead)]
             ping = post == "roster" and tid in c.pings
-            lines += [f"Post as: {tc.POSTS[post]}" + (f" · {tc.PING_LABEL}" if ping else "")] + [f"{F[f]}: {channel_mention_words(self.reg, f, own.get(f))}" for f in order]
+            keep = post == "roster" and tid in c.keep_open
+            lines += [f"Post as: {tc.POSTS[post]}" + (f" · {tc.KEEP_OPEN_LABEL}" if keep else "") + (f" · {tc.PING_LABEL}" if ping else "")] + [f"{F[f]}: {channel_mention_words(self.reg, f, own.get(f))}" for f in order]
 
             async def post_picked(i: discord.Interaction, values: list[str]) -> None:
                 await self.channels(i, tid, await self._write(i, tc.set_post, tid, values[0]))
             items.append(self.select("Post as", [Opt(k, w, default=k == post) for k, w in tc.POSTS.items()], post_picked))
-            if post == "roster":
-                async def ping_picked(i: discord.Interaction, values: list[str]) -> None:
-                    await self.channels(i, tid, await self._write(i, tc.set_ping, tid, values[0] == "yes"))
-                items.append(self.select(tc.PING_LABEL, [Opt("yes", f"{tc.PING_LABEL}: Yes", default=ping), Opt("no", f"{tc.PING_LABEL}: No", default=not ping)], ping_picked))
+            if post == "roster":  # one select for both ticks: a screen holds five rows
+                async def roster_picked(i: discord.Interaction, values: list[str]) -> None:
+                    note = await self._write(i, tc.set_keep_open, tid, "keep" in values)
+                    note = note or await self._write(i, tc.set_ping, tid, "ping" in values)
+                    await self.channels(i, tid, note)
+                items.append(self.select("Roster", [Opt("keep", tc.KEEP_OPEN_LABEL, default=keep), Opt("ping", tc.PING_LABEL, default=ping)],
+                                         roster_picked, min_values=0, max_values=2))
 
             async def field_picked(i: discord.Interaction, values: list[str]) -> None:
                 await self.channel_screen(i, tid, values[0])
             items.append(self.select(PAGE_WORDS["channels"], [Opt(f, F[f]) for f in order], field_picked))
-        items += [self.button("Continue", self.confirm_box, discord.ButtonStyle.success), self.button("Back", self.plan)]
+        if getattr(self, "now", False):
+            async def go(i: discord.Interaction) -> None:
+                await self.post_now_box(i, tid)
+            items += [self.button("Continue", go, discord.ButtonStyle.success, disabled=tid is None), self.button("Back", self.plan)]
+        else:
+            items += [self.button("Continue", self.confirm_box, discord.ButtonStyle.success), self.button("Back", self.plan)]
         await self.show(interaction, "\n".join(lines), *items)
 
     async def channel_screen(self, interaction: discord.Interaction, tid: str, f: str) -> None:
@@ -411,6 +429,31 @@ class TimesWizard(Wizard):
             return cq.times_confirm_box(self.reg, c, lambda cid: f"<#{cid}>", beside=beside)
 
         await self.decide_box(interaction, box(), do=self.do_confirm, refresh=box, back=self.channels)
+
+    async def post_now_box(self, interaction: discord.Interaction, tid: str | None) -> None:
+        c = self.choice(interaction)
+        if c is None or tid is None:
+            await self.finish(interaction, tc.GONE)
+            return
+
+        def box() -> dict:
+            beside = dt.clash(interaction.client, self.reg, c)[1]
+            return cq.times_post_now_box(self.reg, c, tid, lambda cid: f"<#{cid}>", beside={k: v for k, v in beside.items() if k == tid})
+
+        async def do(i: discord.Interaction, _values: dict[str, str]) -> None:
+            c2 = self.choice(i)
+            try:
+                if c2 is None:
+                    raise RegistryError(tc.GONE)
+                line = await dt.post_now(i.client, self.reg, c2, tid, i.user.display_name, i.user.id)
+            except RegistryError as e:
+                await self.plan(i, f"❌ {e}")
+                return
+            await self.plan(i, f"✅ {line}.")
+
+        async def back(i: discord.Interaction) -> None:
+            await self.channels(i, tid)
+        await self.decide_box(interaction, box(), do=do, refresh=box, back=back)
 
     async def do_confirm(self, interaction: discord.Interaction, _values: dict[str, str]) -> None:
         c = self.choice(interaction)

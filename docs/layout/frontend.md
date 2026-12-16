@@ -23,7 +23,8 @@ frontend/              React + Mantine app (Vite). components/board/* (SheetCard
                        switches (schedules/SettingsFields) and the view pages' Details rows (Facts, `inline`) share it — issue #13), components/WhenPicker.tsx (clock12, QUARTER_HOURS, wallTime: a day from a calendar,
                        a time in 15-minute steps; also the Raids page's First opens and the Test bench's Reschedule), components/times/* = THE site of an event with a choice of times
                        (design §5.71, web/api_times.py, timechoice.view): NewTimes.tsx (/events/times/new: Raid, each time a WhenPicker row joined to a sorted
-                       list, Answers close = a Select "When the plan is confirmed" | "At a time" + WhenPicker, Post under 2 times greyed), TimesPane.tsx (/events/times/:tkey inside
+                       list, Answers close = a Select "When the plan is confirmed" | "At a time" + WhenPicker, Post under 2 times greyed), TimesPane.tsx (a held row's Post now opens the same per-time screen as Confirm plan for that one time, `channels` = "all" | a time id, then
+                       POST …/post-now's box; a posted row links Open its event and its Held tick and Remove are off; Keep signups open beside the ping tick) (/events/times/:tkey inside
                        the Events ListPage, list item `times:<key>` at the top of Open: Held ticks post the full `held` list, a row's RoleCounts = the PLACED people
                        (held) or who ticked and is unplaced (not held) counted from `people` — the server's `roles` counts dps, the profile's roles are melee/ranged —,
                        Answers (the owner, 2026-12-15; folds: a chevron button on the heading, localStorage times.answers.folded; Answer for someone sits on its heading) =
