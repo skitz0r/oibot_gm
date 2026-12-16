@@ -15,7 +15,7 @@ import { NameFields } from "../components/schedules/NameFields";
 import { PRIORITY_KEYS, PriorityFields, TimingFields } from "../components/schedules/SettingsFields";
 import { LineupBuilder, type LineupEntry, type PaletteRaid } from "../components/lineup/LineupBuilder";
 import { LineupPicture, type PictureStep } from "../components/lineup/LineupPicture";
-import { ChannelFields } from "../components/ChannelFields";
+import { ChannelFields, MadeSection } from "../components/ChannelFields";
 import type { OpenPreview } from "../components/board/types";
 import { clearDirty, useDirty } from "../hooks/useDirty";
 import { useLive } from "../hooks/useLive";
@@ -381,6 +381,9 @@ type SchedDraft = {
 };
 /** The places the server's Channels section names (opts.channels.fields): never a hand-kept list (Post board review I1). */
 const channelKeys = (o: Opts): string[] => [...o.channels.fields.map((f) => f.key), ...(o.channels.new_channel?.keys ?? [])];
+/** A stored channel setting as the draft holds it: text, a list joined by commas, a number as text (0 kept), null unset. */
+const storedChannel = (v: unknown): string | null =>
+  v === null || v === undefined || v === false || v === "" ? null : Array.isArray(v) ? v.join(",") : v === true ? "1" : String(v);
 const TIMING_HOURS = ["signup_lead_hours", "nudge_hours_before", "lock_hours_before", "confirm_hours_before", "fill_ask_hours"] as const;
 const TIMING_SWITCHES = ["nudge", "autofill", "open_dm", "confirm", "auto_lock", "auto_lock_fill", "extra_rosters"] as const;
 /** a pickup template opens when an officer opens it and reminds nobody: these mean nothing there */
@@ -415,7 +418,7 @@ function seedOf(opts: Opts, view: ScheduleView | null, from: string): SchedDraft
       lineup: view.lineup.map((s) => ({ raid: s.raid, rosters: s.rosters, starts: s.starts })),
       timing: Object.fromEntries([...TIMING_HOURS, ...TIMING_SWITCHES].filter((k) => st[k] !== undefined && st[k] !== null).map((k) => [k, st[k] as number | boolean])),
       split: String(st.split_policy || ""), weights,
-      channels: Object.fromEntries(channelKeys(opts).map((k) => [k, (st[k] as string | null | undefined) || null])),
+      channels: Object.fromEntries(channelKeys(opts).map((k) => [k, storedChannel(st[k])])),
     };
   }
   const lineup = (opts.lineups.find((l) => l.id === from)?.lineup || []).map((e) => ({ ...e }));
@@ -528,8 +531,10 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
   const set = (patch: Partial<SchedDraft>) => { setD({ ...d, ...patch }); setRefusal(null); };
   const setTiming = (k: string, v: number | boolean) => { setTimingTyped(true); set({ timing: { ...d.timing, [k]: v } }); };
   const firstRaid = opts.raids.find((r) => r.id === d.lineup[0]?.raid);
-  // the made channel's name the next event takes (the server's, by the first slot's day): the Name box's example
-  const madeName = d.kind === "weekly" && d.slots[0] ? firstRaid?.made_names?.[d.slots[0].split(" ")[0]] ?? null : null;
+  // what follows the made channel's name on the next three events' days (the server's dates, by the slots' days)
+  const madePreview = d.kind === "weekly" ? [...new Set(d.slots.map((x) => x.split(" ")[0]))].flatMap((day) => opts.made_dates?.[day] ?? [])
+    .sort((a, b) => a.at.localeCompare(b.at)).slice(0, 3) : [];
+  const setChannels = (x: Record<string, string | null>) => set({ channels: { ...d.channels, ...x } });
   const startClock = d.kind === "weekly" ? (d.slots[0] ? d.slots[0].split(" ")[1] : null) : d.kind === "lockout" ? d.time : null;
   const pickup = d.kind === "pickup";
   const shown = (k: string) => !(pickup && PICKUP_HIDDEN.has(k));
@@ -604,6 +609,12 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
             {pickup && <Text size="sm" c="dimmed">{meta.page_words.by_an_officer}</Text>}
           </Stack>
         </ViewSection>
+        {opts.channels.new_channel && (
+          <ViewSection title={opts.channels.new_channel.title}>
+            <MadeSection block={opts.channels.new_channel} values={d.channels} patch={setChannels} about={W.help_about}
+              base={firstRaid?.made_base ?? ""} preview={madePreview} />
+          </ViewSection>
+        )}
         <ViewSection title="Sheet timing">
           {/* the ONE Sheet timing component Edit event uses too (components/schedules/SettingsFields) */}
           <TimingFields words={W} values={d.timing} hours={opts.hours} shown={(k) => shown(k)} onChange={setTiming}
@@ -611,7 +622,7 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
           {/* where the events it opens post: collapsed, empty = the guild's (events already open keep theirs) */}
           <div style={{ marginTop: 16 }}>
             <ChannelFields section={opts.channels} values={d.channels} about={W.help_about} gone={W.channel_gone}
-              onChange={(k, v) => set({ channels: { ...d.channels, [k]: v } })} onPatch={(x) => set({ channels: { ...d.channels, ...x } })} nameDefault={madeName} />
+              onChange={(k, v) => set({ channels: { ...d.channels, [k]: v } })} onPatch={setChannels} madeHere={false} />
           </div>
         </ViewSection>
         <ViewSection title={F.weights} action={<Button variant="subtle" size="sm" onClick={() => set({ weights: Object.fromEntries(Object.keys(d.weights).map((k) => [k, ""])), split: "" })}>{useRaids}</Button>}>

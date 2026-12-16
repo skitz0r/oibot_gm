@@ -1192,6 +1192,23 @@ def _made_channel_words(reg: Registry, f: str, v) -> str:
 
         name = next((c["label"] for c in category_options(reg) if c["value"] == str(nv)), None) if nv else None
         return f"{F[f]}: {name or ('the guild’s' if not nv else 'a category the bot can’t see')}"
+    if f == "new_channel_then":
+        return f"{F[f]}: {PAGE_WORDS['made_then'].get(nv or '', 'the day and date unless a name is typed')}"
+    if f == "new_channel_posts":
+        from .registry import MADE_POSTS_DEFAULT
+
+        return f"{F[f]}: " + ", ".join(F[p] for p in (nv or MADE_POSTS_DEFAULT))
+    if f == "new_channel_topic":
+        return f"{F[f]}: {nv or 'no topic'}"
+    if f == "new_channel_role":
+        from .event_view import role_options
+
+        name = next((r["label"] for r in role_options(reg) if r["value"] == str(nv)), None) if nv else None
+        return f"{F[f]}: {name or ('whoever sees the category' if not nv else 'a role the bot can’t see')}"
+    if f == "delete_days":
+        if nv is None:
+            return f"{F[f]}: the guild’s"
+        return f"{F[f]}: " + (f"{PAGE_WORDS['made_days'][str(nv)]} {PAGE_WORDS['made_delete_after']}" if nv else "off")
     return f"{F[f]}: " + (f"{PAGE_WORDS['made_days'][str(nv)]} {PAGE_WORDS['made_after']}" if nv else "off")
 
 

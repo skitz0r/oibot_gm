@@ -24,8 +24,8 @@ RAID_NIGHTS, ARCHIVE, OTHER = 63001, 63002, 63003
 
 
 class Perms:
-    def __init__(self, manage: bool):
-        self.manage_channels = manage
+    def __init__(self, manage: bool, roles: bool = True):
+        self.manage_channels, self.manage_roles = manage, roles
 
 
 class Category:
@@ -35,6 +35,7 @@ class Category:
 
     def __init__(self, bot, cid: int, name: str, manage: bool = True):
         self.bot, self.id, self.name, self.manage, self.position = bot, cid, name, manage, cid
+        self.roles_ok = True
         self.made: list = []
 
     @property
@@ -42,12 +43,12 @@ class Category:
         return [r for r in self.bot.rooms.values() if getattr(r, "category_id", None) == self.id]
 
     def permissions_for(self, _member):
-        return Perms(self.manage)
+        return Perms(self.manage, self.roles_ok)
 
-    async def create_text_channel(self, name, **_kw):
+    async def create_text_channel(self, name, **kw):
         self.bot.next_id += 1
         room = Room(self.bot, self.bot.next_id, name)
-        room.category_id = self.id
+        room.category_id, room.made_with = self.id, kw
 
         async def edit(**kw):
             room.category_id = kw["category"].id
@@ -63,9 +64,22 @@ class Category:
         return room
 
 
+class Role:
+    def __init__(self, rid: int, name: str):
+        self.id, self.name = rid, name
+
+
+RAIDERS, OFFICERS = 64001, 64002
+
+
 class Guild:
     def __init__(self, bot):
         self.bot, self.me = bot, object()
+        self.default_role = Role(0, "@everyone")
+        self.role_map = {RAIDERS: Role(RAIDERS, "Raiders"), OFFICERS: Role(OFFICERS, "Officers")}
+
+    def get_role(self, rid):
+        return self.role_map.get(int(rid))
 
     def get_channel(self, cid):
         return self.bot.cats.get(int(cid)) or self.bot.rooms.get(int(cid))
@@ -273,3 +287,116 @@ def test_the_schedule_editor_names_the_next_events_channel_per_slot_day(reg):
     tomorrow = today + timedelta(days=1)
     assert names[tomorrow.strftime("%a")] == new_channel_name_for(raid["name"], tomorrow)
     assert names[today.strftime("%a")] == new_channel_name_for(raid["name"], today + timedelta(days=7)), "today's day means next week"
+
+
+# ---------------------------------------------------------------- the schedule's own section (the owner, 2026-12-16)
+
+def test_what_follows_the_name_is_picked_and_a_name_typed_before_it_stays_as_typed():
+    from oibot_gm.registry import NEW_CHANNEL_THEN_BAD, made_then
+
+    mon = datetime(2026, 12, 21, 19, 30)
+    assert new_channel_name_for("onyxia", mon, "day_date") == "onyxia-mon-21-dec"
+    assert new_channel_name_for("onyxia", mon, "date") == "onyxia-21-dec"
+    assert new_channel_name_for("onyxia", mon, "name_only") == "onyxia"
+    assert made_then({}) == "day_date" and made_then({"new_channel_name": "ony"}) == "name_only", "the rule before Then existed"
+    assert made_then({"new_channel_name": "ony", "new_channel_then": "date"}) == "date"
+    with pytest.raises(RegistryError, match=NEW_CHANNEL_THEN_BAD):
+        new_channel_args({"new_channel": True, "new_channel_then": "week"})
+
+
+def test_the_posts_topic_role_and_delete_days_are_validated():
+    from oibot_gm.registry import NEW_CHANNEL_POSTS_NONE, NEW_CHANNEL_TOPIC_LONG
+
+    got = new_channel_args({"new_channel": "1", "new_channel_posts": "sheet_channel,loot_log_channel", "new_channel_topic": "  Fire  res ",
+                            "new_channel_role": str(RAIDERS), "delete_days": "14"})
+    assert got == {"new_channel": True, "new_channel_posts": ["sheet_channel", "loot_log_channel"], "new_channel_topic": "Fire res",
+                   "new_channel_role": str(RAIDERS), "delete_days": 14}
+    assert "new_channel_posts" not in new_channel_args({"new_channel": "1", "new_channel_posts": ["board_channel", "sheet_channel"]}), \
+        "the default is stored as nothing"
+    assert new_channel_args({"new_channel": "1", "delete_days": "0"})["delete_days"] == 0, "never, whatever the guild says"
+    assert "delete_days" not in new_channel_args({"new_channel": "1", "delete_days": ""}), "the guild's"
+    with pytest.raises(RegistryError, match=NEW_CHANNEL_POSTS_NONE):
+        new_channel_args({"new_channel": True, "new_channel_posts": ["officers_channel"]})
+    with pytest.raises(RegistryError, match=NEW_CHANNEL_TOPIC_LONG):
+        new_channel_args({"new_channel": True, "new_channel_topic": "x" * 1025})
+
+
+def test_a_weekly_schedule_gives_each_event_its_own_dated_name_topic_and_posts(cats, rs):
+    reg = cats
+    bot = MakeBot(reg, rs)
+    reg.config.loot_channel_id = 64555
+    ev = open_made(bot, reg, rs, new_channel_name="Ony", new_channel_then="date", new_channel_topic="Fire res on the tanks.",
+                   new_channel_posts="sheet_channel,loot_log_channel")
+    room = bot.cats[RAID_NIGHTS].made[0]
+    day = ev.start.astimezone(reg.tz)
+    assert room.name == f"ony-{day.day}-{day.strftime('%b').lower()}"
+    assert room.made_with["topic"] == "Fire res on the tanks." and "overwrites" not in room.made_with, "the category's permissions"
+    first = rs.events[ev.key]
+    assert rc.event_channel(reg, first, "sheet_channel") == room.id and rc.event_channel(reg, first, "loot_log_channel") == room.id
+    assert rc.event_channel(reg, first, "board_channel") is None, "board posts stay where the Channels section says"
+
+
+def test_a_role_limits_the_channel_to_that_role_the_officers_and_the_bot(cats, rs):
+    reg = cats
+    reg.config.officer_role_ids = [OFFICERS]
+    bot = MakeBot(reg, rs)
+    open_made(bot, reg, rs, new_channel_role=str(RAIDERS))
+    ow = bot.cats[RAID_NIGHTS].made[0].made_with["overwrites"]
+    g = bot.guild
+    assert ow[g.default_role].view_channel is False
+    assert ow[g.role_map[RAIDERS]].view_channel and ow[g.role_map[OFFICERS]].view_channel
+    assert ow[g.me].view_channel and ow[g.me].send_messages and ow[g.me].manage_channels
+
+
+def test_a_role_without_manage_permissions_refuses_a_one_off_before_anything_is_written(cats, rs):
+    reg = cats
+    bot = MakeBot(reg, rs)
+    bot.cats[RAID_NIGHTS].roles_ok = False
+    weekly(reg, RID, sid="tue")
+    with pytest.raises(RegistryError, match="Manage Permissions"):
+        run(bot.open_run_and_post(reg, rs, RID, first_slot(reg, RID), by="t", channels={"new_channel": True, "new_channel_role": str(RAIDERS)}))
+    with pytest.raises(RegistryError, match="role picked"):
+        bot.cats[RAID_NIGHTS].roles_ok = True
+        run(bot.open_run_and_post(reg, rs, RID, first_slot(reg, RID), by="t", channels={"new_channel": True, "new_channel_role": "99"}))
+    assert not rs.live()
+
+
+def test_the_schedules_delete_days_win_over_the_guilds(cats, rs):
+    reg = cats
+    reg.config.archive_delete_days = 30
+    bot = MakeBot(reg, rs)
+    ev = open_made(bot, reg, rs, archive_days="1", delete_days="3")
+    first = rs.events[ev.key]
+    end(reg, rs, first, days_ago=2)
+    run(bot.made_channels_tick(reg, rs))
+    first.made_channel_archived_at = (datetime.now(timezone.utc) - timedelta(days=4)).isoformat(timespec="seconds")
+    rs.save(first, "t")
+    run(bot.made_channels_tick(reg, rs))
+    assert first.made_channel_gone, "3 days, not the guild's 30"
+
+
+def test_a_schedule_that_says_never_keeps_its_channels_in_archive(cats, rs):
+    reg = cats
+    reg.config.archive_delete_days = 1
+    bot = MakeBot(reg, rs)
+    ev = open_made(bot, reg, rs, archive_days="1", delete_days="0")
+    first = rs.events[ev.key]
+    end(reg, rs, first, days_ago=2)
+    run(bot.made_channels_tick(reg, rs))
+    first.made_channel_archived_at = (datetime.now(timezone.utc) - timedelta(days=40)).isoformat(timespec="seconds")
+    rs.save(first, "t")
+    run(bot.made_channels_tick(reg, rs))
+    assert first.made_channel_id in bot.rooms and not first.made_channel_gone
+
+
+def test_the_schedule_editor_gets_the_next_three_dates_per_day(reg):
+    from oibot_gm import schedule_view
+
+    opts = schedule_view.editor_options(reg)
+    dates = opts["made_dates"]["Mon"]
+    assert len(dates) == 3 and all(d["day_date"].startswith("mon-") for d in dates)
+    assert dates[0]["day_date"].endswith(dates[0]["date"])
+    assert opts["raids"][0]["made_base"]
+    block = opts["channels"]["new_channel"]
+    assert block["fields"] == ["sheet_channel", "board_channel", "loot_log_channel"]
+    assert all(block["help"][k] for k in ("new_channel", "new_channel_then", "new_channel_posts", "new_channel_role", "delete_days"))

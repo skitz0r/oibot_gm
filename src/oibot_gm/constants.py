@@ -207,7 +207,11 @@ PAGE_WORDS = {
                         "board_channel": "Board posts",
                         # a channel the bot makes for each event (the owner, 2026-12-15): Channels section's extra fields
                         "new_channel": "A new channel for each event", "new_channel_name": "Channel name",
-                        "new_channel_category": "Channel goes in", "archive_days": "Move the event's channel to Archive"},
+                        "new_channel_category": "Channel goes in", "archive_days": "Move the event's channel to Archive",
+                        # the rest of a made channel's setup (the owner, 2026-12-16): the schedule's own section
+                        "new_channel_then": "After the channel name", "new_channel_posts": "Posts in the event's channel",
+                        "new_channel_topic": "Channel topic", "new_channel_role": "Who can see the channel",
+                        "delete_days": "Delete the event's channel from Archive"},
     # the (?) beside each switch of Sheet timing (the schedule editor and Edit event): exactly who gets what, when and
     # where — read from discord_raid.post_health / dm_on_open / lock_run / confirm_one / run_fill, raidcycle.fill_batch
     # (FILL_OVERASK one more than the shortfall, FILL_MAX_OPEN asks out at once) and expire_confirmation_asks
@@ -246,6 +250,28 @@ PAGE_WORDS = {
                             "Lines already posted stay where they are.",
         "board_channel": "Post board on the event page posts each raid's groups here and keeps them current. "
                          "Changing it on a live event moves the post.",
+        # a channel the bot makes for each event (the owner, 2026-12-16: a (?) on every control saying exactly what it
+        # does), read from RaidMixin.make_event_channel / made_channels_tick and raidcycle.set_made_channel
+        "new_channel": "When this schedule opens an event, the bot makes a Discord text channel just for that event. "
+                       "Each event gets its own channel once, when it opens. Events already open keep their channels.",
+        "new_channel_name": "The channel's name. Left empty, it is the raid's name and the event's day. "
+                            "Discord keeps lower case letters, digits and hyphens, so the bot changes the rest.",
+        "new_channel_base": "The start of each channel's name. Left empty, it is the raid's name. "
+                            "Discord keeps lower case letters, digits and hyphens, so the bot changes the rest.",
+        "new_channel_then": "What the bot adds after the name, from each event's own day. "
+                            "With nothing, every event's channel gets the same name.",
+        "new_channel_category": "The Discord category the bot makes the channel in. "
+                                "Left on the guild's, it is the one set on the Config page. The bot needs Manage Channels there.",
+        "new_channel_posts": "Which of the event's posts go in its channel. Board posts bring the roster's assignments thread with them. "
+                             "Each post left unticked goes to its channel under Channels.",
+        "new_channel_topic": "The line Discord shows at the top of the channel. The bot sets it once, when it makes the channel.",
+        "new_channel_role": "With Whoever sees the category, the channel copies the category's permissions. "
+                            "A role limits the channel to that role, the officers and the bot. "
+                            "The bot needs Manage Permissions in the category to limit it.",
+        "archive_days": "That many days after the event ends, the bot moves the channel into Archive, the category on the Config page. "
+                        "The channel then takes Archive's permissions. Unticked, the channel stays where it is.",
+        "delete_days": "That many days after the channel moves to Archive, the bot deletes the channel and its messages. "
+                       "A deleted channel can't be brought back. Unticked, the channel stays in Archive.",
     },
     # the Channels section: its title, the empty option of each select (the channel it falls back to), and a Details
     # row's value when an event's or a schedule's own channel differs from the guild's (where it comes from)
@@ -255,12 +281,16 @@ PAGE_WORDS = {
     # Board posts with no guild channel of its own: the event's signup sheet channel (raidcycle.channel_of)
     "channel_sheets": "The signup sheet's channel",
     "channel_from_schedule": "{channel}, the schedule's", "channel_from_event": "{channel}, this event's own",
-    "channel_gone": "a channel the bot can't see",
+    "channel_gone": "a channel the bot can't see", "role_gone": "a role the bot can't see",
     # a channel the bot makes for one event (the owner, 2026-12-15): the choice in Signup sheet and Board posts, the
     # name and category beside it, the move to Archive with its days, and Config's Event channels card
     "made_channel": "A new channel for this event", "made_name": "Name", "made_category": "In",
     "made_category_guilds": "{category} (the guild's)", "made_category_unset": "Pick a category",
     "made_archive": "Move the event's channel to Archive", "made_after": "after the event",
+    "made_section": "Each event's channel", "made_then_label": "Then", "made_then": {"day_date": "the day and date", "date": "the date", "name_only": "nothing"},
+    "made_role_category": "Whoever sees {category}", "made_role_unset": "Whoever sees the category",
+    "made_delete": "Delete the event's channel from Archive", "made_delete_after": "after the move",
+    "made_delete_guilds": "{days} (the guild's)",
     "made_days": {"1": "1 day", "2": "2 days", "3": "3 days", "7": "7 days", "14": "14 days", "30": "30 days"},
     "event_channels": "Event channels", "event_category": "New event channels go in", "archive_category": "Archive",
     "archive_delete": "Delete channels in Archive", "archive_delete_after": "after they move there",

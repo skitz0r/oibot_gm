@@ -159,15 +159,42 @@ def made_channel_block(reg: Registry, name_default: str | None = None) -> dict:
     with the guild's named in the empty choice, and the Archive tick with its day presets. ChannelFields draws it."""
     from .registry import ARCHIVE_DAYS, NEW_CHANNEL_FIELDS
 
+    from .registry import MADE_PLACES, MADE_POSTS_DEFAULT, MADE_THEN
+
     cats = category_options(reg)
     g = reg.config.event_category_id
     gname = next((c["label"] for c in cats if c["value"] == str(g)), None) if g else None
-    W = PAGE_WORDS
-    return {"label": W["made_channel"], "fields": ["sheet_channel", "board_channel"], "keys": list(NEW_CHANNEL_FIELDS),
+    W, F = PAGE_WORDS, PAGE_WORDS["schedule_fields"]
+    gdel = reg.config.archive_delete_days
+    help_ = {k: field_help(k, F[k]) for k in ("new_channel", "new_channel_name", "new_channel_then", "new_channel_category",
+                                              "new_channel_posts", "new_channel_topic", "new_channel_role", "archive_days", "delete_days")}
+    help_["new_channel_base"] = field_help("new_channel_base", F["new_channel_name"])  # the schedule's Name: what Then follows
+    return {"label": W["made_channel"], "fields": list(MADE_PLACES), "keys": list(NEW_CHANNEL_FIELDS),
+            "title": W["made_section"], "switch_label": F["new_channel"], "help": help_,
             "name_label": W["made_name"], "name_default": name_default, "category_label": W["made_category"],
             "category_empty": W["made_category_guilds"].format(category=gname) if gname else W["made_category_unset"],
             "categories": cats, "archive_label": W["made_archive"], "after": W["made_after"],
-            "days": [{"value": str(d), "label": W["made_days"][str(d)]} for d in ARCHIVE_DAYS], "days_default": "2"}
+            "days": [{"value": str(d), "label": W["made_days"][str(d)]} for d in ARCHIVE_DAYS], "days_default": "2",
+            "then_label": W["made_then_label"], "then": [{"value": t, "label": W["made_then"][t]} for t in MADE_THEN],
+            "posts_label": F["new_channel_posts"], "posts": [{"value": p, "label": F[p]} for p in MADE_PLACES],
+            "posts_default": list(MADE_POSTS_DEFAULT),
+            "topic_label": F["new_channel_topic"], "role_label": F["new_channel_role"],
+            "role_empty": W["made_role_category"].format(category=gname) if gname else W["made_role_unset"],
+            "roles": role_options(reg),
+            "delete_label": W["made_delete"], "delete_after": W["made_delete_after"],
+            "delete_guild": W["made_delete_guilds"].format(days=W["made_days"][str(gdel)]) if gdel else None,
+            "delete_default": "14"}
+
+
+def role_options(reg: Registry) -> list[dict]:
+    """The server's roles [{value, label}] a made channel can be limited to, highest first: never @everyone nor a role
+    an integration manages (a bot's own). [] when the bot is not connected."""
+    from . import perms
+
+    client = perms.CLIENT
+    guild = client.get_guild(int(reg.config.discord_guild_id)) if client is not None and hasattr(client, "get_guild") else None
+    roles = [r for r in getattr(guild, "roles", None) or [] if not r.is_default() and not getattr(r, "managed", False)]
+    return [{"value": str(r.id), "label": r.name} for r in sorted(roles, key=lambda r: -r.position)]
 
 
 def channel_facts(reg: Registry, own: dict, names: dict | None, *, schedule: dict | None = None) -> list[dict]:
