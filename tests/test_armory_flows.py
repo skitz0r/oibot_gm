@@ -205,7 +205,7 @@ def test_an_officer_links_for_a_member_and_rights_are_checked_on_every_press(reg
         await FLOWS["member_char"](h.command(), reg, member=tess)
         await h.press("Link to the armory")
         await h.submit(h.modal, name="Bram", surname="Kettle")
-        assert "Tessa's Bram takes that name" in h.text
+        assert "Tessa's Bram is renamed" in h.text
         officer["officer"] = False
         assert not await h.screen["view"].interaction_check(h._on_screen()), "the decide screen's press re-checks the officer"
     run(again())

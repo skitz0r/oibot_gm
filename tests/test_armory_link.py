@@ -206,7 +206,7 @@ def test_link_happy_path(reg, fake, bot, clock):
     assert (found.id, found.name, found.surname, found.cls, found.level, found.source) == (700101, "Bram", "Kettle", "Warrior", 60, "profile")
     said = run(discord_armory.link_character(bot, reg, TESSA, "Bram", found, "Tessa", by_id=TESSA, preview=True))
     assert said == cq.armory_link_consequence(reg, reg.members[TESSA], char(reg, TESSA, "Bram"), found, TESSA)
-    assert "Bram Kettle" in said[0] and "Your Bram takes that name" in said[1]
+    assert "Bram Kettle" in said[0] and "Your Bram is renamed Bram Kettle" in said[1]
     before, lines = commits(reg), len(bot.ops.lines)
     c = run(discord_armory.link_character(bot, reg, TESSA, "Bram", found, "Tessa", by_id=TESSA))
     assert commits(reg) == before + 1  # the rename and the link land as one commit

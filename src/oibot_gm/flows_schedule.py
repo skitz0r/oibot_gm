@@ -183,13 +183,26 @@ class ScheduleWizard(LineupBlock, OwnerWizard):
     def label(self, f: str) -> str:
         return schedule_line_label(f) or F.get(f, f)
 
+    def fallback(self, f: str):
+        """What an unset setting comes to (docs/wording.md rule 2): the seeded sheet timing, else the raid's own."""
+        from .configops import _suggested
+
+        rid = self.lineup[0]["raid"] if self.lineup else self.raid
+        got = _suggested(self.reg, rid, self.sid)[1].get(f)
+        return got if got is not None else self.reg.raid_def(rid).get(f)
+
     def words(self, f: str, v) -> str:
+        if v is None and f in HOUR_FIELDS + SWITCHES and (d := self.fallback(f)) is not None:
+            return f"{self.words(f, d)} {PAGE_WORDS['default_mark']}"
         if f in HOUR_FIELDS:
             return PAGE_WORDS["suggested"] if v is None else hours_words(v) + ("" if f == "fill_ask_hours" else " before")
         if f in SWITCHES:
             return PAGE_WORDS["suggested"] if v is None else switch_words(f, v)
         if f == "split_policy":
-            return PAGE_WORDS["split"].get(v, v) if v else PAGE_WORDS["raids_own"]
+            if v:
+                return PAGE_WORDS["split"].get(v, v)
+            d = self.fallback(f) or "balanced"
+            return f"{PAGE_WORDS['split'].get(d, d)} {PAGE_WORDS['raid_default_mark']}"
         if f == "weights":
             P = PAGE_WORDS["priority"]
             return ", ".join(f"{P[k]} {v[k]}" for k in P if k in (v or {})) or PAGE_WORDS["raids_own"]

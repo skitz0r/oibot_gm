@@ -179,7 +179,7 @@ def test_rosters_2_aims_the_lock_at_two_when_roles_allow(reg, rs):
     ("alt", {"name": "Alt"}, "start it with how it repeats"),
     ("Bad Id!", {"slots": "Sat 20:00"}, "short key"),
     ("alt", {"slots": "Saturday at 8"}, "should look like"),
-    ("alt", {"slots": "Sat 20:00", "colour": "red"}, "unknown schedule setting"),
+    ("alt", {"slots": "Sat 20:00", "colour": "red"}, "There is no schedule setting called"),
     ("default", {"kind": "weekly", "slots": "Tue 19:30"}, "kept for older files"),
 ])
 def test_refusals_leave_config_and_git_untouched(reg, store, sid, fields, why):

@@ -19,7 +19,7 @@ from .constants import ROLES, rank_order
 from . import standing
 from .models import Player, RosterResult
 from .profiles import GameProfile
-from .registry import (ADHOC_SCHEDULE, ADHOC_WEIGHTS, DEFAULT_RAID_SIZE, FOLLOW_SCHEDULE, LINEUP_MAX, RAID_DEFAULTS, RAID_WEIGHT_DEFAULTS, Member, Registry,
+from .registry import (no_raid, ADHOC_SCHEDULE, ADHOC_WEIGHTS, DEFAULT_RAID_SIZE, FOLLOW_SCHEDULE, LINEUP_MAX, RAID_DEFAULTS, RAID_WEIGHT_DEFAULTS, Member, Registry,
                        RegisteredCharacter, RegistryError, can_cover, join_words, now, schedule_class, schedule_def_of, slot_words,
                        GUILD_CHANNEL_OF, NEW_CHANNEL_FIELDS, SCHEDULE_CHANNELS, channel_clash, channel_slug, channel_value,
                        made_posts, made_then, new_channel_args, new_channel_name_for)
@@ -1595,7 +1595,7 @@ def open_comp_sandbox(reg: Registry, rs: "RaidStore", instance: str, by: str, te
     """A test run two weeks out with every puppet joined, never posted: its event page draws the board as the lock
     would place them — the best comp from whatever mix the bench holds. Cleared with the rest of the test bench."""
     if instance not in reg.profile.raids:
-        raise RegistryError(f"unknown raid {instance or '?'} (one of {', '.join(reg.profile.raids)})")
+        raise RegistryError(no_raid(reg.profile, instance))
     puppets = reg.test_members()
     if not puppets:
         raise RegistryError("add test members first")
@@ -1653,7 +1653,7 @@ def next_runs_preview(reg: Registry, instance: str, *, fields: dict | None = Non
     ['Tue 6 Oct 7:30 PM', …]} — labels in the (new) guild time, 12-hour. A refused change raises RegistryError with
     the message the save would give. Used by describe() previews and TimezoneWizard-style confirmations."""
     if instance not in reg.profile.raids:
-        raise RegistryError(f"unknown raid {instance or '?'} (one of {', '.join(reg.profile.raids)})")
+        raise RegistryError(no_raid(reg.profile, instance))
     sh = reg.shadow()
     if timezone:
         try:
@@ -7514,7 +7514,7 @@ def which_run(reg: Registry, instance: str, start: datetime, sid: str | None = N
     schedule's run is found by, None for a one-off)}. `sid` named → that schedule's run (a pickup template is ad hoc); none → one of the raid's
     upcoming runs at exactly `start` (scheduled), else a one-off (ad hoc)."""
     if instance not in reg.profile.raids:
-        raise RegistryError(f"unknown raid {instance or '?'} (one of {', '.join(reg.profile.raids)})")
+        raise RegistryError(no_raid(reg.profile, instance))
     if sid and sid != ADHOC_SCHEDULE and not any(s["id"] == sid for s in reg.schedules(instance)):
         raise RegistryError(f"{reg.raid_def(instance).get('name', instance)} has no schedule {sid}")
     resolved = open_schedule(reg, instance, start, sid)
@@ -7540,7 +7540,7 @@ def open_when(reg: Registry, instance: str, value: str | None, schedule: str | N
     from .wizard import resolve_local
 
     if instance not in reg.profile.raids:
-        raise RegistryError(f"unknown raid {instance or '?'} (one of {', '.join(reg.profile.raids)})")
+        raise RegistryError(no_raid(reg.profile, instance))
     sid = (schedule or "").strip().lower() or None
     sched = next((s for s in reg.schedules(instance) if s["id"] == sid), None) if sid and sid != ADHOC_SCHEDULE else None
     if sid and sid != ADHOC_SCHEDULE and sched is None:

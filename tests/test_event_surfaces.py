@@ -65,7 +65,7 @@ def test_a_start_and_timing_on_one_run_are_one_write(reg, rs):
     ops = configops.coalesce([ConfigOp(op="run_reschedule", target=ev.key, field="start", value=wall(reg, new)),
                               ConfigOp(op="run_reschedule", target=ev.key, field="lock_hours_before", value="1")])
     assert len(ops) == 1, "several on one run coalesce"
-    assert "with its own lock time" in configops.describe(reg, ops[0])
+    assert "with a new lock time" in configops.describe(reg, ops[0])
     run(configops.apply_async(reg, ops[0], "Officer", True, bot=bot, by_id=OWNER, via="chat"))
     assert ev.start == new and reg.config.roster(ev.team)["cutoff_hard_hours"] == 1
 

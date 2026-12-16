@@ -1,0 +1,224 @@
+## schedule · set · name
+Name: Raid nights → Tuesdays
+
+## schedule · clear · name
+Name: Tuesdays → cleared
+
+## schedule · set · kind
+Repeats: Weekly → Days of each lockout
+
+## schedule · clear · kind
+(no line)
+
+## schedule · set · slots
+Event times: Tue 6:30 PM → Wed 7:00 PM
+
+## schedule · clear · slots
+Event times: Wed 7:00 PM → no event times
+
+## schedule · set · days
+Days of each lockout: No days set → Days 1 and 2
+
+## schedule · clear · days
+Days of each lockout: Days 1 and 2 → No days set
+
+## schedule · set · time
+Starts: No time set → 7:00 PM
+
+## schedule · clear · time
+Starts: 7:00 PM → No time set
+
+## schedule · set · lineup
+Lineup: Hyjal Summit → Hyjal Summit ×2
+
+## schedule · clear · lineup
+(no line)
+
+## schedule · set · rosters
+Rosters: 1 roster → 2 rosters
+
+## schedule · clear · rosters
+Rosters: 2 rosters → 1 roster
+
+## schedule · set · active
+(no line)
+
+## schedule · clear · active
+(no line)
+
+## schedule · set · signup_lead_hours
+Sheet opens: 5 days before → 3 days before
+
+## schedule · clear · signup_lead_hours
+Sheet opens: 3 days before → 5 days before (default)
+
+## schedule · set · nudge
+Signup Reminder: On → Off
+
+## schedule · clear · nudge
+Signup Reminder: Off → Off (default)
+
+## schedule · set · nudge_hours_before
+Signup Reminder goes out: 3 days before → 12 hours before
+
+## schedule · clear · nudge_hours_before
+(no line)
+
+## schedule · set · lock_hours_before
+Locks: 24 hours before → 12 hours before
+
+## schedule · clear · lock_hours_before
+Locks: 12 hours before → 24 hours before (default)
+
+## schedule · set · confirm
+Lock Confirmation: Yes → No
+
+## schedule · clear · confirm
+Lock Confirmation: No → No (default)
+
+## schedule · set · confirm_hours_before
+Confirm by: 6 hours before → 3 hours before
+
+## schedule · clear · confirm_hours_before
+Confirm by: 3 hours before → 6 hours before (default)
+
+## schedule · set · autofill
+Automated Fill Requests: On → Off
+
+## schedule · clear · autofill
+Automated Fill Requests: Off → Off (default)
+
+## schedule · set · fill_ask_hours
+An ask waits: 4 hours → 2 hours
+
+## schedule · clear · fill_ask_hours
+An ask waits: 2 hours → 4 hours (default)
+
+## schedule · set · open_dm
+Sheet Opening DM: Off → On
+
+## schedule · clear · open_dm
+Sheet Opening DM: On → Off (default)
+
+## schedule · set · split_policy
+When one night fills two rosters: Balanced (raid default) → Raid one first
+
+## schedule · clear · split_policy
+When one night fills two rosters: Raid one first → Balanced (raid default)
+
+## schedule · set · auto_lock
+Auto Lock: On → Off
+
+## schedule · clear · auto_lock
+Auto Lock: Off → On (default)
+
+## schedule · set · auto_lock_fill
+Auto-fill on Auto Lock: On → Off
+
+## schedule · clear · auto_lock_fill
+Auto-fill on Auto Lock: Off → Off (default)
+
+## schedule · set · extra_rosters
+Extra Rosters: Off → On
+
+## schedule · clear · extra_rosters
+Extra Rosters: On → Off (default)
+
+## schedule · set · weights
+Priority: Rank 3 (raid default) → Rank 5
+
+## schedule · clear · weights
+Priority: Rank 5 → Rank 3 (raid default)
+
+## schedule · set · sheet_channel
+Signup sheet: The guild's channel → <#123>
+
+## schedule · clear · sheet_channel
+Signup sheet: <#123> → The guild's channel
+
+## schedule · set · officers_channel
+Officers' cards: The guild's channel → <#123>
+
+## schedule · clear · officers_channel
+Officers' cards: <#123> → The guild's channel
+
+## schedule · set · loot_log_channel
+Loot log: The guild's channel → <#123>
+
+## schedule · clear · loot_log_channel
+Loot log: <#123> → The guild's channel
+
+## schedule · set · board_channel
+Board posts: The signup sheet's channel → <#123>
+
+## schedule · clear · board_channel
+Board posts: <#123> → The signup sheet's channel
+
+## schedule · set · new_channel
+A new channel for each event: Off → On
+
+## schedule · clear · new_channel
+A new channel for each event: On → Off
+
+## schedule · set · new_channel_name
+Channel name: The raid's name → #ony
+
+## schedule · clear · new_channel_name
+Channel name: #ony → The raid's name
+
+## schedule · set · new_channel_category
+Channel goes in: The guild’s, once one is set on the Config page → A category the bot can’t see
+
+## schedule · clear · new_channel_category
+Channel goes in: A category the bot can’t see → The guild’s, once one is set on the Config page
+
+## schedule · set · archive_days
+Move the event's channel to Archive: Off, the channel stays where it is → 3 days after the event
+
+## schedule · clear · archive_days
+Move the event's channel to Archive: 3 days after the event → Off, the channel stays where it is
+
+## schedule · set · new_channel_then
+After the channel name: The day and date → The day and date
+
+## schedule · clear · new_channel_then
+After the channel name: The day and date → The day and date
+
+## schedule · set · new_channel_posts
+Posts in the event's channel: Signup sheet, Board posts → Signup sheet
+
+## schedule · clear · new_channel_posts
+Posts in the event's channel: Signup sheet → Signup sheet, Board posts
+
+## schedule · set · new_channel_topic
+Channel topic: No topic → Onyxia night
+
+## schedule · clear · new_channel_topic
+Channel topic: Onyxia night → No topic
+
+## schedule · set · new_channel_role
+Who can see the channel: Whoever sees the category → A role the bot can’t see
+
+## schedule · clear · new_channel_role
+Who can see the channel: A role the bot can’t see → Whoever sees the category
+
+## schedule · set · delete_days
+Delete the event's channel from Archive: Off, the channel stays in Archive → 7 days after the move
+
+## schedule · clear · delete_days
+Delete the event's channel from Archive: 7 days after the move → Off, the channel stays in Archive
+
+## raid · set · lockout_days
+Lockout: 7 days → 5 days
+
+## raid · set · duration_hours
+Length: 3 hours → 2.5 hours
+
+## raid · set · first_open
+First opens: Wed 9 Dec 2026 3:00 PM → Sun 20 Dec 2026 7:00 PM
+
+## raid · set · name
+Name: Hyjal Summit → Hyjal
+
+## raid · set · size
+(no line)

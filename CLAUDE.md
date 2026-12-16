@@ -43,6 +43,12 @@ Claude-assisted Guild Master bot for WoW raiding guilds. Prototype. Read `docs/d
 - **No slop strings (the owner, 2026-12-02):** no explanatory or hint sentence in the UI — a row, card, heading or control
   carries no sentence that explains a rule or how the control works. The sentences the Copy and Confirm rules require (an empty
   state naming what is missing, a confirm box, a refusal) stand.
+- **Wording gate (the owner, 2026-12-16):** `docs/wording.md` is the one checklist for every line a person reads (say a
+  label once, name a default with its value, a refusal names the values and the fix and only controls on screen, name the
+  thing, no dash tails, no slash-command pointers, no code words). `tests/test_wording_gate.py` checks every setting's Save
+  line both ways, the timing refusals and a per-file ratchet (`tests/wording_baseline.json`, only ever lowered); the
+  rendered text is committed in `docs/wording/*.txt` so a wording change shows as a diff. Known offenders are strict
+  xfails or baseline counts: never add one, rewrite the line. Every PR that changes wording gets a read-aloud pass in review.
 - **Confirm rule (user decision 2026-10-26):** a confirm sentence — anything a `decide` screen, a `useConfirm`, a `ConfirmBox`, a review diff or a
   preview prints before a press (consequences.py, inbox.action_consequence, every `*_consequence` / `*_effects` / `*_sentence` /
   `*_refusal` generator) — is read aloud by a raid leader with their finger on the button. At most three sentences, in this order:

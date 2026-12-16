@@ -156,6 +156,10 @@ class Dump:
         for p in paths:
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(text)
+        # the wording gate (docs/wording.md): the same text, committed, so a PR that changes a confirm shows it as a diff
+        from test_wording_gate import check_snapshot
+
+        check_snapshot("confirms.txt", text)
 
 
 # ------------------------------------------------------------------------------------------------------- the cases
@@ -282,15 +286,17 @@ def pinned_clock(monkeypatch):
     schedule's Saturday run only when run on a Thursday). The harness runs on one fixed day, ticking from PINNED: every
     oibot_gm module's `datetime` (those the harness imports late too) reads this clock."""
     import importlib
+    import itertools
     import sys
-    import time
 
-    t0 = time.monotonic()
+    # ticks one microsecond per read, not with the wall clock: still moving forward, but a slow or loaded machine
+    # (xdist, the Mac mini under the bot) renders the same minutes, so docs/wording/confirms.txt is the same everywhere
+    tick = itertools.count()
 
     class Pinned(_real_datetime, metaclass=_PinnedMeta):
         @classmethod
         def now(cls, tz=None):
-            at = PINNED + timedelta(seconds=time.monotonic() - t0)
+            at = PINNED + timedelta(microseconds=next(tick))
             return at.astimezone(tz) if tz is not None else at.astimezone().replace(tzinfo=None)
 
     for name in _LAZY:
@@ -2173,7 +2179,7 @@ def test_a_save_boxs_diff_lines_are_the_pages_words(reg):
     assert _box_line(reg, sid, "auto_lock", False) == "Auto Lock: On → Off"
     assert _box_line(reg, sid, "auto_lock_fill", False) == "Auto-fill on Auto Lock: On → Off"
     assert _box_line(reg, sid, "nudge_hours_before", 12).startswith("Signup Reminder goes out: "), "the select's line names its switch"
-    assert _box_line(reg, sid, "split_policy", "first") == "When one night fills two rosters: the raid's → Raid one first"
+    assert _box_line(reg, sid, "split_policy", "first") == "When one night fills two rosters: Balanced (raid default) → Raid one first"
     for field, value, want in (("lockout_days", 5, "Lockout: 7 days → 5 days"), ("duration_hours", 2.5, "Length: 3 hours → 2.5 hours"),
                                ("weights", {"rank": 5}, "Rank: 3 → 5")):
         ops = configops.ops_from_changes(reg, [{"kind": "raid", "target": hy, "fields": {field: value}}])
