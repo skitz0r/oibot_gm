@@ -8,7 +8,7 @@ import { AbsencesModal } from "./AbsencesModal";
 
 /** "I'm back" on the web (design §3.3 cluster B): the server's preview first (which sheets re-open; a seat handed back
  *  stays handed back), then the clear — the same verb as the absences card's I'm back, /me absent clear and /roster back.
- *  `who` null = your own absence; a member = an officer clearing theirs. Returns the press handler and the dialog. */
+ *  `who` null = your own absence (I'm back); a member = an officer removing theirs (Remove absence). Returns the press handler and the dialog. */
 export function useImBack(onDone: () => void): [(a: Absence, who?: { uid: string; display_name: string } | null) => Promise<void>, React.ReactNode, string | null] {
   const [ask, dialog] = useConfirm();
   const [busy, setBusy] = useState<string | null>(null);
@@ -19,7 +19,8 @@ export function useImBack(onDone: () => void): [(a: Absence, who?: { uid: string
     try {
       const p = await api.post<AbsencePreview>(path, { ...body, preview: true });
       const message = (p.sentences || []).join("\n");  // THE I'm back confirm (consequences.back_consequence), never the browser's words
-      if (!(await ask({ title: who ? `${who.display_name} is back?` : "Back after all?", message, confirmLabel: "I'm back" }))) return;
+      if (!(await ask(who ? { title: `Remove ${who.display_name}'s absence?`, message, confirmLabel: "Remove absence" }
+        : { title: "Back after all?", message, confirmLabel: "I'm back" }))) return;
       const x = await api.post<AbsenceCleared>(path, body);
       ok(<Stack gap={2}><Text size="sm" fw={600}>{x.message.split("\n")[0]}</Text>{x.lines.map((l, i) => <Text key={i} size="sm">{l}</Text>)}</Stack>);
       onDone();

@@ -271,6 +271,46 @@ def event_list(reg: Registry, rs: "rc.RaidStore", now: datetime, offset: int = 0
             "tz_words": tz_words(reg)}
 
 
+NIGHTS_MAX_DAYS = 62  # the Absences calendar asks for one month (with its spill weeks) at a time
+
+
+def nights_between(reg: Registry, rs: "rc.RaidStore", now: datetime, first_day: str, last_day: str) -> list[dict]:
+    """The raid nights the Absences calendar marks between two ISO days (inclusive), soonest first: every listed event
+    that is not cancelled, then each active schedule's nights with no event yet (rc.next_runs_of, from now on). A row =
+    {day (ISO), time ('8:00 PM'), title (its raids, or its schedule's name), key (an event's) | schedule + occurrence}.
+    A span past NIGHTS_MAX_DAYS is cut there."""
+    from datetime import date as _d
+
+    lo = _d.fromisoformat(first_day)
+    hi = min(_d.fromisoformat(last_day), lo + timedelta(days=NIGHTS_MAX_DAYS))
+    out = []
+    for e in rs.events.values():
+        if e.dropped or not listed(reg, e):
+            continue
+        t = e.start.astimezone(reg.tz)
+        if not (lo <= t.date() <= hi):
+            continue
+        parts = rc.event_parts(rs, e)
+        state = _state(parts)
+        if state == "cancelled":
+            continue
+        sid, name, _ = _schedule_of(reg, e)
+        out.append({"day": t.date().isoformat(), "time": reg.local12(t, "%I:%M %p"), "at": t.isoformat(), "key": e.key,
+                    "title": name if sid else _raids_words(reg, _lineup(reg, rs, e, parts))})
+    if hi >= now.date():
+        find = rc.occurrence_index(reg, rs)
+        for sch in reg.all_schedules():
+            if not sch.get("active", True) or sch["kind"] == "pickup" or rc.gone_raids(reg, sch["raid"], sch):
+                continue
+            for t in rc.next_runs_of(reg, sch["raid"], sch, 64, now, min_days=(hi - now.date()).days + 1):
+                t = t.astimezone(reg.tz)
+                if not (lo <= t.date() <= hi) or find(sch["id"], occ := rc.occurrence_stamp(reg, t)) is not None:
+                    continue
+                out.append({"day": t.date().isoformat(), "time": reg.local12(t, "%I:%M %p"), "at": t.isoformat(),
+                            "schedule": sch["id"], "occurrence": occ, "title": schedule_name(sch)})
+    return sorted(out, key=lambda r: r["at"])
+
+
 def tz_words(reg: Registry) -> str:
     """'Times in Berlin.' — the guild's time zone once on the Events page (every time it prints is the guild's)."""
     from .flows_config import city_words

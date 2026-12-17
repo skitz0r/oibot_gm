@@ -11,7 +11,6 @@ import { PageTitle, fail, ok } from "../components/Page";
 import { useConfirm } from "../components/ConfirmModal";
 import { TestBench } from "../components/TestBench";
 import { AbsencesModal } from "../components/AbsencesModal";
-import { AbsencesTable } from "../components/AbsencesTable";
 import { MemberEdit } from "../components/members/MemberEdit";
 import { AddMember } from "../components/members/AddMember";
 import { PickModal, type Pick } from "../components/members/PeopleDialogs";
@@ -44,7 +43,7 @@ function Item({ label, why, onClick, color }: { label: string; why?: string | nu
  *  member ⋮ (Rank…, Record an absence…, DMs, Edit characters, Remove record…) and a character ⋮ (Spec…, Extra roles…,
  *  Make main, Set name… and the armory's, Retire…, Delete…). Every press previews through POST /api/members/set (or /dm, /save) and the
  *  confirm prints ONLY the server's sentences; the page writes none. Editing is one member in place. Not in the server,
- *  no character yet and the test bench's puppets fold at the foot. Tabs: Members · Absences · Test bench. Below the sm
+ *  no character yet and the test bench's puppets fold at the foot. Tabs: Members · Test bench (absences are their own page, pages/Absences.tsx). Below the sm
  *  breakpoint every member is a card (members.module.css) and every control is 44 px. */
 /** Member: a linked character is on the guild's armory roster; Guest: none is (the owner, 2026-12-14). Display only: the
  *  list's two sections (the owner, 2026-12-15), never a word on the row; null on every row before the roster is read. */
@@ -71,7 +70,6 @@ export function MembersPage({ meta }: { meta: Meta }) {
   editRef.current = editing ?? (prof ? `${prof.r.uid}:${prof.c.label}` : null);
   const [busy, setBusy] = useState<string | null>(null);
   const [absFor, setAbsFor] = useState<MemberRow | null>(null);
-  const [absKey, setAbsKey] = useState(0);
   const [pick, setPick] = useState<Pick | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [ask, confirmDialog] = useConfirm();
@@ -79,7 +77,7 @@ export function MembersPage({ meta }: { meta: Meta }) {
   useEffect(() => { load(); }, []);
   useRefresh(load);
   useLive(() => { if (editRef.current === null) load(); }, ["member", "run:"]);  // never under an edit in progress
-  const changed = () => { load(); setAbsKey((k) => k + 1); };
+  const changed = () => { load(); };
   const armory = useArmoryActions(meta, "/api/members/armory", load);  // Set name… · Sync now · the switch · Unlink…
   const [move, setMove] = useState<MoveTarget | null>(null);
 
@@ -97,7 +95,6 @@ export function MembersPage({ meta }: { meta: Meta }) {
     away: rows.filter((r) => r.away_now && !r.test).length,
     left: rows.filter((r) => r.left).length,
     bare: rows.filter((r) => !r.left && !r.test && !r.characters.length).length,
-    absences: rows.reduce((n, r) => n + r.absences.length, 0),
   }), [rows]);
 
   /** One press on a ⋮: the server's preview → its sentences in the confirm → the write with the rev the preview returned. */
@@ -281,7 +278,6 @@ export function MembersPage({ meta }: { meta: Meta }) {
       <Tabs value={tab} onChange={(v) => { setTab(v); window.history.replaceState(null, "", v === "test" ? "#test-bench" : window.location.pathname + window.location.search); }}>
         <Tabs.List>
           <Tabs.Tab value="members">Members · {counts.inServer}</Tabs.Tab>
-          <Tabs.Tab value="absences">{counts.absences ? `Absences · ${counts.absences}` : "Absences"}</Tabs.Tab>
           <Tabs.Tab value="test">Test bench</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="members" pt="md">
@@ -318,7 +314,6 @@ export function MembersPage({ meta }: { meta: Meta }) {
           </Card>
           {meta.armory && <Box mt="lg"><ArmoryMap meta={meta} rows={rows} openLink={armory.openLink} onChanged={load} /></Box>}
         </Tabs.Panel>
-        <Tabs.Panel value="absences" pt="md"><AbsencesTable reloadKey={absKey} /></Tabs.Panel>
         <Tabs.Panel value="test" pt="md"><TestBench meta={meta} rows={rows} onChanged={load} /></Tabs.Panel>
       </Tabs>
       <AbsencesModal meta={meta} opened={!!absFor} who={absFor ? { uid: absFor.uid, display_name: absFor.display_name } : null} onClose={() => setAbsFor(null)} onSaved={() => { setAbsFor(null); changed(); }} />

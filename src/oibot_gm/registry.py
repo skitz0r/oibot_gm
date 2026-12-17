@@ -7692,16 +7692,18 @@ class Registry:
             raise RegistryError(f"A reason is at most {ABSENCE_REASON_MAX} characters (this one has {len(text)}). Shorten it; only officers read it.")
         return text or None
 
-    def absence_overlap(self, m: Member | None, start: str, end: str) -> Absence | None:
-        """The absence `m` already has on any of those days (ISO, inclusive), or None."""
-        return next((a for a in sorted(m.absences, key=lambda x: x.start) if a.start <= end and a.end >= start), None) if m else None
+    def absence_overlap(self, m: Member | None, start: str, end: str, ignore: str | None = None) -> Absence | None:
+        """The absence `m` already has on any of those days (ISO, inclusive), or None. `ignore`: the start of the
+        absence being changed (change_absence), which may overlap its own new days."""
+        return next((a for a in sorted(m.absences, key=lambda x: x.start) if a.start <= end and a.end >= start and a.start != ignore), None) if m else None
 
-    def check_absence(self, m: Member | None, start: str, end: str | None, reason: str | None = None) -> tuple[str, str]:
+    def check_absence(self, m: Member | None, start: str, end: str | None, reason: str | None = None, *, ignore: str | None = None) -> tuple[str, str]:
         """Everything add_absence refuses, without writing (the previews call it): the span, the reason cap, an overlap
-        with an absence already on file ("already away Tue 9 – Thu 11 Dec, recorded by Kessa")."""
+        with an absence already on file ("already away Tue 9 – Thu 11 Dec, recorded by Kessa"). `ignore`: the start of
+        the absence a change replaces."""
         s, e = self.absence_span(start, end)
         self.absence_reason(reason)
-        clash = self.absence_overlap(m, s, e)
+        clash = self.absence_overlap(m, s, e, ignore)
         if clash is not None:
             who = m.display_name
             raise RegistryError(f"{who} is already away {self.span_label(clash.start, clash.end)}" + (f" (recorded by {clash.by})" if clash.by != who else "")
@@ -7722,6 +7724,25 @@ class Registry:
             m.absences = [*m.absences, a]
             self.save(m, f"{m.display_name} absent {a.start}" + (f"→{a.end}" if a.end != a.start else "") + (f" (by {by})" if by != m.display_name else ""))
             return m, a
+
+    def change_absence(self, discord_id: int, old_start: str, start: str, end: str | None, reason: str | None, by: str, *,
+                       by_id: int | None = None) -> tuple[Member, Absence, Absence]:
+        """Replace the absence starting `old_start` with new days and reason, in one save (the Absences page's Change
+        absence…). Refused like add_absence, except that the new days may overlap the absence being changed. Returns
+        (member, old, new); the caller ripples the dropped and the added days into the sheets."""
+        with self.config_lock:
+            m = self.member(discord_id)
+            why = self.puppet_refusal(m, by_id)
+            if why:
+                raise RegistryError(why)
+            old = next((a for a in m.absences if a.start == str(old_start).strip()), None)
+            if old is None:
+                raise RegistryError(f"No absence starting {self.day_label(str(old_start).strip())}.")
+            s, e = self.check_absence(m, start, end, reason, ignore=old.start)
+            new = Absence(start=s, end=e, reason=self.absence_reason(reason), by=old.by, created_at=old.created_at)
+            m.absences = [*(x for x in m.absences if x is not old), new]
+            self.save(m, f"{m.display_name} absence {old.start} changed to {s}" + (f"→{e}" if e != s else "") + (f" (by {by})" if by != m.display_name else ""))
+            return m, old, new
 
     def clear_absence(self, discord_id: int, start: str, by: str | None = None, *, by_id: int | None = None) -> Absence:
         """Remove the absence starting `start`; returns it so the caller can ripple the cleared span into the sheets
