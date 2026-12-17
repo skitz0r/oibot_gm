@@ -19,6 +19,9 @@ auctions:
   factions: {Alliance: "Alliance Auction House", Horde: "Horde Auction House"}
   # Well-known stackables the owner's picker prices so a house can be matched against the game: Arcanite Bar, Dreamfoil, Runecloth.
   reference_items: [12360, 13463, 14047]
+  # The weekly raid reset per region (the Prices page's Weekly cycle tab reads the week from it): weekday, local hour,
+  # zone. From the boss guide's lockout line: NA Tuesday 7:00 AM Pacific, EU Wednesday 5:00 AM Central European.
+  weekly_reset: {us: "Tue 07:00 America/Los_Angeles", eu: "Wed 05:00 Europe/Paris"}
   # The auction house's share of a sale (holdings' return after the cut; the Prices page's column heading prints it).
   cut: 0.05
   # Item names for the price search: the Forever item pages (the static namespace above) lack most random-stat gear and

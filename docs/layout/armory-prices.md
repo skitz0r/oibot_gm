@@ -223,6 +223,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        own list, else 400 NO_MATCH; the answer's `used_in` = prices.used_in_words;
                        GET /api/prices/writs → prices.writs (members, site only; 404 where auctions.available is false);
                        GET /api/prices/raid-mats → raid_mats.view (members, site only; 404 where auctions.available is false);
+                       GET /api/prices/weekly → price_cycle.view (members, site only; 404 where auctions.available is false);
                        GET /api/prices/movers?window=3|6|12|24|168 → prices.movers (members, site only — an experiment: dips / rising against the
                        usual price over the window, one history read in a thread; an unknown window 400; 404 where auctions.available is false); an unknown span 400); the chart's spans = prices.SPANS (24 hours first — the default — then 7 / 30 / 90 days, 1 year; a history younger than the span starts the x axis where the history does); a watch list row carries `spark` = prices.spark (the last 24 hours, with change_words '+12%' and up = the line's colour; before 2026-11-14 the last seven days
                        as [t, low | null] over since..until, None with nothing to draw — the page's Sparkline; read in the routes' thread)
@@ -241,4 +242,20 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        or owner DM — the body reaches no log) → {message = read_message, …GET}; DELETE → {message = REMOVED, …GET}. watch_rows
                        (the viewer's OWN list) adds `hold` = hold_json {qty, paid_words, worth_words, gain_words, pct_words, up} to a row they
                        hold, pricing only the watched held items (holdings.only; any failure there → no `hold`, the list still shows); guild_rows reads no kept file and never carries it
+  scripts/weekly_cycle.py  the text report of price_cycle's analysis (the owner, 2026-12-16): loads src/oibot_gm/price_cycle.py BY PATH (no
+                       bot import, stdlib only) and prints every judged item, the folded week per group and the day-shift check;
+                       --seed profiles/<v>/raid_mats.yaml tags consumables / materials, --json writes every judged item.
+  price_cycle.py       THE weekly raid-reset price cycle (the owner, 2026-12-16; the Prices page's Weekly cycle tab 2026-12-17). Top half =
+                       the analysis, standard library only and no bot import at the top (the script loads the file by path): opens one
+                       price_history file READ-ONLY (its own SQL over `changes` / `unread` / `meta`). bucketed (2 h time-weighted middle
+                       lowest price) → trend (7-day centred mean of the log price, carried on in a line over the last 3.5 days) → score: one
+                       Trade per reset (BUY the 48 h before, SELL + 10 h to + 65 h, cut = holdings.cut), `weekly` = every scored swing ≥
+                       MIN_SWING and no better slid to another weekday (SHIFTS), `flip` = each also paid after the cut; basket = the
+                       middle folded week. Bottom half = view(reg) (BLOCKING, the route's thread): the last WEEKS 4 resets whose sell
+                       window began (at least 2, else NEED_WORDS), the reset from integrations.yaml `auctions.weekly_reset` by the
+                       armory region (reset_rule; none = NO_RESET_WORDS), the raid_mats.yaml consumables and materials judged into
+                       `every` (flips) and `some` (weekly, lost a week), the week's series (consumables / materials / everything,
+                       basket with least 1), Buy / Sell bands (_band: cheapest / dearest 24 h), cheapest / dearest / now tiles in
+                       Registry.local12; worked out once per price table (first reads together wait on one run, _FIRST), a newer table answered with the last and worked out in a
+                       background thread (_BUSY). Found 2026-12-16 (two resets): consumables dearest Wed evening, cheapest SATURDAY.
 ```
