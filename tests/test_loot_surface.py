@@ -414,7 +414,7 @@ def test_decide_later_holds_one_drop_and_discard_asks_first(night):
     run(later.callback(h.card_press()))
     assert n.s.pending("d1") is None and n.s.drop("d1").held
     (m,) = batch_msgs(n)
-    assert "held (Decide later)" in text_of(m.view)
+    assert "is held. Distribute judges it again" in text_of(m.view)
 
     async def go():
         await button(m.view, "Discard batch").callback(h.card_press())

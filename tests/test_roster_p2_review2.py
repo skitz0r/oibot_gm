@@ -51,7 +51,7 @@ def _four_seats(reg, rs, monkeypatch):
 def test_card_shows_three_seats_and_its_ask_counts_three(reg, rs, monkeypatch):
     ev, p, plan = _four_seats(reg, rs, monkeypatch)
     body = views.suggested_block(reg, ico, plan)
-    assert "**Bo**" not in body and "+1 more — Ask sends only the 3 above" in body
+    assert "**Bo**" not in body and "+1 more. Ask sends only the 3 above" in body
     row = views.suggest_row(reg, ev, plan)
     assert row.children[0].item.label == "Ask these 3"
 

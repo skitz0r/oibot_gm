@@ -452,7 +452,7 @@ def test_csv_import_asks_to_reweight_past_awards(w):
     pv = _r.json()["preview"]
     assert pv["with_awards"] == 1 and pv["items"][0]["awards"] == 1
     r = w.c.post("/api/loot/items/import", json={"csv": text, "preview": False, "rev": pv["rev"]}, headers=ACTOR).json()
-    assert "re-weight" in r["ask"] and not w.reg.items()[key].tiers, "D12: asked, nothing written"
+    assert "Re-weight" in r["ask"] and not w.reg.items()[key].tiers, "D12: asked, nothing written"
     r = w.c.post("/api/loot/items/import", json={"csv": text, "preview": False, "rev": pv["rev"], "reweight": False}, headers=ACTOR).json()
     assert w.reg.items()[key].tiers == {"Priest:Holy": "S"} and r["reweighted"] == 0
 

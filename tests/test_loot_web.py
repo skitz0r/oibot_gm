@@ -169,7 +169,7 @@ def test_override_needs_a_reason_discard_holds_and_tick_refuses_an_awarded_untic
     r = w.c.post(f"/api/loot/{w.ev.key}/override", json={"drop_id": "d1", "to": w.ms[2].main.label, "reason": ""}, headers=H | {"X-Oibot-Actor": str(OFFICER)})
     assert r.status_code == 400 and "reason" in r.json()["error"]
     pv = w.c.post(f"/api/loot/{w.ev.key}/discard", json={"preview": True}, headers=H).json()
-    assert pv["preview"].startswith("Discard 1 proposal") and "nothing was recorded" in pv["preview"]
+    assert pv["preview"].startswith("Discard 1 proposal") and "Nothing was recorded" in pv["preview"]
     r = w.c.post(f"/api/loot/{w.ev.key}/discard", json={"batch_rev": c["batch_rev"]}, headers=H)
     assert r.status_code == 200 and not council(r.json())["proposals"], r.text
     c = council(distribute(w))
@@ -424,7 +424,7 @@ def test_items_untiered_list_tier_grid_and_the_reweight_ask(w):
     win = next(m for m in w.ms if m.main.label == winner)
     spec_key = f"{win.main.cls}:{win.main.spec}"
     r = w.c.post(f"/api/loot/items/{key}/tiers", json={"tiers": {spec_key: "S"}}, headers=hdr).json()
-    assert "re-weight" in r["ask"] and r["awards"] == 1, "D12: asked, nothing written"
+    assert "Re-weight" in r["ask"] and r["awards"] == 1, "D12: asked, nothing written"
     assert not w.reg.items()[key].tiers
     r = w.c.post(f"/api/loot/items/{key}/tiers", json={"tiers": {spec_key: "S"}, "reweight": False}, headers=hdr).json()
     assert "kept their weight" in r["message"] and w.reg.items()[key].tiers == {spec_key: "S"}

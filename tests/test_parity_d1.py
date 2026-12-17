@@ -326,7 +326,7 @@ def test_confirm_refuses_a_reading_of_other_text(reg):
     policy_mod.begin_edit(ps, "loot", "# Loot\n\n1. A rule", "Officer A")
     policy_mod.compile_pending(ps, "loot", Reader())
     ps.write_draft("loot", "# Loot\n\n1. B rule", "Officer B")
-    with pytest.raises(PolicyPendingError, match="compile it first"):
+    with pytest.raises(PolicyPendingError, match="Compile it first"):
         policy_mod.confirm_pending(ps, "loot", "Officer A")
     policy_mod.compile_pending(ps, "loot", Reader())
     assert policy_mod.confirm_pending(ps, "loot", "Officer A").startswith("loot policy is live")
