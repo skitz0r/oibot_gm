@@ -1164,6 +1164,15 @@ export interface ConfigSummary { audience: "owner" | "officer"; sections: { key:
 /** POST /api/ask: the answer, `act` (an officer's request to do something: preview it on /api/ops/change {text}), or `guide` (outside the ask audience). */
 export interface AskReply { answer: string | null; act?: boolean; guide?: boolean; message?: string; officer_view?: boolean }
 /** POST /api/ops/change {text}: Claude's reading as ops, the Discord diff's lines (`described`), refusals with who may and where, a token. */
+/** One row of the Bot page's kept conversation (GET/POST /api/chat, bot_chat.py). `who` me = the officer's message; a
+ *  bot row is an `answer`, an `error` sentence, or a `preview` of a change (state pending → applied | cancelled | expired;
+ *  "none" = nothing to apply). `token_ok` = this process still holds the preview's Apply. */
+export interface ChatRow {
+  id: string; at: string; who: "me" | "bot"; kind: "message" | "answer" | "error" | "preview"; text: string;
+  reply?: string; questions?: string[]; describe?: string[]; refused?: string[]; described?: Described | null; warn?: boolean; count?: number;
+  state?: "pending" | "applied" | "cancelled" | "expired" | "none"; token_ok?: boolean; expires_in?: number;
+  applied?: string[]; refused_after?: string[]; summary?: string; applied_at?: string;
+}
 export interface TextPreview extends OpsReply { reply?: string; questions?: string[]; ops?: Record<string, unknown>[] }
 
 // ---- an event with a choice of times (timechoice.view, web/api_times.py)

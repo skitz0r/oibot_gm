@@ -3255,7 +3255,26 @@ the owner's reply ("can you just @ him in this channel after opening the raid?")
   `loot_chat`'s help path. `/gm change` shares the channel's ring with @mentions. Refusals keep their wording.
 - The site keeps no server memory: TellTheBot holds its last four exchanges in component state and sends
   `conversation: [{request, reply, questions}]` on POST /api/ops/change `text` and POST /api/ask
-  (`conversation.exchanges_from_client` → the same block). Tests: tests/test_conversation.py.
+  (`conversation.exchanges_from_client` → the same block). Tests: tests/test_conversation.py. Since §5.51b the rail's
+  box is the Bot page, whose thread the server keeps; the event cards' box still works this way.
+
+### 5.51b The Bot page (the owner's pick 2026-12-17, option A of three mockups)
+
+Jon: the site had "no UX for message the bot to have a response"; on 17 Dec an absence typed in the box came back as
+an empty frame (the parser set the message aside, `kind: ignore`, so the preview had no reply, no lines, no token).
+- `bot_chat.py`: one thread per officer per guild at `<guild>/chats/<uid>.jsonl` in the data repo, append-only, a commit
+  per row; later changes to a row are `{id, set}` rows folded by `thread()`. Kinds: message, answer, error, preview
+  (state pending → applied | cancelled | expired; "none" = nothing to apply). The apply token is NEVER written: it is
+  held in process (`TOKENS`), so after a restart a pending preview reads expired and offers **Preview again**.
+  `context()` = the last N exchanges from the thread as the one fenced `<conversation>` block.
+- `web/api_chat.py` (officers): GET /api/chat; POST /api/chat {text} = keep the message, then `ask_core` (the
+  /api/ask core) and, for a request to act, the plain-text preview (`app.state.text_preview`, the /api/ops/change
+  text path) kept as a preview row; /apply {id} (`app.state.apply_text_token`, exactly the previewed ops), /cancel,
+  /again (re-read the message before a stale preview).
+- `text_preview` never answers empty: `kind: ignore` with nothing in it goes to the help answer like a bare change,
+  and with the answers switch off it says `NOTHING_READ`.
+- pages/Bot.tsx at /bot, the rail's **Bot** below the officers' sections (it replaced the Tell the bot… modal); day
+  separators, the reader's own clock, Enter sends, Shift+Enter a new line. Tests: tests/test_bot_chat.py.
 
 ### 5.52 Copy (user decision 2026-10-24)
 
