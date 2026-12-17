@@ -673,6 +673,26 @@ export interface RaidMatRow {
   uses_words: string; price: PriceSpark | null; listed: PriceSpark | null;
 }
 export interface RaidMats { ready: boolean; groups: { name: string; rows: RaidMatRow[] }[]; none_words: string }
+/** GET /api/prices/weekly (price_cycle.view): the raid week and the raid consumables and materials that follow it.
+ *  `week` null = not enough kept yet (`none_words` says what is missing). Values are % against each item's trend. */
+export interface WeeklyTile { when_words: string; change_words: string; up: boolean | null }
+export interface WeeklyWeek {
+  from: number; bin_hours: number; now_hours: number; resets_words: string;
+  days: { from_hours: number; to_hours: number; label: string }[];
+  series: { key: string; label: string; values: (number | null)[] }[];
+  buy: { from_hours: number; to_hours: number } | null; sell: { from_hours: number; to_hours: number } | null;
+  cheapest: WeeklyTile | null; dearest: WeeklyTile | null; now: WeeklyTile;
+}
+export interface WeeklyRow {
+  id: number; name: string; kind: "consumable" | "material"; low_words: string; qty: number;
+  made: ({ change_words: string; up: boolean | null } | null)[];
+  trades: { label: string; so_far: boolean; bought_words: string; sold_words: string; change_words: string; up: boolean | null }[];
+  week: (number | null)[]; cheapest_words: string; dearest_words: string;
+}
+export interface WeeklyCycle {
+  ready: boolean; none_words: string; week: WeeklyWeek | null;
+  columns: { at: number; label: string; so_far: boolean }[]; every: WeeklyRow[]; some: WeeklyRow[];
+}
 /** GET /api/admin/market: the guild's auction house (officers read, the owner picks). `words` = the choice in words (or what
  *  is missing), `prices` = how recent the prices are, `clear_sentences` = Turn prices off…'s confirm. */
 export interface MarketState {
