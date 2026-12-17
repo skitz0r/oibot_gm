@@ -241,4 +241,11 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        or owner DM — the body reaches no log) → {message = read_message, …GET}; DELETE → {message = REMOVED, …GET}. watch_rows
                        (the viewer's OWN list) adds `hold` = hold_json {qty, paid_words, worth_words, gain_words, pct_words, up} to a row they
                        hold, pricing only the watched held items (holdings.only; any failure there → no `hold`, the list still shows); guild_rows reads no kept file and never carries it
+  scripts/weekly_cycle.py  EXPLORATION, a report only — nothing in the bot reads it (the owner, 2026-12-16): which items follow the weekly raid
+                       reset. Standard library only; opens one price_history file READ-ONLY (its own SQL over `changes` / `unread` / `meta`, never
+                       price_history's functions, so it runs from a copy outside the checkout). bucketed (2 h time-weighted middle lowest price) →
+                       trend (7-day centred mean of the log price, carried on in a line over the last 3.5 days) → score: one Trade per reset (BUY
+                       the 48 h before, SELL + 10 h to + 65 h, CUT 5 %), `weekly` = every scored swing ≥ MIN_SWING and no better slid to another
+                       weekday (SHIFTS), `flip` = each also paid after the cut; --seed profiles/<v>/raid_mats.yaml tags consumables / materials.
+                       Found 2026-12-16 (two resets): consumables dearest Wed evening, cheapest SATURDAY — the BUY window is a day or two late
 ```
