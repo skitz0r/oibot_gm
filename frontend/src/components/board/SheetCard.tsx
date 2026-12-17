@@ -235,7 +235,7 @@ export function SheetCard({ e: sheet, meta, busy, onAct, onBoard, onReload, badg
       {e.board && locked && <BoardView e={e as unknown as Sheet} meta={meta} onBoard={onBoard} onReload={onReload} />}
       {e.board && !locked && joined.length > 0 && !boardOpen && (
         <Group mt="md" gap="sm" wrap="wrap" justify="space-between" p="sm" style={{ border: "1px solid var(--mantine-color-slate-5)", borderRadius: 10 }}>
-          <Text size="sm"><b>Board</b> <Text span c="dimmed">— {joined.length} joined, {placed} placed: shape it before the lock, or let the lock place everyone</Text></Text>
+          <Text size="sm"><b>Board</b> <Text span c="dimmed">{joined.length} joined, {placed} placed</Text></Text>
           <Button size="xs" variant="default" onClick={() => setBoardOpen(true)}>Open the board</Button>
         </Group>
       )}

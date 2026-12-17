@@ -62,7 +62,7 @@ function Suggestions({ plan, meta, picks, setPick, short }: { plan: Plan; meta: 
           )}
         </Group>
       )}
-      {(plan.waiting || []).length > 0 && <Text size="xs" c="dimmed">Asked, waiting on {(plan.waiting || []).join(", ")}. Their seats count as covered until they answer.</Text>}
+      {(plan.waiting || []).length > 0 && <Text size="xs" c="dimmed">Asked, waiting on {(plan.waiting || []).join(", ")}.</Text>}
       {plan.seats.length === 0 && <Text size="sm" c="dimmed">{(plan.waiting || []).length ? "Nothing more to suggest while those asks are out." : "The minimums are covered."}</Text>}
       {plan.seats.map((st, i) => (
         <Box key={i} p="xs" style={{ border: "1px solid var(--mantine-color-slate-5)", borderRadius: 8 }}>
@@ -147,9 +147,6 @@ export function FillModal({ e, meta, opened, onClose, onSent }: { e: Sheet; meta
         {busy && <Text size="sm" c="dimmed">Working out who to ask…</Text>}
         {notice && <Text size="sm" c="dimmed">{notice}</Text>}
         {p && plan && <Suggestions plan={plan} meta={meta} picks={picks} short={p.short} setPick={(i, k) => setPicks((x) => ({ ...x, [i]: k }))} />}
-        <Text size="xs" c="dimmed">{suggest
-          ? "Each ask is a DM with Yes / No. A yes changes their signup (spec or character); the lock still builds the roster. One ask per member per raid; unanswered asks close at lock."
-          : "Each ask is a DM with Yes / No; no answer by the deadline counts as no. Tied pairs (a swap and its backfill) go out together. Your Send sends exactly the asks listed, role swaps included."}</Text>
         <Group justify="flex-end" gap="sm">
           <Button variant="default" onClick={onClose}>Cancel</Button>
           <Button disabled={!p || count === 0} loading={sending} onClick={send}>Send {count} ask{count === 1 ? "" : "s"}</Button>

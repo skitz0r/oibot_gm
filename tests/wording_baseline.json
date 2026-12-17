@@ -23,7 +23,6 @@
  },
  "dash_tail": {
   "frontend/src/components/GuideTools.tsx": 1,
-  "frontend/src/components/board/BoardView.tsx": 1,
   "frontend/src/components/loot/Companions.tsx": 1,
   "frontend/src/pages/Config.tsx": 1,
   "src/oibot_gm/answer_start.py": 1,

@@ -263,7 +263,7 @@ export function BoardView({ e, meta, onBoard, onHide, onReload, variant, bankAct
           </Group>
           {event && bankAction}
           <Stack gap={4} mt={6} p={8} style={{ minHeight: 120, border: `1px dashed ${over === "bank" ? "var(--mantine-color-teal-4)" : "var(--mantine-color-slate-5)"}`, borderRadius: 8, background: "var(--mantine-color-slate-7)" }} {...zone("bank", () => drop("bank"))}>
-            {board.bank.length === 0 && !event && <Text size="xs" c="dimmed">{!placed ? "Nobody has joined yet. The sheet is in Discord." : locked ? "Everyone who joined is rostered. A name dragged here frees their seat." : "Everyone who joined is placed. A name dragged here goes back to not placed — still joined, the lock seats them."}</Text>}
+            {board.bank.length === 0 && !event && <Text size="xs" c="dimmed">{!placed ? "Nobody has joined yet. The sheet is in Discord." : meta.page_words.bank_empty[locked ? "rostered" : "placed"]}</Text>}
             {board.bank.length === 0 && event && <Text size="xs" c="dimmed">{meta.page_words.bank_empty[!placed ? "nobody" : locked ? "rostered" : "placed"]}</Text>}
             {left.length > 0 && <Text size="xs" fw={700}>{words.leftovers} ({left.length})</Text>}
             {left.map((s) => chip(s, null))}
@@ -365,9 +365,6 @@ function Legend({ meta, locked }: { meta: Meta; locked: boolean }) {
           {locked && row(<Group gap={4} wrap="nowrap">{["yes", "waiting", "no"].map((k) => <Text key={k} span size="xs">{markOf(meta, k === "waiting" ? null : k).mark}</Text>)}</Group>,
             ["yes", "waiting", "no", "expired"].map((k) => `${meta.marks[k].mark} ${meta.marks[k].words}`).join(" · ") + " — the Discord card's marks")}
           <Text size="xs" c="dimmed">Totems count one per element.</Text>
-          <Text size="xs" c="dimmed">{locked
-            ? "The board is the roster. Drag a name, or use its ⋮ menu's Move to…. Either way the confirm says what the move does for the person."
-            : "Drag a name into a group, or use its ⋮ menu's Move to…; back to not placed takes it out again, and dropping on someone swaps the two."}</Text>
         </Stack>
       </Popover.Dropdown>
     </Popover>

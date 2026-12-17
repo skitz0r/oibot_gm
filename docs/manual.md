@@ -1694,8 +1694,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    test event, its card on the Test bench, which this paragraph describes): the event's card shows its week as a strip (the steps
    done in teal, a *now* mark), the headcount (*7 / 10 joined*) with the role counts and one *short* line (role icon +
    number, and why — *2 regulars haven't answered: …*), every Join by class, the other answers in one line (Bench, No
-   thanks, Away that day — each only when someone is in it), and the **board**, one line (*Board — 7 joined, 2 placed:
-   shape it before the lock, or let the lock place everyone*) until you press **Open the board** — **Not placed** (everyone
+   thanks, Away that day — each only when someone is in it), and the **board**, one line (*Board 7 joined, 2 placed*) until you press **Open the board** — **Not placed** (everyone
    who joined and isn't in a group yet) and the groups of the event; its ⓘ says what the marks mean. Drag names from Not placed into groups, between groups, or back to Not placed; dropping on
    someone swaps them. On a phone, or without a mouse, each name's **⋮** menu has **Move to…**: the groups (*Group 2 ·
    3/5*), each opening *An open seat* (when it has room) and *Swap with* each person there, and *Not placed* — tap one, and the confirm says where they go (*"Move Nettle to Group 2? Nettle
