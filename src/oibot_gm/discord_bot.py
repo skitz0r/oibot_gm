@@ -738,15 +738,23 @@ class ListenMixin:
         button only they can press (AbsenceButton "undo"). Anything else, or a refusal, is False: the 👀 hold as before."""
         if p is None or p < LISTEN_SELF_ABSENCE or req is None or req.kind != "change" or req.questions or len(req.ops) != 1:
             return False
-        op = req.ops[0]
         uid = message.author.id
-        m = configops._member(reg, op.member) if op.op == "absence" and op.start else None
-        if m is None or m.discord_id != uid:
+        op = req.ops[0].model_copy()
+        if op.op != "absence" or not op.start:
+            log.info("listen: own absence held in %s (not one dated absence)", cid)
+            return False
+        # "I am out Dec 21" leaves the member empty: an empty member is the writer (bind_self pins it to their
+        # mention), so the record is looked up from that, never from the parser's guess at a name (2026-12-17)
+        group, bad = configops.bind_self(reg, op, uid)
+        m = configops._member(reg, op.member)
+        if group != "self" or bad is not None or m is None or m.discord_id != uid:
+            log.info("listen: own absence held in %s (not the writer's own record)", cid)
             return False
         officer, role_ids = await self.plain_identity(reg, message.author)
         raids = self.raids.store(reg) if getattr(self, "raids", None) is not None else None
         allowed, refused = configops.authorize(reg, [op.model_copy()], uid, officer=officer, role_ids=role_ids, channel=cid, raids=raids)
         if refused or not allowed:
+            log.info("listen: own absence held in %s (not allowed here)", cid)
             return False
         try:
             configops.describe(reg, op, cid, strict=True, by_id=uid)  # dates the registry refuses (an overlap, the past) stay held
