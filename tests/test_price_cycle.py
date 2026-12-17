@@ -106,3 +106,18 @@ def test_weekly_on_tbc_is_404(tbc):
     m = member(tbc)
     assert tbc.c.get("/api/prices/weekly", headers=as_user(tbc, m.discord_id)).status_code == 404
     assert price_cycle.reset_rule(type("R", (), {"profile": TBC})()) is None
+
+
+def test_first_reads_at_once_work_it_out_once(kept, monkeypatch):
+    import threading
+
+    runs = []
+    real = price_cycle._compute
+    monkeypatch.setattr(price_cycle, "_compute", lambda *a: runs.append(1) or real(*a))
+    out = []
+    ts = [threading.Thread(target=lambda: out.append(price_cycle.view(kept))) for _ in range(4)]
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    assert len(runs) == 1 and all(o is out[0] for o in out), "one run, every reader the same answer"
