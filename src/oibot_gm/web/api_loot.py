@@ -44,7 +44,7 @@ from ..loot_ops import loot_log_state  # noqa: F401 — re-exported (web/api.py'
 from ..registry import ROLES, TIER_VALUES, WISHLIST_MAX, RegistryError, WishlistChanged, item_key
 
 ACTOR_NEEDED = ("{what} is a decision a person makes: from MCP it needs the X-Oibot-Actor header naming an officer of "
-                "{guild} (set OIBOT_MCP_ACTOR to their Discord id) — the owner's token alone can read, preview, tick, "
+                "{guild} (set OIBOT_MCP_ACTOR to their Discord id). The owner's token alone can read, preview, tick, "
                 "distribute, discard and end.")
 LOG_LIMIT = 200
 HISTORY_LIMIT = 50
@@ -114,8 +114,8 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         if not sessions:
             if ended_ok:
                 return ev.key
-            raise HTTPException(404, "No loot council is open on this raid — open it first.")
-        raise HTTPException(400, "This raid has one council per roster — say which: session = " + ", ".join(s.id for s in sessions))
+            raise HTTPException(404, "No loot council is open on this raid. Open it first.")
+        raise HTTPException(400, "This raid has one council per roster. Say which: session = " + ", ".join(s.id for s in sessions))
 
     def cand_json(c) -> dict:
         return {"character": c.character, "cls": c.cls, "spec": c.spec, "rank": c.rank, "tier": c.tier, "offspec": c.offspec, "upgrade": c.upgrade_value,
@@ -275,7 +275,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         async def go():
             out = await bot.open_council(v.reg, rs, ev, by=by_of(v), by_id=v.uid, via=v.via)
             made = [s for s, created in out if created]
-            words = ("Loot council open" if made else "Loot council already open") + (" — thread pending (Discord didn't answer; it is made on the next try)" if any(not s.raid_thread_id for s, _ in out) else "")
+            words = ("Loot council open" if made else "Loot council already open") + (". Thread pending (Discord didn't answer; it is made on the next try)" if any(not s.raid_thread_id for s, _ in out) else "")
             return reply(v, run, words)
         return await act(v, run, go)
 
@@ -335,7 +335,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         if d.get("preview"):
             chosen = [p for p in s.proposals if only is None or p.drop_id in only]
             return {"preview": ("Record " + ", ".join(f"{p.item_name} → {'disenchant' if p.to == DISENCHANT else p.to}" + (" (override)" if p.override else "") for p in chosen)
-                                + (" — nothing is undone after this; a mistake is fixed with Correct." if chosen else "")) if chosen else "Nothing pending to confirm.",
+                                + (". Nothing is undone after this; a mistake is fixed with Correct." if chosen else "")) if chosen else "Nothing pending to confirm.",
                     "batch_rev": bot.loot_revs(s)["batch_rev"]}
 
         async def go():
@@ -354,7 +354,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         if d.get("preview"):
             gone = [p for p in s.proposals if only is None or p.drop_id in only]
             n_ov = sum(1 for p in gone if p.override)
-            return {"preview": (f"Discard {len(gone)} proposal(s)? Ticks stay" + (f"; {n_ov} pending override(s) are dropped" if n_ov else "") + " — nothing was recorded.") if gone else "Nothing pending to discard.",
+            return {"preview": (f"Discard {len(gone)} proposal(s)? Ticks stay" + (f"; {n_ov} pending override(s) are dropped" if n_ov else "") + ". Nothing was recorded.") if gone else "Nothing pending to discard.",
                     "batch_rev": bot.loot_revs(s)["batch_rev"]}
 
         async def go():
@@ -785,7 +785,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         opened it (another tab, the Discord wizard) → 409 with the current lists."""
         v, d = await body(request)
         if v.member is None:
-            return JSONResponse({"error": "Register a character first — the wishlist belongs to a character."}, status_code=400)
+            return JSONResponse({"error": "Register a character first. The wishlist belongs to a character."}, status_code=400)
         return await save_wishlist(v, v.uid, d)
 
     @app.post("/api/members/wishlist")
@@ -874,7 +874,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         if not preview:
             need_actor(v, "Importing loot history")
         if not preview and not (isinstance(d.get("rev"), str) and d["rev"]):
-            return JSONResponse({"error": "Preview the file first — an import applies the preview it was shown."}, status_code=400)
+            return JSONResponse({"error": "Preview the file first. An import applies the preview it was shown."}, status_code=400)
         try:
             parsed = await asyncio.to_thread(ledger_csv.parse, text, str(d.get("kind") or "auto"))
         except ValueError as e:
@@ -900,7 +900,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         if preview:  # a live council: the preview says Confirm waits until it ends
             return {"preview": report, "message": report["line"] + (f" — {report['live_council']}" if report.get("live_council") else "")}
         if report.get("changed"):
-            return JSONResponse({"error": "The ledger changed since you looked — here is the file against it now; import again if it still reads right.",
+            return JSONResponse({"error": "The ledger changed since you looked. Here is the file against it now; import again if it still reads right.",
                                  "preview": report}, status_code=409)
         line = (f"loot history imported from a {ledger_csv.KIND_WORDS[parsed.kind]}: {report['new']} award(s) added — {report['line']}"
                 + (f" (import {report['batch']}: Undo on Loot › Items › Import)" if report.get("batch") else ""))
@@ -915,7 +915,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
             if report.get("learned"):
                 publish("items", reg.key)  # Loot › Items lists the items the import learned
         else:
-            line = "Nothing to import — " + report["line"]
+            line = "Nothing to import. " + report["line"]
         return {"message": line, "report": report}
 
     MANUAL_RESPONSES = ("Major Upgrade", "Minor Upgrade", "Offspec")  # the hand entry's response menu (RC's words; none = other)
@@ -1126,9 +1126,9 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         except RegistryError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
         if out is None:
-            return {"run": None, "rows": [], "moved": 0, "drops": 0, "message": "No council has recorded a drop yet — nothing to re-score."}
+            return {"run": None, "rows": [], "moved": 0, "drops": 0, "message": "No council has recorded a drop yet. Nothing to re-score."}
         if not out["run"]["roster"]:
-            out["message"] = f"{out['run']['label']}: its roster isn't on file any more — nobody to score."
+            out["message"] = f"{out['run']['label']}: its roster isn't on file any more. Nobody to score."
         else:
             out["message"] = (f"{out['run']['label']} ({out['run']['day_label']}): {out['moved']} of {out['drops']} top pick(s) would change"
                               if fields else f"{out['run']['label']} ({out['run']['day_label']}): the weights as they are")
@@ -1181,7 +1181,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         ps = ctx_of(reg).policy_store
         token = batch_token(doc, sentences)
         held = ps.load_pending(doc)
-        blocked = (pol.waiting_words(held, reg.local12) + " — confirm or discard it first") if pol.held_by_other(held, by_of(v), v.uid) else None
+        blocked = (pol.waiting_words(held, reg.local12) + ". Confirm or discard it first") if pol.held_by_other(held, by_of(v), v.uid) else None
         if not d.get("token"):
             lines = [DescribedLine(op="policy_append", target=doc, label=f"{doc.capitalize()} policy", parts=[DescribedPart(label="Add", after=f"- {s}")],
                                    text=f"append to the {doc} policy: “{s}”", error=blocked[:1].upper() + blocked[1:] if blocked else None) for s in sentences]
@@ -1189,7 +1189,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
             return {"kind": "change", "described": {**desc.json_for(reg, "mcp" if v.via == "mcp" else "web"), "fingerprint": token}, "token": token,
                     "refused": [], "review": True, "fingerprint": token}
         if str(d.get("token")) != token:
-            return JSONResponse({"error": "These sentences changed since you reviewed them — review them again.", "changed": ["policy"]}, status_code=409)
+            return JSONResponse({"error": "These sentences changed since you reviewed them. Review them again.", "changed": ["policy"]}, status_code=409)
         if blocked:
             return JSONResponse({"error": blocked[:1].upper() + blocked[1:], "refused": [blocked]}, status_code=400)
 
@@ -1255,7 +1255,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         if applying:
             need_actor(v, "Importing tiers")
             if not isinstance(d.get("rev"), str) or not d["rev"]:
-                return JSONResponse({"error": "Preview the file first — an import applies the preview it was shown."}, status_code=400)
+                return JSONResponse({"error": "Preview the file first. An import applies the preview it was shown."}, status_code=400)
         text = d.get("csv")
         if not isinstance(text, str) or not text.strip():
             raise HTTPException(400, "csv is the file's text (export the grid first to see the columns)")
@@ -1272,10 +1272,10 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         if not applying:
             return {"preview": pv}
         if not pv["items"]:
-            return {"message": "Nothing to change — every tier in the file is already set.", "preview": pv}
+            return {"message": "Nothing to change, every tier in the file is already set.", "preview": pv}
         if pv["with_awards"] and d.get("reweight") is None:
             n = sum(r["awards"] for r in pv["items"])
-            return {"ask": f"{n} past award(s) of {pv['with_awards']} item(s) used the old weight — re-weight them? (changes recent-loot scores only, not who got what)",
+            return {"ask": f"{n} past award(s) of {pv['with_awards']} item(s) used the old weight. Re-weight them? (changes recent-loot scores only, not who got what)",
                     "preview": pv}
         try:
             done = await asyncio.to_thread(tierdraft.apply_csv, reg, pv, by_of(v), d.get("rev"))
@@ -1393,7 +1393,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         ctx = ctx_of(reg)
         n = len(ctx.awards_of_item(it))
         if n and d.get("reweight") is None:
-            return {"ask": f"{n} past award(s) of {it.name} used the old weight — re-weight them? (changes recent-loot scores only, not who got what)",
+            return {"ask": f"{n} past award(s) of {it.name} used the old weight. Re-weight them? (changes recent-loot scores only, not who got what)",
                     "awards": n}
         try:
             line, changes = await asyncio.to_thread(reg.set_item_tiers, k, tiers, by_of(v))

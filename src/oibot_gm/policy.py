@@ -28,7 +28,7 @@ from .store import GitStore
 DOCS = ("loot", "comp", "persona")
 DEFAULTS = {
     "loot": "# Loot policy\n\n1. Mainspec before offspec.\n2. Bigger upgrades first.\n3. Attendance matters between comparable upgrades.\n4. Spread the wealth: recent loot counts against you.\n",
-    "comp": "# Standing composition instructions\n\n(none yet — e.g. \"keep Innater with Boviche\", \"never bench the shadow priest\")\n",
+    "comp": "# Standing composition instructions\n\n(No instructions yet. For example: \"keep Innater with Boviche\", \"never bench the shadow priest\")\n",
     "persona": "You are oibot_GM, the guild's loot master and raid planner. Neutral, concise, specific. Cite numbers and rules, not adjectives.\n",
 }
 MODAL_MAX = 4000  # Discord's TextInput cap: past it /gm policy edit only appends (the full text is on the site)
@@ -280,7 +280,7 @@ def begin_edit(ps: PolicyStore, doc: str, text: str, by: str, *, by_id: int | No
     with ps.store.lock:
         held = ps.load_pending(doc)
         if append and held_by_other(held, by, by_id):
-            raise PolicyPendingError(f"{waiting_words(held, when)[:1].upper()}{waiting_words(held, when)[1:]} — confirm or discard it first (the {doc} policy page has both)")
+            raise PolicyPendingError(f"{waiting_words(held, when)[:1].upper()}{waiting_words(held, when)[1:]}. Confirm or discard it first on the {doc} policy page.")
         previous = held["previous"] if held else ps.read(doc)
         ps.store.write_text(ps.path(doc), text.rstrip() + "\n")
         entry = {"previous": previous, "compiled": None, "text": None, "by": by, "by_id": by_id, "at": now(), "rev": secrets.token_hex(4), "compiled_at": None}
@@ -289,8 +289,8 @@ def begin_edit(ps: PolicyStore, doc: str, text: str, by: str, *, by_id: int | No
     PENDING[(ps.key, doc)] = {"rev": entry["rev"]}
     _changed(ps.key, doc)
     if doc == "persona":
-        return "persona saved as a draft — confirm it to make it the bot's voice (Discard puts the previous one back)"
-    return f"{doc} policy saved as a draft — compile it to see the bot's reading, then confirm or discard"
+        return "persona saved as a draft. Confirm it to make it the bot's voice (Discard puts the previous one back)"
+    return f"{doc} policy saved as a draft. Compile it to see the bot's reading, then confirm or discard"
 
 
 def rule_bullet(text: str) -> str:
@@ -326,7 +326,7 @@ def append_rule(ps: PolicyStore, doc: str, line: str, by: str, *, by_id: int | N
     with ps.store.lock:
         new = appended(ps.read(doc), text, bullet=bullet)
         begin_edit(ps, doc, new, by, by_id=by_id, append=True, when=when)
-    return new, f"added to the {doc} policy as a draft: “{text}” — compile and confirm to make it live"
+    return new, f"added to the {doc} policy as a draft: “{text}”. Compile and confirm to make it live"
 
 
 def compile_pending(ps: PolicyStore, doc: str, provider: Provider) -> tuple[BaseModel | None, str]:
@@ -342,7 +342,7 @@ def compile_pending(ps: PolicyStore, doc: str, provider: Provider) -> tuple[Base
         cur = ps.load_pending(doc)
         # a slow compile never lands on a newer edit: another begin_edit / discard / confirm or draft write meanwhile wins
         if (cur or {}).get("rev") != (start or {}).get("rev") or ps.read(doc) != text:
-            raise PolicyPendingError(f"the {doc} policy changed while I was reading it — compile again")
+            raise PolicyPendingError(f"The {doc} policy changed while I was reading it. Compile again.")
         entry = cur if cur is not None else {"previous": text, "by": None, "by_id": None, "at": now()}
         entry.update(compiled=compiled, text=text, compiled_at=now(), rev=secrets.token_hex(4))
         ps._dump_pending(doc, entry)
@@ -357,14 +357,14 @@ def confirm_pending(ps: PolicyStore, doc: str, by: str) -> str:
     _check_doc(doc)
     p = ps.load_pending(doc)
     if not p or p.get("compiled") is None:
-        raise PolicyPendingError(f"no compiled reading of the {doc} policy is waiting — compile it first")
+        raise PolicyPendingError(f"No compiled reading of the {doc} policy is waiting. Compile it first.")
     if ps.read(doc) != p.get("text"):
         p["compiled"], p["text"] = None, None
         with ps.store.lock:
             ps._dump_pending(doc, p)
             ps.store.commit(f"{ps.key}: policy {doc}: a stale reading dropped")
         _changed(ps.key, doc)
-        raise PolicyPendingError(f"the {doc} policy text changed since that reading was compiled — compile again")
+        raise PolicyPendingError(f"The {doc} policy text changed since that reading was compiled. Compile again.")
     ps.confirm(doc, p["compiled"], by, p["text"])
     PENDING.pop((ps.key, doc), None)
     if doc == "persona":
@@ -434,7 +434,7 @@ def render_compiled(doc: str, compiled: BaseModel) -> str:
         for c in compiled.constraints:
             who = " & ".join(x for x in (c.a, c.b) if x)
             extra = f" group {c.group}" if c.group else (f" {c.role} ≥ {c.count}" if c.role else "")
-            lines.append(f"• `{c.type}` {who}{extra} _({c.hardness})_ — “{c.source[:80]}”")
+            lines.append(f"• `{c.type}` {who}{extra} _({c.hardness})_. “{c.source[:80]}”")
     else:
         return "(no compiled form)"
     out = "\n".join(lines) + f"\n\n_{compiled.summary}_"

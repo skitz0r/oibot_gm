@@ -418,7 +418,7 @@ def test_a_pending_policy_edit_survives_a_restart(reg):
 def test_an_appended_rule_never_rides_on_another_officers_draft(reg):
     ps = pol.PolicyStore(reg.store, reg.key)
     pol.begin_edit(ps, "loot", "# Loot\n\n1. Mainspec first.", "Kessa", by_id=5)
-    with pytest.raises(pol.PolicyPendingError, match=r"^A draft by Kessa is waiting for confirmation \(not compiled yet\) — confirm or discard it first"):
+    with pytest.raises(pol.PolicyPendingError, match=r"^A draft by Kessa is waiting for confirmation \(not compiled yet\)\. Confirm or discard it first"):
         pol.append_rule(ps, "loot", "tanks first", "Jonny", by_id=6)
     new, line = pol.append_rule(ps, "loot", "tanks first", "Kessa", by_id=5)
     assert new.endswith("- tanks first\n") and "draft" in line, "the draft's own author continues it"

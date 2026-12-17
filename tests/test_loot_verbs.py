@@ -1098,7 +1098,7 @@ def test_held_companion_events_survive_a_restart_and_expired_ones_are_announced(
     tonight(reg, rs, ev)
     bot = LootBot(reg, rs)
     out = run(bot.handle_feed_event({"type": "drop", "boss": "Gatekeeper", "items": [{"name": "Early"}], "idem": "e1"}, scribe()))
-    assert out["held"] and "open the loot council" in out["note"]
+    assert out["held"] and "Open the loot council" in out["note"]
     after = LootBot(reg, rs)  # a restart: a new process, nothing in memory
     assert after.feed_waiting(reg)["count"] == 1
     s, _ = run(after.open_loot(reg, rs, ev, by="Officer"))
@@ -1438,7 +1438,7 @@ def test_the_routing_refusal_names_no_companion_option_that_doesnt_exist(reg, rs
     run(bot.open_loot(reg, rs, ev1, by="Officer"))
     run(bot.open_loot(reg, rs, ev2, by="Officer"))
     _, why = bot.loot_route(Companion("Nobody", "c", "", "p"))
-    assert "--run" not in why and "bind it on the council card" in why
+    assert "--run" not in why and "Bind it on the council card" in why
 
 
 def test_a_retired_reason_never_puts_the_award_back_on_the_needs_a_reason_list(council):
