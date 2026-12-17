@@ -44,6 +44,21 @@
   "src/oibot_gm/constants.py": 1,
   "src/oibot_gm/web/app.py": 1
  },
+ "explainer": {
+  "frontend/src/components/TellTheBot.tsx": 1,
+  "frontend/src/components/loot/Items.tsx": 1,
+  "frontend/src/pages/Config.tsx": 1,
+  "src/oibot_gm/answer_start.py": 1,
+  "src/oibot_gm/constants.py": 2,
+  "src/oibot_gm/discord_bot.py": 1,
+  "src/oibot_gm/discord_help.py": 2,
+  "src/oibot_gm/discord_pool.py": 1,
+  "src/oibot_gm/flows_config.py": 4,
+  "src/oibot_gm/flows_recruit.py": 1,
+  "src/oibot_gm/help.py": 1,
+  "src/oibot_gm/loot/tierdraft.py": 1,
+  "src/oibot_gm/policy.py": 1
+ },
  "slash_command": {
   "frontend/src/components/CompanionsCard.tsx": 1,
   "frontend/src/components/Recruitment.tsx": 2,

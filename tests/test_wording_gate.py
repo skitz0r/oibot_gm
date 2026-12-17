@@ -224,7 +224,23 @@ RATCHET = {
     "dash_tail": re.compile(r"\s[—–]\s"),
     "slash_command": re.compile(r"(?:^|[\s(])/(?:gm|raid|loot|me|help|apply|strats)\b"),
     "code_refusal": re.compile(r"\bunknown [a-z ]+…|\(one of …|; known: …"),
+    "explainer": None,  # rule 8, set below
 }
+
+
+class _Explainer:
+    """Rule 8 (the owner's No slop strings, 2026-12-02): a static line that explains how something works. Caught two
+    ways: four or more sentences in one string (a paragraph of explanation, longer than any confirm may be), or a
+    how-it-works phrase ("is what it applies", "counts as covered", "nothing is saved until")."""
+    SENTENCE = re.compile(r"[.?!](?:\s+|\s*\n\s*)(?=[A-Z“\"*])")
+    PHRASE = re.compile(r"\bis what (?:it|the \w+) (?:applies|reads|speaks)|\bcounts? as (?:covered|attended)\b|"
+                        r"\bnothing is (?:saved|written) (?:until|before)\b|\bwhich counts as\b|\bthe page refreshes itself\b", re.I)
+
+    def search(self, text: str):
+        return len(self.SENTENCE.findall(text)) >= 3 or self.PHRASE.search(text)
+
+
+RATCHET["explainer"] = _Explainer()
 
 
 def ratchet_counts() -> dict[str, dict[str, int]]:
