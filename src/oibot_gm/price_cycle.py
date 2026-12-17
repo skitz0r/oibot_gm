@@ -359,6 +359,7 @@ GROUPS = (("consumables", "Raid consumables"), ("materials", "Their materials"),
 
 _VIEW: dict[str, tuple] = {}  # guild key -> (stamp, answer)
 _BUSY: set[str] = set()  # guild keys being worked out in the background
+_FIRST: dict = {}  # guild key -> the lock a first read (nothing answered yet) works it out under
 _LOCK = __import__("threading").Lock()
 
 
@@ -544,7 +545,11 @@ def view(reg, *, wait: bool = True) -> dict:
         return ans
 
     if hit is None and wait:
-        return work()
+        with _LOCK:
+            first = _FIRST.setdefault(reg.key, __import__("threading").Lock())
+        with first:  # several first reads after a restart work it out once: the others wait and take that answer
+            hit = _VIEW.get(reg.key)
+            return hit[1] if hit is not None and hit[0] == stamp else work()
     with _LOCK:
         if reg.key in _BUSY:
             return hit[1] if hit else empty

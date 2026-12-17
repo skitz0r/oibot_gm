@@ -256,6 +256,6 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        armory region (reset_rule; none = NO_RESET_WORDS), the raid_mats.yaml consumables and materials judged into
                        `every` (flips) and `some` (weekly, lost a week), the week's series (consumables / materials / everything,
                        basket with least 1), Buy / Sell bands (_band: cheapest / dearest 24 h), cheapest / dearest / now tiles in
-                       Registry.local12; worked out once per price table, a newer table answered with the last and worked out in a
+                       Registry.local12; worked out once per price table (first reads together wait on one run, _FIRST), a newer table answered with the last and worked out in a
                        background thread (_BUSY). Found 2026-12-16 (two resets): consumables dearest Wed evening, cheapest SATURDAY.
 ```
