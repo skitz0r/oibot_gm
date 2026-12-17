@@ -972,7 +972,7 @@ async def show_suggestions(i: discord.Interaction, wiz: Wizard, rs, key: str, no
         chosen = []
         lines.append(f"⚠️ {e}")
     if plan.waiting:
-        lines.append(f"Asked, waiting on {', '.join(plan.waiting)}, their seats count as covered until they answer.")
+        lines.append(f"Asked, waiting on {', '.join(plan.waiting)}.")
     seats = []  # (the seat's line, the code-written reason)
     for n, st in enumerate(plan.seats):
         what = st.role or "seat"

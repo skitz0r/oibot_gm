@@ -39,7 +39,7 @@ button. If they have to guess what it means, it is wrong, whatever the lints say
 | Confirm lint | rules 6 and 10 on every rendered confirm | `tests/test_confirm_readability.py` |
 | Every setting's Save line | rules 1, 2, 9 for every key of `PAGE_WORDS` `schedule_fields` and `raid_fields`, both ways | `tests/test_wording_gate.py` |
 | Refusal contract | rules 3 and 4 on every timing refusal, rendered with real values | `tests/test_wording_gate.py` |
-| Ratchet | rules 2, 5, 6, 7, 9 over every static string, counted per file; the count may only go down | `tests/test_wording_gate.py`, `tests/wording_baseline.json` |
+| Ratchet | rules 2, 5, 6, 7, 8, 9 over every static string (rule 8: four or more sentences in one string, or a how-it-works phrase), counted per file; the count may only go down | `tests/test_wording_gate.py`, `tests/wording_baseline.json` |
 | Rendered snapshot | every rendered confirm and Save line, committed, so a PR shows its wording as a diff | `docs/wording/*.txt` |
 
 A known offender is listed (an `xfail(strict=True)` case or a count in `tests/wording_baseline.json`) so the suite stays
