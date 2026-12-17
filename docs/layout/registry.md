@@ -101,7 +101,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        People (design §5.41): save_character_table(officer=, by_id=, rev=) validates the whole table on a copy (check_character_table)
                        then one commit; CharactersChanged on a stale rev; rank per MEMBER on the main (Member.rank, settle_ranks — alts always "alt"),
                        set_rank(uid, rank, by, by_id) / confirm(uid, label, by, by_id) refuse your own (owner aside) and another officer's live puppet
-                       (puppet_refusal); add_absence refuses overlaps + a reason past ABSENCE_REASON_MAX (check_absence = no write); set_dm;
+                       (puppet_refusal); add_absence refuses overlaps + a reason past ABSENCE_REASON_MAX (check_absence = no write; ignore= the absence a change replaces); change_absence = new days + reason in ONE save (keeps by + created_at); set_dm;
                        remove_schedule takes its regulars off (D30, no DM); owner_refusal / owner_consequence / set_owner (D50).
                        Auras (§5.43): set_buff_overrides / set_family_overrides = one validated write per buff / family, restored on refusal (the
                        single-field verbs call them); family_slug(name) (ids never typed; taken → -2); aura_override_counts / aura_reset_sentence.
@@ -234,7 +234,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        are aliases — never a sixth check
   discord_people.py    THE people verbs (design §5.41), module functions taking the client (bare test clients work) + PeopleMixin:
                        save_characters (the character table + its ripple: rc.character_changes/effects/preview/after_character_change → drop_seated
-                       for a freed seat, a run-update + warn line for a kept role flip; preview=), record_absence, im_back (THE "I'm back"),
+                       for a freed seat, a run-update + warn line for a kept role flip; preview=), record_absence, change_absence (THE change: Registry.change_absence, then absence_cleared over the dropped days and after_absence over the new ones; the reason alone touches no sheet), im_back (THE "I'm back"),
                        transfer_owner (D50; Discord only — /gm config owner, BY_DESIGN_ONLY), absence_lines / absence_clear_lines (the preview words:
                        one sentence per EVENT, named once — lineup words up to LINEUP_NAME_WORDS, else 'the <first raid> event', the time when two
                        read alike —; past three sentences summed into counts, a released seat always said);

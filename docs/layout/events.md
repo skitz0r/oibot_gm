@@ -433,6 +433,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        send_plan(…, seats=) (one ask: the Events page's Switch after the lock); open_run_and_post(…, lock_hours=, first_rosters=, sheet=False: no sheet posted — a choice of times' Roster / Don't post yet);
                        the lock's failure line names its conflict (escaped for Discord)
   event_view.py        the Events page's read model (§5.67 phase 4), PURE builders over the existing readers (nothing solves, writes or composes
+                       nights_between(first, last) = the Absences calendar's raid nights (listed events not cancelled + each active schedule's nights with no event, ≤ NIGHTS_MAX_DAYS; {day, time, title, key | schedule + occurrence}).
                        NEVER LOCKED (Jon, 2026-12-13): a done / cancelled raid with no roster draws the officers' layout as it stood —
                        _part_view board_state "open", placed_words, no open seats (EventBoard: "Board, as it stood") — and Details says
                        Placed (names on its boards) instead of Rostered 0.

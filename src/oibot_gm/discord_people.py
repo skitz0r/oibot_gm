@@ -188,14 +188,16 @@ def _span_words(reg: Registry, start: str, end: str) -> str:
     return "that day" if start == end else "in those days"
 
 
-def absence_lines(reg: Registry, rs, m: Member | None, start: str, end: str) -> list[str]:
+def absence_lines(reg: Registry, rs, m: Member | None, start: str, end: str, *, skip: tuple[str, str] | None = None) -> list[str]:
     """What recording an absence does to each live event, one sentence per EVENT (a first raid and its later raids are
     one event, named once: 'The sheet for Barrow Deeps on Tue 6 Oct is answered No thanks.') — the Confirm rule's words
     (design §5.57). When those pass three sentences in all, they are summed: a released seat is always said (a loss),
-    then the answers that become No thanks as one count."""
+    then the answers that become No thanks as one count. `skip` = (start, end) of days an absence being changed already
+    covers: their events are left out (nothing changes on them)."""
     if rs is None:
         return []
-    hits = [(ev, what) for ev, what in rc.absence_effects(reg, rs, m, start, end) if not rc.is_follow(ev)]
+    hits = [(ev, what) for ev, what in rc.absence_effects(reg, rs, m, start, end) if not rc.is_follow(ev)
+            and not (skip and skip[0] <= rc.run_day(reg, ev) <= skip[1])]
     names = _event_names(reg, [ev for ev, _w in hits])
     out = []
     for ev, what in hits:
@@ -235,10 +237,11 @@ def _absence_sum(reg: Registry, names: dict[str, str], hits: list, span: str) ->
     return out
 
 
-def absence_clear_lines(reg: Registry, rs, m: Member, a) -> list[str]:
+def absence_clear_lines(reg: Registry, rs, m: Member, a, *, keep: tuple[str, str] | None = None) -> list[str]:
     """What "I'm back" does, without doing it (RaidMixin.after_absence_cleared does it): an open sheet the absence had
     answered No thanks re-opens for them; a seat it handed back stays handed back. One sentence per EVENT (its first
-    raid holds the sheet); more than three are summed into two counts."""
+    raid holds the sheet); more than three are summed into two counts. `keep` = (start, end) of the days a change keeps
+    away: their events stay as they are."""
     if rs is None:
         return []
     hits = []
@@ -246,6 +249,8 @@ def absence_clear_lines(reg: Registry, rs, m: Member, a) -> list[str]:
         if rc.is_follow(ev):  # a later raid's answers are its first raid's
             continue
         day = rc.run_day(reg, ev)
+        if keep and keep[0] <= day <= keep[1]:
+            continue
         if not (a.start <= day <= a.end) or any(x is not a and x.start <= day <= x.end for x in m.absences):
             continue
         sg = ev.signups.get(str(m.discord_id))
@@ -290,6 +295,22 @@ async def im_back(bot, reg: Registry, uid: int, start: str, by: str, *, by_id: i
     return a, lines
 
 
+async def change_absence(bot, reg: Registry, uid: int, old_start: str, start: str, end: str | None, reason: str | None, by: str, *,
+                         by_id: int | None = None, via: str = "discord") -> tuple[Member, object, object, list[str], list[str]]:
+    """THE change of an absence (the Absences page's Change absence…, the member's and the officers'): Registry.change_absence
+    writes the new days and reason in one save; the days it drops ripple like I'm back (absence_cleared — the days it
+    still covers are skipped, Member.absent_on), the days it adds like a new absence (after_absence). Only the reason
+    changed: no sheet is touched. Returns (member, old, new, touched run keys, the lines of the dropped days)."""
+    m, old, new = await asyncio.to_thread(functools.partial(reg.change_absence, uid, old_start, start, end, reason, by, by_id=by_id))
+    if (old.start, old.end) == (new.start, new.end):
+        await _audit(bot, reg, by, f"{m.display_name} absence reason changed {reg.span_label(new.start, new.end)}", via=via, by_id=by_id)
+        return m, old, new, [], []
+    lines = list(await _call(bot, "absence_cleared", reg, m, old, by) or [])
+    touched = list(await _call(bot, "after_absence", reg, m, new.start, new.end, by, by_id=by_id) or [])
+    await _audit(bot, reg, by, f"{m.display_name} absence {reg.span_label(old.start, old.end)} changed to {reg.span_label(new.start, new.end)}", via=via, by_id=by_id)
+    return m, old, new, touched, lines
+
+
 # ---------------------------------------------------------------- owner transfer (D50)
 
 async def transfer_owner(bot, reg: Registry, uid: int, by: str, *, by_id: int | None, name: str | None = None, is_bot: bool | None = None,
@@ -322,9 +343,12 @@ class PeopleMixin:
     async def record_absence(self, reg: Registry, uid: int, start: str, end: str | None, reason: str | None, by: str, **kw):
         return await record_absence(self, reg, uid, start, end, reason, by, **kw)
 
+    async def change_absence(self, reg: Registry, uid: int, old_start: str, start: str, end: str | None, reason: str | None, by: str, **kw):
+        return await change_absence(self, reg, uid, old_start, start, end, reason, by, **kw)
+
     async def transfer_owner(self, reg: Registry, uid: int, by: str, **kw) -> str:
         return await transfer_owner(self, reg, uid, by, **kw)
 
 
-__all__ = ["PeopleMixin", "save_characters", "character_preview", "after_character_change", "record_absence", "im_back", "transfer_owner",
+__all__ = ["PeopleMixin", "save_characters", "character_preview", "after_character_change", "record_absence", "change_absence", "im_back", "transfer_owner",
            "absence_lines", "absence_clear_lines"]

@@ -21,7 +21,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        People (design §5.58): people_consequence(reg, rs, m, verb, by_id=) → retire / delete / main / spec / flex / rank / confirm / dm /
                        back / save _consequence ("your" on your own record, "<name>'s" then "they" for an officer; a refusal = RegistryError, one sentence);
                        RANK_CHOICES (never alt); CharWizard, /roster confirm and the Members routes' `preview` print exactly these;
-                       absence_consequence = Add the absence's words (the absence previews' `sentences`, Me and Members)
+                       absence_consequence = Add the absence's words (the absence previews' `sentences`, Me, Members and Absences; an officer's undo line names Remove the absence) · change_consequence = Change absence… (the new days, then each live sheet that opens again or is answered — absence_clear_lines(keep=) + absence_lines(skip=); the same days = the reason's one sentence)
                        The server's guild (armory link §5.1): armory_guild_consequence(reg, facts) = what the lookup found (name, faction, kind,
                        members, created — armory_created_words, never ISO) then what changes; armory_guild_clear_consequence (every character keeps its link)
                        The auction house (§5.65): market_consequence(reg, house) (a first pick · the same house: "nothing changes" — set_market then writes

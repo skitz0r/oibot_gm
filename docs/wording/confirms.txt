@@ -3630,12 +3630,12 @@ No absence starting Wed 1 Jan.
 cbottoms's absence on Sat 28 Nov is recorded.
 The sheet for Barrow Deeps at 3:00 PM on Sat 28 Nov is answered No thanks.
 The sheet for Barrow Deeps at 7:30 PM on Sat 28 Nov is answered No thanks.
-Press I'm back if their plans change.
+Remove the absence if their plans change.
 
 ## absence_consequence · no sheet in those days, an officer
 cbottoms's absence on Mon 25 Jan is recorded.
 No live sheet falls in those days.
-Press I'm back if their plans change.
+Remove the absence if their plans change.
 
 ## absence_consequence · over a live sheet, own record
 Your absence on Sat 28 Nov is recorded.
@@ -3651,7 +3651,29 @@ Press I'm back if your plans change.
 ## absence_consequence · several days, an officer
 cbottoms's absence from Mon 25 Jan to Wed 27 Jan is recorded.
 No live sheet falls in those days.
-Press I'm back if their plans change.
+Remove the absence if their plans change.
+
+## change_consequence · moved off an open sheet, an officer
+Bramble's absence is now on Tue 26 Jan.
+The sheet for Barrow Deeps on Sat 28 Nov opens again for an answer.
+
+## change_consequence · only the reason, an officer
+The reason for Bramble's absence from Mon 25 Jan to Wed 27 Jan is saved.
+
+## change_consequence · moved off an open sheet, own record
+Your absence is now on Tue 26 Jan.
+The sheet for Barrow Deeps on Sat 28 Nov opens again for an answer.
+
+## change_consequence · only the reason, own record
+The reason for your absence from Mon 25 Jan to Wed 27 Jan is saved.
+
+## change_consequence · moved onto a live sheet, an officer
+cbottoms's absence is now on Sat 28 Nov.
+The sheet for Barrow Deeps at 3:00 PM on Sat 28 Nov is answered No thanks.
+The sheet for Barrow Deeps at 7:30 PM on Sat 28 Nov is answered No thanks.
+
+## change_consequence · no such absence
+No absence starting Wed 1 Jan.
 
 ## pug_join_consequence · answer in
 Join Barrow Deeps at Sat 28 Nov 7:30 PM as Holy Priest.

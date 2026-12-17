@@ -2448,7 +2448,29 @@ def absence_consequence(reg: Registry, rs, m, start: str, end: str, *, by_id: in
     v = _Voice(reg, m, by_id)
     when = f"on {reg.day_label(start)}" if end == start else f"from {reg.day_label(start)} to {reg.day_label(end)}"
     lines = discord_people.absence_lines(reg, rs, m, start, end)
-    return [f"{v.Whose} absence {when} is recorded.", *(lines or [NO_SHEET_IN_DAYS]), f"Press I'm back if {v.their} plans change."]
+    undo = f"Press I'm back if {v.their} plans change." if v.own else "Remove the absence if their plans change."
+    return [f"{v.Whose} absence {when} is recorded.", *(lines or [NO_SHEET_IN_DAYS]), undo]
+
+
+NO_SHEET_MOVES = "No live sheet changes."
+
+
+def change_consequence(reg: Registry, rs, m, old_start: str, start: str, end: str, *, by_id: int | None = None) -> list[str]:
+    """A changed absence before it is saved (the Absences page's Change absence…, discord_people.change_absence): the
+    new days, then one sentence per live event that changes (the dropped days open again — absence_clear_lines; the
+    added days are answered — absence_lines). The same days: only the reason is saved."""
+    from . import discord_people
+
+    v = _Voice(reg, m, by_id)
+    old = next((x for x in (m.absences if m else []) if x.start == str(old_start).strip()), None)
+    if old is None:
+        raise RegistryError(f"No absence starting {reg.day_label(str(old_start).strip())}.")
+    when = f"on {reg.day_label(start)}" if end == start else f"from {reg.day_label(start)} to {reg.day_label(end)}"
+    if (old.start, old.end) == (start, end):
+        return [f"The reason for {v.whose} absence {when} is saved."]
+    lines = [*discord_people.absence_clear_lines(reg, rs, m, old, keep=(start, end)),
+             *discord_people.absence_lines(reg, rs, m, start, end, skip=(old.start, old.end))]
+    return [f"{v.Whose} absence is now {when}.", *(lines or [NO_SHEET_MOVES])]
 
 
 def save_consequence(reg: Registry, rs, m, rows: list[dict]) -> list[str]:
@@ -2750,7 +2772,7 @@ def armory_sync_sentence(label: str, result: str) -> str:
             "missing": f"The armory no longer finds {label}, so it keeps what it last had.", "limited": SYNC_LIMITED}.get(result, SYNC_LIMITED)
 
 __all__ = ["armory_new_consequence", "BOARD_VERBS", "CONFIRM_DM", "NAME_TOKEN", "NOBODY_DM", "NO_SHEET_CHANGES", "NO_SHEET_IN_DAYS", "OTHER_TOKEN", "OWN_RANK", "PEOPLE_VERBS", "RANK_CHOICES", "TO_TOKEN",
-           "VERBS", "absence_consequence", "armory_created_words", "armory_give_consequence", "armory_seed_consequence", "armory_sync_sentence", "armory_link_consequence", "armory_unlink_consequence", "armory_guild_clear_consequence", "armory_guild_consequence", "back_consequence", "consequence", "consequences_json", "delete_consequence", "dm_consequence", "ended_line",
+           "VERBS", "absence_consequence", "armory_created_words", "armory_give_consequence", "armory_seed_consequence", "armory_sync_sentence", "armory_link_consequence", "armory_unlink_consequence", "armory_guild_clear_consequence", "armory_guild_consequence", "back_consequence", "change_consequence", "consequence", "consequences_json", "delete_consequence", "dm_consequence", "ended_line",
            "flex_consequence", "forget_consequence", "main_consequence", "memory_off_consequence", "memory_shared_consequence", "move_consequence", "people_consequence", "profession_consequence", "profession_sync_consequence", "rank_consequence", "regular_remove", "reopen_sentence",
            "retire_consequence", "save_consequence", "series_words", "spec_consequence", "board_post_box"]
 

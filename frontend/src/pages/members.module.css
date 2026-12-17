@@ -50,17 +50,23 @@
   .menuItem { min-height: 44px; }
 }
 
-/* The Absences tab (design §5.58 phase 3): one row per absence — member · when · reason · recorded by · I'm back — and on a
-   phone each one a card with When and Reason stacked under the name and I'm back beside it; nothing scrolls sideways. */
-.absHead, .absRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(0, 0.8fr) 110px; gap: 4px 16px; align-items: start; padding: 10px 16px; }
-.absHead { padding-top: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--mantine-color-slate-5); }
-.absRow { border-bottom: 1px solid var(--mantine-color-slate-6); }
-.absRow > * { min-width: 0; }
+/* The Absences page's List (components/AbsencesTable.tsx, design §5.58 phase 3): one row per absence — member · when ·
+   reason · recorded by · ⋮ (Mine: when · reason · ⋮) — and on a phone each one a card with When and Reason stacked under
+   the name and the ⋮ beside it; nothing scrolls sideways. */
+.absHead, .absRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(0, 0.8fr) 44px; gap: 4px 16px; align-items: start; padding: 10px 16px; }
+.absHeadMine, .absRowMine { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 2fr) 44px; gap: 4px 16px; align-items: start; padding: 10px 16px; }
+.absHead, .absHeadMine { padding-top: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--mantine-color-slate-5); }
+.absRow, .absRowMine { border-bottom: 1px solid var(--mantine-color-slate-6); }
+.absRow:last-child, .absRowMine:last-child { border-bottom: none; }
+.absRow > *, .absRowMine > * { min-width: 0; }
+.absBack { justify-self: end; }
 .absBy { display: none; }
 @media (max-width: 48em) {
-  .absHead { display: none; }
+  .absHead, .absHeadMine { display: none; }
+  .absRowMine { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "when back" "reason reason"; }
   .absRow { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who back" "when when" "reason reason" "by by"; margin: 0 12px 10px;
             border: 1px solid var(--mantine-color-slate-5); border-radius: var(--skin-r, 8px); padding: 10px 12px; }
+  .absRow:first-of-type { margin-top: 12px; }
   .absWho { grid-area: who; }
   .absWhen { grid-area: when; }
   .absReason { grid-area: reason; }
