@@ -227,3 +227,10 @@ def test_the_site_adds_edits_and_removes_a_raid(reg: Registry, rs, monkeypatch):
     assert r.status_code == 200 and r.json()["applied"], r.text
     assert "ubrs" not in [x["id"] for x in c.get("/api/raids", headers=bearer()).json()["raids"]]
     assert c.get("/img/raid/barrow_deeps.png").status_code in (200, 404)
+
+
+def test_no_own_raid_takes_the_auras_pages_id():
+    """/app/raids/auras is the Auras page (2026-12-16): a raid named Auras gets another id."""
+    from oibot_gm.registry import own_raid_id
+
+    assert own_raid_id("Auras", set()) == "auras_2" and own_raid_id("Aura", set()) == "aura"

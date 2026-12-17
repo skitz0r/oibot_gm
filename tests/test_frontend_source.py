@@ -655,8 +655,9 @@ def test_the_rail_has_tools_and_help_at_its_foot():
     assert 'const NAV = [{ to: "/me", label: "Me", icon: IconUser }, { to: "/loot-log", label: "Loot log", icon: IconClipboardList }];' in app
     assert "const tools = [PROFESSIONS, ...(pricesTab ? PRICE_TOOLS : []), ...(meta.guides ? [LEVELING] : [])];" in app
     shell = app[app.index("<AppShell.Navbar"):app.index("</AppShell.Navbar>")]
-    assert shell.index('section("Tools")') < shell.index('section("Officers")') < shell.index("link(HELP)") < shell.index('label="Refresh"')
-    assert '<Box mt="auto" pt="md">{link(HELP)}</Box>' in shell
+    assert shell.index('section("Tools")') < shell.index("OFFICER_SECTIONS.map(") < shell.index("link(HELP)")
+    assert 'label="Refresh"' not in app and "REFRESH_EVENT" not in app, "no Refresh in the rail since 2026-12-16: pages follow live updates"
+    assert '<Box mt="auto" pt="md" pb="xs">{link(HELP)}</Box>' in shell
     # the pages that are all prices print the Prices page's status line (one component), and the sentence alone with no table
     for rel in ("pages/Prices.tsx", "pages/Writs.tsx", "pages/Crates.tsx"):
         assert "<PriceStatus words=" in (SRC / rel).read_text(), rel
@@ -670,8 +671,8 @@ def test_a_member_has_events_in_the_rail_and_an_officer_has_it_once():
     app = _code_only((SRC / "App.tsx").read_text())
     assert 'const MEMBER_EVENTS = { to: "/events", label: "Events", icon: IconCalendarEvent };' in app
     assert "!meta.viewer.officer ? [NAV[0], MEMBER_EVENTS, ...NAV.slice(1)] : NAV" in app
-    officer = app[app.index("const OFFICER = ["):]
-    officer = officer[:officer.index("];")]
+    officer = app[app.index("const OFFICER_SECTIONS = ["):]
+    officer = officer[:officer.index("\n];")]
     assert officer.count('to: "/events"') == 1
     start = app.index("const NAV = [")
     assert '"/events"' not in app[start:app.index("\n", start)], "NAV itself stays the same for everyone"
@@ -1634,15 +1635,22 @@ def test_the_event_page_shows_its_raid_night_facts_and_split_strategy():
 
 
 def test_the_officers_rail_is_the_final_set():
-    """Phase 4, Task 12: the officers' rail = Events, Schedules, Raids, then Members, Applications, Loot, Auras, Ops,
-    Policy, Agents, Config with the brief's icons; no entry for a page that is gone; Tell the bot covers every officer
-    page's own sub-paths (an event, a schedule, a raid, New event, Edit lineup)."""
+    """Phase 4, Task 12, regrouped by the owner 2026-12-16: the officers' rail = Raiding (Events, Schedules, Raids), Guild
+    (Members, Applications, Loot), Setup (Policy, Config) with the brief's icons; Auras is in the Raids list, Ops and
+    Agents are Config tabs, their old addresses redirect; no entry for a page that is gone; Tell the bot covers every
+    officer page's own sub-paths (an event, a schedule, a raid, New event, Edit lineup)."""
     app = _code_only((SRC / "App.tsx").read_text())
-    rail = app[app.index("const OFFICER = ["):]
-    rail = rail[:rail.index("];")]
+    rail = app[app.index("const OFFICER_SECTIONS = ["):]
+    rail = rail[:rail.index("\n];")]
+    assert re.findall(r'label: "(\w+)", items:', rail) == ["Raiding", "Guild", "Setup"]
     entries = re.findall(r'\{ to: "([^"]+)", label: "([^"]+)", icon: (\w+) \}', rail)
-    assert [label for _, label, _ in entries] == ["Events", "Schedules", "Raids", "Members", "Applications", "Loot", "Auras",
-                                                  "Ops", "Policy", "Agents", "Config"]
+    assert [label for _, label, _ in entries] == ["Events", "Schedules", "Raids", "Members", "Applications", "Loot", "Policy", "Config"]
+    assert '<Route path="/auras" element={<Moved to="/raids/auras" />} />' in app
+    assert '<Route path="/ops" element={<Moved to="/config" tab="ops" />} />' in app and '<Route path="/agents" element={<Moved to="/config" tab="agents" />} />' in app
+    config = (SRC / "pages" / "Config.tsx").read_text()
+    assert "<OpsPage bare />" in config and "<AgentsPage bare />" in config and 'params.get("tab")' in config
+    raids = (SRC / "pages" / "Raids.tsx").read_text()
+    assert 'export const AURAS_ID = "auras";' in raids and "{auras && <AurasPage meta={meta} />}" in raids
     icons = {label: icon for _, label, icon in entries}
     assert icons["Events"] == "IconCalendarEvent" and icons["Schedules"] == "IconRepeat" and icons["Raids"] == "IconMountain"
     for gone in ("/rosters", "/readiness", "/bank", "/admin"):
@@ -1681,7 +1689,7 @@ def test_the_final_look_fixes():
     Locks on one row, as the mockup; Open this run early is a plain button (red is for what cannot be undone)."""
     app = _code_only((SRC / "App.tsx").read_text())
     assert 'aria-label="Pages" style={{ width: 44, height: 44 }}' in app and 'ff="heading"' in app and 'ff="Manrope"' not in app
-    assert '<NavLink component="button" mt="md" label="Tell the bot…"' in app and '<Box mt="auto" pt="md">{link(HELP)}</Box>' in app
+    assert '<NavLink component="button" mt="md" label="Tell the bot…"' in app and '<Box mt="auto" pt="md" pb="xs">{link(HELP)}</Box>' in app
     assert app.count("minHeight: mobile ? 44 : undefined") >= 3
     css = (SRC / "pages" / "listpage.module.css").read_text()
     for rule in ("[data-combobox-option][data-combobox-option]) { min-height: 44px", ".touch :global(.mantine-Anchor-root) { display: inline-flex; align-items: center; min-height: 44px",

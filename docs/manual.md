@@ -523,8 +523,10 @@ members of the Discord server can log in; officer pages follow the same rules as
 
 **The rail** starts with **Me** and **Loot log**, then **Tools**: **Professions** and, where the game version has auction
 houses, **Prices**, **Writs** and **Crates**, and on WoW: Forever the **Leveling guide** (an old Me › Leveling guide link
-opens it). **Help** sits at the foot of the rail. **The officers' rail** reads, in order: **Events**, **Schedules**, **Raids**, then **Members**, **Applications**,
-**Loot**, **Auras**, **Ops**, **Policy**, **Agents** and **Config**. The old Rosters and Readiness addresses open the
+opens it). **Help** sits at the foot of the rail. Officers get three more sections: **Raiding** (**Events**, **Schedules**, **Raids**), **Guild** (**Members**,
+**Applications**, **Loot**) and **Setup** (**Policy**, **Config**). **Auras** is the last entry of the Raids list, under
+*Buffs*. **Ops** and **Agents** are tabs of **Config**. Where this manual says the Ops page or the Agents page, it means
+that tab, and their old addresses open it. The old Rosters and Readiness addresses open the
 Events page and the Raids page's Readiness view. On a phone the rail is behind the menu button at the top left.
 
 **What the raid pages leave to Discord, plain text and MCP.** A few things the older raid pages did are not on Events,
