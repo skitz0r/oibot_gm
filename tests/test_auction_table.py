@@ -199,7 +199,7 @@ def test_a_stalled_feed_reads_stale_then_hidden(reg, fake, bot, clock):
         assert run(discord_auctions.refresh(bot, reg)) == "unchanged"
     assert len(fake.fetches()) == 8
     assert discord_auctions.state(reg) == "stale"
-    assert discord_auctions.as_of_words(reg) == f"Prices as of {reg.local12(clock() - timedelta(hours=7))} — more than six hours old"
+    assert discord_auctions.as_of_words(reg) == f"Prices as of {reg.local12(clock() - timedelta(hours=7))}, more than six hours old"
     for _ in range(18):
         clock.advance(hours=1)
         run(discord_auctions.refresh(bot, reg))
@@ -257,7 +257,7 @@ def test_stale_after_six_hours_and_hidden_after_a_day(reg, fake, bot, clock):
     clock.advance(hours=6)
     assert discord_auctions.state(reg) == "stale"
     assert discord_auctions.price_of(reg, BAR) == Price(low=489998, qty=12)
-    assert discord_auctions.as_of_words(reg).endswith(" — more than six hours old")
+    assert discord_auctions.as_of_words(reg).endswith(", more than six hours old")
     clock.advance(hours=18)
     assert discord_auctions.state(reg) == "old"
     assert discord_auctions.price_of(reg, BAR) is None

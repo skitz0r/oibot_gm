@@ -166,7 +166,7 @@ export function useOpsSave(): [(changes: OpsChange[], opts?: OpsSaveOpts) => Pro
     try {
       const r = await opsApi.apply(preview.token, c.changes, preview.fingerprint, c.revs);
       if (r.needs_review) {  // the token went stale and the lines moved (or the bot restarted): look again
-        setNotice(r.restarted ? "The bot restarted — review again." : "Updated since you looked — check the changes again.");
+        setNotice(r.restarted ? "The bot restarted. Review again." : "Updated since you looked. Check the changes again.");
         setPreview(r);
       } else if (c.boxed && !r.refused?.length) {  // the box's write went through: close it, say so
         ctx.current = null;
@@ -176,7 +176,7 @@ export function useOpsSave(): [(changes: OpsChange[], opts?: OpsSaveOpts) => Pro
       } else showResult(r);
     } catch (e) {
       if (e instanceof ApiError && e.status === 400 && /apply needs the token/.test(e.message)) {
-        try { setPreview(await opsApi.preview(c.changes, c.revs)); setNotice("The bot restarted — review again."); } catch (e2) { fail(e2); }
+        try { setPreview(await opsApi.preview(c.changes, c.revs)); setNotice("The bot restarted. Review again."); } catch (e2) { fail(e2); }
       } else if (e instanceof ApiError && e.status === 409) {
         const body = e.body as OpsReply;
         ctx.current = null; setPreview(null); setResult(null); setNotice(null);

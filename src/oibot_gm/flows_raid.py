@@ -226,7 +226,7 @@ class OpenWizard(Wizard, LineupBlock):
                             self.button("Cancel", self.cancel))
             return
         s0, t0 = ups[0]
-        items: list[discord.ui.Item] = [self.button(f"Next event — {self.reg.local12(t0)}" + (f" · {s0['name']}" if many else ""), self.next_picked, discord.ButtonStyle.primary)]
+        items: list[discord.ui.Item] = [self.button(f"Next event: {self.reg.local12(t0)}" + (f" · {s0['name']}" if many else ""), self.next_picked, discord.ButtonStyle.primary)]
         if len(ups) > 1:
             items.append(self.button("Another upcoming event", self.another))
         items += [self.button("One-off event", self.adhoc), self.button("Cancel", self.cancel)]
@@ -271,7 +271,7 @@ class OpenWizard(Wizard, LineupBlock):
         if not self.templates():
             await self.open_when(interaction)
             return
-        await self.show(interaction, f"**{self.name()}** · a one-off event — {rc.FIRST_COME}, no regulars, no reminder. From a schedule an officer opens, or its own settings?",
+        await self.show(interaction, f"**{self.name()}** · a one-off event: {rc.FIRST_COME}, no regulars, no reminder. From a schedule an officer opens, or its own settings?",
                         *self.template_buttons(), self.button("Pick my own day and time", self.open_when),
                         self.button("Back", self.shortlist), self.button("Cancel", self.cancel))
 

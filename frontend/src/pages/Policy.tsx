@@ -9,9 +9,9 @@ import { useLive } from "../hooks/useLive";
 
 const TITLE: Record<string, string> = { loot: "Loot policy", comp: "Standing comp instructions", persona: "Persona" };
 const HINT: Record<string, string> = {
-  loot: "the loot council cites these rules as [R1], [R2]… — the compiled reading is what it applies",
-  comp: "standing instructions for how groups are built — the compiled constraints are what the lock applies",
-  persona: "the bot's voice in every answer — the confirmed text is what it speaks with",
+  loot: "the loot council cites these rules as [R1], [R2]…, and applies the compiled reading",
+  comp: "standing instructions for how groups are built, and the lock applies the compiled reading",
+  persona: "the bot's voice in every answer, spoken from the confirmed text",
 };
 
 /** Policy (officers, D36): per document the WRITTEN text beside what is APPLIED (the confirmed reading, compiled when),
@@ -89,7 +89,7 @@ function DocCard({ d, onChange, reload }: { d: PolicyDoc; onChange: (d: PolicyDo
             <Text size="sm" mt={6} style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{d.text.trim() || "(empty)"}</Text>
           ) : (
             <Stack gap="xs" mt={6}>
-              <Textarea value={draft} onChange={(e) => setDraft(e.currentTarget.value)} autosize minRows={8} maxRows={30} description={`${draft.length} characters — no limit here (Discord's box holds ${d.modal_max})`} />
+              <Textarea value={draft} onChange={(e) => setDraft(e.currentTarget.value)} autosize minRows={8} maxRows={30} description={`${draft.length} characters. No limit here, and Discord's box holds ${d.modal_max}`} />
               <Group gap="xs" justify="flex-end">
                 <Button size="xs" variant="default" onClick={() => setDraft(null)}>Cancel</Button>
                 <Button size="xs" loading={busy === "save"} disabled={draft.trim() === d.text.trim()} onClick={save}>Save draft</Button>
@@ -113,7 +113,7 @@ function DocCard({ d, onChange, reload }: { d: PolicyDoc; onChange: (d: PolicyDo
               {d.items.map((t, i) => <Text key={i} size="sm"><Text span c="dimmed" ff="monospace">{d.doc === "loot" ? `R${i + 1}` : `${i + 1}.`}</Text> {t}</Text>)}
               {d.summary && <Text size="xs" c="dimmed" fs="italic" mt={4}>{d.summary}</Text>}
             </Stack>
-          ) : <Text size="sm" c="dimmed" mt={6}>No confirmed reading yet — compile the text and confirm the reading.</Text>}
+          ) : <Text size="sm" c="dimmed" mt={6}>No confirmed reading yet. Compile the text and confirm the reading.</Text>}
         </Box>
       </SimpleGrid>
       {(d.pending || reading) && (

@@ -50,14 +50,14 @@ class RecruitWizard(OwnerWizard):
 
     def summary(self) -> str:
         d = self.draft
-        roles = ", ".join(f"<@&{r}>" for r in d["roles"]) or ("no role — everyone applies first" if d["apply_first"] else "no role")
+        roles = ", ".join(f"<@&{r}>" for r in d["roles"]) or ("no role, and everyone applies first" if d["apply_first"] else "no role")
         lines = [f"**Applications:** {'open' if d['open'] else 'closed'}",
                  f"**New people:** {'apply first' if d['apply_first'] else 'register without applying'}",
                  f"**Note on the Apply screen:** {d['note'] or 'no note'}",
                  f"**Invite link:** {d['invite'] or 'no invite link'}",
                  f"**Member roles** (holders register without applying): {roles}"]
         n = len(self.changes())
-        lines.append(f"-# {n} change(s) in the draft — nothing is saved until **Save**." if n else "-# No changes yet.")
+        lines.append(f"-# {n} change(s) in the draft. Nothing is saved until **Save**." if n else "-# No changes yet.")
         return "\n".join(lines)
 
     def questions_embed(self) -> discord.Embed:
@@ -200,7 +200,7 @@ class RecruitWizard(OwnerWizard):
             retry = (lambda x: self.open_form(x, self.invite_form())) if "invite" in str(e).lower() else self.hub
             await self.refuse(i, f"{e} Nothing was saved; your draft is kept.", retry, "Fix this")
             return
-        await self.finish(i, f"✅ Saved — {line}.")
+        await self.finish(i, f"✅ Saved: {line}.")
         ops = getattr(i.client, "ops", None)
         if ops is not None:
             await ops.emit(self.reg.config, "info", f"{line} (by {i.user.display_name})")

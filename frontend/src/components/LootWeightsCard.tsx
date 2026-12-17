@@ -61,7 +61,7 @@ export function LootWeightsCard() {
   const shown = (r: WeightRow) => (draft && r.path in draft ? (draft[r.path] === null ? r.default : draft[r.path]) : r.value);
   return (
     <Card>
-      <CardHeader title="Loot scoring" hint={data.owner ? "the weights behind every candidate's score" : "read-only — the owner edits"} action={
+      <CardHeader title="Loot scoring" hint={data.owner ? "the weights behind every candidate's score" : "read-only, the owner edits"} action={
         <Group gap="xs">
           <Button size="xs" variant="default" loading={busy && !draft} onClick={runRescore}>Re-score the last raid</Button>
           {data.owner && !draft && <Button size="xs" variant="default" leftSection={<IconPencil size={14} />} onClick={() => { setDraft({}); setRescore(null); }}>Edit</Button>}
@@ -137,7 +137,7 @@ export function LootWeightsCard() {
                 </Table>
               </Table.ScrollContainer>
             )}
-            <Text size="xs" c="dimmed">Each drop scored against the loot recorded before that night — a comparison of weights, not a replay; nothing is saved.</Text>
+            <Text size="xs" c="dimmed">Each drop scored against the loot recorded before that night. It compares weights and is not a replay. Nothing is saved.</Text>
           </Stack>
         )}
       </Stack>

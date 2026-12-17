@@ -46,7 +46,7 @@ export function TellTheBot({ scope = "rail", prefill = "", guild = "", placehold
 
   async function previewChange(text: string, again = false, turns: Turn[] = getBox(key).turns) {
     const p = await api.post<TextPreview>("/api/ops/change", { text, conversation: turns });
-    setBox(key, { preview: p, result: null, answer: null, note: again ? "Previewed again — check the lines." : null, expiresAt: p.expires_in ? Date.now() + p.expires_in * 1000 : null });
+    setBox(key, { preview: p, result: null, answer: null, note: again ? "Previewed again. Check the lines." : null, expiresAt: p.expires_in ? Date.now() + p.expires_in * 1000 : null });
     if (!again) remember({ request: text, reply: [p.reply || "", ...(p.describe || [])].filter(Boolean).join("\n"), questions: p.questions || [] });
   }
 
@@ -83,7 +83,7 @@ export function TellTheBot({ scope = "rail", prefill = "", guild = "", placehold
       if (e instanceof ApiError && e.status === 400) {  // the preview expired (or the bot restarted): preview again once, never apply unseen
         try { await previewChange(st.text.trim(), true, getBox(key).turns.slice(0, -1)); } catch (e2) { fail(e2); }
       } else if (e instanceof ApiError && e.status === 409) {
-        setBox(key, { note: /board/i.test(e.message) ? "The board changed since your preview — preview again." : e.message });
+        setBox(key, { note: /board/i.test(e.message) ? "The board changed since your preview. Preview again." : e.message });
       } else fail(e);
     } finally { setBox(key, { busy: false }); }
   }

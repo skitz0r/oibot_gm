@@ -40,10 +40,10 @@ export function Tonight({ meta, goItems }: { meta: Meta; goItems: () => void }) 
       </Group>
       {data.feed_waiting && (
         <Alert color="yellow" title={`${data.feed_waiting.count} drop(s) arriving with no live event`}>
-          From {data.feed_waiting.characters.join(", ")}'s log — held for 10 minutes. Open the council on tonight's raid (or lock it first) and they go in; anything still held after that is listed in the ops channel as not recorded.
+          From {data.feed_waiting.characters.join(", ")}'s log, held for 10 minutes. Open the council on tonight's raid (or lock it first) and they go in; anything still held after that is listed in the ops channel as not recorded.
         </Alert>
       )}
-      {data.runs.length === 0 && <Text c="dimmed">No locked event right now. A council opens on a locked raid — lock it on the Events page first.</Text>}
+      {data.runs.length === 0 && <Text c="dimmed">No locked event right now. A council opens on a locked raid. Lock the raid on the Events page first.</Text>}
       {data.runs.map((run) => <RunCard key={run.key} meta={meta} run={run} onState={setRun} goItems={goItems} reload={load} />)}
       {(ended.length > 0 || endedConflicts.length > 0) && (
         <Card>
@@ -111,7 +111,7 @@ function RunCard({ meta, run, onState, goItems, reload }: { meta: Meta; run: Loo
     <Card>
       <CardHeader title={run.title} hint={run.when} action={
         <Group gap="xs">
-          {run.test && <Badge color="violet" variant="light">rehearsal — nothing reaches the ledger</Badge>}
+          {run.test && <Badge color="violet" variant="light">rehearsal, nothing reaches the ledger</Badge>}
           {run.councils.length === 0 && run.state === "locked" && <Button size="xs" loading={busy} onClick={open}>Open loot council</Button>}
           {run.councils.length > 0 && run.state === "locked" && <Button size="xs" variant="light" color="red" onClick={end}>End council</Button>}
           {run.state !== "locked" && <Badge variant="outline" color="gray">{run.state}</Badge>}
@@ -173,15 +173,15 @@ function CouncilBlock({ meta, run, c, onState, goItems, many }: { meta: Meta; ru
     <Box style={{ borderTop: "1px solid var(--mantine-color-slate-5)" }}>
       <Group px="md" py="xs" gap="xs" wrap="wrap">
         {many && <Text fw={700}>{c.label}</Text>}
-        {c.thread_pending && <Badge variant="light" color="yellow">thread pending — made when Discord answers</Badge>}
+        {c.thread_pending && <Badge variant="light" color="yellow">thread pending until Discord answers</Badge>}
         {c.test && <Badge variant="light" color="violet">rehearsal</Badge>}
         {bossLine(c) && <Text size="sm" fw={600}>{bossLine(c)}</Text>}
         <Text size="xs" c="dimmed">opened by {c.opened_by || "?"} · {c.opened_label}{c.last_change ? ` · last: ${c.last_change}` : ""}</Text>
         <Switch ml="auto" size="xs" label="Scores only" checked={!!c.scores_only} onChange={(e) => go("scores", "scores-only", { on: e.currentTarget.checked })} disabled={busy === "scores"} />
       </Group>
       <Stack px="md" pb="md" gap="sm">
-        {c.distributing && <Alert color="blue" py={6}>Judging {c.distributing.drops} drop(s) — {c.distributing.by} pressed Distribute at {c.distributing.since_label}. Confirm the rest waits until it's done.</Alert>}
-        {c.interrupted && <Alert color="orange" py={6}>Distribute was interrupted at {c.interrupted.since_label} — press Distribute to judge the {c.interrupted.drops} drop(s) again.</Alert>}
+        {c.distributing && <Alert color="blue" py={6}>Judging {c.distributing.drops} drop(s). {c.distributing.by} pressed Distribute at {c.distributing.since_label}. Confirm the rest waits until it's done.</Alert>}
+        {c.interrupted && <Alert color="orange" py={6}>Distribute was interrupted at {c.interrupted.since_label}. Press Distribute to judge the {c.interrupted.drops} drop(s) again.</Alert>}
         {c.scores_only && <Alert color="gray" py={6}>Scores only (set by {c.scores_only.by} at {c.scores_only.at_label}): picks are the top score, no model call.</Alert>}
         {c.untiered > 0 && <Alert color="yellow" py={6}>{c.untiered} untiered drop(s) tonight: everyone rostered is a candidate, ranked by attendance and recent loot only. <Button size="compact-xs" variant="subtle" onClick={goItems}>Tier them on Items</Button></Alert>}
         {c.departed.length > 0 && <Text size="xs" c="dimmed">Left the roster, still candidates: {c.departed.map((d) => (
@@ -189,7 +189,7 @@ function CouncilBlock({ meta, run, c, onState, goItems, many }: { meta: Meta; ru
 
         <Box>
           <Text size="xs" fw={700} c="dimmed" tt="uppercase" mb={4}>Drops</Text>
-          {c.bosses.length === 0 && <Text size="sm" c="dimmed">Waiting for drops — tick them here, in the thread, or let the companion do it.</Text>}
+          {c.bosses.length === 0 && <Text size="sm" c="dimmed">Waiting for drops. Tick them here or in the thread, or let the companion do it.</Text>}
           {c.bosses.map((b) => (
             <Box key={b.boss} mb={6}>
               <Text size="sm" fw={600}>{b.boss} <Text span size="xs" c="dimmed">▫️ {b.counts.ticked || 0} · 🟡 {b.counts.proposed || 0} · ✅ {b.counts.awarded || 0}</Text></Text>
@@ -249,7 +249,7 @@ function CouncilBlock({ meta, run, c, onState, goItems, many }: { meta: Meta; ru
                           <Table.Td />
                           <Table.Td colSpan={4}>
                             <Box>
-                              {!p.tiered && <Text size="xs" c="yellow" mb={4}>No tier data for this item — everyone rostered is a candidate, ranked by attendance and recent loot only.</Text>}
+                              {!p.tiered && <Text size="xs" c="yellow" mb={4}>No tier data for this item. Everyone rostered is a candidate, ranked by attendance and recent loot only.</Text>}
                               <Text size="xs" mb={4}>{p.justification}</Text>
                               {p.warnings.map((w) => <Text key={w} size="xs" c="orange">• {w}</Text>)}
                               {p.alternates.length > 0 && <Text size="xs" c="dimmed">Alternates: {p.alternates.join(", ")}</Text>}

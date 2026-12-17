@@ -902,7 +902,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         if report.get("changed"):
             return JSONResponse({"error": "The ledger changed since you looked. Here is the file against it now; import again if it still reads right.",
                                  "preview": report}, status_code=409)
-        line = (f"loot history imported from a {ledger_csv.KIND_WORDS[parsed.kind]}: {report['new']} award(s) added — {report['line']}"
+        line = (f"loot history imported from a {ledger_csv.KIND_WORDS[parsed.kind]}: {report['new']} award(s) added, {report['line']}"
                 + (f" (import {report['batch']}: Undo on Loot › Items › Import)" if report.get("batch") else ""))
         if report.get("learned"):
             line += f"; {report['learned']} untiered item(s) now on Loot › Items › Untiered to tier"
@@ -1205,7 +1205,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
             applied = await asyncio.to_thread(work)
         except (pol.PolicyPendingError, ValueError) as e:
             return JSONResponse({"error": str(e), "refused": [str(e)]}, status_code=400)
-        await ops_mod.audited(bot.ops, reg, by_of(v), f"{doc} policy: {len(applied)} clarification(s) from the distil added as a draft — "
+        await ops_mod.audited(bot.ops, reg, by_of(v), f"{doc} policy: {len(applied)} clarification(s) from the distil added as a draft: "
                               + "; ".join(f"“{s}”" for s in sentences), via=v.via, by_id=v.uid)
         res = {"applied": applied, "refused": [], "results": [{"label": f"{doc.capitalize()} policy", "ok": True, "line": ln} for ln in applied]}
         return {"kind": "change", **res, "summary": result_summary(res), "note": "Compile and confirm it on the Policy page to make it live."}
@@ -1272,7 +1272,7 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         if not applying:
             return {"preview": pv}
         if not pv["items"]:
-            return {"message": "Nothing to change, every tier in the file is already set.", "preview": pv}
+            return {"message": "Every tier in the file is already set.", "preview": pv}
         if pv["with_awards"] and d.get("reweight") is None:
             n = sum(r["awards"] for r in pv["items"])
             return {"ask": f"{n} past award(s) of {pv['with_awards']} item(s) used the old weight. Re-weight them? (changes recent-loot scores only, not who got what)",

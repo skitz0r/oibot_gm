@@ -1522,7 +1522,7 @@ def open_run(reg: Registry, rs: "RaidStore", instance: str, start: datetime, by:
         if test and mine is not None and theirs is not None and str(mine) != str(theirs):
             # a rehearsal belongs to its tester (its pool, its buttons, its DMs): a second tester never inherits it
             who = reg.members.get(int(theirs)) if str(theirs).isdigit() else None
-            raise RegistryError(f"{who.display_name if who else 'Another officer'} opened a test event at {reg.local12(start)} — "
+            raise RegistryError(f"{who.display_name if who else 'Another officer'} opened a test event at {reg.local12(start)}. "
                                 "join theirs or clear it (nothing was opened)")
         complete_parts(reg, rs, have)  # an open cut off between its parts (a restart) is finished, once
         return have
@@ -1696,7 +1696,7 @@ def timezone_preview_rows(reg: Registry, zone: str, now_: datetime | None = None
             continue
         t, label = firsts[0]
         cur = sorted(r["starts"][0] for r in next_runs_preview(reg, rid, n=1, now_=now_) if r["starts"])
-        rows.append({"line": f"{reg.raid_def(rid).get('name', rid)}: next {label} {zone} — {reg.local12(t)} on today's clock ({reg.config.timezone})",
+        rows.append({"line": f"{reg.raid_def(rid).get('name', rid)}: next {label} {zone} is {reg.local12(t)} on today's clock ({reg.config.timezone})",
                      "start": t, "was": cur[0] if cur else None})
     return rows
 
@@ -8364,8 +8364,8 @@ def leftover_notices(reg: Registry, ev: RaidEvent, also: list[int] | tuple = ())
     with reg.store.batch(f"{reg.key}: notices — not rostered on {ev.key}"):
         for s in left:
             m = reg.members.get(s.discord_id)
-            how = "you'd get a DM" if reachable(m) else "it would wait on your Me page"
-            then = LEFTOVER_PAUSED if ev.autofill_paused else f"You're in line for a freed seat — {how}."
+            how = "You'd get a DM." if reachable(m) else "The offer would wait on your Me page."
+            then = LEFTOVER_PAUSED if ev.autofill_paused else f"You're in line for a freed seat. {how}"
             reg.notify(s.discord_id, "not_rostered", f"You weren't rostered for {run_words(reg, ev)} ({seats} seats, {joined} joined). {then}", run=ev.key)
     return len(left)
 
@@ -8441,7 +8441,7 @@ def _answer_state(reg: Registry, ev: RaidEvent, m: Member, *, stamp: bool = Fals
     s = ev.signups.get(str(m.discord_id))
     run = (f"{reg.raid_def(ev.instance).get('name', ev.instance or ev.team)} <t:{int(ev.start.timestamp())}:f>" if stamp
            else run_words(reg, ev))
-    dm = "you'd get a DM" if reachable(m) else "it would wait on your Me page"
+    dm = "You'd get a DM." if reachable(m) else "The offer would wait on your Me page."
     if ev.state in ("done", "cancelled"):
         return f"{run} is {ev.state}."
     if ev.follows and m.discord_id in ev.leaving:  # leaving early (design §5.62): not a No thanks
@@ -8459,10 +8459,10 @@ def _answer_state(reg: Registry, ev: RaidEvent, m: Member, *, stamp: bool = Fals
                 pos = next((i for i, x in enumerate(ins, 1) if x.discord_id == s.discord_id), len(ins))
                 if pos <= seats:
                     return f"You're **joined** as {as_} for {run}."  # the owner, 2026-11-29: the answer alone, no queue place
-                return f"You're **joined** as {as_} for {run} — {_ordinal(pos)} for {seats} seats: a seat opens only if someone drops; {dm}."
+                return f"You're **joined** as {as_} for {run}, {_ordinal(pos)} in line for {seats} seats. A seat opens only if someone drops. {dm}"
             return f"You're **joined** as {as_} for {run}."
         if s.status == "sub":
-            return f"You're on the **Bench** as {as_} for {run} — {bench_promise(reg, s)}"
+            return f"You're on the **Bench** as {as_} for {run}. {bench_promise(reg, s)}"
         if s.status == "maybe":
             return TENTATIVE_OPEN.format(as_=as_, run=run)
         away = " (you're marked away that day)" if s.source == "absence" else ""

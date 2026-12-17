@@ -94,7 +94,7 @@ def install_me_api(app: FastAPI, bot, *, who, body, find_live, resolve_member, r
     def me_of(v):
         m = v.reg.members.get(v.uid)
         if m is None or not m.active():
-            raise HTTPException(400, "You're not registered yet — register a character first (the Me page's character table, or /register).")
+            raise HTTPException(400, "You're not registered yet. Register a character first in the Me page's character table.")
         return m
 
     def run_of(v, key: str):

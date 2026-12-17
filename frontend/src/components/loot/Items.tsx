@@ -117,7 +117,7 @@ function TierGrid({ meta, itemKey, onClose, onSaved }: { meta: Meta; itemKey: st
     try {
       const r = await api.post<{ draft: TierDraft; item: Grid }>(`/api/loot/items/${encodeURIComponent(itemKey)}/draft`, {});
       setItem(r.item); setDrafted(r.draft); adopt(r.item, r.draft);
-      ok(Object.keys(r.draft.tiers).length ? "Draft ready — review it, then Save" : "Claude drafted no tiers for this item");
+      ok(Object.keys(r.draft.tiers).length ? "Draft ready. Review it, then Save." : "Claude drafted no tiers for this item");
     } catch (e) { fail(e); } finally { setDrafting(false); }
   }
   async function save(reweight?: boolean) {
@@ -141,7 +141,7 @@ function TierGrid({ meta, itemKey, onClose, onSaved }: { meta: Meta; itemKey: st
           <Button size="xs" variant="light" loading={drafting} onClick={askClaude}>Draft with Claude</Button>
         </Group>
         {drafted && (
-          <Alert color="violet" py={6} title={`Draft — ${drafted.provenance}`} withCloseButton onClose={() => { setDrafted(null); setDraft({}); }}>
+          <Alert color="violet" py={6} title={`Draft: ${drafted.provenance}`} withCloseButton onClose={() => { setDrafted(null); setDraft({}); }}>
             <Stack gap={2}>
               {drafted.summary && <Text size="sm">{drafted.summary}</Text>}
               {drafted.warnings.map((x) => <Text key={x} size="xs" c="yellow">{x}</Text>)}
@@ -219,8 +219,8 @@ function ImportModal({ meta, onClose, onDone }: { meta: Meta; onClose: () => voi
         {pv && (
           <Stack gap={6}>
             <Text size="sm" fw={600}>{pv.cells} tier(s) on {pv.items.length} item(s) would change · {pv.unchanged} row(s) change nothing · {pv.rows} row(s) read</Text>
-            {pv.duplicates.length > 0 && <Text size="xs" c="yellow">Given twice (merged — the later row's cells win): {pv.duplicates.join(", ")}</Text>}
-            {pv.unknown.length > 0 && <Text size="xs" c="yellow">Not an item the council knows (skipped — it can be tiered after its first drop): {pv.unknown.join(", ")}</Text>}
+            {pv.duplicates.length > 0 && <Text size="xs" c="yellow">Given twice (merged, and the later row's cells win): {pv.duplicates.join(", ")}</Text>}
+            {pv.unknown.length > 0 && <Text size="xs" c="yellow">Not an item the council knows (skipped until its first drop, when it can be tiered): {pv.unknown.join(", ")}</Text>}
             {pv.errors.map((x) => <Text key={x} size="xs" c="red">{x}</Text>)}
             {pv.items.length > 0 && (
               <Table.ScrollContainer minWidth={500}>

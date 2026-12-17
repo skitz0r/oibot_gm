@@ -526,8 +526,8 @@ def test_professions_line_and_editor_on_me_and_members():
     assert 'kind="profession"' in line
     assert "Badge" not in line and "notable" not in line, "no recipe chips on the row: icons and skill (the tooltip: specialization, count)"
     assert "p.specialization" in line and "p.recipes.length" in line
-    assert "no professions on record — add them with Professions… in this row's ⋮" in line
-    assert "no professions on record — ${member} adds them on the Me page`" in line and "/me professions" not in line
+    assert "no professions on record. Add them with Professions… in this row's ⋮" in line
+    assert "no professions on record. ${member} adds them on the Me page`" in line and "/me professions" not in line
     ed = (SRC / "components" / "ProfessionsEditor.tsx").read_text()
     assert "preview: true" in ed and "sentences" in ed and "NumberInput" in ed and "skill_cap" in ed and "trade_slots" in ed
     assert "A gathering trade has no recipes." in ed and "has no recipes.`" in ed
@@ -550,7 +550,7 @@ def test_professions_page_is_the_finder_with_officer_maintenance():
     app = (SRC / "App.tsx").read_text()
     assert 'path="/professions"' in app and '{ to: "/professions", label: "Professions"' in app
     assert "/api/professions/find" in src and "Who can make what" in src
-    assert "Nobody has registered" in src and "no recipes on record — the crafter adds them on the Me page" in src
+    assert "Nobody has registered" in src and "no recipes on record. The crafter adds them on the Me page" in src
     assert 'useLive(load, ["member", "config", "prices"])' in src
     # armory link §4.3–4.4 / design §5.64: recipes are the game's — Rename… / Merge… are retired, the page prints the server's
     # sentences (the empty answer, "Nobody in the guild makes … yet.", "And N more recipes match.") and never composes them

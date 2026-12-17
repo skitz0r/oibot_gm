@@ -920,7 +920,7 @@ def test_gm_policy_show_runs_through_the_guild_resolver(reg):
     bot = SimpleNamespace(registries=guilds, get_guild=lambda gid: None)
     h = Harness(reg, user=SimpleNamespace(id=OWNER, display_name="Owner", mention="@Owner"), client=bot)
     run(show.callback(h.command(), loot))
-    assert h.screens[0]["text"].startswith("**The loot policy — written**") and "Mainspec before offspec" in h.screens[0]["text"]
+    assert h.screens[0]["text"].startswith("**The loot policy as written**") and "Mainspec before offspec" in h.screens[0]["text"]
     assert any(s["embed"] is not None for s in h.screens[1:]), "the compiled reading follows the text"
     member = Harness(reg, user=SimpleNamespace(id=777, display_name="Member", mention="@Member"), client=bot)
     run(show.callback(member.command(), loot))

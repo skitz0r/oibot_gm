@@ -99,7 +99,7 @@ async def save_characters(bot, reg: Registry, uid: int, rows: list[dict], by: st
         ripple = save_consequence(reg, rs, m, rows)  # THE Save confirm: one sentence per fate in the live runs (design §5.58)
         await asyncio.to_thread(reg.check_character_table, uid, rows, by, officer=officer, by_id=by_id, rev=rev, name=name)
         return {"lines": [], "ripple": ripple, "sentences": list(ripple),
-                "message": f"preview — nothing saved: {who}" + (": " + "; ".join(ripple) if ripple else ": nothing else changes")}
+                "message": f"Preview, nothing saved: {who}" + (": " + "; ".join(ripple) if ripple else ": nothing else changes")}
 
     def locked_save():
         # the changes are read from the record the save applies to — under the same config_lock, so a save that lands
@@ -142,7 +142,7 @@ async def after_character_change(bot, reg: Registry, rs, m: Member, changes: lis
         ops = getattr(bot, "ops", None)
         if ops is not None:
             try:
-                await ops.emit(reg.config, "warn", f"{m.display_name} respecced — {text}")
+                await ops.emit(reg.config, "warn", f"{m.display_name} respecced: {text}")
             except Exception:  # noqa: BLE001
                 log.exception("ops emit failed")
     for ev in res["touched"]:

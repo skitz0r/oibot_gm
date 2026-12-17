@@ -378,10 +378,10 @@ def price_words(p: ItemPrice) -> str:
 def cost_sentence(cost: Cost) -> str:
     """The cost to make in one line: the sum, 'at least' the sum and how many reagents have none listed, or not known."""
     if cost.lines and cost.missing >= len(cost.lines):
-        return "Cost to make: not known — none of the reagents are listed."
+        return "Cost to make: not known. None of the reagents are listed."
     if cost.missing:
-        many = "1 reagent has" if cost.missing == 1 else f"{cost.missing} reagents have"
-        return f"Cost to make: at least {money(cost.total)} — {many} none listed."
+        many = "One reagent has" if cost.missing == 1 else f"{cost.missing} reagents have"
+        return f"Cost to make: at least {money(cost.total)}. {many} none listed."
     return f"Cost to make: {money(cost.total)}."
 
 

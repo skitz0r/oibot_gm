@@ -690,7 +690,7 @@ class RaidConfigWizard(CompTargetsBlock, OwnerWizard):
         split = self.cur("split_policy")
         lines = [note] if note else []
         lines.append("**How one night's groups are made**, when more join than one roster seats, the raid's default split. A schedule may set its own.")
-        lines.append(f"• Now: **{SPLIT_WORDS[split][0]}** — {SPLIT_WORDS[split][1]}")
+        lines.append(f"• Now: **{SPLIT_WORDS[split][0]}**: {SPLIT_WORDS[split][1]}")
         lines.append("-# Each schedule's sheet timing and switches are under Schedules.")
         split_opts = [Opt(p, SPLIT_WORDS[p][0], SPLIT_WORDS[p][1], default=p == split) for p in SPLIT_POLICIES]
         await self.show(i, "\n".join(lines), self.select("How to split a full night", split_opts, self.split_picked),
@@ -992,7 +992,7 @@ class AuraWizard(OwnerWizard):
         try:
             return "✏️ Not saved yet: " + self.described().summary()
         except RegistryError as e:
-            return f"✏️ Not saved yet — {e}"
+            return f"✏️ Not saved yet. {e}"
 
     def put(self, field: str, value) -> None:
         """One buff field into the draft; a value equal to the stored one drops out of it (nothing to save)."""
@@ -1875,7 +1875,7 @@ class ChannelsWizard(OwnerWizard):
         async def unset(it: discord.Interaction) -> None:
             await self.put(it, kind, None)
 
-        await self.show(i, f"**{label}** — {hint}.\nNow: {f'<#{cur}>' if cur else '— not set —'}. Pick a text channel:",
+        await self.show(i, f"**{label}**: {hint}.\nNow: {f'<#{cur}>' if cur else '— not set —'}. Pick a text channel:",
                         _text_channel_select(f"{label} channel", picked), self.button("— not set —", unset, disabled=cur is None and kind not in self.draft),
                         self.button("Back", self.start))
 

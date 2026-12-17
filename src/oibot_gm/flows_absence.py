@@ -151,7 +151,7 @@ class AbsenceClearWizard(Wizard):
         ups = self.upcoming()
         if not ups:
             who = f"{self.member_name} has" if self.officer else "You have"
-            await self.finish(interaction, f"{who} no upcoming absence — nothing to clear.")
+            await self.finish(interaction, f"{who} no upcoming absence.")
             return
         hit = next((a for a in ups if a.start == start), None) if start else (ups[0] if len(ups) == 1 else None)
         if start and hit is None:

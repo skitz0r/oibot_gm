@@ -349,7 +349,7 @@ class ConfigConfirmView(PendingView):
             return
         officer, role_ids = who
         if self.busy:  # checked and claimed with no await in between: one Apply per diff, whoever presses
-            await interaction.response.send_message("Already applying, applied or cancelled — each change applies once.", ephemeral=True)
+            await interaction.response.send_message("This change was already applied or cancelled. Each change applies once.", ephemeral=True)
             return
         self.busy = True
         self.stop()
@@ -406,7 +406,7 @@ class ConfigConfirmView(PendingView):
         if await self._may_press(interaction) is None:
             return
         if self.busy:
-            await interaction.response.send_message("Too late to cancel — it is already being applied.", ephemeral=True)
+            await interaction.response.send_message("Too late to cancel. The change is already being applied.", ephemeral=True)
             return
         self.busy = True  # claimed like Apply claims it (no await in between): an Apply press still checking permissions now refuses
         self.stop()
@@ -666,17 +666,17 @@ def policy_show_messages(reg: Registry, ps: policy_mod.PolicyStore, doc: str) ->
     parts = chunk_text(st["text"].replace("```", "ʼʼʼ"), 1800) or ["(empty)"]
     shown = parts[:POLICY_SHOW_PARTS]
     texts = [f"```md\n{p}\n```" for p in shown]
-    texts[0] = f"{guild_prefix(reg)}**The {doc} policy — written**\n" + texts[0]
+    texts[0] = f"{guild_prefix(reg)}**The {doc} policy as written**\n" + texts[0]
     if len(parts) > POLICY_SHOW_PARTS:
         texts[-1] += "\n-# … continued on the site" + (f": {url}" if url else " (the Policy page)")
-    e = discord.Embed(title=f"Compiled reading — {doc}" if doc != "persona" else "The persona the bot speaks with", colour=TEAL)
+    e = discord.Embed(title=f"Compiled reading of the {doc} policy" if doc != "persona" else "The persona the bot speaks with", colour=TEAL)
     if doc == "persona":
         e.description = (st["applied_text"] or "")[:3500] or "(none)"
     elif st["compiled"]:
         items = st["items"]
         lines = [f"{i}. {t}" for i, t in enumerate(items[:RULES_SHOWN], 1)]
         if len(items) > RULES_SHOWN:
-            lines.append(f"+{len(items) - RULES_SHOWN} more on the site" + (f" — [the Policy page]({url})" if url else ""))
+            lines.append(f"+{len(items) - RULES_SHOWN} more on the site" + (f" on [the Policy page]({url})" if url else ""))
         e.description = ("\n".join(lines) or "(no rules)")[:3800] + (f"\n\n_{st['summary']}_" if st.get("summary") else "")
     else:
         e.description = "No confirmed reading yet. Ask me to read the policy, then confirm that reading."
@@ -684,7 +684,7 @@ def policy_show_messages(reg: Registry, ps: policy_mod.PolicyStore, doc: str) ->
     if st["compiled"] and st["compiled_label"]:
         foot.append(f"compiled {st['compiled_label']}" + (f" by {st['confirmed_by']}" if st.get("confirmed_by") else ""))
     if st["differs"]:
-        foot.append("the written text no longer reads this way — compile and confirm to apply it")
+        foot.append("The written text no longer reads this way. Compile and confirm to apply it.")
     if st["pending"]:
         foot.append(f"a draft by {st['pending_by'] or 'an officer'} waits ({'its reading is below' if st['pending_compiled'] else 'not compiled yet'})")
     e.set_footer(text=" · ".join(foot)[:2000] or "the written text and the live reading agree")
@@ -768,7 +768,7 @@ def register_policy_commands(tree: app_commands.CommandTree, guilds: Guilds, ops
             await FLOWS["rule"](interaction, reg, doc="loot")
 
 
-    @gm.command(name="precedents", description="Officer: the council's precedents (overrides with their reasons) — read one, retire it")
+    @gm.command(name="precedents", description="Officer: the council's precedents (overrides with their reasons): read one, retire one")
     async def gm_precedents(interaction: discord.Interaction):
         reg, interaction = await officer(interaction)
         if reg:

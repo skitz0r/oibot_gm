@@ -130,7 +130,7 @@ def test_a_silent_companion_names_the_run(reg, rs):
     lb.active_raid = lambda c: s
     run(RaidSchedulerMixin.companion_check(lb))
     (line,) = [x for x in loot_lines(lb) if "silent" in x]
-    assert f"during {rc.run_words(reg, ev)} —" in line and ev.key not in line, line
+    assert f"during {rc.run_words(reg, ev)}. Is" in line and ev.key not in line, line
 
 
 def test_a_split_runs_council_names_its_roster(reg, rs):

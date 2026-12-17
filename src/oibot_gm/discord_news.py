@@ -31,10 +31,10 @@ log = logging.getLogger(__name__)
 
 STATE_COLOUR = {"proposed": 0x38B2A0, "approved": 0x5C9BFF, "dismissed": 0x5A6472, "applying": 0xE0A526, "applied": 0x2E9E5B, "failed": 0xD9534F, "reverted": 0xD9534F}
 STATE_TEXT = {"proposed": "Waiting for an officer", "approved": "Approved — the apply job picks it up at its next run", "dismissed": "Dismissed",
-              "applying": "Applying now", "applied": "Applied", "failed": "Failed — nothing changed", "reverted": "Reverted — the change was rolled back"}
+              "applying": "Applying now", "applied": "Applied", "failed": "Failed, nothing changed", "reverted": "Reverted, the change was rolled back"}
 KIND_TEXT = {"guild_setting": "guild setting (applied without a restart)", "profile": "game data file (a commit and a bot restart)",
              "needs_developer": "needs a developer (the apply job won't touch it)"}
-NEEDS_DEVELOPER = "Needs a developer — the apply job won't touch it; dismiss it once it's handled"
+NEEDS_DEVELOPER = "Needs a developer. The apply job won't touch it. Dismiss it once it's handled."
 TERMINAL = ("dismissed", "applied", "reverted")
 BACKFILL_LIMIT = 100
 
@@ -177,7 +177,7 @@ class NewsMixin:
             await self.ops.emit(reg.config, "error", f"news ingest failed: {e}", exc=e)
             rows = []
         if rows:
-            await self.ops.emit(reg.config, "info", f"news: kept {len(rows)} item(s) — " + "; ".join(r["title"][:80] for r in rows))
+            await self.ops.emit(reg.config, "info", f"news: kept {len(rows)} item(s): " + "; ".join(r["title"][:80] for r in rows))
         return bool(message.author.bot or message.webhook_id)
 
     async def news_backfill(self, reg, limit: int = BACKFILL_LIMIT) -> int:

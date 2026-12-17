@@ -89,7 +89,7 @@ function ServerIcon({ g, size = 26 }: { g: Pick<GuildChoice, "name" | "icon">; s
  *  every page re-fetches, the live stream reconnects, officer-only pages send a member back to Me. */
 async function switchGuild(key: string) {
   if (anyDirty()) {  // design §3.5 S-01: the switch is a full reload — never under an unsaved draft
-    notifications.show({ message: "Save or discard your edits first — switching server reloads the page.", color: "yellow" });
+    notifications.show({ message: "Save or discard your edits first. Switching server reloads the page.", color: "yellow" });
     return;
   }
   try {
@@ -305,7 +305,7 @@ export default function App() {
       <AppShell.Main style={{ background: "var(--mantine-color-slate-8)" }}>
         <Box maw={1180} mx="auto">
           {meta.discord?.stale && meta.viewer.officer && !meta.viewer.owner && (  /* §2.9: the last-known roles — reads go on, officer changes wait */
-            <Alert color="yellow" variant="light" mb="sm" py="xs">Discord can't confirm your officer role right now — you can read everything; changes wait until it answers.</Alert>
+            <Alert color="yellow" variant="light" mb="sm" py="xs">Discord can't confirm your officer role right now. You can read everything, and changes wait until Discord answers.</Alert>
           )}
           {/* each page is its own file, fetched the first time it opens (production-readiness audit: one 1.26 MB script before) */}
           <Suspense fallback={<Text c="dimmed">Loading…</Text>}>

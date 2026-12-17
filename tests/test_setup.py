@@ -476,7 +476,7 @@ def test_on_guild_join_dms_the_host_once_with_missing_permissions(duo, monkeypat
     run(bot.on_guild_join(g))
     assert [u for u, _ in bot.dms] == [SUPER]
     text = bot.dms[0][1]
-    assert "I was added to **New \\*Place\\***. It isn't a guild yet — `/gm config owner` there claims it." in text and "Manage Webhooks" in text
+    assert "I was added to **New \\*Place\\***. It isn't a guild yet. `/gm config owner` there claims it." in text and "Manage Webhooks" in text
     monkeypatch.setenv("OIBOT_SUPERUSERS", "")
     bot.dms.clear()
     run(bot.on_guild_join(FakeGuild(10, "Other")))
@@ -702,7 +702,7 @@ def test_leaked_mcp_token_alerts_the_host_only(reg, rs, monkeypatch):
     c = TestClient(web.create_app(bot), client=("203.0.113.9", 4000))
     r = c.get("/api/meta", headers={"Authorization": f"Bearer {TOKEN}", "cf-connecting-ip": "203.0.113.9", "X-Oibot-Guild": reg.key})
     assert r.status_code == 401
-    assert [(a[0], a[1]) for a in alerts] == [([SUPER], "mcp-leak")] and "the token has leaked" in alerts[0][2] and TOKEN not in alerts[0][2]
+    assert [(a[0], a[1]) for a in alerts] == [([SUPER], "mcp-leak")] and "The token has leaked" in alerts[0][2] and TOKEN not in alerts[0][2]
     assert bot.ops.lines == [], "no guild's ops channel (its officers) and no guild error targets"
 
 

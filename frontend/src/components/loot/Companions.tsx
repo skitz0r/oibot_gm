@@ -26,7 +26,7 @@ export function Companions() {
   return (
     <Stack gap="lg">
       <Card>
-        <CardHeader title="Companions" hint={!d.listening ? "the loot feed is off on this host" : d.local_only ? "the loot feed is listening on this machine only — set OIBOT_FEED_BIND for companions on other PCs" : "the loot feed is listening"} />
+        <CardHeader title="Companions" hint={!d.listening ? "the loot feed is off on this host" : d.local_only ? "the loot feed is listening on this machine only, set OIBOT_FEED_BIND for companions on other PCs" : "the loot feed is listening"} />
         <Table.ScrollContainer minWidth={420}>
           <Table>
             <Table.Thead><Table.Tr><Table.Th>Character</Table.Th><Table.Th>State</Table.Th><Table.Th>Last seen</Table.Th><Table.Th>Events</Table.Th></Table.Tr></Table.Thead>

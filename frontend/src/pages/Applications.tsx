@@ -25,7 +25,7 @@ export function ApplicationsPage({ meta }: { meta: Meta }) {
   async function decide(a: Application, accept: boolean) {
     const lines = (accept ? a.consequence?.accept : a.consequence?.decline) || [];
     const r = await ask({ title: `${accept ? "Accept" : "Decline"} ${a.display_name}'s application?`, message: lines.join("\n"), confirmLabel: accept ? "Accept" : "Decline",
-      color: accept ? "teal" : "red", note: { label: "Note to the applicant (optional — it goes into their DM)", maxLength: data?.note_max ?? 400 } });
+      color: accept ? "teal" : "red", note: { label: "Note to the applicant (optional, it goes into their DM)", maxLength: data?.note_max ?? 400 } });
     if (!r) return;
     setBusy(a.uid);
     try {
@@ -36,7 +36,7 @@ export function ApplicationsPage({ meta }: { meta: Meta }) {
 
   return (
     <Stack gap="lg">
-      <PageTitle title="Applications" intro={`People apply in Discord (/apply or the registration card's Apply to Join); you decide here or on the card. ${data.recruiting ? "Applications are open." : "Applications are closed right now — open ones stay open."}`} />
+      <PageTitle title="Applications" intro={`People apply in Discord (/apply or the registration card's Apply to Join); you decide here or on the card. ${data.recruiting ? "Applications are open." : "Applications are closed right now. Open ones stay open."}`} />
       <Card>
         <CardHeader title="Waiting" hint="oldest first" action={<Badge variant="light" color={data.open.length ? "yellow" : "gray"}>{data.open.length}</Badge>} />
         <Stack p="md" gap="md">

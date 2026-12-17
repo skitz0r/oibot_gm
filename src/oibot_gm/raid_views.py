@@ -1146,7 +1146,7 @@ def loot_status_text(reg: Registry, session, ev, *, judging: dict | None = None,
     elif session.distributing:
         bits.append(f"⚖️ Judging {len(session.distributing.get('drops') or [])} drop(s) ({session.distributing.get('by', '?')})")
     if session.interrupted and not session.distributing and not judging:
-        bits.append(f"⚠ Distribute was interrupted at {reg.local12(session.interrupted.get('since'), '%I:%M %p')}. Press Distribute")
+        bits.append(f"⚠ Distribute was interrupted at {reg.local12(session.interrupted.get('since'), '%I:%M %p')}. Press Distribute.")
     if c["proposals"]:
         bits.append(f"{c['proposals']} proposal(s) pending" + (f" ({c['overrides']} override)" if c["overrides"] else ""))
     if c["undistributed"]:
@@ -1194,12 +1194,12 @@ def loot_layout(reg: Registry, ev, session, ico, *, status: str, show_distribute
     owed = list(session.pending_reasons)
     if owed or session.conflicts:
         lines = ["**Needs an officer**"]
-        lines += [f"⚠ {x.get('item')} → {x.get('recipient')} in game (bot: {x.get('bot')}). Give the reason" for x in owed[:8]]
-        lines += [f"⚠ {x.get('item')}: in game {x.get('in_game')}, recorded {x.get('recorded')}. Correct it" for x in session.conflicts[:8]]
+        lines += [f"⚠ {x.get('item')} → {x.get('recipient')} in game (bot: {x.get('bot')}). Give the reason." for x in owed[:8]]
+        lines += [f"⚠ {x.get('item')}: in game {x.get('in_game')}, recorded {x.get('recorded')}. Correct it." for x in session.conflicts[:8]]
         parts.append(ui.TextDisplay("\n".join(lines)[:1500]))
         opts = [discord.SelectOption(label=f"{x.get('item')} → {x.get('recipient')}"[:100], value=f"why.{x.get('drop_id')}", description="give the reason (becomes the precedent)")
                 for x in owed if x.get("drop_id")][:20]
-        opts += [discord.SelectOption(label=f"{x.get('item')}: {x.get('in_game')} in game"[:100], value=f"fix.{x.get('drop_id')}", description=f"recorded to {x.get('recorded')}. Correct it"[:100])
+        opts += [discord.SelectOption(label=f"{x.get('item')}: {x.get('in_game')} in game"[:100], value=f"fix.{x.get('drop_id')}", description=f"recorded to {x.get('recorded')}. Correct it."[:100])
                  for x in session.conflicts if x.get("drop_id")][:25 - len(opts)]
         if opts:
             parts.append(ui.ActionRow(LootPick(reg.key, session.id, "owed", opts, placeholder="Give a reason or correct…")))
@@ -1361,7 +1361,7 @@ def item_layout(reg: Registry, session, drop_id: str, ico, *, item=None, url: st
         parts.append(ui.TextDisplay("**Candidates**\n" + cands))
         lines = []
         if p.override:
-            lines.append(f"⚠ **{loot_who(p.to)}** — {p.override.by} overrode the bot's {loot_who(p.award_to)}: “{p.override.reason}” · not recorded until Confirm")
+            lines.append(f"⚠ **{loot_who(p.to)}**: {p.override.by} overrode the bot's {loot_who(p.award_to)}: “{p.override.reason}” · not recorded until Confirm")
         else:
             lines.append(f"→ **{loot_who(rec.primary)}** — {(rec.justification or '').strip()[:400]}")
             if rec.deviation_reason:

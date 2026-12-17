@@ -146,7 +146,7 @@ class RegistryLootContext:
         if hit is None:
             raise RegistryError(f"No precedent {ref}.")
         if hit.get("status") == "superseded":
-            raise RegistryError("That precedent was replaced by a later reason — retire the newer one.")
+            raise RegistryError("That precedent was replaced by a later reason. Retire the newer one.")
         if hit.get("status", "active") == status:
             raise RegistryError(f"That precedent is already {status}.")
         at = datetime.now(timezone.utc).isoformat(timespec="seconds")

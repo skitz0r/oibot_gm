@@ -290,7 +290,7 @@ class ProposalStore:
         if p.kind == "profile":
             hit = dismissed_cover(self.store, reg, p.news)
             if hit:
-                raise ProposalError(f"every news item it cites was cited by {hit}, which an officer dismissed — propose it again only "
+                raise ProposalError(f"every news item it cites was cited by {hit}, which an officer dismissed. Propose it again only "
                                     "when newer news says more (cite that item)")
         p.history.append({"state": "proposed", "by": by, "at": p.created_at, "note": None})
         return self.save(p, f"proposed: {p.title[:70]}")
@@ -393,8 +393,8 @@ def restart_pending_text(pending: dict) -> str:
     quiet poll or the owner's Apply now — without moving the proposal."""
     commit = pending.get("commit") or "?"
     if pending.get("auto"):
-        return f"Committed {commit}; only the restart waits (raid guard or a busy bot) — it restarts at the next quiet poll."
-    return (f"Committed {commit}; the bot was not restarted ({pending.get('why') or 'held'}) — it restarts at the next quiet poll, "
+        return f"Committed {commit}; only the restart waits (raid guard or a busy bot). It restarts at the next quiet poll."
+    return (f"Committed {commit}; the bot was not restarted ({pending.get('why') or 'held'}). It restarts at the next quiet poll, "
             "or press Apply now.")
 
 
