@@ -46,7 +46,6 @@
  },
  "slash_command": {
   "frontend/src/components/CompanionsCard.tsx": 1,
-  "frontend/src/components/PlainPermissions.tsx": 1,
   "frontend/src/components/Recruitment.tsx": 2,
   "frontend/src/components/SetupCard.tsx": 2,
   "frontend/src/components/loot/Companions.tsx": 1,

@@ -117,7 +117,7 @@ export function PlainPermissions() {
         action={data.owner && !editing ? <Button variant="default" size="sm" leftSection={<IconPencil size={15} />} onClick={start}>Edit permissions</Button> : null} />
       <Box p="md">
         <Text size="sm" c="dimmed" mb="sm">
-          Applies to @mentions, DMs, <Text span ff="monospace" size="sm">/gm change</Text> and MCP <Text span ff="monospace" size="sm">plain_change</Text>. Only the owner changes these permissions.
+          Applies to @mentions, DMs, the change command and MCP. Only the owner changes these permissions.
         </Text>
         <Table.ScrollContainer minWidth={560}>
           <Table verticalSpacing="xs">

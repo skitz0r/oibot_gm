@@ -94,7 +94,7 @@ def test_rank_is_the_members_on_the_main(reg, rs, officer):
 
     async def go():
         await FLOWS["roster_rank"](h.command(), reg, member=user(m))
-        assert h.selects() == ["Pick the rank"] and "lives on the main" in h.text  # straight to the rank: it is the member's
+        assert h.selects() == ["Pick the rank"] and "New rank?" in h.text  # straight to the rank: it is the member's
         assert [o.value for o in h._items()[0].options if o.default] == [before]
         assert "alt" not in [o.value for o in h._items()[0].options]  # never a rank an officer gives (RANK_CHOICES)
         await h.pick("Pick the rank", "core")

@@ -1189,7 +1189,7 @@ def loot_layout(reg: Registry, ev, session, ico, *, status: str, show_distribute
     body = [loot_drops_block(session), status]
     untiered = sorted({d.item_name for d in session.drop_list if not d.tiered})
     if untiered:
-        body.append(f"-# 🆕 {len(untiered)} untiered tonight. Scored the same for everyone; tier them on Loot › Items")
+        body.append(f"-# 🆕 {len(untiered)} untiered tonight. Tier them on Loot › Items.")
     parts.append(ui.TextDisplay("\n".join(body)[:1800]))
     owed = list(session.pending_reasons)
     if owed or session.conflicts:
@@ -1354,7 +1354,7 @@ def item_layout(reg: Registry, session, drop_id: str, ico, *, item=None, url: st
         sub.append(f"{item.slot.replace('_', ' ')} · {item.type}")
     parts: list = [ui.TextDisplay(f"## {f'[{name}]({url})' if url else name}\n" + " · ".join(sub))]
     if (p is not None and not p.tiered) or (p is None and d is not None and not d.tiered):
-        parts.append(ui.TextDisplay("-# No tier data for this item. Everyone rostered is a candidate, ranked by attendance and recent loot only. Tier it on Loot › Items."))
+        parts.append(ui.TextDisplay("-# No tier data for this item. Tier it on Loot › Items."))
     if p is not None:
         rec = p.result.recommendation
         cands = "\n".join(candidate_md(ico, c) for c in p.result.candidates[:LOOT_CANDIDATE_LINES]) or "nobody"

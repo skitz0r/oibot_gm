@@ -66,8 +66,7 @@ class TestRunWizard(Wizard):
         items.append(self.button("Open the test event", self.open, discord.ButtonStyle.success, disabled=not d["raid"]))
         items.append(self.button("Cancel", self.cancel))
         name = self.reg.raid_def(d["raid"]).get("name", d["raid"]) if d["raid"] else "no raid in the profile"
-        await self.show(interaction, f"**{name}** · {TEMPOS[d['tempo']][0]}: {tempo_note(d['tempo'])}.\n"
-                                     "-# Its cards post here; the puppets' DMs reach *your* DMs as one digest per batch, and the site's Test bench feed shows each.", *items)
+        await self.show(interaction, f"**{name}** · {TEMPOS[d['tempo']][0]}: {tempo_note(d['tempo'])}.", *items)
 
     async def raid_picked(self, interaction: discord.Interaction, values: list[str]) -> None:
         self.draft["raid"] = values[0]
