@@ -17,7 +17,8 @@ const TAB_HASH: Record<string, string> = { permissions: "#plain", listening: "#l
 /** Ops: four tabs — Recent actions (the bot's lines and its facts), Plain-text permissions (the owner's policy),
  *  Listening (design §5.59: the channels the bot reads and its Recent decisions) and Memory (design §5.61: what the bot
  *  remembers members saying, with Forget); #plain, #listening and #memory open a tab. */
-export function OpsPage() {
+/** `bare`: drawn as Config's Ops tab (2026-12-16) — no page title, the badges kept. */
+export function OpsPage({ bare = false }: { bare?: boolean } = {}) {
   const [data, setData] = useState<OpsData | null>(null);
   const [tab, setTab] = useState<string | null>(window.location.hash === "#memory" ? "memory" : window.location.hash === "#listening" ? "listening" : window.location.hash === "#plain" ? "permissions" : "actions");
   const load = () => api.get<OpsData>("/api/ops").then(setData).catch(fail);
@@ -29,7 +30,7 @@ export function OpsPage() {
   const bot = data.scope === "bot" ? " · whole bot" : "";  // several guilds: these are the process's, not this guild's
   return (
     <Stack gap="lg">
-      <PageTitle title="Ops" intro="What the bot has been doing, and where its data lives. The page refreshes itself while open. Precedents and the award log are on the Loot pages."
+      <PageTitle title={bare ? "" : "Ops"} intro={bare ? undefined : "What the bot has been doing, and where its data lives. The page refreshes itself while open. Precedents and the award log are on the Loot pages."}
         right={(data.suppressed || data.ops_failing) ? <Group gap="xs">
           {data.suppressed ? <Badge color="red" variant="light" title="errors folded into an earlier alert instead of a DM of their own (one DM per distinct error per 30 minutes)">{data.suppressed} more errors, not DMed</Badge> : null}
           {data.ops_failing ? <Badge color="red" variant="light" title="the bot couldn't post its last lines in the ops channel">ops channel failing</Badge> : null}

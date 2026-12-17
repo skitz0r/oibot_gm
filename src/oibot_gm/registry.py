@@ -1758,6 +1758,7 @@ def own_raid_id(name: str, taken) -> str:
 
     stem = _re.sub(r"[^a-z0-9]+", "_", str(name or "").lower()).strip("_")[:24].strip("_") or "raid"
     rid, n = stem, 1
+    taken = set(taken) | {"auras"}  # /app/raids/auras is the Auras page (2026-12-16): no raid takes that id
     while rid in taken:
         n += 1
         rid = f"{stem[:22]}_{n}"

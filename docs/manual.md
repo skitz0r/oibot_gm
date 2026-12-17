@@ -522,12 +522,15 @@ use; `/help` in Discord links to it. Only
 members of the Discord server can log in; officer pages follow the same rules as the officer commands.
 
 **Getting around** works as it does in the raid guide. The black bar at the top holds **Strats**, **Guild**, then the
-guild's areas where the guide has its raids: **Me**, **Events**, **Members**, **Loot**, **Tools** and, for officers, **Office**. The row
-under the bar holds the area's pages where the guide has its bosses, the page you are on in yellow: **Me** · **Help**;
-**Events** · **Schedules** · **Raids** · **Auras**; **Members** · **Applications**; **Loot** · **Loot log**; **Tools**: **Professions** and, where the game
-version has auction houses, **Prices** · **Writs** · **Crates**, and on WoW: Forever the **Leveling guide** (an old Me › Leveling guide link opens it); **Policy** · **Ops** · **Agents** · **Config**. Its right end has **Tell the bot…** (officer pages),
-**Refresh** and, under Me, **Log out**. A member who is not an officer sees only their own pages, and an area with one page
-is named after it (**Events**, **Loot log**). On a phone both rows scroll sideways. The old Rosters and Readiness addresses open the Events page and the Raids page's Readiness view.
+guild's areas where the guide has its raids. The row under the bar holds the area's pages where the guide has its bosses,
+the page you are on in yellow. **Me** holds **Me**, **Loot log** and **Help**. **Tools** holds **Professions** and, where the
+game version has auction houses, **Prices**, **Writs** and **Crates**, and on WoW: Forever the **Leveling guide** (an old Me ›
+Leveling guide link opens it). Officers get three more areas, the rail's officer sections: **Raiding** (**Events**, **Schedules**, **Raids**), **Members**
+(**Members**, **Applications**, **Loot**; the rail's Guild section) and **Setup** (**Policy**, **Config**). An area with one page is named after it.
+The row's right end has **Tell the bot…** on officer pages and, under Me, **Log out**. On a phone both rows scroll
+sideways. **Auras** is the last entry of the Raids list, under *Buffs*. **Ops** and **Agents** are tabs of **Config**. Where
+this manual says the Ops page or the Agents page, it means that tab, and their old addresses open it. The old Rosters and
+Readiness addresses open the Events page and the Raids page's Readiness view.
 
 **What the raid pages leave to Discord, plain text and MCP.** A few things the older raid pages did are not on Events,
 Schedules or Raids; each still works elsewhere. A cancel's reason and its line in the thread on the sheet: the card's
@@ -547,7 +550,7 @@ reloaded under you: the Config page's Settings say *Someone changed the settings
 edits)** — a field you didn't touch takes the new value; a field you edited that someone else changed too is listed
 (*yours … · saved now …*) with **Keep mine** / **Take theirs**, and Save waits until you've picked for each.
 
-**Leveling guide** (every member, the **Leveling guide** page in the rail's Tools — WoW: Forever only): RestedXP locks a bought guide to the Battle.net
+**Leveling guide** (every member, the **Leveling guide** page in Tools — WoW: Forever only): RestedXP locks a bought guide to the Battle.net
 account it was issued to. Paste the **import string** the addon's Export button gives you (it starts with a number and a bar, `78|…`)
 and that account's **BattleTag**, press **Build my guide**, and the site unlocks it for you: **RXPGuides_LocalGuides.zip** (a companion
 addon — unzip it into *Interface/AddOns* next to RXPGuides and the guide loads on any character of yours), **explorer.html** (the
@@ -2311,8 +2314,8 @@ names why, and nothing else was changed; the table stays in edit mode holding on
 write: a buff's fields save together or not at all. If someone else saved the same settings while you were editing, the
 Save is refused (*"…changed since you looked"*) and your edits are kept — reload to see their change. If the review sat
 open past ten minutes it is checked again on Apply and goes through when nothing moved; after a bot restart it says
-*"The bot restarted — review again"* and shows the fresh lines. Pages update on their own; *Refresh* at the right of
-the row of pages under the top bar is the manual fallback. Every yes/no DM (confirmations and fill asks) reads **Confirm / Can't make it**;
+*"The bot restarted — review again"* and shows the fresh lines. Pages update on their own.
+Every yes/no DM (confirmations and fill asks) reads **Confirm / Can't make it**;
 a pre-lock ask reads **Yes, as <spec>** / **No**.
 An event is locked once, whoever asks first — the site, a card, chat, MCP or the schedule: a second *Lock now* while the
 roster is being built is told the groups are already being built. A move made while the lock (or *Place the rest*) is
