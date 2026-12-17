@@ -357,7 +357,7 @@ def test_professions_who_stays_under_discords_limit_and_says_how_many_more(reg):
     asyncio.run(_cmd(tree, "professions who").callback(ix, recipe="devilsaur gauntlets leggings ironfeather shoulders"))
     text, kw = ix.response.sent[0]
     assert len(text) < 2000
-    assert text.splitlines()[-1].startswith("…and ") and text.endswith("more — the Professions page has them all.")
+    assert text.splitlines()[-1].startswith("…and ") and text.endswith("more. The Professions page has them all.")
     shown = sum(1 for line in text.splitlines() if line.startswith("• "))
     from oibot_gm import professions as pr
     hits = pr.who_can_make(reg, "devilsaur gauntlets leggings ironfeather shoulders")

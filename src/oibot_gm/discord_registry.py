@@ -78,7 +78,7 @@ class Guilds:
             seen.setdefault(int(reg.config.discord_guild_id), []).append(gdir.name)
         for gid, keys in seen.items():
             if len(keys) > 1:  # routing a server to the wrong guild is worse than refusing it
-                self.load_errors.append(f"{' and '.join(keys)}: the same discord_guild_id {gid} — neither loaded")
+                self.load_errors.append(f"{' and '.join(keys)}: the same discord_guild_id {gid}. Neither loaded")
         kept = [r for _, r in found if len(seen[int(r.config.discord_guild_id)]) == 1]
         # a guild whose server removed the bot stays parked (design §3.5 S-06) until on_guild_join / on_guild_available sees it
         self.detached: dict[str, Registry] = {r.key: r for r in kept if r.config.detached_at}
@@ -347,7 +347,7 @@ def config_show_embed(reg: Registry, sections) -> discord.Embed:
                 shown.append(f"-# +{len(s.lines) - i} more on the site")
                 break
             shown.append(line[:cap])
-        value = "\n".join(shown)[:FIELD_MAX] or "Nothing set in this section yet — the Config page sets it."
+        value = "\n".join(shown)[:FIELD_MAX] or "Nothing set in this section yet. The Config page sets it."
         left -= len(value) + len(s.title)
         e.add_field(name=s.title, value=value, inline=False)
     e.set_footer(text="Everything here is on the site's Config page (Overview).")
@@ -409,7 +409,7 @@ def overview_embed(reg: Registry, ico, *, officer: bool) -> discord.Embed | None
             body = "\n".join([coverage_line(ico, cv)] + forecast_lines(ico, cv))
             e.add_field(name=f"Regulars · {cv['raid_name'] + ' · ' if many else ''}{cv['name']}"[:256], value=body[:1000] or "—", inline=False)
         if len(shown) < len(cover):
-            e.add_field(name="Regulars · more", value=f"{len(cover) - len(shown)} more schedule(s) — the Schedules page has them all", inline=False)
+            e.add_field(name="Regulars · more", value=f"{len(cover) - len(shown)} more schedule(s). The Schedules page has them all", inline=False)
     if s["alts"]:
         e.add_field(name=f"Alts ({len(s['alts'])})", value=", ".join(f"{w} · {c}" for w, c in s["alts"])[:1000], inline=False)
     asks = [f"{max(0, bounds[r]['min'] - s['by_role'].get(r, 0))} {r}" for r in ("tank", "healer") if bounds.get(r) and s["by_role"].get(r, 0) < bounds[r]["min"]]
@@ -436,7 +436,7 @@ def overview_post_view(reg: Registry, ico) -> discord.ui.View:
         try:
             await ch.send(embed=e, allowed_mentions=discord.AllowedMentions.none())
         except discord.HTTPException:
-            await i.response.send_message(f"Couldn't post in <#{ch.id}> — check the bot's permissions there.", ephemeral=True)
+            await i.response.send_message(f"Couldn't post in <#{ch.id}>. Check the bot's permissions there.", ephemeral=True)
             return
         await i.response.edit_message(view=None)
         await i.followup.send(f"✅ Posted in <#{ch.id}>.", ephemeral=True)
@@ -603,10 +603,10 @@ async def assign_member_role(client, reg: Registry, discord_id: int) -> str | No
         return None
     guild = client.get_guild(reg.config.discord_guild_id) if getattr(client, "get_guild", None) else None
     if guild is None:
-        return "couldn't give the member role (Discord unreachable) — add it by hand"
+        return "the member role wasn't given because Discord was unreachable, so add it by hand"
     role = guild.get_role(int(rids[0])) if hasattr(guild, "get_role") else None
     if role is None:
-        return "the member role is gone from the server — set it again in the recruitment settings"
+        return "the member role is gone from the server, so set it again in the recruitment settings"
     me = getattr(guild, "me", None)
     if me is None or not me.guild_permissions.manage_roles:
         return f"couldn't give them @{role.name}: the bot needs Manage Roles (add it by hand)"
@@ -815,7 +815,7 @@ async def post_application(client, reg: Registry, a) -> str:
     ch_id = reg.config.applications_channel_id or reg.config.ops_channel_id
     ch = client.get_channel(ch_id) if ch_id else None
     if not ch:
-        await client.ops.emit(reg.config, "warn", f"application from {a.display_name} ({a.name}, {a.cls} {a.spec}) — no applications/ops channel configured; it is on the Members page")
+        await client.ops.emit(reg.config, "warn", f"application from {a.display_name} ({a.name}, {a.cls} {a.spec}). No applications or ops channel is set, so it is on the Members page.")
         return "no applications channel is set, so officers will find it on the Members page"
     msg = await ch.send(embed=application_embed(reg, a, getattr(client, "ico", None)), view=ApplicationView(reg, a.discord_id))
     a.message_id = msg.id
@@ -858,7 +858,7 @@ def group_sizes(tree: app_commands.CommandTree) -> dict[str, int]:
 
 def too_many_subcommands(path: str, n: int) -> str:
     """The warning, in words, for the next builder who adds one subcommand too many."""
-    return (f"/{path} would have {n} subcommands — Discord allows {DISCORD_MAX_CHILDREN} per group. Fold the new one into an "
+    return (f"/{path} would have {n} subcommands. Discord allows {DISCORD_MAX_CHILDREN} per group. Fold the new one into an "
             "existing hub (one subcommand that opens a wizard, like /gm config companion or /gm config recruitment) or "
             "another group; never a 26th.")
 
@@ -904,7 +904,7 @@ def profession_choices(guilds) -> list[app_commands.Choice[str]]:
     return [app_commands.Choice(name=n, value=v) for v, n in seen.items()][:25]
 
 
-MORE_LINE = "…and {n} more — the {page} has them all."  # {page} = help.page_words(reg, "professions"): a link
+MORE_LINE = "…and {n} more. The {page} has them all."  # {page} = help.page_words(reg, "professions"): a link
 
 
 def fit_lines(blocks: list[tuple[str, list[str]]], footer: str | None = None, budget: int = 1900, page: str = "Professions page") -> str:
@@ -1073,7 +1073,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
             return
         await show_my_absences(interaction, reg)
 
-    @absent.command(name="clear", description="I'm back: clear one of your absences — its sheets re-open for you")
+    @absent.command(name="clear", description="I'm back: clear one of your absences, its sheets re-open for you")
     async def absent_clear(interaction: discord.Interaction):
         reg, interaction = await need(interaction)
         if not reg:
@@ -1138,7 +1138,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
             e.add_field(name="Regular on", value="\n".join(f"{reg.series_label(k)} ({c.label})" for k, c in regular)[:1000], inline=False)
         primary, flex = reg.roles_of(m)
         e.add_field(name="Roles", value=f"{primary or '?'}" + (f" (+{', '.join(flex)})" if flex else "") , inline=True)
-        e.add_field(name="DMs", value=("off — " + inbox.DM_OFF_SENTENCE if m.dm_opt_out else "on"), inline=True)
+        e.add_field(name="DMs", value=("off. " + inbox.DM_OFF_SENTENCE if m.dm_opt_out else "on"), inline=True)
         box = inbox.inbox_lines(reg, interaction.client.raids.store(reg), m.discord_id) if hasattr(interaction.client, "raids") else []
         if box:  # asks to answer, then the unread notices (D26: outcomes are told here and on the Me page — never by DM)
             e.insert_field_at(0, name="Inbox", value="\n".join(box)[:1000], inline=False)
@@ -1350,7 +1350,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         if reg:
             await FLOWS["roster_professions"](interaction, reg, member=member)
 
-    @roster.command(name="back", description="Someone is back early: clear one of their absences — its sheets re-open for them")
+    @roster.command(name="back", description="Someone is back early: clear one of their absences, its sheets re-open for them")
     @app_commands.describe(member="who is back")
     async def roster_back(interaction: discord.Interaction, member: discord.User):
         reg, interaction = await officer(interaction)
@@ -1480,19 +1480,19 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
     for _kind, _name, _desc in CHANNEL_SHORTCUTS:
         channel_shortcut(_kind, _name, _desc)
 
-    @config.command(name="channels", description="Owner: every bot channel at once — pick, review what each change does, save")
+    @config.command(name="channels", description="Owner: every bot channel at once. Pick, review what each change does, save")
     async def cfg_channels(interaction: discord.Interaction):
         reg, interaction = await need(interaction)
         if reg:
             await FLOWS["channels"](interaction, reg)
 
-    @config.command(name="officers", description="Owner: the officer roles — Discord's role picker, review, save")
+    @config.command(name="officers", description="Owner: the officer roles. Discord's role picker, review, save")
     async def cfg_officers(interaction: discord.Interaction):
         reg, interaction = await need(interaction)
         if reg:
             await FLOWS["officers"](interaction, reg)
 
-    @config.command(name="companion", description="Owner: loot companion tokens — issue one (DMed once to the raid leader), revoke, presence")
+    @config.command(name="companion", description="Owner: loot companion tokens. Issue one (DMed once to the raid leader), revoke, presence")
     async def cfg_companion(interaction: discord.Interaction):
         reg, interaction = await need(interaction)
         if reg:
@@ -1523,7 +1523,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         except (RegistryError, ValueError) as e:
             await interaction.response.send_message(f"❌ {e}", ephemeral=True)
             return
-        names = ", ".join(f"<@&{r}>" for r in reg.config.officer_role_ids) or "no officer role — only the server owner and Manage Server count"
+        names = ", ".join(f"<@&{r}>" for r in reg.config.officer_role_ids) or "no officer role, so only the server owner and Manage Server count"
         await interaction.response.send_message(f"✅ Officer roles: {names}" + "".join(f"\n⚠ {c}" for c in cons), ephemeral=True,
                                                 allowed_mentions=discord.AllowedMentions.none())
 
@@ -1546,7 +1546,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
                                                     ephemeral=True, allowed_mentions=discord.AllowedMentions.none())
             return
         elif getattr(member, "bot", False):
-            await interaction.response.send_message("A bot can't read alerts — pick a person.", ephemeral=True)
+            await interaction.response.send_message("A bot can't read alerts. Pick a person.", ephemeral=True)
             return
         else:
             have = reg.error_dm_targets()
@@ -1558,16 +1558,16 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         except (RegistryError, ValueError) as e:
             await interaction.response.send_message(f"❌ {e}", ephemeral=True)
             return
-        await interaction.response.send_message(f"✅ {line[:1:].upper() + line[1:]}. Errors only — info and warnings stay in the ops channel.", ephemeral=True,
+        await interaction.response.send_message(f"✅ {line[:1:].upper() + line[1:]}. Errors only. Info and warnings stay in the ops channel.", ephemeral=True,
                                                 allowed_mentions=discord.AllowedMentions.none())
 
-    @config.command(name="aura", description="Owner: what we know about a buff — scope, stacking family, strength, status, who benefits")
+    @config.command(name="aura", description="Owner: what we know about a buff. Scope, stacking family, strength, status, who benefits")
     async def cfg_aura(interaction: discord.Interaction):
         reg, interaction = await need(interaction)
         if reg:
             await FLOWS["aura"](interaction, reg)
 
-    @config.command(name="loot-channel", description="Owner: the public loot log — one line per confirmed award (log off: awards stay on the site)")
+    @config.command(name="loot-channel", description="Owner: the public loot log, one line per confirmed award (log off: awards stay on the site)")
     @app_commands.describe(channel="where award lines go (Discord's picker)", clear="tick to stop using a channel: award lines go to each event's updates thread",
                            log="the public loot log on or off")
     async def cfg_loot_channel(interaction: discord.Interaction, channel: discord.TextChannel | None = None, clear: bool = False, log: bool | None = None):
@@ -1590,7 +1590,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         reg.save_config(f"ask audience → {audience.value}")
         await interaction.response.send_message(f"✅ Free-form questions: **{audience.value}**. Everyone else gets the static guide (about, schedule, how to register, signups, apply, contact).", ephemeral=True)
 
-    @config.command(name="raid", description="Officers: a raid's rules — schedules, make-up, seat weights, lockout, notes")
+    @config.command(name="raid", description="Officers: a raid's rules. Schedules, make-up, seat weights, lockout, notes")
     async def cfg_raid(interaction: discord.Interaction):
         reg, interaction = await need(interaction)
         if reg:
@@ -1666,7 +1666,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         if checklist is not None:  # the Setup card's rows the runtime marks red (perms.missing_for, a required channel unset …)
             bad = [r for r in checklist(reg) if r["state"] == "bad"]
             e.add_field(name="Setup", value=("\n".join(f"✗ {r['label']}: {r['text']}" for r in bad)[:1000] + "\n-# the Config page's Setup card")
-                        if bad else "✓ ready — every channel the bot uses passes its permission check", inline=False)
+                        if bad else "✓ ready, every channel the bot uses passes its permission check", inline=False)
         parked = guilds.detached_list() if is_superuser(interaction.user.id) and hasattr(guilds, "detached_list") else []
         if parked:  # the host only: guilds whose server removed the bot (nothing runs; nothing deleted)
             e.add_field(name="Parked (host)", value=", ".join(r.config.name for r in parked)[:500], inline=False)
@@ -1676,7 +1676,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         await interaction.response.send_message(embed=e, ephemeral=True)
 
     # ---------------- /gm test: seed puppet members and rehearse the whole cycle in Discord within the hour
-    test = app_commands.Group(name="test", description="Officers: test bench — seed fake members, open a compressed event, answer for them", parent=gm)
+    test = app_commands.Group(name="test", description="Officers: test bench. Seed fake members, open a compressed event, answer for them", parent=gm)
 
     @test.command(name="seed", description="Officer: add test members to the bench (5, 10, 20 or all of them)")
     async def test_seed(interaction: discord.Interaction):
@@ -1696,19 +1696,19 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         if reg:
             await FLOWS["test_answer"](interaction, reg)
 
-    @test.command(name="compose", description="Officer: the bench by composition — class, spec, how many; review, then Save")
+    @test.command(name="compose", description="Officer: the bench by composition. Class, spec, how many; review, then Save")
     async def test_compose(interaction: discord.Interaction):
         reg, interaction = await officer(interaction)
         if reg:  # flows_test.TestComposeWizard → SetupMixin.test_compose (the site's spec grid writes through it too)
             await FLOWS["test_compose"](interaction, reg)
 
-    @test.command(name="comp", description="Officer: try a comp — every test member joins a sandbox event; its board builds the best comp")
+    @test.command(name="comp", description="Officer: try a comp, every test member joins a sandbox event; its board builds the best comp")
     async def test_comp(interaction: discord.Interaction):
         reg, interaction = await officer(interaction)
         if reg:  # flows_test.TestCompWizard → SetupMixin.test_comp, then a link to the sandbox run's board
             await FLOWS["test_comp"](interaction, reg)
 
-    @test.command(name="clear", description="Officer: end the test — cancel test events, remove every test member and their placements")
+    @test.command(name="clear", description="Officer: end the test. Cancel test events, remove every test member and their placements")
     async def test_clear(interaction: discord.Interaction):
         reg, interaction = await officer(interaction)
         if reg:  # the decide screen (consequence · Clear the test bench · Back), then SetupMixin.test_bench_clear

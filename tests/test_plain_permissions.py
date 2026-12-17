@@ -571,9 +571,9 @@ def test_gm_config_plain_lists_the_listening_channels(g):
     table = C().plain_table(g.reg)
     assert table["listen"] == [{"id": str(GENERAL_CH), "name": "signups", "mode": "reply"}]
     text = plain_read_text(g.reg, table, OPS_CH)
-    assert "• #signups: Replies — listening" in text
-    assert text.index("The site and MCP") < text.index("• #signups: Replies — listening")
-    assert plain_read_text(g.reg, table, GENERAL_CH).split("\n", 1)[0].endswith("— listening (Replies)")
+    assert "• #signups: Replies, listening" in text
+    assert text.index("The site and MCP") < text.index("• #signups: Replies, listening")
+    assert plain_read_text(g.reg, table, GENERAL_CH).split("\n", 1)[0].endswith(", listening (Replies)")
     assert "listening (" not in plain_read_text(g.reg, table, OPS_CH).split("\n", 1)[0]
 
 
