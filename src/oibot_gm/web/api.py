@@ -1319,25 +1319,30 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         (decided here from the viewer, never by the browser). A message that asks the bot to DO something answers
         `{act: true}` for an officer (the box then previews it as a change on POST /api/ops/change `text`); outside the ask
         audience `{answer: null, guide: true}`. The LLM off → 503 with the words the box shows."""
-        from ..configops import GENERIC_ERROR, report_error
-        from ..discord_help import ACT
-
         v, d = await body(request)
         q = str(d.get("question") or d.get("text") or "").strip()
         if not q:
             return JSONResponse({"error": "Ask something first."}, status_code=400)
         if len(q) > ASK_MAX:
             return JSONResponse({"error": f"That's {len(q)} characters; a question holds {ASK_MAX}."}, status_code=400)
+        from .. import conversation  # the box's own last exchanges, never stored (design §5.51)
+
+        return await ask_core(v, q, conversation.context_block(conversation.exchanges_from_client(d.get("conversation"), v.uid)))
+
+    async def ask_core(v, q: str, convo: str):
+        """The help answer for one message (the box's and the Bot page's): `{act: true}` for an officer's request to act,
+        `{answer}`, `{answer: None, guide: True, message}` outside the ask audience, or the error JSONResponse."""
+        from ..configops import GENERIC_ERROR, report_error
+        from ..discord_help import ACT
+
         provider = getattr(getattr(bot, "ctx", None), "provider", None)
         answer_fn = getattr(bot, "help_answer", None)
         if provider is None or answer_fn is None:
             return JSONResponse({"error": ASK_DOWN}, status_code=503)
         officer = bool(v.officer)
         try:
-            from .. import conversation  # the box's own last exchanges, never stored (design §5.51)
             from .. import memory as mem
 
-            convo = conversation.context_block(conversation.exchanges_from_client(d.get("conversation"), v.uid))
             recall = getattr(bot, "recall_memories", None)
             judged = await recall(v.reg, q, None) if recall is not None and v.reg.may_ask(v.uid, officer) else []
             mem_kw = {"memory": mem.memory_block(judged, mem.guild_tz(v.reg))} if judged else {}
@@ -3228,6 +3233,9 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
 
     install_professions_api(app, bot, who=who, body=body, publish=publish)
 
+    from .api_chat import install_chat_api  # the Bot page: an officer's kept conversation with the bot (design §5.51b)
+
+    install_chat_api(app, bot, who=who, body=body, ask=ask_core)
     from .api_memory import install_memory_api  # what the bot remembers: the officers' list and Forget, a member's own (design §5.61)
 
     install_memory_api(app, bot, who=who, body=body, publish=publish)

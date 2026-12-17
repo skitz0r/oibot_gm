@@ -29,6 +29,7 @@ from ..registry import PLAIN_WEB, ConfigChanged, RegistryError
 log = logging.getLogger(__name__)
 
 PREVIEW_TTL = 600  # seconds a preview token stays good (Discord's Apply view waits as long)
+NOTHING_READ = "The bot found no question or change in your message."
 BOOT = secrets.token_hex(4)  # this process: a token minted before a restart is told apart from one that merely expired
 ASK_GUIDE = "Free-form questions here are for {audience}; /help lists what the bot does."  # outside the ask audience (/api/ask too)
 
@@ -297,7 +298,7 @@ def install_ops_api(app: FastAPI, bot, *, who, body, live_officer=None, plain_js
             # the Tell the bot box's own last exchanges (the site keeps no server memory — design §5.51): one fenced block
             from .. import conversation
 
-            convo = conversation.context_block(conversation.exchanges_from_client(d.get("conversation"), v.uid))
+            convo = d["_convo"] if "_convo" in d else conversation.context_block(conversation.exchanges_from_client(d.get("conversation"), v.uid))
             req = await asyncio.to_thread(configops.parse, provider, v.reg, text, v.name, officer=v.officer, **({"conversation": convo} if convo else {}))
         except Exception as e:  # noqa: BLE001 — provider/schema errors are 502s the caller can retry
             return JSONResponse({"error": f"could not parse the request: {e}"}, status_code=502)
@@ -335,7 +336,8 @@ def install_ops_api(app: FastAPI, bot, *, who, body, live_officer=None, plain_js
         from ..answer_loop import enabled as answers_on
 
         answer_fn = getattr(bot, "help_answer", None)
-        bare_change = req.kind == "change" and not req.ops and not req.questions and not refused and not same  # nothing to show but its words
+        # nothing to show but its words: a change with nothing in it, or a message the parser set aside ("ignore")
+        bare_change = req.kind in ("change", "ignore") and not req.ops and not req.questions and not refused and not same
         if (req.kind == "question" or bare_change) and not req.ops and answer_fn is not None and answers_on(v.reg.key):
             # the switch on (design §8): the parser's words never answer a question — the help answer does, once,
             # with acting off; the box prints `reply` as it always has. A change with nothing in it (no ops, no
@@ -357,7 +359,19 @@ def install_ops_api(app: FastAPI, bot, *, who, body, live_officer=None, plain_js
             previews[token] = {"kind": "text", "uid": v.uid, "guild": v.reg.key, "ops": ops, "describe": desc, "reply": req.reply,
                                "revs": configops.board_revs(v.reg, req.ops, raids), "expires": now + PREVIEW_TTL}
             out.update(token=token, expires_in=PREVIEW_TTL)
+        if not (out.get("token") or out["reply"] or out["questions"] or out["describe"] or out["refused"]):
+            out["reply"] = NOTHING_READ  # never an empty box: the 17 Dec absence came back with nothing to show
         return out
+
+    async def apply_text_token(v, tok: str):
+        """A plain-text preview's Apply by its token (the Bot page): the reply dict, or None when the token is gone."""
+        held = previews.pop(tok, None)
+        if held is None or held["uid"] != v.uid or held["guild"] != v.reg.key or held["kind"] != "text":
+            return None
+        return await text_apply(v, held, raids_of(v.reg))
+
+    app.state.text_preview = lambda v, d: text_preview(v, d, raids_of(v.reg), time.monotonic())
+    app.state.apply_text_token = apply_text_token
 
     # ---- the admin routes: translators into ops (one core; their answers are what they always were)
 

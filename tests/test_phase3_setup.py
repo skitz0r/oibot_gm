@@ -696,7 +696,8 @@ def test_d40_no_tell_the_bot_box_on_the_me_page():
     me = (FRONT / "pages" / "Me.tsx").read_text()
     assert "TellTheBot" not in me, "D40: no 'tell the bot' box on the Me page (officer pages only)"
     app = (FRONT / "App.tsx").read_text()
-    assert "TellTheBot" in app and re.search(r"officerPage|isOfficerPage|OFFICER\.some", app), "the rail's box shows on officer pages only"
+    assert "BotPage" not in me and '"/bot"' not in me, "D40: the Bot page is not part of the Me page"
+    assert '<Route path="/bot" element={officer(<BotPage' in app, "the Bot page is for officers only"
 
 
 TYPED_WORDS = re.compile(r"\b(time ?zone|iana|date|time|when|datetime-local)\b", re.I)

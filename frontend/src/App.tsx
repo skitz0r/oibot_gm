@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Alert, AppShell, Avatar, Box, Burger, Button, Group, Menu, Modal, NavLink, Stack, Text, Title, UnstyledButton } from "@mantine/core";
+import { Alert, AppShell, Avatar, Box, Burger, Button, Group, Menu, NavLink, Stack, Text, Title, UnstyledButton } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import { IconCalendarEvent, IconCheck, IconSelector, IconListDetails, IconMountain, IconUser, IconUsers, IconRefresh, IconDiamond, IconClipboardList, IconRepeat, IconMessageCircle, IconHelp, IconScale, IconTool, IconUserPlus, IconCoin, IconFileCertificate, IconPackage, IconRoute } from "@tabler/icons-react";
@@ -21,6 +21,7 @@ const MePage = lazy(() => load(import("./pages/Me"), "MePage"));
 const RaidsPage = lazy(() => load(import("./pages/Raids"), "RaidsPage"));
 const MembersPage = lazy(() => load(import("./pages/Members"), "MembersPage"));
 const ConfigPage = lazy(() => load(import("./pages/Config"), "ConfigPage"));
+const BotPage = lazy(() => load(import("./pages/Bot"), "BotPage"));
 const LootPage = lazy(() => load(import("./pages/Loot"), "LootPage"));
 const LootLogPage = lazy(() => load(import("./pages/LootLog"), "LootLogPage"));
 const ProfessionsPage = lazy(() => load(import("./pages/Professions"), "ProfessionsPage"));
@@ -34,7 +35,6 @@ const EventsPage = lazy(() => load(import("./pages/Events"), "EventsPage"));
 const EditEvent = lazy(() => load(import("./components/events/EditEvent"), "EditEvent"));
 const NewTimes = lazy(() => load(import("./components/times/NewTimes"), "NewTimes"));
 const MemberEventsPage = lazy(() => load(import("./pages/MemberEvents"), "MemberEventsPage"));
-import { TellTheBot } from "./components/TellTheBot";
 const PolicyPage = lazy(() => load(import("./pages/Policy"), "PolicyPage"));
 const HelpPage = lazy(() => load(import("./pages/Help"), "HelpPage"));
 const ApplicationsPage = lazy(() => load(import("./pages/Applications"), "ApplicationsPage"));
@@ -75,10 +75,12 @@ const OFFICER_SECTIONS = [
   ] },
 ];
 const OFFICER = OFFICER_SECTIONS.flatMap((sec) => sec.items);
+/** The Bot page: an officer's kept conversation with the bot (pages/Bot.tsx), below the officers' sections. */
+const BOT = { to: "/bot", label: "Bot", icon: IconMessageCircle };
 /** The front address has no rail (the owner, 2026-12-14, option A): the guide's frame. The rail's own sections become the
  *  guild's AREAS in the site bar (where the guide has its raids), an area's pages the strip under it (where the guide has
  *  its bosses): Me (the rail's top list and Help) · Tools · each officers' section (Guild is Members in the bar, beside the site's own
- *  Guild link). An area with one page is named as it. */
+ *  Guild link) · Bot. An area with one page is named as it. */
 type Page = { to: string; label: string; icon: React.ElementType };
 const here = (path: string, to: string) => path === to || path.startsWith(to + "/");
 
@@ -203,7 +205,6 @@ export default function App() {
   const mobile = useMediaQuery("(max-width: 48em)");
   const loc = useLocation();
   const [notMember, setNotMember] = useState(false);
-  const [tellOpen, setTellOpen] = useState(false);
   // the front address (/api/meta `front`): the site bar on every width and the guide's look, light unless the reader
   // chose Dark — ONE choice with the guide, which keeps it in the same place (guide.theme)
   const [dark, setDark] = useState(readDark);
@@ -242,7 +243,7 @@ export default function App() {
   useEffect(() => close(), [loc.pathname, close]);
   // the tab's name: the page's own name in the rail, then the guild (a bookmark or a row of tabs says which page)
   useEffect(() => {
-    const page = [...NAV, MEMBER_EVENTS, PROFESSIONS, ...PRICE_TOOLS, LEVELING, HELP, ...OFFICER].find((n) => loc.pathname === n.to || loc.pathname.startsWith(n.to + "/"));
+    const page = [...NAV, MEMBER_EVENTS, PROFESSIONS, ...PRICE_TOOLS, LEVELING, HELP, BOT, ...OFFICER].find((n) => loc.pathname === n.to || loc.pathname.startsWith(n.to + "/"));
     document.title = meta ? (page ? `${page.label} · ${meta.guild}` : meta.guild) : "Early and Often";
   }, [meta, loc.pathname]);
   if (notMember) return <NotMember />;
@@ -261,8 +262,6 @@ export default function App() {
     : <Box p="xl"><Text c="dimmed">Loading…</Text></Box>;
 
   const officer = (el: React.ReactElement) => (meta.viewer.officer ? el : <Navigate to="/me" replace />);
-  // the Tell the bot box sits on the rail of OFFICER pages only — never on Me (owner decision D40) or the members' Loot log
-  const officerPage = meta.viewer.officer && OFFICER.some((n) => loc.pathname === n.to || loc.pathname.startsWith(n.to + "/"));
   const several = meta.guilds.length > 1;
   const pricesTab = !!meta.prices?.market;  // absent on a version without auction houses (tbc)
   const nav = !meta.viewer.officer ? [NAV[0], MEMBER_EVENTS, ...NAV.slice(1)] : NAV;
@@ -272,6 +271,7 @@ export default function App() {
     { label: "Me", pages: [...nav, HELP] },
     { label: "Tools", pages: tools },
     ...(meta.viewer.officer ? OFFICER_SECTIONS.map((sec) => ({ label: sec.label === "Guild" ? "Members" : sec.label, pages: sec.items })) : []),
+    ...(meta.viewer.officer ? [{ label: "Bot", pages: [BOT] }] : []),
   ].map((a) => ({ label: a.pages.length === 1 ? a.pages[0].label : a.label, pages: a.pages as Page[] }));
   const area = areas.find((a) => a.pages.some((n) => here(loc.pathname, n.to))) || areas[0];
   const link = (n: { to: string; label: string; icon: React.ElementType }) => (
@@ -312,9 +312,8 @@ export default function App() {
             {sec.items.map(link)}
           </Stack>
         ))}
-        {officerPage && (
-          <NavLink component="button" mt="md" label="Tell the bot…" leftSection={<IconMessageCircle size={18} stroke={1.8} />} onClick={() => setTellOpen(true)} variant="light" color="teal" style={{ borderRadius: 7, minHeight: mobile ? 44 : undefined }} />
-        )}
+        {/* the Bot page (option A, the owner 2026-12-17) took the place of the rail's Tell the bot box: officers only */}
+        {meta.viewer.officer && <Stack gap={2} mt="md">{link(BOT)}</Stack>}
         {/* Help at the foot; no Refresh since 2026-12-16 (the owner): every page follows live updates */}
         <Box mt="auto" pt="md" pb="xs">{link(HELP)}</Box>
         <Group gap="sm" px="xs" pt="md" style={{ borderTop: "1px solid var(--mantine-color-slate-5)" }}>
@@ -328,7 +327,6 @@ export default function App() {
             <nav className="strip" aria-label={area.label}>
               {area.pages.map((n) => <Link key={n.to} className={here(loc.pathname, n.to) ? "on" : undefined} to={n.to} onClick={guardClick(n.to)}>{n.label}</Link>)}
               <span className="grow" />
-              {officerPage && <button type="button" onClick={() => setTellOpen(true)}>Tell the bot…</button>}
               {area.label === "Me" && <a href="/auth/logout">Log out</a>}
             </nav>
           )}
@@ -382,17 +380,13 @@ export default function App() {
             <Route path="/crates" element={pricesTab ? <CratesPage /> : <Navigate to="/me" replace />} />
             <Route path="/leveling-guide" element={meta.guides ? <LevelingGuidePage meta={meta} /> : <Navigate to="/me" replace />} />
             <Route path="/config" element={officer(<ConfigPage meta={meta} />)} />
+            <Route path="/bot" element={officer(<BotPage meta={meta} />)} />
             <Route path="*" element={<Navigate to="/me" replace />} />
           </Routes>
           </Suspense>
         </Box>
       </AppShell.Main>
       <LeaveGuard meta={meta} />
-      {officerPage && (
-        <Modal opened={tellOpen} onClose={() => setTellOpen(false)} title="Ask or tell the bot" size="lg">
-          <TellTheBot scope="rail" guild={meta.guild_key} autoFocus />
-        </Modal>
-      )}
     </AppShell>
   );
 }

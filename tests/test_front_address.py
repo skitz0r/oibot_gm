@@ -228,7 +228,7 @@ def test_the_front_address_has_no_rail_and_every_page_is_in_an_area():
     skin = (src / "skin.css").read_text()
     areas = app[app.index("const areas = ["):]
     areas = areas[:areas.index("];")]
-    for part in ('pages: [...nav, HELP]', "pages: tools", "OFFICER_SECTIONS.map((sec) => ({ label: sec.label === \"Guild\" ? \"Members\" : sec.label, pages: sec.items }))"):
+    for part in ('pages: [...nav, HELP]', "pages: tools", "pages: [BOT]", "OFFICER_SECTIONS.map((sec) => ({ label: sec.label === \"Guild\" ? \"Members\" : sec.label, pages: sec.items }))"):
         assert part in areas, part
     assert "navbar={front ? undefined :" in app and "{!front && <AppShell.Navbar" in app
     assert 'className="areas"' in app and 'className="strip"' in app and 'className={front ? "sheet"' in app
