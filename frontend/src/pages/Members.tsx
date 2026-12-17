@@ -148,9 +148,9 @@ export function MembersPage({ meta }: { meta: Meta }) {
   const flat = filter !== null || !!needle;
   const shown = flat ? rows.filter((r) => matches(r) && (!filter || pred[filter](r))) : rows.filter((r) => !r.left && !r.test && r.characters.length);
   const folds = flat ? [] : [
-    { key: "left", title: `Not in the Discord server · ${counts.left}`, hint: "their records stay until an officer removes them: Remove record… is on each one's ⋮", rows: rows.filter((r) => r.left) },
-    { key: "bare", title: `No character yet · ${counts.bare}`, hint: "add one from their ⋮, or they register with /register; absences and DMs still apply", rows: rows.filter(pred.bare) },
-    { key: "test", title: `Test bench puppets · ${rows.filter((r) => r.test).length}`, hint: "they answer through the test bench; seed and clear them on the Test bench tab", rows: rows.filter((r) => r.test) },
+    { key: "left", title: `Not in the Discord server · ${counts.left}`, hint: "", rows: rows.filter((r) => r.left) },
+    { key: "bare", title: `No character yet · ${counts.bare}`, hint: "", rows: rows.filter(pred.bare) },
+    { key: "test", title: `Test bench puppets · ${rows.filter((r) => r.test).length}`, hint: "", rows: rows.filter((r) => r.test) },
   ].filter((f) => f.rows.length);
   const known = shown.some((r) => r.standing);
   const sections = known
@@ -309,7 +309,7 @@ export function MembersPage({ meta }: { meta: Meta }) {
                   <UnstyledButton className={css.fold} aria-expanded={!!open[f.key]} onClick={() => setOpen({ ...open, [f.key]: !open[f.key] })}>
                     {open[f.key] ? <IconChevronDown size={16} /> : <IconChevronRight size={16} />}
                     <Text fw={600} size="sm">{f.title}</Text>
-                    <Text size="xs" c="dimmed">{f.hint}</Text>
+                    {f.hint && <Text size="xs" c="dimmed">{f.hint}</Text>}
                   </UnstyledButton>
                   <Collapse expanded={!!open[f.key]}>{f.rows.map(row)}</Collapse>
                 </Box>

@@ -40,7 +40,7 @@ export function Tonight({ meta, goItems }: { meta: Meta; goItems: () => void }) 
       </Group>
       {data.feed_waiting && (
         <Alert color="yellow" title={`${data.feed_waiting.count} drop(s) arriving with no live event`}>
-          From {data.feed_waiting.characters.join(", ")}'s log, held for 10 minutes. Open the council on tonight's raid (or lock it first) and they go in; anything still held after that is listed in the ops channel as not recorded.
+          From {data.feed_waiting.characters.join(", ")}'s log, held for 10 minutes. Open the council on tonight's raid to record them.
         </Alert>
       )}
       {data.runs.length === 0 && <Text c="dimmed">No locked event right now. A council opens on a locked raid. Lock the raid on the Events page first.</Text>}
@@ -180,10 +180,10 @@ function CouncilBlock({ meta, run, c, onState, goItems, many }: { meta: Meta; ru
         <Switch ml="auto" size="xs" label="Scores only" checked={!!c.scores_only} onChange={(e) => go("scores", "scores-only", { on: e.currentTarget.checked })} disabled={busy === "scores"} />
       </Group>
       <Stack px="md" pb="md" gap="sm">
-        {c.distributing && <Alert color="blue" py={6}>Judging {c.distributing.drops} drop(s). {c.distributing.by} pressed Distribute at {c.distributing.since_label}. Confirm the rest waits until it's done.</Alert>}
+        {c.distributing && <Alert color="blue" py={6}>Judging {c.distributing.drops} drop(s). {c.distributing.by} pressed Distribute at {c.distributing.since_label}.</Alert>}
         {c.interrupted && <Alert color="orange" py={6}>Distribute was interrupted at {c.interrupted.since_label}. Press Distribute to judge the {c.interrupted.drops} drop(s) again.</Alert>}
-        {c.scores_only && <Alert color="gray" py={6}>Scores only (set by {c.scores_only.by} at {c.scores_only.at_label}): picks are the top score, no model call.</Alert>}
-        {c.untiered > 0 && <Alert color="yellow" py={6}>{c.untiered} untiered drop(s) tonight: everyone rostered is a candidate, ranked by attendance and recent loot only. <Button size="compact-xs" variant="subtle" onClick={goItems}>Tier them on Items</Button></Alert>}
+        {c.scores_only && <Alert color="gray" py={6}>Scores only, set by {c.scores_only.by} at {c.scores_only.at_label}.</Alert>}
+        {c.untiered > 0 && <Alert color="yellow" py={6}>{c.untiered} untiered drop(s) tonight. <Button size="compact-xs" variant="subtle" onClick={goItems}>Tier them on Items</Button></Alert>}
         {c.departed.length > 0 && <Text size="xs" c="dimmed">Left the roster, still candidates: {c.departed.map((d) => (
           <Button key={d} size="compact-xs" variant="subtle" color="red" onClick={() => go(`rm-${d}`, "candidate/remove", { who: d })}>{d} ✕</Button>))}</Text>}
 
@@ -249,7 +249,7 @@ function CouncilBlock({ meta, run, c, onState, goItems, many }: { meta: Meta; ru
                           <Table.Td />
                           <Table.Td colSpan={4}>
                             <Box>
-                              {!p.tiered && <Text size="xs" c="yellow" mb={4}>No tier data for this item. Everyone rostered is a candidate, ranked by attendance and recent loot only.</Text>}
+                              {!p.tiered && <Text size="xs" c="yellow" mb={4}>No tier data for this item.</Text>}
                               <Text size="xs" mb={4}>{p.justification}</Text>
                               {p.warnings.map((w) => <Text key={w} size="xs" c="orange">• {w}</Text>)}
                               {p.alternates.length > 0 && <Text size="xs" c="dimmed">Alternates: {p.alternates.join(", ")}</Text>}

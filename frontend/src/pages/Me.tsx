@@ -107,7 +107,6 @@ export function MePage({ meta }: { meta: Meta }) {
                     <Button size="xs" variant="subtle" color="red" style={{ flexShrink: 0 }} onClick={() => stepDown(r)}>Step down</Button>
                   </Group>
                 ))}
-                <Text size="xs" c="dimmed">Nothing is answered for you: press Join or No thanks on each sheet (an absence marks you away). Want to become a regular somewhere? Ask an officer.</Text>
               </Stack>
             </Card>
           )}
@@ -118,7 +117,6 @@ export function MePage({ meta }: { meta: Meta }) {
               {over && <Text size="sm">{meta.page_words.me_event_over}{!me.must_apply && me.characters.length > 0 ? ` ${meta.page_words.me_event_over_tail}` : ""}</Text>}
               {me.sheets.length === 0 && <Text c="dimmed" size="sm">No live raids.</Text>}
               {me.sheets.map((s) => <MyAnswer key={s.key} s={s} characters={me.characters} meta={meta} ask={ask} onDone={load} flash={flash === s.key} link />)}
-              {me.sheets.length > 0 && <Text size="xs" c="dimmed">Answer here or on the sheet in Discord. Once the roster locks, you confirm {me.dm ? "by DM or here" : "here, because your DMs are off"}.</Text>}
             </Stack>
           </Card>
           {!me.must_apply && <MyLootCard meta={meta} />}

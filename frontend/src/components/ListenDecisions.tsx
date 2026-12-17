@@ -39,14 +39,12 @@ export function ListenDecisions() {
           <Group gap={6} align="center">
             <Text size="sm" c="dimmed">Listening in</Text>
             {listening.map((l) => <Badge key={l.id} variant="light" color={LISTEN_COLOUR[l.mode] || "gray"}>#{l.name || "a channel the bot can't see"} · {words[l.mode] || l.mode}</Badge>)}
-            <Text size="xs" c="dimmed">Watches only notes what it would have answered. Set on the Plain-text permissions tab.</Text>
           </Group>
         )}
         {data.listen_ready === false && listening.length > 0 && <Text size="xs" c="dimmed" mt={4}>Listening needs the host's TypeSafe key.</Text>}
       </Box>
       <Box pb="md">
         <Text fw={600} size="sm" px="md">Recent decisions</Text>
-        <Text size="xs" c="dimmed" px="md" mb="xs">The last messages the bot read in a listening channel, newest first, and what it did with each. Sure from 80%, unsure from 50%; the list keeps the last 50 and starts again when the bot restarts.</Text>
         {recent.length === 0 ? (
           <Text size="sm" c="dimmed" px="md">No messages read yet. Each untagged message in a listening channel shows here with what the bot did.</Text>
         ) : (

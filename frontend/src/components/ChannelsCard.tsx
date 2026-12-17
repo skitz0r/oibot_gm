@@ -79,7 +79,7 @@ export function ChannelsCard() {
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>
-      {editing && changed.length > 0 && <Text size="xs" c="dimmed" px="md" pb="sm">Not saved yet. Save shows what each change does (cards posted, pinned or forgotten) before anything is written.</Text>}
+      {editing && changed.length > 0 && <Text size="xs" c="dimmed" px="md" pb="sm">Not saved yet.</Text>}
       {review}
       <Modal opened={hook !== null} onClose={() => setHook(null)} title="The news webhook" centered>
         <Stack gap="sm">

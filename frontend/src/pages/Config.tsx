@@ -131,7 +131,7 @@ export function ConfigPage({ meta }: { meta: Meta }) {
               <CardHeader title="Loot log" hint="the public award log" action={<Switch label={lab("loot_log", "on")} checked={data.settings.loot_log} disabled={ro || busy === "loot_log"} onChange={(e) => set("loot_log", e.currentTarget.checked)} />} />
               <Box p="md">
                 <Alert color={data.settings.loot_log_state.state === "no_channel" ? "yellow" : data.settings.loot_log_state.state === "off" ? "gray" : "teal"} py="xs">{data.settings.loot_log_state.text}</Alert>
-                <Text size="xs" c="dimmed" mt="xs">The channel is picked under Channels (Loot log). Every line carries an "Add to my wishlist" button; members see the whole log on the site (logged in) and their own loot on the Me page.</Text>
+                <Text size="xs" c="dimmed" mt="xs">The channel is picked under Channels (Loot log).</Text>
               </Box>
             </Card>
 
@@ -325,7 +325,7 @@ function SettingsCard({ meta, data, draft, setDraft, stale, onReload, onSaved }:
           )}
         </Box>
         <Select label="Who may ask the bot questions" description="/ask, DMs, @mentions; others get the static guide" data={AUDIENCES} value={d.ask_audience} onChange={(v) => v && setDraft({ ...d, ask_audience: v })} allowDeselect={false} w={260} />
-        <MultiSelect label="Officer roles" description="Discord roles that count as officer (Manage Server always does); picked by role, so renaming a role keeps its officers" data={roleOptions} value={d.officer_roles} onChange={(v) => setDraft({ ...d, officer_roles: v })} searchable w={420} />
+        <MultiSelect label="Officer roles" description="Discord roles that count as officer (Manage Server always does)" data={roleOptions} value={d.officer_roles} onChange={(v) => setDraft({ ...d, officer_roles: v })} searchable w={420} />
         <Box>
           <Textarea label="About the guild" description="one paragraph on the public homepage and in the static guide to unregistered visitors" value={d.about} maxLength={aboutMax} autosize minRows={2}
             onChange={(e) => setDraft({ ...d, about: e.currentTarget.value })} />

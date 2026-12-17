@@ -33,7 +33,7 @@ export function Wishlists({ meta }: { meta: Meta }) {
   return (
     <Stack gap="lg">
       <Card>
-        <CardHeader title="Most wanted" hint="not yet received · main spec first, then the place on each list" />
+        <CardHeader title="Most wanted" hint="not yet received" />
         {/* no rows: no minimum width, so the empty line wraps on a phone instead of running out of sight */}
         <Table.ScrollContainer minWidth={data.items.length ? 560 : 0}>
           <Table>

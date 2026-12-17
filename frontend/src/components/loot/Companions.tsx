@@ -53,7 +53,7 @@ export function Companions() {
               <Text size="xs" c="dimmed">{d.tokens.shared ? (d.tokens.shared_feeds ? "the shared token feeds this guild (the bot serves one guild)" : "the shared token feeds no guild's raids while the bot serves several") : "no shared token"}</Text></Group>
             <Group gap="sm"><Text size="sm" ff="monospace">OIBOT_FEED_BIND</Text>{YES(d.tokens.bind_set)}<Text size="xs" c="dimmed">the tailnet address the feed listens on (not shown)</Text></Group>
             <Text size="sm">Issue and revoke companion tokens on <Anchor component={Link} to="/config">Config › Companions</Anchor> (or <Text span ff="monospace">/gm config companion</Text>) — no restart, nothing in .env.</Text>
-            <Text size="xs" c="dimmed">These older host tokens are set in .env on the host and read when the bot starts. Give the raider running the companion the token, never post it in a channel. A companion older than the one in the repo is refused on its first kill ("companion too old") — the ops channel says so once.</Text>
+            <Text size="xs" c="dimmed">These older host tokens are set in .env on the host. Never post a token in a channel.</Text>
           </Stack>
         </Card>
       )}
