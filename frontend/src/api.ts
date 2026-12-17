@@ -937,6 +937,10 @@ export interface TableSaved { message: string; lines: string[]; ripple: string[]
 export interface PeoplePreview { sentences: string[]; rev?: string; message?: string }
 /** GET /api/absences: officers' table (puppets only for their tester). */
 export interface AbsenceRow { uid: string; display_name: string; start: string; end: string; span: string; reason: string | null; by: string; current: boolean; test?: boolean }
+/** a raid night on the Absences calendar (event_view.nights_between): an event's (`key`) or a schedule's night with no event yet */
+export interface AbsenceNight { day: string; time: string; at: string; title: string; key?: string; schedule?: string; occurrence?: string }
+/** GET /api/absences and /api/me/absences; `nights` only with ?from=&to= */
+export interface AbsencesAnswer { rows: AbsenceRow[]; today: string; tz: string; nights?: AbsenceNight[] }
 /** An absence or I'm back preview: the span and what it does to each live sheet, in words; nothing written. */
 export interface AbsencePreview { preview: true; message: string; lines: string[]; span: string; start?: string; end?: string; sentences?: string[] }
 /** GET /api/members: `rank_choices` = the ranks an officer gives (never alt); `own` = the refusals on the viewer's own

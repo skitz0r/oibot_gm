@@ -2113,6 +2113,19 @@ def people_cases(reg, rs, runs, ms, dump):
         dump.add("absence_consequence", f"no sheet in those days, {who}", cq.absence_consequence(reg, rs, other, far, far, by_id=by))
     span = cq.absence_consequence(reg, rs, other, far, (reg.now_local().date() + timedelta(days=62)).isoformat(), by_id=OFFICER_ID)
     dump.add("absence_consequence", "several days, an officer", span)
+    # Change absence…: moved off the open sheet it answered, moved onto it, only the reason
+    far2 = (reg.now_local().date() + timedelta(days=61)).isoformat()
+    for who, by in (("an officer", OFFICER_ID), ("own record", m.discord_id)):
+        a = next(x for x in m.absences if x.start == day)
+        dump.add("change_consequence", f"moved off an open sheet, {who}", _said(cq.change_consequence, reg, rs, m, day, far2, far2, by_id=by),
+                 fates=discord_people.absence_clear_lines(reg, rs, m, a, keep=(far2, far2)))
+        dump.add("change_consequence", f"only the reason, {who}", _said(cq.change_consequence, reg, rs, m, far, far,
+                                                                         (reg.now_local().date() + timedelta(days=62)).isoformat(), by_id=by))
+    reg.add_absence(other.discord_id, far, far, None, "t")
+    dump.add("change_consequence", "moved onto a live sheet, an officer", _said(cq.change_consequence, reg, rs, other, far, day, day, by_id=OFFICER_ID),
+             fates=discord_people.absence_lines(reg, rs, other, day, day, skip=(far, far)))
+    reg.clear_absence(other.discord_id, far)
+    dump.add("change_consequence", "no such absence", _said(cq.change_consequence, reg, rs, m, "2020-01-01", day, day, by_id=OFFICER_ID))
     rc.set_signup(reg, rs, ev, m, None, "in", source="member")
     # a pug's first answer (Jon, 2026-12-08): each answer, and a member called something lower case
     for st in ("in", "maybe", "sub"):

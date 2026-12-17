@@ -389,14 +389,14 @@ def _members_files() -> dict[str, str]:
 
 def test_members_page_reads_by_its_shape():
     """Design §5.58 phase 2: one row per member (no table with a row per character, no sticky member cell, no sideways
-    scroll container, no guild-wide edit grid, no live rank select), tabs Members · Absences · Test bench with the
+    scroll container, no guild-wide edit grid, no live rank select), tabs Members · Test bench with the
     #test-bench anchor kept, count chips that filter, a search box, Confirm characters… as a walk, the folds for who is
     not in the server / has no character yet, LeftServer gone (its content is the fold). Lower case badges, no amber."""
     f = _members_files()
     page = f["Members"]
     tabs = re.findall(r'<Tabs\.Tab value="(\w+)"', page)
-    assert tabs == ["members", "absences", "test"], tabs
-    assert '"#test-bench"' in page and "<TestBench " in page and "<AbsencesTable " in page
+    assert tabs == ["members", "test"], tabs  # absences moved to their own page (Jon, 2026-12-17: pages/Absences.tsx)
+    assert '"#test-bench"' in page and "<TestBench " in page and "<AbsencesTable " not in page
     assert "<Table" not in page and "STICKY" not in page and "position: \"sticky\"" not in page and "ScrollContainer" not in page and "minWidth={1" not in page
     assert "/api/members/save" not in page, "the page never posts the whole guild; one member is edited in place (MemberEdit)"
     assert "<Select" not in page, "no live select in a row: Rank… is a dialog from the member's ⋮"
@@ -465,18 +465,19 @@ def test_test_bench_reads_by_its_shape():
 
 
 def test_absences_and_the_me_page_read_the_servers_words():
-    """Findings 29, 30, 33 and 17's Me half: the absences tab stacks on a phone (no table scrolling sideways), its empty
-    state says how to fill it, I'm back is a real button and "away now" a grey word; the absence modal is "Record an
+    """Findings 29, 30, 33 and 17's Me half: the Absences page's List stacks on a phone (no table scrolling sideways), its
+    empty state says how to fill it, its ⋮ holds Change absence… and Remove absence… (I'm back on your own) and "away
+    now" is a grey word; the absence modal is "Record an
     absence for <name>" with "Add the absence" and only the server's sentences above it; the Me page's Retire, Delete,
     Make main and Save print ONLY the server's sentences (CharacterTable composes none); one intro line on Me."""
     table = _code_only((SRC / "components" / "AbsencesTable.tsx").read_text())
     assert "<Table" not in table and "minWidth" not in table and "css.absRow" in table and "className={css.touch}" in table
-    assert "Nobody is away. " in table and "Record an absence from a member's ⋮" in table and 'color="yellow"' not in table
-    assert '<Button size="sm" variant="light"' in table and ">away now</Text>" in table
+    assert "Nobody is away. " in table and "Add an absence when someone will miss a raid." in table and 'color="yellow"' not in table
+    assert "Change absence…" in table and "Remove absence…" in table and "I'm back" in table and ">away now</Text>" in table
     css = (SRC / "pages" / "members.module.css").read_text()
     assert 'grid-template-areas: "who back" "when when" "reason reason" "by by"' in css[css.index(".absHead"):]
     modal = _code_only((SRC / "components" / "AbsencesModal.tsx").read_text())
-    assert "Record an absence for ${who.display_name}" in modal and "Add the absence" in modal and "touches" not in modal
+    assert "Record an absence for ${who.display_name}" in modal and "Add the absence" in modal and "Save the absence" in modal and "touches" not in modal
     assert "preview.sentences" in modal and "No live sheet falls" not in modal and "preview.lines" not in modal
     chars = _code_only((SRC / "components" / "CharacterTable.tsx").read_text())
     assert not re.search(r"message:\s*[`\"'\[]", chars) and chars.count("preview: true") == 1 and chars.count("sentencesOf(p)") == 1
@@ -665,12 +666,20 @@ def test_the_rail_has_tools_and_help_at_its_foot():
         assert "if (!d.ready) return <PriceStatus words={d.words} />;" in (SRC / rel).read_text(), rel
 
 
+def officer_has_absences(app: str) -> bool:
+    """Absences (Jon, 2026-12-17): in the officers' Guild section right after Members, and one route serving both."""
+    guild = app[app.index('{ label: "Guild", items: ['):]
+    guild = guild[:guild.index("] },")]
+    return guild.index('to: "/members"') < guild.index("ABSENCES") and '<Route path="/absences" element={<AbsencesPage meta={meta} mine={!meta.viewer.officer} />} />' in app
+
+
 def test_a_member_has_events_in_the_rail_and_an_officer_has_it_once():
     """The members' rail gains Events after Me for a viewer who is not an officer; an officer keeps only the Officers
     section's Events, so the rail never shows two."""
     app = _code_only((SRC / "App.tsx").read_text())
     assert 'const MEMBER_EVENTS = { to: "/events", label: "Events", icon: IconCalendarEvent };' in app
-    assert "!meta.viewer.officer ? [NAV[0], MEMBER_EVENTS, ...NAV.slice(1)] : NAV" in app
+    assert "!meta.viewer.officer ? [NAV[0], MEMBER_EVENTS, ABSENCES, ...NAV.slice(1)] : NAV" in app  # their own Absences (2026-12-17)
+    assert officer_has_absences(app)
     officer = app[app.index("const OFFICER_SECTIONS = ["):]
     officer = officer[:officer.index("\n];")]
     assert officer.count('to: "/events"') == 1

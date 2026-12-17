@@ -305,6 +305,41 @@ def test_absence_preview_answers_the_sentences(w):
     assert p["sentences"][0] == f"{m.display_name}'s absence on {w.reg.day_label(day)} is recorded." and not m.absences
 
 
+def test_an_absence_changes_in_one_save_and_the_calendar_reads_a_month(w):
+    """The Absences page (Jon, 2026-12-17): Change absence… previews consequences.change_consequence and writes the new
+    days in one save (the old record goes, its own days may overlap); another absence's days are refused; the reason
+    alone is its own sentence; a member changes only their own. ?from=&to= returns the absences touching the month
+    with its raid nights; /api/me/absences only the viewer's."""
+    m, other = member(w, 0), member(w, 1, cls="Mage", spec="Fire")
+    d0 = w.reg.now_local().date() + timedelta(days=40)
+    day = lambda n: (d0 + timedelta(days=n)).isoformat()  # noqa: E731
+    w.reg.add_absence(m.discord_id, day(0), day(2), "Trip", "t")
+    w.reg.add_absence(m.discord_id, day(10), day(10), None, "t")
+    w.reg.add_absence(other.discord_id, day(0), day(0), None, "t")
+    h = as_user(w, OFFICER)
+    p = w.c.post("/api/members/absence/change", json={"uid": str(m.discord_id), "old": day(0), "start": day(1), "days": 4, "reason": "Trip", "preview": True}, headers=h).json()
+    assert p["sentences"][0] == f"{m.display_name}'s absence is now from {w.reg.day_label(day(1))} to {w.reg.day_label(day(4))}.", p
+    assert [a.start for a in m.absences] == [day(0), day(10)], "a preview writes nothing"
+    r = w.c.post("/api/members/absence/change", json={"uid": str(m.discord_id), "old": day(0), "start": day(8), "days": 4, "reason": "Trip"}, headers=h)
+    assert r.status_code == 400 and "already away" in r.json()["error"], r.text
+    r = w.c.post("/api/members/absence/change", json={"uid": str(m.discord_id), "old": day(0), "start": day(1), "days": 4, "reason": "Trip"}, headers=h)
+    assert r.status_code == 200, r.text
+    a = next(x for x in w.reg.members[m.discord_id].absences if x.start == day(1))
+    assert (a.end, a.reason, a.by) == (day(4), "Trip", "t") and day(0) not in [x.start for x in w.reg.members[m.discord_id].absences]
+    mine = as_user(w, m.discord_id)  # the test client keeps one session: each as_user switches it
+    p = w.c.post("/api/me/absence/change", json={"old": day(1), "start": day(1), "days": 4, "reason": "Family", "preview": True}, headers=mine).json()
+    assert p["sentences"] == [f"The reason for your absence from {w.reg.day_label(day(1))} to {w.reg.day_label(day(4))} is saved."]
+    r = w.c.post("/api/me/absence/change", json={"old": day(1), "start": day(1), "days": 4, "reason": "Family"}, headers=mine)
+    assert r.status_code == 200 and next(x for x in w.reg.members[m.discord_id].absences if x.start == day(1)).reason == "Family"
+    assert w.c.post("/api/members/absence/change", json={"uid": str(m.discord_id), "old": day(1), "start": day(1), "days": 1}, headers=mine).status_code == 403
+    month = w.c.get(f"/api/absences?from={day(0)}&to={day(20)}", headers=as_user(w, OFFICER)).json()
+    assert {(x["display_name"], x["start"]) for x in month["rows"]} == {(m.display_name, day(1)), (m.display_name, day(10)), (other.display_name, day(0))}
+    assert isinstance(month["nights"], list) and all({"day", "time", "title"} <= set(n) for n in month["nights"])
+    own = w.c.get(f"/api/me/absences?from={day(0)}&to={day(20)}", headers=as_user(w, m.discord_id)).json()
+    assert {x["start"] for x in own["rows"]} == {day(1), day(10)} and "nights" in own
+    assert w.c.get("/api/absences", headers=as_user(w, m.discord_id)).status_code == 403
+
+
 def test_test_bench_tempos_are_the_runs_week_and_the_feed_names_its_run(w):
     """Findings 23 and 31: each tempo carries the run's week in the Rosters strip's shape (opens now, the reminder, the
     lock, confirm by, the raid — in words), and the feed's events carry the run's title, never its key."""

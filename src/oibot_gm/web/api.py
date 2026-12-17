@@ -8,16 +8,17 @@ same Registry / raidcycle functions the Discord commands call. CSRF: every POST 
 from __future__ import annotations
 
 import asyncio
+import functools
 import logging
 import contextlib
 import inspect
 import time
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Optional, TypeVar
 from zoneinfo import ZoneInfo
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, ValidationError
 
@@ -452,6 +453,51 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         await ops_mod.audited(bot.ops, reg, v.name, head + (" — " + "; ".join(lines) if lines else ""), via=v.via, by_id=v.uid)
         return {"message": "\n".join([head, *lines]), "lines": lines}
 
+    async def change_absence_route(request: Request, v, d: dict, m):
+        """POST a changed absence for `m`: {old (the start on file), start, end | days, reason, preview}. Preview = what the
+        verb refuses + consequences.change_consequence (the dropped days open again, the added days are answered);
+        nothing written. Otherwise discord_people.change_absence."""
+        from .. import discord_people
+
+        reg = v.reg
+        if m is None:
+            return JSONResponse({"error": "They have nothing on file."}, status_code=400)
+        old = str(d.get("old") or "").strip()
+        try:
+            end = absence_end(d)
+            if d.get("preview"):
+                s, e = await asyncio.to_thread(functools.partial(reg.check_absence, m, d.get("start") or "", end, d.get("reason") or None, ignore=old))
+                said = cq.change_consequence(reg, bot.raids.store(reg), m, old, s, e, by_id=v.uid)
+                return {"preview": True, "span": reg.span_label(s, e), "start": s, "end": e, "lines": said[1:], "sentences": said,
+                        "message": f"preview — nothing saved: {m.display_name} away {reg.span_label(s, e)}"}
+            mm, _old, a, touched, _lines = await discord_people.change_absence(bot, reg, m.discord_id, old, d.get("start") or "", end, d.get("reason") or None,
+                                                                              v.name, by_id=v.uid, via=v.via)
+        except Exception as e:  # noqa: BLE001 — refusals read as written
+            return await refused(v, request, e)
+        who = "" if mm.discord_id == v.uid else f"{mm.display_name} "
+        return {"message": f"{who}away {reg.span_label(a.start, a.end)}" + sheets_touched(reg, touched), "sheets": list(touched or []), "span": reg.span_label(a.start, a.end)}
+
+    def absence_rows(v, members, first: str | None, last: str | None, all_: bool) -> dict:
+        """The Absences page's rows (officers: everyone visible; a member: their own): upcoming by default, every one with
+        `all_`, or those touching [first, last] (the calendar's month, with `nights` = event_view.nights_between)."""
+        reg = v.reg
+        today = reg.now_local().date().isoformat()
+        out = {"today": today, "tz": reg.config.timezone}
+        if first and last:
+            try:
+                lo, hi = (date.fromisoformat(first).isoformat(), date.fromisoformat(last).isoformat())
+            except ValueError:
+                raise HTTPException(400, "Dates are YYYY-MM-DD.")
+            pick = lambda m: [a for a in m.absences if a.start <= hi and a.end >= lo]  # noqa: E731
+            out["nights"] = event_view.nights_between(reg, bot.raids.store(reg), reg.now_local(), lo, hi)
+        else:
+            pick = (lambda m: m.absences) if all_ else (lambda m: m.upcoming_absences(today))  # noqa: E731
+        rows = [{"uid": str(m.discord_id), "display_name": m.display_name, "cls": m.main.cls if m.main else None, "start": a.start, "end": a.end,
+                 "span": reg.span_label(a.start, a.end), "reason": a.reason, "by": a.by, "current": a.start <= today <= a.end, "test": bool(m.test)}
+                for m in members for a in pick(m)]
+        out["rows"] = sorted(rows, key=lambda r: (r["start"], r["display_name"]))
+        return out
+
     def people_actor(v, rows: list[dict], preview: bool) -> None:
         """D8: a rank or a confirmation is a decision about a person — from MCP it needs X-Oibot-Actor naming an officer
         (web/app.py mcp_actor validated it); the owner's token alone may read, preview and edit the rest of a table."""
@@ -776,6 +822,20 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         """I'm back: the absence goes, and the sheets it had answered No thanks on re-open for you (the lines say which)."""
         v, d = await body(request)
         return await clear_absence(request, v, v.uid, parse(d, StartBody).start, bool(d.get("preview")))
+
+    @app.post("/api/me/absence/change")
+    async def me_absence_change(request: Request):
+        """Change your absence: {old, start, days | end, reason, preview}."""
+        v, d = await body(request)
+        return await change_absence_route(request, v, d, v.reg.members.get(v.uid))
+
+    @app.get("/api/me/absences")
+    async def me_absences(request: Request, all: bool = False, first: str | None = Query(None, alias="from"), last: str | None = Query(None, alias="to")):
+        """Your own absences for the Absences page (the same rows as the officers' list, yours only); `from` + `to` = a
+        month of the calendar, with its raid nights."""
+        v = await who(request)
+        m = v.reg.members.get(v.uid)
+        return absence_rows(v, [m] if m else [], first, last, all)
 
     @app.post("/api/me/placement")
     async def me_placement(request: Request):
@@ -2860,16 +2920,12 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
                 "sheets": [{"key": e.key, "status": e.signups[str(m.discord_id)].status, "character": e.signups[str(m.discord_id)].character} for e in rs.live() if str(m.discord_id) in e.signups]}
 
     @app.get("/api/absences")
-    async def absences(request: Request, all: bool = False):
-        """Every upcoming absence (`?all=true` = past ones too), by start, with the member, the span in words, the reason
-        and who recorded it (officers only). Test puppets only for the officers who may change them."""
+    async def absences(request: Request, all: bool = False, first: str | None = Query(None, alias="from"), last: str | None = Query(None, alias="to")):
+        """Every upcoming absence (`?all=true` = past ones too; `from` + `to` = those touching a calendar month, with its
+        raid nights), by start, with the member, the span in words, the reason and who recorded it (officers only). Test
+        puppets only for the officers who may change them."""
         v = await who(request, officer=True)
-        reg = v.reg
-        today = reg.now_local().date().isoformat()
-        rows = [{"uid": str(m.discord_id), "display_name": m.display_name, "start": a.start, "end": a.end, "span": reg.span_label(a.start, a.end), "reason": a.reason,
-                 "by": a.by, "current": a.start <= today <= a.end, "test": bool(m.test)}
-                for m in reg.members.values() if visible(v, m) for a in (m.absences if all else m.upcoming_absences(today))]
-        return {"rows": sorted(rows, key=lambda r: (r["start"], r["display_name"])), "today": today, "tz": reg.config.timezone}
+        return absence_rows(v, [m for m in v.reg.members.values() if visible(v, m)], first, last, all)
 
     SET_VERBS = ("main", "rank", "confirm", "retire", "delete", "spec", "flex", "professions")  # the order one request applies them in
 
@@ -3014,6 +3070,13 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         v, d = await body(request, officer=True)
         m = resolve_member(v.reg, member_ref(d))
         return await clear_absence(request, v, m.discord_id, parse(d, StartBody).start, bool(d.get("preview")))
+
+    @app.post("/api/members/absence/change")
+    async def members_absence_change(request: Request):
+        """Officer changes someone's absence (the same verb as the member's own): {member | uid, old, start, days | end,
+        reason, preview}."""
+        v, d = await body(request, officer=True)
+        return await change_absence_route(request, v, d, resolve_member(v.reg, member_ref(d)))
 
     # ---- the owner: claimed and handed over in Discord only (design §2.1, configops.BY_DESIGN_ONLY guild_claim /
     # owner_transfer: /gm config owner); the Config page shows who owns it (settings.owner_id), never a transfer

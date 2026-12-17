@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Alert, AppShell, Avatar, Box, Burger, Button, Group, Menu, Modal, NavLink, Stack, Text, Title, UnstyledButton } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useDisclosure, useMediaQuery } from "@mantine/hooks";
-import { IconCalendarEvent, IconCheck, IconSelector, IconListDetails, IconMountain, IconUser, IconUsers, IconRefresh, IconDiamond, IconClipboardList, IconRepeat, IconMessageCircle, IconHelp, IconScale, IconTool, IconUserPlus, IconCoin, IconFileCertificate, IconPackage, IconRoute } from "@tabler/icons-react";
+import { IconCalendarEvent, IconCalendarOff, IconCheck, IconSelector, IconListDetails, IconMountain, IconUser, IconUsers, IconRefresh, IconDiamond, IconClipboardList, IconRepeat, IconMessageCircle, IconHelp, IconScale, IconTool, IconUserPlus, IconCoin, IconFileCertificate, IconPackage, IconRoute } from "@tabler/icons-react";
 import { Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { LeaveGuard, guardClick } from "./components/LeaveGuard";
 import { setBoxMeta } from "./components/ConfirmBox";
@@ -20,6 +20,7 @@ function load<T extends Record<string, unknown>>(p: Promise<T>, name: keyof T) {
 const MePage = lazy(() => load(import("./pages/Me"), "MePage"));
 const RaidsPage = lazy(() => load(import("./pages/Raids"), "RaidsPage"));
 const MembersPage = lazy(() => load(import("./pages/Members"), "MembersPage"));
+const AbsencesPage = lazy(() => load(import("./pages/Absences"), "AbsencesPage"));
 const ConfigPage = lazy(() => load(import("./pages/Config"), "ConfigPage"));
 const LootPage = lazy(() => load(import("./pages/Loot"), "LootPage"));
 const LootLogPage = lazy(() => load(import("./pages/LootLog"), "LootLogPage"));
@@ -56,6 +57,8 @@ const LEVELING = { to: "/leveling-guide", label: "Leveling guide", icon: IconRou
 const HELP = { to: "/help", label: "Help", icon: IconHelp };
 // a member who is not an officer gets Events after Me (the members' event view); an officer has the Officers section's one
 const MEMBER_EVENTS = { to: "/events", label: "Events", icon: IconCalendarEvent };
+/** Absences (Jon, 2026-12-17): a member's own after Events; an officer's everyone's in the Guild section */
+const ABSENCES = { to: "/absences", label: "Absences", icon: IconCalendarOff };
 /** the officers' pages in three sections (the owner, 2026-12-16): Raiding, Guild, Setup. Auras moved into the Raids
  *  list (/raids/auras), Ops and Agents into Config's tabs; their old addresses open them there. */
 const OFFICER_SECTIONS = [
@@ -66,6 +69,7 @@ const OFFICER_SECTIONS = [
   ] },
   { label: "Guild", items: [
     { to: "/members", label: "Members", icon: IconUsers },
+    ABSENCES,
     { to: "/applications", label: "Applications", icon: IconUserPlus },
     { to: "/loot", label: "Loot", icon: IconDiamond },
   ] },
@@ -236,7 +240,7 @@ export default function App() {
   useEffect(() => close(), [loc.pathname, close]);
   // the tab's name: the page's own name in the rail, then the guild (a bookmark or a row of tabs says which page)
   useEffect(() => {
-    const page = [...NAV, MEMBER_EVENTS, PROFESSIONS, ...PRICE_TOOLS, LEVELING, HELP, ...OFFICER].find((n) => loc.pathname === n.to || loc.pathname.startsWith(n.to + "/"));
+    const page = [...NAV, MEMBER_EVENTS, ABSENCES, PROFESSIONS, ...PRICE_TOOLS, LEVELING, HELP, ...OFFICER].find((n) => loc.pathname === n.to || loc.pathname.startsWith(n.to + "/"));
     document.title = meta ? (page ? `${page.label} · ${meta.guild}` : meta.guild) : "Early and Often";
   }, [meta, loc.pathname]);
   if (notMember) return <NotMember />;
@@ -259,7 +263,7 @@ export default function App() {
   const officerPage = meta.viewer.officer && OFFICER.some((n) => loc.pathname === n.to || loc.pathname.startsWith(n.to + "/"));
   const several = meta.guilds.length > 1;
   const pricesTab = !!meta.prices?.market;  // absent on a version without auction houses (tbc)
-  const nav = !meta.viewer.officer ? [NAV[0], MEMBER_EVENTS, ...NAV.slice(1)] : NAV;
+  const nav = !meta.viewer.officer ? [NAV[0], MEMBER_EVENTS, ABSENCES, ...NAV.slice(1)] : NAV;
   const tools = [PROFESSIONS, ...(pricesTab ? PRICE_TOOLS : []), ...(meta.guides ? [LEVELING] : [])];
   const section = (label: string) => <Text size="xs" c="dimmed" fw={700} tt="uppercase" px="xs" style={{ letterSpacing: ".1em" }}>{label}</Text>;
   const link = (n: { to: string; label: string; icon: React.ElementType }) => (
@@ -338,6 +342,7 @@ export default function App() {
             <Route path="/schedules/:id" element={officer(<SchedulesPage meta={meta} />)} />
             <Route path="/schedules/:id/edit" element={officer(<ScheduleEditRoute meta={meta} />)} />
             <Route path="/members" element={officer(<MembersPage meta={meta} />)} />
+            <Route path="/absences" element={<AbsencesPage meta={meta} mine={!meta.viewer.officer} />} />
             <Route path="/applications" element={officer(<ApplicationsPage meta={meta} />)} />
             <Route path="/bank" element={<Navigate to="/members" replace />} />
             <Route path="/admin" element={<Navigate to="/members" replace />} />

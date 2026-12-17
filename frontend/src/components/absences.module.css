@@ -1,0 +1,32 @@
+/* The Absences page's Calendar (components/AbsenceCalendar.tsx, Jon 2026-12-17: the month grid). A week is one CSS grid:
+   seven columns; row 1 the day numbers, row 2 the raid nights, then one 24px lane per absence bar, then the rest of the day.
+   The day buttons span every row behind the bars (a press on an empty part adds an absence from that day). */
+.cal { overflow: hidden; }
+.calBar { border-bottom: 1px solid var(--mantine-color-slate-5); }
+.head, .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.head { padding: 6px 0; border-bottom: 1px solid var(--mantine-color-slate-5); }
+.head > * { padding: 0 8px; }
+.week { min-height: 112px; border-bottom: 1px solid var(--mantine-color-slate-6); row-gap: 3px; padding-bottom: 6px; }
+.week:last-child { border-bottom: none; }
+.day { grid-row: 1 / -1; border-right: 1px solid var(--mantine-color-slate-6); margin-bottom: -6px; }
+.day:nth-child(7) { border-right: none; }
+.day:hover { background: var(--mantine-color-slate-7); }
+.day[data-night] { background: color-mix(in srgb, var(--mantine-color-teal-6) 9%, transparent); }
+.day[data-night]:hover { background: color-mix(in srgb, var(--mantine-color-teal-6) 16%, transparent); }
+.num, .nights { grid-row: 1; pointer-events: none; padding: 6px 8px 0; min-width: 0; }
+.nights { grid-row: 2; padding-top: 0; display: flex; flex-direction: column; gap: 1px; }
+.num { font-size: 13px; font-weight: 700; }
+.num[data-out] { color: var(--mantine-color-dimmed); opacity: 0.6; }
+.num span[data-today] { background: var(--mantine-color-teal-6); color: #fff; border-radius: 10px; padding: 0 7px; }
+.night { pointer-events: auto; font-size: 12px; color: var(--mantine-color-teal-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; }
+a.night:hover { text-decoration: underline; }
+.bar { z-index: 1; height: 22px; line-height: 22px; font-size: 12.5px; font-weight: 600; padding: 0 8px; background: var(--mantine-color-slate-4);
+  color: var(--mantine-color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bar:hover { background: var(--mantine-color-slate-3); }
+.bar[data-s] { margin-left: 5px; border-top-left-radius: 5px; border-bottom-left-radius: 5px; }
+.bar[data-e] { margin-right: 5px; border-top-right-radius: 5px; border-bottom-right-radius: 5px; }
+@media (max-width: 48em) {
+  .head > *, .num, .nights { padding-left: 4px; padding-right: 4px; }
+  .night b { display: none; }
+  .bar { font-size: 11px; padding: 0 4px; }
+}
