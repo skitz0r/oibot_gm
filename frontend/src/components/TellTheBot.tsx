@@ -97,7 +97,6 @@ export function TellTheBot({ scope = "rail", prefill = "", guild = "", placehold
         onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(); }} />
       {st.down && <Text size="xs" c="dimmed">{st.down}</Text>}
       <Group justify="space-between" gap="xs">
-        <Text size="xs" c="dimmed">A question gets an answer; a request shows the change first.</Text>
         <Button size="xs" leftSection={<IconMessageCircle size={14} />} loading={st.busy && !p} disabled={!st.text.trim() || !!st.down} onClick={send}>Send</Button>
       </Group>
       {st.answer && <Alert variant="light" color="teal" p="xs"><Text size="sm" style={{ whiteSpace: "pre-line" }}>{st.answer}</Text></Alert>}

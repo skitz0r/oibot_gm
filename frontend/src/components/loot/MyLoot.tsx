@@ -172,7 +172,7 @@ export function WishlistCard({ meta }: { meta: Meta }) {
   if (!chars) return null;
   return (
     <Card>
-      <CardHeader title="Wishlist" hint={`up to ${max} per character · the council sees it when it scores a drop`} />
+      <CardHeader title="Wishlist" hint={`up to ${max} per character`} />
       <Stack p="md" gap="md">
         {chars.length === 0 && <Text size="sm" c="dimmed">Register a character first. A wishlist belongs to a character.</Text>}
         {chars.map((c) => {

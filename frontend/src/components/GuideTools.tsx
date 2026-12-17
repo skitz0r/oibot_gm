@@ -144,11 +144,10 @@ export function GuideTools({ meta }: { meta: Meta }) {
             </Stack>
           </Card>
           <Card>
-            <CardHeader title="Route explorer" hint="pick your character on the left; the map and the steps follow"
+            <CardHeader title="Route explorer"
               action={<Anchor href={`/api/me/guide/explorer${q}`} target="_blank" rel="noopener" size="sm">Open in its own tab</Anchor>} />
             {/* the explorer has its own phone layout (Character · Map · Route tabs) that needs the whole screen: on a phone it opens in its own tab */}
             <Box visibleFrom="sm"><iframe title="Route explorer" src={`/api/me/guide/explorer${q}`} sandbox="allow-scripts allow-downloads" style={{ display: "block", width: "100%", height: EXPLORER_HEIGHT, border: 0, background: "#12171f" }} /></Box>
-            <Text hiddenFrom="sm" p="md" size="sm" c="dimmed">On a phone the explorer needs the whole screen: open it in its own tab with the link above.</Text>
           </Card>
         </>
       )}

@@ -137,7 +137,6 @@ export function LootWeightsCard() {
                 </Table>
               </Table.ScrollContainer>
             )}
-            <Text size="xs" c="dimmed">Each drop scored against the loot recorded before that night. It compares weights and is not a replay. Nothing is saved.</Text>
           </Stack>
         )}
       </Stack>
