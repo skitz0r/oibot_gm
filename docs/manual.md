@@ -613,14 +613,14 @@ character links whether or not the owner has linked the guild — §8; what a li
     and **Give it** links it (or registers and links it). If it was registered but couldn't be linked, the page says
     exactly that and why. Nobody without a record here can be given a character.
 
-**Tell the bot** (officers): every officer page has **Tell the bot…** in the left rail (on an event, name the event: *"Thursday's event: …"*), and
+**Bot** (officers): the **Bot** page in the left rail is your conversation with the bot, kept between visits (name the event: *"Thursday's event: …"*), and
 every test event's card on the Test bench has **Tell the bot about this raid** (it starts with the event's name). Type a question ("who hasn't answered tonight?") and the answer comes
 back from the same snapshot `/ask` uses, the officer view (where the owner has turned the lookup answers on, §10a, from
 the same lookups, and a question the change reader catches is answered there too, never changed); type a request ("bench Jonny tonight", "Barrow Deeps alt nights lock 12 hours
 before") and the bot shows the change first — the same current → new lines an @mention shows in Discord, refused lines saying who may
 and where — with **Apply N changes** / **Cancel**, then the result line by line. Nothing is saved before Apply; a preview is good for
-ten minutes (it says how long is left) and an expired one is previewed again rather than applied unseen. The box keeps its preview while
-the page updates around it. There is no box on **Me** (owner decision): members ask with `/ask` or a DM, or press the buttons. With the
+ten minutes and an older one shows **Preview again** rather than being applied unseen. A message the bot finds nothing in gets a sentence
+saying so, never an empty reply. There is no box on **Me** (owner decision): members ask with `/ask` or a DM, or press the buttons. With the
 AI off the box says *The bot can't read sentences right now — use the controls on this page.* There is no
 standing signup: each event is answered on its sheet in Discord, or by telling the bot ("bench me for tonight").
 
@@ -3270,8 +3270,8 @@ which. If the named character can't take that spec, the bot says so; if it alrea
 plainly ("Trun Dead is already Holy."), even when someone else's change landed first. The bot names a slash command
 only when you ask how to do something or ask about a command; its other replies never point at one. The bot keeps this only in memory (a
 restart forgets it) and only for the last few exchanges, per person and per place: someone else writing in the same
-channel is never read as continuing your conversation. On the site, the Tell the bot box remembers its own last few
-exchanges while the page is open.
+channel is never read as continuing your conversation. On the site, the Bot page keeps your whole conversation (in the
+guild's data, only you see it) and the bot reads its last few exchanges.
 
 ## 8a. Rehearsing with the test bench (officers)
 
