@@ -68,7 +68,7 @@ export function CompanionsCard() {
             onChange={(e) => setLabel(e.currentTarget.value)} description={`${label.length}/${d.label_max}`} />
           <Button onClick={issue} loading={busy} disabled={!label.trim() || active.length >= d.max}>Issue a token</Button>
         </Group>
-        {active.length >= d.max && <Text size="xs" c="dimmed">{d.max} tokens in use — revoke one to issue another.</Text>}
+        {active.length >= d.max && <Text size="xs" c="dimmed">{d.max} tokens in use. Revoke one to issue another.</Text>}
         <Table.ScrollContainer minWidth={560}>
           <Table>
             <Table.Thead><Table.Tr><Table.Th>Label</Table.Th><Table.Th>Presence</Table.Th><Table.Th>Last seen</Table.Th><Table.Th>Issued</Table.Th><Table.Th /></Table.Tr></Table.Thead>
@@ -97,7 +97,7 @@ export function CompanionsCard() {
       <Modal opened={issued !== null} onClose={() => setIssued(null)} title={issued ? `Token “${issued.label}”` : ""} centered closeOnClickOutside={false} closeOnEscape={false} withCloseButton={false}>
         {issued && (
           <Stack gap="md">
-            <Alert color="yellow" py="xs">This is the only time it is shown. Copy it to the raid leader's PC (or send it privately) — never post it in a channel.</Alert>
+            <Alert color="yellow" py="xs">This is the only time it is shown. Copy it to the raid leader's PC (or send it privately). Never post it in a channel.</Alert>
             <Code block style={{ overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{issued.token}</Code>
             <Text size="xs" c="dimmed">Start the companion with <Code>--token</Code> (or <Code>--token-file</Code>, or OIBOT_COMPANION_TOKEN).</Text>
             <Group justify="flex-end" gap="sm">

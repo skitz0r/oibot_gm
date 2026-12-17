@@ -1217,7 +1217,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
                 continue  # they claimed it themselves: nothing to act on
             try:
                 user = self.get_user(oid) or await self.fetch_user(oid)
-                await user.send(f"🆕 The bot now also serves **{discord.utils.escape_markdown(str(guild.name))}** — claimed by {discord.utils.escape_markdown(who)}, "
+                await user.send(f"🆕 The bot now also serves **{discord.utils.escape_markdown(str(guild.name))}**, claimed by {discord.utils.escape_markdown(who)}, "
                                 f"owner <@{owner_id}>. It shares this bot's LLM budget. If you didn't expect this, check that Public Bot is off in the Discord Developer Portal.")
             except Exception as e:  # noqa: BLE001 — closed DMs: the log line stays
                 log.warning("claim DM to owner %s failed: %s", oid, e)
@@ -1251,8 +1251,8 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
             return
         missing = perms.missing_for(guild)
         name = discord.utils.escape_markdown(str(getattr(guild, "name", guild.id)))
-        text = (f"🆕 I was added to **{name}**. It isn't a guild yet — `/gm config owner` there claims it."
-                + (f" Missing permissions: {perms.words(missing)} — re-invite me with the link on the Config page's Host card." if missing else " Permissions: all there."))
+        text = (f"🆕 I was added to **{name}**. It isn't a guild yet. `/gm config owner` there claims it."
+                + (f" Missing permissions: {perms.words(missing)}. Re-invite me with the link on the Config page's Host card." if missing else " Permissions: all there."))
         hosts = self.host_ids()
         if not hosts:
             log.warning("added to server %s (%s), not a guild yet; no OIBOT_SUPERUSERS to tell", getattr(guild, "name", "?"), guild.id)
@@ -1295,7 +1295,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
         if reg is None:
             return
         self.registries.detach(reg.key, "on_guild_remove")
-        await self.ops.emit(reg.config, "error", f"the bot was removed from {getattr(guild, 'name', 'the server')}: {reg.config.name} is parked — nothing opens, "
+        await self.ops.emit(reg.config, "error", f"the bot was removed from {getattr(guild, 'name', 'the server')}: {reg.config.name} is parked. Nothing opens, "
                                                  "no DMs go out, the site no longer lists it. Invite the bot back to that server and it is served again "
                                                  "(nothing was deleted).")
 
@@ -1421,7 +1421,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
             if before and before != r.config.officer_roles:
                 await self.ops.emit(r.config, "info", f"officer roles now stored by role id: {', '.join(names) or '(none)'}")
             if r.config.officer_roles:
-                await self.ops.emit(r.config, "warn", f"officer role name(s) not found in the server: {', '.join(r.config.officer_roles)} — pick them again on the Config page")
+                await self.ops.emit(r.config, "warn", f"officer role name(s) not found in the server: {', '.join(r.config.officer_roles)}. Pick them again on the Config page.")
 
     async def on_guild_role_update(self, before, after):
         reg = self.registries.by_discord.get(after.guild.id)

@@ -46,7 +46,7 @@ export function DistilModal({ onClose }: { onClose: () => void }) {
         {draft && (
           <>
             <Text size="xs" c="dimmed">{draft.provenance}. Tick the sentences worth adding (reword them if you like); they go into the loot policy as a draft that the officers compile and confirm on the Policy page.</Text>
-            {draft.proposals.length === 0 && <Text size="sm" c="dimmed">No clarification stands out — the policy already covers the precedents.</Text>}
+            {draft.proposals.length === 0 && <Text size="sm" c="dimmed">No clarification stands out. The policy already covers the precedents.</Text>}
             {draft.proposals.map((p) => (
               <Stack key={p.id} gap={4} p="xs" style={{ border: "1px solid var(--mantine-color-slate-5)", borderRadius: 6 }}>
                 <Checkbox label="Add this" checked={p.id in picked} onChange={(e) => {

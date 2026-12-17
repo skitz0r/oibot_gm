@@ -595,7 +595,7 @@ async def loot_modal_submit(interaction: discord.Interaction, ids: tuple, values
                 stash[(reg.key, sid, drop, by_id, "guest")] = {"ids": tuple(ids), "who": who, "reason": reason}
                 view = discord.ui.View(timeout=None)
                 view.add_item(LootButton(reg.key, sid, drop, "guest", label=f"Record {who} as a guest"[:80]))
-                await say(interaction, f"Nobody called **{who}** signed up for this event, is registered or was recorded as a guest before — "
+                await say(interaction, f"Nobody called **{who}** signed up for this event, is registered or was recorded as a guest before. "
                                        "check the spelling (Override… again), or record them as a new guest.", view=view)
                 return
         if kind == "ovr":
@@ -877,7 +877,7 @@ class TickWizard(Wizard):
         names = ", ".join(f"**{x['name']}**" for x in self.draft["items"])
         n = self.draft["copies"]
         opts = [Opt(o.value, o.label, default=o.value == str(n)) for o in COPIES]
-        await self.show(interaction, f"Tick {names} from **{boss_name(self.draft['boss'])}**" + (f" — {n} of each" if n > 1 else "") + "?",
+        await self.show(interaction, f"Tick {names} from **{boss_name(self.draft['boss'])}**" + (f", {n} of each" if n > 1 else "") + "?",
                         self.select("How many of each?", opts, self.copies_picked),
                         self.button("Tick", self.save, discord.ButtonStyle.success), self.button("Back", self.items_screen))
 

@@ -313,7 +313,7 @@ class FeedMixin:
         bound, named = getattr(comp, "bound", None), getattr(comp, "named", comp.guild)
         if getattr(self.registries, "many", False):
             if not bound:
-                return ("several guilds are served: a companion feeds the guild its token belongs to. "
+                return ("Several guilds are served: a companion feeds the guild its token belongs to. "
                         "start it with that guild's own token (issued on Config › Companions, or OIBOT_FEED_TOKEN_<KEY> on the bot)")
             if named and self.companion_key(named) not in (None, bound):
                 return f"this token feeds {bound}; --guild {named!r} is ignored"
@@ -433,7 +433,7 @@ class FeedMixin:
         res = await self.tick(reg, raid, add=add, by=by, via="companion", source="companion", raw=ev.get("raw"))  # the chat line, for the audit
         learned = [d for d in res["added"] if not d.tiered]
         if learned:
-            await self.loot_notify(reg, raid, "🆕 " + ", ".join(d.item_name for d in learned) + " isn't tiered yet, recorded by name, scored the same for everyone; tier it on Loot › Items.", kind="untiered")
+            await self.loot_notify(reg, raid, "🆕 " + ", ".join(d.item_name for d in learned) + " isn't tiered yet, so everyone scores the same for it. Tier it on Loot › Items.", kind="untiered")
         self.loot_auto_soon(reg, raid, boss)
         return {"ticked": len(res["added"]), "learned": len(learned)}
 

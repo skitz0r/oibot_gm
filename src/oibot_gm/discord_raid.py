@@ -1120,7 +1120,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
                     ev.fill_state = "suggested"
                     ev.log.append("fill: a role swap would cover it, waiting for an officer's Ask")
                     rs.save(ev, "fill: role swap suggested")
-                    await self.post_run_update(reg, ev, "🧩 " + (f"short {gaps} — " if (gaps := gaps_text(self.ico, nd)) else "") + "a role swap would cover it; it needs an officer's **Ask** (the Suggested block on the lock card)")
+                    await self.post_run_update(reg, ev, "🧩 " + (f"short {gaps}. " if (gaps := gaps_text(self.ico, nd)) else "") + "A role swap would cover it. An officer presses **Ask** in the Suggested block on the lock card.")
                     await self.refresh_cards(reg, ev)
             else:
                 ev.fill_state = "exhausted"
@@ -1265,7 +1265,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             other = rc.release_partner(reg, rs, ev, ask, because=f"{ask.display_name}'s ask was withdrawn")
             rs.save(ev, f"ask to {ask.display_name} withdrawn by {by}")
         why = f"withdrawn by an officer ({by})"
-        await self.edit_ask_card(reg, ask.dm_channel_id, ask.dm_message_id, f"Never mind the {'swap' if ask.swap else 'seat'} question for {run_label(reg, ev)} — {why}.")
+        await self.edit_ask_card(reg, ask.dm_channel_id, ask.dm_message_id, f"Never mind the {'swap' if ask.swap else 'seat'} question for {run_label(reg, ev)}: {why}.")
         if other is not None:
             await self.withdraw_ask(reg, ev, other, f"{ask.display_name}'s half of the swap was withdrawn")
         await self.post_run_update(reg, ev, f"↩️ {by} withdrew the ask to {ask.display_name}")
@@ -1325,7 +1325,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         """Edit one fill / pre-lock ask's DM card to its final state ("Never mind … — <because>.", no
         buttons): every path that closes an ask without the member's press (their own No thanks / callout / absence,
         expiry, the lock closing pre-lock asks, a withdrawn partner) ends the card this way — never a new DM."""
-        text = f"Never mind the {'swap' if ask.swap else 'seat'} question for **{reg.raid_def(ev.instance).get('name', ev.instance)}** <t:{int(ev.start.timestamp())}:F> — {because}."
+        text = f"Never mind the {'swap' if ask.swap else 'seat'} question for **{reg.raid_def(ev.instance).get('name', ev.instance)}** <t:{int(ev.start.timestamp())}:F>: {because}."
         return await self.edit_ask_card(reg, ask.dm_channel_id, ask.dm_message_id, text)
 
     async def after_fill_answer(self, reg, rs, ev, ask, line: str) -> None:
@@ -1644,8 +1644,8 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
                 if first:  # the SAME failure retried (the clock every 15 minutes) is said once: thread line and ops warning
                     await self.post_run_update(reg, ev, f"⚠️ The lock by {esc(by)} failed. {esc(why)} The sheet stays open.")
                     await self.refresh_sheet(reg, ev)  # the sheet's footer says so too: the signup channel's truth matches the thread's
-                    await self.ops.emit(reg.config, "warn", f"{run_title(reg, ev)}: lock failed — {esc(why)}")
-                return f"{run_title(reg, ev)}: lock failed — {why}"
+                    await self.ops.emit(reg.config, "warn", f"{run_title(reg, ev)}: lock failed: {esc(why)}")
+                return f"{run_title(reg, ev)}: lock failed: {why}"
             if ev.state != "open":  # cancelled while the roster was being built
                 raise RegistryError(f"{run_title(reg, ev)} was {ev.state} before the roster was ready, so it was not locked.")
             _, _, confirm = run_times(reg, ev, team)
@@ -1940,7 +1940,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             return 0  # past the deadline: asking now would expire at once; the officers see the unasked on the card
         sent = await self.send_confirmations(reg, rs, ev, team, "recovery", resume=True)
         await self.post_run_update(reg, ev, f"🔁 the lock's confirmations were interrupted, asked the {len(missing)} not yet asked")
-        await self.ops.emit(reg.config, "warn", f"{run_title(reg, ev)}: lock recovery — {len(missing)} rostered had no confirmation ask; asked them ({sent} by DM)")
+        await self.ops.emit(reg.config, "warn", f"{run_title(reg, ev)}: lock recovery: {len(missing)} rostered had no confirmation ask, so the bot asked them ({sent} by DM)")
         await self.refresh_cards(reg, ev)
         return len(missing)
 
@@ -2547,9 +2547,9 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             back = rc.reopen_run(reg, rs, ev, by)
         await self.refresh_sheet(reg, ev)
         await self.refresh_cards(reg, ev)
-        await self.post_run_update(reg, ev, f"↺ reopened by {by} — {'locked again' if back == 'locked' else 'the sheet is open again'}")
+        await self.post_run_update(reg, ev, f"↺ reopened by {by}: {'locked again' if back == 'locked' else 'the sheet is open again'}")
         await ops_mod.audited(self.ops, reg, by, f"reopened {run_title(reg, ev)} ({back})", via=via, by_id=by_id)
-        return f"Reopened {run_title(reg, ev)} — {'locked, roster as it was' if back == 'locked' else 'the sheet is open again'}."
+        return f"Reopened {run_title(reg, ev)}: {'locked, roster as it was' if back == 'locked' else 'the sheet is open again'}."
 
     def finish_later(self, reg, ev, what: str, work) -> asyncio.Task:
         """Run `work` (a coroutine: a verb's Discord edits, after its state and audit line are written) as a task the
@@ -3147,7 +3147,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             ask["reminded_at"] = rc.now()
             await asyncio.to_thread(reg.save, m, f"{m.display_name} reminded to confirm {ev.team}")
         rc.record_dms(ev, "remind", reached, missed, at=ev.reminded_at, by=by)
-        ev.log.append(f"reminded the unconfirmed ({sent} by DM) — {by}" + (f"; stopped, the event is {stopped}" if stopped else ""))
+        ev.log.append(f"reminded the unconfirmed ({sent} by DM), by {by}" + (f"; stopped, the event is {stopped}" if stopped else ""))
         rs.save(ev, f"reminded {sent} by {by}")
         await self.post_run_update(reg, ev, f"🔔 {by} reminded the unconfirmed: {sent} by DM" + (f" · {site} wait on the site" if site else "")
                                    + (f" · stopped: the event is {stopped}" if stopped else ""))

@@ -301,7 +301,7 @@ def install_setup_api(app: FastAPI, bot, *, who, body, need_owner, as_int) -> No
         v, d = await body(request)
         need_owner(v)
         if v.via == "mcp":
-            raise HTTPException(403, "MCP never issues a companion token (its value would land in a transcript) — issue it on the site or with /gm config companion.")
+            raise HTTPException(403, "MCP never issues a companion token (its value would land in a transcript). Issue it on the site or with /gm config companion.")
         issue = getattr(bot, "issue_companion", None)
         if issue is None:
             raise HTTPException(503, "The bot isn't connected to Discord right now, so this can't be done. It reconnects on its own.")

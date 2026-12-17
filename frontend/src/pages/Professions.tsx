@@ -292,7 +292,7 @@ export function ProfessionsPage({ meta }: { meta: Meta }) {
                               <div className={css.recipes}>
                                 {mine.length
                                   ? <Group gap={6} wrap="wrap">{mine.map((r) => <Badge key={r.key} variant="outline" color="gray" radius="xl" tt="none" fw={500}>{r.name}</Badge>)}</Group>
-                                  : makes(p.id) && <Text size="xs" c="dimmed">no recipes on record — the crafter adds them on the Me page</Text>}
+                                  : makes(p.id) && <Text size="xs" c="dimmed">no recipes on record. The crafter adds them on the Me page</Text>}
                               </div>
                             )}
                           </div>

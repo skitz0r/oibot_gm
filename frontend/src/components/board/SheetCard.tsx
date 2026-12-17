@@ -158,7 +158,7 @@ export function SheetCard({ e: sheet, meta, busy, onAct, onBoard, onReload, badg
           {badge}
           <Badge variant="light" color={locked ? "gray" : "teal"} tt="none" leftSection={locked ? <IconLock size={12} /> : undefined}>{meta.run_states[e.state] || e.state}</Badge>
           {e.kind === "adhoc" && <Badge variant="light" color="gray" tt="none">one-off</Badge>}
-          {e.early_warning && <Tooltip label="the regulars can't cover a tank or healer minimum — see the suggestions"><Badge variant="light" color="red" tt="none">early warning</Badge></Tooltip>}
+          {e.early_warning && <Tooltip label="the regulars can't cover a tank or healer minimum, see the suggestions"><Badge variant="light" color="red" tt="none">early warning</Badge></Tooltip>}
           {e.autofill_paused && <Tooltip label={`${W.auto_asks_paused}${e.autofill_paused_by ? ` by ${e.autofill_paused_by}` : ""} — your ${L.fill} still sends`}><Badge variant="light" color="gray" tt="none">{W.auto_asks_paused}</Badge></Tooltip>}
           {facts && <Text size="sm" c="dimmed">{facts}</Text>}
         </Group>
@@ -189,7 +189,7 @@ export function SheetCard({ e: sheet, meta, busy, onAct, onBoard, onReload, badg
         )}
         {e.lead
           ? <Text size="sm" c="dimmed">Signups come from the {e.lead.raid} sheet.</Text>
-          : !anyone && <Text size="sm" c="dimmed">Nobody has joined yet — the sheet is in Discord, or answer for someone here.</Text>}
+          : !anyone && <Text size="sm" c="dimmed">Nobody has joined yet. The sheet is in Discord, or answer for someone here.</Text>}
         {(e.double_booked || []).length > 0 && <Tooltip label={e.double_booked!.join(", ")}><Badge variant="light" color="gray" tt="none">double-booked {e.double_booked!.length}</Badge></Tooltip>}
         {!locked && joined.length > 0 && missing.length > 0 && (
           <Tooltip label={`Nobody in the raid brings: ${missing.map((b) => b.name).join(", ")}`} multiline maw={320}>
@@ -333,7 +333,7 @@ function NightBlock({ e, meta, onFill }: { e: NightSheet; meta: Meta; onFill: ()
         </Alert>
       )}
       <Text size="xs" c="dimmed">{e.fill_state_text || e.fill_state}{e.asks_on_site ? ` · ${e.asks_on_site} ask${e.asks_on_site === 1 ? "" : "s"} wait on the site` : ""}{e.reminded_at ? ` · reminded ${e.reminded_at}${e.reminded_by ? ` by ${e.reminded_by}` : ""}` : ""}</Text>
-      {e.confirmations_pending && <Text size="xs" c="dimmed">Confirmations not yet sent — the bot resumes them within a minute.</Text>}
+      {e.confirmations_pending && <Text size="xs" c="dimmed">Confirmations not yet sent. The bot resumes them within a minute.</Text>}
       {(switches.length > 0 || left.length > 0) && (
         <Group gap="xl" align="flex-start" wrap="wrap">
           {switches.length > 0 && (

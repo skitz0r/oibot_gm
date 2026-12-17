@@ -152,7 +152,7 @@ def test_with_auto_lock_off_a_prelock_ask_runs_until_the_start(reg, rs):
     rs.save(ev, "deadline")
     run(bot.scheduler_tick_guild(reg))
     assert after[0].answer == "expired" and ev.state == "open"
-    assert f"⌛ no answer from {after[0].display_name} — counts as no" in bot.updates, "the run thread says so, as a locked event's does"
+    assert f"⌛ no answer from {after[0].display_name}, counted as no" in bot.updates, "the run thread says so, as a locked event's does"
 
 
 def test_auto_lock_on_still_closes_the_asks_at_the_lock_time(reg, rs, monkeypatch):

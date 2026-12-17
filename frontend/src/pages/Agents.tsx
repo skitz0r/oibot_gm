@@ -105,8 +105,8 @@ export function AgentsPage() {
         </Group>} />
 
       {data.restart_pending && <Alert color="yellow" variant="light" title={`Restart owed: ${data.restart_pending.title || data.restart_pending.id}`}>{data.restart_pending.text}</Alert>}
-      {data.ops_channel === false && <Alert color="red" variant="light" title="No ops channel">Proposal cards are not posted in Discord — set the ops channel on the Config page. Officers can still decide here.</Alert>}
-      {data.busy?.raiding && <Alert color="yellow" variant="light">Raid time: {data.busy.why} — until {data.busy.until_label}. A game-data change waits; guild settings still apply.</Alert>}
+      {data.ops_channel === false && <Alert color="red" variant="light" title="No ops channel">Proposal cards are not posted in Discord. Set the ops channel on the Config page. Officers can still decide here.</Alert>}
+      {data.busy?.raiding && <Alert color="yellow" variant="light">Raid time: {data.busy.why}, until {data.busy.until_label}. A game-data change waits; guild settings still apply.</Alert>}
 
       <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
         <Card><Box p="md">

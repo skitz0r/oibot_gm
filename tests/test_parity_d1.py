@@ -441,7 +441,7 @@ def test_a_second_apply_or_a_cancel_mid_apply_does_nothing(reg, monkeypatch):
     assert applied == ["dm"], "applied once"
     assert ("ack", "⏳ Applying…", None) in log, "the buttons go at once"
     sends = [c for k, c, *_ in log if k == "send"]
-    assert any("Already applying" in c for c in sends) and any("Too late to cancel" in c for c in sends)
+    assert any("already applied or cancelled" in c for c in sends) and any("Too late to cancel" in c for c in sends)
     assert not any(k == "ack" and c == "Cancelled." for k, c, *_ in log)
 
 

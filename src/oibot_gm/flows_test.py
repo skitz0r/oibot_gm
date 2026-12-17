@@ -98,10 +98,10 @@ class TestComposeWizard(Wizard):
     async def start(self, interaction: discord.Interaction) -> None:
         add, remove = compose_diff(self.reg, self.draft["target"])
         changed = bool(add or remove)
-        lines = self._lines() or ["No test members yet — pick a class to add some."]
+        lines = self._lines() or ["No test members yet. Pick a class to add some."]
         body = (f"{self.total()} of {self.reg.TEST_MAX} test members.\n" + "\n".join(lines[:30])
                 + (f"\n+{len(lines) - 30} more specs" if len(lines) > 30 else "")
-                + (f"\n\n**{review_line(add, remove)}** — Save writes it." if changed else "\n\n-# Pick a class to add puppets or change a count; nothing is written before Save."))
+                + (f"\n\n**{review_line(add, remove)}**. Save writes it." if changed else "\n\n-# Pick a class to add puppets or change a count; nothing is written before Save."))
         await self.show(interaction, body,
                         self.select("Add or change a class", wizard_opts.classes(self.reg, self.ico), self.cls_picked),
                         self.button("Save", self.save, discord.ButtonStyle.success, disabled=not changed),
@@ -141,7 +141,7 @@ class TestComposeWizard(Wizard):
     async def save(self, interaction: discord.Interaction) -> None:
         add, remove = compose_diff(self.reg, self.draft["target"])  # re-read: the bench may have changed since the draft began
         if not add and not remove:
-            await self.finish(interaction, "Nothing to change — the bench already looks like that.")
+            await self.finish(interaction, "The bench already looks like that.")
             return
         await self.working(interaction, "Saving the test bench…")
         try:
@@ -183,7 +183,7 @@ class TestCompWizard(Wizard):
         if len(self.reg.profile.raids) > 1:
             items.append(self.select("Which raid", wizard_opts.raids(self.reg, current=rid), self.raid_picked))
         items += [self.button("Try a comp", self.go, discord.ButtonStyle.success, disabled=not rid), self.button("Cancel", self.cancel)]
-        await self.show(interaction, f"**{name}** — all {n} test members join a sandbox event two weeks out. It is never posted in Discord; "
+        await self.show(interaction, f"**{name}**: all {n} test members join a sandbox event two weeks out. It is never posted in Discord; "
                                      "On its event page, Auto-fill groups shows the best comp from them.", *items)
 
     async def raid_picked(self, interaction: discord.Interaction, values: list[str]) -> None:

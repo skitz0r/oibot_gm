@@ -1109,7 +1109,7 @@ class SetupMixin:
                                     "or issue the token on the site (Config › Companions) and hand it over yourself.") from None
             token = None  # delivered: the owner never sees it
         where = f"DMed to {name}" if deliver_to is not None else "shown once on the site"
-        await ops_mod.audited(self.ops, reg, by, f"issued companion token “{rec.label}” ({rec.id}) — {where}", via=via, by_id=by_id)
+        await ops_mod.audited(self.ops, reg, by, f"issued companion token “{rec.label}” ({rec.id}), {where}", via=via, by_id=by_id)
         msg = (f"Token “{rec.label}” sent to {name}." if deliver_to is not None else f"Token “{rec.label}” issued. Copy it now; it won't be shown again.")
         from .feed import LISTEN_OFF, listen_state
 
@@ -1143,7 +1143,7 @@ class SetupMixin:
         any socket using it is closed now. One audit line (label and id)."""
         rec = await asyncio.to_thread(reg.revoke_feed_token, ref, by, by_id)
         closed = await self.feed.close_token(rec.id) if getattr(self, "feed", None) is not None else 0
-        await ops_mod.audited(self.ops, reg, by, f"revoked companion token “{rec.label}” ({rec.id})" + (f" — {closed} companion disconnected" if closed else ""),
+        await ops_mod.audited(self.ops, reg, by, f"revoked companion token “{rec.label}” ({rec.id})" + (f", {closed} companion disconnected" if closed else ""),
                               via=via, level="warn", by_id=by_id)
         return f"“{rec.label}” revoked" + (", its companion was disconnected." if closed else ".")
 
@@ -1155,7 +1155,7 @@ def companion_dm_text(reg: Registry, rec, token: str, by: str) -> str:
     """The ONE DM a companion token travels in (the raid leader must install it — an act under the DM rule): the token
     in a spoiler code span, how to start the companion, and that this message is the only copy. Never logged."""
     url = os.environ.get(FEED_URL_ENV) or "<the address the owner gives you>"
-    return (f"{views.guild_prefix(reg)}🔑 **Companion token “{discord.utils.escape_markdown(rec.label)}”** — {discord.utils.escape_markdown(by)} issued it for "
+    return (f"{views.guild_prefix(reg)}🔑 **Companion token “{discord.utils.escape_markdown(rec.label)}”**: {discord.utils.escape_markdown(by)} issued it for "
             f"you to run the loot companion on your PC (it feeds {discord.utils.escape_markdown(reg.config.name)}'s raids only).\n"
             f"||`{token}`||\n"
             f"Start it with `python oibot_companion.py --server {url} --token <the token> --character <your character> --log <WoWChatLog.txt>` "

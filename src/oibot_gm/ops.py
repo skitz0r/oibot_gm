@@ -218,7 +218,7 @@ class Ops:
                 return  # edited a moment ago: the count catches up at the next repeat after EDIT_EVERY_S
             held["edited"] = now
             where = "details in the ops channel" if cfg.ops_channel_id else "details in the bot's log"
-            tail = f"\n-# and {held['more']} more like this since {held['since']} — {where}"
+            tail = f"\n-# and {held['more']} more like this since {held['since']}, {where}"
             for msg, body in held["msgs"]:
                 edit = getattr(msg, "edit", None)
                 if edit is None:

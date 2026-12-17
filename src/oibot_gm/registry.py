@@ -5203,7 +5203,7 @@ class Registry:
                     for i in todo:
                         self.store.append_jsonl(rel, {**void_row(i, why, by, at), **({"by_id": by_id} if by_id else {})})
                     self.store.commit(msg)
-        line = (f"import {batch} undone: {len(todo)} award(s) voided — {why}" if todo else f"import {batch}: already undone, nothing voided")
+        line = (f"import {batch} undone: {len(todo)} award(s) voided: {why}" if todo else f"import {batch}: already undone, nothing voided")
         return {"batch": batch, "voided": len(todo), "line": line}
 
     # ---- attendance (design §3.5 L35/M43, D49): from DONE runs, keyed by the member (every character rolls up)
@@ -6053,7 +6053,7 @@ class Registry:
                 self.save(m, f"{by}: {m.display_name} off the regulars of {sid} (schedule removed)")
                 gone.append(m.display_name)
         return (f"{rd.get('name', instance)}: schedule {have.get('name') or sid} removed"
-                + (f" — {len(gone)} regular{'s' if len(gone) != 1 else ''} off it ({join_words(gone)})" if gone else ""))
+                + (f", {len(gone)} regular{'s' if len(gone) != 1 else ''} off it ({join_words(gone)})" if gone else ""))
 
     def _write_schedules(self, instance: str, rows: list, message: str, save: bool = True) -> None:
         """THE write of a raid's whole list of schedules (set_schedule, remove_schedule, set_raid_overrides' `schedules`):
@@ -6784,7 +6784,7 @@ class Registry:
         rid = own_raid_id(name, taken)
         self.config.raids[rid] = {"own": True, "name": name, "size": size, "duration_hours": int(dur) if dur == int(dur) else dur}
         self.save_config(f"raid {rid}: added (by {by})")
-        return f"{name}: added — {size} players, about {dur:g} hour{'' if dur == 1 else 's'}"
+        return f"{name}: added, {size} players, about {dur:g} hour{'' if dur == 1 else 's'}"
 
     def _remove_own_raid(self, instance: str, by: str) -> str:
         why = self.own_raid_blockers(instance)
@@ -6886,14 +6886,14 @@ class Registry:
         owner = self.is_owner_id(author_id)
         where = "in DMs" if channel is None else f"in <#{channel}>"
         act = self.plain_act_channels()
-        go = ("use " + " or ".join(f"<#{c}>" for c in act)) if act else "use the site"
+        go = ("Use " + " or ".join(f"<#{c}>" for c in act)) if act else "Use the site"
         if not (self.plain_allows(group, author_id, officer, role_ids) or (fallback and self.plain_allows(fallback, author_id, officer, role_ids))):
             hint = ". Register a character first" if group == "self" and "registered" in self.plain_who(group) and self.verification(author_id) == "unregistered" else ""
             return f"Only {self.plain_who_text(group)} can change {what}{hint}."  # who first: it holds in every channel
         if mode in ("ignore", "answer") and not owner:  # the owner can always do everything, anywhere the bot listens
-            return f"Plain text only answers questions {where} — {go}."
+            return f"Plain text only answers questions {where}. {go}."
         if mode == "self" and group != "self" and not owner:
-            return f"Plain text can't change {what} {where} — {go}."
+            return f"Plain text can't change {what} {where}. {go}."
         return None
 
     def merge_plain_policy(self, patch: dict) -> dict:
@@ -7267,7 +7267,7 @@ class Registry:
                 if main is None:
                     stray = [c for c in m.characters if c.rank != "alt"]
                     if stray:
-                        lines.append(f"{m.display_name}: no main — {', '.join(c.label for c in stray)} → alt")
+                        lines.append(f"{m.display_name}: no main, so {', '.join(c.label for c in stray)} → alt")
                         if not dry_run:
                             for c in stray:
                                 c.rank = "alt"

@@ -164,7 +164,7 @@ def test_raid_open_next_run_is_recurring_on_the_default_series(reg, rs, raid_off
     async def go():
         await FLOWS["raid_open"](h.command(), reg)
         await h.pick("Pick the raid", RID)
-        await h.press(f"Next event — {reg.local12(t0)}")
+        await h.press(f"Next event: {reg.local12(t0)}")
         await h.press("Open the sheet")
     asyncio.run(go())
     ev = rc.event_of_occurrence(rs, "barrow-deeps", rc.occurrence_stamp(reg, t0))

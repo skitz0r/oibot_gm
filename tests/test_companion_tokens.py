@@ -452,7 +452,7 @@ def test_a_loopback_feed_is_listening_on_this_machine_only(cw):
     r = cw.c.get("/api/companions", headers=h)
     d = r.json()
     assert d["listening"] and d["local_only"] and d["listen_words"] == LISTEN_LOCAL
-    assert "listening on this machine only — set OIBOT_FEED_BIND for companions on other PCs" in d["listen_words"]
+    assert "listening on this machine only. Set OIBOT_FEED_BIND for companions on other PCs" in d["listen_words"]
     assert "127.0.0.1" not in r.text and "8787" not in r.text, "never the bind address"
     cw.c.cookies.clear()
     loot = cw.c.get("/api/loot/companions", headers=MCP)  # Loot › Companions (officers; the MCP token acts as the owner)

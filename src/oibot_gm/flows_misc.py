@@ -66,7 +66,7 @@ class TestRunWizard(Wizard):
         items.append(self.button("Open the test event", self.open, discord.ButtonStyle.success, disabled=not d["raid"]))
         items.append(self.button("Cancel", self.cancel))
         name = self.reg.raid_def(d["raid"]).get("name", d["raid"]) if d["raid"] else "no raid in the profile"
-        await self.show(interaction, f"**{name}** · {TEMPOS[d['tempo']][0]} — {tempo_note(d['tempo'])}.\n"
+        await self.show(interaction, f"**{name}** · {TEMPOS[d['tempo']][0]}: {tempo_note(d['tempo'])}.\n"
                                      "-# Its cards post here; the puppets' DMs reach *your* DMs as one digest per batch, and the site's Test bench feed shows each.", *items)
 
     async def raid_picked(self, interaction: discord.Interaction, values: list[str]) -> None:
@@ -373,7 +373,7 @@ class RuleWizard(Wizard):
 
     async def start(self, interaction: discord.Interaction) -> None:
         current = self.ps.read(self.doc)
-        body = f"The {RULE_DOCS[self.doc]} ends like this — your rule is added as a new line at the end:\n```md\n{policy_tail(current).replace('```', 'ʼʼʼ') or '(empty)'}\n```" \
+        body = f"The {RULE_DOCS[self.doc]} ends like this. Your rule is added as a new line at the end:\n```md\n{policy_tail(current).replace('```', 'ʼʼʼ') or '(empty)'}\n```" \
             "Write it in plain English; I'll show you my reading to confirm or discard."
         await self.show(interaction, body, self.button("Write the rule", self.write, discord.ButtonStyle.primary), self.button("Cancel", self.cancel))
 

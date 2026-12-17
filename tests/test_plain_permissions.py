@@ -88,7 +88,7 @@ def test_default_matrix(g, who, where):
 def test_refusals_say_who_and_where(g):
     member = g.me.discord_id
     assert one(g.reg, SAMPLE["members"](g), member, channel=OPS_CH) == "Only officers can change someone else's absence."
-    assert one(g.reg, SAMPLE["runs"](g), member, officer=True, channel=GENERAL_CH) == f"Plain text can't change events in <#{GENERAL_CH}> — use <#{OPS_CH}> or <#{ANALYTICS_CH}>."
+    assert one(g.reg, SAMPLE["runs"](g), member, officer=True, channel=GENERAL_CH) == f"Plain text can't change events in <#{GENERAL_CH}>. Use <#{OPS_CH}> or <#{ANALYTICS_CH}>."
     assert one(g.reg, SAMPLE["raids"](g), member, officer=True, channel=OPS_CH) == "Only the owner can change auras."
     assert "in DMs" in one(g.reg, SAMPLE["runs"](g), member, officer=True, channel=None)
     assert one(g.reg, SAMPLE["self"](g), 424242, channel=GENERAL_CH) == "Only registered members can change your absences. Register a character first."

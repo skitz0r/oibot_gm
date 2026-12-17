@@ -59,7 +59,7 @@ export function MyLootCard({ meta }: { meta: Meta }) {
     <Card>
       <CardHeader title="My loot" hint={total > PAGE || q ? `newest first · ${total}` : "newest first"} />
       <Stack p="md" gap={4}>
-        {(total > PAGE || q) && <TextInput size="xs" mb={6} placeholder="Search your awards — item, character or boss" value={q} maxLength={60} onChange={(e) => setQ(e.currentTarget.value)} />}
+        {(total > PAGE || q) && <TextInput size="xs" mb={6} placeholder="Search your awards by item, character or boss" value={q} maxLength={60} onChange={(e) => setQ(e.currentTarget.value)} />}
         {rows === null && <Text size="sm" c="dimmed">Loading…</Text>}
         {rows?.length === 0 && <Text size="sm" c="dimmed">{q ? "None of your awards match." : (LOOT_EXTRAS ? "Nothing yet. Say what you want on your wishlist below." : "No loot recorded for you yet.")}</Text>}
         {rows?.map((r, i) => (
@@ -174,7 +174,7 @@ export function WishlistCard({ meta }: { meta: Meta }) {
     <Card>
       <CardHeader title="Wishlist" hint={`up to ${max} per character · the council sees it when it scores a drop`} />
       <Stack p="md" gap="md">
-        {chars.length === 0 && <Text size="sm" c="dimmed">Register a character first — a wishlist belongs to a character.</Text>}
+        {chars.length === 0 && <Text size="sm" c="dimmed">Register a character first. A wishlist belongs to a character.</Text>}
         {chars.map((c) => {
           const mine = edit?.label === c.label;
           return (
@@ -189,7 +189,7 @@ export function WishlistCard({ meta }: { meta: Meta }) {
                   <Text size="sm" w={22} c="dimmed">{e.rank}.</Text>
                   <Text size="sm" truncate style={{ flex: 1, minWidth: 0 }}><ItemName id={e.item_id} name={e.name} /></Text>
                   {e.received && <Badge size="xs" variant="light" color="teal">received {e.received_label}</Badge>}
-                  {!e.known && <Tooltip label="not on the tables yet — matched by name once it drops"><Badge size="xs" variant="outline" color="gray">by name</Badge></Tooltip>}
+                  {!e.known && <Tooltip label="not on the tables yet, matched by name once it drops"><Badge size="xs" variant="outline" color="gray">by name</Badge></Tooltip>}
                   <Badge size="xs" variant="light" color={e.offspec ? "gray" : "teal"}>{e.offspec ? "OS" : "MS"}</Badge>
                 </Group>
               ))}
@@ -207,7 +207,7 @@ export function WishlistCard({ meta }: { meta: Meta }) {
                     </Group>
                   ))}
                   <Group gap="xs" wrap="nowrap">
-                    <Autocomplete size="xs" style={{ flex: 1 }} placeholder={edit.rows.length >= max ? `full (${max})` : "add an item — type its name"} disabled={edit.rows.length >= max}
+                    <Autocomplete size="xs" style={{ flex: 1 }} placeholder={edit.rows.length >= max ? `full (${max})` : "Add an item by its name"} disabled={edit.rows.length >= max}
                       value={q} onChange={setQ} data={found.map((f) => ({ value: f.name, label: f.boss ? `${f.name} · ${f.boss}` : f.name }))}
                       onOptionSubmit={(v) => addItem(v)} onKeyDown={(e) => { if (e.key === "Enter") addItem(q); }} />
                     <Button size="xs" variant="default" disabled={!q.trim()} onClick={() => addItem(q)}>Add</Button>

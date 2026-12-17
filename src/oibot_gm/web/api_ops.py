@@ -34,7 +34,7 @@ ASK_GUIDE = "Free-form questions here are for {audience}; /help lists what the b
 
 
 def need_token_error(restarted: bool) -> dict:
-    return {"error": f"apply needs the token of a preview you made in the last {PREVIEW_TTL // 60} minutes — preview again (without apply) and apply that",
+    return {"error": f"apply needs the token of a preview you made in the last {PREVIEW_TTL // 60} minutes. Preview again without apply, and apply that one.",
             "restarted": restarted}
 
 
@@ -292,7 +292,7 @@ def install_ops_api(app: FastAPI, bot, *, who, body, live_officer=None, plain_js
             return JSONResponse({"error": "text required (or changes: [{kind, target, fields}])"}, status_code=400)
         provider = getattr(getattr(bot, "ctx", None), "provider", None)
         if provider is None:
-            return JSONResponse({"error": "The bot can't read sentences right now — use the controls on this page."}, status_code=503)
+            return JSONResponse({"error": "The bot can't read sentences right now. Use the controls on this page."}, status_code=503)
         try:
             # the Tell the bot box's own last exchanges (the site keeps no server memory — design §5.51): one fenced block
             from .. import conversation
@@ -402,7 +402,7 @@ def install_ops_api(app: FastAPI, bot, *, who, body, live_officer=None, plain_js
                 "described": described.json_for(v.reg, surface(v), channels_of(v.reg)), "describe": [ln.text for ln in described.lines],
                 "ops": [op.model_dump(exclude_none=True) for op in allowed], "warn": described.warn, "review": True,
                 "fingerprint": described.fingerprint, "revs": want, "applied": [], "results": [],
-                "message": "Not saved: this change is reviewed first — send it again with confirmed: true and these revs (or save it from the page)."}
+                "message": "Not saved: this change is reviewed first. Send it again with confirmed: true and these revs (or save it from the page)."}
 
     app.state.ops_translate = translate  # the other translators (web/api_setup.py's channels) reach the one core through here
 

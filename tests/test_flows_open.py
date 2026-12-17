@@ -64,7 +64,7 @@ def test_a_night_already_open_is_refused_by_its_name(reg, rs, officer, channel):
     h, bot = harness(reg, rs)
     run(FLOWS["raid_open"](h.command(), reg))
     run(h.pick("Pick the raid", RID))
-    run(h.press(f"Next event — {reg.local12(first)}"))
+    run(h.press(f"Next event: {reg.local12(first)}"))
     assert str(cq.already_open_sentence(reg, ev)) in h.text and h.buttons() == ["Back"]
     assert ev.key not in h.text and not bot.calls
 

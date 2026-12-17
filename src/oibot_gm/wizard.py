@@ -490,9 +490,9 @@ def resolve_local(naive: datetime, tz: ZoneInfo) -> tuple[datetime, str]:
 
 def when_note(note: str, dt: datetime) -> str:
     if note == "gap":
-        return f"-# That time doesn't exist that night (the clocks go forward) — using {clock12(dt)}."
+        return f"-# That time doesn't exist that night because the clocks go forward. Using {clock12(dt)}."
     if note == "ambiguous":
-        return f"-# {clock12(dt)} happens twice that night (the clocks go back) — using the first."
+        return f"-# {clock12(dt)} happens twice that night because the clocks go back. Using the first."
     return ""
 
 
@@ -568,7 +568,7 @@ def when_fields(reg: Registry, *, day0: date, default: datetime | None = None, l
     tzname = reg.config.timezone
     return [
         Field("day", "Which day?", day_opts(reg, day0, default=default.date() if default else None, note=day_note, later=later), description=f"days in {tzname}"),
-        Field("hour", "Start time — hour", hour_opts(default.hour if default else 19), description="guild time, 12-hour clock"),
+        Field("hour", "Start time: hour", hour_opts(default.hour if default else 19), description="guild time, 12-hour clock"),
         Field("minute", "Minutes", minute_opts(step, default.minute if default else 0)),
     ]
 

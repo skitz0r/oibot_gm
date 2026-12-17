@@ -606,7 +606,7 @@ def test_tick_wizard_names_a_boss_and_an_item_not_on_the_table(night):
         assert "no loot table yet" in h.text and "Not on the table" in h.buttons()
         await h.press("Not on the table")
         await h.submit(name="Shard of Doom", copies="2")
-        assert "Tick **Shard of Doom** from **Gatekeeper** — 2 of each?" in h.text
+        assert "Tick **Shard of Doom** from **Gatekeeper**, 2 of each?" in h.text
         assert not n.s.drop_list, "nothing before Tick"
         await h.press("Tick")
     run(go())

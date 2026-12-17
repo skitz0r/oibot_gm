@@ -1369,7 +1369,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    open a sheet early from the Events page, however far ahead the night is: each night under *Coming up* has **Open the
    sheet now** (greyed, with why, only when that night's event was cancelled or has ended), and **New event** (the page is `/events/new`) makes a one-off — see *New event and the lineup
    builder* below. `/raid open` does the same in Discord: pick the raid,
-   then **Next event — <time>**, **Another upcoming event** (the next three weeks, and each schedule's next three nights
+   then **Next event: <time>**, **Another upcoming event** (the next three weeks, and each schedule's next three nights
    however far ahead) (each labelled with its schedule's name when there are several)
    or **One-off event** (each schedule an officer opens as *Pick a time for <its name>*, or *Pick my own day and time*: day, hour and minutes in
    15-minute steps from lists; nothing typed; more than three schedules opened by an officer come as one *Pick the

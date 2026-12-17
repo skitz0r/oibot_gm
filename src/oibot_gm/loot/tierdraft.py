@@ -199,7 +199,7 @@ def parse_csv(reg, text: str) -> dict:
         try:
             spec_cols[i] = reg._tier_key(h)
         except RegistryError as e:
-            errors.append(f"column {h}: {e}. Skipped")
+            errors.append(f"column {h}: {e}. The column is skipped.")
     items = reg.items()
     profile_items = reg.profile.items
     wanted: dict[str, dict[str, str | None]] = {}
@@ -231,7 +231,7 @@ def parse_csv(reg, text: str) -> dict:
                 continue
             t = v.upper()
             if t not in TIER_VALUES:
-                errors.append(f"row {n} ({it.name}) {sk}: '{v}' is not a tier (S+, S, A, B or - to clear). Skipped")
+                errors.append(f"row {n} ({it.name}) {sk}: '{v}' is not a tier (S+, S, A, B or - to clear). The row is skipped.")
                 continue
             target[sk] = t
     out_items, cells, unchanged = [], 0, 0
@@ -247,7 +247,7 @@ def parse_csv(reg, text: str) -> dict:
                 if before is None:
                     continue
                 if base is not None and base == before:
-                    errors.append(f"{it.name} {sk}: that tier comes from the game profile. Set another tier instead of clearing it; skipped")
+                    errors.append(f"{it.name} {sk}: that tier comes from the game profile. Set another tier instead of clearing it. The row is skipped.")
                     continue
                 clear.append(sk)
                 after = base

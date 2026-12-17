@@ -109,12 +109,12 @@ export function SetupCard({ onHost }: { onHost?: (shown: boolean) => void } = {}
             ) : <Text size="sm" c="dimmed">No invite link (DISCORD_CLIENT_ID isn't set on the host).</Text>}
             <Box>
               <Text size="sm" fw={600}>Servers that aren't guilds yet</Text>
-              {data.host.unclaimed.length === 0 ? <Text size="sm" c="dimmed">None — every server the bot is in is a guild.</Text>
+              {data.host.unclaimed.length === 0 ? <Text size="sm" c="dimmed">Every server the bot is in is a guild.</Text>
                 : data.host.unclaimed.map((g) => <Text key={g.id} size="sm">{g.name} — <Code>/gm config owner</Code> there claims it{g.missing.length ? ` · missing ${g.missing.join(", ")}` : ""}</Text>)}
             </Box>
             <Box>
               <Text size="sm" fw={600}>Parked guilds</Text>
-              {data.host.detached.length === 0 ? <Text size="sm" c="dimmed">None — every guild still has the bot in its server.</Text>
+              {data.host.detached.length === 0 ? <Text size="sm" c="dimmed">Every guild still has the bot in its server.</Text>
                 : data.host.detached.map((g) => <Text key={g.key} size="sm">{g.name} — the bot was removed from its server{g.detached ? ` (${g.detached})` : ""}; invite it back and it is served again (nothing was deleted)</Text>)}
             </Box>
             {(data.host.facts || []).length > 0 && <Stack gap={4}>{data.host.facts.map((ln, i) => <Text key={i} size="sm" style={{ overflowWrap: "anywhere" }}>{ln}</Text>)}</Stack>}
