@@ -15,6 +15,11 @@ import { useDirty } from "../hooks/useDirty";
 import { useRefresh } from "../hooks/usePoll";
 import { useLive } from "../hooks/useLive";
 import css from "./listpage.module.css";
+import { AurasPage } from "./Auras";
+
+/** The Auras page lives in the Raids list since 2026-12-16 (its own rail entry before): /raids/auras, under its own
+ *  group below the raids. No raid has this id: registry.own_raid_id never gives it. */
+export const AURAS_ID = "auras";
 
 type View = "rules" | "priority" | "readiness";
 const VIEWS: View[] = ["rules", "priority", "readiness"];
@@ -39,16 +44,18 @@ export function RaidsPage({ meta }: { meta: Meta }) {
   if (!data) return <Text c="dimmed">Loading…</Text>;
   const view: View = VIEWS.includes(params.get("view") as View) ? (params.get("view") as View) : "rules";
   const at = (rid: string) => `/raids/${encodeURIComponent(rid)}${view === "rules" ? "" : `?view=${view}`}`;
+  const auras = id === AURAS_ID;
   const selected = id ?? (phone ? null : data.raids[0]?.id ?? null);
-  const raid = data.raids.find((r) => r.id === selected) || null;
+  const raid = auras ? null : data.raids.find((r) => r.id === selected) || null;
   const size = (r: RaidRule) => r.page?.details.find((f) => f.label === "Size")?.value;
   const added = async (name: string) => {  // the new raid, found by its name in the fresh list, opens
     const made = (await load().catch(() => null))?.raids.find((r) => r.own && r.name === name);
     if (made) navigate(`/raids/${encodeURIComponent(made.id)}`);
   };
   return (
-    <ListPage title="Raids" selected={raid ? raid.id : null} back="/raids" action={<AddRaid data={data} onAdded={added} />}
-      groups={[{ label: "Raids", items: data.raids.map((r) => ({ id: r.id, title: r.name, subtitle: size(r), to: at(r.id) })) }]}
+    <ListPage title="Raids" selected={auras ? AURAS_ID : raid ? raid.id : null} back="/raids" action={<AddRaid data={data} onAdded={added} />}
+      groups={[{ label: "Raids", items: data.raids.map((r) => ({ id: r.id, title: r.name, subtitle: size(r), to: at(r.id) })) },
+        { label: "Buffs", items: [{ id: AURAS_ID, title: "Auras", to: `/raids/${AURAS_ID}` }] }]}
       empty={<Text size="sm" c="dimmed" px={12}>{meta.page_words.raids_empty}</Text>}>
       {raid && raid.page && (
         <RaidDetail key={raid.id} r={raid} meta={meta} view={view} setView={(v) => setParams(v === "rules" ? {} : { view: v }, { replace: true })}
@@ -56,7 +63,8 @@ export function RaidsPage({ meta }: { meta: Meta }) {
           onRemoved={() => { navigate("/raids"); reload(); }}
           fetchRaid={async () => (await load()).raids.find((r) => r.id === raid.id)!} />
       )}
-      {id && !raid && <Text c="dimmed">{meta.page_words.raid_missing}</Text>}
+      {auras && <AurasPage meta={meta} />}
+      {id && !auras && !raid && <Text c="dimmed">{meta.page_words.raid_missing}</Text>}
     </ListPage>
   );
 }

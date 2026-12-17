@@ -22,7 +22,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** The monitor for the local jobs on the Mac mini: are they loaded, running, failing; what the current run is doing; the
  *  proposals officers decide (the consequence comes from the server — the page never writes its own promise). */
-export function AgentsPage() {
+/** `bare`: drawn as Config's Agents tab (2026-12-16) — no page title, Apply now / Run review now kept. */
+export function AgentsPage({ bare = false }: { bare?: boolean } = {}) {
   const [data, setData] = useState<Agents | null>(null);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [newsItems, setNews] = useState<NewsItem[]>([]);
@@ -98,7 +99,7 @@ export function AgentsPage() {
   return (
     <Stack gap="lg">
       {confirmDialog}
-      <PageTitle title="Agents" intro="The jobs on the Mac mini that read the game news and apply approved corrections. The page follows a running job step by step."
+      <PageTitle title={bare ? "" : "Agents"} intro={bare ? undefined : "The jobs on the Mac mini that read the game news and apply approved corrections. The page follows a running job step by step."}
         right={data.owner && <Group gap="xs">
           {(data.approved > 0 || data.restart_pending) && <Button variant="default" onClick={() => kick("apply")} loading={busy === "apply"} disabled={apply?.state === "running"}>Apply now{data.approved > 0 ? ` (${data.approved})` : ""}</Button>}
           <Button leftSection={<IconPlayerPlay size={16} />} onClick={() => kick("review")} loading={busy === "review"} disabled={data.jobs.some((j) => j.job === "review" && j.state === "running")}>Run review now</Button>

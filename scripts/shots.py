@@ -27,7 +27,7 @@ SCRATCH = "http://127.0.0.1:8799"  # scripts/serve_scratch.py
 SCRATCH_TOKEN = "a" * 64  # tests/test_mcp.TOKEN: the scratch server's owner login
 
 PAGES = ["/app/me", "/app/events", "/app/events/new", "/app/schedules", "/app/schedules/new", "/app/raids", "/app/members", "/app/loot", "/app/loot-log", "/app/professions", "/app/applications",
-         "/app/policy", "/app/agents", "/app/auras", "/app/ops", "/app/config", "/app/help", "/schedule"]
+         "/app/policy", "/app/raids/auras", "/app/leveling-guide", "/app/config", "/app/help", "/schedule"]
 # list pages (phase 4): on the phone the list shows first; the first [data-list-item] is tapped and the detail shot too
 DETAIL = {"/app/raids", "/app/events", "/app/schedules"}
 ap = argparse.ArgumentParser(description="Screenshot every dashboard page.")
@@ -48,10 +48,10 @@ if args.guild:
     HEADERS["X-Oibot-Guild"] = args.guild
 QUERY = f"g={args.guild}" if args.guild else ""
 # the tabbed views a plain page load doesn't show: (page, tab text) → <view>-<page>-<tab>.png, the tab clicked by its text
-TABS = {"/app/me": ["Leveling guide"], "/app/ops": ["Plain-text permissions", "Listening"],
+TABS = {
         "/app/members": ["Absences", "Test bench"],
         "/app/loot": ["History", "Precedents", "Items", "Wishlists", "Appeals", "Companions"],
-        "/app/config": ["Settings", "Channels", "Recruitment and more", "Companions"]}
+        "/app/config": ["Settings", "Channels", "Recruitment and more", "Companions", "Ops", "Agents"]}
 
 
 def url(path: str) -> str:

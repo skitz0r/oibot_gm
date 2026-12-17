@@ -129,7 +129,7 @@ def main() -> None:
             import os
 
             public = os.environ.get("OIBOT_WEB_URL") or agents_url()
-            subprocess.run(["open", public.rstrip("/") + "/app/agents"], check=False)
+            subprocess.run(["open", public.rstrip("/") + "/app/config?tab=agents"], check=False)
 
         def run_review(self, _):
             st = agents.read_status("review")
