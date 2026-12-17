@@ -55,9 +55,9 @@ QUIET_AFTER_S = 120  # no event for this long: "quiet" (breaks and trash pulls a
 GONE_KEEP_S = 6 * 3600  # a disconnected companion stays listed (state "disconnected") this long
 
 
-REVOKED = "this companion's token was revoked — ask the guild's owner for a new one (Config › Companions)"
+REVOKED = "this companion's token was revoked. Ask the guild's owner for a new one (Config › Companions)"
 BAD_TOKEN = "hello with a valid token first"
-UNAVAILABLE = "the bot can't check this companion's token right now (its guild isn't being served) — retrying"
+UNAVAILABLE = "the bot can't check this companion's token right now (its guild isn't being served). Retrying."
 
 
 class TokenUnverifiable(Exception):
@@ -413,9 +413,9 @@ def ops_warner(bot) -> Callable[["Companion", str], Awaitable[None]]:
 
 
 # ---------------------------------------------------------------- the companion tokens card (Loot › Companions)
-LISTEN_OFF = ("The loot feed isn't listening on this host yet — it starts with the first token; a companion on another PC also "
+LISTEN_OFF = ("The loot feed isn't listening on this host yet. It starts with the first token, and a companion on another PC also "
               "needs OIBOT_FEED_BIND set on the host.")
-LISTEN_LOCAL = "The loot feed is listening on this machine only — set OIBOT_FEED_BIND for companions on other PCs."
+LISTEN_LOCAL = "The loot feed is listening on this machine only. Set OIBOT_FEED_BIND for companions on other PCs."
 LISTEN_ON = "The loot feed is listening."
 
 

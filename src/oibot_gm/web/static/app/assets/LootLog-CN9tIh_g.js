@@ -1,1 +1,0 @@
-import{_t as e,b as t,r as n}from"./Page-DBC9tbs7.js";import{n as r}from"./Awards-Djw3h6Ma.js";var i=e();function a({meta:e}){return(0,i.jsxs)(t,{gap:`lg`,children:[(0,i.jsx)(n,{title:`Loot log`}),(0,i.jsx)(r,{meta:e})]})}export{a as LootLogPage};

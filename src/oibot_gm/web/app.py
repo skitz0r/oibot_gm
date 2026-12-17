@@ -263,7 +263,7 @@ def login_href(next_path: str) -> str:
     return "/auth/login?next=" + quote(next_path, safe="/")
 
 
-INVITES_CLOSED = "Invitations are closed — ask an officer in game."  # B10: a homepage with no invite still says how to get in
+INVITES_CLOSED = "Invitations are closed. Ask an officer in game."  # B10: a homepage with no invite still says how to get in
 INTRO_ONE = "A World of Warcraft raiding guild. Members keep their characters, schedules and raid signups here."
 INTRO_MANY = "World of Warcraft raiding guilds. Members keep their characters, schedules and raid signups here."
 
@@ -487,7 +487,7 @@ def report_leak(bot, request, where: str) -> None:
         return
     hosts = getattr(bot, "host_ids", None)
     ids = list(hosts()) if hosts is not None else sorted(superusers_of())
-    text = (f"✖ The MCP owner token was used from outside this machine ({where}) and refused — the token has leaked: rotate "
+    text = (f"✖ The MCP owner token was used from outside this machine ({where}) and refused. The token has leaked: rotate "
             "OIBOT_MCP_TOKEN in .env on the host and restart the bot.")
     try:
         loop = asyncio.get_running_loop()
@@ -570,7 +570,7 @@ async def mcp_actor(request, bot, v: Viewer) -> Viewer:
     uid = int(raw)
     role = await guild_routing.role_of(bot, v.reg, uid, max_age=guild_routing.PRIV_LIVE)
     if role not in ("owner", "officer"):
-        raise HTTPException(403, f"X-Oibot-Actor {uid} is not an officer of {v.reg.config.name} — MCP decisions are made as an officer of the guild.")
+        raise HTTPException(403, f"X-Oibot-Actor {uid} is not an officer of {v.reg.config.name}. MCP decisions are made as an officer of the guild.")
     name = member_name(bot, v.reg, uid)
     if name == str(uid):  # no member record, no gateway user: the server member the role check just looked up
         guild = bot.get_guild(v.reg.config.discord_guild_id) if hasattr(bot, "get_guild") else None

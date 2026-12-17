@@ -149,7 +149,7 @@ export function ConfigPage({ meta }: { meta: Meta }) {
 
             <Accordion variant="contained">
               <Accordion.Item value="yaml">
-                <Accordion.Control>As stored (advanced) — guild.yaml in machine form</Accordion.Control>
+                <Accordion.Control>As stored (advanced): guild.yaml in machine form</Accordion.Control>
                 <Accordion.Panel><Box style={{ overflowX: "auto" }}><Code block p="md" style={{ background: "transparent", fontSize: 12.5 }}>{data.yaml}</Code></Box></Accordion.Panel>
               </Accordion.Item>
             </Accordion>
@@ -272,7 +272,7 @@ function SettingsCard({ meta, data, draft, setDraft, stale, onReload, onSaved }:
           <Fact label="Officer roles" value={st.officer_roles.map((r) => `@${r.name}`).join(", ") || "none (Manage Server counts)"} />
           <Fact label="About the guild" value={st.about || "—"} />
         </SimpleGrid>
-        {st.officer_roles_pending.length > 0 && <Text size="xs" c="orange" px="md" pb="md">Not found in the server (from an older config, by name): {st.officer_roles_pending.join(", ")} — edit the settings to pick the role again.</Text>}
+        {st.officer_roles_pending.length > 0 && <Text size="xs" c="orange" px="md" pb="md">Not found in the server (from an older config, by name): {st.officer_roles_pending.join(", ")}. Edit the settings to pick the role again.</Text>}
         <Text size="xs" c="dimmed" px="md" pb="md">Owner: {st.owner_id ? (st.owner_name || "set") : "not claimed — /gm config owner"} · transfer with /gm config owner in the server</Text>
       </Card>
     );
@@ -282,7 +282,7 @@ function SettingsCard({ meta, data, draft, setDraft, stale, onReload, onSaved }:
   const tzError = tzPreview?.described?.lines.find((l) => l.error)?.error;
   return (
     <Card>
-      <CardHeader title="Settings" hint="edit mode — nothing is saved until Save" />
+      <CardHeader title="Settings" hint="edit mode, nothing is saved until Save" />
       <Stack gap="md" p="md">
         {stale && <Alert color="yellow" variant="light" p="xs"><Group justify="space-between"><Text size="sm">Someone changed the settings since you opened them.</Text><Button size="xs" variant="default" leftSection={<IconRefresh size={13} />} onClick={onReload}>Reload (keeps your edits)</Button></Group></Alert>}
         {conflicts.length > 0 && (
@@ -301,7 +301,7 @@ function SettingsCard({ meta, data, draft, setDraft, stale, onReload, onSaved }:
           </Alert>
         )}
         <Box>
-          <Select label="Timezone" description="every schedule, lock and clock on the site and in Discord — pick the city whose clock you keep" data={meta.timezones || [{ group: "Current", items: [{ value: st.timezone, label: st.timezone }] }]}
+          <Select label="Timezone" description="every schedule, lock and clock on the site and in Discord. Pick the city whose clock you keep" data={meta.timezones || [{ group: "Current", items: [{ value: st.timezone, label: st.timezone }] }]}
             value={d.timezone} onChange={(v) => v && setDraft({ ...d, timezone: v })} searchable allowDeselect={false} nothingFoundMessage="no such city" maxDropdownHeight={320} w={360} />
           {d.timezone !== st.timezone && (
             <Stack gap={2} mt={6}>
@@ -380,13 +380,13 @@ function NewsCard({ data, ro, onSaved }: { data: ConfigData; ro: boolean; onSave
   const items = news?.items || [];
   const status = !data.channels.news?.id ? "No news channel set: pick one under Channels for the webhook to post in."
     : items.length ? `Last item kept ${items[items.length - 1].ingested_label} · ${items.length} recent item${items.length === 1 ? "" : "s"} kept`
-    : "Nothing received yet — is the webhook pointed at the news channel?";
+    : "Nothing received yet. Is the webhook pointed at the news channel?";
   return (
     <Card>
       <CardHeader title="News" hint="what the news review keeps from the news channel" action={<Button size="xs" variant="default" leftSection={<IconRefresh size={13} />} loading={busy} disabled={!data.channels.news?.id} onClick={reread}>Re-read the channel</Button>} />
       <Stack gap="sm" p="md">
         <Text size="sm" c={items.length ? undefined : "dimmed"}>{status}</Text>
-        <TagsInput label="News keywords" description="extra words or phrases that make a news post relevant — saved when you leave the field" value={kw} onChange={setKw}
+        <TagsInput label="News keywords" description="extra words or phrases that make a news post relevant, saved when you leave the field" value={kw} onChange={setKw}
           onBlur={commit} onDropdownClose={commit} disabled={ro} clearable maw={560} />
         {always.length > 0 && (
           <Group gap={6} wrap="wrap">

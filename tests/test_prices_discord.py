@@ -267,7 +267,7 @@ def test_who_adds_the_cost_only_when_prices_are_on(reg, market_on):
     assert "Thornwick" in off and "Cost to make" not in off and "Prices as of" not in off
     priced(reg, {BOLT: Price(low=5000, qty=40), MOONCLOTH: Price(low=12000, qty=3)}, at=now())
     on = ask("mooncloth bag")
-    assert "Cost to make: at least 3g 20s — 4 reagents have none listed." in on and "Prices as of <t:" in on
+    assert "Cost to make: at least 3g 20s. 4 reagents have none listed." in on and "Prices as of <t:" in on
     assert on.index("Mooncloth Bag") < on.index("Cost to make") < on.index("Thornwick")
     # a recipe nobody makes still gains its cost
     nobody = ask("#" + str(reg.profile.recipes_named("mooncloth robe")[0].id))

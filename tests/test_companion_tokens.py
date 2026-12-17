@@ -452,7 +452,7 @@ def test_a_loopback_feed_is_listening_on_this_machine_only(cw):
     r = cw.c.get("/api/companions", headers=h)
     d = r.json()
     assert d["listening"] and d["local_only"] and d["listen_words"] == LISTEN_LOCAL
-    assert "listening on this machine only — set OIBOT_FEED_BIND for companions on other PCs" in d["listen_words"]
+    assert "listening on this machine only. Set OIBOT_FEED_BIND for companions on other PCs" in d["listen_words"]
     assert "127.0.0.1" not in r.text and "8787" not in r.text, "never the bind address"
     cw.c.cookies.clear()
     loot = cw.c.get("/api/loot/companions", headers=MCP)  # Loot › Companions (officers; the MCP token acts as the owner)
@@ -602,7 +602,7 @@ def test_a_dm_that_cant_be_delivered_issues_nothing(reg, rs, in_server):
         await h.pick_member("Pick the raid leader", leader)
         await h.press("Issue and DM")
     run(go())
-    assert "Couldn't DM Rhozy" in h.text and "not delivered — nothing is active" in h.text
+    assert "Couldn't DM Rhozy" in h.text and "not delivered. Nothing is active" in h.text
     assert reg.feed_tokens(include_revoked=False) == [], "the token was withdrawn at once"
 
 
@@ -621,7 +621,7 @@ def test_any_dm_failure_withdraws_the_token_audits_and_says_nothing_is_active(re
         await h.pick_member("Pick the raid leader", leader)
         await h.press("Issue and DM")
     run(go())
-    assert "Couldn't DM Rhozy (the DM failed) — not delivered — nothing is active" in h.text
+    assert "Couldn't DM Rhozy (the DM failed), not delivered. Nothing is active" in h.text
     assert reg.feed_tokens(include_revoked=False) == [] and len(reg.feed_tokens()) == 1, "issued, then withdrawn at once"
     lines = [t for _k, lvl, t in h.client.ops.lines if lvl == "warn"]
     assert any("withdrawn: the DM to Rhozy didn't arrive" in t for t in lines), h.client.ops.lines

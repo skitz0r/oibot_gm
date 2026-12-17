@@ -109,7 +109,7 @@ class WishlistWizard(Wizard):
         if n:
             items.append(self.button("Remove one", self.remove_menu))
         items.append(self.button("Done", self.done, discord.ButtonStyle.primary))
-        await self.show(interaction, head + ("" if n < WISHLIST_MAX else f"\nThe list is full ({WISHLIST_MAX}) — remove one to add another."), *items)
+        await self.show(interaction, head + ("" if n < WISHLIST_MAX else f"\nThe list is full ({WISHLIST_MAX}). Remove one to add another."), *items)
 
     async def done(self, interaction: discord.Interaction) -> None:
         c = self.char()
@@ -140,7 +140,7 @@ class WishlistWizard(Wizard):
             return
         it = self.reg.items().get(v)
         if it is None:
-            await self.home(interaction, "❌ That item is gone from the list — pick again.")
+            await self.home(interaction, "❌ That item is gone from the list. Pick again.")
             return
         self.draft["item"], self.draft["name"] = v, it.name
         await self.open_form(interaction, self.details_form())
@@ -161,8 +161,8 @@ class WishlistWizard(Wizard):
             await self.details_prompt(interaction)
             return
         opts = [Opt(k, it.name, it.boss or None) for k, it in hits[:MAX_OPTIONS - 1]]
-        opts.append(Opt(BYNAME, f"Keep “{q[:60]}” by name", "not on the tables yet — matched by name once it drops"))
-        lead = f"{len(hits)} item(s) match “{q}”" + (" (the first 24 shown)" if len(hits) > MAX_OPTIONS - 1 else "") + "." if hits else f"No item called “{q}” on the tables or among the learned drops — keep it by name, or search again."
+        opts.append(Opt(BYNAME, f"Keep “{q[:60]}” by name", "Not on the loot tables yet. The bot matches it by name once it drops."))
+        lead = f"{len(hits)} item(s) match “{q}”" + (" (the first 24 shown)" if len(hits) > MAX_OPTIONS - 1 else "") + "." if hits else f"No item called “{q}” on the tables or among the learned drops. Keep it by name, or search again."
         await self.show(interaction, lead, self.select("Pick the item", opts, self.found_picked), self.button("Search again", self.search_again), self.button("Back", self.home))
 
     async def search_again(self, interaction: discord.Interaction) -> None:
@@ -175,7 +175,7 @@ class WishlistWizard(Wizard):
         else:
             it = self.reg.items().get(v)
             if it is None:
-                await self.home(interaction, "❌ That item is gone from the list — pick again.")
+                await self.home(interaction, "❌ That item is gone from the list. Pick again.")
                 return
             self.draft["item"], self.draft["name"] = v, it.name
         await self.open_form(interaction, self.details_form())
@@ -183,7 +183,7 @@ class WishlistWizard(Wizard):
     # ---- place and MS/OS
     async def details_prompt(self, interaction: discord.Interaction) -> None:
         """After a modal (a form can't open from another form) or from the log button: one press to the details form."""
-        await self.show(interaction, f"**{self.draft['name']}** for **{self.draft['character']}** — pick its place on the list and main or offspec.",
+        await self.show(interaction, f"**{self.draft['name']}** for **{self.draft['character']}**. Pick its place on the list and main or offspec.",
                         self.button("Place and MS/OS", self.open_details, discord.ButtonStyle.primary), self.button("Back", self.home))
 
     async def open_details(self, interaction: discord.Interaction) -> None:
@@ -195,7 +195,7 @@ class WishlistWizard(Wizard):
         on = next((e for e in entries if (self.draft["item"] and e.key == self.draft["item"]) or e.name.lower() == (self.draft["name"] or "").lower()), None)
         last = len(entries) if on else min(len(entries) + 1, WISHLIST_MAX)
         cur = on.rank if on else last
-        ranks = [Opt(str(n), f"#{n}" + (" — most wanted" if n == 1 else " — last" if n == last and n > 1 else ""), default=n == cur) for n in range(1, last + 1)]
+        ranks = [Opt(str(n), f"#{n}" + (", most wanted" if n == 1 else ", last" if n == last and n > 1 else ""), default=n == cur) for n in range(1, last + 1)]
         off = on.offspec if on else self.draft["offspec"]
         kinds = [Opt("ms", "Main spec (MS)", default=not off), Opt("os", "Offspec (OS)", default=off)]
         return Form(f"{self.draft['name']}"[:45], [
@@ -217,7 +217,7 @@ class WishlistWizard(Wizard):
         moving = c is not None and any((d["item"] and e.key == d["item"]) or e.name.lower() == (d["name"] or "").lower() for e in c.wishlist)
         known = d["item"] is not None
         text = (f"{'Move' if moving else 'Add'} **{d['name']}** {'to' if moving else 'at'} **#{d['rank']}** on **{d['character']}**'s wishlist · "
-                f"{'offspec' if d['offspec'] else 'main spec'}" + (f" — “{d['note']}”" if d["note"] else "")
+                f"{'offspec' if d['offspec'] else 'main spec'}" + (f". “{d['note']}”" if d["note"] else "")
                 + ("" if known else "\n-# Not on the tables yet: kept by name, matched once it drops."))
         await self.show(interaction, text, self.button("Confirm", self.save, discord.ButtonStyle.success), self.button("Change", self.open_details),
                         self.button("Back", self.home))
@@ -241,7 +241,7 @@ class WishlistWizard(Wizard):
     async def remove_menu(self, interaction: discord.Interaction) -> None:
         c = self.char()
         opts = [Opt(e.name, f"{e.rank}. {e.name}", "offspec" if e.offspec else "main spec") for e in (c.wishlist if c else [])]
-        await self.show(interaction, "Which item comes off the list? (an item you received stays on the site, greyed — remove it here when you're done with it)",
+        await self.show(interaction, "Which item comes off the list? An item you received stays on the site, greyed, until you remove it here.",
                         self.select("Pick the item", opts, self.remove_picked), self.button("Back", self.home))
 
     async def remove_picked(self, interaction: discord.Interaction, values: list[str]) -> None:

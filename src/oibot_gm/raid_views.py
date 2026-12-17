@@ -504,7 +504,7 @@ def suggested_block(reg: Registry, ico, plan) -> str:
         alts = " · ".join(" + ".join(a.display_name for a in opt) for opt in st.options[1:])
         lines.append("-# " + why + (f" · alternates: {alts}" if alts else ""))
     if len(seats) > SUGGEST_LINES:
-        lines.append(f"-# +{len(seats) - SUGGEST_LINES} more — Ask sends only the {SUGGEST_LINES} above; Suggest… lists them all")
+        lines.append(f"-# +{len(seats) - SUGGEST_LINES} more. Ask sends only the {SUGGEST_LINES} above; Suggest… lists them all")
     short = still_short_md(ico, plan)
     lines.append(f"Still short if everyone says yes: {short or rc.still_short_words(plan)}")  # the empty word is raidcycle's, as on every other surface
     lines += ["-# " + t for t in rc.tentative_cover_lines(plan)]  # read-only: an officer places them by hand, Ask never reaches them
@@ -707,7 +707,7 @@ def lock_preview_embed(reg: Registry, ev: rc.RaidEvent, rosters: list, ico) -> d
     if left:
         names = [f"{ico('spec', f'{p.cls}:{p.spec}')} {p.character or p.signup_name}" for p in left[:LEFTOVER_LINES]]
         e.add_field(name=f"Leftovers ({len(left)})", value=_column(names + ([f"+{len(left) - LEFTOVER_LINES} more on the board"] if len(left) > LEFTOVER_LINES else [])), inline=False)
-    e.set_footer(text="Nothing is saved — Lock now builds the roster again from the sheet as it is then.")
+    e.set_footer(text="Nothing is saved. Lock now builds the roster again from the sheet as it is then.")
     return e
 
 
@@ -1108,7 +1108,7 @@ def loot_drops_block(session) -> str:
     for d in session.drop_list:
         by_boss.setdefault(d.boss, {"ticked": 0, "proposed": 0, "awarded": 0})[session.drop_state(d)] += 1
     if not by_boss:
-        return "**Drops** — nothing ticked yet"
+        return "**Drops**: nothing ticked yet"
     lines = ["**Drops**"]
     for boss in sorted(by_boss, key=lambda b: order.index(b) if b in order else len(order)):
         c = by_boss[boss]
@@ -1146,11 +1146,11 @@ def loot_status_text(reg: Registry, session, ev, *, judging: dict | None = None,
     elif session.distributing:
         bits.append(f"⚖️ Judging {len(session.distributing.get('drops') or [])} drop(s) ({session.distributing.get('by', '?')})")
     if session.interrupted and not session.distributing and not judging:
-        bits.append(f"⚠ Distribute was interrupted at {reg.local12(session.interrupted.get('since'), '%I:%M %p')} — press Distribute")
+        bits.append(f"⚠ Distribute was interrupted at {reg.local12(session.interrupted.get('since'), '%I:%M %p')}. Press Distribute.")
     if c["proposals"]:
         bits.append(f"{c['proposals']} proposal(s) pending" + (f" ({c['overrides']} override)" if c["overrides"] else ""))
     if c["undistributed"]:
-        bits.append(f"{c['undistributed']} to judge" + (" — auto-distribute on" if auto else ""))
+        bits.append(f"{c['undistributed']} to judge" + (", auto-distribute on" if auto else ""))
     if c["reasons"]:
         bits.append(f"{c['reasons']} waiting for a reason")
     if c["conflicts"]:
@@ -1165,7 +1165,7 @@ def loot_status_text(reg: Registry, session, ev, *, judging: dict | None = None,
         else:
             bits.append("waiting for drops")
     if session.scores_only or not provider:  # the banner (§2.7): picks by score, no model call
-        bits.append("✎ scores only" + (f" ({session.scores_only.get('by')})" if session.scores_only else " — Claude unavailable"))
+        bits.append("✎ scores only" + (f" ({session.scores_only.get('by')})" if session.scores_only else ", Claude unavailable"))
     line = " · ".join(bits)
     chip = presence_line(reg, presence or [])
     return line + (f"\n{chip}" if chip else "")
@@ -1189,28 +1189,28 @@ def loot_layout(reg: Registry, ev, session, ico, *, status: str, show_distribute
     body = [loot_drops_block(session), status]
     untiered = sorted({d.item_name for d in session.drop_list if not d.tiered})
     if untiered:
-        body.append(f"-# 🆕 {len(untiered)} untiered tonight — scored the same for everyone; tier them on Loot › Items")
+        body.append(f"-# 🆕 {len(untiered)} untiered tonight. Scored the same for everyone; tier them on Loot › Items")
     parts.append(ui.TextDisplay("\n".join(body)[:1800]))
     owed = list(session.pending_reasons)
     if owed or session.conflicts:
         lines = ["**Needs an officer**"]
-        lines += [f"⚠ {x.get('item')} → {x.get('recipient')} in game (bot: {x.get('bot')}) — give the reason" for x in owed[:8]]
-        lines += [f"⚠ {x.get('item')}: in game {x.get('in_game')}, recorded {x.get('recorded')} — correct it" for x in session.conflicts[:8]]
+        lines += [f"⚠ {x.get('item')} → {x.get('recipient')} in game (bot: {x.get('bot')}). Give the reason." for x in owed[:8]]
+        lines += [f"⚠ {x.get('item')}: in game {x.get('in_game')}, recorded {x.get('recorded')}. Correct it." for x in session.conflicts[:8]]
         parts.append(ui.TextDisplay("\n".join(lines)[:1500]))
         opts = [discord.SelectOption(label=f"{x.get('item')} → {x.get('recipient')}"[:100], value=f"why.{x.get('drop_id')}", description="give the reason (becomes the precedent)")
                 for x in owed if x.get("drop_id")][:20]
-        opts += [discord.SelectOption(label=f"{x.get('item')}: {x.get('in_game')} in game"[:100], value=f"fix.{x.get('drop_id')}", description=f"recorded to {x.get('recorded')} — correct it"[:100])
+        opts += [discord.SelectOption(label=f"{x.get('item')}: {x.get('in_game')} in game"[:100], value=f"fix.{x.get('drop_id')}", description=f"recorded to {x.get('recorded')}. Correct it."[:100])
                  for x in session.conflicts if x.get("drop_id")][:25 - len(opts)]
         if opts:
             parts.append(ui.ActionRow(LootPick(reg.key, session.id, "owed", opts, placeholder="Give a reason or correct…")))
     if session.departed:
         names = [p.character or p.signup_name for p in session.departed]
-        parts.append(ui.TextDisplay("**Left the roster** — still candidates: " + ", ".join(names[:12])))
+        parts.append(ui.TextDisplay("**Left the roster** but still candidates: " + ", ".join(names[:12])))
         opts = [discord.SelectOption(label=(p.character or p.signup_name)[:100], value=str(p.discord_id or p.character or p.signup_name)[:100]) for p in session.departed][:25]
         parts.append(ui.ActionRow(LootPick(reg.key, session.id, "remove", opts, placeholder="Remove a candidate…")))
     if unrouted:
         names = list(unrouted)
-        parts.append(ui.TextDisplay("🔌 **Companion not routed** — several councils are live and it can't tell which: "
+        parts.append(ui.TextDisplay("🔌 **Companion not routed**. Several councils are live and it can't tell which: "
                                     + ", ".join(names[:12]) + ". Bind it to this council."))
         opts = [discord.SelectOption(label=n[:100], value=n[:100], description="its drops and awards come here") for n in names][:25]
         parts.append(ui.ActionRow(LootPick(reg.key, session.id, "bind", opts, placeholder="Bind companion…")))
@@ -1278,7 +1278,7 @@ def proposal_md(reg: Registry, ico, p) -> str:
     """One proposal: `#order item → spec icon character` with its flags, then one line of why (or the override)."""
     first = f"`#{p.order}` **{p.item_name}** → {_recipient_icon(ico, p)}**{loot_who(p.to)}**{_flags(p)}"
     if p.override:
-        why = f"{p.override.by} overrode the bot's {loot_who(p.award_to)}: “{p.override.reason}” — not recorded until Confirm"
+        why = f"{p.override.by} overrode the bot's {loot_who(p.award_to)}: “{p.override.reason}”, not recorded until Confirm"
     else:
         just = (p.result.recommendation.justification or "").strip()
         why = just.split(". ")[0][:180] if just else ""
@@ -1316,7 +1316,7 @@ def batch_layout(reg: Registry, session, drop_ids: list[str], ico, *, last: bool
         if a is not None:
             parts.append(ui.TextDisplay(awarded_md(reg, a)))
         elif d is not None:
-            parts.append(ui.TextDisplay(f"⏸ **{d.item_name}** — held (Decide later): Distribute judges it again"))
+            parts.append(ui.TextDisplay(f"⏸ **{d.item_name}** is held. Distribute judges it again."))
         else:
             parts.append(ui.TextDisplay("-# a drop that was un-ticked"))
     total = len(session.proposals)
@@ -1354,14 +1354,14 @@ def item_layout(reg: Registry, session, drop_id: str, ico, *, item=None, url: st
         sub.append(f"{item.slot.replace('_', ' ')} · {item.type}")
     parts: list = [ui.TextDisplay(f"## {f'[{name}]({url})' if url else name}\n" + " · ".join(sub))]
     if (p is not None and not p.tiered) or (p is None and d is not None and not d.tiered):
-        parts.append(ui.TextDisplay("-# No tier data for this item — everyone rostered is a candidate, ranked by attendance and recent loot only. Tier it on Loot › Items."))
+        parts.append(ui.TextDisplay("-# No tier data for this item. Everyone rostered is a candidate, ranked by attendance and recent loot only. Tier it on Loot › Items."))
     if p is not None:
         rec = p.result.recommendation
         cands = "\n".join(candidate_md(ico, c) for c in p.result.candidates[:LOOT_CANDIDATE_LINES]) or "nobody"
         parts.append(ui.TextDisplay("**Candidates**\n" + cands))
         lines = []
         if p.override:
-            lines.append(f"⚠ **{loot_who(p.to)}** — {p.override.by} overrode the bot's {loot_who(p.award_to)}: “{p.override.reason}” · not recorded until Confirm")
+            lines.append(f"⚠ **{loot_who(p.to)}**: {p.override.by} overrode the bot's {loot_who(p.award_to)}: “{p.override.reason}” · not recorded until Confirm")
         else:
             lines.append(f"→ **{loot_who(rec.primary)}** — {(rec.justification or '').strip()[:400]}")
             if rec.deviation_reason:
@@ -1374,7 +1374,7 @@ def item_layout(reg: Registry, session, drop_id: str, ico, *, item=None, url: st
     elif a is not None:
         parts.append(ui.TextDisplay(awarded_md(reg, a)))
     elif d is not None:
-        parts.append(ui.TextDisplay(("⏸ held — " if d.held else "") + "not judged yet: Distribute proposes a recipient"))
+        parts.append(ui.TextDisplay(("⏸ held · " if d.held else "") + "Not judged yet. Distribute proposes a recipient."))
     if outcome:
         parts.append(ui.TextDisplay(outcome))
     elif p is not None:
@@ -1400,7 +1400,7 @@ def why_not_text(p, who: str) -> str:
     if b is None:
         return f"{who} isn't in the candidate table for {p.item_name}."
     if a is None:
-        return f"{loot_who(p.to)} (the pick) isn't in the table — an override: “{p.override.reason if p.override else ''}”."
+        return f"{loot_who(p.to)} (the pick) isn't in the table. An override: “{p.override.reason if p.override else ''}”."
     if b.already_has:
         return f"{b.character} already has {p.item_name}."
     lines = [f"**{p.item_name}**: {a.character} {a.tier} · {a.base_score:.2f}  vs  {b.character} {b.tier} · {b.base_score:.2f}"]

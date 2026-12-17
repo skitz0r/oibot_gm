@@ -193,7 +193,7 @@ def test_cost_of_an_enchant_a_range_and_a_missing_reagent(reg, clock):
                                                      {"id": VIAL, "name": "Crystal Vial", "quantity": 1}]))
     assert short.missing == 1 and short.total == 3600
     assert short.lines[1] == prices.CostLine(id=VIAL, name="Crystal Vial", quantity=1, unit=None, total=None)
-    assert prices.cost_sentence(short) == "Cost to make: at least 36s — 1 reagent has none listed."
+    assert prices.cost_sentence(short) == "Cost to make: at least 36s. One reagent has none listed."
 
 
 def test_a_reagent_listed_twice_is_one_line(reg, clock):
@@ -222,9 +222,9 @@ def test_the_sentences(reg, clock):
     gone = prices.CostLine(id=2, name="B", quantity=1, unit=None, total=None)
     gone2 = prices.CostLine(id=3, name="C", quantity=2, unit=None, total=None)
     assert prices.cost_sentence(cost([known])) == "Cost to make: 12g 40s."
-    assert prices.cost_sentence(cost([known, gone])) == "Cost to make: at least 12g 40s — 1 reagent has none listed."
-    assert prices.cost_sentence(cost([known, gone, gone2])) == "Cost to make: at least 12g 40s — 2 reagents have none listed."
-    assert prices.cost_sentence(cost([gone, gone2])) == "Cost to make: not known — none of the reagents are listed."
+    assert prices.cost_sentence(cost([known, gone])) == "Cost to make: at least 12g 40s. One reagent has none listed."
+    assert prices.cost_sentence(cost([known, gone, gone2])) == "Cost to make: at least 12g 40s. 2 reagents have none listed."
+    assert prices.cost_sentence(cost([gone, gone2])) == "Cost to make: not known. None of the reagents are listed."
     lab = prices.ItemPrice(id=LAB, name="Alchemy Laboratory", low=32000, qty=14)
     assert prices.made_words(cost([known], lab, 1, 1)) == "Makes 1 · lowest price 3g 20s each, 14 listed"
     assert prices.made_words(cost([known], lab, 2, 4)) == "Makes 2 to 4 · lowest price 3g 20s each, 14 listed"
@@ -386,7 +386,7 @@ def test_cost_to_make_a_named_recipe_lists_each_reagent(reg, clock):
     assert "  - Thorium Bar × 1: lowest price 9s each, 9s in all" in lines
     assert "  - Arcane Crystal × 1: none listed" in lines
     assert "  Makes 1 · lowest price 48g 99s 98c each, 30 listed" in lines
-    assert "  Cost to make: at least 9s — 1 reagent has none listed." in lines
+    assert "  Cost to make: at least 9s. One reagent has none listed." in lines
     assert "0c" not in text, "never a zero cost"
 
 

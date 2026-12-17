@@ -20,9 +20,9 @@ from ..registry import RegistryError
 MAX_PROPOSALS = 5
 MAX_PRECEDENTS = 60  # the newest active ones (a prompt, not an archive)
 SENTENCE_MAX = 280
-LLM_DOWN = "The bot can't read sentences right now — write the rule yourself with Add a rule on the Policy page."
-NONE_YET = "No active precedents yet — the council's overrides (with their reasons) are what a distil reads."
-PROVENANCE = "drafted from {n} precedent(s) by Claude, unverified — nothing is added until an officer picks it"
+LLM_DOWN = "The bot can't read sentences right now. Write the rule yourself with Add a rule on the Policy page."
+NONE_YET = "No active precedents yet. A distil reads the council's overrides and their reasons."
+PROVENANCE = "drafted from {n} precedent(s) by Claude, unverified. Nothing is added until an officer picks it."
 
 
 class DistilSentence(BaseModel):

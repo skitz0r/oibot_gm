@@ -398,7 +398,7 @@ def test_every_award_can_be_asked_about_on_the_site_and_discord_says_where_older
     hd = Harness(a.reg, None, user=user, client=harness_client(a))
     asyncio.run(FLOWS["me_loot_ask"](hd.command(), a.reg))
     lines = hd.text.split("\n")
-    assert "older awards: on the site" in lines[1], lines[:3]
+    assert "Older awards are on the site" in lines[1], lines[:3]
     sel = next(i for i in hd._items() if isinstance(i, discord.ui.Select))
     assert len(sel.options) == 25
 

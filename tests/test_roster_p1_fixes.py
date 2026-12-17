@@ -164,7 +164,7 @@ def test_raid_open_next_run_is_recurring_on_the_default_series(reg, rs, raid_off
     async def go():
         await FLOWS["raid_open"](h.command(), reg)
         await h.pick("Pick the raid", RID)
-        await h.press(f"Next event — {reg.local12(t0)}")
+        await h.press(f"Next event: {reg.local12(t0)}")
         await h.press("Open the sheet")
     asyncio.run(go())
     ev = rc.event_of_occurrence(rs, "barrow-deeps", rc.occurrence_stamp(reg, t0))
@@ -206,7 +206,7 @@ def test_raid_open_ad_hoc_pickup_template_is_adhoc_without_a_series(reg, rs, rai
         await FLOWS["raid_open"](h.command(), reg)
         await h.pick("Pick the raid", RID)
         await h.press("One-off event")
-        await h.press("Pickup — pick a time")
+        await h.press("Pick a time for Pickup")
         await h.submit(h.modal, day=day, hour="21", minute="0")
         await h.press("Open")
     asyncio.run(go())

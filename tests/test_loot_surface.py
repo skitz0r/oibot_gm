@@ -414,7 +414,7 @@ def test_decide_later_holds_one_drop_and_discard_asks_first(night):
     run(later.callback(h.card_press()))
     assert n.s.pending("d1") is None and n.s.drop("d1").held
     (m,) = batch_msgs(n)
-    assert "held (Decide later)" in text_of(m.view)
+    assert "is held. Distribute judges it again" in text_of(m.view)
 
     async def go():
         await button(m.view, "Discard batch").callback(h.card_press())
@@ -476,7 +476,7 @@ def test_override_is_a_grouped_select_then_the_reason_modal_whose_submit_is_the_
         assert h.selects() == ["Award to…"] and "the bot picked" in h.text
         sel = h.screen["view"].children[0]
         descs = [o.description for o in sel.options]
-        assert any(d.startswith("In the table") for d in descs) and descs[-2:] == ["nobody gets it — recorded as disenchanted", "type their character's name"]
+        assert any(d.startswith("In the table") for d in descs) and descs[-2:] == ["nobody gets it, recorded as disenchanted", "type their character's name"]
         assert p.to not in [o.value for o in sel.options], "the current pick isn't offered again"
         target = next(o.value for o in sel.options if (o.description or "").startswith("In the table"))
         await h.pick("Award to…", target)
@@ -581,7 +581,7 @@ def test_override_on_a_recorded_drop_points_at_correct(night):
     run(n.bot.confirm(n.reg, n.s, only={"d1"}, by="Mira"))
     h = officer_h(n)
     run(FLOWS["loot_override"](h.card_press(), n.reg, sid=n.s.id, drop="d1"))
-    assert "use Correct" in h.text
+    assert "Use Correct" in h.text
 
 
 # ---------------------------------------------------------------- Tick drops…
@@ -606,7 +606,7 @@ def test_tick_wizard_names_a_boss_and_an_item_not_on_the_table(night):
         assert "no loot table yet" in h.text and "Not on the table" in h.buttons()
         await h.press("Not on the table")
         await h.submit(name="Shard of Doom", copies="2")
-        assert "Tick **Shard of Doom** from **Gatekeeper** — 2 of each?" in h.text
+        assert "Tick **Shard of Doom** from **Gatekeeper**, 2 of each?" in h.text
         assert not n.s.drop_list, "nothing before Tick"
         await h.press("Tick")
     run(go())

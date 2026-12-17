@@ -9,7 +9,7 @@ from conftest import by_role, join, open_test_run, weekly
 
 def test_an_added_raid_reads_as_a_raid_everywhere(reg: Registry, store, profile):
     line = reg.add_raid("Upper Blackrock Spire", 10, 2, "t")
-    assert line == "Upper Blackrock Spire: added — 10 players, about 2 hours"
+    assert line == "Upper Blackrock Spire: added, 10 players, about 2 hours"
     rid = "upper_blackrock_spire"
     assert rid in reg.profile.raids and rid not in reg.base_profile.raids and reg.is_own_raid(rid)
     rd = reg.raid_def(rid)
@@ -103,7 +103,7 @@ def test_raid_add_is_described_and_applied_through_the_ops_path(reg: Registry):
     assert d.lines[0].label == "New raid" and d.lines[0].error is None
     assert (d.lines[0].parts[0].label, d.lines[0].parts[0].after) == ("UBRS", "10 players, about 2 hours")
     assert "ubrs" not in reg.profile.raids, "a preview adds nothing"
-    assert co.apply(reg, ops[0], "t", False) == "UBRS: added — 10 players, about 2 hours"
+    assert co.apply(reg, ops[0], "t", False) == "UBRS: added, 10 players, about 2 hours"
     assert reg.is_own_raid("ubrs")
     again = co.describe_ops(reg, _ops(reg, "raid_add", None, {"name": "ubrs", "size": 10}))
     assert again.lines[0].error == "The guild already has a raid named UBRS."

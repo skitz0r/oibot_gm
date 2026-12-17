@@ -59,7 +59,7 @@ export function GuideTools({ meta }: { meta: Meta }) {
   return (
     <Stack gap="lg">
       <Card>
-        <CardHeader title="Your RestedXP guide" hint="unlocked for you alone — nobody else sees it" />
+        <CardHeader title="Your RestedXP guide" hint="unlocked for you alone, nobody else sees it" />
         <Stack p="md" gap="sm">
           <Text size="sm" c="dimmed">
             RestedXP locks a bought guide to the Battle.net account it was issued to. Paste the <b>import string</b> the addon's Export button gives you

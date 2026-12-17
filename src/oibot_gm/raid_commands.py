@@ -27,7 +27,7 @@ def register_raid_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: 
 
     raid = app_commands.Group(name="raid", description="Raid sheets and rosters")
 
-    @raid.command(name="open", description="Officer: open a sheet — the raid's next event, another coming one, or a day and time you pick")
+    @raid.command(name="open", description="Officer: open a sheet for the raid's next event, another coming one, or a day and time you pick")
     async def raid_open(interaction: discord.Interaction):
         reg, interaction = await officer(interaction)
         if reg:
@@ -66,7 +66,7 @@ def register_raid_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: 
         if reg:
             await FLOWS["raid_health"](interaction, reg)
 
-    @raid.command(name="lock", description="Officer: lock an event now — the board as it stands, or auto-fill the empty slots (you choose)")
+    @raid.command(name="lock", description="Officer: lock an event now, as the board stands or with the empty slots auto-filled")
     async def raid_lock(interaction: discord.Interaction):
         reg, interaction = await officer(interaction)
         if reg:
@@ -114,7 +114,7 @@ def register_raid_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: 
         if reg:
             await FLOWS["loot_end"](interaction, reg)
 
-    @raid.command(name="set", description="Officer: record anything a member can do on an event, for them — only what applies is offered")
+    @raid.command(name="set", description="Officer: record anything a member can do on an event, for them")
     @app_commands.describe(member="who you're recording it for", what="skip the list: the one thing to record (only if it applies)")
     @app_commands.choices(what=[app_commands.Choice(name=label, value=key) for key, label in SET_WHAT.items()])
     async def raid_set(interaction: discord.Interaction, member: discord.User, what: app_commands.Choice[str] | None = None):
@@ -134,7 +134,7 @@ def register_raid_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: 
         if reg:
             await FLOWS["raid_reschedule"](interaction, reg)
 
-    @raid.command(name="edit", description="Officer: change one event's own settings — when it locks, reminders, confirmation, priority")
+    @raid.command(name="edit", description="Officer: change one event's own settings: when it locks, reminders, confirmation, priority")
     async def raid_edit(interaction: discord.Interaction):
         reg, interaction = await officer(interaction)
         if reg:
@@ -161,7 +161,7 @@ def register_raid_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: 
         if reg:
             await FLOWS["raid_out"](interaction, reg)
 
-    @raid.command(name="fill", description="Officer: who could cover an event's gaps — shows the asks, Send DMs exactly those")
+    @raid.command(name="fill", description="Officer: who could cover an event's gaps, and Send DMs to exactly those")
     @app_commands.describe(preview="only show who would be asked (no Send button)")
     async def raid_fill(interaction: discord.Interaction, preview: bool = False):
         reg, interaction = await officer(interaction)

@@ -32,7 +32,7 @@ class AskWizard(Wizard):
         opts = [Opt(aid, f"{a.item_name or a.item_id} · {a.raider}"[:100], description=appeals.award_words(self.reg, character=a.raider, item=a.item_name or a.item_id,
                                                                                                           received=a.received.isoformat(), boss=a.boss, offspec=a.offspec)[:100])
                 for aid, a in list(self.awards.items())[:SELECT_MAX]]
-        older = (f"Your newest {SELECT_MAX} awards — older awards: on the site (Me › My loot › Ask the council).\n"
+        older = (f"Your newest {SELECT_MAX} awards. Older awards are on the site under Me › My loot › Ask the council.\n"
                  if len(self.awards) > SELECT_MAX else "")  # Discord's select holds 25; the site pages through all of them
         await self.show(interaction, older + "Pick the award your question is about. Your words go to the officers as you write them; their answer comes "
                                      "back as a notice on your Me page. One question per award.",
@@ -46,7 +46,7 @@ class AskWizard(Wizard):
         a = self.award()
         return Form("Your question for the council", [Field("text", "What should the council know?", paragraph=True, min_length=appeals.TEXT_MIN,
                                                              max_length=appeals.TEXT_MAX, default=self.text or None,
-                                                             description=f"About {a.item_name or a.item_id} ({a.raider}). Plain words — the officers read them as written."[:100],
+                                                             description=f"About {a.item_name or a.item_id} ({a.raider}). The officers read your words as written."[:100],
                                                              placeholder="e.g. I was told I'm next for this after the last two resets")], self.submitted)
 
     async def edit_words(self, interaction: discord.Interaction) -> None:

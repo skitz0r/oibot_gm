@@ -157,15 +157,15 @@ def parse(text: str, kind: str = "auto") -> Parsed:
     """The file's award rows. A row that can't be read is listed in `errors` (with its line) and skipped — the rest
     still import; a file in no format at all raises ValueError with what is missing."""
     if len(text.encode("utf-8", "ignore")) > MAX_BYTES:
-        raise ValueError(f"That file is over {MAX_BYTES // (1024 * 1024)} MB — split it.")
+        raise ValueError(f"That file is over {MAX_BYTES // (1024 * 1024)} MB. Split it.")
     k = (kind or "auto").strip().lower()
     if k == "auto":
         k = detect(text)
     if k not in KINDS:
-        raise ValueError(f"kind is one of {', '.join(KINDS)} (or auto) — Gargul exports aren't read; use the generic columns: {GENERIC_HEADER}")
+        raise ValueError(f"kind is one of {', '.join(KINDS)} (or auto). Gargul exports aren't read. Use the generic columns: {GENERIC_HEADER}")
     out = {"biscouncil": _biscouncil, "tmb": _tmb, "generic": _generic, "rclc": _rclc}[k](text)
     if len(out.rows) > MAX_ROWS:
-        raise ValueError(f"That file has {len(out.rows)} awards — import at most {MAX_ROWS} at a time.")
+        raise ValueError(f"That file has {len(out.rows)} awards. Import at most {MAX_ROWS} at a time.")
     return out
 
 
@@ -225,7 +225,7 @@ def _generic(text: str) -> Parsed:
     col = {want: next((a for a in names if a in fields), None) for want, names in ALIASES.items()}
     missing = [w for w in ("character", "item", "received") if col[w] is None]
     if missing:
-        raise ValueError(f"No {', '.join(missing)} column — the generic file's header is: {GENERIC_HEADER}")
+        raise ValueError(f"No {', '.join(missing)} column. The generic file's header is: {GENERIC_HEADER}")
     both = col["item"] == "item_id" and "item_name" in fields  # item_id + item_name columns: the id when given, else the name
     for n, r in rows:
         item = r.get(col["item"]) or ""

@@ -23,8 +23,8 @@ from pydantic import BaseModel, Field
 from ..profiles import equippable
 from ..registry import TIER_VALUES, RegistryError, item_key
 
-PROVENANCE = "drafted by Claude, unverified — nothing is saved until an officer saves the tiers"
-LLM_DOWN = "The bot can't read sentences right now — tier this item by hand on the grid."
+PROVENANCE = "drafted by Claude, unverified. Nothing is saved until an officer saves the tiers"
+LLM_DOWN = "The bot can't read sentences right now. Tier this item by hand on the grid."
 CSV_FIXED = ("item_id", "item", "boss")
 CSV_MAX_BYTES = 512 * 1024
 CLEAR = ("-", "–")
@@ -138,7 +138,7 @@ def draft(reg, item, provider, policy: str) -> dict:
             raw = provider.complete("tier_draft", system, user, TierDraft)
     except Exception as e:  # noqa: BLE001 — API / billing / network: the grid still works by hand
         if type(e).__name__ == "BudgetExceeded":
-            raise RegistryError(f"{e} — tier this item by hand on the grid.") from e
+            raise RegistryError(f"{e}. Tier this item by hand on the grid.") from e
         raise RegistryError(LLM_DOWN) from e
     out = validate(reg, item, raw)
     out["at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -180,12 +180,12 @@ def parse_csv(reg, text: str) -> dict:
     the council knows], errors: [bad columns / cells, each skipped], rows, rev (apply refuses when it moved)}.
     A cell: a tier sets it, empty leaves it, '-' clears a tier the guild set (a profile tier can't be cleared)."""
     if len(text.encode()) > CSV_MAX_BYTES:
-        raise RegistryError(f"That file is over {CSV_MAX_BYTES // 1024} KB — split it.")
+        raise RegistryError(f"That file is over {CSV_MAX_BYTES // 1024} KB. Split it.")
     rdr = csv.reader(io.StringIO(text.lstrip("﻿")))
     try:
         header = [h.strip() for h in next(rdr)]
     except StopIteration:
-        raise RegistryError("The file is empty — export the grid first to see the columns.") from None
+        raise RegistryError("The file is empty. Export the grid first to see the columns.") from None
     low = [h.lower() for h in header]
     if "item" not in low and "item_id" not in low:
         raise RegistryError("The first row must name the columns: item_id and/or item, then one column per spec ('Priest:Holy').")
@@ -199,7 +199,7 @@ def parse_csv(reg, text: str) -> dict:
         try:
             spec_cols[i] = reg._tier_key(h)
         except RegistryError as e:
-            errors.append(f"column {h}: {e} — skipped")
+            errors.append(f"column {h}: {e}. The column is skipped.")
     items = reg.items()
     profile_items = reg.profile.items
     wanted: dict[str, dict[str, str | None]] = {}
@@ -231,7 +231,7 @@ def parse_csv(reg, text: str) -> dict:
                 continue
             t = v.upper()
             if t not in TIER_VALUES:
-                errors.append(f"row {n} ({it.name}) {sk}: '{v}' is not a tier (S+, S, A, B or - to clear) — skipped")
+                errors.append(f"row {n} ({it.name}) {sk}: '{v}' is not a tier (S+, S, A, B or - to clear). The row is skipped.")
                 continue
             target[sk] = t
     out_items, cells, unchanged = [], 0, 0
@@ -247,7 +247,7 @@ def parse_csv(reg, text: str) -> dict:
                 if before is None:
                     continue
                 if base is not None and base == before:
-                    errors.append(f"{it.name} {sk}: that tier comes from the game profile — set another tier instead of clearing it; skipped")
+                    errors.append(f"{it.name} {sk}: that tier comes from the game profile. Set another tier instead of clearing it. The row is skipped.")
                     continue
                 clear.append(sk)
                 after = base
@@ -270,12 +270,12 @@ def apply_csv(reg, preview: dict, by: str, rev: str | None) -> list[tuple[str, s
     between the check and the batch. Returns [(item key, the change line, {spec key: (before, after)})] for items that
     changed."""
     if not rev:
-        raise RegistryError("Preview the file first — an import applies the preview it was shown.")
+        raise RegistryError("Preview the file first. An import applies the preview it was shown.")
     keys = [r["key"] for r in preview["items"]]
     done = []
     with reg.config_lock:
         if _rev(reg.items(), keys) != rev:
-            raise RegistryError("Tiers changed since this preview (someone saved the grid) — preview the file again.")
+            raise RegistryError("Tiers changed since this preview (someone saved the grid). Preview the file again.")
         with reg.store.batch(f"{reg.key}: tiers imported from a CSV ({by}, {len(keys)} item(s))"):
             for r in preview["items"]:
                 cleared = set(r.get("clear") or [])

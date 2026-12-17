@@ -51,7 +51,7 @@ def _four_seats(reg, rs, monkeypatch):
 def test_card_shows_three_seats_and_its_ask_counts_three(reg, rs, monkeypatch):
     ev, p, plan = _four_seats(reg, rs, monkeypatch)
     body = views.suggested_block(reg, ico, plan)
-    assert "**Bo**" not in body and "+1 more — Ask sends only the 3 above" in body
+    assert "**Bo**" not in body and "+1 more. Ask sends only the 3 above" in body
     row = views.suggest_row(reg, ev, plan)
     assert row.children[0].item.label == "Ask these 3"
 
@@ -85,7 +85,7 @@ def test_fit_suggestions_drops_reasons_then_seat_lines_never_the_batch():
     text, whole = flows_raid.fit_suggestions(lines, seats, batch)
     assert whole and len(text) <= flows_raid.SUGGEST_TEXT_MAX
     assert text.endswith("\n".join(batch)), "the batch Send DMs is on the screen in full"
-    assert "why why" not in text and "more seats — the selects below" in text
+    assert "why why" not in text and "more seats. The selects below" in text
     small, whole2 = flows_raid.fit_suggestions(lines, seats[:2], batch)
     assert whole2 and "why why" in small and "more seats" not in small, "a short plan keeps its reasons"
 

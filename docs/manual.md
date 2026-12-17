@@ -1158,7 +1158,7 @@ schedule sets its own. Three kinds:
 - **Days of each lockout** — "Day 1 of each 3-day lockout, 8:00 PM": day 1 is the day the lockout resets, counted
   from the raid's first opening every `lockout_days`, so a 3- or 5-day reset is followed exactly (and daylight saving
   never moves the wall-clock time; a time the clocks skip that night moves past the gap).
-- **Opened by an officer** — never opens by itself. `/raid open` → *One-off event* offers it (*<its name> — pick a time*; an unnamed one reads *On demand — pick a time*); the event gets the schedule's settings. (The site's **New event** page makes
+- **Opened by an officer** — never opens by itself. `/raid open` → *One-off event* offers it (*Pick a time for <its name>*; an unnamed one reads *On demand — pick a time*); the event gets the schedule's settings. (The site's **New event** page makes
   one-offs; a schedule opened by an officer opens from Discord, plain text or MCP.)
 Each schedule also says how many **rosters** an event expects (1–4). With 2, the sheet advertises 2 × the raid's size
 (20 seats for a 10-player raid), the health check and the fill engine measure against two rosters, and the lock builds
@@ -1182,7 +1182,7 @@ removed, the ops feed says so once an hour, naming the schedule and the raid; bo
 **A schedule's event or a one-off.** Every event is one or the other, and nobody sets it by hand — it follows the schedule's kind:
 - **A schedule's event** — weekly nights and days of each lockout. Opens by itself on its
   week, has **regulars**, and its lock weighs being a regular (below). Confirmations off by default, like every one-off.
-- **One-off** — the event of a schedule opened by an officer, or an event with no schedule at a time an officer picks (*One-off event* › *Own settings* in `/raid open`, **New event** on the site, or plain text / MCP with a time that is none of the
+- **One-off** — the event of a schedule opened by an officer, or an event with no schedule at a time an officer picks (*One-off event* › *Pick my own day and time* in `/raid open`, **New event** on the site, or plain text / MCP with a time that is none of the
   raid's upcoming events).
   It takes the raid's size, comp, lockout and length but none of its schedules' timing — its own lighter defaults: no
   reminder, no DM on open, **no confirmations** (Join is the commitment; *Can't make it* frees your seat), locks
@@ -1371,9 +1371,9 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    open a sheet early from the Events page, however far ahead the night is: each night under *Coming up* has **Open the
    sheet now** (greyed, with why, only when that night's event was cancelled or has ended), and **New event** (the page is `/events/new`) makes a one-off — see *New event and the lineup
    builder* below. `/raid open` does the same in Discord: pick the raid,
-   then **Next event — <time>**, **Another upcoming event** (the next three weeks, and each schedule's next three nights
+   then **Next event: <time>**, **Another upcoming event** (the next three weeks, and each schedule's next three nights
    however far ahead) (each labelled with its schedule's name when there are several)
-   or **One-off event** (each schedule an officer opens as *<its name> — pick a time*, or *Own settings — pick a day and time*: day, hour and minutes in
+   or **One-off event** (each schedule an officer opens as *Pick a time for <its name>*, or *Pick my own day and time*: day, hour and minutes in
    15-minute steps from lists; nothing typed; more than three schedules opened by an officer come as one *Pick the
    schedule* select). **Another upcoming event** pages by week (*← Earlier week* / *Later week →*) when the raid has
    more upcoming events than one list holds.

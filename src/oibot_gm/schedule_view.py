@@ -48,7 +48,7 @@ def schedule_sections(reg) -> list[dict]:
         for sc in reg.schedules(rid):
             title = sc.get("name") if len(reg.schedules(rid)) > 1 and sc.get("name") else None
             if sc.get("kind") == "pickup":
-                rows.append({"title": title, "label": "Opened by an officer when there's interest — first come, first served", "runs": []})
+                rows.append({"title": title, "label": "Opened by an officer when there's interest, first come, first served", "runs": []})
                 continue
             if not sc.get("active", True):
                 # schedule_label ends ' · paused'; the page says it once, in its own words ('paused for now')

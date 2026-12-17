@@ -101,7 +101,7 @@ def install_policy_api(app: FastAPI, bot, *, who, body, publish=None) -> None:
             from ..configops import report_error
 
             text = await report_error(bot.ops, v.reg.config, e, f"[{v.via}] {v.name} policy compile {doc}")
-            return JSONResponse({"error": f"could not compile the {doc} policy — try again in a minute ({text})"}, status_code=502)
+            return JSONResponse({"error": f"could not compile the {doc} policy. Try again in a minute ({text})."}, status_code=502)
         return {"doc": doc, "reading": reading, "compiled": compiled.model_dump() if compiled is not None else None,
                 "message": "confirm to make this reading live, or discard the edit", "state": policy_json(v.reg, doc)}
 

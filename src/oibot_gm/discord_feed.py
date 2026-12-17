@@ -266,7 +266,7 @@ class FeedMixin:
             if len(pool) > 1:
                 self._loot_unrouted()[ckey] = comp.character  # the council cards offer "Bind companion…"
                 return None, (f"several loot councils are live and {comp.character} is rostered on " + ("none of them" if not hit else "more than one")
-                              + " — bind it on the council card")
+                              + ". Bind it on the council card")
             if not pool:
                 return None, ("only a test council is live; a rehearsal takes drops from a puppet's or the tester's companion only"
                               if not tester else "no test council is live")
@@ -313,7 +313,7 @@ class FeedMixin:
         bound, named = getattr(comp, "bound", None), getattr(comp, "named", comp.guild)
         if getattr(self.registries, "many", False):
             if not bound:
-                return ("several guilds are served: a companion feeds the guild its token belongs to — "
+                return ("Several guilds are served: a companion feeds the guild its token belongs to. "
                         "start it with that guild's own token (issued on Config › Companions, or OIBOT_FEED_TOKEN_<KEY> on the bot)")
             if named and self.companion_key(named) not in (None, bound):
                 return f"this token feeds {bound}; --guild {named!r} is ignored"
@@ -362,7 +362,7 @@ class FeedMixin:
             if why == "no live event":
                 if gk and kind in ("drop", "loot", "kill"):
                     self.feed_buffer(gk, ev, comp)  # persisted: survives a restart; what expires unrecorded is announced
-                    return {"note": "no live event; held for 10 minutes — open the loot council, or the ops channel lists it as not recorded", "held": True}
+                    return {"note": "no live event; held for 10 minutes. Open the loot council, or the ops channel lists it as not recorded", "held": True}
                 return {"note": "no active raid; event ignored"}
             if cfg and self._feed_warn_due(gk, comp.character, why):  # the companion retries a refusal: one warn per 10 min
                 await self.ops.emit(cfg, "warn", f"companion {comp.character}: {why}")
@@ -376,7 +376,7 @@ class FeedMixin:
             what = (f"drop of {', '.join(_item_names(ev)) or '?'}" + (f" from {ev.get('boss')}" if ev.get("boss") else "")) if kind == "drop" else \
                 f"award {ev.get('item_name') or ev.get('item_id')} → {ev.get('recipient', '?')}"
             if cfg:
-                await self.ops.emit(cfg, "info", f"companion {comp.character}: duplicate of {first['name']}'s {what} — not recorded twice")
+                await self.ops.emit(cfg, "info", f"companion {comp.character}: duplicate of {first['name']}'s {what}, not recorded twice")
             return {"dup": True, "duplicate_of": first["name"], "session": skey}
         by = f"companion:{comp.character}"
         try:
@@ -433,7 +433,7 @@ class FeedMixin:
         res = await self.tick(reg, raid, add=add, by=by, via="companion", source="companion", raw=ev.get("raw"))  # the chat line, for the audit
         learned = [d for d in res["added"] if not d.tiered]
         if learned:
-            await self.loot_notify(reg, raid, "🆕 " + ", ".join(d.item_name for d in learned) + " isn't tiered yet — recorded by name, scored the same for everyone; tier it on Loot › Items.", kind="untiered")
+            await self.loot_notify(reg, raid, "🆕 " + ", ".join(d.item_name for d in learned) + " isn't tiered yet, so everyone scores the same for it. Tier it on Loot › Items.", kind="untiered")
         self.loot_auto_soon(reg, raid, boss)
         return {"ticked": len(res["added"]), "learned": len(learned)}
 
@@ -492,14 +492,14 @@ class FeedMixin:
         if res == "confirmed":
             await self._after_record(reg, raid, out["awards"], by, None, "companion")
         elif res == "conflict":
-            await self.loot_notify(reg, raid, f"⚠ **{d.item_name}**: in game it went to **{who}**, recorded earlier to **{out['recorded']}** — Correct?", kind="conflict", drop_id=d.drop_id)
+            await self.loot_notify(reg, raid, f"⚠ **{d.item_name}**: in game it went to **{who}**, recorded earlier to **{out['recorded']}**. Correct?", kind="conflict", drop_id=d.drop_id)
         elif res == "recorded_reason_pending":
             bot = out["bot"]
             await self._audit(reg, by, f"loot {self.loot_where(reg, raid.id)}: recorded {d.item_name} → {who} in game (bot picked {bot}); reason pending", "companion", None)
-            await self.loot_notify(reg, raid, f"⚠ **{d.item_name}** → **{who}** in game, but the bot proposed **{bot}**. Recorded — give the reason so it becomes a precedent (or correct it if it was a mistake).", kind="mismatch", drop_id=d.drop_id)
+            await self.loot_notify(reg, raid, f"⚠ **{d.item_name}** → **{who}** in game, but the bot proposed **{bot}**. Recorded. Give the reason so it becomes a precedent (or correct it if it was a mistake).", kind="mismatch", drop_id=d.drop_id)
         elif res == "manual":
             await self._audit(reg, by, f"loot {self.loot_where(reg, raid.id)}: recorded {d.item_name} → {who} (in game, no proposal)", "companion", None)
-            await self.loot_notify(reg, raid, f"📒 **{d.item_name}** → **{who}** · recorded — wrong? Correct…", kind="manual", drop_id=d.drop_id)
+            await self.loot_notify(reg, raid, f"📒 **{d.item_name}** → **{who}** · recorded. Wrong? Correct…", kind="manual", drop_id=d.drop_id)
         return {"result": res}
 
     def _feed_match(self, reg, raid, drops, who: str, ctx, roster, comp, by: str) -> dict:

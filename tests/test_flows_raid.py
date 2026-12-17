@@ -171,7 +171,7 @@ def test_open_next_slot_is_one_press_after_the_raid(reg, rs, officer, channel):
         await FLOWS["raid_open"](h.command(), reg)
         assert h.selects() == ["Pick the raid"]
         await h.pick("Pick the raid", "barrow_deeps")
-        label = f"Next event — {reg.local12(want)}"
+        label = f"Next event: {reg.local12(want)}"
         assert h.buttons() == [label, "Another upcoming event", "One-off event", "Cancel"]
         assert "19:30" not in h.text and "19:30" not in label
         await h.press(label)
@@ -212,7 +212,7 @@ def test_open_existing_run_is_named_on_confirm(reg, rs, officer, channel):
     async def go():
         await FLOWS["raid_open"](h.command(), reg)
         await h.pick("Pick the raid", "barrow_deeps")
-        await h.press(f"Next event — {reg.local12(first)}")
+        await h.press(f"Next event: {reg.local12(first)}")
         assert "is already open" in h.text and h.buttons() == ["Back"]
     asyncio.run(go())
 
@@ -268,7 +268,7 @@ def test_open_offers_a_raids_first_nights_however_far_its_first_opening_is(reg, 
     async def go():
         await FLOWS["raid_open"](h.command(), reg)
         await h.pick("Pick the raid", "barrow_deeps")
-        assert f"Next event — {reg.local12(first)}" in h.buttons()[0]
+        assert f"Next event: {reg.local12(first)}" in h.buttons()[0]
         await h.press(h.buttons()[0])
         assert "too far ahead" not in h.text and "Open the sheet" in h.buttons()
     asyncio.run(go())

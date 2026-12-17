@@ -32,7 +32,7 @@ ADDON_NAME = "RXPGuides_LocalGuides"
 # what the member downloads: file name → (content type, the words on the button)
 FILES = {
     "explorer.html": ("text/html; charset=utf-8", "the route explorer, one file that works offline"),
-    f"{ADDON_NAME}.zip": ("application/zip", "the companion addon — unzip into Interface/AddOns next to RXPGuides"),
+    f"{ADDON_NAME}.zip": ("application/zip", "the companion addon. Unzip it into Interface/AddOns next to RXPGuides"),
     "guide-text.zip": ("application/zip", "the guides as readable text, one file per group, with a route summary"),
 }
 _locks: dict[tuple[str, int], threading.Lock] = {}

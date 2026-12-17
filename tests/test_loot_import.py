@@ -540,7 +540,7 @@ def test_rescore_preview_writes_nothing(w):
 
 def test_rescore_with_no_council_says_so(w):
     r = w.c.post("/api/loot/rescore", json={}, headers=H).json()
-    assert r["run"] is None and "nothing to re-score" in r["message"]
+    assert r["run"] is None and "Nothing to re-score" in r["message"]
 
 
 # ---------------------------------------------------------------- distil (L29)

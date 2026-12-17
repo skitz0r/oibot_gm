@@ -67,12 +67,12 @@ export function LedgerImport({ onClose, onDone }: { onClose: () => void; onDone:
       <Table verticalSpacing={2}>
         <Table.Thead><Table.Tr><Table.Th>Line</Table.Th><Table.Th>Character</Table.Th><Table.Th>Item</Table.Th><Table.Th>Received</Table.Th><Table.Th>{why ? "Why" : "Weight"}</Table.Th></Table.Tr></Table.Thead>
         <Table.Tbody>
-          {rows.length === 0 && <Table.Tr><Table.Td colSpan={5}><Text size="sm" c="dimmed">{why ? "No duplicates — none of these awards is in the history already." : (pv?.duplicates ? "Nothing new — every award in this file is in the history already." : "Nothing to add — this file has no awards the bot could read.")}</Text></Table.Td></Table.Tr>}
+          {rows.length === 0 && <Table.Tr><Table.Td colSpan={5}><Text size="sm" c="dimmed">{why ? "None of these awards is in the history already." : (pv?.duplicates ? "Every award in this file is in the history already." : "This file has no awards the bot could read.")}</Text></Table.Td></Table.Tr>}
           {rows.map((r) => (
             <Table.Tr key={`${r.line}-${r.item}`}>
               <Table.Td><Text size="xs" c="dimmed">{r.line}</Text></Table.Td>
-              <Table.Td><Text size="sm">{r.character}</Text>{!r.known_character && <Text size="xs" c="dimmed">nobody registered — by name</Text>}</Table.Td>
-              <Table.Td><Text size="sm">{r.item}</Text>{!r.known_item && <Text size="xs" c="dimmed">not on the tables — by name</Text>}</Table.Td>
+              <Table.Td><Text size="sm">{r.character}</Text>{!r.known_character && <Text size="xs" c="dimmed">nobody registered, by name</Text>}</Table.Td>
+              <Table.Td><Text size="sm">{r.item}</Text>{!r.known_item && <Text size="xs" c="dimmed">not on the tables, by name</Text>}</Table.Td>
               <Table.Td><Text size="xs">{r.received_label || r.received}{r.offspec ? " · OS" : ""}</Text></Table.Td>
               <Table.Td><Text size="xs" c="dimmed">{why ? r.why : `${r.tier ?? "?"} · ${r.weight ?? ""}`}</Text></Table.Td>
             </Table.Tr>
@@ -106,8 +106,8 @@ export function LedgerImport({ onClose, onDone }: { onClose: () => void; onDone:
               <Tabs.Panel value="dup" pt="xs">{table(pv.groups.duplicates, true)}</Tabs.Panel>
               <Tabs.Panel value="unknown" pt="xs">
                 <Stack gap={2}>
-                  {pv.groups.unknown_items.length === 0 && <Text size="sm" c="dimmed">None — every item is on the tables.</Text>}
-                  {pv.groups.unknown_items.map((u) => <Text key={u.item} size="sm">{u.item} <Text span size="xs" c="dimmed">· {u.rows} row(s), recorded by name — after Confirm it is listed under Untiered on this page; tier it there (its awards can be re-weighted)</Text></Text>)}
+                  {pv.groups.unknown_items.length === 0 && <Text size="sm" c="dimmed">Every item is on the tables.</Text>}
+                  {pv.groups.unknown_items.map((u) => <Text key={u.item} size="sm">{u.item} <Text span size="xs" c="dimmed">· {u.rows} row(s), recorded by name. After Confirm it is listed under Untiered on this page. Tier it there (its awards can be re-weighted)</Text></Text>)}
                 </Stack>
               </Tabs.Panel>
             </Tabs>

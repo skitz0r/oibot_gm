@@ -48,12 +48,12 @@ NOTE_MAX = 300  # the resolving officer's note (officers only)
 # the closed state's one outcome line — what the member reads on their Me page (the Choice an officer picks)
 OUTCOMES: dict[str, str] = {
     "stands": "The award stands.",
-    "corrected": "The award was corrected — the loot log shows the change.",
+    "corrected": "The award was corrected. The loot log shows the change.",
     "noted": "The award stands; the council noted your point for the next drop.",
     "withdrawn": "Closed at your request.",
 }
 OUTCOME_LABELS: dict[str, str] = {"stands": "The award stands", "corrected": "Corrected", "noted": "Noted for next time", "withdrawn": "Withdrawn"}
-NOT_YOURS = "That award isn't one of yours — you can ask about your own loot only, under My loot on the Me page."
+NOT_YOURS = "That award isn't one of yours. You can ask about your own loot only, under My loot on the Me page."
 FROM_MCP = "A loot question is a member's own words: they ask from the Me page. MCP can read and resolve them."
 # fn(guild_key, appeal_id) after every appeal save (open, card posted, resolved): the web's `loot:appeals` topic
 APPEAL_LISTENERS: list = []
@@ -190,9 +190,9 @@ def check_text(text) -> str:
     """The member's words, validated (never parsed): trimmed, TEXT_MIN..TEXT_MAX characters."""
     t = str(text or "").strip()
     if len(t) < TEXT_MIN:
-        raise AppealError(f"Say a little more — at least {TEXT_MIN} characters, so the officers know what you're asking.")
+        raise AppealError(f"Say a little more, at least {TEXT_MIN} characters, so the officers know what you're asking.")
     if len(t) > TEXT_MAX:
-        raise AppealError(f"That's {len(t)} characters — keep it to {TEXT_MAX}.")
+        raise AppealError(f"That's {len(t)} characters. Keep it to {TEXT_MAX}.")
     return t
 
 
@@ -233,7 +233,7 @@ def state_words(reg: Registry, ap: Appeal) -> str:
     """For the member: 'asked Tue 6 Oct 7:30 PM — the officers have it' / 'answered: The award stands.'"""
     if ap.state == "resolved":
         return f"answered {reg.local12(ap.resolved_at)}: {OUTCOMES.get(ap.outcome or '', '')}" if ap.resolved_at else f"answered: {OUTCOMES.get(ap.outcome or '', '')}"
-    return f"asked {reg.local12(ap.created_at)} — the officers have it"
+    return f"asked {reg.local12(ap.created_at)}, and the officers have it"
 
 
 def thread_close_line(ap: Appeal) -> str:
@@ -385,7 +385,7 @@ async def open_appeal(bot, reg: Registry, uid: int, aid: str, text, *, by: str, 
     award = find_award(reg, guild_ctx(bot, reg), uid, aid)
     ap = await asyncio.to_thread(record_open, reg, m, award, words, via=via, aid=aid)
     posted = await post_card(bot, reg, ap)
-    await ops_mod.audited(bot.ops, reg, by, f"loot question from {ap.member_name} about {ap.item} ({ap.character})" + ("" if posted else " — no officer channel: it waits on Loot › Appeals"),
+    await ops_mod.audited(bot.ops, reg, by, f"loot question from {ap.member_name} about {ap.item} ({ap.character})" + ("" if posted else ". No officer channel: it waits on Loot › Appeals"),
                           via=via, by_id=by_id)
     return ap, "Sent to the council. Their answer will show on your Me page."
 
@@ -434,7 +434,7 @@ async def post_card(bot, reg: Registry, ap: Appeal) -> bool:
     find = getattr(bot, "officer_channel", None)
     ch = find(reg) if find is not None else None
     if ch is None:
-        await bot.ops.emit(reg.config, "warn", f"loot question from {ap.member_name} about {ap.item}: no roster or ops channel — it waits on Loot › Appeals on the site")
+        await bot.ops.emit(reg.config, "warn", f"loot question from {ap.member_name} about {ap.item}: no roster or ops channel. It waits on Loot › Appeals on the site")
         return False
     try:
         msg = await ch.send(embed=card_embed(reg, ap), view=card_view(reg, ap), allowed_mentions=discord.AllowedMentions.none())
@@ -447,7 +447,7 @@ async def post_card(bot, reg: Registry, ap: Appeal) -> bool:
         ap.channel_id, ap.message_id, ap.thread_id = ch.id, msg.id, getattr(thread, "id", None)
         return True
     except Exception as e:  # noqa: BLE001 — recorded first: Discord being down never loses the question (§2.9)
-        await bot.ops.emit(reg.config, "warn", f"loot question from {ap.member_name} about {ap.item}: couldn't post the card ({type(e).__name__}) — it waits on Loot › Appeals")
+        await bot.ops.emit(reg.config, "warn", f"loot question from {ap.member_name} about {ap.item}: couldn't post the card ({type(e).__name__}). It waits on Loot › Appeals")
         return False
 
 

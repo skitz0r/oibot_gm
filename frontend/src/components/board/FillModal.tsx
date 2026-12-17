@@ -62,12 +62,12 @@ function Suggestions({ plan, meta, picks, setPick, short }: { plan: Plan; meta: 
           )}
         </Group>
       )}
-      {(plan.waiting || []).length > 0 && <Text size="xs" c="dimmed">Asked, waiting on {(plan.waiting || []).join(", ")} — their seats count as covered until they answer.</Text>}
-      {plan.seats.length === 0 && <Text size="sm" c="dimmed">{(plan.waiting || []).length ? "Nothing more to suggest while those asks are out." : "Nothing is short — the minimums are covered."}</Text>}
+      {(plan.waiting || []).length > 0 && <Text size="xs" c="dimmed">Asked, waiting on {(plan.waiting || []).join(", ")}. Their seats count as covered until they answer.</Text>}
+      {plan.seats.length === 0 && <Text size="sm" c="dimmed">{(plan.waiting || []).length ? "Nothing more to suggest while those asks are out." : "The minimums are covered."}</Text>}
       {plan.seats.map((st, i) => (
         <Box key={i} p="xs" style={{ border: "1px solid var(--mantine-color-slate-5)", borderRadius: 8 }}>
           <Group gap={6} mb={4}>{st.role ? <GameIcon meta={meta} kind="role" id={st.role} size={18} title={st.role} /> : <Text size="xs" c="dimmed">seat</Text>}</Group>
-          {st.options.length === 0 ? <Text size="sm" c="red">Nobody can cover it — recruit</Text> : (
+          {st.options.length === 0 ? <Text size="sm" c="red">Nobody can cover this seat. Recruit someone.</Text> : (
             <Radio.Group value={String(picks[i] || 0)} onChange={(v) => setPick(i, Number(v))}>
               <Stack gap={4}>
                 {st.options.map((opt, k) => (
@@ -82,7 +82,7 @@ function Suggestions({ plan, meta, picks, setPick, short }: { plan: Plan; meta: 
       {plan.seats.some((st) => st.options.length) && (
         <Stack gap={2}>
           <Eyebrow plain>Send DMs exactly these</Eyebrow>
-          {batch.length === 0 && <Text size="sm" c="dimmed">Nothing can go out now — at most 3 asks out at once; ask again once some are answered.</Text>}
+          {batch.length === 0 && <Text size="sm" c="dimmed">At most 3 asks can be out at once. Ask again once some are answered.</Text>}
           {batch.map((a, i) => (
             <Group key={i} gap={6} wrap="nowrap" align="flex-start">
               <AskLine a={a} meta={meta} />
@@ -90,7 +90,7 @@ function Suggestions({ plan, meta, picks, setPick, short }: { plan: Plan; meta: 
               {a.pair != null && <Text size="xs" c="dimmed" style={{ flex: "none" }}>{a.vacates ? `backfill: ${names.get(String(a.pair)) || "?"}` : `backfills ${names.get(String(a.pair)) || "?"}`}</Text>}
             </Group>
           ))}
-          {held > 0 && <Text size="xs" c="dimmed">{held} more wait — at most 3 asks out at once.</Text>}
+          {held > 0 && <Text size="xs" c="dimmed">{held} more wait. At most 3 asks can be out at once.</Text>}
         </Stack>
       )}
       <StillShort plan={plan} meta={meta} />

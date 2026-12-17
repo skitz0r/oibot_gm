@@ -88,7 +88,7 @@ def test_default_matrix(g, who, where):
 def test_refusals_say_who_and_where(g):
     member = g.me.discord_id
     assert one(g.reg, SAMPLE["members"](g), member, channel=OPS_CH) == "Only officers can change someone else's absence."
-    assert one(g.reg, SAMPLE["runs"](g), member, officer=True, channel=GENERAL_CH) == f"Plain text can't change events in <#{GENERAL_CH}> — use <#{OPS_CH}> or <#{ANALYTICS_CH}>."
+    assert one(g.reg, SAMPLE["runs"](g), member, officer=True, channel=GENERAL_CH) == f"Plain text can't change events in <#{GENERAL_CH}>. Use <#{OPS_CH}> or <#{ANALYTICS_CH}>."
     assert one(g.reg, SAMPLE["raids"](g), member, officer=True, channel=OPS_CH) == "Only the owner can change auras."
     assert "in DMs" in one(g.reg, SAMPLE["runs"](g), member, officer=True, channel=None)
     assert one(g.reg, SAMPLE["self"](g), 424242, channel=GENERAL_CH) == "Only registered members can change your absences. Register a character first."
@@ -571,9 +571,9 @@ def test_gm_config_plain_lists_the_listening_channels(g):
     table = C().plain_table(g.reg)
     assert table["listen"] == [{"id": str(GENERAL_CH), "name": "signups", "mode": "reply"}]
     text = plain_read_text(g.reg, table, OPS_CH)
-    assert "• #signups: Replies — listening" in text
-    assert text.index("The site and MCP") < text.index("• #signups: Replies — listening")
-    assert plain_read_text(g.reg, table, GENERAL_CH).split("\n", 1)[0].endswith("— listening (Replies)")
+    assert "• #signups: Replies, listening" in text
+    assert text.index("The site and MCP") < text.index("• #signups: Replies, listening")
+    assert plain_read_text(g.reg, table, GENERAL_CH).split("\n", 1)[0].endswith(", listening (Replies)")
     assert "listening (" not in plain_read_text(g.reg, table, OPS_CH).split("\n", 1)[0]
 
 

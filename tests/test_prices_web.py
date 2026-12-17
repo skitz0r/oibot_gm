@@ -114,7 +114,7 @@ def test_recipe_rows_carry_cost_when_prices_are_on_and_null_when_off(w, market_o
     assert bolt == {"id": BOLT, "name": "Bolt of Runecloth", "quantity": 4, "unit_words": "50s", "total_words": "2g"}
     thread = next(x for x in c["lines"] if x["id"] == RUNE_THREAD)
     assert thread["unit_words"] == prices.NONE_LISTED and thread["total_words"] is None
-    assert c["sentence"] == "Cost to make: at least 3g 20s — 4 reagents have none listed."
+    assert c["sentence"] == "Cost to make: at least 3g 20s. 4 reagents have none listed."
     assert c["made_words"] == "Makes 1 · lowest price 90g each, 2 listed"
     assert w.c.get("/api/professions", headers=h).json()["recipes"][0]["cost"] == c, "the catalog's rows carry the same cost"
 

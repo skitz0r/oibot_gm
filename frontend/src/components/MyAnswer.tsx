@@ -32,7 +32,7 @@ export function MyAnswer({ s, characters, meta, ask, onDone, flash, link }: {
   }
   async function cant() {
     const r = await ask({ title: `Can't make ${s.raid} · ${s.when}?`, message: s.cant_consequence || "",
-      confirmLabel: "Can't make it", color: "red", note: { label: "Note for the officers (optional — never on the public sheet)", maxLength: 300 } });
+      confirmLabel: "Can't make it", color: "red", note: { label: "Note for the officers (optional, never on the public sheet)", maxLength: 300 } });
     if (!r) return;
     setBusy("cant");
     try {
@@ -43,7 +43,7 @@ export function MyAnswer({ s, characters, meta, ask, onDone, flash, link }: {
   // a follow-on (design §5.62): leave after the lead, or take it back
   async function leave() {
     const r = await ask({ title: `Leaving after ${s.lead_raid}?`, message: s.leave_consequence || "", confirmLabel: "Leaving early", color: "red",
-      note: { label: "Note for the officers (optional — never on the public sheet)", maxLength: 300 } });
+      note: { label: "Note for the officers (optional, never on the public sheet)", maxLength: 300 } });
     if (!r) return;
     setBusy("leave");
     try { const x = await api.post<{ message: string }>(`/api/me/run/${encodeURIComponent(s.key)}/out`, { note: typeof r === "object" ? r.note : "" }); ok(x.message); }

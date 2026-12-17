@@ -603,7 +603,7 @@ def run_distribution(ctx, snap: LootSession, roster: list[Player], drop_ids: lis
         top = next((c for c in fresh if not c.already_has), None)
         if top and not p.override and p.award_to != top.character and not p.result.recommendation.deviates_from_score:
             rank = next((i for i, c in enumerate(fresh, 1) if c.character == p.award_to), None)
-            p.result.recommendation.warnings.insert(0, f"earlier awards moved the table: {p.award_to} now ranks #{rank}, top score is {top.character} — re-check")
+            p.result.recommendation.warnings.insert(0, f"earlier awards moved the table: {p.award_to} now ranks #{rank}, top score is {top.character}. Check it again.")
             p.result.recommendation.close_call = True
         p.result.candidates = fresh
         a = _award(item, fresh, p.to, raid_date, snap.raid_name, d.boss, p.drop_id)
@@ -744,7 +744,7 @@ def sync_ledger(ctx, session: LootSession) -> int:
 def check_reason(reason: str | None) -> str:
     r = (reason or "").strip()
     if len(r) < REASON_MIN:
-        raise RegistryError("Give a reason (a few words) — it becomes the precedent the bot cites next time.")
+        raise RegistryError("Give a reason in a few words. It becomes the precedent the bot cites next time.")
     if len(r) > REASON_MAX:
         raise RegistryError(f"Keep the reason under {REASON_MAX} characters.")
     return r

@@ -18,7 +18,7 @@ log = logging.getLogger(__name__)
 def expired_asks_line(expired) -> str:
     """The run thread's one line for asks that ran out without an answer (a locked event's fill asks, an Auto Lock off
     event's pre-lock asks at its start)."""
-    return f"⌛ no answer from {', '.join(a.display_name for a in expired)} — counts as no"
+    return f"⌛ no answer from {', '.join(a.display_name for a in expired)}, counted as no"
 
 
 class RaidSchedulerMixin:
@@ -103,7 +103,7 @@ class RaidSchedulerMixin:
                 cfg = self.registries.cfg_for(raid.guild)
                 if cfg:
                     where = self.loot_where(self.loot_reg(raid), raid.id)
-                    await self.ops.emit(cfg, "warn", f"companion {c.character} silent for {int(c.silent_for // 60)} min during {where} — is /chatlog on?")
+                    await self.ops.emit(cfg, "warn", f"companion {c.character} silent for {int(c.silent_for // 60)} min during {where}. Is /chatlog on?")
             elif c.silent_for <= 300:
                 c.warned = False
 
@@ -266,7 +266,7 @@ class RaidSchedulerMixin:
                 ev.state, ev.locked_at, ev.confirm_by = "open", None, None
                 rs.save(ev, "lock recovered")
                 state = "open"
-                await self.ops.emit(cfg, "warn", f"{rc.run_words(reg, ev)}: locked without a roster — reopened, retrying the lock")
+                await self.ops.emit(cfg, "warn", f"{rc.run_words(reg, ev)}: locked without a roster, so it was reopened and the lock is tried again")
             if state == "open" and now >= hard and not rc.is_follow(ev) and not rc.auto_lock(reg, ev):
                 # Auto Lock off (issue 14): no lock by the clock and its pre-lock asks run on; an officer locks it. A later
                 # raid reaches here only once every raid before it is locked: it follows its first raid's lock as ever.
@@ -323,7 +323,7 @@ class RaidSchedulerMixin:
                     m = reg.members.get(uid)  # by id: a rename or two members with one name never edit the wrong card
                     if m:
                         await self.seat_released(reg, ev, m, "no-confirm")
-                await self.post_run_update(reg, ev, f"⌛ no confirmation from {', '.join(gone)} — seats freed")
+                await self.post_run_update(reg, ev, f"⌛ no confirmation from {', '.join(gone)}, seats freed")
                 await self.refresh_sheet(reg, ev)
                 await self.refresh_cards(reg, ev)
                 await self.ops.emit(cfg, "warn", f"{rc.run_words(reg, ev)}: confirmations expired for {len(gone)}")
@@ -348,7 +348,7 @@ class RaidSchedulerMixin:
                 elif ev.fill_state == "exhausted" and (reg.key, ev.key) not in exhausted_posted:  # just transitioned: say so once
                     exhausted_posted.add((reg.key, ev.key))
                     gaps = gaps_text(self.ico, nd)
-                    await self.post_run_update(reg, ev, "🧩 nobody left to ask" + (f" — short {gaps}" if gaps else ""))
+                    await self.post_run_update(reg, ev, "🧩 nobody left to ask" + (f", short {gaps}" if gaps else ""))
             elif ev.fill_state != "exhausted":
                 exhausted_posted.discard((reg.key, ev.key))
         # the loot council's minute (LootSurfaceMixin.loot_scheduler_step): companion drops arriving with no run live →
