@@ -47,6 +47,19 @@ def test_a_clear_own_absence_is_recorded_at_once_with_an_undo(chan):
     assert not chan._listen()["asks"], "nothing held behind a 👀"
 
 
+def test_an_absence_with_no_member_named_is_the_writers_own(chan):
+    """"I will be out Dec 21st" (2026-12-17): the parser leaves the member empty when the writer means themselves; that
+    is their own absence, recorded at once, never held behind a 👀."""
+    chan.acts = lambda text: "out" in text
+    chan.verdicts.append(own_absence(member=None))
+    chan.gate(0.97)
+    said, _ = say(chan, OWNER, "I will be out Mar 2nd. It's my birthday")
+    assert [a.start for a in chan.greg.members[OWNER].absences] == [DAY]
+    assert len(said) == 1 and said[0][0].startswith("Got it, you're out ")
+    assert dids(chan)[-1] == "replied"
+    assert not chan._listen()["asks"], "nothing held behind a 👀"
+
+
 def test_a_less_sure_own_absence_still_waits_behind_its_eyes(chan):
     chan.acts = lambda text: "out" in text
     chan.verdicts.append(own_absence())
