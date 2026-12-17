@@ -37,7 +37,7 @@ export function AttendanceCard({ meta }: { meta: Meta }) {
             <Badge size="sm" variant="light" color={COLOUR[r.outcome] || "gray"} style={{ flex: "none" }}>{r.outcome_label}</Badge>
           </Group>
         ))}
-        {d.runs.length > 0 && <Text size="xs" c="dimmed">The last {d.window_days} days. Rostered and benched raids count as attended here; an away day isn't counted.</Text>}
+        {d.runs.length > 0 && <Text size="xs" c="dimmed">The last {d.window_days} days.</Text>}
       </Stack>
     </Card>
   );
