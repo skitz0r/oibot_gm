@@ -733,7 +733,7 @@ def register_policy_commands(tree: app_commands.CommandTree, guilds: Guilds, ops
 
             where = None if interaction.guild_id is None else interaction.channel_id
             text = plain_read_text(reg, bot.plain_table(reg), where)
-            url = help_site_url(reg, "/app/ops", "plain")
+            url = help_site_url(reg, "/app/config?tab=ops", "plain")
             await interaction.response.send_message((guild_prefix(reg) + text + (f"\n-# [Edit on the site]({url})" if url else ""))[:2000], ephemeral=True,
                                                     allowed_mentions=discord.AllowedMentions.none())
 

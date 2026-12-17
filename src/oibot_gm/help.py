@@ -35,7 +35,7 @@ PAGES = {"me": ("/app/me", "Me", False), "professions": ("/app/professions", "Pr
          "loot_log": ("/app/loot-log", "Loot log", False), "help": ("/app/help", "Help", False),
          "events": ("/app/events", "Events", True), "schedules": ("/app/schedules", "Schedules", True), "raids": ("/app/raids", "Raids", True),
          "members": ("/app/members", "Members", True), "applications": ("/app/applications", "Applications", True),
-         "loot": ("/app/loot", "Loot", True), "policy": ("/app/policy", "Policy", True), "ops": ("/app/ops", "Ops", True),
+         "loot": ("/app/loot", "Loot", True), "policy": ("/app/policy", "Policy", True), "ops": ("/app/config?tab=ops", "Ops", True),
          "config": ("/app/config", "Config", True)}
 # pages that are gone, answered by the page that took their place (phase 4: the Rosters page became Events, Readiness a
 # view of the Raids page) — a model that still names one links the new page

@@ -1,7 +1,9 @@
 import { useRefresh } from "../hooks/usePoll";
 import { useLive } from "../hooks/useLive";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { OpsPage } from "./Ops";
+import { AgentsPage } from "./Agents";
 import { Accordion, Alert, Anchor, Avatar, Badge, Box, Button, Card, Code, Group, MultiSelect, SegmentedControl, Select, SimpleGrid, Stack, Switch, Tabs, TagsInput, Text, Textarea, Title } from "@mantine/core";
 import { IconPencil, IconRefresh } from "@tabler/icons-react";
 import { api, opsApi, type ConfigSummary, type LootLogState, type Meta, type OpsReply, type RoleRef } from "../api";
@@ -44,7 +46,10 @@ export function ConfigPage({ meta }: { meta: Meta }) {
   const [data, setData] = useState<ConfigData | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
-  const [tab, setTab] = useState<string | null>("overview");
+  // the tab is the address's ?tab= (2026-12-16: Ops and Agents became tabs here, and their old addresses open them)
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") || "overview";
+  const setTab = (t: string | null) => setParams((p) => { const n = new URLSearchParams(p); n.delete("tab"); if (t && t !== "overview") n.append("tab", t); return n; }, { replace: true });
   const [summary, setSummary] = useState<ConfigSummary | null>(null);
   const [hostCard, setHostCard] = useState(false);  // the Setup card shows THE Host card (a superuser): no second one below
   const [draft, setDraft] = useState<SettingsDraft | null>(null);  // the Settings card's edit mode: one Save
@@ -84,7 +89,11 @@ export function ConfigPage({ meta }: { meta: Meta }) {
           <Tabs.Tab value="channels">Channels</Tabs.Tab>
           <Tabs.Tab value="more">Recruitment and more</Tabs.Tab>
           {data.owner && <Tabs.Tab value="companions">Companions</Tabs.Tab>}
+          <Tabs.Tab value="ops">Ops</Tabs.Tab>
+          <Tabs.Tab value="agents">Agents</Tabs.Tab>
         </Tabs.List>
+        <Tabs.Panel value="ops" pt="md"><OpsPage bare /></Tabs.Panel>
+        <Tabs.Panel value="agents" pt="md"><AgentsPage bare /></Tabs.Panel>
 
         <Tabs.Panel value="overview" pt="md">
           <Stack gap="lg">
