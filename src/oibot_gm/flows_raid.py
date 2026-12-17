@@ -230,7 +230,7 @@ class OpenWizard(Wizard, LineupBlock):
         if len(ups) > 1:
             items.append(self.button("Another upcoming event", self.another))
         items += [self.button("One-off event", self.adhoc), self.button("Cancel", self.cancel)]
-        await self.show(interaction, f"**{self.name()}**, which event?\n-# A one-off event opens at a time you pick: {rc.FIRST_COME}, no regulars, no reminder.", *items)
+        await self.show(interaction, f"**{self.name()}**, which event?", *items)
 
     async def another(self, interaction: discord.Interaction) -> None:
         """The other upcoming runs of every recurring schedule (the value names the schedule).
