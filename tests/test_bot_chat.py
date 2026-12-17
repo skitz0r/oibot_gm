@@ -95,3 +95,16 @@ def test_a_message_set_aside_never_comes_back_empty(chat):
 
 def test_members_cannot_open_the_thread(chat, monkeypatch):
     assert chat.c.get("/api/chat").status_code in (401, 403)
+
+
+def test_every_write_runs_off_the_event_loop():
+    """Gatekeeper review of PR 146: a row is a git commit; the routes share the Discord client's loop, so every add and
+    update goes through asyncio.to_thread (as memory.py's writes do)."""
+    import inspect
+    import re
+
+    from oibot_gm.web import api_chat
+
+    src = inspect.getsource(api_chat)
+    calls = re.findall(r"(\S+\s*)bot_chat\.(?:add|update)\b", src)
+    assert calls and all("to_thread(" in c for c in calls), calls

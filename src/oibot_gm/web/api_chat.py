@@ -10,9 +10,11 @@
 - `POST /api/chat/cancel {id}` → `{rows}`: the preview is set aside and its token dropped.
 - `POST /api/chat/again {id}` → `{rows}`: a stale preview is read again from its message, as a new preview row.
 
-Officers only, like the box (never on the Me page — owner decision D40)."""
+Every write (a git commit) goes through asyncio.to_thread: the loop is the Discord client's. Officers only, like the box (never on the Me page — owner decision D40)."""
 from __future__ import annotations
 
+import asyncio
+import json
 from datetime import datetime, timezone
 
 from fastapi import FastAPI, Request
@@ -41,13 +43,11 @@ def install_chat_api(app: FastAPI, bot, *, who, body, ask) -> None:
         fn = getattr(app.state, "text_preview", None)
         p = await fn(v, {"text": text, "_convo": convo})
         if isinstance(p, JSONResponse):
-            import json
-
             err = json.loads(p.body or b"{}").get("error") or "The bot couldn't read your message."
-            bot_chat.add(v.reg, v.uid, "bot", "error", err)
+            await asyncio.to_thread(bot_chat.add, v.reg, v.uid, "bot", "error", err)
             return
         has_token = bool(p.get("token"))
-        row = bot_chat.add(v.reg, v.uid, "bot", "preview", reply=p.get("reply") or "", questions=p.get("questions") or [],
+        row = await asyncio.to_thread(bot_chat.add, v.reg, v.uid, "bot", "preview", reply=p.get("reply") or "", questions=p.get("questions") or [],
                            describe=p.get("describe") or [], refused=p.get("refused") or [], described=p.get("described"),
                            warn=bool((p.get("described") or {}).get("warn")) or None, state="pending" if has_token else "none",
                            count=len([ln for ln in (p.get("described") or {}).get("lines", []) if not ln.get("error")]) if p.get("described") else len(p.get("ops") or []))
@@ -77,16 +77,14 @@ def install_chat_api(app: FastAPI, bot, *, who, body, ask) -> None:
         if len(text) > 1500:
             return JSONResponse({"error": f"Your message has {len(text)} characters. A message holds 1500."}, status_code=400)
         convo = bot_chat.context(v.reg, v.uid)  # before this message is kept: the block holds what it follows
-        bot_chat.add(v.reg, v.uid, "me", "message", text)
+        await asyncio.to_thread(bot_chat.add, v.reg, v.uid, "me", "message", text)
         r = await ask(v, text, convo)
         if isinstance(r, JSONResponse):
-            import json
-
-            bot_chat.add(v.reg, v.uid, "bot", "error", json.loads(r.body or b"{}").get("error") or "The bot couldn't answer.")
+            await asyncio.to_thread(bot_chat.add, v.reg, v.uid, "bot", "error", json.loads(r.body or b"{}").get("error") or "The bot couldn't answer.")
         elif r.get("act"):
             await preview(v, text, convo)
         else:
-            bot_chat.add(v.reg, v.uid, "bot", "answer", r.get("answer") or r.get("message") or "The bot found no answer to your message.")
+            await asyncio.to_thread(bot_chat.add, v.reg, v.uid, "bot", "answer", r.get("answer") or r.get("message") or "The bot found no answer to your message.")
         return {"rows": rows_for(v)}
 
     @app.post("/api/chat/apply")
@@ -97,12 +95,12 @@ def install_chat_api(app: FastAPI, bot, *, who, body, ask) -> None:
         res = await app.state.apply_text_token(v, held[0]) if held else None
         bot_chat.drop_token(v.reg.key, v.uid, rid)
         if res is None:
-            bot_chat.update(v.reg, v.uid, rid, state="expired")
+            await asyncio.to_thread(bot_chat.update, v.reg, v.uid, rid, state="expired")
             return JSONResponse({"error": GONE, "rows": rows_for(v)}, status_code=409)
         applied, refused = list(res.get("applied") or []), list(res.get("refused") or [])
         bits = [f"{len(applied)} saved" if applied else "", f"{len(refused)} refused" if refused else ""]
         summary = ", ".join(b for b in bits if b) or "Nothing changed."
-        bot_chat.update(v.reg, v.uid, rid, state="applied", applied=applied, refused_after=refused, summary=summary,
+        await asyncio.to_thread(bot_chat.update, v.reg, v.uid, rid, state="applied", applied=applied, refused_after=refused, summary=summary,
                         applied_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
         return {"rows": rows_for(v), "result": {"applied": applied, "refused": refused, "summary": summary}}
 
@@ -113,7 +111,7 @@ def install_chat_api(app: FastAPI, bot, *, who, body, ask) -> None:
         tok = bot_chat.drop_token(v.reg.key, v.uid, rid)
         if tok:
             getattr(app.state, "ops_previews", {}).pop(tok, None)
-        bot_chat.update(v.reg, v.uid, rid, state="cancelled")
+        await asyncio.to_thread(bot_chat.update, v.reg, v.uid, rid, state="cancelled")
         return {"rows": rows_for(v)}
 
     @app.post("/api/chat/again")
@@ -126,6 +124,6 @@ def install_chat_api(app: FastAPI, bot, *, who, body, ask) -> None:
         tok = bot_chat.drop_token(v.reg.key, v.uid, rid)
         if tok:
             getattr(app.state, "ops_previews", {}).pop(tok, None)
-        bot_chat.update(v.reg, v.uid, rid, state="expired")
+        await asyncio.to_thread(bot_chat.update, v.reg, v.uid, rid, state="expired")
         await preview(v, text, bot_chat.context(v.reg, v.uid))
         return {"rows": rows_for(v)}
