@@ -44,7 +44,7 @@ import time
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from .. import auctions, crates, discord_auctions, holdings, prices, raid_mats
+from .. import auctions, crates, discord_auctions, holdings, price_cycle, prices, raid_mats
 from .. import ops as ops_mod
 from ..consequences import holdings_remove_sentences
 from ..registry import WATCH_MAX, ConfigChanged, RegistryError
@@ -454,6 +454,15 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
         if not auctions.available(v.reg):
             raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
         return await asyncio.to_thread(raid_mats.view, v.reg)
+
+    @app.get("/api/prices/weekly")
+    async def prices_weekly(request: Request):
+        """Every member (site only): the weekly raid-reset price cycle (price_cycle.view, in a thread: the first read of a
+        price table works it out, a later table is worked out in the background). 404 without auction houses."""
+        v = await who(request)
+        if not auctions.available(v.reg):
+            raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
+        return await asyncio.to_thread(price_cycle.view, v.reg)
 
     @app.get("/api/prices/crates")
     async def prices_crates(request: Request):

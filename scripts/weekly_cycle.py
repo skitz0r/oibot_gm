@@ -7,6 +7,8 @@ only, so it runs anywhere the file is:
     python scripts/weekly_cycle.py out/auctions/history/<house>.db --seed profiles/forever/raid_mats.yaml \
         --names out/auctions/items.json --score-from 2026-12-02
 
+The analysis is src/oibot_gm/price_cycle.py's (the Prices page's Weekly cycle tab reads the same), loaded here by path:
+that file imports nothing of the bot at the top, so the script still needs only the standard library and this checkout.
 How it decides (all of it in `score`, PURE):
   1. each item's lowest price becomes one value per BUCKET (2 h): the time-weighted middle value, so a listing that
      undercuts for ten minutes doesn't count; a bucket mostly unlisted or unread holds nothing.
@@ -24,304 +26,25 @@ the report is a list of candidates, never advice."""
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import math
 import re
-import sqlite3
 import statistics
-from dataclasses import dataclass, field
+import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-BUCKET_H = 2
-WEEK_H = 168
-BUY = (-48, 0)  # hours from the reset
-SELL = (10, 65)
-CUT = 0.05  # the auction house's share of a sale (holdings.DEFAULT_CUT)
-MIN_SWING = 0.08  # the detrended gap every scored trade must show
-MIN_COVER = 0.5  # of a window's buckets that must hold a price (the newest sell window: PARTIAL_COVER)
-PARTIAL_COVER = 0.25
-MIN_QTY = 50  # middle quantity listed
-MIN_PRICE = 100  # copper
-MIN_LISTED = 0.9  # of the scored span's buckets
-SHIFTS = (-3, -2, -1, 0, 1, 2, 3)  # days
-PHASE_H = 6  # the folded week's bin
-DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-
-
-@dataclass
-class Trade:
-    reset: datetime
-    buy: float | None = None  # raw middle price in the window, copper
-    sell: float | None = None
-    swing: float | None = None  # detrended, as a ratio − 1
-    partial: bool = False  # the sell window isn't over yet
-
-    @property
-    def net(self) -> float | None:
-        if not self.buy or self.sell is None:
-            return None
-        return self.sell * (1 - CUT) / self.buy - 1
-
-
-@dataclass
-class Result:
-    item: int
-    price: float  # middle price over the scored span
-    qty: float
-    trades: list[Trade]
-    shift: dict[int, float]  # days moved → mean detrended swing
-    fold: list[float | None]  # mean detrended value per PHASE_H bin of the week, from the reset
-    repeat: float | None  # how alike two weeks' folds are (correlation, −1 … 1)
-    weekly: bool = False
-    flip: bool = False
-    edge: bool = False  # a scored trade leans on the carried-on trend
-    best: tuple[int, int] | None = None  # the fold's own cheapest and dearest 24 h (bins)
-    tags: set[str] = field(default_factory=set)
-
-    @property
-    def scored(self) -> list[Trade]:
-        return [t for t in self.trades if t.swing is not None]
-
-    @property
-    def worst_net(self) -> float:
-        nets = [t.net for t in self.scored if t.net is not None]
-        return min(nets) if nets else float("-inf")
-
-    @property
-    def mean_swing(self) -> float:
-        s = [t.swing for t in self.scored]
-        return sum(s) / len(s) if s else float("-inf")
-
-
-def weighted_median(pairs: list[tuple[float, float]]) -> float:
-    """The value at half the weight: (value, weight) pairs."""
-    pairs = sorted(pairs)
-    half = sum(w for _, w in pairs) / 2
-    run = 0.0
-    for v, w in pairs:
-        run += w
-        if run >= half:
-            return v
-    return pairs[-1][0]
-
-
-def bucketed(rows, carried, start: int, stop: int, unread=(), bucket_s: int = BUCKET_H * 3600):
-    """One item's (at, low, qty) change rows → ([price | None], [qty | None]) per bucket of [start, stop).
-    `carried` = (low, qty) standing at `start` or None. A bucket listed or read for under half its length holds None."""
-    n = (stop - start) // bucket_s
-    segs: list[list[tuple[float, float, float]]] = [[] for _ in range(n)]
-    cur = carried
-    at = start
-    for t, low, qty in list(rows) + [(stop, None, None)]:
-        t = min(max(t, start), stop)
-        if cur and cur[0] is not None and t > at:
-            b = (at - start) // bucket_s
-            while at < t:
-                edge = min(t, start + (b + 1) * bucket_s)
-                segs[b].append((cur[0], cur[1] or 0, edge - at))
-                at = edge
-                b += 1
-        at = t
-        cur = (low, qty)
-    lost = [0] * n
-    for a, z in unread:
-        a, z = max(a, start), min(z, stop)
-        b = (a - start) // bucket_s if a < z else n
-        while a < z and b < n:
-            edge = min(z, start + (b + 1) * bucket_s)
-            lost[b] += edge - a
-            a = edge
-            b += 1
-    prices: list[float | None] = []
-    qtys: list[float | None] = []
-    for b in range(n):
-        held = sum(w for _, _, w in segs[b])
-        if held < bucket_s / 2 or lost[b] > bucket_s / 2:
-            prices.append(None)
-            qtys.append(None)
-            continue
-        prices.append(weighted_median([(p, w) for p, _, w in segs[b]]))
-        qtys.append(sum(q * w for _, q, w in segs[b]) / held)
-    return prices, qtys
-
-
-def trend(logs: list[float | None], week: int) -> tuple[list[float | None], int]:
-    """Each bucket's 7-day centred mean of the log price (None with under 70 % of the week held) and the index from which
-    it is carried on in a straight line (len(logs) when nothing is)."""
-    n = len(logs)
-    half = week // 2
-    pre = [0.0]
-    cnt = [0]
-    for v in logs:
-        pre.append(pre[-1] + (v or 0.0))
-        cnt.append(cnt[-1] + (v is not None))
-    out: list[float | None] = [None] * n
-    last = None
-    for i in range(half, n - half + 1):
-        a, z = i - half, i + half
-        if i < n and cnt[z] - cnt[a] >= 0.7 * week:
-            out[i] = (pre[z] - pre[a]) / (cnt[z] - cnt[a])
-            last = i
-    edge = n
-    if last is not None and last < n - 1:
-        back = last - half
-        slope = (out[last] - out[back]) / half if back >= 0 and out[back] is not None else 0.0
-        edge = last + 1
-        for i in range(edge, n):
-            out[i] = out[last] + slope * (i - last)
-    return out, edge
-
-
-def _mean(vals):
-    vals = [v for v in vals if v is not None]
-    return (sum(vals) / len(vals), len(vals)) if vals else (None, 0)
-
-
-def _corr(a: list[float | None], b: list[float | None]) -> float | None:
-    xs = [(x, y) for x, y in zip(a, b) if x is not None and y is not None]
-    if len(xs) < 8:
-        return None
-    mx = sum(x for x, _ in xs) / len(xs)
-    my = sum(y for _, y in xs) / len(xs)
-    sx = math.sqrt(sum((x - mx) ** 2 for x, _ in xs))
-    sy = math.sqrt(sum((y - my) ** 2 for _, y in xs))
-    if not sx or not sy:
-        return None
-    return sum((x - mx) * (y - my) for x, y in xs) / (sx * sy)
-
-
-def score(item: int, prices, qtys, start: datetime, resets: list[datetime], score_from: datetime,
-          bucket_h: int = BUCKET_H) -> Result | None:
-    """Judge one item's bucketed prices (bucket 0 starts at `start`). `resets` = every reset inside the span;
-    only trades whose BUY window opens at or after `score_from` decide weekly / flip. None = too thin to judge."""
-    n = len(prices)
-    per = lambda h: int(round(h / bucket_h))  # noqa: E731
-    idx = lambda t: int((t - start).total_seconds() // (bucket_h * 3600))  # noqa: E731
-    first = max(0, idx(score_from))
-    span = prices[first:]
-    held = [p for p in span if p is not None]
-    if not span or len(held) < MIN_LISTED * len(span):
-        return None
-    price = statistics.median(held)
-    qty = statistics.median(q for q in qtys[first:] if q is not None)
-    if price < MIN_PRICE or qty < MIN_QTY:
-        return None
-    logs = [math.log(p) if p else None for p in prices]
-    base, edge_at = trend(logs, per(WEEK_H))
-    resid = [(v - b) if v is not None and b is not None else None for v, b in zip(logs, base)]
-
-    def window(reset: datetime, hours: tuple[int, int], shift_days: int = 0):
-        a = idx(reset) + per(hours[0] + 24 * shift_days)
-        z = idx(reset) + per(hours[1] + 24 * shift_days)
-        want = z - a
-        a, z = max(a, 0), min(z, n)
-        return a, z, want
-
-    def trade(reset: datetime, shift_days: int = 0) -> tuple[Trade, bool]:
-        t = Trade(reset)
-        ba, bz, bwant = window(reset, BUY, shift_days)
-        sa, sz, swant = window(reset, SELL, shift_days)
-        if bz <= ba or sz <= sa:
-            return t, False
-        buy_r, nb = _mean(resid[ba:bz])
-        sell_r, ns = _mean(resid[sa:sz])
-        t.partial = sz - sa < swant
-        if nb < MIN_COVER * bwant or ns < (PARTIAL_COVER if t.partial else MIN_COVER) * swant:
-            return t, False
-        t.buy = statistics.median(p for p in prices[ba:bz] if p is not None)
-        t.sell = statistics.median(p for p in prices[sa:sz] if p is not None)
-        t.swing = math.exp(sell_r - buy_r) - 1
-        return t, sz > edge_at
-
-    counted = [r for r in resets if r + timedelta(hours=BUY[0]) >= score_from]
-    trades, edge = [], False
-    for r in counted:
-        t, e = trade(r)
-        trades.append(t)
-        edge = edge or (e and t.swing is not None)
-    shift = {}
-    for d in SHIFTS:
-        got = [trade(r, d)[0].swing for r in counted]
-        got = [g for g in got if g is not None]
-        if got:
-            shift[d] = sum(got) / len(got)
-
-    bins = WEEK_H // PHASE_H
-    weeks: dict[int, list[list[float]]] = {}
-    r0 = idx(resets[0]) if resets else 0
-    for i in range(first, n):
-        if resid[i] is None:
-            continue
-        k, off = divmod(i - r0, per(WEEK_H))
-        weeks.setdefault(k, [[] for _ in range(bins)])[off * bucket_h // PHASE_H].append(resid[i])
-    folds = {k: [_mean(b)[0] for b in w] for k, w in weeks.items()}
-    fold = [_mean([f[b] for f in folds.values()])[0] for b in range(bins)]
-    full = sorted(k for k, f in folds.items() if sum(v is not None for v in f) >= 0.8 * bins)
-    repeat = _corr(folds[full[-2]], folds[full[-1]]) if len(full) >= 2 else None
-
-    res = Result(item, price, qty, trades, shift, fold, repeat, edge=edge)
-    day = 24 // PHASE_H
-    if all(v is not None for v in fold):
-        means = [sum(fold[(b + j) % bins] for j in range(day)) / day for b in range(bins)]
-        lo = min(range(bins), key=means.__getitem__)
-        hi = max(range(1, 4 * day + 1), key=lambda j: means[(lo + j) % bins])  # sold within four days of the buy
-        res.best = (lo, (lo + hi) % bins)
-    done = res.scored
-    if len(done) >= 2 and all(t.swing >= MIN_SWING for t in done):
-        res.weekly = bool(shift) and shift.get(0, -1) >= max(shift.values()) - 0.02
-        res.flip = res.weekly and all(t.net is not None and t.net > 0 for t in done)
-    return res
-
-
-# ── reading ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-def resets_between(start: datetime, stop: datetime, weekday: int, hour: int, tz: ZoneInfo) -> list[datetime]:
-    t = start.astimezone(tz).replace(hour=hour, minute=0, second=0, microsecond=0)
-    while t.weekday() != weekday or t < start:
-        t += timedelta(days=1)
-    out = []
-    while t < stop:
-        out.append(t.astimezone(UTC))
-        t = (t + timedelta(days=7)).replace(hour=hour)
-    return out
-
-
-def read(db: Path, start: datetime, stop: datetime):
-    """Yield (item, prices, qtys) for every item with a row, from a history file opened read-only."""
-    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=30)
-    try:
-        s, z = int(start.timestamp()), int(stop.timestamp())
-        unread = con.execute("SELECT start, stop FROM unread WHERE stop > ? AND start < ?", (s, z)).fetchall()
-        carried = {i: (low, qty) for i, _, low, qty in
-                   con.execute("SELECT item, MAX(at), low, qty FROM changes WHERE at <= ? GROUP BY item", (s,))}
-        cur = con.execute("SELECT item, at, low, qty FROM changes WHERE at > ? AND at < ? ORDER BY item, at", (s, z))
-        item, rows, seen = None, [], set()
-        for i, at, low, qty in cur:
-            if i != item:
-                if item is not None:
-                    yield item, *bucketed(rows, carried.get(item), s, z, unread)
-                    seen.add(item)
-                item, rows = i, []
-            rows.append((at, low, qty))
-        if item is not None:
-            yield item, *bucketed(rows, carried.get(item), s, z, unread)
-            seen.add(item)
-        for i, c in carried.items():
-            if i not in seen and c[0] is not None:
-                yield i, *bucketed([], c, s, z, unread)
-    finally:
-        con.close()
-
-
-def last_at(db: Path) -> datetime:
-    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=30)
-    try:
-        (t,) = con.execute("SELECT last_at FROM meta").fetchone()
-        return datetime.fromtimestamp(t, UTC)
-    finally:
-        con.close()
+_spec = importlib.util.spec_from_file_location("price_cycle", Path(__file__).resolve().parents[1] / "src" / "oibot_gm" / "price_cycle.py")
+_pc = importlib.util.module_from_spec(_spec)
+sys.modules["price_cycle"] = _pc  # dataclasses look the module up by name
+_spec.loader.exec_module(_pc)
+BUCKET_H, WEEK_H, BUY, SELL, CUT, MIN_SWING = _pc.BUCKET_H, _pc.WEEK_H, _pc.BUY, _pc.SELL, _pc.CUT, _pc.MIN_SWING
+MIN_COVER, PARTIAL_COVER, MIN_QTY, MIN_PRICE, MIN_LISTED = _pc.MIN_COVER, _pc.PARTIAL_COVER, _pc.MIN_QTY, _pc.MIN_PRICE, _pc.MIN_LISTED
+SHIFTS, PHASE_H, DAYS = _pc.SHIFTS, _pc.PHASE_H, _pc.DAYS
+Trade, Result, weighted_median, bucketed, trend, score = _pc.Trade, _pc.Result, _pc.weighted_median, _pc.bucketed, _pc.trend, _pc.score
+resets_between, read, last_at, basket = _pc.resets_between, _pc.read, _pc.last_at, _pc.basket
 
 
 _ROW = re.compile(r"\{id:\s*(\d+),\s*name:\s*(\"[^\"]*\"|[^}]*)\}")
@@ -379,15 +102,6 @@ def line(r: Result, names: dict[int, str], reset_local: datetime) -> str:
             f"shift {best:+d} rep {rep} {how}")
 
 
-def basket(results: list[Result]) -> list[float | None]:
-    bins = WEEK_H // PHASE_H
-    out = []
-    for b in range(bins):
-        vals = [r.fold[b] for r in results if r.fold[b] is not None]
-        out.append(statistics.median(vals) if len(vals) >= 3 else None)
-    return out
-
-
 def main() -> None:
     global MIN_QTY, MIN_PRICE
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -418,7 +132,7 @@ def main() -> None:
 
     results: list[Result] = []
     for item, prices, qtys in read(a.db, start, stop):
-        r = score(item, prices, qtys, start, resets, score_from)
+        r = score(item, prices, qtys, start, resets, score_from, min_qty=MIN_QTY, min_price=MIN_PRICE)
         if r:
             if item in tags:
                 r.tags.add(tags[item])

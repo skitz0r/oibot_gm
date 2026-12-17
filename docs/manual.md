@@ -848,7 +848,17 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   other drops, and runes and drinks bought ready-made. A row shows the lowest price now and how many are listed, each against
   its usual over the last 30 days, with a line of each over those days; under the name, a few consumables it goes into.
   Pick one group or All, type part of a material's or a consumable's name to narrow it, or press a heading to sort inside each group.
-- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above, **Raid mats** the materials and **Your holdings** shows
+- **Weekly cycle, on the site** (`/app/prices/weekly` opens it): how raid supplies move around the weekly reset. **The raid
+  week** draws a week from the reset for raid consumables, their materials and everything listed, each against its own
+  trend, with a **Buy** band over the cheapest day, a **Sell** band over the dearest and a dot for now. The tiles name the next
+  **Cheapest** and **Dearest** times and where prices are **Now**. **Made money every week** lists the raid consumables and
+  materials where buying in the two days before each of the last four resets and selling from that evening to Thursday night
+  paid after the auction house's cut: a column per reset, the newest "so far" until its selling days end. **Lost money some
+  weeks** (press it to open) lists the ones that swing every week but lost after the cut at least once. Press a row for its
+  own week, what each reset bought and sold at, and its own cheapest and dearest times.
+  - It needs two resets of kept prices. The prices are lowest listings only, with no sales, so a row is a lead to check in
+    game, not a promise: a thin market moves when you buy or post into it.
+- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above, **Raid mats** the materials, **Weekly cycle** the reset week and **Your holdings** shows
   what you hold, read from your own TradeSkillMaster file (the TSM addon). The page remembers which one you looked at
   last. There is nothing about holdings in Discord, and the bot can't answer questions about them.
   - **Reading your file**: press **Read my TSM file** and pick `TradeSkillMaster.lua`, or drop the file on the view. It is
