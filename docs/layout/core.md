@@ -53,7 +53,7 @@ src/oibot_gm/
                        forgets); recall = a Discord reply to the bot's message (any age) else the same person + place within 20 min; context_block =
                        ONE fenced <conversation> data block (unfence) → configops.parse / help.answer(conversation=); with_channel_chat adds the
                        listened channel's messages just before as ONE fenced <channel-chat> block (plain_text(chat=), 'he is out, log that'); handle_change, plain_text,
-                       loot_chat remember after replying; the web sends TellTheBot's own exchanges (exchanges_from_client), no server memory;
+                       loot_chat remember after replying; the event cards' TellTheBot sends its own exchanges (exchanges_from_client); the Bot page's come from bot_chat;
                        take_open_question = the bot's OPEN question (the newest exchange has `questions` — the parser's, or the loop's choices
                        via discord_help.Asked — within a window, Exchange.followed not set): taken once (Task 11, the listening follow-up)
   perms.py             THE Discord permission test (design §5.46): required(kind) (+ Manage Messages for the pinned cards, + threads for roster,
@@ -146,6 +146,10 @@ src/oibot_gm/
                        ONE audit format: audit_line / audited(ops, reg, by, line, via, level, by_id) → "[web] Jon (host): …" — `by` is a display name,
                        the surface is the prefix from via (web|mcp|chat; none for Discord), " (host)" = a superuser in a guild they don't own, no DM.
                        set_channel, apply_async(via=) and the web's mutation helpers write through it
+  bot_chat.py          THE Bot page's kept thread (design §5.51b): <guild>/chats/<uid>.jsonl, append-only rows + {id, set} updates folded by
+                       thread(); add / update / thread / context (the fenced block from the thread); TOKENS = the apply tokens, in process only
+  web/api_chat.py      install_chat_api (design §5.51b, officers): GET /api/chat, POST /api/chat {text} (ask_core, else app.state.text_preview),
+                       /api/chat/apply|cancel|again {id} (app.state.apply_text_token: the previewed ops only)
   web/api_memory.py    install_memory_api (design §5.61): GET /api/memories (officers: search, channel, member, paging), POST
                        /api/memories/{key}/forget (officers; MCP needs the actor), POST /api/me/memories/{key}/forget (own words only, never MCP)
   store.py             GitStore: atomic writes, append-only jsonl, commit + debounced push; resolve_data_root()

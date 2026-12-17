@@ -1644,8 +1644,8 @@ def test_the_event_page_shows_its_raid_night_facts_and_split_strategy():
 def test_the_officers_rail_is_the_final_set():
     """Phase 4, Task 12, regrouped by the owner 2026-12-16: the officers' rail = Raiding (Events, Schedules, Raids), Guild
     (Members, Applications, Loot), Setup (Policy, Config) with the brief's icons; Auras is in the Raids list, Ops and
-    Agents are Config tabs, their old addresses redirect; no entry for a page that is gone; Tell the bot covers every
-    officer page's own sub-paths (an event, a schedule, a raid, New event, Edit lineup)."""
+    Agents are Config tabs, their old addresses redirect; no entry for a page that is gone; the Bot page (the officers'
+    kept conversation, 2026-12-17) sits below the sections."""
     app = _code_only((SRC / "App.tsx").read_text())
     rail = app[app.index("const OFFICER_SECTIONS = ["):]
     rail = rail[:rail.index("\n];")]
@@ -1664,7 +1664,8 @@ def test_the_officers_rail_is_the_final_set():
         assert gone not in [to for to, _, _ in entries], gone
     for to, _, _ in entries:
         assert f'path="{to}"' in app, f"{to}: a rail entry with no page"
-    assert 'OFFICER.some((n) => loc.pathname === n.to || loc.pathname.startsWith(n.to + "/"))' in app, "Tell the bot on sub-paths"
+    assert '{meta.viewer.officer && <Stack gap={2} mt="md">{link(BOT)}</Stack>}' in app, "the Bot page below the officers' sections"
+    assert '<Route path="/bot" element={officer(<BotPage meta={meta} />)} />' in app
 
 
 def test_shots_shoots_the_final_pages():
@@ -1691,13 +1692,13 @@ def test_a_refusal_without_a_server_box_never_carries_the_question_title():
 def test_the_final_look_fixes():
     """Task 12's final look, each a difference from the mockups or the phone rules found on the scratch server:
     the phone header's menu button is thumb-sized and the brand in the headings' font (a bare "Manrope" fell back to a
-    serif); Tell the bot… and Refresh are buttons, so the keyboard reaches them; the rail's links, a select's options,
+    serif); the rail's entries are links or buttons, so the keyboard reaches them; the rail's links, a select's options,
     a Back to … link and a switch's row are 44 px on a phone; Reschedule's box is wide enough for New day · Starts ·
     Locks on one row, as the mockup; Open this run early is a plain button (red is for what cannot be undone)."""
     app = _code_only((SRC / "App.tsx").read_text())
     assert 'aria-label="Pages" style={{ width: 44, height: 44 }}' in app and 'ff="heading"' in app and 'ff="Manrope"' not in app
-    assert '<NavLink component="button" mt="md" label="Tell the bot…"' in app and '<Box mt="auto" pt="md" pb="xs">{link(HELP)}</Box>' in app
-    assert app.count("minHeight: mobile ? 44 : undefined") >= 3
+    assert '<Box mt="auto" pt="md" pb="xs">{link(HELP)}</Box>' in app
+    assert app.count("minHeight: mobile ? 44 : undefined") >= 2
     css = (SRC / "pages" / "listpage.module.css").read_text()
     for rule in ("[data-combobox-option][data-combobox-option]) { min-height: 44px", ".touch :global(.mantine-Anchor-root) { display: inline-flex; align-items: center; min-height: 44px",
                  ".touch :global(.mantine-Switch-body) { min-height: 44px"):
