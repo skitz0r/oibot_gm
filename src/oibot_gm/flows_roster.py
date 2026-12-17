@@ -291,8 +291,7 @@ class CharWizard(CharArmory, MemberWizard):
             await self.finish(interaction, f"{self.member_name} has no main yet. Rank lives on the main.")
             return
         self.draft.update(idx=m.characters.index(m.main), label=m.main.label, old=m.main.rank)
-        await self.show(interaction, f"**{self.member_name}** is **{m.main.rank}** (main: {m.main.label}). New rank?\n"
-                        "-# Rank belongs to the player and lives on the main. Alts always read alt, and a new main takes the rank with it.",
+        await self.show(interaction, f"**{self.member_name}** is **{m.main.rank}** (main: {m.main.label}). New rank?",
                         self.select("Pick the rank", [Opt(r, r, "current" if r == m.main.rank else None, default=r == m.main.rank) for r in RANK_CHOICES], self.rank_picked),
                         self.button("Back", self.hub), self.button("Cancel", self.cancel))
 
@@ -557,7 +556,7 @@ class RegularAddWizard(RegularsWizard):
                             *([self.button("Back", back)] if back else []), self.button("Cancel", self.cancel))
             return
         lines = [f"Make **{c.label}** · {c.cls} {c.spec} ({m.display_name}) a regular of **{self.label()}**?",
-                 "-# Regulars are expected on every sheet of it: officers see who hasn't answered, the reminder goes to them, and they're weighted ahead of others at lock. Nothing is answered for them."]
+                 "-# Regulars are expected on every sheet of it. Nothing is answered for them."]
         other = next((x for x in m.active() if x is not c and key in x.rosters), None)
         if other:
             lines.append(f"-# One character per member per schedule: this replaces **{other.label}** there.")

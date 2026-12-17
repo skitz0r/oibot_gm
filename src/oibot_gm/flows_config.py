@@ -266,7 +266,7 @@ class CompTargetsBlock:
         if not cur:
             lines.append("The guild has set no minimum of its own, so the game's minimums apply. Pick a role, class or spec below to set one.")
         n = len(self.tdraft)
-        lines.append(f"✎ **{n} unsaved change{'' if n == 1 else 's'}**. Nothing is saved until Save." if n else "-# Pick a role, class or spec to set its minimum. Nothing is saved until Save.")
+        lines.append(f"✎ **{n} unsaved change{'' if n == 1 else 's'}**. Nothing is saved until Save." if n else "-# Pick a role, class or spec to set its minimum.")
         slots = [Opt(r, self.reg.comp_slot_words(r), "a role") for r in ("tank", "healer", "melee", "ranged")]
         slots += [Opt(c, self.reg.comp_slot_words(c), "a class") for c in self.reg.profile.classes]
         slots.append(Opt("__spec", "A particular spec…", "pick the class, then the spec"))
@@ -372,7 +372,7 @@ class CompTargetsBlock:
         if self.targets_back:
             await self.targets(i, text)
         else:
-            await self.finish(i, text + "\n-# The next lock fills these first, and the Readiness page measures against them.")
+            await self.finish(i, text)
 
 
 class RaidConfigWizard(CompTargetsBlock, OwnerWizard):
@@ -1172,7 +1172,7 @@ class AuraWizard(OwnerWizard):
         opts = [Opt(k, key_words(k), f"{num(cur[k])} points" if k in cur else "no points", default=False) for k in keys][:MAX_OPTIONS - 1]
         opts.append(Opt("__spec", "A particular spec…", "pick a class, then the spec"))
         text = (f"**Who benefits** from the **{name}** family" + (f" (every buff in it: {', '.join(shared)})" if len(shared) > 1 else "")
-                + f":\n{self.map_text(cur)}\n-# Points per beneficiary; the strongest matching key counts, a spec's own entry wins. Pick one to change. The others stay.")
+                + f":\n{self.map_text(cur)}")
         await self.show(i, text, self.select("Pick who", opts, self.key_picked), self.button("Back", self.back))
 
     async def key_picked(self, i: discord.Interaction, values: list[str]) -> None:

@@ -101,7 +101,7 @@ class TestComposeWizard(Wizard):
         lines = self._lines() or ["No test members yet. Pick a class to add some."]
         body = (f"{self.total()} of {self.reg.TEST_MAX} test members.\n" + "\n".join(lines[:30])
                 + (f"\n+{len(lines) - 30} more specs" if len(lines) > 30 else "")
-                + (f"\n\n**{review_line(add, remove)}**. Save writes it." if changed else "\n\n-# Pick a class to add puppets or change a count; nothing is written before Save."))
+                + (f"\n\n**{review_line(add, remove)}**. Save writes it." if changed else "\n\n-# Pick a class to add puppets or change a count."))
         await self.show(interaction, body,
                         self.select("Add or change a class", wizard_opts.classes(self.reg, self.ico), self.cls_picked),
                         self.button("Save", self.save, discord.ButtonStyle.success, disabled=not changed),
