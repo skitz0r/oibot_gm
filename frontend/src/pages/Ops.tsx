@@ -30,7 +30,7 @@ export function OpsPage({ bare = false }: { bare?: boolean } = {}) {
   const bot = data.scope === "bot" ? " · whole bot" : "";  // several guilds: these are the process's, not this guild's
   return (
     <Stack gap="lg">
-      <PageTitle title={bare ? "" : "Ops"} intro={bare ? undefined : "What the bot has been doing, and where its data lives. The page refreshes itself while open. Precedents and the award log are on the Loot pages."}
+      <PageTitle title={bare ? "" : "Ops"} intro={bare ? undefined : "What the bot has been doing, and where its data lives. Precedents and the award log are on the Loot pages."}
         right={(data.suppressed || data.ops_failing) ? <Group gap="xs">
           {data.suppressed ? <Badge color="red" variant="light" title="errors folded into an earlier alert instead of a DM of their own (one DM per distinct error per 30 minutes)">{data.suppressed} more errors, not DMed</Badge> : null}
           {data.ops_failing ? <Badge color="red" variant="light" title="the bot couldn't post its last lines in the ops channel">ops channel failing</Badge> : null}

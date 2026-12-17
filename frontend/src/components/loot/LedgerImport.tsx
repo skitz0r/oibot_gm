@@ -107,7 +107,7 @@ export function LedgerImport({ onClose, onDone }: { onClose: () => void; onDone:
               <Tabs.Panel value="unknown" pt="xs">
                 <Stack gap={2}>
                   {pv.groups.unknown_items.length === 0 && <Text size="sm" c="dimmed">Every item is on the tables.</Text>}
-                  {pv.groups.unknown_items.map((u) => <Text key={u.item} size="sm">{u.item} <Text span size="xs" c="dimmed">· {u.rows} row(s), recorded by name. After Confirm it is listed under Untiered on this page. Tier it there (its awards can be re-weighted)</Text></Text>)}
+                  {pv.groups.unknown_items.map((u) => <Text key={u.item} size="sm">{u.item} <Text span size="xs" c="dimmed">· {u.rows} row(s), recorded by name</Text></Text>)}
                 </Stack>
               </Tabs.Panel>
             </Tabs>
