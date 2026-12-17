@@ -553,7 +553,7 @@ class RegularAddWizard(RegularsWizard):
         key = self.draft["series"]
         back = self.after_member if self.draft.get("many_chars") else (self.pick_member if not self.preset else self.back_to_series())
         if key in c.rosters:
-            await self.show(interaction, f"**{c.label}** is already a regular of **{self.label()}**. Nothing to add.",
+            await self.show(interaction, f"**{c.label}** is already a regular of **{self.label()}**.",
                             *([self.button("Back", back)] if back else []), self.button("Cancel", self.cancel))
             return
         lines = [f"Make **{c.label}** · {c.cls} {c.spec} ({m.display_name}) a regular of **{self.label()}**?",
@@ -603,7 +603,7 @@ class RegularRemoveWizard(RegularsWizard):
     async def start(self, interaction: discord.Interaction) -> None:
         if not self.held():
             who = "You aren't" if self.self_service else (f"{self.member().display_name} isn't" if self.member() else "Nobody is")
-            await self.finish(interaction, f"{who} a regular of any recurring raid. Nothing to remove.")
+            await self.finish(interaction, f"{who} a regular of any recurring raid.")
             return
         await self.pick_series(interaction)
 
@@ -825,7 +825,7 @@ class SetWizard(OfficerWizard):
 
         m = self.member()
         if m is None or not m.active():
-            await self.finish(interaction, "They aren't registered (no active character). Nothing to set.")
+            await self.finish(interaction, "They aren't registered, because they have no active character.")
             return
         self.title = f"Set for {m.display_name}"
         runs = self.runs(m)

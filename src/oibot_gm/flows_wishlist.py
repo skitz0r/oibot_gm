@@ -161,7 +161,7 @@ class WishlistWizard(Wizard):
             await self.details_prompt(interaction)
             return
         opts = [Opt(k, it.name, it.boss or None) for k, it in hits[:MAX_OPTIONS - 1]]
-        opts.append(Opt(BYNAME, f"Keep “{q[:60]}” by name", "not on the tables yet. Matched by name once it drops"))
+        opts.append(Opt(BYNAME, f"Keep “{q[:60]}” by name", "Not on the loot tables yet. The bot matches it by name once it drops."))
         lead = f"{len(hits)} item(s) match “{q}”" + (" (the first 24 shown)" if len(hits) > MAX_OPTIONS - 1 else "") + "." if hits else f"No item called “{q}” on the tables or among the learned drops. Keep it by name, or search again."
         await self.show(interaction, lead, self.select("Pick the item", opts, self.found_picked), self.button("Search again", self.search_again), self.button("Back", self.home))
 

@@ -185,7 +185,7 @@ class OpenWizard(Wizard, LineupBlock):
             async def picked(interaction: discord.Interaction, values: list[str]) -> None:
                 await self._template(values[0])(interaction)
             return [self.select("Pick the schedule", [Opt(s["id"], s["name"], "pick a day and time next") for s in tpls], picked)]
-        return [self.button(f"{s['name']}. Pick a time", self._template(s["id"])) for s in tpls]
+        return [self.button(f"Pick a time for {s['name']}", self._template(s["id"])) for s in tpls]
 
     def is_adhoc(self, sid: str | None) -> bool:
         if sid == ADHOC_SCHEDULE:
@@ -272,7 +272,7 @@ class OpenWizard(Wizard, LineupBlock):
             await self.open_when(interaction)
             return
         await self.show(interaction, f"**{self.name()}** · a one-off event — {rc.FIRST_COME}, no regulars, no reminder. From a schedule an officer opens, or its own settings?",
-                        *self.template_buttons(), self.button("Own settings. Pick a day and time", self.open_when),
+                        *self.template_buttons(), self.button("Pick my own day and time", self.open_when),
                         self.button("Back", self.shortlist), self.button("Cancel", self.cancel))
 
     def no_slot_reason(self) -> str:
@@ -831,7 +831,7 @@ async def open_raid_loot(interaction: discord.Interaction, reg: Registry, *, key
         for session, created in opened:
             label = f"{session.label}: " if session.roster_index is not None and session.label else ""
             if not session.raid_thread_id:
-                lines.append(f"{label}the council is open, but I couldn't reach the officer channel, its thread is pending. I try again on reconnect.")
+                lines.append(f"{label}the council is open, but I couldn't reach the officer channel, so its thread waits. I try again on reconnect.")
                 continue
             lines.append(f"{label}" + ("Loot thread open: " if created else "Loot council is open. Card re-posted in ") + f"<#{session.raid_thread_id}>")
         await wiz.finish(i, "\n".join(lines))
@@ -952,7 +952,7 @@ async def show_suggestions(i: discord.Interaction, wiz: Wizard, rs, key: str, no
         wiz.draft["picks"] = {}  # a new plan: earlier picks pointed at its predecessor's seats
     wiz.draft["rev"], wiz.draft["key"] = plan.rev, key
     picks = wiz.draft.setdefault("picks", {})
-    when = "before lock. A yes changes their signup, nobody is rostered until the lock" if plan.phase == "prelock" else "after lock. A yes takes the seat (role swaps need your Ask)"
+    when = "before lock: a yes changes their signup, and nobody is rostered until the lock" if plan.phase == "prelock" else "after lock: a yes takes the seat, and role swaps need your Ask"
     lines = ([note] if note else []) + [f"{run_title(reg, ev)} · {when}"]
     withdraw = withdraw_select(wiz, rs, key, ev)  # an ask already out can be closed early from here (D15)
     if not plan.seats:

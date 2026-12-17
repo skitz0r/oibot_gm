@@ -597,7 +597,7 @@ class SetupMixin:
                 raise ValueError(UNREACHABLE)
             raise ValueError("that channel isn't a text channel I can see")
         if not isinstance(ch, discord.TextChannel):
-            raise ValueError(f"#{getattr(ch, 'name', channel_id)} isn't a text channel. Pick a text channel")
+            raise ValueError(f"#{getattr(ch, 'name', channel_id)} isn't a text channel. Pick a text channel.")
         if getattr(getattr(ch, "guild", None), "id", None) != reg.config.discord_guild_id:
             raise ValueError("That channel is in another server.")  # the site, MCP and plain text all come through here
         missing = perms.missing_for(ch, kind)
@@ -902,7 +902,7 @@ class SetupMixin:
         rows.append({"key": "owner", "label": "Owner", "state": "ok" if cfg.owner_discord_id else "bad",
                      "text": f"<@{cfg.owner_discord_id}>" if cfg.owner_discord_id else "nobody", "test": "config.owner_discord_id"})
         if cfg.detached_at:
-            rows.append({"key": "detached", "label": "Server", "state": "bad", "text": "the bot is no longer in this guild's Discord server. Invite it back",
+            rows.append({"key": "detached", "label": "Server", "state": "bad", "text": "The bot is no longer in this guild's Discord server. Invite it back.",
                          "test": "config.detached_at (on_guild_remove)"})
         problems = self.channel_problems(reg)
         for kind, attr in CHANNEL_KINDS.items():
@@ -910,7 +910,7 @@ class SetupMixin:
             label = CHANNEL_LABELS[kind][0]
             if not cid:
                 how = "the site's Config › Channels"
-                text = f"not set. The bot can't post without it: {how}" if kind in REQUIRED_KINDS else f"not set. Pick one with {how}"
+                text = f"Not set. The bot can't post without it: {how}." if kind in REQUIRED_KINDS else f"Not set. Pick one with {how}."
                 rows.append({"key": f"channel:{kind}", "label": label, "state": "bad" if kind in REQUIRED_KINDS else "warn", "text": text,
                              "test": f"config.{attr}"})
             elif kind in problems:
@@ -927,7 +927,7 @@ class SetupMixin:
             rows.append({"key": "permissions", "label": "Server permissions", "state": "bad" if missing else "ok",
                          "text": ("missing " + perms.words(missing)) if missing else "everything the invite asks for", "test": "perms.missing_for(guild)"})
             for p in perms.optional_missing(g):
-                rows.append({"key": f"optional:{p}", "label": perms.WORDS.get(p, p), "state": "warn", "text": f"optional, with it, {perms.OPTIONAL[p]}",
+                rows.append({"key": f"optional:{p}", "label": perms.WORDS.get(p, p), "state": "warn", "text": f"Optional. With it, {perms.OPTIONAL[p]}.",
                              "test": f"guild.me.guild_permissions.{p}"})
         targets = reg.error_dm_targets()
         rows.append({"key": "error_dms", "label": "Error alerts", "state": "ok" if targets else "warn", "text": reg.error_dm_words(), "test": "config.error_dm_ids"})
@@ -1130,7 +1130,7 @@ class SetupMixin:
         except Exception:  # noqa: BLE001 — the owner's error alert names it; the hub still says nothing is delivered
             log.exception("companion token %s: withdrawing the undelivered token failed", rec.id)
             if self.ops is not None:
-                await self.ops.emit(reg.config, "error", f"companion token “{rec.label}” ({rec.id}): its DM to {name} failed and the withdraw failed too. Revoke it on Config › Companions")
+                await self.ops.emit(reg.config, "error", f"Companion token “{rec.label}” ({rec.id}): its DM to {name} failed and the withdraw failed too. Revoke it on Config › Companions.")
             return
         if cancelled:  # shutting down: the log keeps the line (the ops channel may not be reachable any more)
             log.warning("[%s] companion token %s (%s) withdrawn: the DM to %s was cancelled", reg.key, rec.label, rec.id, name)

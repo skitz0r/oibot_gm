@@ -391,7 +391,7 @@ class LootModal(discord.ui.Modal):
         self.who_item = None
         if who_text:
             self.who_item = discord.ui.TextInput(custom_id="who", max_length=49, min_length=2, placeholder="their character's name (first and last, if they have one)")
-            self.add_item(discord.ui.Label(text="Who (not on the roster)", description="a character name. Checked against the signups, the roster and past guests", component=self.who_item))
+            self.add_item(discord.ui.Label(text="Who (not on the roster)", description="A character name. The bot checks it against the signups, the roster and past guests.", component=self.who_item))
         elif who:
             from .raid_views import loot_who
 
@@ -1066,7 +1066,7 @@ async def open_gm_precedents(interaction: discord.Interaction, reg: Registry, **
     by_id = {p["import_id"]: p for p in rows}
 
     def line(p: dict) -> str:
-        return f"**{p.get('item')}**: bot picked {p.get('bot')}, council gave {p.get('human')}. “{p.get('reason')}” · {p.get('by', '?')}, {when_label(reg, p.get('date'))}"
+        return f"**{p.get('item')}**: bot picked {p.get('bot')}, council gave {p.get('human')}: “{p.get('reason')}” · {p.get('by', '?')}, {when_label(reg, p.get('date'))}"
 
     async def picked(i: discord.Interaction, values: list[str]) -> None:
         p = by_id.get(values[0])

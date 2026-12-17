@@ -603,10 +603,10 @@ async def assign_member_role(client, reg: Registry, discord_id: int) -> str | No
         return None
     guild = client.get_guild(reg.config.discord_guild_id) if getattr(client, "get_guild", None) else None
     if guild is None:
-        return "couldn't give the member role (Discord unreachable). Add it by hand"
+        return "the member role wasn't given because Discord was unreachable, so add it by hand"
     role = guild.get_role(int(rids[0])) if hasattr(guild, "get_role") else None
     if role is None:
-        return "the member role is gone from the server. Set it again in the recruitment settings"
+        return "the member role is gone from the server, so set it again in the recruitment settings"
     me = getattr(guild, "me", None)
     if me is None or not me.guild_permissions.manage_roles:
         return f"couldn't give them @{role.name}: the bot needs Manage Roles (add it by hand)"
@@ -815,7 +815,7 @@ async def post_application(client, reg: Registry, a) -> str:
     ch_id = reg.config.applications_channel_id or reg.config.ops_channel_id
     ch = client.get_channel(ch_id) if ch_id else None
     if not ch:
-        await client.ops.emit(reg.config, "warn", f"application from {a.display_name} ({a.name}, {a.cls} {a.spec}). No applications/ops channel configured; it is on the Members page")
+        await client.ops.emit(reg.config, "warn", f"application from {a.display_name} ({a.name}, {a.cls} {a.spec}). No applications or ops channel is set, so it is on the Members page.")
         return "no applications channel is set, so officers will find it on the Members page"
     msg = await ch.send(embed=application_embed(reg, a, getattr(client, "ico", None)), view=ApplicationView(reg, a.discord_id))
     a.message_id = msg.id
@@ -1523,7 +1523,7 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         except (RegistryError, ValueError) as e:
             await interaction.response.send_message(f"❌ {e}", ephemeral=True)
             return
-        names = ", ".join(f"<@&{r}>" for r in reg.config.officer_role_ids) or "no officer role. Only the server owner and Manage Server count"
+        names = ", ".join(f"<@&{r}>" for r in reg.config.officer_role_ids) or "no officer role, so only the server owner and Manage Server count"
         await interaction.response.send_message(f"✅ Officer roles: {names}" + "".join(f"\n⚠ {c}" for c in cons), ephemeral=True,
                                                 allowed_mentions=discord.AllowedMentions.none())
 
