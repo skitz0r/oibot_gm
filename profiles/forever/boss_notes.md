@@ -5,7 +5,7 @@ An hourly sweep adds only new facts, merges duplicates and links every source.
 Each boss leads with a **Plan**: the call sheet. It says which parts come from a source and which are inferred.
 Tags: **[live]** seen in logs or play after opening · **[confirmed]** two or more independent sources · **[reported]** one source · **[pre-launch]** client data or speculation from before opening.
 
-Last sweep: Thu 17 Dec, 3:45 AM PT.
+Last sweep: Fri 18 Dec, 2:30 AM PT.
 
 ---
 
