@@ -536,20 +536,22 @@ def view(reg, *, wait: bool = True) -> dict:
         return hit[1]
 
     def work() -> dict:
-        try:
-            ans = _compute(reg, key, db, holdings.cut(reg))
-        except (sqlite3.Error, OSError, TypeError, ValueError):
-            __import__("logging").getLogger(__name__).warning("weekly cycle: history unreadable", exc_info=True)
-            ans = {**empty, "ready": True, "none_words": NEED_WORDS}
-        _VIEW[reg.key] = (stamp, ans)
-        return ans
-
-    if hit is None and wait:
         with _LOCK:
             first = _FIRST.setdefault(reg.key, __import__("threading").Lock())
-        with first:  # several first reads after a restart work it out once: the others wait and take that answer
-            hit = _VIEW.get(reg.key)
-            return hit[1] if hit is not None and hit[0] == stamp else work()
+        with first:  # one working out at a time per guild: a read that waits takes the answer a running one leaves
+            done = _VIEW.get(reg.key)
+            if done is not None and done[0] == stamp:
+                return done[1]
+            try:
+                ans = _compute(reg, key, db, holdings.cut(reg))
+            except (sqlite3.Error, OSError, TypeError, ValueError):
+                __import__("logging").getLogger(__name__).warning("weekly cycle: history unreadable", exc_info=True)
+                ans = {**empty, "ready": True, "none_words": NEED_WORDS}
+            _VIEW[reg.key] = (stamp, ans)
+            return ans
+
+    if hit is None and wait:  # several first reads after a restart work it out once (or wait for `warm`'s)
+        return work()
     with _LOCK:
         if reg.key in _BUSY:
             return hit[1] if hit else empty
@@ -564,6 +566,15 @@ def view(reg, *, wait: bool = True) -> dict:
 
     __import__("threading").Thread(target=background, name="weekly-cycle", daemon=True).start()
     return hit[1] if hit else empty
+
+
+def warm(reg) -> None:
+    """auctions_tick's hook, every minute: work the tab out in the background whenever its price table is new (after a
+    restart too), so the first person to open it does not wait the ten seconds it takes. Never blocks."""
+    try:
+        view(reg, wait=False)
+    except Exception:  # noqa: BLE001 — a warm only logs; the tab's own read reports
+        __import__("logging").getLogger(__name__).warning("weekly cycle: warm failed", exc_info=True)
 
 
 def reset() -> None:

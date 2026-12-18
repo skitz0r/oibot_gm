@@ -121,3 +121,27 @@ def test_first_reads_at_once_work_it_out_once(kept, monkeypatch):
     for t in ts:
         t.join()
     assert len(runs) == 1 and all(o is out[0] for o in out), "one run, every reader the same answer"
+
+
+def test_warm_works_it_out_before_anyone_reads(kept, monkeypatch):
+    """The blank tab (the owner, 2026-12-18): the first read after a restart took ~10 s with nothing on screen. The
+    scheduler's warm works it out in the background; a read that comes while it runs waits for it, it never runs twice."""
+    import threading
+
+    runs, gate = [], threading.Event()
+    real = price_cycle._compute
+
+    def slow(*a):
+        runs.append(1)
+        gate.wait(5)
+        return real(*a)
+
+    monkeypatch.setattr(price_cycle, "_compute", slow)
+    price_cycle.warm(kept)
+    out = []
+    reader = threading.Thread(target=lambda: out.append(price_cycle.view(kept)))
+    reader.start()
+    gate.set()
+    reader.join(10)
+    assert out and out[0]["ready"] is True and len(runs) == 1, "the read waited for the warm's answer"
+    assert price_cycle.view(kept) is out[0]

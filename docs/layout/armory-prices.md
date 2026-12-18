@@ -257,5 +257,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        `every` (flips) and `some` (weekly, lost a week), the week's series (consumables / materials / everything,
                        basket with least 1), Buy / Sell bands (_band: cheapest / dearest 24 h), cheapest / dearest / now tiles in
                        Registry.local12; worked out once per price table (first reads together wait on one run, _FIRST), a newer table answered with the last and worked out in a
-                       background thread (_BUSY). Found 2026-12-16 (two resets): consumables dearest Wed evening, cheapest SATURDAY.
+                       background thread (_BUSY); every run holds the guild's _FIRST lock, so a read waits for a running one.
+                       warm(reg) = discord_auctions.auctions_tick's minute hook (view with wait=False): a new table, or a restart,
+                       is worked out before anyone opens the tab (the first read used to sit ~10 s on a blank pane, 2026-12-18). Found 2026-12-16 (two resets): consumables dearest Wed evening, cheapest SATURDAY.
 ```
