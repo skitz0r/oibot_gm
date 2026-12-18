@@ -3801,6 +3801,15 @@ the event didn't roster shows in yellow, and the entry can still be added. The a
 Awards, the Loot log and the event, and on Raiders. Loot › Imports lists it as **By hand** with **Undo**. Nothing is
 posted in Discord.
 
+### Fixing an award: Edit and Delete
+
+When an item changes hands after the raid (a trade, a disenchant) or a row is simply wrong, press the pencil at the end
+of the row on **Loot › Awards** or in an event's **Loot** section. Every field can change: the character (or tick
+**Disenchanted**), the item, the slot, the day, the event, the response, what it replaced and the note. **Save** keeps
+only what you changed; a new character or item weighs again for that character's spec. **Delete award** asks first and
+takes the award off the log. Either way the award's old version stays in the guild's data history, and **Undo** on
+Loot › Imports still takes back a paste with the edits made to it. Officers only; nothing is posted in Discord.
+
 ### On the site: Loot › Raiders, Awards, Imports
 
 The officers' **Loot** page is for reading what the pastes recorded. **Raiders** has one row per raider over the last 4,

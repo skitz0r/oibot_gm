@@ -3,7 +3,7 @@ import { Button, Group, Modal, Select, Stack, Table, Text, Textarea } from "@man
 import { api, type Meta } from "../../api";
 import { ItemName } from "../ItemName";
 import { fail, ok } from "../Page";
-import { ResponseBadge, Who } from "./shared";
+import { EditButton, ResponseBadge, Who } from "./shared";
 
 /** One row of the paste's preview (Registry.import_awards' `groups.new`, with the RC fields). */
 export interface RcRow {
@@ -99,14 +99,15 @@ export function RcImport({ meta, fixed, onClose, onDone }: {
 
 /** The awards of a paste or of an event, in the export's order: item, character, response, (replaces), note. The boss
  *  isn't shown: RC writes the last boss it saw, and the guild doesn't record it (Jon, 2026-12-12). */
-export function RcTable({ meta, rows, withReplaces }: {
-  meta: Meta; withReplaces?: boolean;
-  rows: { item: string; item_id: number; character: string; cls: string | null; spec: string | null; response?: string | null; replaces?: string | null; note?: string | null }[];
+type TableRow = { item: string; item_id: number; character: string; cls: string | null; spec: string | null; response?: string | null; replaces?: string | null; note?: string | null };
+
+export function RcTable<R extends TableRow>({ meta, rows, withReplaces, onEdit }: {
+  meta: Meta; withReplaces?: boolean; rows: R[]; onEdit?: (r: R) => void;
 }) {
   return (
     <Table.ScrollContainer minWidth={620}>
       <Table verticalSpacing={4}>
-        <Table.Thead><Table.Tr><Table.Th>Item</Table.Th><Table.Th>Character</Table.Th><Table.Th>Response</Table.Th>{withReplaces && <Table.Th>Replaces</Table.Th>}<Table.Th>Note</Table.Th></Table.Tr></Table.Thead>
+        <Table.Thead><Table.Tr><Table.Th>Item</Table.Th><Table.Th>Character</Table.Th><Table.Th>Response</Table.Th>{withReplaces && <Table.Th>Replaces</Table.Th>}<Table.Th>Note</Table.Th>{onEdit && <Table.Th />}</Table.Tr></Table.Thead>
         <Table.Tbody>
           {rows.map((r, i) => (
             <Table.Tr key={i}>
@@ -115,6 +116,7 @@ export function RcTable({ meta, rows, withReplaces }: {
               <Table.Td style={{ whiteSpace: "nowrap" }}>{r.response ? <ResponseBadge response={r.response} /> : <Text size="xs" c="dimmed">-</Text>}</Table.Td>
               {withReplaces && <Table.Td><Text size="xs" c="dimmed">{r.replaces || "-"}</Text></Table.Td>}
               <Table.Td><Text size="xs" style={{ overflowWrap: "anywhere" }}>{r.note || ""}</Text></Table.Td>
+              {onEdit && <Table.Td><EditButton onClick={() => onEdit(r)} /></Table.Td>}
             </Table.Tr>
           ))}
         </Table.Tbody>

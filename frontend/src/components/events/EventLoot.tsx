@@ -7,6 +7,7 @@ import { useConfirmBox } from "../ConfirmBox";
 import { useLive } from "../../hooks/useLive";
 import { RcImport, RcTable } from "../loot/RcImport";
 import { ManualAdd } from "../loot/ManualAdd";
+import { AwardEdit } from "../loot/AwardEdit";
 
 interface Batch { batch: string; kind: string | null; at_label: string; by: string | null; rows: number; live: number; box: Box }
 
@@ -18,6 +19,7 @@ export function EventLoot({ ev, meta }: { ev: EventView; meta: Meta }) {
   const [imports, setImports] = useState<Batch[]>([]);
   const [adding, setAdding] = useState(false);
   const [manual, setManual] = useState(false);
+  const [award, setAward] = useState<LogRow | null>(null);
   const [ask, dialog] = useConfirmBox(["loot:"]);
   const load = useCallback(() => {
     api.get<{ rows: LogRow[]; imports: Batch[] }>(`/api/loot/event/${encodeURIComponent(ev.key)}`)
@@ -34,13 +36,14 @@ export function EventLoot({ ev, meta }: { ev: EventView; meta: Meta }) {
   return (
     <ViewSection title={rows && rows.length ? `Loot · ${rows.length}` : "Loot"} action={<Group gap={6}><Button variant="default" size="xs" onClick={() => setManual(true)}>Add loot</Button><Button variant="default" size="xs" onClick={() => setAdding(true)}>Paste RC export</Button></Group>}>
       {rows !== null && rows.length === 0 && <Text size="sm" c="dimmed">No loot recorded for this event. Paste the RCLootCouncil export or add loot by hand.</Text>}
-      {rows !== null && rows.length > 0 && <RcTable meta={meta} rows={rows} />}
+      {rows !== null && rows.length > 0 && <RcTable meta={meta} rows={rows} onEdit={setAward} />}
       {live.map((b) => (
         <Group key={b.batch} gap="xs" mt={6} justify="space-between" wrap="nowrap">
           <Text size="xs" c="dimmed">{b.live} award{b.live === 1 ? "" : "s"} · added by {b.by || "an officer"}, {b.at_label}</Text>
           <Button size="compact-xs" variant="subtle" color="red" onClick={() => undo(b)}>{b.kind === "manual" ? "Undo" : "Undo this paste"}</Button>
         </Group>
       ))}
+      {award && <AwardEdit row={award} onClose={() => setAward(null)} onDone={load} />}
       {manual && <ManualAdd fixed={{ key: ev.key, label: ev.title, day: ev.start_day }} onClose={() => setManual(false)} onDone={load} />}
       {adding && <RcImport meta={meta} fixed={{ key: ev.key, label: ev.title }} onClose={() => setAdding(false)} onDone={load} />}
       {dialog}

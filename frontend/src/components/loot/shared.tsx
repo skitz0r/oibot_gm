@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Badge, Box, Button, Group, Modal, Select, Stack, Text, Textarea, TextInput, Tooltip } from "@mantine/core";
+import { ActionIcon, Badge, Box, Button, Group, Modal, Select, Stack, Text, Textarea, TextInput, Tooltip } from "@mantine/core";
+import { IconPencil } from "@tabler/icons-react";
 import { ApiError, type LootReply, type LootRun, type Meta } from "../../api";
 import { GameIcon } from "../Icons";
 import { classColour } from "../../theme";
@@ -127,4 +128,9 @@ export function SourceBadge({ source }: { source: string | null | undefined }) {
   if (!source) return null;
   const colour: Record<string, string> = { override: "orange", companion: "blue", manual: "gray", correct: "grape", bot: "teal" };
   return <Badge size="xs" variant="light" color={colour[source] || "gray"}>{source}</Badge>;
+}
+
+/** The pencil at a row's end that opens Edit (design §5.75). */
+export function EditButton({ onClick }: { onClick: () => void }) {
+  return <Tooltip label="Edit award"><ActionIcon variant="subtle" color="gray" size="sm" aria-label="Edit award" onClick={onClick}><IconPencil size={14} /></ActionIcon></Tooltip>;
 }

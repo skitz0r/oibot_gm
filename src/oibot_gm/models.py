@@ -113,6 +113,7 @@ class LootAward(BaseModel):
     replaces: Optional[str] = None  # RCLootCouncil: what the raider wore in that slot
     note: Optional[str] = None  # the file's note for the award (an import's), shown as written — data, never an order
     slot: Optional[str] = None  # RCLootCouncil's equipLoc, as loot_report.slot_of names it ("hands", "finger", "weapon"); None = the item tables' slot
+    edit_of: Optional[str] = None  # an officer's edit (design §5.75): the award_ref of the row it replaced first; the row's import_id is '<edit_of>-e<N>'
 
 
 class Candidate(BaseModel):

@@ -558,8 +558,10 @@ def log_row(reg: Registry, a, memo: dict, officer: bool, scores: bool, ctx, view
            "date_label": log_day(reg, a.received.isoformat()), "offspec": a.offspec, "mine": award_is_members(reg, a, viewer_uid, memo),
            "event": a.event, "event_label": _event_label(reg, a.event, memo), "slot": award_slot(reg, a)}
     if officer and scores:
-        prec = ctx.precedent_for(a.import_id) if a.import_id else None
-        row.update({"tier": a.tier, "weight": a.total_weight, "source": a.source, "bot": a.bot_pick, "by": a.by, "import_id": a.import_id,
+        prec = ctx.precedent_for(a.edit_of or a.import_id) if (a.edit_of or a.import_id) else None
+        from .lootctx import award_ref
+
+        row.update({"ref": award_ref(a), "tier": a.tier, "weight": a.total_weight, "source": a.source, "bot": a.bot_pick, "by": a.by, "import_id": a.import_id,
                     "candidates": list(a.candidates_snapshot), "reason": (prec or {}).get("reason"), "response": a.response,
                     "replaces": a.replaces, "note": a.note, "response_kind": response_kind(a.response, a.offspec)})
     return row

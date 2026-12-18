@@ -1080,6 +1080,8 @@ export interface LogRow {
   response?: string | null; replaces?: string | null; note?: string | null;
   /** the slot it fills (loot_report.slot_of: the RC export's, else the item's; "" unknown); officers: the response read as one kind */
   slot?: string; response_kind?: "major" | "minor" | "offspec" | "pass" | "other";
+  /** officers: the award's name for an edit or a delete (lootctx.award_ref) */
+  ref?: string;
 }
 /** Loot › Raiders (loot_report.raiders): one person over the window. `key` m<discord id> | n<name>; `member` the Discord id (text) or null. */
 export interface RaiderRow {
