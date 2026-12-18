@@ -557,6 +557,7 @@ def test_the_manuals_loot_section_is_one_text_true_to_the_code():
     assert heads == ["In Discord: the thread and its cards", "The companion", "Asking the bot in the thread", "End",
                      "On the site: Loot › Tonight, History, Precedents, Items and tiers, Wishlists",
                      "After the raid: the RCLootCouncil export", "Loot the council didn't handle: Add loot",
+                     "Fixing an award: Edit and Delete",
                      "On the site: Loot › Raiders, Awards, Imports",
                      "Members: your loot and your wishlist",
                      "The public loot log", "Plain text and MCP"], heads
