@@ -215,3 +215,24 @@ def test_the_three_bars_share_one_name_for_the_move_between_pages():
         assert "@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}" in css
         assert "view-transition-name:sitebar" in css
     assert "g.href='/app/me'" in boss_guide.JS, "a signed-in reader's Guild link skips the homepage's redirect"
+
+
+def test_the_front_address_has_no_rail_and_every_page_is_in_an_area():
+    """The owner, 2026-12-14 (option A): on the front address the guild wears the guide's frame — its areas in the site bar,
+    an area's pages in the strip, one centred sheet — and no left rail. The areas ARE the rail's own lists (its top list
+    and Help, Tools, each officers' section), so a page added to the rail is in the bar too."""
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parents[1] / "frontend" / "src"
+    app = (src / "App.tsx").read_text()
+    skin = (src / "skin.css").read_text()
+    areas = app[app.index("const areas = ["):]
+    areas = areas[:areas.index("];")]
+    for part in ('pages: [...nav, HELP]', "pages: tools", "pages: [BOT]", "OFFICER_SECTIONS.map((sec) => ({ label: sec.label === \"Guild\" ? \"Members\" : sec.label, pages: sec.items }))"):
+        assert part in areas, part
+    assert "navbar={front ? undefined :" in app and "{!front && <AppShell.Navbar" in app
+    assert 'className="areas"' in app and 'className="strip"' in app and 'className={front ? "sheet"' in app
+    assert ".sitebar .areas a.on{background:var(--sheet);color:var(--ink)}" in skin and "border-bottom:3px solid var(--ink)" in skin
+    from oibot_gm.web import api
+
+    assert 'class="sp"' not in api.FRONT_ROOT, "no menu button on the front address, so no room kept for one"
