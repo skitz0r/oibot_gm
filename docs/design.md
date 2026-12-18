@@ -6719,3 +6719,24 @@ sentence (Registry.undo_consequence, kind manual).
 **Surfaces.** Loot page header: **Add loot** beside **Add from RC**. Event Loot section: **Add loot** beside **Paste RC
 export** (event fixed, its day preset). Loot › Imports gains a From column (RC paste, By hand, File). No Discord surface.
 
+
+### 5.75 Edit and delete one award (built 2026-12-18)
+
+**Why.** Jon (2026-12-17): "sometimes we need to edit these awards because players trade items or we disenchant. Give
+me/officers the ability to edit these rows (all fields, or delete the row)".
+
+**The write.** The ledger stays append-only. An award is named by `lootctx.award_ref` (its import_id, else
+raider|item|day; officers' log rows carry it as `ref`). `Registry.edit_award(ref, changes)`: a void row for the award as
+it was (reason `edited`) and the award as it reads now appended, `edit_of` = the first row's ref, import_id
+`<edit_of>-e<N>`, `edited_by` / `edited_at`. The import batch stays on it, so Undo on the paste takes the edit too, and
+`import_batches` counts an award with its edits once. Only the fields sent change (character or `disenchant`, item,
+day, event, response with offspec following it, replaces, note, slot); a new character or item weighs again
+(scoring.weight_for, as an import); otherwise the edit carries the weight as it counts now, a Loot › Items re-weight included (that row names the old ref). A stale ref (voided, edited since) is refused. `Registry.delete_award(ref)`: one void
+row (reason `deleted`). `fold_ledger` voids by award_ref, so an id-less old row can be voided too (two identical id-less
+rows go together). No ledger listener fires: nothing is posted in Discord.
+
+**Routes.** POST /api/loot/award/edit {ref, …}; POST /api/loot/award/delete {ref, preview (default true) → the box
+"Delete this award?" (Registry.delete_consequence), preview false → the void}. Officers; from MCP the actor (D8).
+
+**Surfaces.** A pencil at the end of each row on Loot › Awards and in the event's Loot section opens Edit (AwardEdit.tsx):
+the Add loot fields plus Disenchanted, Slot and Replaces; Save; Delete award (asks first).

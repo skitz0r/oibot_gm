@@ -70,6 +70,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        importers/ledger_csv.py's `rclc` kind reads the export (the id's unix time = received_at; response, replaces, note,
                        equipLoc → slot). Add loot by hand (design §5.74) goes through the same write: web/api_loot.py's
                        manual_row + POST /api/loot/manual (kind `manual`, one row, `again` = import_awards(dedupe=False))
+                       One award changed or deleted (design §5.75): Registry.edit_award / delete_award (a void row + the edit
+                       appended, `edit_of`, import_id '<ref>-e<N>'), POST /api/loot/award/edit and /api/loot/award/delete,
+                       frontend loot/AwardEdit.tsx; an award is named by lootctx.award_ref (`ref` on officers' log rows)
   loot_report.py       THE place for an award's SLOT word (slot_of / award_slot / SLOTS: an RC equipLoc and the item tables' slot land on
                        one of 15 words; LootAward.slot), its RESPONSE KIND (response_kind: major | minor | offspec | pass | other) and
                        the council's Raiders table (raiders: per member or name over WINDOWS 4/8/12/all weeks — raids, since_major,
