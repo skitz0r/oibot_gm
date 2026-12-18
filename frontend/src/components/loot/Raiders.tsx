@@ -14,7 +14,7 @@ const COLS: { key: SortKey; label: string; num?: boolean }[] = [
   { key: "last_major", label: "Last major" },
 ];
 const KIND_ORDER = ["major", "minor", "offspec", "pass", "other"];
-const KIND_COLOUR: Record<string, string> = { major: "var(--mantine-color-teal-6)", minor: "var(--mantine-color-blue-6)", offspec: "var(--mantine-color-yellow-6)",
+const KIND_COLOUR: Record<string, string> = { major: "var(--mantine-color-yellow-6)", minor: "var(--mantine-color-green-6)", offspec: "var(--mantine-color-blue-6)",
   pass: "var(--mantine-color-gray-6)", other: "var(--mantine-color-gray-6)", empty: "var(--mantine-color-dark-3)" };
 const KIND_WORD: Record<string, string> = { major: "Major", minor: "Minor", offspec: "Offspec", pass: "Pass", other: "Other" };
 
