@@ -1104,10 +1104,9 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
                 return JSONResponse({"error": str(e)}, status_code=400)
             from ..consequences import box
 
-            who_ = "the disenchant" if a.raider == DISENCHANT else a.raider
             it = reg.item(a.item_id or None, a.item_name)
             name = a.item_name or (it.name if it is not None else f"item {a.item_id}")
-            return {"box": box("Delete this award?", [reg.delete_consequence(who_, name)], "Delete", danger=True)}
+            return {"box": box("Delete this award?", [reg.delete_consequence(None if a.raider == DISENCHANT else a.raider, name)], "Delete", danger=True)}
         try:
             out = await asyncio.to_thread(reg.delete_award, ref, by_of(v), v.uid)
         except RegistryError as e:

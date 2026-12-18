@@ -5214,7 +5214,8 @@ class Registry:
     # ---- one award changed or deleted by an officer (design §5.75, Jon 2026-12-17: trades and disenchants)
     def _live_award_row(self, rows: list[dict], ref: str) -> tuple[dict, object]:
         """The ledger row of the LIVE award `ref` names (lootctx.award_ref), with its folded award. RegistryError when it
-        is gone (voided, edited since, never there)."""
+        is gone (voided, edited since, never there). Two id-less rows with the same raider, item and day share one ref,
+        so a void of one voids both (rare: old imports only)."""
         from .lootctx import award_ref, fold_ledger
 
         awards, _ = fold_ledger(rows)
@@ -5332,6 +5333,8 @@ class Registry:
                     row.pop("slot", None)
                 if sl != old.slot:
                     said.append(f"slot {SLOT_WORDS[sl]}" if sl else "slot")
+        if not reweigh:  # the weight as it counts now: a Loot › Items re-weight row names the OLD ref, so carry it over
+            row.update(tier=old.tier, total_weight=float(old.total_weight), tiered=bool(old.tiered))
         if reweigh and row.get("raider") != DISENCHANT:
             it = self.item(int(row.get("item_id") or 0) or None, row.get("item_name"))
             hit = self.named_holder(row.get("raider"))
@@ -5381,7 +5384,10 @@ class Registry:
         return {"changed": True, "line": line, "ref": award_ref(new)}
 
     @staticmethod
-    def delete_consequence(character: str, item: str) -> str:
+    def delete_consequence(character: str | None, item: str) -> str:
+        """Delete this award?'s sentences; `character` None = a disenchant."""
+        if character is None:
+            return f"{item} comes off the loot log as a disenchant."
         return f"{item} comes off {character}'s loot on the loot log. It stops counting in recent loot."
 
     def delete_award(self, ref: str, by: str, by_id: int | None = None) -> dict:

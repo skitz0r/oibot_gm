@@ -74,7 +74,7 @@ def test_delete_shows_its_box_then_voids_the_award_and_undoing_the_entry_still_w
     ref = add(w)
     officer = as_user(w.c, OFFICER)
     n = len(live(w))
-    box = w.c.post("/api/loot/award/delete", json={"ref": ref}, headers=officer).json()["box"]
+    box = w.c.post("/api/loot/award/delete", json={"ref": ref, "preview": True}, headers=officer).json()["box"]
     assert box["verb"] == "Delete" and box["danger"] and "Robe of Hand Entries" in box["sentences"][0]
     assert len(live(w)) == n, "the box writes nothing"
     r = w.c.post("/api/loot/award/delete", json={"ref": ref, "preview": False}, headers=officer)
@@ -105,3 +105,15 @@ def test_an_id_less_award_is_voided_by_its_ref():
     rows = [{"raider": "A", "item_id": 1, "tier": "a", "total_weight": 1, "offspec": False, "received": "2026-12-01", "instance": "", "boss": ""},
             {"kind": "void", "import_id": "A|1|2026-12-01"}]
     assert fold_ledger(rows)[0][0].void is True
+
+
+def test_a_note_edit_keeps_the_reweighted_weight(w):
+    """A Loot › Items re-weight is a separate row naming the old ref: an edit of the note carries the weight as it counts."""
+    ref = add(w)
+    officer = as_user(w.c, OFFICER)
+    w.reg.store.append_jsonl(f"{w.reg.key}/ledger.jsonl", {"kind": "reweight", "ref": ref, "tier": "S", "total_weight": 2.5})
+    before = next(a for a in live(w) if a.import_id == ref)
+    assert (before.tier, before.total_weight) == ("S", 2.5)
+    assert w.c.post("/api/loot/award/edit", json={"ref": ref, "note": "traded"}, headers=officer).status_code == 200
+    after = next(a for a in live(w) if a.edit_of == ref)
+    assert (after.tier, after.total_weight, after.tiered, after.note) == ("S", 2.5, True, "traded")

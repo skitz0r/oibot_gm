@@ -6731,7 +6731,7 @@ it was (reason `edited`) and the award as it reads now appended, `edit_of` = the
 `<edit_of>-e<N>`, `edited_by` / `edited_at`. The import batch stays on it, so Undo on the paste takes the edit too, and
 `import_batches` counts an award with its edits once. Only the fields sent change (character or `disenchant`, item,
 day, event, response with offspec following it, replaces, note, slot); a new character or item weighs again
-(scoring.weight_for, as an import). A stale ref (voided, edited since) is refused. `Registry.delete_award(ref)`: one void
+(scoring.weight_for, as an import); otherwise the edit carries the weight as it counts now, a Loot › Items re-weight included (that row names the old ref). A stale ref (voided, edited since) is refused. `Registry.delete_award(ref)`: one void
 row (reason `deleted`). `fold_ledger` voids by award_ref, so an id-less old row can be voided too (two identical id-less
 rows go together). No ledger listener fires: nothing is posted in Discord.
 
