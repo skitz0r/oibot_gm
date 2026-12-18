@@ -5158,8 +5158,12 @@ class Registry:
                 continue
             o = out.setdefault(b, {"batch": b, "kind": r.get("imported"), "at": r.get("imported_at"), "by": r.get("by"), "rows": 0, "live": 0,
                                    "event": r.get("event")})
-            o["rows"] += 1
-            o["live"] += 1 if r.get("import_id") in live else 0
+            base = r.get("edit_of") or r.get("import_id")  # an edited award (design §5.75) is one award with its edits
+            seen = o.setdefault("_awards", {})
+            seen[base] = seen.get(base, False) or r.get("import_id") in live
+        for o in out.values():
+            seen = o.pop("_awards", {})
+            o["rows"], o["live"] = len(seen), sum(1 for v in seen.values() if v)
         res = sorted(out.values(), key=lambda o: str(o["at"] or ""), reverse=True)[:limit]
         for o in res:
             o["at_label"] = self.local12(o["at"]) if o["at"] else ""
@@ -5206,6 +5210,194 @@ class Registry:
                     self.store.commit(msg)
         line = (f"import {batch} undone: {len(todo)} award(s) voided: {why}" if todo else f"import {batch}: already undone, nothing voided")
         return {"batch": batch, "voided": len(todo), "line": line}
+
+    # ---- one award changed or deleted by an officer (design §5.75, Jon 2026-12-17: trades and disenchants)
+    def _live_award_row(self, rows: list[dict], ref: str) -> tuple[dict, object]:
+        """The ledger row of the LIVE award `ref` names (lootctx.award_ref), with its folded award. RegistryError when it
+        is gone (voided, edited since, never there)."""
+        from .lootctx import award_ref, fold_ledger
+
+        awards, _ = fold_ledger(rows)
+        plain = [r for r in rows if not r.get("kind")]
+        hit = None
+        for r, a in zip(plain, awards):
+            if not a.void and award_ref(a) == ref:
+                hit = (r, a)
+        if not ref or hit is None:
+            raise RegistryError("That award was changed or deleted since the list loaded. Open the award again from the list.")
+        return hit
+
+    def award_edit_plan(self, ref: str, changes: dict) -> tuple[dict, object, dict, list[str]]:
+        """What an edit would write (no lock, no write): (old row, old award, new row, the words of what changed).
+        `changes` keys, each optional (absent = keep): character (a name, validated, never parsed), disenchant (bool),
+        item_id / item (the item, by id or by name), day (ISO), event ('' = none), response ('' = none), replaces, note,
+        slot (a loot_report.SLOTS word, '' = the item's own). A new character or item weighs again (tier × slot for the
+        character's spec, as an import does). ValueError says what is wrong."""
+        from datetime import date as _date
+
+        from .importers import ledger_csv
+        from .loot import scoring
+        from .loot.session import DISENCHANT
+        from .loot_report import SLOTS, SLOT_WORDS, response_kind
+
+        rows = self.store.read_jsonl(Path(self.key) / "ledger.jsonl")
+        raw, old = self._live_award_row(rows, ref)
+        row = {k: v for k, v in raw.items() if k not in ("void",)}
+        said: list[str] = []
+        reweigh = False
+        if changes.get("disenchant") is True:
+            if old.raider != DISENCHANT:
+                row["raider"] = DISENCHANT
+                row.pop("discord_id", None)
+                said.append("disenchanted")
+        elif "character" in changes or changes.get("disenchant") is False:
+            name = ledger_csv.clean(changes.get("character"), ledger_csv.NAME_MAX)
+            if not name:
+                raise ValueError("Pick who has the item.")
+            hit = self.named_holder(name)
+            m, c = hit if hit else (None, None)
+            label = c.label if c is not None else name
+            if label != old.raider or (m.discord_id if m is not None else None) != old.discord_id:
+                row["raider"] = label
+                if m is not None:
+                    row["discord_id"] = m.discord_id
+                else:
+                    row.pop("discord_id", None)
+                said.append(f"character {label}")
+                reweigh = True
+        if "item_id" in changes or "item" in changes:
+            try:
+                iid = int(changes.get("item_id") or 0)
+            except (TypeError, ValueError):
+                iid = 0
+            name = ledger_csv.clean(changes.get("item"), ledger_csv.ITEM_MAX) or None
+            it = self.item(iid or None, name) if (iid or name) else None
+            if it is not None:
+                iid, name = int(it.id or 0) or iid, it.name
+            if not iid and not name:
+                raise ValueError("Pick the item.")
+            same = iid == int(old.item_id or 0) if (iid and old.item_id) else (name or "").lower() == (old.item_name or "").lower()
+            if not same:
+                row["item_id"] = iid
+                if name:
+                    row["item_name"] = name
+                else:
+                    row.pop("item_name", None)
+                said.append(f"item {name or f'item {iid}'}")
+                reweigh = True
+                if "slot" not in changes:
+                    row.pop("slot", None)  # a new item fills its own slot unless the officer picks one
+        if "day" in changes:
+            try:
+                d = _date.fromisoformat(str(changes.get("day") or ""))
+            except ValueError:
+                raise ValueError("Pick the day it dropped.") from None
+            if d != old.received:
+                row["received"] = d.isoformat()
+                said.append(f"day {self.day_label(d.isoformat())}")
+        if "event" in changes:
+            ev = str(changes.get("event") or "").strip() or None
+            if ev != old.event:
+                if ev:
+                    row["event"] = ev
+                else:
+                    row.pop("event", None)
+                said.append("event")
+        if "response" in changes:
+            resp = ledger_csv.clean(changes.get("response"), ledger_csv.ITEM_MAX) or None
+            if resp != old.response:
+                if resp:
+                    row["response"] = resp
+                else:
+                    row.pop("response", None)
+                row["offspec"] = response_kind(resp) == "offspec"
+                said.append(f"response {resp}" if resp else "no response")
+        for key, cap in (("replaces", ledger_csv.ITEM_MAX), ("note", ledger_csv.NOTE_MAX)):
+            if key in changes:
+                val = ledger_csv.clean(changes.get(key), cap) or None
+                if val != getattr(old, key):
+                    if val:
+                        row[key] = val
+                    else:
+                        row.pop(key, None)
+                    said.append(key)
+        if "slot" in changes:
+            sl = str(changes.get("slot") or "").strip() or None
+            if sl is not None and sl not in SLOTS:
+                raise ValueError(f"Pick a slot from the list: {', '.join(SLOT_WORDS.values())}.")
+            if sl != (row.get("slot") or None):
+                if sl:
+                    row["slot"] = sl
+                else:
+                    row.pop("slot", None)
+                if sl != old.slot:
+                    said.append(f"slot {SLOT_WORDS[sl]}" if sl else "slot")
+        if reweigh and row.get("raider") != DISENCHANT:
+            it = self.item(int(row.get("item_id") or 0) or None, row.get("item_name"))
+            hit = self.named_holder(row.get("raider"))
+            spec = None
+            if hit is not None and hit[1] is not None:
+                try:
+                    spec = self.profile.spec(hit[1].cls, hit[1].spec)
+                except KeyError:
+                    spec = None
+            cfg = self.loot_cfg()
+            if it is not None:
+                tier, weight = scoring.weight_for(self.profile, it, spec, cfg)
+                row.update(tier=tier, total_weight=float(weight), tiered=bool(it.tiers))
+            else:
+                row.update(tier="?", total_weight=float(cfg.get("untiered_weight", UNTIERED_WEIGHT)), tiered=False)
+        return raw, old, row, said
+
+    def edit_award(self, ref: str, changes: dict, by: str, by_id: int | None = None) -> dict:
+        """An officer's edit of one award (design §5.75): a void row for the award as it was (lootctx.void_row, reason
+        'edited') and the award as it reads now, appended with import_id '<edit_of>-e<N>' and `edit_of` = the first
+        row's award_ref. The import batch stays on it, so undoing the paste takes the edit too. Nothing in the ledger is
+        rewritten. One commit. Returns {changed, line, ref (the new award_ref)}; nothing written when nothing changed.
+        An item the tables don't know is learned (as an import learns it)."""
+        from .lootctx import award_ref, void_row
+        from .models import LootAward
+
+        rel = Path(self.key) / "ledger.jsonl"
+        with self.config_lock:
+            raw, old, row, said = self.award_edit_plan(ref, changes)
+            if not said:
+                return {"changed": False, "line": "", "ref": ref}
+            rows = self.store.read_jsonl(rel)
+            base = raw.get("edit_of") or award_ref(old)
+            n = 1 + sum(1 for r in rows if not r.get("kind") and r.get("edit_of") == base)
+            row.update(import_id=f"{base}-e{n}", edit_of=base, edited_by=by, edited_at=now(),
+                       **({"edited_by_id": by_id} if by_id else {}))
+            new = LootAward(**{k: v for k, v in row.items() if k in LootAward.model_fields})
+            line = f"loot award edited by {by}: {old.raider} · {old.item_name or old.item_id} · {self.day_label(old.received.isoformat())}: {', '.join(said)}"
+            with self.store.batch(line):
+                self.store.append_jsonl(rel, {**void_row(award_ref(old), "edited", by, now()), **({"by_id": by_id} if by_id else {})})
+                self.store.append_jsonl(rel, row)
+                it = self.item(new.item_id or None, new.item_name)
+                if new.item_id != old.item_id or new.item_name != old.item_name:
+                    if it is None or not it.tiers:
+                        self.learn_item(new.item_id or None, new.item_name, source="import", slot=new.slot)
+                self.store.commit(line)
+        return {"changed": True, "line": line, "ref": award_ref(new)}
+
+    @staticmethod
+    def delete_consequence(character: str, item: str) -> str:
+        return f"{item} comes off {character}'s loot on the loot log. It stops counting in recent loot."
+
+    def delete_award(self, ref: str, by: str, by_id: int | None = None) -> dict:
+        """An officer's delete of one award (design §5.75): a void row for it (lootctx.void_row, reason 'deleted');
+        the ledger keeps the row. One commit. Returns {line}. RegistryError when the award is already gone."""
+        from .lootctx import award_ref, void_row
+
+        rel = Path(self.key) / "ledger.jsonl"
+        with self.config_lock:
+            rows = self.store.read_jsonl(rel)
+            _raw, old = self._live_award_row(rows, ref)
+            line = f"loot award deleted by {by}: {old.raider} · {old.item_name or old.item_id} · {self.day_label(old.received.isoformat())}"
+            with self.store.batch(line):
+                self.store.append_jsonl(rel, {**void_row(award_ref(old), "deleted", by, now()), **({"by_id": by_id} if by_id else {})})
+                self.store.commit(line)
+        return {"line": line}
 
     # ---- attendance (design §3.5 L35/M43, D49): from DONE runs, keyed by the member (every character rolls up)
     def attendance_window(self, window_days: int | None = None) -> int:

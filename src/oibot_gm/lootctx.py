@@ -57,8 +57,8 @@ def fold_ledger(rows: list[dict]) -> tuple[list[LootAward], set[str]]:
         a = LootAward(**{k: v for k, v in r.items() if k in LootAward.model_fields})
         if a.import_id:
             ids.add(a.import_id)
-            if a.import_id in voided:
-                a.void = True
+        if award_ref(a) in voided:  # an id-less row (an old import) is voided by its award_ref (Registry.delete_award / edit_award)
+            a.void = True
         w = weights.get(award_ref(a))
         if w is not None:
             a.tier, a.total_weight, a.tiered = str(w.get("tier", a.tier)), float(w.get("total_weight", a.total_weight)), True

@@ -1062,6 +1062,61 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
             publish("loot:ledger", v.reg.key)
         return {"message": out["line"], "voided": out["voided"]}
 
+    EDIT_KEYS = ("character", "disenchant", "item_id", "item", "day", "event", "response", "replaces", "note", "slot")
+
+    @app.post("/api/loot/award/edit")
+    async def loot_award_edit(request: Request):
+        """Edit one award (design §5.75, Jon 2026-12-17: a trade, a disenchant, a typo): {ref (the row's award_ref from
+        /api/loot/log?scores=true), and any of character, disenchant, item_id | item, day, event ("" = none), response,
+        replaces, note, slot}. A void row for the award as it was and the award as it reads now (Registry.edit_award);
+        nothing rewritten. Officers; from MCP the actor (D8)."""
+        v, d = await writer(request, actor="Editing a loot award")
+        reg = v.reg
+        changes = {k: d[k] for k in EDIT_KEYS if k in d}
+        ev = str(changes.get("event") or "").strip()
+        if ev and not rc_loot.event_parts(bot.raids.store(reg), ev):
+            return JSONResponse({"error": "That event is gone. Pick another or No event."}, status_code=400)
+        try:
+            out = await asyncio.to_thread(reg.edit_award, str(d.get("ref") or ""), changes, by_of(v), v.uid)
+        except (RegistryError, ValueError) as e:
+            from ..configops import user_error
+
+            return JSONResponse({"error": user_error(e)}, status_code=400)
+        if not out["changed"]:
+            return {"message": "The award already reads like this.", "ref": out["ref"]}
+        ctx_of(reg).reload()
+        await ops_mod.audited(bot.ops, reg, by_of(v), out["line"], via=v.via, by_id=v.uid)
+        publish("loot:ledger", reg.key)
+        publish("items", reg.key)
+        return {"message": "Award saved.", "ref": out["ref"]}
+
+    @app.post("/api/loot/award/delete")
+    async def loot_award_delete(request: Request):
+        """Delete one award (design §5.75): {ref, preview (default true)}. The preview is the confirm box; the delete is
+        a void row (Registry.delete_award), the ledger keeps the row. Officers; from MCP the actor (D8)."""
+        v, d = await writer(request, actor="Deleting a loot award", preview_ok=True)
+        reg = v.reg
+        ref = str(d.get("ref") or "")
+        if d.get("preview", True) is not False:
+            try:
+                _raw, a = reg._live_award_row(reg.store.read_jsonl(Path(reg.key) / "ledger.jsonl"), ref)
+            except RegistryError as e:
+                return JSONResponse({"error": str(e)}, status_code=400)
+            from ..consequences import box
+
+            who_ = "the disenchant" if a.raider == DISENCHANT else a.raider
+            it = reg.item(a.item_id or None, a.item_name)
+            name = a.item_name or (it.name if it is not None else f"item {a.item_id}")
+            return {"box": box("Delete this award?", [reg.delete_consequence(who_, name)], "Delete", danger=True)}
+        try:
+            out = await asyncio.to_thread(reg.delete_award, ref, by_of(v), v.uid)
+        except RegistryError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+        ctx_of(reg).reload()
+        await ops_mod.audited(bot.ops, reg, by_of(v), out["line"], via=v.via, by_id=v.uid)
+        publish("loot:ledger", reg.key)
+        return {"message": "Award deleted."}
+
     @app.get("/api/loot/weights")
     async def loot_weights(request: Request):
         """Config › Loot scoring (L06): every weight with its value now and the game profile's default beside it, the
