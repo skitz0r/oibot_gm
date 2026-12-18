@@ -504,6 +504,9 @@ async def auctions_tick(bot, reg):
     m = _market(reg)
     if m is None or not auctions.available(reg):
         return None
+    from . import price_cycle
+
+    price_cycle.warm(reg)  # the Weekly cycle tab, worked out in the background for a new table (never blocks)
     if st["task"] is not None and not st["task"].done():
         return None
     if not _due(reg, m):

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { Box, Card, Group, SegmentedControl, Stack, Table, Text, Title, UnstyledButton } from "@mantine/core";
+import { Box, Card, Group, Loader, SegmentedControl, Stack, Table, Text, Title, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronRight } from "@tabler/icons-react";
 import { api, type WeeklyCycle, type WeeklyRow, type WeeklyWeek } from "../api";
 import { ItemName } from "../components/ItemName";
@@ -97,7 +97,8 @@ export function WeeklyCycleView() {
   const load = () => api.get<WeeklyCycle>("/api/prices/weekly").then(setD).catch(fail);
   useEffect(() => { load(); }, []);  // eslint-disable-line react-hooks/exhaustive-deps
   useLive(load, ["prices"]);
-  if (d === null || !d.ready) return null;
+  if (d === null) return <Card><Group justify="center" py="xl"><Loader size="sm" aria-label="Loading the weekly cycle" /></Group></Card>;
+  if (!d.ready) return null;
   if (!d.week) return <Card><Text size="sm" c="dimmed" px="md" py="sm">{d.none_words}</Text></Card>;
   const week = d.week;
   const cols = d.columns;
