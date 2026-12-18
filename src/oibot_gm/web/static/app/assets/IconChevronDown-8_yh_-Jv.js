@@ -1,0 +1,1 @@
+import{w as e}from"./index-Cy_F_6s2.js";var t=e(`outline`,`chevron-down`,`ChevronDown`,[[`path`,{d:`M6 9l6 6l6 -6`,key:`svg-0`}]]);export{t};
