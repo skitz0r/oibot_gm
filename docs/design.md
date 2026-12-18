@@ -6693,7 +6693,7 @@ on it; No thanks and an away answer don't count), each once, plus the events the
 Registry.attendance_runs: a never-locked event (the usual RC night) has no seats and no done-run attendance, so most
 raiders showed 1. Loot tied to no event counts its day unless one of those events that day holds it. Since major = those
 raids after the last major (all of them with none). Upgrades per raid was replaced by a stack per raid, one block
-per item in its response's colour, hover names the item (Jon picked C of three mockups: squares, trend line, stacks). Sorted most overdue first. A row opens to GET /api/loot/log?member= (or ?raider= by name).
+per item in its response's colour, hover names the item (Jon picked C of three mockups: squares, trend line, stacks). Colours (Jon, 2026-12-18): major gold, minor green, offspec blue, pass grey, no loot a grey dash. Sorted most overdue first. A row opens to GET /api/loot/log?member= (or ?raider= by name).
 
 **Pages.** Loot (officers): Raiders (default) · Awards · Imports, Add from RC. Awards and the members' Loot log are one
 component (search, window, response for officers, slot, event, Mine; client-side over the newest 1,000). Imports is
