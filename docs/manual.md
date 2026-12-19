@@ -2370,6 +2370,14 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   up** and **Move down** in the menu do it one place at a time); a drop on a person of another group swaps the two; from Not placed onto a full group it
   takes their place and they go back to Not placed. **Not placed** takes a person off. A full group or a full time
   takes nobody else. **Come as** in a person's menu changes the character or spec they answered with.
+- **Main, alt or both.** Members answer with one character; which of their characters plays is the officers' choice.
+  **Come as** swaps the one they answered with. **Also bring** in a person's menu puts another of their characters on
+  another held time, so one person can play the Wednesday on their main and the Friday on their alt. Each character
+  plays one time, and one person plays one character per time: a time they already play is refused. Times that
+  overlap are allowed with a warning (*Korr plays Wed 23 Dec 7:30 PM and Wed 23 Dec 9:00 PM, and those times overlap.*).
+  The added character's menu moves it, changes what it comes as, or **Take {character} off the plan**. Auto-fill
+  keeps it and never puts the same person on that time. Confirm joins each character to its own time's event, and
+  the person's notice names the character (*Barrow Deeps: you play Fri 25 Dec 7:30 PM as Ironbark.*).
 - **Reset Assignments** puts everyone back under Not placed; the held times stay held.
 - **Edit plan** gives the plan a name of its own (60 characters at most; empty is the raid's name again). The card,
   the Events list and `/raid times` show it.

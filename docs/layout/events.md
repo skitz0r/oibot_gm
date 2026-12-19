@@ -739,6 +739,13 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        list_rows, characters, answerable (Answer for someone: every registered member, puppets last, with their answer so far; [] once not open). Refusal sentences are its constants (CLOSED, GONE, NONE_HELD, …).
                        History (the owner, 2026-12-15): `history` = Entry rows (at, by, kind answer | plan, uid / name / who / cls / spec for an answer, text);
                        note(c, by, text, a=…, kind=…) is THE writer (every act above and discord_times.confirm call it; the old string `log` is read, never written);
+                       EXTRA SEATS (the owner, 2026-12-19: officers slot main, alt or both): `extras` = seat id "<uid>+<character>" → an
+                       officer's Answer for another of a person's characters (one held time); every layout / plan key is a SEAT id —
+                       member_of(seat) = the uid, seat_answer(c, seat) = the Answer it plays, ticked(c, seat) = the person's picked times,
+                       seats_of(c, uid), placed_on(c, tid) = THE list Confirm joins. add_seat / seat_as write them; move(seat, "") drops one;
+                       _sync drops an extra no longer placed; _need_free refuses a second seat of one person on one time (BUSY_THEN);
+                       overlap_words = OVERLAP warnings (raid duration_hours), in the page's warnings; spread keeps extras and keeps
+                       their person off those times; set_answer on that character drops the extra.
                        answer_words(reg, c, old, new) = THE answer line (None = nothing changed, no line); history_rows = newest first for the page;
                        past_rows = confirmed / cancelled plans for the Events list's History (key, title, subtitle, state, at = first time).
                        POSTED EARLY (the owner, 2026-12-15): posted(c) = THE set of held times already opened from an open plan (c.events while open);

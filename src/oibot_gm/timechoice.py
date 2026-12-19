@@ -53,6 +53,12 @@ GROUP_TIME_LIMIT_S = 3.0
 NO_FILL = "Nobody who is not placed can make a held time."
 KEEP_OPEN_LABEL = "Keep signups open"  # a Roster time whose event posts its roster and does not lock (the owner, 2026-12-15)
 POSTED = "{when} is already posted. Change its roster on its event."
+# another of a person's characters on another held time (the owner, 2026-12-19: "players should just sign up and it'll be
+# at the officers liberty to slot main or alt or both"): the member's answer stays one character; an officer adds a seat
+BUSY_THEN = "{who} already plays {when} as {character}. Pick another time."
+NOT_THEIRS = "{who} has no character named {character} that can raid."
+IN_USE = "{who} is already on the plan as {character}."
+OVERLAP = "{who} plays {first} and {second}, and those times overlap."
 NOT_HELD = "Hold {when} before you post it."
 LISTENERS: list = []  # fn(guild_key, choice_key) after every save (the web's live topic)
 
@@ -98,6 +104,9 @@ class TimeChoice(BaseModel):
     closes_at: Optional[str] = None  # ISO with offset; None = answers stay open until Confirm
     state: str = "open"
     answers: dict[str, Answer] = Field(default_factory=dict)  # str(uid) → Answer
+    # an officer's extra seat for a person on another character (add_seat): seat id "<uid>+<character>" → that seat's
+    # Answer (source "officer", `times` = the one held time it plays). It lives on the plan only while it is placed
+    extras: dict[str, Answer] = Field(default_factory=dict)
     moves: dict[str, str] = Field(default_factory=dict)  # str(uid) → the held time an officer placed them on by hand
     plan: dict[str, str] = Field(default_factory=dict)  # str(uid) → the held time they play: `layout`, read by person
     layout: dict[str, list[list[str]]] = Field(default_factory=dict)  # held time id → its groups of str(uid): THE plan
@@ -195,6 +204,7 @@ def _sync(c: TimeChoice) -> None:
     c.layout = {t: gs for t, gs in c.layout.items() if any(gs)}
     c.plan = {u: t for t, gs in c.layout.items() for g in gs for u in g}
     c.moves = {u: t for u, t in c.moves.items() if c.plan.get(u) == t}
+    c.extras = {u: a for u, a in c.extras.items() if u in c.plan}
 
 
 def _seat(c: TimeChoice, u: str) -> tuple[str, int, int] | None:
@@ -203,6 +213,36 @@ def _seat(c: TimeChoice, u: str) -> tuple[str, int, int] | None:
             if u in g:
                 return t, gi, g.index(u)
     return None
+
+
+def member_of(u: str) -> str:
+    """The person a seat id belongs to: the uid of "<uid>" or of an extra seat's "<uid>+<character>"."""
+    return u.split("+", 1)[0]
+
+
+def seat_answer(c: TimeChoice, u: str) -> Optional[Answer]:
+    """The Answer a seat id plays: the person's own answer, or an officer's extra seat on another character."""
+    return c.answers.get(u) or c.extras.get(u)
+
+
+def ticked(c: TimeChoice, u: str) -> list[str]:
+    """The times the person behind seat `u` picked (their own answer's; an extra seat has none of its own)."""
+    a = c.answers.get(member_of(u))
+    return list(a.times) if a else []
+
+
+def seats_of(c: TimeChoice, member: str) -> dict[str, str]:
+    """Every placed seat of one person: seat id → the held time it plays."""
+    return {u: t for u, t in c.plan.items() if member_of(u) == member}
+
+
+def overlaps(reg: Registry, c: TimeChoice, t1: str, t2: str) -> bool:
+    """Do two offered times overlap, by the raid's duration (duration_hours)?"""
+    a, b = c.time(t1), c.time(t2)
+    if a is None or b is None:
+        return False
+    hours = float(reg.raid_def(c.instance).get("duration_hours") or 3)
+    return abs((start_of(a) - start_of(b)).total_seconds()) < hours * 3600
 
 
 def raid_name(reg: Registry, c: TimeChoice) -> str:
@@ -341,6 +381,11 @@ def set_answer(reg: Registry, cs: ChoiceStore, c: TimeChoice, m: Member, charact
     if old is not None and set(old.times) != set(picked) and c.moves.get(u) not in picked and c.moves.get(u) not in posted(c):
         c.moves.pop(u, None)  # their times changed: a hand place on a time they don't pick now gives way to their word
     c.answers[u] = a
+    for x in [x for x, e in c.extras.items() if member_of(x) == u and e.character == a.character and x not in posted_seats(c)]:
+        for gs in c.layout.values():  # their own answer now plays that character: its extra seat goes
+            for g in gs:
+                if x in g:
+                    g.remove(x)
     _prune(c)  # a place on a time they no longer tick is dropped (a hand place there is kept while their times stand)
     if (words := answer_words(reg, c, old, a)) is not None:
         note(c, by or m.display_name, words, a=a, kind="answer")
@@ -427,11 +472,13 @@ def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | Non
     placed. A full group or a full time with nobody to swap is refused. Nobody else moves."""
     _need_open(c)
     u = str(uid)
-    a = c.answers.get(u)
+    a = seat_answer(c, u)
     if a is None:
         raise RegistryError("That person has not answered.")
     origin = _seat(c, u)
     _need_unposted(reg, c, tid, origin[0] if origin else None)
+    if tid:
+        _need_free(reg, c, u, tid)
     if not tid:
         if origin:
             c.layout[origin[0]][origin[1]].remove(u)
@@ -460,14 +507,15 @@ def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | Non
             oi = g.index(other)
             if origin is None:  # from Not placed onto a full group: the other person goes back there
                 g[oi] = u
-                c.moves.pop(other, None)
+                c.moves.pop(other, None)  # (an extra seat swapped out is dropped: it lives only while placed)
             else:
                 ot, ogi, opos = origin
                 og = c.layout[ot][ogi]
                 if og is g:  # one group: the mover takes that place and the people between shift by one
                     del g[opos]
                     g.insert(oi, u)
-                elif ot in c.answers[other].times:
+                elif ot in ticked(c, other) or other in c.extras:
+                    _need_free(reg, c, other, ot, but=u)
                     g[oi], og[opos] = u, other
                     c.moves[other] = ot
                 else:  # the other person did not tick the mover's time
@@ -483,15 +531,113 @@ def move(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int, tid: str | Non
         c.moves[u] = tid
     _sync(c)
     seat = _seat(c, u)
-    note(c, by, f"Placed on {reg.local12(c.time(tid).starts_at, '%a %d')} · Group {seat[1] + 1}" if tid and seat else "Back to Not placed", a=a)
+    gone = u in c.extras or "+" in u
+    note(c, by, f"Placed on {reg.local12(c.time(tid).starts_at, '%a %d')} · Group {seat[1] + 1}" if tid and seat
+         else f"Took {a.character} off the plan" if gone else "Back to Not placed", a=a)
     cs.save(c, f"moved {a.display_name}")
+
+
+def _need_free(reg: Registry, c: TimeChoice, u: str, tid: str, but: str | None = None) -> None:
+    """Refuse seat `u` on held time `tid` when another seat of the same person already plays that time: one event holds
+    one character per person. Overlapping times are a warning (overlap_words), never a refusal."""
+    for x, t in seats_of(c, member_of(u)).items():
+        if x not in (u, but) and t == tid:
+            a = seat_answer(c, x)
+            raise RegistryError(BUSY_THEN.format(who=a.display_name, when=reg.local12(c.time(tid).starts_at), character=a.character))
+
+
+def posted_seats(c: TimeChoice) -> set[str]:
+    """The seats on a time posted already (they are on its event)."""
+    done = posted(c)
+    return {u for u, t in c.plan.items() if t in done}
+
+
+def add_seat(reg: Registry, cs: ChoiceStore, c: TimeChoice, uid: int | str, character: str, tid: str, by: str, spec: str | None = None) -> str:
+    """An officer puts another of a person's characters on held time `tid` beside the seat their answer gives them
+    (the owner, 2026-12-19: officers slot main, alt or both). The seat goes in the first group with room; its person may
+    not already play that time, nor be on the plan as that character. → the new seat's id."""
+    _need_open(c)
+    m = reg.members.get(int(member_of(str(uid))))
+    own = c.answers.get(str(uid)) if m else None
+    if m is None or own is None:
+        raise RegistryError("That person has not answered.")
+    ch = next((x for x in reg.raid_characters(m) if x.label.lower() == character.strip().lower()), None)
+    if ch is None:
+        raise RegistryError(NOT_THEIRS.format(who=m.display_name, character=character))
+    u = f"{m.discord_id}+{ch.label}"
+    if own.character == ch.label or u in c.extras:
+        raise RegistryError(IN_USE.format(who=m.display_name, character=ch.label))
+    if tid not in c.held:
+        raise RegistryError(NONE_HELD)
+    _need_unposted(reg, c, tid)
+    _need_free(reg, c, u, tid)
+    spec = spec if spec in rc.specs_of(reg, ch) else ch.spec
+    c.extras[u] = Answer(discord_id=m.discord_id, display_name=m.display_name, character=ch.label, cls=ch.cls, spec=spec,
+                         role=rc.spec_role(reg, ch, spec), times=[tid], source="officer")
+    try:
+        move(reg, cs, c, u, tid, by)
+    except RegistryError:
+        c.extras.pop(u, None)
+        raise
+    return u
+
+
+def seat_as(reg: Registry, cs: ChoiceStore, c: TimeChoice, u: str, character: str, spec: str | None, by: str) -> str:
+    """An officer changes what an extra seat comes as: another spec, or another of the person's characters (one not on
+    the plan for them already). The seat keeps its time and its place. → the seat's id (a new one for a new character)."""
+    _need_open(c)
+    old = c.extras.get(u)
+    if old is None:
+        raise RegistryError(GONE)
+    at = _seat(c, u)
+    _need_unposted(reg, c, at[0] if at else None)
+    m = reg.members.get(old.discord_id)
+    ch = next((x for x in reg.raid_characters(m) if x.label.lower() == character.strip().lower()), None) if m else None
+    if ch is None:
+        raise RegistryError(NOT_THEIRS.format(who=old.display_name, character=character))
+    new = f"{old.discord_id}+{ch.label}"
+    own = c.answers.get(str(old.discord_id))
+    if new != u and ((own and own.character == ch.label) or new in c.extras):
+        raise RegistryError(IN_USE.format(who=old.display_name, character=ch.label))
+    spec = spec if spec in rc.specs_of(reg, ch) else ch.spec
+    a = old.model_copy(update={"character": ch.label, "cls": ch.cls, "spec": spec, "role": rc.spec_role(reg, ch, spec), "updated_at": now()})
+    del c.extras[u]
+    c.extras[new] = a
+    if new != u:
+        for gs in c.layout.values():
+            for g in gs:
+                if u in g:
+                    g[g.index(u)] = new
+        if u in c.moves:
+            c.moves[new] = c.moves.pop(u)
+    _sync(c)
+    note(c, by, f"Comes as {ch.label} · {spec}" if new != u else f"Plays {spec}", a=a)
+    cs.save(c, f"seat {a.display_name} as {ch.label}")
+    return new
+
+
+def overlap_words(reg: Registry, c: TimeChoice) -> list[str]:
+    """One OVERLAP warning per person with two seats on times that overlap (a warning, never a refusal)."""
+    out: list[str] = []
+    per: dict[str, list[str]] = {}
+    for u, t in c.plan.items():
+        per.setdefault(member_of(u), []).append(t)
+    for member, ts in per.items():
+        ts = sorted(set(ts), key=lambda t: start_of(c.time(t)) if c.time(t) else datetime.max.replace(tzinfo=timezone.utc))
+        for i, t1 in enumerate(ts):
+            for t2 in ts[i + 1:]:
+                if overlaps(reg, c, t1, t2):
+                    a = c.answers.get(member) or next(iter(e for x, e in c.extras.items() if member_of(x) == member), None)
+                    if a:
+                        out.append(OVERLAP.format(who=a.display_name, first=reg.local12(c.time(t1).starts_at), second=reg.local12(c.time(t2).starts_at)))
+    return out
 
 
 def _prune(c: TimeChoice) -> None:
     """Drop every place on a time that is no longer held, or that its person no longer ticks unless an officer placed
     them there by hand (set_answer lets go of that hand place when the person's own times change)."""
     done = posted(c)
-    ok = lambda u, t: t in c.held and u in c.answers and (t in c.answers[u].times or c.moves.get(u) == t or t in done)  # noqa: E731
+    ok = lambda u, t: t in c.held and seat_answer(c, u) is not None and (t in ticked(c, u) or c.moves.get(u) == t or t in done)  # noqa: E731
     c.layout = {t: [[u for u in g if ok(u, t)] for g in gs] for t, gs in c.layout.items() if t in c.held}
     _sync(c)
 
@@ -610,15 +756,15 @@ def _regroup(reg: Registry, c: TimeChoice) -> None:
     for t in c.held:
         if t in done:
             continue
-        us = [u for u, x in c.plan.items() if x == t and u in c.answers]
+        us = [u for u, x in c.plan.items() if x == t and seat_answer(c, u) is not None]
         if not us:
             continue
         old = c.layout.get(t, [])
         pins = {u: gi for gi, g in enumerate(old) for u in g if u in us and c.moves.get(u) == t and gi < n}
         groups: list[list[str]] | None = None
         try:
-            seats = [{"discord_id": c.answers[u].discord_id, "display_name": u, "character": c.answers[u].character, "cls": c.answers[u].cls,
-                      "spec": c.answers[u].spec, "role": c.answers[u].role} for u in us]
+            seats = [{"discord_id": seat_answer(c, u).discord_id, "display_name": u, "character": seat_answer(c, u).character, "cls": seat_answer(c, u).cls,
+                      "spec": seat_answer(c, u).spec, "role": seat_answer(c, u).role} for u in us]
             players = comp.players_from_seats(reg, seats)
             for p in players:
                 p.offspec = None  # they come as the spec they answered with
@@ -676,13 +822,13 @@ def spread(reg: Registry, c: TimeChoice) -> dict[str, str]:
     answers first. Hand placements (`c.moves`) are kept.
     Only Auto-fill calls it: no other write places anyone."""
     done = posted(c)
-    kept = {u: t for u, t in c.plan.items() if t in done}  # a posted time's people stay on it and play nothing else
+    kept = {u: t for u, t in c.plan.items() if t in done or u in c.extras}  # a posted time's people stay on it and play nothing else; an officer's extra seat stays
     held = [t.id for t in c.times if t.id in set(c.held) and t.id not in done]
     people = sorted((a for u, a in c.answers.items() if str(a.discord_id) not in kept and (any(t in held for t in a.times) or c.moves.get(u) in held)),
                     key=lambda a: (a.answered_at, a.discord_id))
     if not held or not people:
         c.plan = dict(kept)
-        c.moves = {u: t for u, t in c.moves.items() if t in done}
+        c.moves = {u: t for u, t in c.moves.items() if t in done or u in c.extras}
         return c.plan
     size = size_of(reg, c)
     mins = {r: int(n) for r, n in reg.minimums(c.instance, size).items() if r in ("tank", "healer") and int(n) > 0}
@@ -690,8 +836,9 @@ def spread(reg: Registry, c: TimeChoice) -> dict[str, str]:
     x: dict[tuple[str, str], cp_model.IntVar] = {}
     for a in people:
         u = str(a.discord_id)
+        busy = [t for x_, t in kept.items() if member_of(x_) == u]  # their other seats' times: never the same or an overlapping one
         for t in held:
-            if t in a.times or c.moves.get(u) == t:
+            if (t in a.times or c.moves.get(u) == t) and not any(t == b or overlaps(reg, c, t, b) for b in busy):
                 x[u, t] = model.NewBoolVar(f"x_{u}_{t}")
         mine = [x[u, t] for t in held if (u, t) in x]
         model.Add(sum(mine) <= 1)
@@ -746,9 +893,12 @@ def _roles(answers: list[Answer]) -> dict[str, int]:
     return {r: sum(1 for a in answers if kind(a.role) == r) for r in ROLES}
 
 
-def _person(a: Answer, placed: str | None, by_hand: bool) -> dict:
-    return {"uid": str(a.discord_id), "name": a.display_name, "character": a.character, "cls": a.cls, "spec": a.spec, "role": a.role,
-            "times": list(a.times), "placed": placed, "by_hand": by_hand}
+def _person(a: Answer, placed: str | None, by_hand: bool, seat: str | None = None, times: list[str] | None = None) -> dict:
+    """One seat as the page draws it: `uid` = the seat id (the person's uid, or an extra seat's "<uid>+<character>"),
+    `member` = the person's uid, `extra` = an officer's extra seat on another character."""
+    return {"uid": seat or str(a.discord_id), "member": str(a.discord_id), "extra": bool(seat and "+" in seat), "name": a.display_name,
+            "character": a.character, "cls": a.cls, "spec": a.spec, "role": a.role,
+            "times": list(a.times if times is None else times), "placed": placed, "by_hand": by_hand}
 
 
 def short_words(reg: Registry, c: TimeChoice, placed: list[Answer]) -> str:
@@ -777,7 +927,7 @@ def summary_of(reg: Registry, c: TimeChoice, tid: str) -> dict:
     players = []
     for g in groups_of(reg, c, tid):
         for u in g:
-            a = c.answers[u]
+            a = seat_answer(c, u)
             name = a.display_name if a.display_name not in names.values() else f"{a.display_name} ({a.character})"
             names[u] = name
             players.append(Player(signup_name=name, pos=len(players) + 1, discord_id=a.discord_id, status="signed", cls=a.cls, spec=a.spec, role=a.role, character=a.character))
@@ -797,7 +947,7 @@ def not_picked_on(reg: Registry, c: TimeChoice, tid: str) -> tuple[str, int]:
     t = next((x for x in c.times if x.id == tid), None)
     if t is None or tid not in c.held:
         return "", 0
-    who = sorted(c.answers[u].display_name for u, x in c.plan.items() if x == tid and u in c.answers and tid not in c.answers[u].times)
+    who = sorted(seat_answer(c, u).display_name for u, x in c.plan.items() if x == tid and seat_answer(c, u) is not None and tid not in ticked(c, u))
     if not who:
         return "", 0
     names = ", ".join(who[:2]) + (f" and {len(who) - 2} more" if len(who) > 2 else "")
@@ -870,18 +1020,19 @@ def view(reg: Registry, c: TimeChoice, uid: int | None = None) -> dict:
             m = reg.members.get(a.discord_id)
             chars[str(a.discord_id)] = characters(reg, m) if m else []
     for t in c.times:
-        ticked = [a for a in answers if t.id in a.times]
+        picked = [a for a in answers if t.id in a.times]
         is_held = t.id in held
         placed = [a for a in answers if c.plan.get(str(a.discord_id)) == t.id]  # a hand place on a time not picked too
-        free = placed if is_held else [a for a in ticked if str(a.discord_id) not in c.plan]
+        placed += sorted((e for u, e in c.extras.items() if c.plan.get(u) == t.id), key=lambda e: e.display_name.lower())
+        free = placed if is_held else [a for a in picked if str(a.discord_id) not in c.plan]
         row = {"id": t.id, "when": reg.local12(t.starts_at), "unix": int(start_of(t).timestamp()), "starts_local": start_of(t).astimezone(reg.tz).strftime("%Y-%m-%d %H:%M"),
-               "held": is_held, "ticked": len(ticked), "could": len(free), "roles": _roles(free), "size": size,
-               "placed": [_person(a, t.id, str(a.discord_id) in c.moves) for a in placed],
+               "held": is_held, "ticked": len(picked), "could": len(free), "roles": _roles(free), "size": size,
+               "placed": [_person(a, t.id, _seat_id(c, a) in c.moves, _seat_id(c, a), ticked(c, _seat_id(c, a))) for a in placed],
                "short": short_words(reg, c, placed) if is_held else "", "not_picked": not_picked_on(reg, c, t.id)[0], "event": c.events.get(t.id),
                "channels": dict(c.channels.get(t.id, {})), "post": post_of(c, t.id), "lead": lead_channel(post_of(c, t.id)), "ping": t.id in c.pings,
                "keep_open": t.id in c.keep_open, "posted": t.id in posted(c), "groups": [], "summary": None}
         if is_held:
-            row["groups"] = [[_person(c.answers[u], t.id, u in c.moves) for u in g if u in c.answers] for g in groups_of(reg, c, t.id)]
+            row["groups"] = [[_person(seat_answer(c, u), t.id, u in c.moves, u, ticked(c, u)) for u in g if seat_answer(c, u) is not None] for g in groups_of(reg, c, t.id)]
             row["summary"] = summary_of(reg, c, t.id)
         rows.append(row)
     c.layout = {t: gs for t, gs in c.layout.items() if any(gs)}  # groups_of's padding is not stored
@@ -893,12 +1044,24 @@ def view(reg: Registry, c: TimeChoice, uid: int | None = None) -> dict:
             "n_groups": n_groups(reg, c), "group_size": group_size(reg),
             "times": rows, "any_held": bool(held), "any_placed": bool(c.plan),
             "people": [{**_person(a, c.plan.get(str(a.discord_id)), str(a.discord_id) in c.moves), "chars": chars.get(str(a.discord_id), [])} for a in answers],
+            "extras": [_person(e, c.plan.get(u), True, u, ticked(c, u)) for u, e in sorted(c.extras.items(), key=lambda x: (x[1].display_name.lower(), x[1].character.lower()))],
+            "overlaps": overlap_words(reg, c),
             "answered": len(answers), "cannot": [a.display_name for a in answers if not a.times],
             "left_out": [a.display_name for a in out],
             "mine": _person(mine, c.plan.get(str(uid)), False) if mine else None,
             "posts": [{"value": k, "label": w} for k, w in POSTS.items()], "ping_label": PING_LABEL, "keep_open_label": KEEP_OPEN_LABEL,
             "any_to_open": bool(to_open(c)),
             "max_times": MAX_TIMES, "can_remove": len(c.times) > 2 and c.state == "open", "can_add": len(c.times) < MAX_TIMES and c.state == "open"}
+
+
+def _seat_id(c: TimeChoice, a: Answer) -> str:
+    """The seat id an Answer sits under: the person's uid for their own answer, else its extra seat's id."""
+    return str(a.discord_id) if c.answers.get(str(a.discord_id)) is a else f"{a.discord_id}+{a.character}"
+
+
+def placed_on(c: TimeChoice, tid: str) -> list[Answer]:
+    """Every seat held time `tid` plays (the people's own answers, then the officers' extra seats): Confirm joins these."""
+    return [a for u, a in c.answers.items() if c.plan.get(u) == tid] + [e for u, e in c.extras.items() if c.plan.get(u) == tid]
 
 
 def list_rows(reg: Registry, cs: ChoiceStore) -> list[dict]:

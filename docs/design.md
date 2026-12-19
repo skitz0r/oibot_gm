@@ -6635,6 +6635,15 @@ The plan page shows it as a When / Who / What table with Who and What filters, f
 cancelled plans are no longer dropped from view: `/api/times` returns them as `past`, and the Events list merges them
 into History by first time. Picked from mockups: a filterable table over event-style activity lines or a by-day log.
 
+**Main, alt or both (the owner, 2026-12-19).** Players with several 60s may be rostered on different characters at
+different times of one plan. The member's answer stays ONE character ("players should just sign up and it'll be at the
+officers liberty to slot main or alt or both"); an officer adds another of their characters on another held time
+(`tc.add_seat`, the board menu's **Also bring**, `POST /api/times/{key}/seat`; `seat-as` changes it). Plan keys became
+seat ids (`<uid>` or `<uid>+<character>`). Rules: a character plays one seat; a person plays one seat per time (refused:
+one event holds one signup per person); overlapping times warn, never refuse. Auto-fill keeps extra seats and never
+places the person's own seat on those times. Confirm joins every seat to its own time's event (`placed_on`). Mockups of
+the three member-side options Jon set aside: project files `multi-char/`. Separate event sheets already took a different
+character per sheet; nothing there changed.
 ### 5.72 The loot log from an RCLootCouncil paste (built 2026-12-12)
 
 **Why.** Jon (2026-12-12): the guild moves away from logging loot live. After the raid an officer pastes the

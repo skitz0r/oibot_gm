@@ -71,7 +71,7 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
             row["channel_section"] = event_view.channel_section(reg, row["channels"], names, name_default=name) if row["held"] and not row["posted"] and c.state == "open" else None
         v["boxes"] = {"confirm": confirm_box(reg, c), "cancel": cq.times_cancel_box(reg, c)}
         # people the plan puts on two events at once, then people placed on a time they did not pick
-        v["warnings"] = (dt.clash(bot, reg, c)[0] + tc.not_picked(reg, c)[0]) if c.state == "open" else []
+        v["warnings"] = (dt.clash(bot, reg, c)[0] + tc.not_picked(reg, c)[0] + tc.overlap_words(reg, c)) if c.state == "open" else []
         v["card_posted"] = bool(c.message_id)
         v["history"] = tc.history_rows(reg, c)  # the History section (officers: this route is theirs)
         v["members"] = tc.answerable(reg, c)  # Answer for someone; the Answers section's Not answered reads it too
@@ -207,9 +207,25 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
 
         async def placed(v, c, d):
             to = d.get("to")
-            await asyncio.to_thread(lambda: tc.move(v.reg, dt.store(bot, v.reg), c, int(d.get("uid") or 0), None if to is None else str(to), v.name,
+            await asyncio.to_thread(lambda: tc.move(v.reg, dt.store(bot, v.reg), c, str(d.get("uid") or "0"), None if to is None else str(to), v.name,
                                                     group=num(d.get("group")), index=num(d.get("index"))))
         return await plain(request, key, placed)
+
+    @app.post("/api/times/{key}/seat")
+    async def times_seat(request: Request, key: str):
+        """{uid, character, time}: another of that person's characters plays held time `time` (tc.add_seat), beside the
+        seat their own answer gives them."""
+        async def added(v, c, d):
+            await asyncio.to_thread(tc.add_seat, v.reg, dt.store(bot, v.reg), c, str(d.get("uid") or "0"), str(d.get("character") or ""), str(d.get("time") or ""), v.name)
+        return await plain(request, key, added)
+
+    @app.post("/api/times/{key}/seat-as")
+    async def times_seat_as(request: Request, key: str):
+        """{seat, character, spec}: what an extra seat comes as (tc.seat_as)."""
+        async def changed(v, c, d):
+            await asyncio.to_thread(tc.seat_as, v.reg, dt.store(bot, v.reg), c, str(d.get("seat") or ""), str(d.get("character") or ""),
+                                    str(d["spec"]) if d.get("spec") else None, v.name)
+        return await plain(request, key, changed)
 
     @app.post("/api/times/{key}/clear")
     async def times_clear(request: Request, key: str):
