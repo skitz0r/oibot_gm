@@ -32,8 +32,10 @@ const seat = (p: TimesPerson) => ({ display_name: p.name, character: p.character
 /** A move: a held time id ("" = Not placed), its group (0-based; undefined = the first with room) and the place in it
  *  (undefined = the end; a person there is swapped with). */
 export type TimesMove = (uid: string, to: string, group?: number, index?: number) => void;
-/** An officer's change of what a person comes as: POST /answer with that character and spec. */
+/** An officer's change of what a person comes as: POST /answer with that character and spec (an extra seat: POST /seat-as). */
 export type TimesComeAs = (p: TimesPerson, character: string, spec: string) => void;
+/** An officer puts another of person `member`'s characters on held time `time`: POST /seat. */
+export type TimesAddSeat = (member: string, character: string, time: string) => void;
 
 /** Where `uid` sits in `v`: the held time, its group and the place in it; null = Not placed. */
 export function seatOf(v: TimesView, uid: string): { t: string; g: number; i: number } | null {
@@ -53,8 +55,8 @@ export function seatOf(v: TimesView, uid: string): { t: string; g: number; i: nu
  *  on a time the person didn't tick goes ahead (the server's warning says so: the owner, 2026-12-07); a drop on a full
  *  group with nobody under the drop is refused before any request; a drop
  *  on a person of the same group reorders it, of another group swaps the two; a drop on the group's own empty space puts the person last. Each chip's menu does every move without a drag, and changes what the person comes as. */
-export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: TimesView; meta: Meta; busy: boolean; move: TimesMove; comeAs: TimesComeAs;
-  answerFor?: (uid: string) => void }) {
+export function TimesBoard({ v, meta, busy, move, comeAs, addSeat, answerFor }: { v: TimesView; meta: Meta; busy: boolean; move: TimesMove; comeAs: TimesComeAs;
+  addSeat?: TimesAddSeat; answerFor?: (uid: string) => void }) {
   const held = v.times.filter((t) => t.held);
   const [drag, setDrag] = useState<TimesPerson | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -110,8 +112,17 @@ export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: Time
    *  (a drop on them swaps), null in Not placed. */
   const chip = (p: TimesPerson, where: { t: TimesSlot; g: number; i: number } | null) => {
     const s = at(p);
-    const others = (v.people.find((x) => x.uid === p.uid)?.chars || []).flatMap((ch) => ch.specs
+    const member = p.member || p.uid;
+    const chars = v.people.find((x) => x.uid === member)?.chars || [];
+    // the person's seats on the plan (their own answer and any extra seats): a character plays one seat, a time holds one of theirs
+    const mine = [...v.people.filter((x) => x.uid === member), ...(v.extras || []).filter((x) => x.member === member)];
+    const used = new Set(mine.filter((x) => x.uid !== p.uid).map((x) => x.character));
+    const others = chars.filter((ch) => !used.has(ch.label)).flatMap((ch) => ch.specs
       .filter((sp) => !(ch.label === p.character && sp === p.spec)).map((sp) => ({ ch, sp })));
+    const busyAt = new Set(mine.map((x) => x.placed).filter(Boolean) as string[]);
+    const elsewhere = new Set(mine.filter((x) => x.uid !== p.uid).map((x) => x.placed).filter(Boolean) as string[]);  // a time one of their other seats plays
+    const spare = chars.filter((ch) => !mine.some((x) => x.character === ch.label));
+    const adds = addSeat && !p.extra ? held.filter((t) => !t.posted && !busyAt.has(t.id)).flatMap((t) => spare.map((ch) => ({ t, ch }))) : [];
     const id = where ? `p:${where.t.id}:${where.g}:${where.i}` : "";
     const drop = where ? zone(id, (d) => ontoPerson(d, where.t, p), (d) => move(d.uid, where.t.id, where.g, where.i)) : {};
     return (
@@ -126,7 +137,7 @@ export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: Time
           {held.flatMap((t) => t.groups.map((g, gi) => {
             const own = !!s && s.t === t.id && s.g === gi;
             return (
-              <Menu.Item key={`${t.id}:${gi}`} leftSection={<TimeLetter letter={letters[t.id]} when={t.when} />} disabled={own}
+              <Menu.Item key={`${t.id}:${gi}`} leftSection={<TimeLetter letter={letters[t.id]} when={t.when} />} disabled={own || elsewhere.has(t.id)}
                 rightSection={<Text size="xs" c="dimmed" style={{ fontVariantNumeric: "tabular-nums" }}>{`${g.length}/${cap}`}</Text>}
                 onClick={() => move(p.uid, t.id, gi)}>{`${t.when} · Group ${gi + 1}`}</Menu.Item>
             );
@@ -135,8 +146,20 @@ export function TimesBoard({ v, meta, busy, move, comeAs, answerFor }: { v: Time
             <Menu.Item leftSection={<IconArrowUp size={14} />} disabled={where.i === 0} onClick={() => move(p.uid, where.t.id, where.g, where.i - 1)}>Move up</Menu.Item>
             <Menu.Item leftSection={<IconArrowDown size={14} />} disabled={where.i >= where.t.groups[where.g].length - 1} onClick={() => move(p.uid, where.t.id, where.g, where.i + 1)}>Move down</Menu.Item>
           </>}
-          <Menu.Item leftSection={<IconUserOff size={14} />} disabled={p.placed === null} onClick={() => move(p.uid, "")}>Not placed</Menu.Item>
-          {answerFor && <Menu.Item leftSection={<IconChecklist size={14} />} onClick={() => answerFor(p.uid)}>Answer for them</Menu.Item>}
+          {p.extra
+            ? <Menu.Item leftSection={<IconUserOff size={14} />} onClick={() => move(p.uid, "")}>{`Take ${p.character} off the plan`}</Menu.Item>
+            : <Menu.Item leftSection={<IconUserOff size={14} />} disabled={p.placed === null} onClick={() => move(p.uid, "")}>Not placed</Menu.Item>}
+          {answerFor && <Menu.Item leftSection={<IconChecklist size={14} />} onClick={() => answerFor(member)}>Answer for them</Menu.Item>}
+          {adds.length > 0 && addSeat && <>
+            <Menu.Divider />
+            <Menu.Label>Also bring</Menu.Label>
+            {adds.map(({ t, ch }) => (
+              <Menu.Item key={`add:${t.id}:${ch.label}`} aria-label={`Also bring ${ch.label} on ${t.when}`}
+                leftSection={<GameIcon meta={meta} kind="spec" id={`${ch.cls}:${ch.spec}`} size={18} title={`${ch.cls} ${ch.spec}`} />}
+                rightSection={<TimeLetter letter={letters[t.id]} when={t.when} />}
+                onClick={() => addSeat(member, ch.label, t.id)}>{`${ch.label} · ${t.when}`}</Menu.Item>
+            ))}
+          </>}
           {others.length > 0 && <>
             <Menu.Divider />
             <Menu.Label>Come as</Menu.Label>
