@@ -30,6 +30,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 BUCKET_H = 2
+READ_CHUNK = 20_000  # history rows per query: the file is locked only while one chunk is read
 WEEK_H = 168
 BUY = (-48, 0)  # hours from the reset
 SELL = (10, 65)
@@ -302,9 +303,8 @@ def read(db: Path, start: datetime, stop: datetime):
         unread = con.execute("SELECT start, stop FROM unread WHERE stop > ? AND start < ?", (s, z)).fetchall()
         carried = {i: (low, qty) for i, _, low, qty in
                    con.execute("SELECT item, MAX(at), low, qty FROM changes WHERE at <= ? GROUP BY item", (s,))}
-        cur = con.execute("SELECT item, at, low, qty FROM changes WHERE at > ? AND at < ? ORDER BY item, at", (s, z))
         item, rows, seen = None, [], set()
-        for i, at, low, qty in cur:
+        for i, at, low, qty in _changes(con, s, z):
             if i != item:
                 if item is not None:
                     yield item, *bucketed(rows, carried.get(item), s, z, unread)
@@ -319,6 +319,20 @@ def read(db: Path, start: datetime, stop: datetime):
                 yield i, *bucketed([], c, s, z, unread)
     finally:
         con.close()
+
+
+def _changes(con: sqlite3.Connection, s: int, z: int):
+    """Every change with s < at < z, by item then time, READ_CHUNK rows per query. Each query is read whole before a
+    row is handed on, so the file is share-locked only while a chunk is read: a record or the fold writing the same
+    file (5 s busy wait) never waits on the seconds the caller spends working rows out (the startup fold, 2026-12-19)."""
+    after = (-1, 0)
+    while True:
+        chunk = con.execute("SELECT item, at, low, qty FROM changes WHERE (item, at) > (?, ?) AND +at > ? AND +at < ?"
+                            " ORDER BY item, at LIMIT ?", (*after, s, z, READ_CHUNK)).fetchall()  # +at: walk the key in order
+        yield from chunk
+        if len(chunk) < READ_CHUNK:
+            return
+        after = chunk[-1][:2]
 
 
 def last_at(db: Path) -> datetime:
