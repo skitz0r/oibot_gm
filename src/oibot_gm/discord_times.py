@@ -241,6 +241,29 @@ async def answer(bot, reg: Registry, c: tc.TimeChoice, m, character: str | None,
     return a
 
 
+def _redraw_later(bot, reg: Registry, c: tc.TimeChoice) -> None:
+    """The card redrawn after the member already has their receipt: the Discord fetch + edit is the slow part of a
+    Save, and a member who sees nothing happen presses again."""
+    task = asyncio.get_running_loop().create_task(refresh_card(bot, reg, c))
+    _REDRAWS.add(task)
+    task.add_done_callback(_REDRAWS.discard)
+
+
+_REDRAWS: set = set()  # card redraws in flight (kept so the loop doesn't drop them)
+
+
+def _greyed(view: discord.ui.View) -> discord.ui.View:
+    for item in view.children:
+        item.disabled = True
+    return view
+
+
+def save_label(n: int) -> str:
+    """The picker's Save button, naming how many times it saves once some are ticked, so a closed dropdown shows it
+    took ('Save 2 times')."""
+    return "Save" if n < 1 else f"Save {n} time" + ("" if n == 1 else "s")
+
+
 def picker(bot, reg: Registry, c: tc.TimeChoice, m, interaction: discord.Interaction) -> discord.ui.View:
     """The member's private picker: their character (when they have several), the spec it plays, every time they can
     make, then Save. Nothing is written before Save."""
@@ -279,23 +302,31 @@ def picker(bot, reg: Registry, c: tc.TimeChoice, m, interaction: discord.Interac
 
         async def on_times(i: discord.Interaction) -> None:
             state["times"] = [*(x for x in state["times"] if x in tc.posted(c)), *ts.values]
-            await i.response.defer()
+            build()  # Save now names the count: the press that closed the dropdown visibly took
+            await i.response.edit_message(view=view)
         ts.callback = on_times
         view.add_item(ts)
-        save = discord.ui.Button(label="Save", style=discord.ButtonStyle.success)
+        picked = sum(1 for t in free if t.id in state["times"])
+        save = discord.ui.Button(label=save_label(picked), style=discord.ButtonStyle.success)
 
         async def on_save(i: discord.Interaction) -> None:
+            if state.get("saving"):  # a second press while the first is writing
+                await i.response.defer()
+                return
             if not state["times"]:
                 await i.response.send_message(tc.NO_TIMES, ephemeral=True)
                 return
-            await i.response.defer()
+            state["saving"] = True
+            await i.response.edit_message(view=_greyed(view))  # at once, so the press shows and can't land twice
             try:
-                a = await answer(bot, reg, c, m, state["character"], state["times"], spec=state["spec"])
+                a = await asyncio.to_thread(tc.set_answer, reg, store(bot, reg), c, m, state["character"], state["times"], spec=state["spec"])
                 text = receipt(reg, c, a)
             except RegistryError as e:
-                text = f"❌ {e}"
+                a, text = None, f"❌ {e}"
             view.stop()
             await i.edit_original_response(content=text, view=None)
+            if a is not None:
+                _redraw_later(bot, reg, c)
         save.callback = on_save
         view.add_item(save)
 
@@ -337,11 +368,13 @@ class TimesButton(discord.ui.DynamicItem[discord.ui.Button], template=r"times(?:
         if self.what == "none":
             await interaction.response.defer(ephemeral=True, thinking=True)
             try:
-                a = await answer(bot, reg, c, m, None, [])
+                a = await asyncio.to_thread(tc.set_answer, reg, store(bot, reg), c, m, None, [])
                 text = receipt(reg, c, a)
             except RegistryError as e:
-                text = f"❌ {e}"
+                a, text = None, f"❌ {e}"
             await interaction.followup.send(text, ephemeral=True)
+            if a is not None:
+                _redraw_later(bot, reg, c)
             return
         await interaction.response.send_message(picker_text(reg, c, m), view=picker(bot, reg, c, m, interaction), ephemeral=True)
 
