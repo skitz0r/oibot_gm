@@ -104,13 +104,54 @@ def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.u
         roles = {r: sum(1 for p in ticked if tc.kind(p["role"]) == r) for r in tc.ROLES}
         lines += [time_row(reg, row["unix"]), role_icons(ico, roles, NBSP, EMSP), ""]
     e.description = "\n".join(lines).strip()
-    e.set_footer(text=f"{v['answered']} answered · {v['state_words']}" + ("\n" + zone_times(reg, [row["unix"] for row in v["times"]]) if v["times"] else ""))
+    answered, waiting = roll(reg, c)
+    for name, people in ((f"{len(answered)} answered", answered), (f"{len(waiting)} not answered", waiting)):
+        if people:
+            e.add_field(name=name, value=_names(ico, people), inline=True)
+    e.set_footer(text=v["state_words"] + ("\n" + zone_times(reg, [row["unix"] for row in v["times"]]) if v["times"] else ""))
     if v["closed"] or not any(not row["posted"] for row in v["times"]):
         return e, None
     view = discord.ui.View(timeout=None)
     view.add_item(TimesButton(reg.key, c.key, "pick"))
     view.add_item(TimesButton(reg.key, c.key, "none"))
     return e, view
+
+
+def roll(reg: Registry, c: tc.TimeChoice) -> tuple[list[dict], list[dict]]:
+    """Who answered (everyone, by character) and which guild members haven't (Jon 2026-12-19: the card is shared, so a
+    member finds their own name there): each {character, cls, spec}, by name. Not answered = every registered member
+    with a raid character who is not a guest of the linked guild, not a test puppet and still in the server."""
+    from . import discord_armory
+
+    answered = sorted(({"character": a.character, "cls": a.cls, "spec": a.spec} for a in c.answers.values()), key=lambda p: p["character"].lower())
+    waiting = []
+    for m in reg.members.values():
+        if str(m.discord_id) in c.answers or m.test or m.left_at:
+            continue
+        chars = tc.characters(reg, m)
+        if not chars or discord_armory.guild_standing(reg, m)[0] == "guest":
+            continue
+        waiting.append({"character": chars[0]["label"], "cls": chars[0]["cls"], "spec": chars[0]["spec"]})
+    waiting.sort(key=lambda p: p["character"].lower())
+    return answered, waiting
+
+
+FIELD_MAX = 1024  # Discord's limit on one embed field's value
+MORE = "and {n} more"
+
+
+def _names(ico, people: list[dict]) -> str:
+    """One person per line, spec icon then character; past the field's limit the rest is counted ('and 4 more')."""
+    lines = [f"{ico('spec', p['cls'] + ':' + p['spec'])} {p['character']}" if p.get("spec") else p["character"] for p in people]
+    out: list[str] = []
+    for i, line in enumerate(lines):
+        rest = len(lines) - i - 1
+        tail = len("\n" + MORE.format(n=rest + 1)) if rest else 0
+        if len("\n".join([*out, line])) + tail > FIELD_MAX:
+            out.append(MORE.format(n=len(lines) - i))
+            break
+        out.append(line)
+    return "\n".join(out)
 
 
 POSTED_WORDS = "posted"  # a time posted early, struck on the card ('~~Sat 19 Dec~~ posted in #barrow-deeps-sat-19-dec')
@@ -163,7 +204,7 @@ def _reads_the_same(msg, embed, view) -> bool:
     if len(shown) != 1 or bool(getattr(msg, "components", None)) != (view is not None):
         return False
     a, b = shown[0].to_dict(), embed.to_dict()
-    return all(a.get(k) == b.get(k) for k in ("title", "description", "footer", "color"))
+    return all(a.get(k) == b.get(k) for k in ("title", "description", "footer", "color", "fields"))
 
 
 async def refresh_card(bot, reg: Registry, c: tc.TimeChoice) -> None:
@@ -241,6 +282,29 @@ async def answer(bot, reg: Registry, c: tc.TimeChoice, m, character: str | None,
     return a
 
 
+def _redraw_later(bot, reg: Registry, c: tc.TimeChoice) -> None:
+    """The card redrawn after the member already has their receipt: the Discord fetch + edit is the slow part of a
+    Save, and a member who sees nothing happen presses again."""
+    task = asyncio.get_running_loop().create_task(refresh_card(bot, reg, c))
+    _REDRAWS.add(task)
+    task.add_done_callback(_REDRAWS.discard)
+
+
+_REDRAWS: set = set()  # card redraws in flight (kept so the loop doesn't drop them)
+
+
+def _greyed(view: discord.ui.View) -> discord.ui.View:
+    for item in view.children:
+        item.disabled = True
+    return view
+
+
+def save_label(n: int) -> str:
+    """The picker's Save button, naming how many times it saves once some are ticked, so a closed dropdown shows it
+    took ('Save 2 times')."""
+    return "Save" if n < 1 else f"Save {n} time" + ("" if n == 1 else "s")
+
+
 def picker(bot, reg: Registry, c: tc.TimeChoice, m, interaction: discord.Interaction) -> discord.ui.View:
     """The member's private picker: their character (when they have several), the spec it plays, every time they can
     make, then Save. Nothing is written before Save."""
@@ -279,23 +343,31 @@ def picker(bot, reg: Registry, c: tc.TimeChoice, m, interaction: discord.Interac
 
         async def on_times(i: discord.Interaction) -> None:
             state["times"] = [*(x for x in state["times"] if x in tc.posted(c)), *ts.values]
-            await i.response.defer()
+            build()  # Save now names the count: the press that closed the dropdown visibly took
+            await i.response.edit_message(view=view)
         ts.callback = on_times
         view.add_item(ts)
-        save = discord.ui.Button(label="Save", style=discord.ButtonStyle.success)
+        picked = sum(1 for t in free if t.id in state["times"])
+        save = discord.ui.Button(label=save_label(picked), style=discord.ButtonStyle.success)
 
         async def on_save(i: discord.Interaction) -> None:
+            if state.get("saving"):  # a second press while the first is writing
+                await i.response.defer()
+                return
             if not state["times"]:
                 await i.response.send_message(tc.NO_TIMES, ephemeral=True)
                 return
-            await i.response.defer()
+            state["saving"] = True
+            await i.response.edit_message(view=_greyed(view))  # at once, so the press shows and can't land twice
             try:
-                a = await answer(bot, reg, c, m, state["character"], state["times"], spec=state["spec"])
+                a = await asyncio.to_thread(tc.set_answer, reg, store(bot, reg), c, m, state["character"], state["times"], spec=state["spec"])
                 text = receipt(reg, c, a)
             except RegistryError as e:
-                text = f"❌ {e}"
+                a, text = None, f"❌ {e}"
             view.stop()
             await i.edit_original_response(content=text, view=None)
+            if a is not None:
+                _redraw_later(bot, reg, c)
         save.callback = on_save
         view.add_item(save)
 
@@ -337,11 +409,13 @@ class TimesButton(discord.ui.DynamicItem[discord.ui.Button], template=r"times(?:
         if self.what == "none":
             await interaction.response.defer(ephemeral=True, thinking=True)
             try:
-                a = await answer(bot, reg, c, m, None, [])
+                a = await asyncio.to_thread(tc.set_answer, reg, store(bot, reg), c, m, None, [])
                 text = receipt(reg, c, a)
             except RegistryError as e:
-                text = f"❌ {e}"
+                a, text = None, f"❌ {e}"
             await interaction.followup.send(text, ephemeral=True)
+            if a is not None:
+                _redraw_later(bot, reg, c)
             return
         await interaction.response.send_message(picker_text(reg, c, m), view=picker(bot, reg, c, m, interaction), ephemeral=True)
 
@@ -378,7 +452,8 @@ def clash(bot, reg: Registry, c: tc.TimeChoice) -> tuple[list[str], dict[str, in
     for t in c.times:
         if t.id not in c.held or not rc.lives_at(rs, c.instance, tc.start_of(t)):
             continue
-        both = sorted(c.answers[u].display_name for u in answered_at(bot, reg, c, t) if c.plan.get(u) == t.id and u in c.answers)
+        mine = {str(a.discord_id): a for a in tc.placed_on(c, t.id)}
+        both = sorted(mine[u].display_name for u in answered_at(bot, reg, c, t) if u in mine)
         beside[t.id] = len(both)
         if both:
             who = ", ".join(both[:2]) + (f" and {len(both) - 2} more" if len(both) > 2 else "")
@@ -408,9 +483,10 @@ async def _open_time(bot, reg: Registry, rs, c: tc.TimeChoice, t, out: list, bes
     kind = tc.post_kind(c, t.id)
     ev = await bot.open_run_and_post(reg, rs, c.instance, tc.start_of(t), by, schedule=ADHOC_SCHEDULE, channels=dict(c.channels.get(t.id) or {}) or None,
                                      beside=t.id in beside, sheet=kind in ("sheet", "open_roster"))
-    placed = [a for u, a in c.answers.items() if c.plan.get(u) == t.id]
+    placed = tc.placed_on(c, t.id)  # their own answers and the officers' extra seats on another character
+    here = {a.discord_id for a in placed}
     there = answered_at(bot, reg, c, t) if t.id in beside else set()  # on the event beside it: not benched here too
-    bench = [a for a in out if t.id in a.times and str(a.discord_id) not in there]
+    bench = [a for a in out if t.id in a.times and str(a.discord_id) not in there and a.discord_id not in here]
 
     def join() -> None:
         with rs.store.batch(f"{reg.key}: raid {ev.key}: joined from the choice of times"):
@@ -424,7 +500,7 @@ async def _open_time(bot, reg: Registry, rs, c: tc.TimeChoice, t, out: list, bes
                     log.info("times %s: %s not joined (%s)", c.key, a.display_name, type(e).__name__)
     await asyncio.to_thread(join)
     try:  # the plan's groups become the event's board, by each person's signup name
-        groups = [[ev.signups[u].display_name for u in g if u in ev.signups and ev.signups[u].status == "in"] for g in c.layout.get(t.id, [])]
+        groups = [[ev.signups[m].display_name for u in g if (m := tc.member_of(u)) in ev.signups and ev.signups[m].status == "in"] for g in c.layout.get(t.id, [])]
         if any(groups):
             await bot.save_board(reg, rs, ev, groups, by=by, via=via, undo_id=by_id)
     except Exception as e:  # noqa: BLE001 — the event is open and joined; its board is the officers' to build
@@ -440,7 +516,8 @@ async def _open_time(bot, reg: Registry, rs, c: tc.TimeChoice, t, out: list, bes
             why = ROSTER_NOT_POSTED_OPEN.format(when=reg.local12(ev.start), why=str(e).rstrip("."))
     when = reg.local12(t.starts_at)
     for a in placed:
-        reg.notify(a.discord_id, "times", f"{tc.raid_name(reg, c)}: you play {when}.", run=ev.team)
+        own = c.answers.get(str(a.discord_id))
+        reg.notify(a.discord_id, "times", f"{tc.raid_name(reg, c)}: you play {when}" + ("." if own is a else f" as {a.character}."), run=ev.team)
     return rs.events.get(ev.key) or ev, why
 
 

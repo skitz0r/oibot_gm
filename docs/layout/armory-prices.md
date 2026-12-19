@@ -247,10 +247,11 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        --seed profiles/<v>/raid_mats.yaml tags consumables / materials, --json writes every judged item.
   price_cycle.py       THE weekly raid-reset price cycle (the owner, 2026-12-16; the Prices page's Weekly cycle tab 2026-12-17). Top half =
                        the analysis, standard library only and no bot import at the top (the script loads the file by path): opens one
-                       price_history file READ-ONLY (its own SQL over `changes` / `unread` / `meta`). bucketed (2 h time-weighted middle
+                       price_history file READ-ONLY (its own SQL over `changes` / `unread` / `meta`; `changes` read READ_CHUNK 20,000 rows per
+                       query, each read whole before use, so a record or the fold never waits on the working out: 2026-12-19 startup lock). bucketed (2 h time-weighted middle
                        lowest price) → trend (7-day centred mean of the log price, carried on in a line over the last 3.5 days) → score: one
-                       Trade per reset (BUY the 48 h before, SELL + 10 h to + 65 h, cut = holdings.cut), `weekly` = every scored swing ≥
-                       MIN_SWING and no better slid to another weekday (SHIFTS), `flip` = each also paid after the cut; basket = the
+                       Trade per reset (BUY the 48 h before, SELL + 10 h to + 65 h, cut = holdings.cut), `weekly` (judge, PURE) = every scored swing ≥
+                       MIN_SWING bar one in WEAK_EVERY 4 (the owner, 2026-12-18) and no better slid to another weekday (SHIFTS), `flip` = each also paid after the cut; basket = the
                        middle folded week. Bottom half = view(reg) (BLOCKING, the route's thread): the last WEEKS 4 resets whose sell
                        window began (at least 2, else NEED_WORDS), the reset from integrations.yaml `auctions.weekly_reset` by the
                        armory region (reset_rule; none = NO_RESET_WORDS), the raid_mats.yaml consumables and materials judged into

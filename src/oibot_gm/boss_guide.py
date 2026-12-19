@@ -163,6 +163,23 @@ class Timeline(BaseModel):
     sources: list[Source] = Field(default_factory=list)
 
 
+class Enemy(BaseModel):
+    """One enemy in a fight and its creature type, as Wowhead's Forever NPC data shows it (creature_types.yaml)."""
+    name: str
+    npc: int | None = None
+    type: str
+
+
+class Against(BaseModel):
+    """An item whose bonus works only against one creature type, for a fight with that type in it. specs = the
+    'Class:Spec' keys it is for; empty = everyone."""
+    type: str
+    name: str
+    effect: str = ""
+    item: int | None = None
+    specs: list[str] = Field(default_factory=list)
+
+
 class Encounter(BaseModel):
     id: str
     name: str
@@ -176,6 +193,8 @@ class Encounter(BaseModel):
     tips: list[Tip] = Field(default_factory=list)
     timeline: Timeline | None = None
     notes: list[Line] = Field(default_factory=list)
+    enemies: list[Enemy] = Field(default_factory=list)  # laid over by with_creature_types(), not written by the sweep
+    against: list[Against] = Field(default_factory=list)
 
     @field_validator("timeline", mode="before")
     @classmethod
@@ -815,10 +834,49 @@ def tip_row(t: Tip, profile_icons: dict) -> str:
             f"{inline(t.text)} {chip(t.tag)} {sources(t.sources)}</span></li>")
 
 
+WOWHEAD = "https://www.wowhead.com/forever/{}={}"
+
+
+def who_icons(keys: list[str], profile_icons: dict) -> str:
+    """A class's icon where every spec of it is named, else each named spec's icon; 'All' for no keys."""
+    if not keys:
+        return '<span class="every">All</span>'
+    every = profile_icons.get("specs", {})
+    out, done = [], set()
+    for k in keys:
+        c = k.partition(":")[0]
+        if c in done:
+            continue
+        mine = [x for x in every if x.partition(":")[0] == c]
+        if mine and set(mine) <= set(keys):
+            done.add(c)
+            out.append(icon(profile_icons.get("classes", {}).get(c), c))
+        else:
+            sp = k.partition(":")[2]
+            out.append(icon(every.get(k), f"{sp} {c}"))
+    return "".join(out)
+
+
+def vs_row(a: Against, profile_icons: dict) -> str:
+    classes = list(dict.fromkeys(k.partition(":")[0] for k in a.specs))
+    data = f'data-c="{E(" ".join(classes), quote=True)}" data-s="{E(" ".join(a.specs), quote=True)}" data-r="" data-k="gear"'
+    src = sources([Source(name="Wowhead", url=WOWHEAD.format("item", a.item))] if a.item else [])
+    return (f'<li class="tip" {data}><span class="who">{who_icons(a.specs, profile_icons)}</span><span class="what">'
+            f"<b>{E(a.name)}</b> {E(a.effect)} {src}</span></li>")
+
+
+def vs_blocks(enc: Encounter, profile_icons: dict) -> str:
+    """'Against <type>': the items for each creature type in the fight, filtered by the pick like the tips; a block
+    whose rows the pick hides goes with them (the page script)."""
+    types = list(dict.fromkeys(a.type for a in enc.against))
+    return "".join(f'<div class="vs"><h4>Against {E(t)}</h4><ul class="tipl">'
+                   + "".join(vs_row(a, profile_icons) for a in enc.against if a.type == t) + "</ul></div>" for t in types)
+
+
 def kit(enc: Encounter, profile_icons: dict) -> str:
     """Kit: the picked spec's trinkets and consumables from the logs as rows (share of the fastest kills, how many of
     the top parses), and every other tip as a line the pick filters by class and role. A tip for everyone always shows."""
-    if not enc.tips:
+    if not enc.tips and not enc.against:
         return ""
     by: dict[str, dict[str, list]] = {}
     rest: list[Tip] = []
@@ -840,7 +898,8 @@ def kit(enc: Encounter, profile_icons: dict) -> str:
     return ('<div class="kit"><h3>Kit</h3><div class="kgrid"><div class="mine">'
             + PICKME.format("Pick your class and spec to see your kit.")
             + '<p class="nomatch nokit" hidden>The logs have no kit for this spec on this boss yet.</p>' + blocks + "</div>"
-            + (f'<div><h4>Tips</h4><ul class="tipl">{tips_}</ul></div>' if tips_ else "") + "</div></div>")
+            + (f'<div>{tips_ and f'<h4>Tips</h4><ul class="tipl">{tips_}</ul>'}{vs_blocks(enc, profile_icons)}</div>'
+               if tips_ or enc.against else "") + "</div></div>")
 
 
 # One spec's copy of a block (its kit, its cooldowns, its prep list) and the place those copies sit. The page has 28 copies
@@ -1152,7 +1211,7 @@ a.ab{color:inherit;font-weight:600;text-decoration:underline;text-decoration-col
 .its .k{display:flex;align-items:center;gap:6px;font:500 13px var(--mono);justify-content:flex-end}.its .k i{flex:1;height:7px;background:var(--hair)}.its .k u{display:block;height:100%;background:var(--ink)}
 .its .p{font:500 13px var(--mono);text-align:right}
 .swap{font:400 11.5px var(--mono);background:var(--mark);color:var(--onmark);padding:1px 5px;margin-left:6px;vertical-align:1px;white-space:nowrap}
-.tipl{list-style:none;margin:0;padding:0}
+.tipl{list-style:none;margin:0;padding:0}.kit .vs{margin-top:26px}.kit .vs:first-child{margin-top:0}
 .tip{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid var(--hair);font-size:15.5px;line-height:1.35}.tip[hidden]{display:none}
 .who{display:flex;flex-wrap:wrap;gap:3px;align-content:flex-start}.every{font:600 12px var(--disp);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding-top:3px}
 .what{color:var(--ink2)}.what b{color:var(--ink);font-weight:600}
@@ -1234,6 +1293,7 @@ fill(ps.s);const wait=!!SU&&!!ps.s&&!got[ps.s];
 for(const k of $('.mine,.view.prep')){const any=!!k.querySelector('.kit-s.on,.spec.on,.tl-s.on');for(const p of $('.pickme',k))p.hidden=!!ps.s;for(const p of $('.nokit',k))p.hidden=!ps.s||any||wait}
 for(const t of $('.tip')){const c=t.dataset.c?t.dataset.c.split(' '):[],s=t.dataset.s?t.dataset.s.split(' '):[],r=t.dataset.r?t.dataset.r.split(' '):[];
 t.hidden=!(!ps.c||(!c.length&&!r.length)||(c.length?c.includes(ps.c)&&(!s.length||!ps.s||s.includes(ps.s)):!!role&&r.includes(role)))}
+for(const v of $('.vs'))v.hidden=!v.querySelector('.tip:not([hidden])');
 for(const m of $('.me [data-mk]'))m.hidden=m.dataset.mk!==ps.s;for(const m of $('.me .none'))m.hidden=!!ps.s;
 try{localStorage.setItem('guide.spec',JSON.stringify(ps))}catch(e){}for(const r of rps)r.draw()};
 for(const b of cb)b.addEventListener('click',()=>{if(ps.c===b.dataset.pc)ps={};else{const own=sb.filter(x=>x.dataset.pc===b.dataset.pc);ps={c:b.dataset.pc};if(own.length===1)ps.s=own[0].dataset.ps}
@@ -1478,7 +1538,9 @@ async def current(profile_root: Path) -> Guide | None:
     g = await _remote.setdefault(url, Remote(url)).get() if url else None
     if g is None:
         g = await asyncio.to_thread(from_file, profile_root)
-    return await asyncio.to_thread(with_prep_rules, g, profile_root) if g is not None else None
+    if g is None:
+        return None
+    return await asyncio.to_thread(lambda: with_creature_types(with_prep_rules(g, profile_root), profile_root))
 
 
 # ---------------------------------------------------------------- the game's own prep rows
@@ -1629,6 +1691,112 @@ def with_prep_rules(guide: Guide, profile_root: Path) -> Guide:
     classes = {c: list(specs) for c, specs in profile_of(root).classes.items()} if any(not a.specs for a in rules.add) else {}
     out = apply_prep_rules(guide, rules, classes)
     _ruled[root] = (guide, stamp, out)
+    return out
+
+
+# ---------------------------------------------------------------- what each boss is
+
+TYPES = "creature_types.yaml"
+
+
+class TypeItem(BaseModel):
+    name: str
+    item: int | None = None  # Wowhead's Forever item id, for the link
+    kind: str = "gear"  # a PrepKind also puts it on the raid prep list; anything else shows on the boss page only
+    effect: str = ""
+    who: list[str] = Field(default_factory=list)  # as PrepAdd.who; empty = everyone
+
+
+class CreatureTypes(BaseModel):
+    """profiles/<game>/creature_types.yaml: each fight's enemies and their creature type (Wowhead's Forever NPC data),
+    and the items whose bonus works only against a type. Laid over whatever guide the page shows, like the prep rules:
+    the Type fact, an 'Against <type>' list under Kit and a swap row on the raid prep list for the bosses of that type."""
+    encounters: dict[str, list[Enemy]] = Field(default_factory=dict)
+    types: dict[str, list[TypeItem]] = Field(default_factory=dict)
+
+
+def type_words(enemies: list[Enemy]) -> str:
+    """'Undead'; a fight of several types names each enemy: 'Vaelorian Humanoid, Basaltus Giant, Astraea Dragonkin'."""
+    kinds = list(dict.fromkeys(e.type for e in enemies))
+    return kinds[0] if len(kinds) == 1 else ", ".join(f"{e.name} {e.type}" for e in enemies)
+
+
+PREP_KINDS_OK = set(PrepKind.__args__)
+
+
+def apply_creature_types(guide: Guide, ct: CreatureTypes, classes: dict[str, list[str]],
+                         readers: dict[str, list[str]] | None = None) -> Guide:
+    """The guide with each known fight's enemies, its Type fact and its 'Against' items, and those items on the prep
+    list of the specs that use them, for the bosses of that type (a swap). The guide itself is not changed."""
+    if not ct.encounters:
+        return guide
+    g = guide.model_copy(deep=True)
+    keys = lambda it: [f"{c}:{sp}" for c, sp in PrepAdd(who=it.who).readers(classes, readers)] if it.who else []
+    adds: dict[tuple, PrepAdd] = {}
+    for raid in g.raids:
+        for enc in raid.encounters:
+            enemies = ct.encounters.get(enc.name)
+            if not enemies:
+                continue
+            enc.enemies = [e.model_copy() for e in enemies]
+            enc.facts["creature_type"] = type_words(enemies)
+            enc.against = []
+            for t in dict.fromkeys(e.type for e in enemies):
+                for it in ct.types.get(t, []):
+                    enc.against.append(Against(type=t, name=it.name, effect=it.effect, item=it.item, specs=keys(it)))
+                    if it.kind in PREP_KINDS_OK and enc.kind == "boss":
+                        a = adds.setdefault((raid.id, it.name, it.item), PrepAdd(raid=raid.id, who=it.who, items=[
+                            PrepItem(name=it.name, kind=it.kind, swap=True)]))
+                        a.items[0].bosses.append(enc.name)
+    if not adds:
+        return g
+    g = apply_prep_rules(g, PrepRules(readers=readers or {}, add=list(adds.values())), classes)
+    for raid in g.raids:  # a row the logs already give, on some bosses only, gains this type's bosses too
+        order = [e.name for e in raid.encounters]
+        for a in (a for a in adds.values() if a.raid == raid.id and raid.prep):
+            on = set(a.items[0].bosses)
+            for cls, spec in a.readers(classes, readers):
+                for sp in (s for s in raid.prep.specs if s.cls == cls and s.spec == spec):
+                    for it in sp.items:
+                        if a.items[0].name in (it.name, *it.alts) and it.bosses and not on <= set(it.bosses):
+                            got = set(it.bosses) | on
+                            it.bosses = [b for b in order if b in got] + sorted(got - set(order))
+    return g
+
+
+_types_cache: dict[Path, tuple[float, CreatureTypes]] = {}
+_typed: dict[Path, tuple[Guide, float, Guide]] = {}
+
+
+def creature_types(profile_root: Path) -> CreatureTypes:
+    path = Path(profile_root) / TYPES
+    try:
+        mtime = path.stat().st_mtime
+    except OSError:
+        return CreatureTypes()
+    hit = _types_cache.get(path)
+    if hit and hit[0] == mtime:
+        return hit[1]
+    try:
+        ct = CreatureTypes.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")) or {})
+    except (yaml.YAMLError, ValidationError) as e:
+        log.warning("boss guide: %s doesn't read (%s)", path, type(e).__name__)
+        ct = CreatureTypes()
+    _types_cache[path] = (mtime, ct)
+    return ct
+
+
+def with_creature_types(guide: Guide, profile_root: Path) -> Guide:
+    """apply_creature_types, kept per source guide (the page cache knows a guide by identity)."""
+    root = Path(profile_root)
+    ct = creature_types(root)
+    stamp = _types_cache.get(root / TYPES, (0.0,))[0]
+    hit = _typed.get(root)
+    if hit and hit[0] is guide and hit[1] == stamp:
+        return hit[2]
+    classes = {c: list(specs) for c, specs in profile_of(root).classes.items()} if ct.encounters else {}
+    out = apply_creature_types(guide, ct, classes, prep_rules(root).readers)
+    _typed[root] = (guide, stamp, out)
     return out
 
 
