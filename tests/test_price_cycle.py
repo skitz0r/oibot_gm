@@ -145,3 +145,22 @@ def test_warm_works_it_out_before_anyone_reads(kept, monkeypatch):
     reader.join(10)
     assert out and out[0]["ready"] is True and len(runs) == 1, "the read waited for the warm's answer"
     assert price_cycle.view(kept) is out[0]
+
+
+def test_one_soft_reset_in_four_still_counts():
+    """The owner, 2026-12-18: four resets judged, one may swing under MIN_SWING; it lists as made money only if it paid."""
+    T = price_cycle.Trade
+    at = datetime(2026, 12, 1, tzinfo=UTC)
+
+    def tr(swing, buy=100.0, sell=130.0):
+        t = T(at, buy=buy, sell=sell)
+        t.swing = swing
+        return t
+
+    flat = {0: 0.3, -1: 0.1}
+    strong = [tr(0.4), tr(0.3), tr(0.5)]
+    assert price_cycle.judge([*strong, tr(0.04)], flat) == (True, True), "one soft reset that still paid"
+    assert price_cycle.judge([*strong, tr(0.04, sell=101.0)], flat) == (True, False), "soft and lost: Lost money some weeks"
+    assert price_cycle.judge([*strong[:2], tr(0.04), tr(0.02)], flat) == (False, False), "two soft in four"
+    assert price_cycle.judge([strong[0], tr(0.04)], flat) == (False, False), "two resets allow none"
+    assert price_cycle.judge([*strong, tr(0.4)], {0: 0.1, -1: 0.3}) == (False, False), "another weekday did better"

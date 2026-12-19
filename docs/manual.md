@@ -854,7 +854,8 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   **Cheapest** and **Dearest** times and where prices are **Now**. **Made money every week** lists the raid consumables and
   materials where buying in the two days before each of the last four resets and selling from that evening to Thursday night
   paid after the auction house's cut: a column per reset, the newest "so far" until its selling days end. **Lost money some
-  weeks** (press it to open) lists the ones that swing every week but lost after the cut at least once. Press a row for its
+  weeks** (press it to open) lists the ones that swing every week, or every week but one in four, but lost after the cut at least once. A row in
+  **Made money every week** may also have one week in four with a small swing, as long as it still paid after the cut. Press a row for its
   own week, what each reset bought and sold at, and its own cheapest and dearest times.
   - It needs two resets of kept prices. The prices are lowest listings only, with no sales, so a row is a lead to check in
     game, not a promise: a thin market moves when you buy or post into it.

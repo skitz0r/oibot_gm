@@ -18,7 +18,7 @@ How it decides (all of it in `score`, PURE):
   3. a TRADE per reset: buy in the BUY window (the 48 h before the reset), sell in the SELL window (reset + 10 h to
      + 65 h: Tuesday evening to Thursday night for a Tuesday 7 AM reset). `swing` = the detrended gap, `net` = what
      the raw prices paid after the auction house's cut.
-  4. an item is WEEKLY when every scored trade's swing is ≥ MIN_SWING and the windows do no better slid to another
+  4. an item is WEEKLY when every scored trade's swing is ≥ MIN_SWING (one in four may fall short) and the windows do no better slid to another
      weekday (`shift`: the same trade moved by −3 … +3 days; a real reset pattern is best at 0); it is a FLIP when
      every scored trade also paid after the cut.
 The feed has lowest price and quantity listed only — no sales, no depth — and two or three resets are a small sample:
