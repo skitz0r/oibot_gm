@@ -13,7 +13,7 @@ Two halves in one file:
   3. a TRADE per reset: buy in the BUY window (the 48 h before the reset), sell in the SELL window (reset + 10 h to
      + 65 h: Tuesday evening to Thursday night for a Tuesday 7 AM reset). `swing` = the detrended gap, `net` = what
      the raw prices paid after the auction house's cut.
-  4. an item is WEEKLY when every scored trade's swing is ≥ MIN_SWING and the windows do no better slid to another
+  4. an item is WEEKLY when every scored trade's swing is ≥ MIN_SWING (one in WEAK_EVERY may fall short) and the windows do no better slid to another
      weekday (`shift`: the same trade moved by −3 … +3 days; a real reset pattern is best at 0); it is a FLIP when
      every scored trade also paid after the cut.
   The feed has lowest price and quantity listed only (no sales, no depth): a list of candidates, never advice.
@@ -34,7 +34,8 @@ WEEK_H = 168
 BUY = (-48, 0)  # hours from the reset
 SELL = (10, 65)
 CUT = 0.05  # the auction house's share of a sale (holdings.DEFAULT_CUT)
-MIN_SWING = 0.08  # the detrended gap every scored trade must show
+MIN_SWING = 0.08  # the detrended gap a scored trade must show
+WEAK_EVERY = 4  # one scored trade in this many may swing under MIN_SWING (the owner, 2026-12-18: four resets, one soft)
 MIN_COVER = 0.5  # of a window's buckets that must hold a price (the newest sell window: PARTIAL_COVER)
 PARTIAL_COVER = 0.25
 MIN_QTY = 50  # middle quantity listed
@@ -265,11 +266,19 @@ def score(item: int, prices, qtys, start: datetime, resets: list[datetime], scor
         lo = min(range(bins), key=means.__getitem__)
         hi = max(range(1, 4 * day + 1), key=lambda j: means[(lo + j) % bins])  # sold within four days of the buy
         res.best = (lo, (lo + hi) % bins)
-    done = res.scored
-    if len(done) >= 2 and all(t.swing >= MIN_SWING for t in done):
-        res.weekly = bool(shift) and shift.get(0, -1) >= max(shift.values()) - 0.02
-        res.flip = res.weekly and all(t.net is not None and t.net > 0 for t in done)
+    res.weekly, res.flip = judge(res.scored, shift)
     return res
+
+
+def judge(done: list[Trade], shift: dict[int, float]) -> tuple[bool, bool]:
+    """(weekly, flip) of an item's scored trades (PURE). Weekly: at least two, each swung ≥ MIN_SWING but WEAK_EVERY's
+    allowance (one soft reset in four, the owner 2026-12-18), and no other weekday did better (`shift`). Flip: weekly, and
+    every trade paid after the cut, the soft one too."""
+    weak = sum(t.swing < MIN_SWING for t in done)
+    if len(done) < 2 or weak > len(done) // WEAK_EVERY:
+        return False, False
+    weekly = bool(shift) and shift.get(0, -1) >= max(shift.values()) - 0.02
+    return weekly, weekly and all(t.net is not None and t.net > 0 for t in done)
 
 
 # ── reading ──────────────────────────────────────────────────────────────────────────────────────────────────────────
