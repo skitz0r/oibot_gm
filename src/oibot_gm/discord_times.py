@@ -104,13 +104,54 @@ def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.u
         roles = {r: sum(1 for p in ticked if tc.kind(p["role"]) == r) for r in tc.ROLES}
         lines += [time_row(reg, row["unix"]), role_icons(ico, roles, NBSP, EMSP), ""]
     e.description = "\n".join(lines).strip()
-    e.set_footer(text=f"{v['answered']} answered · {v['state_words']}" + ("\n" + zone_times(reg, [row["unix"] for row in v["times"]]) if v["times"] else ""))
+    answered, waiting = roll(reg, c)
+    for name, people in ((f"{len(answered)} answered", answered), (f"{len(waiting)} not answered", waiting)):
+        if people:
+            e.add_field(name=name, value=_names(ico, people), inline=True)
+    e.set_footer(text=v["state_words"] + ("\n" + zone_times(reg, [row["unix"] for row in v["times"]]) if v["times"] else ""))
     if v["closed"] or not any(not row["posted"] for row in v["times"]):
         return e, None
     view = discord.ui.View(timeout=None)
     view.add_item(TimesButton(reg.key, c.key, "pick"))
     view.add_item(TimesButton(reg.key, c.key, "none"))
     return e, view
+
+
+def roll(reg: Registry, c: tc.TimeChoice) -> tuple[list[dict], list[dict]]:
+    """Who answered (everyone, by character) and which guild members haven't (Jon 2026-12-19: the card is shared, so a
+    member finds their own name there): each {character, cls, spec}, by name. Not answered = every registered member
+    with a raid character who is not a guest of the linked guild, not a test puppet and still in the server."""
+    from . import discord_armory
+
+    answered = sorted(({"character": a.character, "cls": a.cls, "spec": a.spec} for a in c.answers.values()), key=lambda p: p["character"].lower())
+    waiting = []
+    for m in reg.members.values():
+        if str(m.discord_id) in c.answers or m.test or m.left_at:
+            continue
+        chars = tc.characters(reg, m)
+        if not chars or discord_armory.guild_standing(reg, m)[0] == "guest":
+            continue
+        waiting.append({"character": chars[0]["label"], "cls": chars[0]["cls"], "spec": chars[0]["spec"]})
+    waiting.sort(key=lambda p: p["character"].lower())
+    return answered, waiting
+
+
+FIELD_MAX = 1024  # Discord's limit on one embed field's value
+MORE = "and {n} more"
+
+
+def _names(ico, people: list[dict]) -> str:
+    """One person per line, spec icon then character; past the field's limit the rest is counted ('and 4 more')."""
+    lines = [f"{ico('spec', p['cls'] + ':' + p['spec'])} {p['character']}" if p.get("spec") else p["character"] for p in people]
+    out: list[str] = []
+    for i, line in enumerate(lines):
+        rest = len(lines) - i - 1
+        tail = len("\n" + MORE.format(n=rest + 1)) if rest else 0
+        if len("\n".join([*out, line])) + tail > FIELD_MAX:
+            out.append(MORE.format(n=len(lines) - i))
+            break
+        out.append(line)
+    return "\n".join(out)
 
 
 POSTED_WORDS = "posted"  # a time posted early, struck on the card ('~~Sat 19 Dec~~ posted in #barrow-deeps-sat-19-dec')
@@ -163,7 +204,7 @@ def _reads_the_same(msg, embed, view) -> bool:
     if len(shown) != 1 or bool(getattr(msg, "components", None)) != (view is not None):
         return False
     a, b = shown[0].to_dict(), embed.to_dict()
-    return all(a.get(k) == b.get(k) for k in ("title", "description", "footer", "color"))
+    return all(a.get(k) == b.get(k) for k in ("title", "description", "footer", "color", "fields"))
 
 
 async def refresh_card(bot, reg: Registry, c: tc.TimeChoice) -> None:

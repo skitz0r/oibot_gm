@@ -485,7 +485,8 @@ def test_the_card_counts_roles_per_time_and_ends_as_its_final_state(reg: Registr
         tc.set_answer(reg, cs, c, m, None, [t1])
     e, view = dt.card(reg, c, lambda kind, key: f"[{key}]")
     head, *zones = e.footer.text.split("\n")
-    assert head == "5 answered · Answers are open" or head.startswith("5 answered · Answers close")
+    assert head == "Answers are open" or head.startswith("Answers close")
+    assert e.fields[0].name == "5 answered" and len(e.fields[0].value.splitlines()) == 5
     assert zones[0] == "Event times are shown in your local timezone." and len(zones) == 1 + len(c.times) and zones[1].endswith(" EST")
     roles = by_role(reg, reg.test_members()[:5])
     assert f"[melee][ranged]\u00a0{len(roles['melee']) + len(roles['ranged'])}" in e.description  # damage dealers are counted
@@ -946,3 +947,37 @@ def test_the_picker_save_shows_at_once_and_saves_once(reg: Registry, cs, monkeyp
         assert first[-1][1]["content"].startswith("✅")
     asyncio.run(go())
     assert dt.save_label(1) == "Save 1 time" and dt.save_label(0) == "Save"
+
+
+def test_the_card_lists_who_answered_and_which_members_have_not(reg: Registry, cs, monkeypatch):
+    """Jon 2026-12-19: the card is shared, so it lists everyone who answered and every guild member who hasn't, one per
+    line with a spec icon, so a member finds their own name. Guests, test puppets and people who left are not chased."""
+    from oibot_gm import discord_armory
+    from oibot_gm import discord_times as dt
+
+    puppets = reg.test_members()
+    waiting, guest, gone, answered = puppets[:4]
+    for m in (waiting, guest, gone, answered):
+        m.test = False
+    gone.left_at = "2026-12-01T00:00:00+00:00"
+    monkeypatch.setattr(discord_armory, "guild_standing", lambda r, m: ("guest", None) if m is guest else ("member", 2))
+    c = post(reg, cs, 2)
+    tc.set_answer(reg, cs, c, answered, None, [c.times[0].id])
+    tc.set_answer(reg, cs, c, puppets[5], None, [])
+    e, _ = dt.card(reg, c, lambda kind, key: f"[{key}]")
+    got = {f.name: f.value.splitlines() for f in e.fields}
+    a, p5 = c.answers[str(answered.discord_id)], c.answers[str(puppets[5].discord_id)]
+    assert got["2 answered"] == sorted([f"[{x.cls}:{x.spec}] {x.character}" for x in (a, p5)], key=lambda l: l.split("] ")[1].lower())
+    main = tc.characters(reg, waiting)[0]
+    assert got["1 not answered"] == [f"[{main['cls']}:{main['spec']}] {main['label']}"]
+    assert all(f.inline for f in e.fields)
+
+
+def test_a_long_name_list_stays_inside_one_field(reg: Registry):
+    from oibot_gm import discord_times as dt
+
+    people = [{"character": f"Character{i:03d}", "cls": "Warrior", "spec": "Fury"} for i in range(60)]
+    text = dt._names(lambda k, v: "<:warrior_fury:123456789012345678>", people)
+    assert len(text) <= dt.FIELD_MAX and text.splitlines()[-1].startswith("and ") and text.endswith(" more")
+    shown = len(text.splitlines()) - 1
+    assert text.splitlines()[-1] == f"and {60 - shown} more"
