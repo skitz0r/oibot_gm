@@ -2336,8 +2336,8 @@ move again.
 
 When the officers don't know which night works, they offer several times for one raid and let people say which they
 can make. The card in the signup channel lists every time ("Thu 10 Dec 9:30 PM") with how many tanks, healers and
-damage dealers could play it on the line under it, and how many have answered at the bottom. Press **Pick my times**, choose your character and its spec, tick every time you can make and press **Save**;
-press it again to see and change your answer: it opens with the times you picked, in your own clock. **Can't make any** says so. The Me page on the site has the same picker under
+damage dealers could play it on the line under it, and how many have answered at the bottom. Press **Pick my times**, choose your character and its spec, tick every time you can make and press **Save** (it shows how many times it saves, such as **Save 2 times**). The picker greys out while it saves and then shows your answer;
+press **Pick my times** again to see and change your answer: it opens with the times you picked, in your own clock. **Can't make any** says so. The Me page on the site has the same picker under
 **Times to pick**. You are placed in at most one of the times, even with several characters.
 
 **Officers.** `/raid times` › **Offer new times** (a raid, each time from the day, hour and minutes selects, and when

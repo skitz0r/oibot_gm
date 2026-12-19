@@ -876,3 +876,73 @@ def test_the_wizard_posts_one_time_now_and_the_plan_stays_open(reg: Registry, rs
     c, t1 = asyncio.run(go())
     ev = rs.events[c.events[t1]]
     assert ev.state == "open" and ev.board_channel_id
+
+
+def test_the_picker_save_shows_at_once_and_saves_once(reg: Registry, cs, monkeypatch):
+    """Innate 2026-12-19: 'I had to hit save twice'. Closing the Times dropdown renames Save to the count it saves; a
+    press greys the picker at once (so the press shows and a second one does nothing); the receipt comes before the
+    card is redrawn."""
+    import asyncio
+
+    from types import SimpleNamespace as NS
+
+    from oibot_gm import discord_times as dt
+
+    c = post(reg, cs)
+    m = reg.test_members()[0]
+    calls, order = [], []
+    real = tc.set_answer
+
+    def counted(*a, **kw):
+        calls.append(a[5])
+        return real(*a, **kw)
+
+    async def redraw(bot, r, ch):
+        order.append("card")
+
+    monkeypatch.setattr(tc, "set_answer", counted)
+    monkeypatch.setattr(dt, "store", lambda b, r: cs)
+    monkeypatch.setattr(dt, "refresh_card", redraw)
+
+    class Resp:
+        def __init__(self, log):
+            self.log = log
+
+        async def edit_message(self, **kw):
+            self.log.append(("edit", kw))
+
+        async def defer(self, **kw):
+            self.log.append(("defer", kw))
+
+        async def send_message(self, *a, **kw):
+            self.log.append(("send", a))
+
+    def inter(log):
+        async def edit_original_response(**kw):
+            order.append("receipt")
+            log.append(("final", kw))
+        return NS(response=Resp(log), edit_original_response=edit_original_response)
+
+    async def go():
+        opened = []
+        view = dt.picker(NS(), reg, c, m, inter(opened))
+        times = next(x for x in view.children if getattr(x, "placeholder", None) == "Times")
+        assert next(x for x in view.children if getattr(x, "label", None) == "Save")
+        times._values = [c.times[0].id, c.times[2].id]
+        log = []
+        await times.callback(inter(log))
+        assert log[0][0] == "edit"
+        save = next(x for x in view.children if getattr(x, "label", "") and x.label.startswith("Save"))
+        assert save.label == "Save 2 times"
+        again = next(x for x in view.children if getattr(x, "placeholder", None) == "Times")
+        assert {o.value for o in again.options if o.default} == {c.times[0].id, c.times[2].id}
+        first, second = [], []
+        await asyncio.gather(save.callback(inter(first)), save.callback(inter(second)))
+        await asyncio.sleep(0)
+        assert len(calls) == 1 and sorted(calls[0]) == sorted([c.times[0].id, c.times[2].id])
+        assert first[0][0] == "edit" and all(x.disabled for x in first[0][1]["view"].children)
+        assert second == [("defer", {})]
+        assert order == ["receipt", "card"]
+        assert first[-1][1]["content"].startswith("✅")
+    asyncio.run(go())
+    assert dt.save_label(1) == "Save 1 time" and dt.save_label(0) == "Save"
