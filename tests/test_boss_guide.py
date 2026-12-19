@@ -649,3 +649,61 @@ def test_the_profiles_prep_rules_name_real_readers_and_bosses():
     for a in rules.add:
         got = a.readers(classes, rules.readers)
         assert got and all(sp in classes.get(c, []) for c, sp in got), a.who
+
+
+TYPES = {
+    "encounters": {"Bandalar": [{"name": "Bandalar, Summit Guardian", "npc": 249790, "type": "Humanoid"}],
+                   "Ancient of Decay": [{"name": "Ancient of Decay", "npc": 250076, "type": "Undead"}],
+                   "The Wild King": [{"name": "Vaelorian", "type": "Humanoid"}, {"name": "Basaltus", "type": "Giant"}]},
+    "types": {"Undead": [{"name": "Seal of the Dawn", "item": 13209, "kind": "trinket", "effect": "+78 Attack Power against Undead.",
+                          "who": ["Druid Feral"]},
+                         {"name": "Holy <b>Water</b>", "kind": "gear", "effect": "Hurts <i>Undead</i>."}],
+              "Humanoid": [{"name": "Royal Seal of Eldre'Thalas", "item": 18465, "kind": "trinket", "effect": "+45 Attack Power against Humanoids.",
+                            "who": ["Rogue"]}]},
+}
+
+
+def test_creature_types_fill_the_type_fact_the_against_list_and_the_prep_swap_rows():
+    """Jon, 2026-12-19: Wowhead lists each boss's creature type; show it and what is worth bringing against it."""
+    src = bg.Guide.model_validate(yaml.safe_load(PREP))
+    ct = bg.CreatureTypes.model_validate(TYPES)
+    g = bg.apply_creature_types(src, ct, {"Druid": ["Feral", "Guardian"], "Rogue": ["Combat", "Subtlety"]})
+    assert not src.raids[0].encounters[0].enemies, "the source guide is not changed"
+    b1, b2, b3 = g.raids[0].encounters[:3]
+    assert b1.facts["creature_type"] == "Humanoid" and b3.facts["creature_type"] == "Vaelorian Humanoid, Basaltus Giant"
+    seal = next(a for a in b2.against if a.name == "Seal of the Dawn")
+    assert seal.type == "Undead" and seal.specs == ["Druid:Feral"]
+    assert next(a for a in b2.against if a.name.startswith("Holy")).specs == [], "no who = everyone"
+    feral = next(s for s in g.raids[0].prep.specs if s.spec == "Feral")
+    row = next(i for i in feral.items if i.name == "Seal of the Dawn")
+    assert row.bosses == ["Ancient of Decay"], "a row the logs already give keeps its place and is not doubled"
+    assert [i.name for i in feral.items].count("Seal of the Dawn") == 1
+    assert not any(i.name.startswith("Holy") for s in g.raids[0].prep.specs for i in s.items), "gear stays off the prep list"
+    rogues = [s for s in g.raids[0].prep.specs if s.cls == "Rogue"]
+    assert {s.spec for s in rogues} == {"Combat", "Subtlety"}
+    assert all(next(i for i in s.items if i.name == "Royal Seal of Eldre'Thalas").bosses == ["Bandalar", "The Wild King"] for s in rogues)
+    out = page(g)
+    view = out.split('id="b2"', 1)[1].split("</article>", 1)[0]
+    assert "<dt>Type</dt><dd>Undead</dd>" in view and ">Against Undead</h4>" in view
+    assert 'data-s="Druid:Feral"' in view and "https://www.wowhead.com/forever/item=13209" in view
+    assert "<b>Water</b>" not in view and "Holy &lt;b&gt;Water&lt;/b&gt;" in view, "item text is escaped"
+    giant = out.split('id="b3"', 1)[1].split("</article>", 1)[0]
+    assert ">Against Humanoid</h4>" in giant and ">Against Giant<" not in giant, "a type with nothing to bring shows no list"
+
+
+def test_the_profiles_creature_types_name_real_bosses_readers_and_kinds():
+    root = ROOT / "profiles" / "forever"
+    ct = bg.creature_types(root)
+    names = {e.name for r in guide().raids for e in r.encounters}
+    assert ct.encounters and set(ct.encounters) <= names, set(ct.encounters) - names
+    classes = {c: list(s) for c, s in PROFILE.classes.items()}
+    readers = bg.prep_rules(root).readers
+    for t, items in ct.types.items():
+        assert t in {e.type for es in ct.encounters.values() for e in es}, t
+        for it in items:
+            assert it.kind in bg.PREP_KINDS_OK | {"gear"} and it.effect.endswith("."), it.name
+            got = bg.PrepAdd(who=it.who).readers(classes, readers)
+            assert got and all(sp in classes.get(c, []) for c, sp in got), it.who
+    g = guide()
+    out = bg.with_creature_types(g, root)
+    assert out is bg.with_creature_types(g, root), "the same source gives the same object (the page cache checks identity)"

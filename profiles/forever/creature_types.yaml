@@ -1,0 +1,73 @@
+# What each boss is (its creature type) and what is worth bringing against each type, laid over the guide the
+# /strats page shows (boss_guide.CreatureTypes). The type fills a boss's Type fact, its "Against <type>" list under
+# Kit, and a swap row on the raid prep list of every spec that uses the item, on the bosses of that type.
+#
+# encounters: the guide's encounter name -> the enemies in the fight. npc is Wowhead's NPC id for WoW Forever
+#   (https://www.wowhead.com/forever/npc=<id>); type is the type Wowhead shows for it. Read 19 Dec 2026 from
+#   Wowhead's Forever NPC data. A fight with enemies of more than one type lists each.
+# types: a creature type -> items whose bonus works only against that type. effect is the item's own tooltip line
+#   in Forever (Wowhead's Forever tooltip, 19 Dec 2026). who: readers names from raid_prep.yaml, "Class" or
+#   "Class Spec"; left out = every spec. kind: a raid prep kind (trinket, potion, weapon, ...) puts the item on the
+#   raid prep list; "gear" shows it on the boss page only.
+
+encounters:
+  # Hyjal Summit
+  Bandalar: [{name: "Bandalar, Summit Guardian", npc: 249790, type: Humanoid}]
+  Ancient of Decay: [{name: Ancient of Decay, npc: 250076, type: Elemental}]
+  Time-Lost Battalion:
+    - {name: Vaelorian, npc: 250081, type: Humanoid}
+    - {name: Basaltus, npc: 250080, type: Giant}
+    - {name: Astraea, npc: 261790, type: Dragonkin}
+  Sylvestris Dusksong: [{name: Sylvestris Dusksong, npc: 257638, type: Humanoid}]
+  Old Gloomlurker: [{name: Old Gloomlurker, npc: 250070, type: Elemental}]
+  Gharalis the Abyssal: [{name: Gharalis the Abyssal, npc: 250075, type: Undead}]
+  Kathris the Haunted: [{name: Kathris, npc: 250077, type: Undead}]
+  Anara Chillwind: [{name: Anara Chillwind, npc: 249787, type: Humanoid}]
+  Elder Minderel: [{name: Elder Minderel, npc: 253861, type: Humanoid}]
+  Tracker Stillwind: [{name: Tracker Stillwind, npc: 250074, type: Humanoid}]
+  Council of Thorns:
+    - {name: Elder Sendariel, npc: 250082, type: Humanoid}
+    - {name: Lady Starsong, npc: 250083, type: Humanoid}
+    - {name: Baelin Ashleaf, npc: 250084, type: Humanoid}
+    - {name: Mave Whisperwind, npc: 250085, type: Humanoid}
+  Nythus the Dreambound: [{name: Nythus the Dreambound, npc: 250078, type: Dragonkin}]
+  The Wild King: [{name: The Wild King, npc: 256466, type: Humanoid}]
+  # Barrow Deeps
+  Chillhowl: [{name: Chillhowl, npc: 259867, type: Beast}]
+  Khalith the Dreadspinner: [{name: Khalith the Dreadspinner, npc: 259902, type: Beast}]
+  Amethrax: [{name: Amethrax, npc: 259907, type: Giant}]
+  Ravus and Darlissa:
+    - {name: Ravus, npc: 259905, type: Demon}
+    - {name: Darlissa, npc: 259906, type: Demon}
+  Elder Tangleclaw: [{name: Elder Tangleclaw, npc: 259904, type: Humanoid}]
+  Well of Sorrow: [{name: Well of Sorrow, npc: 259866, type: Elemental}]
+  Del'lynar Songwood: [{name: Del'lynar Songwood, npc: 259911, type: Humanoid}]
+  Sonya Darkhallow: [{name: Sonya Darkhallow, npc: 259912, type: Humanoid}]
+  # Onyxia's Lair
+  Onyxia: [{name: Onyxia, npc: 10184, type: Dragonkin}]
+
+types:
+  Undead:
+    - {name: Seal of the Dawn, item: 13209, kind: trinket, effect: "+78 Attack Power against Undead.", who: [physical, tanks]}
+    - {name: Rune of the Dawn, item: 19812, kind: trinket, effect: "Up to 46 more spell damage against Undead.",
+       who: [casters, Paladin Retribution, Shaman Enhancement]}
+    - {name: Consecrated Sharpening Stone, item: 23122, kind: weapon, effect: "+100 Attack Power against Undead for 1 hour.",
+       who: [Warrior, Paladin Retribution, Paladin Protection, Shaman Enhancement, Rogue]}
+    - {name: Blessed Wizard Oil, item: 23123, kind: weapon, effect: "Up to 60 more spell damage against Undead for 1 hour.",
+       who: [casters]}
+  Demon:
+    - {name: Potion of Demon Slaying, item: 9224, kind: potion, effect: "+180 Attack Power against Demons for 5 min.",
+       who: [physical, tanks]}
+    - {name: Royal Seal of Eldre'Thalas, item: 18467, kind: trinket, effect: "18 more spell damage against Demons.",
+       who: [Warlock, Shaman Elemental]}
+    - {name: Royal Seal of Eldre'Thalas, item: 18473, kind: trinket, effect: "+45 Attack Power against Demons.", who: [Hunter]}
+  Humanoid:
+    - {name: Royal Seal of Eldre'Thalas, item: 18465, kind: trinket, effect: "+45 Attack Power against Humanoids.", who: [Rogue]}
+  Dragonkin:
+    - {name: Draconic Infused Emblem, item: 22268, kind: trinket,
+       effect: "Its spell damage proc is doubled against Dragonkin.", who: [casters]}
+  Beast:
+    - {name: Predaceous Band, item: 287043, kind: gear, effect: "+18 Attack Power against Beasts.", who: [physical, tanks]}
+  Elemental:
+    - {name: Flamebreak Talisman, item: 280071, kind: trinket,
+       effect: "Its 33 Agility on use doubles with an Elemental nearby.", who: [agility]}
