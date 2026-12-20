@@ -3062,7 +3062,7 @@ def describe(reg: Registry, op: ConfigOp, channel=_UNSET, *, strict: bool = Fals
             return f"recruit {op.field or ''}: {e}"
     if op.op == "set":
         cur = {"timezone": cfg.timezone, "ask_audience": cfg.ask_audience, "about": (cfg.about or "")[:60], "news_keywords": ", ".join(cfg.news_keywords),
-               "loot_log": "on" if cfg.loot_log else "off", "public": "listed" if cfg.public else "unlisted", "error_dms": reg.error_dm_words(),
+               "loot_log": "on" if cfg.loot_log else "off", "public": "listed" if cfg.public else "unlisted", "test_server": "on" if cfg.test_server else "off", "error_dms": reg.error_dm_words(),
                **{p: (getattr(cfg, f"{p}_id", None) and f"<#{getattr(cfg, f'{p}_id')}>") for p in CHANNEL_PATHS}}.get(op.path or "", "?")
         if op.path in CHANNEL_PATHS and _clear_word(op.value):
             return f"{op.path}: {cur or '—'} → not set"
@@ -4021,6 +4021,10 @@ def _apply_set(reg: Registry, op: ConfigOp, by: str, raids=None) -> str:
         from .registry import parse_bool
 
         cfg.public = parse_bool(op.value)
+    elif op.path == "test_server":  # the homepage's Test servers tab (owner-only, like every `set`)
+        from .registry import parse_bool
+
+        cfg.test_server = parse_bool(op.value)
     elif op.path == "error_dms":  # one verb: Registry.set_error_dms validates and commits
         return reg.set_error_dms(_error_dm_ids(op.value), by)
     elif op.path in CHANNEL_PATHS and _clear_word(op.value):
@@ -4645,13 +4649,13 @@ def _hours_words(h) -> str:
 
 STRUCTURED_KINDS = ("settings", "raid", "raid_reset", "raid_add", "schedule", "schedule_remove", "buff", "family", "aura_reset", "recruitment", "plain", "comp",
                     "loot_weights")
-SETTINGS_FIELDS = ("timezone", "ask_audience", "about", "news_keywords", "loot_log", "public")  # + officer_roles (whole list) + channel:<kind> + error_dm_ids
+SETTINGS_FIELDS = ("timezone", "ask_audience", "about", "news_keywords", "loot_log", "public", "test_server")  # + officer_roles (whole list) + channel:<kind> + error_dm_ids
 RAID_FORM_FIELDS = ("lockout_days", "duration_hours", "notes", "split_policy")
 OWN_RAID_FORM_FIELDS = ("name", "size")  # only on a raid the guild added itself (registry.GAME_RAID_FIXED otherwise)
 AURA_VALUE_WORDS = {"all": "Everyone", "physical": "Physical damage", "spell": "Spell damage", "mana": "Mana users", "melee": "Melee",
                     "ranged": "Ranged", "healer": "Healers", "tank": "Tanks"}
 SETTING_WORDS = {"timezone": "Timezone", "ask_audience": "Who may ask questions", "about": "About", "news_keywords": "News keywords",
-                 "loot_log": "Public loot log", "public": "Listed on the homepage", "error_dms": "Error alerts", **{p: p.removesuffix("_channel").capitalize() + " channel" for p in CHANNEL_PATHS},
+                 "loot_log": "Public loot log", "public": "Listed on the homepage", "test_server": "Test server", "error_dms": "Error alerts", **{p: p.removesuffix("_channel").capitalize() + " channel" for p in CHANNEL_PATHS},
                  "board_channel": "Board posts channel"}
 BUFF_FIELD_WORDS = {"scope": "Scope", "family": "Stacking family", "strength": "Strength", "status": "Status", "note": "Note"}
 FAMILY_FIELD_WORDS = {"name": "Name", "status": "Status", "note": "Note", "value": "Who benefits"}
@@ -5799,9 +5803,9 @@ def _part(reg: Registry, op: ConfigOp, by_id: int | None = None, *, raid: str | 
                 return "Guild settings", DescribedPart(label="Error alerts", before=reg.error_dm_words(), after=error_dm_words(_error_dm_ids(op.value))), []
             cur = {"timezone": cfg.timezone, "ask_audience": cfg.ask_audience, "about": (cfg.about or "")[:80] or "none",
                    "news_keywords": ", ".join(cfg.news_keywords) or "none", "loot_log": "on" if cfg.loot_log else "off",
-                   "public": "listed" if cfg.public else "unlisted"}.get(op.path or "", "?")
+                   "public": "listed" if cfg.public else "unlisted", "test_server": "on" if cfg.test_server else "off"}.get(op.path or "", "?")
             new = op.value or "none"
-            if op.path == "loot_log":
+            if op.path in ("loot_log", "test_server"):
                 from .registry import parse_bool
 
                 new = "on" if parse_bool(op.value or "") else "off"

@@ -957,7 +957,9 @@ export interface Ops { scope?: "bot"; head: string; push: boolean; llm: string; 
 export interface RoleRef { id: string; name: string }
 /** GET /api/public (anonymous): what the homepage and the not-a-member screen show. One guild: this shape; several:
  *  `{guilds: PublicInfo[]}` (each with its key) — read it through `publicGuilds`. */
-export interface PublicInfo { name: string; about: string | null; invite_url: string | null; recruiting: boolean; icon: string | null; key?: string }
+export interface PublicInfo { name: string; about: string | null; invite_url: string | null; recruiting: boolean; icon: string | null; key?: string;
+  /** a test server: shown under the Test servers tab, never beside the guild */
+  test?: boolean }
 export const publicGuilds = (p: PublicInfo | { guilds: PublicInfo[] }): PublicInfo[] => ("guilds" in p ? p.guilds : [p]);
 export interface Question { id?: string; label: string; hint: string | null; required: boolean }
 /** GET /api/recruitment (officers); the owner saves the same shape to /api/admin/recruitment. */

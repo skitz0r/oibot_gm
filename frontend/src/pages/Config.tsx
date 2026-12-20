@@ -28,7 +28,9 @@ interface ConfigData {
     /** the public loot log: on/off, and its state in words (off · a channel · on with no channel) */
     loot_log: boolean; loot_log_state: LootLogState;
     /** B10: listed on the public homepage, /api/public and the public /schedule page (false = unlisted) */
-    public: boolean };
+    public: boolean;
+    /** a test server: its card sits under the homepage's Test servers tab, never beside the guild's */
+    test_server: boolean };
   test_bench: { members: number; runs: string[] }; owner: boolean;
   revs?: Record<string, string>;
 }
@@ -141,6 +143,8 @@ export function ConfigPage({ meta }: { meta: Meta }) {
                 <Text size="sm">{data.settings.public
                   ? <>Visitors see this guild's card on the homepage and its raid schedule at <Anchor href={`/schedule?g=${encodeURIComponent(meta.guild_key)}`} target="_blank">/schedule</Anchor> — days and times only, nothing about members.</>
                   : "Unlisted: the homepage, the public schedule and the not-a-member page don't name this guild. Members still log in and find it in their own list."}</Text>
+                <Switch mt="md" label={lab("test_server", "Test server")} description="Its card sits under the homepage's Test servers tab."
+                  checked={data.settings.test_server} disabled={ro || busy === "test_server"} onChange={(e) => set("test_server", e.currentTarget.checked)} />
               </Box>
             </Card>
             <LootWeightsCard />
