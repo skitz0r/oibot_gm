@@ -1189,9 +1189,7 @@ export interface TimesHistoryRow { when: string; by: string; /** an officer did 
 export interface TimesNew { today: string; max_times: number; raids: { id: string; name: string; size: number }[] }
 /** One person who answered: the character they answer with, the time ids they ticked, the held time they play (null =
  *  none) and whether an officer put them there by hand. */
-/** One seat on a choice of times: `uid` = the seat's id (the person's uid, or "<uid>+<character>" for an officer's extra
- *  seat on another of their characters), `member` = the person's uid, `extra` = that extra seat (tc.add_seat). */
-export interface TimesPerson { uid: string; member?: string; extra?: boolean; name: string; character: string; cls: string; spec: string; role: string; times: string[]; placed: string | null; by_hand: boolean;
+export interface TimesPerson { uid: string; name: string; character: string; cls: string; spec: string; role: string; times: string[]; placed: string | null; by_hand: boolean;
   /** (people[] only, while the plan is open) the characters they could come as, the main first, and each one's playable specs */
   chars?: { label: string; cls: string; spec: string; main: boolean; specs: string[] }[] }
 /** One offered time: `when` in the server's words; `could` / `roles` = who could still play it while it is not held. */
@@ -1217,10 +1215,7 @@ export interface TimesView {
   /** the plan's own name (null = the raid's), `label` = name or raid name */
   name: string | null; label: string; max_name: number; n_groups: number; group_size: number;
   any_held: boolean; any_placed: boolean; warnings?: string[]; answered: number; cannot: string[]; left_out: string[]; can_add: boolean; can_remove: boolean; max_times: number;
-  card_posted: boolean; times: TimesSlot[]; people: TimesPerson[];
-  /** the officers' extra seats: another of a person's characters on another held time */
-  extras?: TimesPerson[];
-  boxes: { confirm: Box; cancel: Box };
+  card_posted: boolean; times: TimesSlot[]; people: TimesPerson[]; boxes: { confirm: Box; cancel: Box };
   /** the plan's History, newest first (officers) */
   history: TimesHistoryRow[];
   /** the Post as choices: "sheet" (an open signup sheet) or "roster" (locked at Confirm, only the roster posted) */

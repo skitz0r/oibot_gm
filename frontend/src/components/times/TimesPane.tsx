@@ -177,8 +177,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
     setBusy(true);
     const n = ++seq.current;
     try {
-      if (p.extra) await api.post(`${base}/seat-as`, { seat: p.uid, character, spec });
-      else await api.post(`${base}/answer`, { member: p.uid, times: p.times, character, spec });
+      await api.post(`${base}/answer`, { member: p.uid, times: p.times, character, spec });
       const x = await api.get<TimesView>(base);
       if (n === seq.current) setV(x);
     } catch (e) { fail(e); } finally { setBusy(false); }
@@ -300,7 +299,6 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
         </Group>
         {view === "board" ? (
           <TimesBoard v={v} meta={meta} busy={busy} comeAs={comeAs} answerFor={answerFor}
-            addSeat={(member, character, time) => write("seat", { uid: member, character, time })}
             move={(uid, to, group, index) => { write("move", { uid, to, ...(group === undefined ? {} : { group }), ...(index === undefined ? {} : { index }) }, undefined, moved(v, uid, to, group, index)); }} />
         ) : (
           <>
@@ -314,8 +312,8 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
-                  {v.people.flatMap((p) => [p, ...(v.extras || []).filter((x) => x.member === p.uid)]).map((p) => {
-                    const canHeld = p.extra || p.times.some((id) => held.includes(id));
+                  {v.people.map((p) => {
+                    const canHeld = p.times.some((id) => held.includes(id));
                     return (
                       <Table.Tr key={p.uid}>
                         <Table.Td>
@@ -326,7 +324,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
                           </Group>
                         </Table.Td>
                         {v.times.map((t) => {
-                          const ticked = !p.extra && p.times.includes(t.id);  // an extra seat shows only the time it plays
+                          const ticked = p.times.includes(t.id);
                           if (!ticked && p.placed !== t.id) return <Table.Td key={t.id} />;  // placed by hand on a time they didn't pick: shown
                           if (!t.held) return <Table.Td key={t.id} style={{ textAlign: "center" }}><IconCheck size={16} color="var(--mantine-color-dimmed)" aria-label={`${p.character} can make ${t.when}`} /></Table.Td>;
                           const here = p.placed === t.id;
@@ -345,7 +343,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
                         <Table.Td style={{ whiteSpace: "nowrap" }}>
                           <Group gap={4} wrap="nowrap">
                             {canHeld && p.placed !== null && (
-                              <Button variant="subtle" color="gray" size="xs" disabled={busy} onClick={() => write("move", { uid: p.uid, to: "" })}>{p.extra ? `Take ${p.character} off the plan` : "Not placed"}</Button>
+                              <Button variant="subtle" color="gray" size="xs" disabled={busy} onClick={() => write("move", { uid: p.uid, to: "" })}>Not placed</Button>
                             )}
                           </Group>
                         </Table.Td>
