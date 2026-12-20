@@ -42,6 +42,9 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        request — `X-Oibot-Guild` header / `?g=<key>` (explicit: honoured or 403 not_member, never switched) > `oibot_guild` cookie > first
                        guild the person may open (guild_routing.member_of); homepage/not-member page = one card per LISTED server (`listed(bot)`:
                        GuildConfig.public — an unlisted guild is never named on the homepage, the not-a-member page, /api/public or /schedule);
+                       a TEST server (GuildConfig.test_server, the owner 2026-12-20) is listed but its card sits under a second tab, Test servers
+                       (split_test + tabbed(): radio buttons and CSS, no script; Guilds open) on the homepage, the not-a-member page (and NotMember.tsx)
+                       and the /schedule index; /schedule with no ?g= and one non-test guild opens that guild's page; public_card carries `test`;
                        no invite → INVITES_CLOSED; GET /schedule[?g=<key>] = the PUBLIC raid schedule (no login: raid name + size, next three runs per
                        schedule in Registry.local12 words, nothing about members; schedule_sections, now schedule_view's, re-exported here) — design §5.49
                        Hardening (security review 2026-12-13; tests/test_web_auth.py): one salt per token kind (`session`, `oauth-state`, `confirm`); a "continue as" ticket is bound to
