@@ -215,6 +215,8 @@ SITE_DRESS_CSS = (
     "p,.when,a.plain{color:var(--mute)}p.about,li{color:var(--ink2)}"
     ".btn{border-radius:0;font:600 15px 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.08em;text-transform:uppercase}"
     ".login{background:var(--ink);color:var(--sheet)}.alt{color:var(--ink);border:1px solid var(--ink)}"
+    ".tabbar label{border-radius:0;color:var(--mute);font:600 15px 'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:.08em;text-transform:uppercase}"
+    "#tab-guilds:checked~.tabbar label[for=tab-guilds],#tab-test:checked~.tabbar label[for=tab-test]{color:var(--ink);border-color:var(--ink);background:var(--sheet)}"
     "@media(prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}.sb{view-transition-name:sitebar}"
     "@media(max-width:700px){.sb{gap:12px;padding:0 12px;height:46px}.sb a{font-size:13px;line-height:46px;letter-spacing:.1em}.sb .who{display:none}.card{margin:20px auto}}")
 SITE_DRESS_FONTS = ""  # PAGE_HEAD's /fonts/fonts.css already holds the guide's faces
@@ -294,13 +296,49 @@ def landing_card(info: dict) -> str:
             + f'<p class="small">{join_tail(info)}{schedule_link(info)}</p>' + "</div>")
 
 
+def split_test(infos: list[dict]) -> tuple[list[dict], list[dict]]:
+    """The guild cards and the test servers' cards (GuildConfig.test_server, the owner 2026-12-20), each in its order."""
+    return [i for i in infos if not i.get("test")], [i for i in infos if i.get("test")]
+
+
+TEST_TAB = "Test servers"
+TABS_CSS = (".tabs>input{position:absolute;opacity:0;pointer-events:none}"
+            ".tabbar{display:flex;justify-content:center;gap:4px;margin:0 0 16px}"
+            ".tabbar label{cursor:pointer;padding:6px 14px;border-radius:8px;color:#8C97A8;font-weight:600;font-size:14px;border:1px solid transparent}"
+            "#tab-guilds:checked~.tabbar label[for=tab-guilds],#tab-test:checked~.tabbar label[for=tab-test]{color:#EAEFF5;border-color:#313B48;background:#181E26}"
+            "#tab-guilds:focus-visible~.tabbar label[for=tab-guilds],#tab-test:focus-visible~.tabbar label[for=tab-test]{outline:2px solid #38B2A0;outline-offset:2px}"
+            ".tabs>.panel.test,#tab-test:checked~.panel.guilds{display:none}#tab-test:checked~.panel.test{display:block}")
+
+
+def tabbed(guilds: str, tests: str) -> str:
+    """The guild cards, and a second tab holding the test servers' cards: radio buttons and CSS, no script, so the
+    homepage keeps no-JS and its CSP. The guilds' tab is the one open."""
+    return ('<div class="tabs"><input type="radio" name="tab" id="tab-guilds" checked><input type="radio" name="tab" id="tab-test">'
+            f'<div class="tabbar"><label for="tab-guilds">Guilds</label><label for="tab-test">{TEST_TAB}</label></div>'
+            f'<div class="panel guilds">{guilds}</div><div class="panel test">{tests}</div></div>')
+
+
+def page_head_many(title: str, tabs: bool = False) -> str:
+    """PAGE_HEAD_MANY titled; with `tabs`, the tabs' CSS too (a page with no test server is the page as it was)."""
+    head = PAGE_HEAD_MANY.replace("{title}", title)
+    return head.replace("</style>", TABS_CSS + "</style>", 1) if tabs else head
+
+
 def landing_page(infos: list[dict] | dict) -> str:
     """The public homepage. One guild (or none yet): who we are, Join our Discord (when an invite is set), Log in with
-    Discord — the page as it always was. Several: the servers side by side, each with its own Join and Log in."""
+    Discord — the page as it always was. Several: the servers side by side, each with its own Join and Log in. Test
+    servers (GuildConfig.test_server) never sit beside the guild: they have a tab of their own, Guilds open."""
     if isinstance(infos, dict):
         infos = [infos]
+    guilds, tests = split_test(infos)
+    if tests and guilds:
+        intro = INTRO_ONE if len(guilds) == 1 else INTRO_MANY
+        cards = lambda xs: '<div class="cards">' + "".join(landing_card(i) for i in xs) + "</div>"  # noqa: E731
+        name = guilds[0]["name"] if len(guilds) == 1 else SITE_NAME
+        return (page_head_many(html.escape(titled(name)) if len(guilds) == 1 else SITE_NAME, tabs=True).replace("</title>", "</title>" + og(name, intro), 1)
+                + tabbed(f'<p class="intro">{intro}</p>' + cards(guilds), cards(tests)) + "</div></body></html>")
     if len(infos) > 1:
-        return (PAGE_HEAD_MANY.replace("{title}", SITE_NAME).replace("</title>", "</title>" + og(SITE_NAME, INTRO_MANY), 1)
+        return (page_head_many(SITE_NAME).replace("</title>", "</title>" + og(SITE_NAME, INTRO_MANY), 1)
                 + f'<p class="intro">{INTRO_MANY}</p>'
                 + '<div class="cards">' + "".join(landing_card(i) for i in infos) + "</div></div></body></html>")
     info = infos[0] if infos else GENERIC_INFO
@@ -319,12 +357,15 @@ def not_member_page(infos: list[dict] | dict) -> str:
     if isinstance(infos, dict):
         infos = [infos]
     if len(infos) > 1:
-        cards = "".join('<div class="card">' + head_block(i) + (f'<p class="about">{html.escape(i["about"])}</p>' if i.get("about") else "")
-                        + (f'<div class="btns">{join_button(i.get("invite_url"))}</div>' if i.get("invite_url") else f"<p>{INVITES_CLOSED}</p>")
-                        + "</div>" for i in infos)
-        return (PAGE_HEAD_MANY.replace("{title}", "oibot_GM")
-                + "<p class=\"intro\">You're not in any of these Discord servers yet. The site is for members of a server. Join one, then come back and log in again.</p>"
-                + f'<div class="cards">{cards}</div><p class="small intro"><a class="plain" href="/auth/logout">Log out</a></p></div></body></html>')
+        card = lambda i: ('<div class="card">' + head_block(i) + (f'<p class="about">{html.escape(i["about"])}</p>' if i.get("about") else "")  # noqa: E731
+                          + (f'<div class="btns">{join_button(i.get("invite_url"))}</div>' if i.get("invite_url") else f"<p>{INVITES_CLOSED}</p>")
+                          + "</div>")
+        cards = lambda xs: '<div class="cards">' + "".join(card(i) for i in xs) + "</div>"  # noqa: E731
+        guilds, tests = split_test(infos)
+        intro = "<p class=\"intro\">You're not in any of these Discord servers yet. The site is for members of a server. Join one, then come back and log in again.</p>"
+        body = tabbed(intro + cards(guilds), cards(tests)) if guilds and tests else intro + cards(infos)
+        return (page_head_many("oibot_GM", tabs=bool(guilds and tests)) + body
+                + '<p class="small intro"><a class="plain" href="/auth/logout">Log out</a></p></div></body></html>')
     info = infos[0] if infos else GENERIC_INFO
     how = "Join the server, then come back and log in again." if info.get("invite_url") else f"{INVITES_CLOSED} Once you're in, come back and log in again."
     return (PAGE_HEAD.replace("{title}", html.escape(info["name"])) + head_block(info)
@@ -399,10 +440,13 @@ def schedule_page(reg, info: dict) -> str:
 
 def schedule_index_page(infos: list[dict]) -> str:
     """GET /schedule with several listed guilds and no ?g=: one card per guild, each linking to its schedule."""
-    cards = "".join('<div class="card">' + head_block(i) + f'<p class="small"><a class="plain" href="/schedule?{html.escape(urlencode({"g": i["key"]}), quote=True)}">Raid schedule</a></p></div>'
-                    for i in infos)
-    return (PAGE_HEAD_MANY.replace("{title}", "oibot_GM · raid schedules") + '<p class="intro">Raid schedules</p>'
-            + f'<div class="cards">{cards}</div><p class="small intro"><a class="plain" href="/">Home</a></p></div></body></html>')
+    cards = lambda xs: '<div class="cards">' + "".join(  # noqa: E731
+        '<div class="card">' + head_block(i) + f'<p class="small"><a class="plain" href="/schedule?{html.escape(urlencode({"g": i["key"]}), quote=True)}">Raid schedule</a></p></div>'
+        for i in xs) + "</div>"
+    guilds, tests = split_test(infos)
+    body = tabbed('<p class="intro">Raid schedules</p>' + cards(guilds), cards(tests)) if guilds and tests else '<p class="intro">Raid schedules</p>' + cards(infos)
+    return (page_head_many("oibot_GM · raid schedules", tabs=bool(guilds and tests)) + body
+            + '<p class="small intro"><a class="plain" href="/">Home</a></p></div></body></html>')
 
 
 def no_schedule_page() -> str:
@@ -1068,11 +1112,14 @@ def create_app(bot, *, icon_dir: Path = ICON_DIR, icon_cdn: str | None = ICON_CD
     async def public_schedule(request: Request, g: str | None = None):
         """The public raid schedule (PUB-05): no login, words only (the next three runs per schedule, 12-hour guild
         time), nothing about members. `?g=<key>` picks a listed guild; an unknown or unlisted key is the same 404 (an
-        unlisted guild is never confirmed to exist). Without `g`: the only listed guild's page, else an index."""
+        unlisted guild is never confirmed to exist). Without `g`: the only listed guild's page (test servers left out), else an index."""
         regs = listed(bot)
         if g:
             reg = next((r for r in regs if r.key == g.strip()), None)
         else:
+            own = [r for r in regs if not getattr(r.config, "test_server", False)]  # the guild's own page, not a test server's
+            if len(own) == 1:
+                regs = own
             if len(regs) > 1:
                 return HTMLResponse(dressed(request, schedule_index_page([public_card(bot, r) for r in regs])))
             reg = regs[0] if regs else None

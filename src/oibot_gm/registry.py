@@ -480,6 +480,10 @@ class GuildConfig(BaseModel):
     # listed (B10, design §5.49): the guild has a card on the public homepage, the not-a-member page, GET /api/public and a
     # public /schedule page. False = UNLISTED: none of those name it (its members still log in and see it in their own list)
     public: bool = True
+    # a test server (the owner, 2026-12-20): a listed guild whose card sits under the homepage's Test servers tab, never
+    # beside the guild's own card, so a guild member never mistakes it for the guild (the not-a-member page and the
+    # /schedule index do the same)
+    test_server: bool = False
     recruitment: Recruitment = Field(default_factory=Recruitment)  # the Discord application: open/closed, a note, the guild's questions
     # people holding one of these Discord roles register without applying (existing members who haven't registered yet); officers always can
     member_role_ids: list[int] = Field(default_factory=list)

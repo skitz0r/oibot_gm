@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Anchor, Box, Button, Card, Group, Image, SimpleGrid, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Box, Button, Card, Group, Image, SimpleGrid, Stack, Tabs, Text, Title } from "@mantine/core";
 import { IconBrandDiscord } from "@tabler/icons-react";
 import { api, publicGuilds, type PublicInfo } from "../api";
 
@@ -42,20 +42,34 @@ export function NotMember() {
       </Card>,
     );
   }
+  const grid = (xs: PublicInfo[]) => (
+    <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+      {xs.map((info) => (
+        <Card key={info.key || info.name} p="xl">
+          <Stack gap="md">
+            <Head info={info} />
+            {info.about && <Text style={{ whiteSpace: "pre-line" }}>{info.about}</Text>}
+            {info.invite_url ? <Join url={info.invite_url} /> : <Text c="dimmed" size="sm">Ask a member of the guild for an invite.</Text>}
+          </Stack>
+        </Card>
+      ))}
+    </SimpleGrid>
+  );
+  // test servers (GuildConfig.test_server) never sit beside the guild: a tab of their own, the guilds' open
+  const guilds = infos.filter((i) => !i.test), tests = infos.filter((i) => i.test);
+  const intro = <Text c="dimmed" ta="center">You're not in any of these Discord servers yet. The site is for members of a server. Join one, then come back and log in again.</Text>;
   return shell(
     <Stack gap="md" maw={920} w="100%">
-      <Text c="dimmed" ta="center">You're not in any of these Discord servers yet. The site is for members of a server. Join one, then come back and log in again.</Text>
-      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
-        {infos.map((info) => (
-          <Card key={info.key || info.name} p="xl">
-            <Stack gap="md">
-              <Head info={info} />
-              {info.about && <Text style={{ whiteSpace: "pre-line" }}>{info.about}</Text>}
-              {info.invite_url ? <Join url={info.invite_url} /> : <Text c="dimmed" size="sm">Ask a member of the guild for an invite.</Text>}
-            </Stack>
-          </Card>
-        ))}
-      </SimpleGrid>
+      {guilds.length && tests.length ? (
+        <Tabs defaultValue="guilds" variant="pills">
+          <Tabs.List justify="center" mb="md">
+            <Tabs.Tab value="guilds">Guilds</Tabs.Tab>
+            <Tabs.Tab value="test">Test servers</Tabs.Tab>
+          </Tabs.List>
+          <Tabs.Panel value="guilds"><Stack gap="md">{intro}{grid(guilds)}</Stack></Tabs.Panel>
+          <Tabs.Panel value="test">{grid(tests)}</Tabs.Panel>
+        </Tabs>
+      ) : <>{intro}{grid(infos)}</>}
       <Anchor href="/auth/logout" size="sm" c="dimmed" ta="center">Log out</Anchor>
     </Stack>,
   );

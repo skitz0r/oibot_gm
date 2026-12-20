@@ -256,8 +256,8 @@ def test_writes_land_in_the_selected_guild_only(bot, duo):
 def test_api_public_lists_both_guilds_anonymously(bot, duo):
     d = client_for(bot).get("/api/public").json()
     assert d == {"guilds": [
-        {"name": "Demo Guild", "about": None, "invite_url": INVITE_A, "recruiting": True, "icon": None, "key": GUILD},
-        {"name": "Duo Guild", "about": None, "invite_url": INVITE_B, "recruiting": True, "icon": None, "key": GUILD2}]}
+        {"name": "Demo Guild", "about": None, "invite_url": INVITE_A, "recruiting": True, "icon": None, "key": GUILD, "test": False},
+        {"name": "Duo Guild", "about": None, "invite_url": INVITE_B, "recruiting": True, "icon": None, "key": GUILD2, "test": False}]}
     text = client_for(bot).get("/api/public").text.lower()
     for m in [*duo.a.members.values(), *duo.b.members.values()]:
         assert m.display_name.lower() not in text
@@ -438,3 +438,19 @@ def test_single_guild_needs_no_header_or_cookie_and_has_one_choice(reg, rs, env)
     assert set(client_for(bot).get("/api/public").json()) == {"name", "about", "invite_url", "recruiting", "icon"}, "K13: the old shape"
     as_user(c, NEITHER)
     assert meta(c).status_code == 403 and "Demo Guild" in meta(c).json()["error"]
+
+
+# ---------------------------------------------------------------- test servers (the owner, 2026-12-20)
+
+def test_test_servers_sit_under_their_own_tab_never_beside_the_guild():
+    g = {"name": "Early and Often", "about": None, "invite_url": None, "recruiting": False, "icon": None, "key": "eao"}
+    t = {"name": "oibot test", "about": None, "invite_url": None, "recruiting": False, "icon": None, "key": "oibot-test", "test": True}
+    for page in (web.landing_page([g, t]), web.not_member_page([g, t]), web.schedule_index_page([g, t])):
+        guilds, tests = page.split('<div class="panel guilds">', 1)[1].split('<div class="panel test">', 1)
+        assert "Early and Often" in guilds and "oibot test" not in guilds
+        assert "oibot test" in tests and "Early and Often" not in tests
+        assert 'id="tab-guilds" checked' in page and "<script" not in page, "Guilds open, no script"
+    assert "Test servers" in web.site_dress(web.landing_page([g, t]))
+    # no test server: no tab, the pages as they were
+    assert "tab-test" not in web.landing_page([g, {**t, "test": False, "name": "Other"}])
+    assert "tab-test" not in web.landing_page([g]) and "tab-test" not in web.not_member_page([g, {**t, "test": False}])

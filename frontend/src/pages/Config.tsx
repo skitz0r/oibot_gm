@@ -19,6 +19,7 @@ import { CompanionsCard } from "../components/CompanionsCard";
 import { LootWeightsCard } from "../components/LootWeightsCard";
 import { ArmoryGuildCard } from "../components/ArmoryGuildCard";
 import { MarketCard } from "../components/MarketCard";
+import { FieldHelp } from "../components/FieldHelp";
 
 interface ConfigData {
   yaml: string; docs: Record<string, { text: string; compiled: boolean; summary: string | null }>;
@@ -28,7 +29,9 @@ interface ConfigData {
     /** the public loot log: on/off, and its state in words (off · a channel · on with no channel) */
     loot_log: boolean; loot_log_state: LootLogState;
     /** B10: listed on the public homepage, /api/public and the public /schedule page (false = unlisted) */
-    public: boolean };
+    public: boolean;
+    /** a test server: its card sits under the homepage's Test servers tab, never beside the guild's */
+    test_server: boolean };
   test_bench: { members: number; runs: string[] }; owner: boolean;
   revs?: Record<string, string>;
 }
@@ -141,6 +144,11 @@ export function ConfigPage({ meta }: { meta: Meta }) {
                 <Text size="sm">{data.settings.public
                   ? <>Visitors see this guild's card on the homepage and its raid schedule at <Anchor href={`/schedule?g=${encodeURIComponent(meta.guild_key)}`} target="_blank">/schedule</Anchor> — days and times only, nothing about members.</>
                   : "Unlisted: the homepage, the public schedule and the not-a-member page don't name this guild. Members still log in and find it in their own list."}</Text>
+                <Group gap={0} mt="md" wrap="nowrap">
+                  <Switch label={lab("test_server", "Test server")}
+                    checked={data.settings.test_server} disabled={ro || busy === "test_server"} onChange={(e) => set("test_server", e.currentTarget.checked)} />
+                  <FieldHelp label="About Test server" text="Shows this server's card under the homepage's Test servers tab." />
+                </Group>
               </Box>
             </Card>
             <LootWeightsCard />
