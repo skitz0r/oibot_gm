@@ -437,8 +437,7 @@ def clash(bot, reg: Registry, c: tc.TimeChoice) -> tuple[list[str], dict[str, in
     for t in c.times:
         if t.id not in c.held or not rc.lives_at(rs, c.instance, tc.start_of(t)):
             continue
-        mine = {str(a.discord_id): a for a in tc.placed_on(c, t.id)}
-        both = sorted(mine[u].display_name for u in answered_at(bot, reg, c, t) if u in mine)
+        both = sorted(c.answers[u].display_name for u in answered_at(bot, reg, c, t) if c.plan.get(u) == t.id and u in c.answers)
         beside[t.id] = len(both)
         if both:
             who = ", ".join(both[:2]) + (f" and {len(both) - 2} more" if len(both) > 2 else "")
@@ -468,10 +467,9 @@ async def _open_time(bot, reg: Registry, rs, c: tc.TimeChoice, t, out: list, bes
     kind = tc.post_kind(c, t.id)
     ev = await bot.open_run_and_post(reg, rs, c.instance, tc.start_of(t), by, schedule=ADHOC_SCHEDULE, channels=dict(c.channels.get(t.id) or {}) or None,
                                      beside=t.id in beside, sheet=kind in ("sheet", "open_roster"))
-    placed = tc.placed_on(c, t.id)  # their own answers and the officers' extra seats on another character
-    here = {a.discord_id for a in placed}
+    placed = [a for u, a in c.answers.items() if c.plan.get(u) == t.id]
     there = answered_at(bot, reg, c, t) if t.id in beside else set()  # on the event beside it: not benched here too
-    bench = [a for a in out if t.id in a.times and str(a.discord_id) not in there and a.discord_id not in here]
+    bench = [a for a in out if t.id in a.times and str(a.discord_id) not in there]
 
     def join() -> None:
         with rs.store.batch(f"{reg.key}: raid {ev.key}: joined from the choice of times"):
@@ -485,7 +483,7 @@ async def _open_time(bot, reg: Registry, rs, c: tc.TimeChoice, t, out: list, bes
                     log.info("times %s: %s not joined (%s)", c.key, a.display_name, type(e).__name__)
     await asyncio.to_thread(join)
     try:  # the plan's groups become the event's board, by each person's signup name
-        groups = [[ev.signups[m].display_name for u in g if (m := tc.member_of(u)) in ev.signups and ev.signups[m].status == "in"] for g in c.layout.get(t.id, [])]
+        groups = [[ev.signups[u].display_name for u in g if u in ev.signups and ev.signups[u].status == "in"] for g in c.layout.get(t.id, [])]
         if any(groups):
             await bot.save_board(reg, rs, ev, groups, by=by, via=via, undo_id=by_id)
     except Exception as e:  # noqa: BLE001 — the event is open and joined; its board is the officers' to build
@@ -501,8 +499,7 @@ async def _open_time(bot, reg: Registry, rs, c: tc.TimeChoice, t, out: list, bes
             why = ROSTER_NOT_POSTED_OPEN.format(when=reg.local12(ev.start), why=str(e).rstrip("."))
     when = reg.local12(t.starts_at)
     for a in placed:
-        own = c.answers.get(str(a.discord_id))
-        reg.notify(a.discord_id, "times", f"{tc.raid_name(reg, c)}: you play {when}" + ("." if own is a else f" as {a.character}."), run=ev.team)
+        reg.notify(a.discord_id, "times", f"{tc.raid_name(reg, c)}: you play {when}.", run=ev.team)
     return rs.events.get(ev.key) or ev, why
 
 
