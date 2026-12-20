@@ -2339,7 +2339,7 @@ move again.
 
 When the officers don't know which night works, they offer several times for one raid and let people say which they
 can make. The card in the signup channel lists every time ("Thu 10 Dec 9:30 PM") with how many tanks, healers and
-damage dealers could play it on the line under it. Under the times the card lists everyone who answered and every guild member who hasn't, one per line, so you can find your own name. Guests who haven't answered are not listed. Press **Pick my times**, choose your character and its spec, tick every time you can make and press **Save** (it shows how many times it saves, such as **Save 2 times**). The picker greys out while it saves and then shows your answer;
+damage dealers could play it on the line under it. Under the times the card lists everyone who answered and every guild member who hasn't, one per line, so you can find your own name. Guests who haven't answered are not listed. Press **Pick my times**, choose your character and its spec and tick every time you can make. Your answer saves as soon as the times list closes, and the top of the picker then shows the times you picked. Changing the character or spec afterwards saves again;
 press **Pick my times** again to see and change your answer: it opens with the times you picked, in your own clock. **Can't make any** says so. The Me page on the site has the same picker under
 **Times to pick**. You are placed in at most one of the times, even with several characters.
 
@@ -2373,14 +2373,6 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   up** and **Move down** in the menu do it one place at a time); a drop on a person of another group swaps the two; from Not placed onto a full group it
   takes their place and they go back to Not placed. **Not placed** takes a person off. A full group or a full time
   takes nobody else. **Come as** in a person's menu changes the character or spec they answered with.
-- **Main, alt or both.** Members answer with one character; which of their characters plays is the officers' choice.
-  **Come as** swaps the one they answered with. **Also bring** in a person's menu puts another of their characters on
-  another held time, so one person can play the Wednesday on their main and the Friday on their alt. Each character
-  plays one time, and one person plays one character per time: a time they already play is refused. Times that
-  overlap are allowed with a warning (*Korr plays Wed 23 Dec 7:30 PM and Wed 23 Dec 9:00 PM, and those times overlap.*).
-  The added character's menu moves it, changes what it comes as, or **Take {character} off the plan**. Auto-fill
-  keeps it and never puts the same person on that time. Confirm joins each character to its own time's event, and
-  the person's notice names the character (*Barrow Deeps: you play Fri 25 Dec 7:30 PM as Ironbark.*).
 - **Reset Assignments** puts everyone back under Not placed; the held times stay held.
 - **Edit plan** gives the plan a name of its own (60 characters at most; empty is the raid's name again). The card,
   the Events list and `/raid times` show it.
