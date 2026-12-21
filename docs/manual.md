@@ -1743,7 +1743,10 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    joined in *Not placed* — nothing is worked out until someone presses **Auto-fill groups** (the lock's own placement
    for that raid; on a later raid of the evening it reads who the raids before it will roster, as the lock does). It
    opens a preview first: the groups it would make, each named by the group plan, the people it places or moves
-   tinted, and what changes (*Auto-fill places Sorrel and moves Ivy.*). **Keep my placements** fills around the
+   tinted, and what changes (*Auto-fill places Sorrel and moves Ivy.*). While it works the preview shows the groups as
+   they take shape: each time the bot finds a better way to fill them the people slide to their new groups (the ones
+   who moved tinted), with *Better layout 3 · 11 moved* above a bar of how far it has got. The groups often stop moving
+   well before the bar is full: the rest of the time is the bot making sure nothing beats them. **Keep my placements** fills around the
    people placed by hand; **Start over** places everyone again. Nothing is written until **Apply**; if the board or
    the answers changed while the preview was open, Apply writes nothing and says so.
    **The group plan** (the game's, in Forever): one Shaman in every group; a *Healers* group with the Shadow Priest; a

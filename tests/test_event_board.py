@@ -44,7 +44,8 @@ def one_off(reg, rs, lineup=EVENING, raid=HYJAL):
 def in_order(calls: list | None = None):
     """_solve_run without the solver: the joiners in signup order, each raid's pins and board places first, groups of
     group_size, as many rosters as run_rosters (records key, budget, whatif, `earlier` and the board it read per call)."""
-    def solve(reg, rs, ev, strategy=None, avoid=None, time_limit=rc.SOLVE_TIME_LIMIT_S, whatif=True, avoid_groups=None, earlier=None, stop=None):
+    def solve(reg, rs, ev, strategy=None, avoid=None, time_limit=rc.SOLVE_TIME_LIMIT_S, whatif=True, avoid_groups=None, earlier=None, stop=None,
+              on_step=None):
         if calls is not None:
             calls.append((ev.key, time_limit, whatif, dict(earlier) if earlier is not None else None, [list(g) for g in ev.layout or []]))
         players = rc.players_for(reg, ev)
@@ -61,6 +62,10 @@ def in_order(calls: list | None = None):
             if gi is None:
                 break
             groups[gi].append(p.signup_name)
+        if on_step is not None:  # a better board on the way (the first group's last name in the last group), then the answer's
+            on_step([g[:-1] if i == 0 else g for i, g in enumerate(groups)][:-1] + [groups[-1] + groups[0][-1:]], 0.25)
+            on_step([g[:-1] if i == 0 else g for i, g in enumerate(groups)][:-1] + [groups[-1] + groups[0][-1:]], 0.3)  # the same board again
+            on_step([list(g) for g in groups], 0.5)
         rosters = rc.board_rosters(reg, ev, groups, size)
         return players, rosters, len(rosters)
     return solve
@@ -463,6 +468,30 @@ def test_the_preview_writes_nothing_and_apply_writes_it(reg, rs, monkeypatch, we
     assert pv["fresh"] is True
     web_bot.c.post(f"/api/run/{ev.key}/autofill", json={"apply": pv["token"]}, headers=H())
     assert set(ev.auto_placed) == placed(ev), "Start over: every placement is the Auto-fill's"
+
+
+def test_the_preview_box_draws_each_better_board_while_it_waits(reg, rs, monkeypatch, web_bot):
+    """The preview box watches the search (2026-12-21, the owner's mockup): each better board is kept in order and told
+    to the officers' pages (`autofill:<key>`), a board equal to the one before it is skipped, the answer is the last;
+    the route hands the box what it has not drawn yet, with each group's plan name."""
+    monkeypatch.setattr(rc, "_solve_run", in_order())
+    told: list = []
+    monkeypatch.setattr(eb, "STEP_LISTENERS", [lambda gk, key: told.append(key)])
+    ev = one_off(reg, rs, lineup=[])
+    join(reg, rs, ev, reg.test_members())
+    url = f"/api/run/{ev.key}/autofill/steps"
+    assert web_bot.c.get(url, headers=H()).json() == {"run": None, "working": False, "steps": []}, "no preview yet"
+    pv = web_bot.c.post(f"/api/run/{ev.key}/autofill", json={"preview": True}, headers=H()).json()["preview"]
+    r = web_bot.c.get(url, headers=H()).json()
+    assert r["run"] and r["working"] is False and [s["done"] for s in r["steps"]] == [0.25, 0.5, 1.0][:len(r["steps"])]
+    shown = [[s["display_name"] for s in g] for rr in pv["board"]["rosters"] for g in rr["groups"]]
+    assert len(r["steps"]) == 2 and r["steps"][-1]["layout"][:len(shown)] == shown, "the answer is the last board"
+    assert r["steps"][0]["layout"] != r["steps"][1]["layout"] and told == [ev.key, ev.key]
+    assert all(len(s["names"]) == len(s["layout"]) or not s["names"] for s in r["steps"])
+    assert web_bot.c.get(url, params={"run": r["run"], "since": 1}, headers=H()).json()["steps"] == r["steps"][1:]
+    assert web_bot.c.get(url, params={"run": r["run"] + 1, "since": 1}, headers=H()).json()["steps"] == r["steps"], \
+        "another preview's count starts over"
+    assert not ev.layout, "drawn, never written"
 
 
 def test_a_board_changed_after_the_preview_is_never_overwritten(reg, rs, monkeypatch, web_bot):

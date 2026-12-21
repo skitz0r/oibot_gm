@@ -5726,12 +5726,13 @@ def kept_off_ids(reg: Registry, rs, ev: RaidEvent) -> set[int]:
 
 
 def _solve_run(reg: Registry, rs: RaidStore, ev: RaidEvent, strategy: str | None = None, avoid: list[dict[str, int]] | None = None, time_limit: float = SOLVE_TIME_LIMIT_S, whatif: bool = True, avoid_groups: list[dict[str, int]] | None = None,
-               earlier: dict[int, int] | None = None, stop=None) -> tuple[list[Player], list[RosterResult], int]:
+               earlier: dict[int, int] | None = None, stop=None, on_step=None) -> tuple[list[Player], list[RosterResult], int]:
     """The joint solve behind propose(), autofill() and split previews: as many rosters as the signups support up to the event's own,
     the officers' layout as hard pins, weights as seat bonuses, the strategy shaping the objective.
     `earlier` (a later raid only): Discord id → how many raids before it rostered them, given instead of read from the
     earlier raids' locked rosters — the board preview (event_board_preview) hands it the earlier PREVIEWS, which are
-    what those raids' locks will roster, so a later raid's preview is what its lock builds."""
+    what those raids' locks will roster, so a later raid's preview is what its lock builds. `on_step` = solver's
+    SolveOptions.on_step (Auto-fill's preview watching the search)."""
     players = players_for(reg, ev)
     raid_id = ev.instance if ev.instance in reg.profile.raids else next(iter(reg.profile.raids))
     rd = reg.raid_def(raid_id)
@@ -5799,6 +5800,7 @@ def _solve_run(reg: Registry, rs: RaidStore, ev: RaidEvent, strategy: str | None
         bonus=bonus,
         kept_off=tuple(forces.kept_off),
         stop=stop,  # the board's picture only (solver.Stop): a lock that starts abandons it; never set by the lock itself
+        on_step=on_step,
     )
     # "another one": for a split the rosters must differ, for a single run the groups must
     rosters = solver.solve_rosters(reg.profile, players, raid_id, opts, rosters=n_rosters, strategy=strategy, roster_bonus=roster_bonus, avoid=avoid if n_rosters > 1 else None, avoid_groups=avoid_groups if n_rosters == 1 else None)
@@ -6450,7 +6452,7 @@ def open_seat_roles(reg: Registry, ev: RaidEvent, rosters: list[RosterResult]) -
 
 
 def autofill(reg: Registry, rs: RaidStore, ev: RaidEvent, earlier: dict[int, int] | None = None,
-             stop=None, fresh: bool = False) -> tuple[list[list[str]], list[str]]:
+             stop=None, fresh: bool = False, on_step=None) -> tuple[list[list[str]], list[str]]:
     """Auto-fill groups (the owner's tweaks C): the LOCK's own solve once (_solve_run with the run's strategy and the
     lock's budget SOLVE_TIME_LIMIT_S; `earlier` for a later raid — earlier_counts, as Preview lock reads it), on a copy
     whose board keeps only the HAND placements: a previous Auto-fill's names (ev.auto_placed) are taken off first, so
@@ -6459,23 +6461,39 @@ def autofill(reg: Registry, rs: RaidStore, ev: RaidEvent, earlier: dict[int, int
     put there —, the names the solve placed). Nothing about `ev` changes; the caller writes it under the board lock
     (event_board.AutoFill). RuntimeError / solver.Conflict for a solve that fails (rc.solver_error_text says why),
     solver.Stopped when `stop` is told to (a lock started). `fresh` (Start over, 2026-12-12): the hand placements are
-    taken off too, so every name on the board is the solve's own and recorded as placed by it."""
+    taken off too, so every name on the board is the solve's own and recorded as placed by it. `on_step` (the
+    preview box watching): fn(board, done) with each better board the search finds on the way, drawn as the answer is
+    (autofill_board), and the share of the work spent; called on the search's thread, and last with the answer (1.0)."""
     trial = ev.model_copy(deep=True)
     auto = set(ev.auto_placed)
     hand = [] if fresh else [[n for n in g if n not in auto] for g in (ev.layout or [])]
     trial.layout = hand if any(hand) else None
-    _players, rosters, _ = _solve_run(reg, rs, trial, time_limit=SOLVE_TIME_LIMIT_S, whatif=False, earlier=earlier, stop=stop)
+    hand = [list(g) for g in (trial.layout or [])]
+    allowed = board_names(ev)
+    step = None
+    if on_step is not None:
+        def step(groups: list[list[str]], done: float) -> None:
+            on_step(autofill_board(hand, groups, allowed), done)
+    _players, rosters, _ = _solve_run(reg, rs, trial, time_limit=SOLVE_TIME_LIMIT_S, whatif=False, earlier=earlier, stop=stop,
+                                      **({"on_step": step} if step is not None else {}))
     k = groups_per_roster(reg, run_size(reg, ev))
     solved = [list(g) for r in rosters for g in (list(r.groups) + [[] for _ in range(k - len(r.groups))])[:max(k, len(r.groups))]]
-    hand = [list(g) for g in (trial.layout or [])]
-    n = max(len(solved), len(hand))
-    solved += [[] for _ in range(n - len(solved))]
-    hand += [[] for _ in range(n - len(hand))]
+    layout = autofill_board(hand, solved, allowed)
+    if on_step is not None:  # the answer is the last board drawn (the search may end on an equal one it never reported)
+        on_step(layout, 1.0)
     by_hand = {x for g in hand for x in g}
-    # the board shows what the lock would roster now, a Bench answer it seats included (board_names)
-    allowed = board_names(ev)
-    layout = [h + [x for x in g if x not in by_hand and x in allowed] for h, g in zip(hand, solved)]
     return layout, sorted({x for g in layout for x in g} - by_hand)
+
+
+def autofill_board(hand: list[list[str]], solved: list[list[str]], allowed: set[str]) -> list[list[str]]:
+    """Auto-fill's board from a solve's groups (flat over the rosters): each group's hand placements in their order, then
+    the names the solve put there that no hand placed — only who the board shows (`allowed`: board_names, what the lock
+    would roster now, a Bench answer it seats included)."""
+    n = max(len(solved), len(hand))
+    solved = [list(g) for g in solved] + [[] for _ in range(n - len(solved))]
+    hand = [list(g) for g in hand] + [[] for _ in range(n - len(hand))]
+    by_hand = {x for g in hand for x in g}
+    return [h + [x for x in g if x not in by_hand and x in allowed] for h, g in zip(hand, solved)]
 
 
 def autofill_locked(reg: Registry, rs: RaidStore, ev: RaidEvent, earlier: dict[int, int] | None = None,
