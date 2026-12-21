@@ -1604,7 +1604,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
     subscribers: dict[asyncio.Queue, tuple[str, bool]] = {}  # queue -> (guild key, the page's viewer is an officer)
 
     def publish(topic: str, guild: str | None = None, *, officers: bool = False) -> None:
-        """topic: `run:<key>` | `loot:<run key>` | `test:<run key>` | `member` | `config` | `ops` | `agents` | `policy` | `listen` | `memory` | `guides` | `prices`. `guild` None = every
+        """topic: `run:<key>` | `autofill:<run key>` | `loot:<run key>` | `test:<run key>` | `member` | `config` | `ops` | `agents` | `policy` | `listen` | `memory` | `guides` | `prices`. `guild` None = every
         page (process-wide news: the agents' job status); otherwise only that guild's pages. `officers`: only pages an
         officer opened (the test feed: what it names is officers' business). Safe from worker threads."""
         def fan_out():
@@ -1649,7 +1649,11 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
     def autofill_heard(guild_key: str, run_key: str) -> None:
         publish(f"run:{run_key}", guild_key)  # an Auto-fill groups started or ended (event_board.AutoFill): the Events page reloads
 
-    for hooks, fn in ((rc.RUN_LISTENERS, run_saved), (event_board_mod.AUTOFILL_LISTENERS, autofill_heard), (registry_mod.SAVE_LISTENERS, reg_saved), (ops_mod.LISTENERS, ops_line),
+    def autofill_step(guild_key: str, run_key: str) -> None:
+        publish(f"autofill:{run_key}", guild_key, officers=True)  # a preview's search found a better board: the open preview box draws it (from the search's thread)
+
+    for hooks, fn in ((rc.RUN_LISTENERS, run_saved), (event_board_mod.AUTOFILL_LISTENERS, autofill_heard),
+                      (event_board_mod.STEP_LISTENERS, autofill_step), (registry_mod.SAVE_LISTENERS, reg_saved), (ops_mod.LISTENERS, ops_line),
                       (loot_session_mod.LOOT_LISTENERS, loot_saved), (testfeed.LISTENERS, test_event), (discord_bot_mod.MEMBERSHIP_LISTENERS, membership_changed),
                       (discord_bot_mod.LISTEN_LISTENERS, listen_verdict), (mem.MEMORY_LISTENERS, memory_changed)):
         hooks[:] = [f for f in hooks if getattr(f, "__name__", "") != fn.__name__] + [fn]  # one per process, the newest app wins
@@ -1800,6 +1804,34 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         if said is not None:
             return JSONResponse({"error": said, **board_reply(v.reg, ev)}, status_code=409)
         return {"message": PAGE_WORDS["autofill_done"], **board_reply(v.reg, ev)}
+
+    @app.get("/api/run/{key}/autofill/steps")
+    async def run_autofill_steps(request: Request, key: str, run: int | None = None, since: int = 0):
+        """The better boards an Auto-fill preview's search has found so far (event_board.Steps), for the preview box to
+        draw while it waits (it hears `autofill:<key>` and asks for what it hasn't drawn). `run` = the preview the box
+        drew from (a different one starts over from 0), `since` = how many it has. → {run, working, steps: [{layout,
+        names (each group's plan name), done (share of the work spent), at (seconds since the press)}]}."""
+        from .. import event_board
+        from ..roster import solver as solver_mod
+
+        v = await who(request, officer=True)
+        rs, ev, t = live_event(v.reg, key)
+        af = event_board.autofill_of(bot)
+        k = (v.reg.key, ev.key)
+        st = af.steps.get(k)
+        working = k in af.tasks and af.kinds.get(k) is True
+        if st is None:
+            return {"run": None, "working": working, "steps": []}
+        boards = list(st.boards)[max(0, since) if run == st.run else 0:]
+        per = rc.groups_per_roster(v.reg, rc.run_size(v.reg, ev))
+        players = rc.players_for(v.reg, ev)
+        out = []
+        for b in boards:
+            names: list[str] = []
+            for i in range(0, len(b["layout"]), per):
+                names += solver_mod.plan_names(v.reg.profile, players, b["layout"][i:i + per]) or []
+            out.append({**b, "names": names})
+        return {"run": st.run, "working": working, "steps": out}
 
     @app.post("/api/run/{key}/pin")
     async def run_pin(request: Request, key: str):

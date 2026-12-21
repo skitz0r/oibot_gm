@@ -157,7 +157,8 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        open takes one_off_args (timing.lock_hours_before ∈ NEW_EVENT_LOCKS, rosters 1–4); /api/raids `page` (raid_page.raid_row),
                        /api/readiness `view` (raid_page.readiness_view); POST /api/run/{key}/autofill = Auto-fill groups (event_board.AutoFill; answers
                        at once with autofill_working, `wait: true` — MCP — answers when done); event_board.AUTOFILL_LISTENERS → autofill_heard →
-                       publish('run:<raid key>'); POST /api/run/{key}/assign {roster (0), field, member?, value?, text?} = one assignment press
+                       publish('run:<raid key>'); GET /api/run/{key}/autofill/steps = a preview's better boards so far (event_board.Steps, officers;
+                       event_board.STEP_LISTENERS → autofill_step → publish('autofill:<raid key>', officers=True)); POST /api/run/{key}/assign {roster (0), field, member?, value?, text?} = one assignment press
                        (RaidMixin.assign, officer=True, live_event; no box: saved at once) → {message, assignments: assignments.view of that
                        roster}, an AssignError → 422 with its sentence; `roster` a whole number ≥ 0 or refused ("Choose the roster by
                        its number."); the one raid-verb route NOT in rc.site_words, on purpose (it would strip `**` from a label);
