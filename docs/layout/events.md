@@ -517,6 +517,12 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        writes it through write() (inputs unchanged, else autofill_changed; a preview applies once). fresh = Start over
                        (rc.autofill fresh=True: hand placements taken off, every name the solve's own; open raids only). The route
                        (POST /api/run/{key}/autofill `preview` / `apply`) adds solver.plan_names and consequences.autofill_sentences
+                       WATCHING THE SEARCH (2026-12-21, the owner's mockup): a preview keeps `steps[(gk, raid)]` = Steps(run, started, boards
+                       [{layout, done, at}]) — each better board rc.autofill's on_step hands over (solver SolveOptions.on_step → _Steps, a
+                       CpSolverSolutionCallback that only reads groups; never part of the model's key, the answer is the same), a board equal
+                       to the one before skipped, STEPS_MAX, the answer last (done 1.0); STEP_LISTENERS → publish('autofill:<raid key>',
+                       officers only) from the search's thread; GET /api/run/{key}/autofill/steps (run, since) hands the box the boards with
+                       their plan names. rc.autofill_board(hand, solved, allowed) = THE board from a solve's groups (the answer and each step).
   schedule_view.py     the Schedules page's read model (§5.67 phase 4), PURE: schedule_list(reg) → {active, paused (each {id, name, repeats}),
                        STORED_FIELDS includes SCHEDULE_CHANNELS; editor_options(reg, names) carries the Channels section; schedule_json's details add channel_facts.
                        reserved_ids (RESERVED_SCHEDULE_IDS: the editor holds no copy), orphans (a removed schedule's leftover regulars with box 18),

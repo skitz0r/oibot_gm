@@ -18,6 +18,7 @@ import logging
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass, field
+from typing import Callable
 
 from ortools.sat.python import cp_model
 
@@ -52,6 +53,10 @@ class SolveOptions:
     workers: int = 8
     kept_off: tuple[str, ...] = ()  # who officers or the comp policy keep off (inside force_out; never in the model): explain never ranks them
     stop: "Stop | None" = None  # a solve that may be abandoned (the Events board's picture): Stop.stop() ends it, raising Stopped
+    # each better layout the search finds, as it finds it (Auto-fill's preview draws them): fn(groups, done), called on
+    # the search's own thread — groups = signup names per group over all rosters, done = the share of the work budget
+    # spent. It only watches: the answer is the same with or without it (not part of the model's key, see _model_key)
+    on_step: "Callable[[list[list[str]], float], None] | None" = None
 
 
 # Repeatable solves (the final review of §5.67 phase 2): Preview lock and Lock solve the same input and must land on the
@@ -975,6 +980,30 @@ def _model_key(s: _Model) -> str:
     return h.hexdigest()
 
 
+class _Steps(cp_model.CpSolverSolutionCallback):
+    """Hands each better solution's groups to opts.on_step while the search runs (only who sits in which group: the
+    offspec switches and reports are _extract's, at the end). A failing on_step is logged and never ends the solve."""
+
+    def __init__(self, s: _Model) -> None:
+        super().__init__()
+        self.s = s
+        self.budget = s.opts.time_limit_s * DTIME_PER_SECOND
+
+    def on_solution_callback(self) -> None:
+        s = self.s
+        groups: list[list[str]] = [[] for _ in range(s.n_groups)]
+        for p in s.players:
+            n = p.signup_name
+            if self.Value(s.x[n]):
+                g = next((g for g in range(s.n_groups) if self.Value(s.y[n, g])), None)
+                if g is not None:
+                    groups[g].append(n)
+        try:
+            s.opts.on_step(groups, min(1.0, self.DeterministicTime() / self.budget) if self.budget else 0.0)
+        except Exception:  # noqa: BLE001 — a watcher's failure is never the solve's
+            log.exception("a roster solve's step watcher failed")
+
+
 def _keep(key: str, s: _Model, solver: cp_model.CpSolver, status: int) -> _Answer:
     read = list(s.x.values()) + list(s.y.values()) + list(s.o.values())
     a = _Answer({v.Index(): int(solver.Value(v)) for v in read}, solver.ObjectiveValue(), status, solver.StatusName(status))
@@ -1006,12 +1035,13 @@ def _run(s: _Model) -> tuple["cp_model.CpSolver | _Answer", int]:
     solver.parameters.max_deterministic_time = s.opts.time_limit_s * DTIME_PER_SECOND
     solver.parameters.max_time_in_seconds = s.opts.time_limit_s * WALL_CEILING
     solver.parameters.num_workers = s.opts.workers
+    steps = _Steps(s) if s.opts.on_step is not None else None
     if s.opts.stop is None:
-        status = solver.Solve(s.m)
+        status = solver.Solve(s.m, steps)
     else:
         s.opts.stop.attach(solver)  # Stopped before searching when already stopped
         try:
-            status = solver.Solve(s.m)
+            status = solver.Solve(s.m, steps)
         finally:
             s.opts.stop.detach(solver)  # Stopped when stopped meanwhile: the answer is never used
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):

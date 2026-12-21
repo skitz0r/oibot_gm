@@ -30,6 +30,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import secrets
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from types import SimpleNamespace
@@ -43,6 +44,19 @@ log = logging.getLogger(__name__)
 
 PREVIEW_WORKERS = 1  # auto-fill solves at once in the process: each is a lock-sized CP-SAT solve (8 search workers)
 AUTOFILL_LISTENERS: list = []  # fn(guild key, raid key): an auto-fill started or ended (the web publishes `run:<raid key>`)
+STEP_LISTENERS: list = []  # fn(guild key, raid key): a preview's search found a better board (the web publishes `autofill:<raid key>`); search thread
+STEPS_MAX = 200  # better boards kept per preview (a search finds tens; the box draws them in order)
+
+
+@dataclass
+class Steps:
+    """What one preview's search has found so far, for the box to draw while it waits: `run` = which preview (a new
+    press starts a new one), `boards` = each better board in order with the share of the work spent then and the seconds
+    since the press — [{layout, done, at}]."""
+
+    run: int
+    started: float
+    boards: list[dict]
 
 
 @dataclass(frozen=True)
@@ -77,6 +91,7 @@ class AutoFill:
         self.events: dict[tuple[str, str], str] = {}  # a running raid → its event's id (stop_event)
         self.previews: dict[tuple[str, str], Preview] = {}  # a raid → its last preview, kept for its Apply
         self.kinds: dict[tuple[str, str], bool] = {}  # a running raid → whether its task is a preview
+        self.steps: dict[tuple[str, str], Steps] = {}  # a raid → its last preview's better boards so far (the box draws them)
         self.solves = 0  # solves started (tests)
         self._pool: ThreadPoolExecutor | None = None
 
@@ -150,6 +165,7 @@ class AutoFill:
         self.solves += 1
         if preview:
             self.previews.pop(key, None)
+            self.steps[key] = Steps(self.solves, time.monotonic(), [])
         self.kinds[key] = preview
         task = asyncio.get_running_loop().create_task(self._run(reg, rs, ev.key, stop, by, by_id, via, preview=preview,
                                                                 fresh=fresh and ev.state == "open"))
@@ -157,13 +173,33 @@ class AutoFill:
         self._tell(reg.key, ev.key)
         return task
 
-    def _solve(self, reg: Registry, view, part: "rc.RaidEvent", stop: solver.Stop, fresh: bool = False) -> tuple[list[list[str]], list[str]]:
+    def _solve(self, reg: Registry, view, part: "rc.RaidEvent", stop: solver.Stop, fresh: bool = False,
+               on_step=None) -> tuple[list[list[str]], list[str]]:
         """BLOCKING (the executor): who the raids before it will roster, then this raid's own lock solve — on a locked
-        raid only its open seats (rc.autofill_locked: nobody rostered moves)."""
+        raid only its open seats (rc.autofill_locked: nobody rostered moves). `on_step` watches the raid's own solve
+        (never the earlier raids' counts, never a locked raid's open seats)."""
         if part.state == "locked":
             return rc.autofill_locked(reg, view, part, stop=stop)
         earlier = rc.earlier_counts(reg, view, part, stop=stop, complete_boards=True)
-        return rc.autofill(reg, view, part, earlier=earlier, stop=stop, **({"fresh": True} if fresh else {}))
+        return rc.autofill(reg, view, part, earlier=earlier, stop=stop, **({"fresh": True} if fresh else {}),
+                           **({"on_step": on_step} if on_step is not None else {}))
+
+    def _watch(self, gk: str, key: str, steps: Steps):
+        """The preview's on_step (the search's thread): keep each better board, tell the page. A board equal to the one
+        before it (another solution with the same groups) is skipped."""
+        def on_step(layout: list[list[str]], done: float) -> None:
+            if steps.boards and _same(steps.boards[-1]["layout"], layout):
+                return
+            if len(steps.boards) >= STEPS_MAX:
+                return
+            steps.boards.append({"layout": [list(g) for g in layout], "done": round(done, 4),
+                                 "at": round(time.monotonic() - steps.started, 2)})
+            for fn in list(STEP_LISTENERS):
+                try:
+                    fn(gk, key)
+                except Exception:  # noqa: BLE001
+                    log.exception("auto-fill step listener failed")
+        return on_step
 
     async def apply(self, reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", token: str, *, by: str, by_id: int | None,
                     via: str) -> str | None:
@@ -189,7 +225,10 @@ class AutoFill:
             parts = snapshot(rs, live)
             part = next(p for p in parts if p.key == key)
             try:
-                answer = await asyncio.get_running_loop().run_in_executor(self.pool(), self._solve, reg, frozen(rs, parts), part, stop, fresh)
+                st = self.steps.get(k) if preview else None
+                watch = self._watch(reg.key, key, st) if st is not None else None
+                answer = await asyncio.get_running_loop().run_in_executor(self.pool(), self._solve, reg, frozen(rs, parts), part, stop,
+                                                                          fresh, watch)
             except solver.Stopped:
                 said = getattr(stop, "why", None) or PAGE_WORDS["autofill_stopped"]
             except Exception as e:  # noqa: BLE001 — the solver's own failure is its sentence; anything else is logged too

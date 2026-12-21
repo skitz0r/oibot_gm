@@ -264,3 +264,29 @@ def test_a_second_unchanged_press_answers_at_once(reg, rs):
     took = time.monotonic() - t0
     print(f"second unchanged press: {took:.2f} s")
     assert said == PAGE_WORDS["autofill_same"] and len(rs.events[ev.key].log) == log and took < 3
+
+
+def test_the_preview_draws_each_better_board_and_the_last_one_is_its_answer(reg, rs):
+    """The preview box watches the search (2026-12-21, the owner's mockup): each better board the solve finds is kept in
+    order as it is found, with the share of the work spent, and the last of them is the board the preview answers. The
+    watching changes nothing: the same signups solved without a watcher give the same board."""
+    from oibot_gm.roster import solver
+
+    ev, _bd = evening(reg, rs)
+    solver.forget_answers()
+    bare, _ = rc.autofill(reg, rs, ev)
+    solver.forget_answers()
+    seen: list = []
+    watched, _ = rc.autofill(reg, rs, ev, on_step=lambda board, done: seen.append((board, done)))
+    assert watched == bare, "watching the search never changes its answer"
+    assert len(seen) > 2 and seen[-1] == (watched, 1.0), "the boards on the way, the answer last"
+    assert all(0 <= d <= 1 for _, d in seen) and [d for _, d in seen] == sorted(d for _, d in seen)
+    bot = NightBot(reg, rs)
+    solver.forget_answers()
+
+    async def go():
+        return await eb.autofill_of(bot).start(reg, rs, ev, by="Jon", by_id=OWNER, via="web", preview=True)
+    assert asyncio.run(go()) is None
+    af = eb.autofill_of(bot)
+    st, pv = af.steps[(reg.key, ev.key)], af.previews[(reg.key, ev.key)]
+    assert st.boards and st.boards[-1]["layout"] == pv.layout and not ev.layout, "drawn, never written"
