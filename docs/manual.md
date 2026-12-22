@@ -1587,9 +1587,11 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    assignments are its own.
    **Post board** (under the board, open or locked events) posts the event's board to a Discord channel: a box with
    only its title, one select **Post to** — it opens on the event's *Board posts* channel (§2; with none set, the
-   signup sheet's channel) and lists the server's text channels —, one tick **Ping everyone on the roster** (unticked)
-   and **Back** · **Post** (in Discord, `/raid board`, the tick is a second button, **Post and ping**). Picking another
-   channel there posts to it and makes it the event's own *Board posts* channel. With the tick, the bot posts the board
+   signup sheet's channel) and lists the server's text channels —, the ticks **Ping everyone on the roster** (unticked)
+   and **Ping everyone with an assignment** (ticked on a first post, unticked while a post is up), and **Back** · **Post**
+   (in Discord, `/raid board`, the first tick is a second button, **Post and ping**, and the other a button that reads
+   Yes or No). Picking another
+   channel there posts to it and makes it the event's own *Board posts* channel. With the roster tick, the bot posts the board
    and then one message under it that mentions everyone on the roster: the people placed in a group before the lock, the
    locked roster after it. The answer says how many were pinged. Only that press pings the whole roster: the post's later updates, a
    move and a re-post never mention anyone, and Remove board post leaves the ping message where it is. Every raid gets one message, in lineup order:
@@ -1605,10 +1607,12 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    last assignment deletes them. With no board post up nothing is posted, and Remove board post takes them down too.
    When the post moves (`/raid move` with **Roster**, a new channel) they go up again in the new post's thread. Once
    the event ends or is cancelled they stay as they last were. The bot also catches up every live event when it
-   starts. A minute after the last change, one message under them pings everyone who has an assignment: *You have
-   assignments in Onyxia's Lair:* and their names. Each person is pinged once: someone given their first assignment
-   later gets a ping of their own, and a changed assignment or a moved post pings nobody again. Remove board post and
-   a new post start over. A test event pings nobody. Nobody gets a DM. `/raid move` with **Roster** posts the whole board post again as the newest
+   starts. With **Ping everyone with an assignment** ticked, the
+   assignments go up with everyone who has one pinged above the first card, in the same message (*4 people with an
+   assignment are pinged in the roster thread.*). Someone given their first assignment later is pinged too, a minute
+   after the last change: the cards go up again with only that person notified, and the earlier copy is deleted
+   (Discord notifies nobody when a message is only edited). A changed assignment or a moved post pings nobody again.
+   On a post that is up, ticking it and pressing **Post** pings everyone with an assignment again. A test event pings nobody. Nobody gets a DM. `/raid move` with **Roster** posts the whole board post again as the newest
    message in its channel and deletes the old one. From then on the bot keeps those same messages current, a few seconds after each change — a move,
    Auto-fill groups, Clear, a per-raid switch, a lock, an unlock, an officer's edit after the lock, a new start, an assignment — and
    after the lock they show the locked roster. A raid added to the lineup gets its message; a removed raid's is

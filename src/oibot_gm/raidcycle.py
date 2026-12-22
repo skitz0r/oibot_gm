@@ -310,9 +310,10 @@ class RaidEvent(BaseModel):
     # on the first raid only; a thread that is not the sheet's any more (the sheet moved) is left as it was
     jobs_posts: list[int] = Field(default_factory=list)
     jobs_thread_id: Optional[int] = None
-    # who the assignments' ping has mentioned already (once each per board post; on the first raid only). None = the
-    # assignments were posted before there was a ping: the people on them then count as mentioned
-    jobs_pinged: Optional[list[int]] = None
+    # the Post board box's tick "Ping everyone with an assignment" (Jon, 2026-12-21), and who that ping has notified
+    # already: once each per board post. On the first raid only
+    jobs_ping: bool = False
+    jobs_pinged: list[int] = Field(default_factory=list)
     health_posted: bool = False
     health_early: bool = False  # the early-warning health card went up when the sheet opened (the regulars can't cover a minimum)
     nudged: list[int] = Field(default_factory=list)
