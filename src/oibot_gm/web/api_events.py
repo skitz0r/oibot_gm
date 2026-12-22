@@ -20,7 +20,7 @@ existing topics `run:` (any run saved), `member` and `config` (a schedule edited
   with the fresh box; refused → 400 with the refusal box.
 - POST /api/event/{key}/board → Post board (design 2026-11-27-post-board): `preview` → {box} (consequences.board_post_box:
   the title, one select, one tick, Back · Post — no sentences); `seen` + `channel` (+ `ping`: the tick) →
-  BoardPostMixin.post_board (first post, update, or move; `ping` → one message mentioning everyone on the roster); POST /api/event/{key}/board/remove → More › Remove board post (BoardPostMixin.remove_board_post); POST
+  BoardPostMixin.post_board (first post, update, or move; `ping` → one message mentioning everyone on the roster, `ping_jobs` → everyone with an assignment mentioned in the assignments' post); POST /api/event/{key}/board/remove → More › Remove board post (BoardPostMixin.remove_board_post); POST
   /api/event/{key}/board/message → Message the roster (consequences.roster_message_box, BoardPostMixin.message_roster)
 - GET /api/event/{key}/lineup → event_view.lineup_edit_json (Edit lineup's start); POST it {lineup} →
   event_view.lineup_draft_json (its "What this makes" and Save box, nothing written — the Save is POST /api/run/{key}/lineup)
@@ -225,7 +225,7 @@ def install_events_api(app: FastAPI, bot, *, who, body, ev_json) -> None:
             return cq.board_post_box(v.reg, rs, f, board_options(v.reg), bot.board_where(v.reg, f))["fp"]
         try:
             line = await bot.post_board(v.reg, rs, first, channel=int(raw) if raw else None, by=v.name, by_id=v.uid, via=v.via,
-                                        seen=str(d["seen"]), fp=fp_now, ping=bool(d.get("ping")))
+                                        seen=str(d["seen"]), fp=fp_now, ping=bool(d.get("ping")), ping_jobs=bool(d.get("ping_jobs")))
         except rc.BoardChanged:
             again = cq.board_post_box(v.reg, rs, first, board_options(v.reg), bot.board_where(v.reg, first))
             return JSONResponse({"error": CONFIRM_WORDS["changed"], "box": again}, status_code=409)

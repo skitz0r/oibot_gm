@@ -17,7 +17,7 @@ function ChannelPick({ channel, onPick }: { channel: Channel; onPick: (value: st
   );
 }
 
-/** The box's one tick (`box.ping` — Ping everyone on the roster), unticked; read at the press like the channel. */
+/** One of the box's ticks (`box.ping` — Ping everyone on the roster; `box.ping_jobs` — Ping everyone with an assignment); read at the press like the channel. */
 function PingTick({ ping, onPick }: { ping: NonNullable<Box["ping"]>; onPick: (value: boolean) => void }) {
   const [on, setOn] = useState(ping.value);
   return <Checkbox label={ping.label} checked={on} onChange={(e) => { const v = e.currentTarget.checked; setOn(v); onPick(v); }} />;
@@ -36,7 +36,7 @@ export function useBoardPost(ev: EventView, onChanged: () => void): [() => Promi
     };
     let first: Box;
     try { first = await preview(); } catch (e) { fail(e); return; }
-    const pick = { value: first.channel?.value ?? null, ping: first.ping?.value ?? false };
+    const pick = { value: first.channel?.value ?? null, ping: first.ping?.value ?? false, ping_jobs: first.ping_jobs?.value ?? false };
     const said = { text: "" };
     const done = await ask({
       box: first, refresh: preview,
@@ -44,10 +44,11 @@ export function useBoardPost(ev: EventView, onChanged: () => void): [() => Promi
         <Stack gap="sm">
           <ChannelPick channel={first.channel} onPick={(v) => { pick.value = v; }} />
           {first.ping && <PingTick ping={first.ping} onPick={(v) => { pick.ping = v; }} />}
+          {first.ping_jobs && <PingTick ping={first.ping_jobs} onPick={(v) => { pick.ping_jobs = v; }} />}
         </Stack>
       ) : undefined,
       act: async (fp) => {
-        try { said.text = (await api.post<{ message: string }>(url, { seen: fp, channel: pick.value, ping: pick.ping })).message; return null; }
+        try { said.text = (await api.post<{ message: string }>(url, { seen: fp, channel: pick.value, ping: pick.ping, ping_jobs: pick.ping_jobs })).message; return null; }
         catch (e) { const b = boxOf(e); if (b) return b; throw e; }
       },
     });

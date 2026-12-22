@@ -122,42 +122,80 @@ class PingBot(BoardBot):
 
 
 def pings(bot, rs, ev) -> list[tuple[str, list[int]]]:
-    """(the words, who Discord may notify) of each message with words in the roster post's thread."""
+    """(the words above the card, who Discord notifies) of each message in the roster post's thread that notifies anyone."""
     th = bot.rooms[rs.events[ev.key].jobs_thread_id]
-    return [(c["content"], [u.id for u in c["allowed_mentions"].users]) for c in th.sent if c.get("content")]
+    return [(c["content"], [u.id for u in c["allowed_mentions"].users]) for c in th.sent if c["allowed_mentions"].users]
 
 
-def test_posting_the_board_pings_everyone_with_an_assignment_once(reg, rs):
+async def _post(bot, reg, rs, ev, tick=True) -> str:
+    said = await bot.post_board(reg, rs, rs.events[ev.key], by="Kara", ping_jobs=tick)
+    await bot.board_settle()
+    return said
+
+
+async def _kite(bot, reg, rs, ev, *who) -> None:
+    await _assign(bot, reg, rs, ev, "label", "", "add", "Kite")
+    for m in who:
+        await _assign(bot, reg, rs, ev, "label", m.display_name, "on", "Kite")
+
+
+def test_the_ticked_post_pings_everyone_with_an_assignment_in_the_card_itself(reg, rs):
     bot = PingBot(reg, rs)
     ev, ms = one_raid(reg, rs, bot)
 
     async def work():
         await _assign(bot, reg, rs, ev, "row:armor", ms[0].display_name)
-        await _assign(bot, reg, rs, ev, "label", "", "add", "Kite")
-        for m in ms[:2]:
-            await _assign(bot, reg, rs, ev, "label", m.display_name, "on", "Kite")
+        await _kite(bot, reg, rs, ev, ms[0], ms[1])
         await bot.board_settle()
-        await bot.post_board(reg, rs, rs.events[ev.key], by="Kara")
-        await bot.board_settle()
+        said = await _post(bot, reg, rs, ev)
         await _assign(bot, reg, rs, ev, "label", ms[0].display_name, "off", "Kite")  # a changed assignment
-    scenario(bot, work)
+        return said
+    assert "2 people with an assignment are pinged in the roster thread." in scenario(bot, work)
     ((text, who),) = pings(bot, rs, ev)
-    assert who == [ms[0].discord_id, ms[1].discord_id] and all(f"<@{u}>" in text for u in who)
-    assert text.startswith("You have assignments in Barrow Deeps: <@") and not bot.dms
+    assert who == [ms[0].discord_id, ms[1].discord_id] and text == " ".join(f"<@{u}>" for u in who) and not bot.dms
+    (msg,) = jobs(bot, rs, ev)
+    assert "Sunder Armor" in shown(msg), "the ping is above the card, in the same message"
+    assert list(bot.rooms[rs.events[ev.key].jobs_thread_id].msgs) == [msg.id]
 
 
-def test_someone_assigned_later_gets_their_own_ping(reg, rs):
+def test_not_ticked_pings_nobody_then_or_later(reg, rs):
     bot = PingBot(reg, rs)
     ev, ms = one_raid(reg, rs, bot)
 
     async def work():
         await _assign(bot, reg, rs, ev, "row:armor", ms[0].display_name)
-        await bot.post_board(reg, rs, rs.events[ev.key], by="Kara")
-        await bot.board_settle()
-        await _assign(bot, reg, rs, ev, "label", "", "add", "Kite")
-        await _assign(bot, reg, rs, ev, "label", ms[1].display_name, "on", "Kite")
+        await _post(bot, reg, rs, ev, False)
+        await _kite(bot, reg, rs, ev, ms[1])
     scenario(bot, work)
-    assert [who for _, who in pings(bot, rs, ev)] == [[ms[0].discord_id], [ms[1].discord_id]]
+    assert len(jobs(bot, rs, ev)) == 1 and not pings(bot, rs, ev)
+
+
+def test_ticking_it_on_a_post_that_is_up_pings_everyone_again(reg, rs):
+    bot = PingBot(reg, rs)
+    ev, ms = one_raid(reg, rs, bot)
+
+    async def work():
+        await _assign(bot, reg, rs, ev, "row:armor", ms[0].display_name)
+        for tick in (False, True, False, True):
+            await _post(bot, reg, rs, ev, tick)
+    scenario(bot, work)
+    assert [who for _, who in pings(bot, rs, ev)] == [[ms[0].discord_id]] * 2
+    assert rs.events[ev.key].jobs_ping and len(jobs(bot, rs, ev)) == 1
+
+
+def test_someone_assigned_later_is_the_only_one_pinged(reg, rs):
+    bot = PingBot(reg, rs)
+    ev, ms = one_raid(reg, rs, bot)
+
+    async def work():
+        await _assign(bot, reg, rs, ev, "row:armor", ms[0].display_name)
+        await _post(bot, reg, rs, ev)
+        await _kite(bot, reg, rs, ev, ms[1])
+    scenario(bot, work)
+    said = pings(bot, rs, ev)
+    assert [who for _, who in said] == [[ms[0].discord_id], [ms[1].discord_id]]
+    assert said[1][0] == f"<@{ms[0].discord_id}> <@{ms[1].discord_id}>", "everyone is named, only the new one notified"
+    assert len(bot.rooms[rs.events[ev.key].jobs_thread_id].msgs) == 1
 
 
 def test_a_burst_of_assignments_waits_for_the_quiet_time_and_a_slip_pings_nobody(reg, rs):
@@ -165,9 +203,8 @@ def test_a_burst_of_assignments_waits_for_the_quiet_time_and_a_slip_pings_nobody
     ev, ms = one_raid(reg, rs, bot)
 
     async def work():
-        await bot.post_board(reg, rs, rs.events[ev.key], by="Kara")
-        await _assign(bot, reg, rs, ev, "label", "", "add", "Kite")
-        await _assign(bot, reg, rs, ev, "label", ms[1].display_name, "on", "Kite")
+        assert "Nobody has an assignment yet" in await _post(bot, reg, rs, ev)
+        await _kite(bot, reg, rs, ev, ms[1])
         await bot.board_settle()
         assert bot._jobs_ping_timers and not pings(bot, rs, ev)
         await _assign(bot, reg, rs, ev, "label", ms[1].display_name, "off", "Kite")
@@ -176,28 +213,23 @@ def test_a_burst_of_assignments_waits_for_the_quiet_time_and_a_slip_pings_nobody
     scenario(bot, work)
 
 
-def test_assignments_posted_before_the_ping_existed_ping_only_newcomers(reg, rs):
-    bot = PingBot(reg, rs)
+def test_a_ping_discord_refuses_leaves_the_card_up(reg, rs, monkeypatch):
+    bot = BoardBot(reg, rs)
     ev, ms = one_raid(reg, rs, bot)
-    bot.JOBS_PING_S = 60.0
 
-    async def before():
+    async def work():
         await _assign(bot, reg, rs, ev, "row:armor", ms[0].display_name)
-        await bot.post_board(reg, rs, rs.events[ev.key], by="Kara")
-    scenario(bot, before)
-    first = rs.events[ev.key]
-    first.jobs_pinged = None
-    rs.save(first, "as an older version left it (test)")
-    bot.JOBS_PING_S = 0.0
+        await _post(bot, reg, rs, ev, False)
+        before = list(rs.events[ev.key].jobs_posts)
 
-    async def after():
-        await bot.boards_restore(reg)
-        await bot.board_settle()
-        assert not pings(bot, rs, ev)
-        await _assign(bot, reg, rs, ev, "label", "", "add", "Kite")
-        await _assign(bot, reg, rs, ev, "label", ms[1].display_name, "on", "Kite")
-    scenario(bot, after)
-    assert [who for _, who in pings(bot, rs, ev)] == [[ms[1].discord_id]]
+        async def refuse(self, content=None, **kw):
+            raise RuntimeError("refused")
+        with monkeypatch.context() as m:
+            m.setattr(type(bot.rooms[rs.events[ev.key].jobs_thread_id]), "send", refuse)
+            assert "couldn't ping the people with an assignment" in await _post(bot, reg, rs, ev)
+        assert rs.events[ev.key].jobs_posts == before and len(jobs(bot, rs, ev)) == 1 and not rs.events[ev.key].jobs_pinged
+        assert await bot.ping_jobs(reg, rs, ev.key) == 1
+    scenario(bot, work)
 
 
 def test_a_moved_post_pings_nobody_again_and_a_new_post_does(reg, rs):
@@ -206,14 +238,13 @@ def test_a_moved_post_pings_nobody_again_and_a_new_post_does(reg, rs):
 
     async def work():
         await _assign(bot, reg, rs, ev, "row:armor", ms[0].display_name)
-        await bot.post_board(reg, rs, rs.events[ev.key], by="Kara")
-        await bot.board_settle()
+        await _post(bot, reg, rs, ev)
         await bot.move_event(reg, rs, rs.events[ev.key], "roster", by="Kara")
         await bot.board_settle()
         assert not pings(bot, rs, ev)
         await bot.remove_board_post(reg, rs, rs.events[ev.key], by="Kara")
         await bot.board_settle()
-        await bot.post_board(reg, rs, rs.events[ev.key], by="Kara")
+        await _post(bot, reg, rs, ev)
     scenario(bot, work)
     assert [who for _, who in pings(bot, rs, ev)] == [[ms[0].discord_id]]
 
@@ -227,6 +258,6 @@ def test_a_test_run_pings_nobody(reg, rs):
 
     async def work():
         await _assign(bot, reg, rs, ev, "row:armor", ms[0].display_name)
-        await bot.post_board(reg, rs, rs.events[ev.key], by="Kara")
-    scenario(bot, work)
+        return await _post(bot, reg, rs, ev)
+    assert "This is a test event" in scenario(bot, work)
     assert len(jobs(bot, rs, ev)) == 1 and not pings(bot, rs, ev)
