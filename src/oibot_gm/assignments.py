@@ -495,6 +495,18 @@ def mine_all(reg: "Registry", ev: "RaidEvent", r: int) -> dict[str, list[str]]:
     return out
 
 
+def assigned_ids(reg: "Registry", ev: "RaidEvent") -> list[int]:
+    """The members with any assignment on this raid (mine_all), once each, in roster and board order: who the ping under
+    the posted assignments mentions."""
+    out: list[int] = []
+    for r in sorted(int(k) for k in ev.assignments if k.isdigit()):
+        jobs = mine_all(reg, ev, r)
+        for name, (uid, *_rest) in (_plays(reg, ev, r) if jobs else {}).items():
+            if name in jobs and uid.isdigit() and int(uid) not in out:
+                out.append(int(uid))
+    return out
+
+
 def jobs_of(reg: "Registry", ev: "RaidEvent", uid: int) -> list[str]:
     """mine for member `uid` by the name they go by on this board (board_name); [] when they are not on it."""
     name = board_name(ev, uid)

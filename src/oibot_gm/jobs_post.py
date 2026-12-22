@@ -16,7 +16,15 @@ every live event at startup (so events from before a deploy catch up without a c
   roster post's thread. No board post up: the old messages are deleted and nothing is posted.
 - Once every raid has ended or is cancelled the messages stay as they last were.
 
-Nobody is DMed, told or mentioned by any of it, and it writes no log or ops line."""
+- The ping (Jon, 2026-12-21: "some users don't see the assigns when posted"): an embed never notifies anyone, so one
+  message under them mentions everyone with an assignment (assignments.assigned_ids), which also brings them into the
+  thread. It goes out once the event has been quiet for JOBS_PING_S, so an officer still handing out jobs makes one ping
+  and a slip corrected at once pings nobody. Each person once per board post (RaidEvent.jobs_pinged): someone given
+  their first assignment later gets their own ping, a changed assignment or a moved post pings nobody again, and Remove
+  board post starts over. Never for a test run, an ended or a cancelled raid. A ping a restart cut off is scheduled
+  again by boards_restore.
+
+Nobody is DMed by any of it, and it writes no log or ops line."""
 from __future__ import annotations
 
 import asyncio
@@ -24,11 +32,14 @@ import logging
 
 import discord
 
-from . import raidcycle as rc
+from . import assignments, raidcycle as rc
 from .constants import PAGE_WORDS
-from .raid_views import assignment_embeds, run_title
+from .raid_views import assignment_embeds, raid_name, run_title
 
 log = logging.getLogger(__name__)
+
+JOBS_PING_S = 60.0  # quiet time after the last change before the people with an assignment are pinged
+JOBS_PING = "You have assignments in {event}:"
 
 
 def _closed(p) -> bool:
@@ -40,7 +51,18 @@ def has_jobs(rs, first) -> bool:
     return bool(first.jobs_posts) or any(p.assignments for p in rc.event_parts(rs, first))
 
 
+def _to_ping(reg, parts) -> list[int]:
+    """Everyone with an assignment on a raid of the event still to come, once each. A test run pings nobody."""
+    out: list[int] = []
+    for p in parts:
+        if not _closed(p) and not rc.is_test_run(reg, p):
+            out += [u for u in assignments.assigned_ids(reg, p) if u not in out]
+    return out
+
+
 class JobsPostMixin:
+    JOBS_PING_S = JOBS_PING_S
+
     def _jobs_lock(self, reg, key: str) -> asyncio.Lock:
         return self.__dict__.setdefault("_jobs_locks", {}).setdefault((reg.key, key), asyncio.Lock())
 
@@ -83,6 +105,12 @@ class JobsPostMixin:
                     return 0
                 drawn = [e for p in parts for e in assignment_embeds(reg, p, self.ico)]
                 old, old_thread = list(first.jobs_posts), first.jobs_thread_id
+                people = _to_ping(reg, parts)
+                pinged = first.jobs_pinged
+                if not first.board_posts:
+                    pinged = []  # the board post was removed: a new one pings afresh
+                elif pinged is None:
+                    pinged = people if old else []
             thread = await self.roster_thread(reg, first) if drawn else None
             n = 0
             if old and (thread is None or not old_thread or int(old_thread) != thread.id):
@@ -130,7 +158,57 @@ class JobsPostMixin:
             async with self._boards_held(reg, rs, first):
                 first = rs.events.get(first.key) or first
                 tid = thread.id if ids else None
-                if first.jobs_posts != ids or first.jobs_thread_id != tid:
-                    first.jobs_posts, first.jobs_thread_id = ids, tid
+                if first.jobs_posts != ids or first.jobs_thread_id != tid or (ids and first.jobs_pinged != pinged):
+                    first.jobs_posts, first.jobs_thread_id, first.jobs_pinged = ids, tid, pinged
                     await asyncio.to_thread(rs.save, first, "assignments in the roster thread kept current")
+            self._jobs_ping_later(reg, rs, first.key, bool(ids) and any(u not in pinged for u in people))
             return n
+
+    def _jobs_ping_later(self, reg, rs, key: str, wanted: bool) -> None:
+        """(Re)start the event's quiet time before its ping, or drop it when nobody is left to ping."""
+        timers: dict = self.__dict__.setdefault("_jobs_ping_timers", {})
+        k = (reg.key, key)
+        if (t := timers.pop(k, None)) is not None:
+            t.cancel()
+        if not wanted:
+            return
+        loop = asyncio.get_running_loop()
+
+        def fire():
+            timers.pop(k, None)
+            kept: set = self.__dict__.setdefault("_finishing", set())  # finish_pending waits for it at shutdown
+            task = loop.create_task(self.ping_jobs(reg, rs, key), name=f"the assignments ping of {reg.key}/{key}")
+            kept.add(task)
+            task.add_done_callback(kept.discard)
+
+        timers[k] = loop.call_later(self.JOBS_PING_S, fire)
+
+    async def ping_jobs(self, reg, rs, key: str) -> int:
+        """Mention everyone with an assignment who has not been mentioned yet, in the thread their assignments are in, users
+        only. A message Discord refuses is logged and tried again at the next change. → how many were pinged."""
+        from .board_post import _mention_chunks
+
+        async with self._jobs_lock(reg, key):
+            async with self._boards_held(reg, rs, rs.events[key]):
+                first = rs.events[key]
+                done = list(first.jobs_pinged or [])
+                parts = rc.event_parts(rs, first)
+                uids = [u for u in _to_ping(reg, parts) if u not in done]
+                raids = dict.fromkeys(raid_name(reg, p) for p in parts if set(_to_ping(reg, [p])) & set(uids))
+                tid = first.jobs_thread_id if first.jobs_posts else None
+            thread = await self._channel(tid) if uids and tid else None
+            if thread is None:
+                return 0
+            allowed = discord.AllowedMentions(everyone=False, roles=False, users=[discord.Object(u) for u in uids])
+            head = JOBS_PING.format(event=" and ".join(raids))
+            try:
+                for i, text in enumerate(_mention_chunks(uids, 1700)):
+                    await thread.send(f"{head} {text}" if i == 0 else text, allowed_mentions=allowed)
+            except Exception as ex:  # noqa: BLE001 — the next change tries again
+                log.warning("assignments ping not sent (%s): %s", key, ex)
+                return 0
+            async with self._boards_held(reg, rs, rs.events[key]):
+                first = rs.events[key]
+                first.jobs_pinged = [*(first.jobs_pinged or []), *uids]
+                await asyncio.to_thread(rs.save, first, f"pinged {len(uids)} with an assignment in the roster thread")
+            return len(uids)
