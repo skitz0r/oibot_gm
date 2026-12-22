@@ -599,7 +599,13 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        signup sheet's from the first version) are deleted and posted afresh; no post up → deleted, nothing posted;
                        an ended or cancelled event is left as it was. Rides the board post's listener (_board_schedule fires when
                        has_jobs, _board_redraw calls it after refresh_board_post) and boards_restore (every live event at startup).
-                       board_post_embeds draws the groups only. Nobody DMed, told or mentioned; no log or ops line.
+                       board_post_embeds draws the groups only. THE PING (Jon, 2026-12-21): the Post board box's
+                       second tick (cq.BOARD_JOBS_PING, box `ping_jobs`: ticked on a first post; Discord a Yes / No button; MCP
+                       ping_assigned) → post_board(ping_jobs=) → RaidEvent.jobs_ping, then ping_jobs(everyone=True): the cards
+                       posted again with the mentions of assignments.assigned_ids above the first (an edit never notifies), the old
+                       ones deleted. Later first-timers: ping_jobs JOBS_PING_S quiet seconds after the last redraw
+                       (_jobs_ping_later), only they are notified (RaidEvent.jobs_pinged). A press without the box (a held time's
+                       roster, plain text) never ticks it; never for a test run. Nobody DMed; no log or ops line.
                        MESSAGE THE ROSTER (Jon, 2026-12-13) lives in board_post.py: BoardPostMixin.message_roster posts an officer's
                        words in roster_thread (the same thread), mentioning roster_ids only (AllowedMentions users = them).
   board_post.py        BoardPostMixin (design 2026-11-27-post-board; RaidMixin's base, so every client and test bot has it) = THE event's board post:

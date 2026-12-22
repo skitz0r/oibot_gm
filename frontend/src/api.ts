@@ -231,6 +231,8 @@ export interface Box { title: string; sentences: string[]; verb: string | null; 
   channel?: { label: string; value: string | null; options: { value: string; label: string }[] };
   /** Post board's one tick (consequences.board_post_box): ping everyone on the roster, unticked */
   ping?: { label: string; value: boolean };
+  /** its second tick: ping everyone with an assignment in the assignments' own post (ticked on a first post) */
+  ping_jobs?: { label: string; value: boolean };
   /** Message the roster's one text field (consequences.roster_message_box): its label, the most characters, and the
    *  sentence a Send with nothing written shows */
   text?: { label: string; max: number; empty: string } }

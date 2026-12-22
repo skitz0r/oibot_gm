@@ -21,7 +21,7 @@ true as the event changes, until the event ends or is cancelled.
 Discipline: the event's own post lock (one writer of its messages at a time), and each raid's board lock only around a
 render and around writing the ids — never across Discord calls — so a lock, an unlock, a move or a board drag never
 waits on Discord here. A redraw that finds the post moved or removed while it was editing takes back what it posted.
-Nobody is DMed, told or mentioned by any of it, except the one ping an officer ticks (post_board's `ping`) and an
+Nobody is DMed, told or mentioned by any of it, except the pings an officer ticks (post_board's `ping` and `ping_jobs`) and an
 officer's Message the roster (`message_roster`: their words in the roster thread, mentioning the roster); the first post, a move and a removal write one line in the event's log
 and the ops feed (a live update writes none)."""
 from __future__ import annotations
@@ -64,6 +64,12 @@ BOARD_PINGED = "{n} people on the roster are pinged in {channel}."
 BOARD_PINGED_ONE = "1 person on the roster is pinged in {channel}."
 BOARD_PING_NOBODY = "Nobody is on the roster, so nobody is pinged."
 BOARD_PING_FAILED = "The bot couldn't ping the roster in {channel}."
+# the box's `ping_jobs` tick (Jon, 2026-12-21): the mentions in the assignments' own post (jobs_post.ping_jobs)
+BOARD_JOBS_PINGED = "{n} people with an assignment are pinged in the roster thread."
+BOARD_JOBS_PINGED_ONE = "1 person with an assignment is pinged in the roster thread."
+BOARD_JOBS_PING_NOBODY = "Nobody has an assignment yet, so the bot pings people when they get one."
+BOARD_JOBS_PING_TEST = "This is a test event, so nobody with an assignment is pinged."
+BOARD_JOBS_PING_FAILED = "The bot couldn't ping the people with an assignment, so it tries again at the next change."
 # Message the roster (Jon, 2026-12-13): an officer's own words in the roster thread, pinging everyone on the roster
 ROSTER_MESSAGE = "Message the roster"
 ROSTER_MESSAGE_LABEL = "Message"  # the box's one text field
@@ -239,16 +245,44 @@ class BoardPostMixin:
 
     # ---- the press
     async def post_board(self, reg, rs, ev, *, channel: int | None = None, by: str, by_id: int | None = None, via: str = "web",
-                         seen: str | None = None, fp=None, ping: bool = False) -> str:
+                         seen: str | None = None, fp=None, ping: bool = False, ping_jobs: bool | None = None) -> str:
         """The box's Post (_post_board: the first post, an update in place, or a move). `ping` (the box's tick, unticked by
         default; Discord's Post and ping): then ONE message under the post mentions everyone on the roster (ping_roster),
-        and the answer says how many. Only the press pings: a live update, a move or a repost never mentions anyone."""
+        and the answer says how many. Only the press pings: a live update, a move or a repost never mentions anyone.
+        `ping_jobs` (the box's other tick) → everyone with an assignment is mentioned in the assignments' own post now,
+        and whoever gets their first one later (jobs_post.ping_jobs); not ticked on a first post: nobody is, and on a
+        later press what the post was put up with stands."""
+        fresh_post = not (rs.events.get(rc.first_part(rs, ev).key) or ev).board_posts
         line = await self._post_board(reg, rs, ev, channel=channel, by=by, by_id=by_id, via=via, seen=seen, fp=fp)
         if ping:
             first = rc.first_part(rs, ev)
             cid = int(channel) if channel else (rs.events.get(first.key) or first).board_channel_id
             line += " " + await self.ping_roster(reg, rs, first, cid, by=by, by_id=by_id, via=via)
+        if fresh_post or ping_jobs:
+            said = await self._post_jobs_ping(reg, rs, rc.first_part(rs, ev).key, bool(ping_jobs), fresh_post)
+            line += f" {said}" if said else ""
         return line
+
+    async def _post_jobs_ping(self, reg, rs, key: str, on: bool, fresh_post: bool) -> str:
+        """Keep the box's `ping_jobs` tick on the event (a first post starts over: nobody notified yet) and, ticked, ping
+        now. → the sentence for the answer, "" when not ticked."""
+        first = rs.events[key]
+        async with self.board_lock(reg, key):
+            first = rs.events[key]
+            was = (first.jobs_ping, list(first.jobs_pinged))
+            first.jobs_ping = on
+            if fresh_post:
+                first.jobs_pinged = []
+            if was != (first.jobs_ping, first.jobs_pinged):
+                await asyncio.to_thread(rs.save, first, f"people with an assignment are {'pinged' if on else 'not pinged'}")
+        if not on:
+            return ""
+        if all(rc.is_test_run(reg, p) for p in rc.event_parts(rs, first)):
+            return BOARD_JOBS_PING_TEST
+        n = await self.ping_jobs(reg, rs, key, everyone=True)
+        if n is None:
+            return BOARD_JOBS_PING_FAILED
+        return BOARD_JOBS_PING_NOBODY if n == 0 else BOARD_JOBS_PINGED_ONE if n == 1 else BOARD_JOBS_PINGED.format(n=n)
 
     async def ping_roster(self, reg, rs, first, cid: int | None, *, by: str, by_id: int | None = None, via: str = "web") -> str:
         """Post and ping: one message in `cid` (the board post's channel) that is only the mentions of everyone on the

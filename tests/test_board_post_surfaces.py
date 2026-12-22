@@ -62,7 +62,7 @@ def test_raid_board_opens_the_box_on_the_resolved_channel_and_posts_through_the_
     ev, ms_ = one_raid(reg, rs, bot)
     h = _open(reg, rs, bot)
     b = cq.board_post_box(reg, rs, ev, [], bot.board_where(reg, ev))
-    assert h.text.startswith(f"**{BOARD_POST}**") and h.buttons() == ["Post", cq.BOARD_PING_VERB, "Back"], (h.text, h.buttons())
+    assert h.text.startswith(f"**{BOARD_POST}**") and h.buttons() == ["Post", cq.BOARD_PING_VERB, f"{cq.BOARD_JOBS_PING}: Yes", "Back"], (h.text, h.buttons())
     assert not any(s in h.text for s in b["sentences"]) and b["sentences"] == [], "no sentences: the owner's exception"
     sel = _select(h)
     assert sel.placeholder == cq.BOARD_POST_TO and [d.id for d in sel.default_values] == [BOARD], "preset to Board posts"
@@ -95,13 +95,28 @@ def test_post_and_ping_posts_the_board_then_one_message_mentioning_the_roster(re
     assert len(posted_lines(bot, "pinged 8 on the roster")) == 1 and not bot.dms
 
 
+def test_the_assignments_ping_is_a_yes_no_on_the_box(reg, rs, officer):
+    """The box's ping_jobs tick: Yes on a first post, No while one is up; a press flips it and the verb carries it."""
+    bot = BoardBot(reg, rs)
+    ev, ms_ = one_raid(reg, rs, bot)
+    h = _open(reg, rs, bot)
+    run(h.press(f"{cq.BOARD_JOBS_PING}: Yes"))
+    assert f"{cq.BOARD_JOBS_PING}: No" in h.buttons() and not bot.rooms[BOARD].sent
+    run(h.press("Post"))
+    assert not rs.events[ev.key].jobs_ping and "assignment" not in h.text
+    h = _open(reg, rs, bot)
+    run(h.press(f"{cq.BOARD_JOBS_PING}: No"))
+    run(h.press("Post"))
+    assert rs.events[ev.key].jobs_ping and "Nobody has an assignment yet" in h.text, h.text
+
+
 def test_a_channel_picked_on_a_first_post_becomes_the_events_own(reg, rs, officer):
     bot = BoardBot(reg, rs)
     ev, ms_ = one_raid(reg, rs, bot)
     h = _open(reg, rs, bot)
     run(pick_widget(h, discord.ui.ChannelSelect, cq.BOARD_POST_TO, bot.rooms[ALT_BOARD]))
     assert not bot.rooms[ALT_BOARD].sent and not bot.rooms[BOARD].sent, "a pick writes nothing"
-    assert [d.id for d in _select(h).default_values] == [ALT_BOARD] and h.buttons() == ["Post", cq.BOARD_PING_VERB, "Back"]
+    assert [d.id for d in _select(h).default_values] == [ALT_BOARD] and h.buttons() == ["Post", cq.BOARD_PING_VERB, f"{cq.BOARD_JOBS_PING}: Yes", "Back"]
     run(h.press("Post"))
     ev = rs.events[ev.key]
     assert ev.board_channel_id == ALT_BOARD and rc.event_channel(reg, ev, "board_channel") == ALT_BOARD
@@ -114,7 +129,7 @@ def test_with_a_post_up_it_reads_update_moves_on_a_pick_and_removes(reg, rs, off
     run(bot.post_board(reg, rs, ev, by="Kara"))
     (old,), = ids(rs, ev).values()
     h = _open(reg, rs, bot)
-    assert h.text.startswith(f"**{BOARD_UPDATE}**") and h.buttons() == ["Post", cq.BOARD_PING_VERB, BOARD_REMOVE, "Back"], h.buttons()
+    assert h.text.startswith(f"**{BOARD_UPDATE}**") and h.buttons() == ["Post", cq.BOARD_PING_VERB, f"{cq.BOARD_JOBS_PING}: No", BOARD_REMOVE, "Back"], h.buttons()
     run(pick_widget(h, discord.ui.ChannelSelect, cq.BOARD_POST_TO, bot.rooms[ALT_BOARD]))
     run(h.press("Post"))
     ev = rs.events[ev.key]
@@ -147,7 +162,7 @@ def test_a_changed_box_is_drawn_again_from_what_is_true_now(reg, rs, officer):
     assert [d.id for d in _select(h).default_values] == [BOARD]
     run(bot.post_board(reg, rs, ev, channel=ALT_BOARD, by="Other"))
     run(h.press("Post"))
-    assert BOARD_UPDATE in h.text and h.buttons() == ["Post", cq.BOARD_PING_VERB, BOARD_REMOVE, "Back"], (h.text, h.buttons())
+    assert BOARD_UPDATE in h.text and h.buttons() == ["Post", cq.BOARD_PING_VERB, f"{cq.BOARD_JOBS_PING}: No", BOARD_REMOVE, "Back"], (h.text, h.buttons())
     assert [d.id for d in _select(h).default_values] == [ALT_BOARD], "preset to where the post is now"
     sent = len(bot.rooms[ALT_BOARD].sent)
     run(h.press("Post"))
@@ -361,7 +376,7 @@ def site_mcp(reg, rs, monkeypatch):
 
 
 def test_mcp_tools_take_the_run_and_a_channel(reg):
-    assert list(inspect.signature(ms.post_board).parameters) == ["run", "channel", "ping", "guild"]
+    assert list(inspect.signature(ms.post_board).parameters) == ["run", "channel", "ping", "ping_assigned", "guild"]
     assert list(inspect.signature(ms.remove_board_post).parameters) == ["run", "guild"]
     for fn in (ms.post_board, ms.remove_board_post):
         assert fn.__doc__ and "DM" in fn.__doc__
