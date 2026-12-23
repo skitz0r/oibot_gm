@@ -279,21 +279,25 @@ class WritPlace:
     tier: str = ""  # the order's level: Journeyman | Expert | Artisan ("" = not on record)
     place: str = ""  # the spot inside the zone (Everlook), "" = none on record
     verified: bool = False  # the owner confirmed the turn-in place in game (the rest are a fan guide's)
+    qty: int = 1  # how many of the item the order asks for
+    pays: int = 0  # the average money its Coin Pouch holds, in copper (writs.yaml `pays`, by tier; 0 = not on record)
 
 
 def load_writs(path: Path) -> tuple[dict[str, WritPlace], dict[str, dict[str, str]]]:
-    """writs.yaml → ({the asked-for item's name, case-folded: WritPlace}, {"ids": source, "places": source} — each
+    """writs.yaml → ({the asked-for item's name, case-folded: WritPlace}, {"ids", "places", "pays": source} — each
     {name, url, read}); ({}, {}) when the profile has none."""
     if not path.exists():
         return {}, {}
     doc = yaml.safe_load(path.read_text()) or {}
+    pays = doc.get("pays") or {}
     places = {str(r["item"]).casefold(): WritPlace(item=str(r["item"]), zone=str(r.get("zone") or ""), customer=str(r.get("customer") or ""),
                                                    at=str(r.get("at") or ""), quest=int(r.get("quest") or 0),
                                                    writ_id=int(r.get("writ_id") or 0), item_id=int(r.get("item_id") or 0),
                                                    tier=str(r.get("tier") or ""), place=str(r.get("place") or ""),
-                                                   verified=bool(r.get("verified")))
+                                                   verified=bool(r.get("verified")), qty=int(r.get("qty") or 1),
+                                                   pays=int(pays.get(str(r.get("tier") or "")) or 0))
               for r in (doc.get("writs") or [])}
-    sources = {k: {kk: str(vv) for kk, vv in (doc.get(f"{k}_source") or {}).items()} for k in ("ids", "places")}
+    sources = {k: {kk: str(vv) for kk, vv in (doc.get(f"{k}_source") or {}).items()} for k in ("ids", "places", "pays")}
     return places, sources
 
 

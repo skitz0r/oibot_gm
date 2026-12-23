@@ -26,7 +26,7 @@ from pathlib import Path
 from . import discord_auctions
 from . import auctions
 from . import price_history
-from .auctions import NO_AUCTIONS_WORDS, Price, money
+from .auctions import NO_AUCTIONS_WORDS, Price, money, signed
 from .constants import fmt12
 from .profiles import RecipeDef
 
@@ -1323,22 +1323,29 @@ def _writ_source(reg) -> dict:
              f"A check mark means the place was confirmed in game.") if has and places.get("name") and places.get("read") else ""
     check = (f"Copy a line to paste in the game's chat. It says whether this character has done the writ. "
              f"Quest numbers are unverified, from the {ids['name']}.") if any(p.quest for p in facts.values()) and ids.get("name") else ""
-    return {"places": has, "places_words": words, "places_url": str(places.get("url") or "") if has else "", "no_zone_words": WRIT_NO_ZONE,
+    pays, by = {p.tier: p.pays for p in facts.values() if p.pays}, src.get("pays") or {}
+    each = [f"{money(pays[t])} at {t}" for t in WRIT_TIERS if t in pays]
+    profit = (f"An average Coin Pouch pays {', '.join(each[:-1])} and {each[-1]}. Expected profit is that less Writ + item. "
+              f"Unverified: averages from the {by['name']}, read {by['read']}.") if len(each) > 1 and by.get("name") and by.get("read") else ""
+    return {"pays_words": profit, "places": has, "places_words": words, "places_url": str(places.get("url") or "") if has else "", "no_zone_words": WRIT_NO_ZONE,
             "check_words": check, "verified_words": WRIT_VERIFIED, "tiers": [t for t in WRIT_TIERS] if any(p.tier for p in facts.values()) else [], "no_tier_words": WRIT_NO_TIER}
 
 
 def writs(reg) -> dict:
-    """The Writs view (the owner, 2026-12-09): every "Craftsman's Writ: <item>" — each writ asks for one of that item,
+    """The Writs view (the owner, 2026-12-09): every "Craftsman's Writ: <item>" — each writ asks for that item,
     turned in — with the writ's lowest price, the asked-for item's lowest price, and both together. The writs: every
     item the bot can name so, and every writ the version's writs.yaml lists by its writ id (listed or not). The item:
     writs.yaml's item id, else matched BY NAME (case-folded) among the named items that aren't writs (with several ids
     of one name the listed one, cheapest first). A row {id (the writ), name (the item asked for), item_id | None,
     writ_low / item_low / total (copper | None: none listed, or the item unmatched), writ_words / item_words /
-    total_words (money | ""), writ_qty / item_qty, zone / place / customer / at (writs.yaml's turn-in place, "" =
+    total_words (money | ""), need (how many it asks for, writs.yaml `qty`; item_low is for all of them), profit /
+    profit_words (the level's average Coin Pouch, writs.yaml `pays`, less total; '−' = it loses money; None / "" = no
+    total or no average), writ_qty / item_qty, zone / place / customer / at (writs.yaml's turn-in place, "" =
     none on record; verified = confirmed in game, the rest UNVERIFIED), quest (int | None), check (writ_check's /run line | ""), tier (Journeyman | Expert | Artisan | "") /
     tier_rank (its place in WRIT_TIERS | None)}; the cheapest total first, rows without
     one after by name. → {ready, rows, none_words, places (the version places writs), places_words (the unverified
-    mark's words), places_url, no_zone_words, check_words (the copy button's tooltip, "" = no quest ids), tiers (WRIT_TIERS, [] = no levels on record: no Level column),
+    mark's words), places_url, pays_words (the profit heading's mark: the averages and their source, "" = none on
+    record: no Expected profit column), no_zone_words, check_words (the copy button's tooltip, "" = no quest ids), tiers (WRIT_TIERS, [] = no levels on record: no Level column),
     no_tier_words}; not ready
     (no rows) while prices are hidden. Answered once per price table and set of names."""
     out = {"ready": False, "rows": [], "none_words": WRITS_NONE, **_writ_source(reg)}
@@ -1374,10 +1381,14 @@ def writs(reg) -> dict:
         ids = [f.item_id] if f is not None and f.item_id else (by_name.get(want.casefold()) or [])
         item = best(ids) if ids else None
         ip = t.prices.get(item) if item is not None else None
-        total = wp.low + ip.low if wp is not None and ip is not None else None
+        need = f.qty if f is not None else 1
+        item_low = ip.low * need if ip is not None else None
+        total = wp.low + item_low if wp is not None and item_low is not None else None
+        profit = f.pays - total if f is not None and f.pays and total is not None else None
         rows.append({"id": wid, "name": known.get(item, want) if item is not None else want, "item_id": item,
                      "writ_low": wp.low if wp else None, "writ_words": money(wp.low) if wp else "", "writ_qty": wp.qty if wp else 0,
-                     "item_low": ip.low if ip else None, "item_words": money(ip.low) if ip else "", "item_qty": ip.qty if ip else 0,
+                     "need": need, "item_low": item_low, "item_words": money(item_low) if item_low is not None else "", "item_qty": ip.qty if ip else 0,
+                     "profit": profit, "profit_words": signed(profit) if profit is not None else "",
                      "total": total, "total_words": money(total) if total is not None else "", **_writ_place(reg, want)})
     rows.sort(key=lambda r: (r["total"] is None, r["total"] or 0, r["name"].casefold(), r["id"]))
     out = {"ready": True, "rows": rows, "none_words": WRITS_NONE, **_writ_source(reg)}
