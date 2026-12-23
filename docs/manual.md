@@ -830,13 +830,18 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   house picked, or the last prices more than a day old) there is no search and the list shows the items' names alone, with
   nothing to open; nothing new can be watched then (the answer says why), but **Stop watching** still works. On a phone each item and each search result is a card.
 - **Writs, on the site** (`/app/writs` opens it, and so does the old `/app/prices/writs`): **Writs** in the rail's Tools lists every *Craftsman's Writ* (the 150 on record,
-  listed or not). A writ asks you to buy one of an item and turn it in, so a row shows that item, the writ's lowest
-  price, the item's, and **Writ + item**, both together; the cheapest first. Press a heading to sort by it (lowest
+  listed or not). A writ asks you to buy an item and turn it in, so a row shows that item, the writ's lowest
+  price, the item's, and **Writ + item**, both together; the cheapest first. Crafted Solid Shot is the one order that asks
+  for more than one (×200), and its price is for all of them. Press a heading to sort by it (lowest
   first, then highest, then back). A dash means none is listed, or the bot can't name the item yet. Type part of an
   item's or a zone's name to narrow the table.
   - **Level** (Journeyman, Expert, Artisan) and **Turn in** (the zone, with the customer and map coordinates when
     known) are **unverified**: copied by hand from fan sites. The **!** names the source; a check mark beside a zone
     means it was confirmed in game. **By level** or **By zone** groups the table; **One list** puts it back. The page remembers your choice.
+  - **Expected profit** is the average Coin Pouch for the writ's level, less **Writ + item**: about 67s 20c for
+    Journeyman, 1g 95s 90c for Expert and 4g 41s 75c for Artisan. A minus sign means it usually loses money. Press the
+    heading for the best first. The averages are **unverified**, and one pouch can pay well above or below them. Each
+    writ can be done once per character, and its reputation isn't counted.
   - **Done yet?**: a row's copy button copies a line like
     `/run print("Writ for Mithril Spurs: "..(C_QuestLog.IsQuestFlaggedCompleted(94328) and "done" or "not done"))`.
     Paste it in the game's chat to see whether this character has done that writ. The quest numbers are unverified too.

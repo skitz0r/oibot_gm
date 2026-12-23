@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -1251,9 +1252,28 @@ def test_writs_pair_each_writ_with_its_item_by_name_cheapest_total_first(reg, cl
     assert len(others) == 150 - 2 and {r["id"] for r in others} >= {264081}, "every writ on record shows, listed or not; one already named isn't doubled"
     assert all(r["writ_words"] == "" and r["total"] is None for r in others) and d["check_words"].startswith("Copy a line")
     places = {r["id"]: (r["zone"], r["customer"], r["at"]) for r in d["rows"]}
-    assert places[w_spurs] == ("Deadwind Pass", "", "") and places[w_lost] == ("", "", ""), "writs.yaml's place, case-folded; none on record = blanks"
+    assert places[w_spurs] == ("Deadwind Pass", "Calliard", "48.4, 68.7") and places[w_lost] == ("", "", ""), "writs.yaml's place, case-folded; none on record = blanks"
     assert d["places"] is True and d["places_words"].startswith("Unverified: copied by hand from the ") and d["places_url"].startswith("https://")
     assert prices.writs(reg) is d, "answered once per price table"
+
+
+def test_a_writs_expected_profit_is_its_levels_average_pouch_less_writ_and_item(reg, clock):
+    clock.t = NOW
+    f = {k: reg.profile.writs[k] for k in ("mithril spurs", "crafted solid shot", "elixir of wisdom", "tuxedo jacket")}
+    spurs, shot, wisdom, tux = f.values()
+    prices.remember(reg, {spurs.item_id: "Mithril Spurs"}, set())
+    priced(reg, {spurs.writ_id: Price(low=2764, qty=25), spurs.item_id: Price(low=483, qty=9), shot.writ_id: Price(low=99, qty=73),
+                 shot.item_id: Price(low=5, qty=39010), wisdom.writ_id: Price(low=7622, qty=22), wisdom.item_id: Price(low=100, qty=9),
+                 tux.item_id: Price(low=19999, qty=18)}, at=NOW)
+    d = prices.writs(reg)
+    r = {x["id"]: x for x in d["rows"]}
+    assert (r[spurs.writ_id]["profit"], r[spurs.writ_id]["profit_words"]) == (44175 - 3247, "4g 9s 28c")
+    s = r[shot.writ_id]
+    assert (s["need"], s["item_low"], s["item_words"], s["total"], s["profit"]) == (200, 1000, "10s", 1099, 6720 - 1099), "200 of them, not one"
+    assert r[wisdom.writ_id]["profit_words"] == "\u221210s 2c", "it costs more than the pouch pays"
+    assert (r[tux.writ_id]["profit"], r[tux.writ_id]["profit_words"]) == (None, ""), "no writ listed, no profit"
+    assert "67s 20c at Journeyman, 1g 95s 90c at Expert and 4g 41s 75c at Artisan" in d["pays_words"] and "Unverified" in d["pays_words"]
+    assert prices.writs(SimpleNamespace(profile=TBC, key="tbc"))["pays_words"] == "", "no column for a version without writs.yaml"
 
 
 def test_writs_are_empty_handed_while_prices_are_hidden_and_say_so_when_none_are_known(reg, clock):
@@ -1269,9 +1289,13 @@ def test_writs_are_empty_handed_while_prices_are_hidden_and_say_so_when_none_are
 def test_the_writ_turn_in_places_are_whole_and_only_where_the_version_has_them():
     from oibot_gm.profiles import load_writs
     places, src = load_writs(Path(__file__).resolve().parents[1] / "profiles" / "forever" / "writs.yaml")
-    assert len(places) == 150 and sum(1 for p in places.values() if p.zone) >= 100 and all(p.quest and p.writ_id and p.item_id for p in places.values())
+    assert len(places) == 150 and all(p.zone and p.customer and re.fullmatch(r"\d+\.\d, \d+\.\d", p.at) for p in places.values()) and all(p.quest and p.writ_id and p.item_id for p in places.values())
     assert len({p.quest for p in places.values()}) == 150 and len({p.writ_id for p in places.values()}) == 150
     assert all(s["url"].startswith("https://") and s["read"] for s in src.values())
+    assert {p.pays for p in places.values()} == {6720, 19590, 44175} and {k for k, p in places.items() if p.qty != 1} == {"crafted solid shot"}
+    where = {}
+    for p in places.values():
+        assert where.setdefault(p.customer, (p.zone, p.at)) == (p.zone, p.at), f"{p.customer} stands in one place"
     p = places["practice lock"]
     assert (p.item, p.zone, p.customer, p.quest, p.writ_id, p.item_id) == ("Practice Lock", "Hillsbrad Foothills", "Gorgrash", 94233, 264033, 6712)
     from collections import Counter

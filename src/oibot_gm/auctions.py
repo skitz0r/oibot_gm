@@ -187,3 +187,8 @@ def money(copper: int) -> str:
     g, rest = divmod(copper, 10000)
     s, c = divmod(rest, 100)
     return " ".join(f"{n}{u}" for n, u in ((g, "g"), (s, "s"), (c, "c")) if n or (u == "s" and g and c)) or "0c"
+
+
+def signed(copper: int) -> str:
+    """Money that may be below zero: '−5s' (a crate that pays back more than it costs, a writ that loses money)."""
+    return money(copper) if copper >= 0 else "\u2212" + money(-copper)

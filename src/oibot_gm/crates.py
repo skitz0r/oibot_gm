@@ -6,17 +6,12 @@ The crates, their fills and their pay are UNVERIFIED fan data (crates.yaml `sour
 from __future__ import annotations
 
 from . import discord_auctions, prices
-from .auctions import money
+from .auctions import money, signed
 
 NONE_WORDS = "This game version has no Merchant's Favor crates on record."
 NO_FAVOR = "Favor not on record"  # the group of crates whose pay crates.yaml doesn't know (Artisan)
 
 _VIEW: dict[str, tuple] = {}  # guild key -> (stamp, answer)
-
-
-def signed(copper: int) -> str:
-    """Money that may be below zero: '−5s' when turning the crate in pays more than it cost."""
-    return money(copper) if copper >= 0 else "\u2212" + money(-copper)
 
 
 def _source(reg) -> dict:

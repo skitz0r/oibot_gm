@@ -137,10 +137,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        quest) = THE /run line (C_QuestLog.IsQuestFlaggedCompleted) in each row's `check` (+ `quest`), check_words = its tooltip; each row's
                        `tier` / `tier_rank` (WRIT_TIERS Journeyman · Expert · Artisan; `tiers` [] = no Level column, WRIT_NO_TIER) →
                        {ready, rows [{id, name, item_id | None, writ_low/item_low/total (copper | None), *_words, writ_qty/item_qty}] cheapest total
-                       first, none_words WRITS_NONE, each row's zone / customer / at from GameProfile.writs + places / places_words / places_url /
+                       first, none_words WRITS_NONE, each row's need (`qty`; item_low is for all of them) and profit / profit_words (the level's average pouch, `pays`, less total; auctions.signed) with pays_words the heading's mark, each row's zone / customer / at from GameProfile.writs + places / places_words / places_url /
                        no_zone_words (_writ_source)}; not ready while prices are hidden; answered once per table and set of names. Turn-in
                        places and ids: profiles/<v>/writs.yaml (UNVERIFIED, hand-copied from fan sites 2026-12-09; profiles.load_writs → WritPlace
-                       {item, zone, place, customer, at, quest, writ_id, item_id, tier, verified} by case-folded item name + {ids, places} sources); the site marks the
+                       {item, zone, place, customer, at, quest, writ_id, item_id, tier, verified, qty, pays} by case-folded item name + {ids, places, pays} sources); the site marks the
                        column with a "!" carrying places_words
   crates.py            the Prices page's Crates pane (the owner, 2026-12-16), reads only: GameProfile.crates = profiles/<v>/crates.yaml
                        (profiles.load_crates → Crate{id, tier, kind, favor, pays (copper; a `fine` crate takes its level's fine_favor /
