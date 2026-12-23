@@ -956,7 +956,9 @@ def test_the_prices_tab():
                   # the order's level: a sortable column and a grouping, the server's levels and words
                   'head("tier", "Level", false)', '{ value: "tier", label: "By level" }', "d.no_tier_words", "d.tiers",
                   # 2026-12-09: a place confirmed in game carries a check mark (the server's words) and its spot in the zone
-                  "r.verified && (", "d.verified_words", "r.place"):
+                  "r.verified && (", "d.verified_words", "r.place",
+                  # 2026-12-23: the average pouch less writ and item, best first on the first press, its averages in the mark
+                  'head("profit", "Expected profit", true, mark(d.pays_words))', "r.profit_words", 'key === "profit"', "r.need > 1"):
         assert piece in writs, piece
     # Crates (2026-12-16): each Merchant's Favor crate, its cheapest fill, what it pays, cost per Favor
     crates = (SRC / "pages" / "Crates.tsx").read_text()

@@ -635,7 +635,9 @@ export interface WritRow {
   id: number; name: string; item_id: number | null;
   writ_low: number | null; writ_words: string; writ_qty: number;
   item_low: number | null; item_words: string; item_qty: number;
+  need: number;  // how many of the item it asks for; item_low / item_words are for all of them
   total: number | null; total_words: string;
+  profit: number | null; profit_words: string;  // the level's average Coin Pouch less total; null / "" = no total or no average
   zone: string; place: string; customer: string; at: string;  // where it is turned in; "" = none on record
   verified: boolean;  // the place was confirmed in game (the rest come from a fan guide)
   tier: string; tier_rank: number | null;  // the order's level (Journeyman, Expert, Artisan) and its place lowest first; "" / null = not on record
@@ -645,6 +647,7 @@ export interface WritRow {
 export interface Writs {
   ready: boolean; rows: WritRow[]; none_words: string;
   places: boolean; places_words: string; places_url: string; no_zone_words: string; check_words: string; verified_words: string;
+  pays_words: string;  // the average pouch per level and its source ("" = none on record: no Expected profit column)
   tiers: string[]; no_tier_words: string;  // the levels lowest first ([] = none on record: no Level column)
   words: string;  // prices.page_status: how recent the prices are, or why there are none
 }

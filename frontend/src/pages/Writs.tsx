@@ -9,7 +9,7 @@ import { useLive } from "../hooks/useLive";
 import css from "./prices.module.css";
 
 /** The table's columns a member can sort by; null = the server's order (the cheapest writ and item together first). */
-type SortKey = "name" | "tier" | "zone" | "writ_low" | "item_low" | "total";
+type SortKey = "name" | "tier" | "zone" | "writ_low" | "item_low" | "total" | "profit";
 type Sort = { key: SortKey; down: boolean } | null;
 const DASH = "—";  // a missing figure (the Copy rule's bare dash)
 const GROUP_KEPT = "oibot.writs.group";  // One list, By level or By zone, remembered in this browser only
@@ -45,7 +45,8 @@ function Priced({ words, qty }: { words: string; qty: number }) {
  *  (A to Z, the unplaced last, the server's no_zone_words); Level = the order's level (the server's `tiers` lowest first,
  *  sorted by tier_rank), and By level groups under each, lowest first. The last column copies the row's `check` — a /run line
  *  that asks the game whether the writ's quest is done (CopyButton; the tooltip is the server's check_words). Every price is the server's words; the page composes none.
- *  The `prices` topic reloads it. */
+ *  Expected profit = the level's average Coin Pouch less writ and item (its "!" names the averages and their source);
+ *  its first press sorts highest first. The `prices` topic reloads it. */
 export function WritsView() {
   const [d, setD] = useState<Writs | null>(null);
   const [sort, setSort] = useState<Sort>(null);
@@ -63,7 +64,8 @@ export function WritsView() {
     try { localStorage.setItem(GROUP_KEPT, v); } catch { /* the choice just isn't kept */ }
   };
   const sortBy = (key: SortKey) => {
-    const next: Sort = sort?.key !== key ? { key, down: false } : !sort.down ? { key, down: true } : null;
+    const first = key === "profit";  // the best profit comes first, so it starts highest first
+    const next: Sort = sort?.key !== key ? { key, down: first } : sort.down === first ? { key, down: !first } : null;
     setSort(next);
   };
   const head = (key: SortKey, label: string, right = true, mark?: ReactNode) => (
@@ -81,7 +83,8 @@ export function WritsView() {
   const tiers = d.tiers.length > 0;  // the version knows the orders' levels: a Level column
   const byZone = places && groupBy === "zone";
   const byTier = tiers && groupBy === "tier";
-  const cols = (places ? 5 : 4) + (checks ? 1 : 0) + (tiers ? 1 : 0);
+  const profits = !!d.pays_words;  // the version knows what a turn-in pays: an Expected profit column
+  const cols = (places ? 5 : 4) + (profits ? 1 : 0) + (checks ? 1 : 0) + (tiers ? 1 : 0);
   const wanted = q.trim().toLowerCase();
   const rows = sorted(wanted ? d.rows.filter((r) => r.name.toLowerCase().includes(wanted) || r.zone.toLowerCase().includes(wanted) || r.place.toLowerCase().includes(wanted)) : d.rows, sort);
   // By zone: one group per turn-in zone, A to Z; By level: one per level, lowest first; the rows with none on record
@@ -94,14 +97,15 @@ export function WritsView() {
     groups.push(...[...at.entries()].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b)));
   }
   const noGroup = byZone ? d.no_zone_words : d.no_tier_words;
-  const unverified = (
-    <Tooltip multiline w={280} label={d.places_words}>
-      <Text component="span" size="sm" fw={800} c="yellow.5" aria-label={d.places_words} className={css.unverified}>!</Text>
+  const mark = (words: string) => (
+    <Tooltip multiline w={280} label={words}>
+      <Text component="span" size="sm" fw={800} c="yellow.5" aria-label={words} className={css.unverified}>!</Text>
     </Tooltip>
   );
+  const unverified = mark(d.places_words);
   const line = (r: WritRow) => (
     <Table.Tr key={r.id}>
-      <Table.Td><Text size="sm" fw={600} className={css.itemName}><ItemName id={r.item_id ?? r.id} name={r.name} /></Text></Table.Td>
+      <Table.Td><Text size="sm" fw={600} className={css.itemName}><ItemName id={r.item_id ?? r.id} name={r.name} />{r.need > 1 ? ` ×${r.need}` : ""}</Text></Table.Td>
       {tiers && <Table.Td><Text size="sm" c={r.tier ? undefined : "dimmed"}>{r.tier || DASH}</Text></Table.Td>}
       {places && (
         <Table.Td>
@@ -123,6 +127,7 @@ export function WritsView() {
       <Table.Td ta="right"><Priced words={r.writ_words} qty={r.writ_qty} /></Table.Td>
       <Table.Td ta="right"><Priced words={r.item_words} qty={r.item_qty} /></Table.Td>
       <Table.Td ta="right"><Text size="sm" fw={700} className={css.num} c={r.total_words ? undefined : "dimmed"}>{r.total_words || DASH}</Text></Table.Td>
+      {profits && <Table.Td ta="right"><Text size="sm" fw={700} className={css.num} c={!r.profit_words ? "dimmed" : r.profit! > 0 ? "teal.4" : undefined}>{r.profit_words || DASH}</Text></Table.Td>}
       {checks && (
         <Table.Td ta="right">
           {r.check && (
@@ -157,7 +162,7 @@ export function WritsView() {
                   ...(places ? [{ value: "zone", label: "By zone" }] : [])]} />
             )}
           </Group>
-          <Table.ScrollContainer minWidth={(places ? 820 : 620) + (checks ? 50 : 0) + (tiers ? 110 : 0)}>
+          <Table.ScrollContainer minWidth={(places ? 820 : 620) + (checks ? 50 : 0) + (tiers ? 110 : 0) + (profits ? 110 : 0)}>
             <Table className={css.holdTable} verticalSpacing="sm" highlightOnHover>
               <Table.Thead>
                 <Table.Tr>
@@ -167,6 +172,7 @@ export function WritsView() {
                   {head("writ_low", "Writ")}
                   {head("item_low", "Item")}
                   {head("total", "Writ + item")}
+                  {profits && head("profit", "Expected profit", true, mark(d.pays_words))}
                   {checks && <Table.Th aria-label="Done yet" />}
                 </Table.Tr>
               </Table.Thead>
