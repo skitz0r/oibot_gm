@@ -3,13 +3,14 @@ everything that reads it — the planner's swaps and fill bodies, the answer-for
 default character of an answer."""
 from __future__ import annotations
 
+import pytest
 from conftest import first_slot, join, weekly
 
-from oibot_gm import discord_armory
+from oibot_gm import configops, discord_armory, standing
 from oibot_gm import raidcycle as rc
 from oibot_gm.armory import RosterRow
 from oibot_gm.event_view import character_rows
-from oibot_gm.registry import ArmoryLink
+from oibot_gm.registry import ArmoryLink, RegistryError
 
 RID = "barrow_deeps"
 KEY = "barrow-deeps"
@@ -132,3 +133,40 @@ def test_a_members_own_join_on_a_low_character_is_refused_an_officers_stands_wit
     line = asyncio.run(bot.set_answer(reg, rs, ev, m, "in", None, by="Officer"))
     assert line.startswith("✅") and line.endswith("Rua is below level 60, so auto-fill never places them.")
     assert ev.signups[str(m.discord_id)].status == "in"
+
+
+def test_no_answer_yet_leaves_out_who_has_no_character_at_the_raid_level(reg, rs):
+    """Jon, 2026-12-23: a main below the raid level gives way to a character that may raid; a member with none is left out."""
+    ev, _p = _series(reg, rs, DPS)
+    low, both, unread = _add(reg, 90, "Lowbie", "Priest", "Holy"), _add(reg, 91, "Both", "Mage", "Fire", alt=("Bothalt", "Druid", "Restoration")), _add(reg, 92, "Unread", "Rogue", "Combat")
+    for m in (low, both, unread):
+        reg.regular_add(m.discord_id, KEY, "officer")
+    _level(low.main, 53)
+    _level(both.main, 48, aid=2)
+    got = {m.display_name: c.label for m, c in rc.pool_unanswered(reg, ev)}
+    assert got == {"Both": "Bothalt", "Unread": "Unread"}, "a level nobody has read stays listed"
+
+
+def test_a_raider_is_a_linked_member_at_the_guilds_raider_rank_or_above(reg, monkeypatch):
+    ms = [_add(reg, 100 + i, n, "Mage", "Fire") for i, n in enumerate(("Third", "Fourth", "Outside", "Unlinked"))]
+    for i, m in enumerate(ms[:3]):
+        _level(m.main, 60, aid=i + 1)
+    assert standing.is_raider(reg, ms[0]) is None, "no roster read: nobody can tell"
+    rows = [RosterRow(id=1, name="Third", surname=None, slug="third", level=60, cls="Mage", rank=2),
+            RosterRow(id=2, name="Fourth", surname=None, slug="fourth", level=60, cls="Mage", rank=3)]
+    snap = discord_armory._Snapshot(rows=rows, taken_at="2026-12-12T00:00:00", modified=None, guild_id=1)
+    monkeypatch.setattr(discord_armory, "_load_snapshot", lambda r: snap)
+    assert [standing.is_raider(reg, m) for m in ms] == [True, False, False, False]
+    configops._apply_set(reg, configops.ConfigOp(op="set", path="raider_rank", value="4"), "t")
+    assert reg.config.raider_rank == 4 and standing.is_raider(reg, ms[1]) is True
+    ms[0].test = True
+    assert standing.is_raider(reg, ms[0]) is None, "a puppet has no place in the guild"
+
+
+def test_the_raiders_setting_reads_in_the_ranks_words(reg):
+    line = configops.describe_ops(reg, configops.ops_from_fields(reg, "settings", None, {"raider_rank": "4"})).lines[0]
+    part = line.parts[0]
+    assert (part.label, part.before, part.after) == ("Raiders", "Rank 3 and above", "Rank 4 and above")
+    for bad in ("0", "11", "core"):
+        with pytest.raises(RegistryError, match="from 1 .Guild Master. to 10"):
+            configops._apply_set(reg, configops.ConfigOp(op="set", path="raider_rank", value=bad), "t")

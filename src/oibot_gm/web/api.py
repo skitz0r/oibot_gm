@@ -3167,6 +3167,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
                 "guild_channels": bot.guild_channels(reg), "guild_roles": guild_roles,
                 "settings": {"timezone": cfg.timezone, "ask_audience": cfg.ask_audience, "about": cfg.about or "", "officer_roles": officer_roles, "news_keywords": list(cfg.news_keywords),
                              "loot_log": bool(cfg.loot_log), "loot_log_state": loot_log_state(reg), "public": bool(cfg.public), "test_server": bool(cfg.test_server),
+                             "raider_rank": str(cfg.raider_rank), "raider_ranks": [{"value": str(n), "label": standing_mod.raider_rank_words(n)} for n in range(1, standing_mod.RANKS_MAX + 1)],
                              "officer_roles_pending": cfg.officer_roles_pending(), "owner_id": str(cfg.owner_discord_id) if cfg.owner_discord_id else None,
                              "owner_name": owner_name(bot, reg) if cfg.owner_discord_id else None,  # what the page prints, never the snowflake
                              "member_roles": [{"id": str(rid), "name": reg.role_names.get(rid, f"role:{rid}")} for rid in cfg.member_role_ids],

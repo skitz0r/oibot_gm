@@ -1,0 +1,1 @@
+import{w as e}from"./index-qvF1crS8.js";var t=e(`outline`,`chevron-down`,`ChevronDown`,[[`path`,{d:`M6 9l6 6l6 -6`,key:`svg-0`}]]);export{t};

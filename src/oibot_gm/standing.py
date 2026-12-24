@@ -31,6 +31,37 @@ def seat_rank(reg, m) -> str:
     return f"g{idx}" if idx is not None else "member"
 
 
+RANKS_MAX = 10  # the game's cap on a guild's ranks
+
+
+def raider_rank_words(n: int) -> str:
+    """Config's "Raiders" setting in words (GuildConfig.raider_rank, 1 = Guild Master): "Rank 3 and above"."""
+    from . import discord_armory
+    words = discord_armory.rank_words(int(n) - 1)
+    return words if int(n) == 1 else f"{words} and above"
+
+
+def parse_raider_rank(value) -> int:
+    """'3', 3 or 'Rank 3' → 3; ValueError with the sentence a reader gets for anything outside the game's ranks."""
+    s = str(value if value is not None else "").strip().lower().removeprefix("rank").removesuffix("and above").strip()
+    if not s.isdecimal() or not 1 <= int(s) <= RANKS_MAX:
+        raise ValueError(f"Raiders is a rank from 1 (Guild Master) to {RANKS_MAX}.")
+    return int(s)
+
+
+def is_raider(reg, m) -> bool | None:
+    """Whether a member is a raider on the officers' No answer yet tab (Jon, 2026-12-23): a linked character of theirs is
+    in the guild at GuildConfig.raider_rank or above. A guest is not; None = nobody can tell (no guild linked, its roster
+    not read, or a puppet). A guild member whose rank the roster read doesn't give counts as a raider."""
+    if m is None or m.test:
+        return None
+    from . import discord_armory
+    standing, idx = discord_armory.guild_standing(reg, m)
+    if standing is None:
+        return None
+    return standing == "member" and (idx is None or idx < reg.config.raider_rank)
+
+
 def character_rank(reg, m, c) -> str:
     """The rank a character plays at: an alt reads 'alt', the main its member's seat_rank."""
     if c is None:

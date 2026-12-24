@@ -12,6 +12,7 @@ from typing import Callable
 from . import assignments
 from . import consequences as cq
 from . import raidcycle as rc
+from . import standing
 from .constants import MARK_WORDS, PAGE_WORDS, field_help, switch_words
 from .registry import LINEUP_MAX, LINEUP_MAX_WORDS, Registry, RegistryError, schedule_name
 
@@ -513,7 +514,8 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
     # the answers live on the first raid: once it has ended (a later raid still to play) nobody answers any more
     answering = live and first.state not in CLOSED
     waiting = rc.pool_unanswered(reg, first) if answering else []
-    rows["none"] = [{"uid": str(m.discord_id), "display_name": m.display_name, "character": c.label, "cls": c.cls, "spec": c.spec} for m, c in waiting]
+    rows["none"] = [{"uid": str(m.discord_id), "display_name": m.display_name, "character": c.label, "cls": c.cls, "spec": c.spec,
+                     "raider": standing.is_raider(reg, m)} for m, c in waiting]
     activity = []
     for p in parts:
         activity += list(reversed(rc.log_rows(reg, p)))

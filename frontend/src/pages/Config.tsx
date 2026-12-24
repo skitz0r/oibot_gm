@@ -31,7 +31,9 @@ interface ConfigData {
     /** B10: listed on the public homepage, /api/public and the public /schedule page (false = unlisted) */
     public: boolean;
     /** a test server: its card sits under the homepage's Test servers tab, never beside the guild's */
-    test_server: boolean };
+    test_server: boolean;
+    /** who an event's No answer yet tab lists as Raiders: the lowest in-game rank ("1" = Guild Master), and the choices in words */
+    raider_rank: string; raider_ranks: { value: string; label: string }[] };
   test_bench: { members: number; runs: string[] }; owner: boolean;
   revs?: Record<string, string>;
 }
@@ -41,8 +43,8 @@ interface PublicInfo { name: string; about: string | null; invite_url: string | 
 /** who may ask, narrowest first: moving right widens the audience (and the share of the model budget) */
 const AUDIENCES = ["officers", "confirmed", "registered", "everyone"];
 
-type SettingsDraft = { timezone: string; ask_audience: string; about: string; officer_roles: string[] };
-const FIELD_WORDS: Record<keyof SettingsDraft, string> = { timezone: "Timezone", ask_audience: "Who may ask", about: "About the guild", officer_roles: "Officer roles" };
+type SettingsDraft = { timezone: string; ask_audience: string; about: string; officer_roles: string[]; raider_rank: string };
+const FIELD_WORDS: Record<keyof SettingsDraft, string> = { timezone: "Timezone", ask_audience: "Who may ask", about: "About the guild", officer_roles: "Officer roles", raider_rank: "Raiders" };
 const same = (a: unknown, b: unknown) => JSON.stringify(Array.isArray(a) ? [...a].sort() : a) === JSON.stringify(Array.isArray(b) ? [...b].sort() : b);
 
 export function ConfigPage({ meta }: { meta: Meta }) {
@@ -206,7 +208,7 @@ function SettingsCard({ meta, data, draft, setDraft, stale, onReload, onSaved }:
   const st = data.settings;
   const ro = !data.owner;
   const aboutMax = meta.about_max || 600;
-  const base: SettingsDraft = { timezone: st.timezone, ask_audience: st.ask_audience, about: st.about || "", officer_roles: st.officer_roles.map((r) => r.id) };
+  const base: SettingsDraft = { timezone: st.timezone, ask_audience: st.ask_audience, about: st.about || "", officer_roles: st.officer_roles.map((r) => r.id), raider_rank: st.raider_rank };
   const d = draft;
   // a reload while editing re-bases the draft: a field nobody touched here takes the new stored value; a field edited here
   // AND changed by someone else is a conflict the owner settles field by field (Keep mine / Take theirs) before Save —
@@ -248,9 +250,11 @@ function SettingsCard({ meta, data, draft, setDraft, stale, onReload, onSaved }:
   const roleOptions = [...data.guild_roles.map((r) => ({ value: r.id, label: r.name })), ...st.officer_roles.filter((r) => !known.has(r.id)).map((r) => ({ value: r.id, label: `${r.name} (deleted role)` }))];
   const tzLabel = (z: string) => meta.timezones?.flatMap((g) => g.items).find((i) => i.value === z)?.label || z;
   const roleName = (id: string) => roleOptions.find((o) => o.value === id)?.label || id;
+  const rankLabel = (n: string) => st.raider_ranks.find((o) => o.value === n)?.label || n;
   /** a draft value in words, for the conflict lines */
   const show = (k: keyof SettingsDraft, v: SettingsDraft[keyof SettingsDraft]) => k === "timezone" ? tzLabel(String(v))
     : k === "officer_roles" ? ((v as string[]).map((x) => `@${roleName(x)}`).join(", ") || "none")
+    : k === "raider_rank" ? rankLabel(String(v))
     : k === "about" ? (String(v).trim() ? `“${String(v).trim().slice(0, 60)}${String(v).trim().length > 60 ? "…" : ""}”` : "empty") : String(v);
 
   function changes(): Record<string, unknown> {
@@ -258,6 +262,7 @@ function SettingsCard({ meta, data, draft, setDraft, stale, onReload, onSaved }:
     const f: Record<string, unknown> = {};
     if (d.timezone !== base.timezone) { f.timezone = d.timezone; if (tzPreview?.described?.consequences?.length) f.timezone_runs = tzRuns; }
     if (d.ask_audience !== base.ask_audience) f.ask_audience = d.ask_audience;
+    if (d.raider_rank !== base.raider_rank) f.raider_rank = d.raider_rank;
     if (d.about.trim() !== base.about.trim()) f.about = d.about.trim();
     if ([...d.officer_roles].sort().join(",") !== [...base.officer_roles].sort().join(",")) f.officer_roles = d.officer_roles;
     return f;
@@ -287,6 +292,7 @@ function SettingsCard({ meta, data, draft, setDraft, stale, onReload, onSaved }:
           <Fact label="Timezone" value={`${tzLabel(st.timezone)} (${st.timezone})`} />
           <Fact label="Who may ask the bot questions" value={st.ask_audience} />
           <Fact label="Officer roles" value={st.officer_roles.map((r) => `@${r.name}`).join(", ") || "none (Manage Server counts)"} />
+          {meta.armory && <Fact label="Raiders" value={rankLabel(st.raider_rank)} />}
           <Fact label="About the guild" value={st.about || "—"} />
         </SimpleGrid>
         {st.officer_roles_pending.length > 0 && <Text size="xs" c="orange" px="md" pb="md">Not found in the server (from an older config, by name): {st.officer_roles_pending.join(", ")}. Edit the settings to pick the role again.</Text>}
@@ -334,6 +340,12 @@ function SettingsCard({ meta, data, draft, setDraft, stale, onReload, onSaved }:
         </Box>
         <Select label="Who may ask the bot questions" description="/ask, DMs, @mentions; others get the static guide" data={AUDIENCES} value={d.ask_audience} onChange={(v) => v && setDraft({ ...d, ask_audience: v })} allowDeselect={false} w={260} />
         <MultiSelect label="Officer roles" description="Discord roles that count as officer (Manage Server always does)" data={roleOptions} value={d.officer_roles} onChange={(v) => setDraft({ ...d, officer_roles: v })} searchable w={420} />
+        {meta.armory && (
+          <Group gap={0} align="flex-end" wrap="nowrap">
+            <Select label="Raiders" data={st.raider_ranks} value={d.raider_rank} onChange={(v) => v && setDraft({ ...d, raider_rank: v })} allowDeselect={false} w={260} />
+            <FieldHelp label="About Raiders" text="Members at this in-game rank or above are listed as Raiders on an event's No answer yet tab. Everyone else is listed under Non-raiders and guests." />
+          </Group>
+        )}
         <Box>
           <Textarea label="About the guild" description="one paragraph on the public homepage and in the static guide to unregistered visitors" value={d.about} maxLength={aboutMax} autosize minRows={2}
             onChange={(e) => setDraft({ ...d, about: e.currentTarget.value })} />

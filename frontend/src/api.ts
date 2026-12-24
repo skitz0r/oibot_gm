@@ -191,6 +191,8 @@ export interface PageWords {
   tentative_mark: string;
   /** the Signups tabs (SignupTabs): each tab's label and the sentence its empty list says */
   signup_tabs: Record<SignupTab, { label: string; empty: string }>;
+  /** the No answer yet tab's two headings */
+  signup_parts: { raiders: string; others: string };
   /** the event card's Assignments section (components/events/Assignments.tsx): headings, button words and aria labels;
    *  `{label}` / `{name}` are filled by the page */
   assignments: { title: string; debuffs: string; blessings: string; custom: string; all: string; add_label: string; label_field: string;
@@ -360,7 +362,8 @@ export interface AssignView {
  *  bless:<Class> | label. → the server's line and that roster's fresh view; a refusal throws its one sentence. */
 export const assign = (key: string, body: { roster: number; field: string; member?: string; value?: string; text?: string }) =>
   api.post<{ message: string; assignments: AssignView }>(`/api/run/${encodeURIComponent(key)}/assign`, body);
-export interface EventPerson { uid: string; display_name: string; character: string; cls: string; spec: string; icon_title?: string }
+export interface EventPerson { uid: string; display_name: string; character: string; cls: string; spec: string; icon_title?: string;
+  /** No answer yet only: in the guild at Config's Raiders rank or above (standing.is_raider); null = nobody can tell */ raider?: boolean | null }
 /** One row of the Bot activity tab (event_activity.activity_json): every word is the server's. */
 export interface BotActivityRow {
   id: string; kind: string; kind_label: string; where: string | null; person: EventPerson | null;
