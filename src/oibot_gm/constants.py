@@ -338,8 +338,10 @@ PAGE_WORDS = {
                     "maybe": {"label": "Tentative", "empty": "Nobody said Tentative."},
                     "sub": {"label": "Bench", "empty": "Nobody is on the bench."},
                     "out": {"label": "No thanks", "empty": "Nobody said No thanks."},
-                    "none": {"label": "No answer yet", "empty": "Everyone has answered."},
+                    "none": {"label": "No answer yet", "empty": "Everyone who can raid has answered."},
                     "away": {"label": "Away", "empty": "Nobody is away that day."}},
+    # the No answer yet tab's two headings (standing.is_raider), drawn once the guild's roster is read
+    "signup_parts": {"raiders": "Raiders", "others": "Non-raiders and guests"},
     # the event card's Assignments section (spec 2026-12-02 §3, §5): headings, button words and aria labels only — a row
     # is its name and its people, so no sentence explains anything here ({label} / {name} are filled by the page)
     # debuffs / blessings / other = the board post's headings (the post prints the custom labels under "Other");

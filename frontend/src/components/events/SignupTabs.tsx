@@ -38,10 +38,20 @@ function PersonLine({ p, meta, right }: { p: AnyPerson; meta: Meta; right?: Reac
   );
 }
 
+/** A tab's list in parts: Raiders, then everyone else, when the server says who is a raider (the officers' No answer yet
+ *  tab, once the guild's roster is read); an empty part is left out. Any other list is one part with no heading. */
+function parts(people: AnyPerson[], meta: Meta): { title: string | null; people: AnyPerson[] }[] {
+  const raider = (p: AnyPerson) => ("raider" in p ? p.raider : null);
+  if (!people.some((p) => typeof raider(p) === "boolean")) return [{ title: null, people }];
+  const words = meta.page_words.signup_parts;
+  return [{ title: words.raiders, people: people.filter((p) => raider(p) === true) },
+    { title: words.others, people: people.filter((p) => raider(p) !== true) }].filter((x) => x.people.length > 0);
+}
+
 /** The Signups tabs: one tab per key in `tabs` (the first shown first), each with its label and the server's count; a
  *  tab lists its members grouped by class, a class per column under its class icon and count (the Discord sheet's
  *  layout), one member per line; an empty tab says so in the server's sentence. The labels and empty sentences are
- *  meta.page_words.signup_tabs. `right` draws the end of a row (the officers' ⋮; nothing on the members' page). */
+ *  meta.page_words.signup_tabs. The officers' No answer yet tab splits into Raiders and the rest (parts). `right` draws the end of a row (the officers' ⋮; nothing on the members' page). */
 export function SignupTabs({ tabs, counts, rows, meta, right }: {
   tabs: SignupTab[]; counts: Record<string, number>; rows: Record<string, MemberPerson[] | EventPerson[]>; meta: Meta;
   right?: (p: EventPerson | MemberPerson) => React.ReactNode;
@@ -56,22 +66,25 @@ export function SignupTabs({ tabs, counts, rows, meta, right }: {
         ))}
       </Tabs.List>
       {tabs.map((t) => {
-        const groups = byClass<AnyPerson>(rows[t] || [], meta);
+        const people: AnyPerson[] = rows[t] || [];
         return (
           <Tabs.Panel key={t} value={t}>
-            {groups.length === 0 ? <Text size="sm" c="dimmed" mt="sm">{words[t].empty}</Text> : (
-              <div className={css.classes}>
-                {groups.map((g) => (
-                  <div key={g.cls} className={css.classGroup}>
-                    <Group gap={6} wrap="nowrap" mih={22}>
-                      {g.cls && <GameIcon meta={meta} kind="class" id={g.cls} size={22} title={g.cls} />}
-                      <Text size="sm" fw={700} c="dimmed">{g.people.length}</Text>
-                    </Group>
-                    {g.people.map((p, i) => <PersonLine key={"uid" in p ? `${p.uid}:${p.character}` : `${p.display_name}:${p.character}:${i}`} p={p} meta={meta} right={right?.(p)} />)}
-                  </div>
-                ))}
-              </div>
-            )}
+            {people.length === 0 ? <Text size="sm" c="dimmed" mt="sm">{words[t].empty}</Text> : parts(people, meta).map((part) => (
+              <Box key={part.title || ""} mt={part.title ? "lg" : undefined}>
+                {part.title && <Group gap={8}><Text size="sm" fw={700}>{part.title}</Text><Text size="sm" fw={700} c="dimmed">{part.people.length}</Text></Group>}
+                <div className={css.classes}>
+                  {byClass(part.people, meta).map((g) => (
+                    <div key={g.cls} className={css.classGroup}>
+                      <Group gap={6} wrap="nowrap" mih={22}>
+                        {g.cls && <GameIcon meta={meta} kind="class" id={g.cls} size={22} title={g.cls} />}
+                        <Text size="sm" fw={700} c="dimmed">{g.people.length}</Text>
+                      </Group>
+                      {g.people.map((p, i) => <PersonLine key={"uid" in p ? `${p.uid}:${p.character}` : `${p.display_name}:${p.character}:${i}`} p={p} meta={meta} right={right?.(p)} />)}
+                    </div>
+                  ))}
+                </div>
+              </Box>
+            ))}
           </Tabs.Panel>
         );
       })}

@@ -1284,7 +1284,11 @@ the one character they raid on there. Regulars are the people the bot *expects* 
   *Away* row) automatically: when the sheet opens, and on a sheet already open when the absence is recorded; clearing
   the absence puts them back to unanswered.
 - **Officers see who hasn't answered**: an event's Signups on the Events page has a *No answer yet* tab with its count and the
-  names (grouped by class, one per line, spec icon + character); the officer
+  names (grouped by class, one per line, spec icon + character). Anyone whose characters are all below the raid level
+  (60) is left out. A member whose main is below it is listed on a character of theirs that can raid. A character
+  whose level the bot hasn't read stays listed. Once the guild's in-game roster is read, the tab lists **Raiders** first, then
+  **Non-raiders and guests**. A raider has a linked character in the guild at the rank Config › Settings › **Raiders**
+  names, or above it (*Rank 3 and above* until the owner changes it). The officer
   health card's **No answer** names them; MCP `get_run` and an officer's `/ask` carry the same list. The list is
   officer-only: a member's `/ask` gets the count of who hasn't answered, never the names (nor the names of who could
   cover a short role but hasn't signed).
@@ -1445,7 +1449,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    seats are open.*), once. Any time it shows *Also on another event* (who joined another event that night) and *Away that day* (each with the reason
    recorded). The list says once which time zone every time on the page is in (*Times in Berlin.*), and a test event's
    page carries a *test event* chip beside its state. **Signups** has five tabs, each with its count — *Joined* (shown first), *Tentative*, *Bench*, *No thanks*, *No answer yet*
-   — and a tab lists its names grouped by class, a class per column under its icon as on the Discord sheet, one per
+   — and a tab lists its names grouped by class (*No answer yet* in two parts, **Raiders** and **Non-raiders and guests**), a class per column under its icon as on the Discord sheet, one per
    line, each with its spec icon and the row **⋮** (the same on-behalf
    list the Test bench's cards have). When **Role switches** has a line for that member, their **⋮** offers it too,
    after *Join* and before *Bench*: the spec's icon with *Switch: Holy* (or *Answer for them: Holy*, *Ask: Holy*), and
@@ -2830,7 +2834,7 @@ the faction, the kind of guild (PvP, Normal, Roleplay or Roleplay PvP), how many
 Nobody is DMed; the ops channel gets one line naming the guild. Once linked, the bot reads the guild's roster every
 three hours: it says who is *in the guild*, which guild characters no record here is linked to, and what officers review
 when they link characters in bulk (§7 `/roster armory`, §2a Members). It reads the in-game rank only for the Members page: **Member** when a linked character is on the roster, **Guest**
-when none is, and the rank under it (*Guild Master*, *Rank 3*: the armory never names a rank). That in-game rank seats people
+when none is, and the rank under it (*Guild Master*, *Rank 3*: the armory never names a rank, so the owner types the names under Config › Settings › **In-game rank names**, and the site and Discord show them instead). That in-game rank seats people
 (the guild master first, the lowest rank where *trial* stood, then guests, alts and pugs) and weighs loot: everyone
 in the guild reads the *member* factor, a guest the *guest* factor (§9). Discord roles stay the authority for officers. If the armory ever shows another guild at that name's address, the bot stops
 reading it and says so once in the ops channel; link the guild again to fix it. When the armory is down or answers
@@ -3450,7 +3454,7 @@ news post says can make the review read or write another server.
 | `list_guild_guides` · `withdraw_guild_guide` · `restore_guild_guide` | the guild guide library (§3b): every version, newest first, with its faction, when, who uploaded it, `latest` and `withdrawn` · take one out of members' reach or bring it back — **a decision: needs `OIBOT_MCP_ACTOR`** (`preview=true` = the sentences, no actor). No tool uploads or gets a guide: a BattleTag and an import string must not land in a transcript |
 | `save_characters` · `set_member` · `set_dm` | character table rows (a row's `flex` list sets its extra roles) · rank / confirm / main · DMs on or off — **a rank or a confirm needs `OIBOT_MCP_ACTOR`** (D8); a main change, a respec, retire and delete don't |
 | `import_members` | a roster from a signup list (§7): rows `{discord_id, name, character, cls, spec, offspec?, rank?}` — `scripts/raidhelper_roster.py --members event.json` writes them from a Raid-Helper export — register each person with the character as their main; `preview=true` lists what would be added and skipped, nothing written; a row's `rank` needs the actor (D8), without one they start as trial |
-| `set_channel` · `set_config` | a bot channel by name, or `clear=true` to stop using one (one of the two; `loot` = the public loot log; refused when the bot can't post there; `preview=true` says what is posted, pinned or forgotten) · timezone (with events open or locked, preview it, then add `timezone_runs`: `keep` or `move`), ask audience, about, officer roles (the whole list of ids or role NAMES, resolved by the bot; @everyone and bots' own roles refused; `[]` for none), news keywords, `loot_log` on/off, `public` (listed on the homepage and the public schedule, or not), `test_server` on/off (its card under the homepage's Test servers tab), `error_dm_ids` (who gets the error alerts; null = the owner, `[]` = nobody) — one or several as `fields` |
+| `set_channel` · `set_config` | a bot channel by name, or `clear=true` to stop using one (one of the two; `loot` = the public loot log; refused when the bot can't post there; `preview=true` says what is posted, pinned or forgotten) · timezone (with events open or locked, preview it, then add `timezone_runs`: `keep` or `move`), ask audience, about, officer roles (the whole list of ids or role NAMES, resolved by the bot; @everyone and bots' own roles refused; `[]` for none), news keywords, `loot_log` on/off, `public` (listed on the homepage and the public schedule, or not), `test_server` on/off (its card under the homepage's Test servers tab), `raider_rank` (1 = Guild Master to 10: the lowest in-game rank listed as Raiders on *No answer yet*), `rank_names` (`{"3": "Officer"}`: the in-game ranks' names, which the armory never gives; `""` takes one away), `error_dm_ids` (who gets the error alerts; null = the owner, `[]` = nobody) — one or several as `fields` |
 | `recruitment` · `set_recruitment` · `create_invite` | applications open or closed, the note, the invite, member roles (by name or id) and the questions · change any of them in one write (questions = the whole ordered list; the registration card follows) · a permanent invite to a channel you name, created and saved as the invite link in one step (`preview=true` shows it first) |
 | `list_applications` · `decide_application` | open applications and the last 20 decided (character, schedules, answers, when) · accept or decline one by the applicant's name, character or id, with a note to them |
 | `test_bench` | seed (`count=0` = the whole built-in roster; more than it is capped) / `run` (`tempo` = quick, standard, slow or minutes; refused without a signup channel) / answer (a mix of join/tentative/bench/out, yes/no on the puppets' open asks, or one `member` + `status`, `maybe` for Tentative) / clear / compose / comp / feed (the test feed) / state, as `/gm test` and the site's Test bench |

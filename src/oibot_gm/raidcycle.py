@@ -3310,8 +3310,17 @@ def pool_unanswered(reg: Registry, ev: RaidEvent) -> list[tuple[Member, Register
     main): the Events page's "No answer yet" and Answer-for-them rows, health's "no answer on the sheet" hint. A one-off
     lists every member's main without an answer; on a recurring run `expected` IS run_pool, so it equals not_answered.
     A member run_pool gives no character (no active main, and not a regular) is never listed — health's hint never names
-    them, even when an alt of theirs plays the role."""
-    return sorted([(m, c) for m, c in run_pool(reg, ev) if c and str(m.discord_id) not in ev.signups], key=lambda mc: mc[0].display_name.lower())
+    them, even when an alt of theirs plays the role. A character below the raid level gives way to one of theirs that may
+    raid (raid_characters, by name), and a member with none is left out (Jon, 2026-12-23)."""
+    out = []
+    for m, c in run_pool(reg, ev):
+        if not c or str(m.discord_id) in ev.signups:
+            continue
+        if not reg.can_raid(c):
+            c = min(reg.raid_characters(m), key=lambda x: (not x.is_main, x.label.lower()), default=None)
+        if c is not None:
+            out.append((m, c))
+    return sorted(out, key=lambda mc: mc[0].display_name.lower())
 
 
 def regular_answers(reg: Registry, ev: RaidEvent) -> list[dict]:
