@@ -484,6 +484,12 @@ class GuildConfig(BaseModel):
     # beside the guild's own card, so a guild member never mistakes it for the guild (the not-a-member page and the
     # /schedule index do the same)
     test_server: bool = False
+    # Jon, 2026-12-23: who the event page's No answer yet tab lists as Raiders: this in-game rank and every rank above it,
+    # as the Members page counts them (1 = Guild Master, 3 = "Rank 3"). Display only: seats and loot read standing.seat_rank
+    raider_rank: int = 3
+    # the names of the in-game ranks (1 = the top), typed by the owner: the armory gives only a rank's place. A rank with
+    # no name here reads "Guild Master" / "Rank n" (discord_armory.rank_words)
+    rank_names: dict[int, str] = Field(default_factory=dict)
     recruitment: Recruitment = Field(default_factory=Recruitment)  # the Discord application: open/closed, a note, the guild's questions
     # people holding one of these Discord roles register without applying (existing members who haven't registered yet); officers always can
     member_role_ids: list[int] = Field(default_factory=list)

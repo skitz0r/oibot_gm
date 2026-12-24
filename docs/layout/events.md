@@ -228,7 +228,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        dropped_*), apply_lineup = THE write (run keys never change; a removed raid's file cancelled with `dropped`, its dict dropped,
                        no notice, no card; one store.batch), _part_dict (shared with ensure_run)
                        Phase 4 (§5.67, the Events / Schedules / Raids pages): occurrence_index(reg, rs) = event_of_occurrence for many nights in ONE pass
-                       (the finder answers through it); next_runs_of; pool_unanswered(reg, ev) = the pool minus everyone with a row (No answer yet,
+                       (the finder answers through it); next_runs_of; pool_unanswered(reg, ev) = the pool minus everyone with a row and everyone with no character at the raid level (No answer yet,
                        Answer for someone, health's hint); rehearsal_run; run_timing(reg, first) (the inverse of the settings Reschedule takes);
                        lineup_fixed(rs, ev) = THE lineup lock rule (lineup_refusal and Edit lineup read it); parse_run_lineup; roster_trim = a lowered
                        roster count drops the board places and pins on the roster that goes (plan_lineup's trimmed_places / trimmed_pins, apply_lineup);

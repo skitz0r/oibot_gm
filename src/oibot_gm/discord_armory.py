@@ -191,11 +191,14 @@ def in_guild(reg, c: RegisteredCharacter) -> bool | None:
 GUILD_MASTER_WORDS = "Guild Master"
 
 
-def rank_words(rank: int | None) -> str | None:
-    """The in-game rank as the Members page prints it: the armory names no rank, only its index, so index 0 is
-    'Guild Master' and index n is 'Rank n+1' (its place from the top of the guild's rank list); None for not known."""
+def rank_words(rank: int | None, reg=None) -> str | None:
+    """The in-game rank as the Members page prints it: the name the owner gave it (GuildConfig.rank_names, keyed by its
+    place from the top). The armory names no rank, only its index, so an unnamed index 0 is 'Guild Master' and index n
+    is 'Rank n+1'; None for not known."""
     if rank is None:
         return None
+    if reg is not None and reg.config.rank_names.get(rank + 1):
+        return reg.config.rank_names[rank + 1]
     return GUILD_MASTER_WORDS if rank == 0 else f"Rank {rank + 1}"
 
 
