@@ -170,3 +170,23 @@ def test_the_raiders_setting_reads_in_the_ranks_words(reg):
     for bad in ("0", "11", "core"):
         with pytest.raises(RegistryError, match="from 1 .Guild Master. to 10"):
             configops._apply_set(reg, configops.ConfigOp(op="set", path="raider_rank", value=bad), "t")
+
+
+def test_a_rank_the_owner_named_reads_by_its_name(reg):
+    """Jon, 2026-12-23: the armory gives only a rank's number, so the owner types the names; place 3 is the armory's index 2."""
+    def put(fields):
+        for op in configops.ops_from_fields(reg, "settings", None, fields):
+            configops._apply_set(reg, op, "t")
+
+    put({"rank_names": {"3": " Big  Guy ", "4": "Pal"}})
+    assert reg.config.rank_names == {3: "Big Guy", 4: "Pal"}
+    assert discord_armory.rank_words(2, reg) == "Big Guy" and discord_armory.rank_words(0, reg) == "Guild Master" and discord_armory.rank_words(4, reg) == "Rank 5"
+    assert standing.rank_label("g2", reg) == "Big Guy" and standing.raider_rank_words(3, reg) == "Big Guy and above"
+    part = configops.describe_ops(reg, configops.ops_from_fields(reg, "settings", None, {"rank_names": {"3": "Big Guy", "4": "", "5": "New"}})).lines[0].parts[0]
+    assert (part.label, part.before, part.after) == ("In-game rank names", "Rank 4: Pal, Rank 5: no name", "Rank 4: no name, Rank 5: New")
+    put({"rank_names": {"4": ""}})
+    assert reg.config.rank_names == {3: "Big Guy"}, "only the ranks named change"
+    for bad in ({"11": "x"}, {"3": "a, b"}, {"3": "x" * 31}):
+        with pytest.raises(RegistryError):
+            put({"rank_names": bad})
+    assert type(reg.config).model_validate_json(reg.config.model_dump_json()).rank_names == {3: "Big Guy"}

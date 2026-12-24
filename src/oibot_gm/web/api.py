@@ -720,7 +720,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         return {
             "display_name": m.display_name if m else v.name, "registered": m is not None,
             "characters_rev": reg.characters_rev(m) if m else None, "rank": m.rank if m else None,  # the table's base (a stale save is refused, 409)
-            "standing": standing, "guild_rank": discord_armory.rank_words(grank),
+            "standing": standing, "guild_rank": discord_armory.rank_words(grank, reg),
             "must_apply": must_apply(v),  # a newcomer: the page points to the Discord application instead of the character table
             "characters": [char_json(reg, c, seat_runs(reg, rs, m)) for c in (m.active() if m else [])],
             "roles": {"primary": primary, "flex": list(flex)},
@@ -2828,7 +2828,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             counted = tracked and not m.test and reg.attendance(m, days, bench=True)[1] > 0
             standing, grank = (None, None) if m.test else discord_armory.guild_standing(reg, m)  # Member / Guest + the in-game rank (display only)
             rows.append({"uid": str(m.discord_id), "display_name": m.display_name, "verification": reg.verification(m.discord_id), "privilege": "test" if m.test else p,
-                         "rank": m.rank, "standing": standing, "guild_rank": discord_armory.rank_words(grank),
+                         "rank": m.rank, "standing": standing, "guild_rank": discord_armory.rank_words(grank, reg),
                          "dm": not m.dm_opt_out, "characters_rev": reg.characters_rev(m), "test": bool(m.test),
                          "characters": [char_json(reg, c, seat_runs(reg, rs, m)) for c in chars], "absences": [absence_json(reg, a) for a in upcoming],
                          "away": away, "away_now": away_now is not None,
@@ -3167,7 +3167,9 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
                 "guild_channels": bot.guild_channels(reg), "guild_roles": guild_roles,
                 "settings": {"timezone": cfg.timezone, "ask_audience": cfg.ask_audience, "about": cfg.about or "", "officer_roles": officer_roles, "news_keywords": list(cfg.news_keywords),
                              "loot_log": bool(cfg.loot_log), "loot_log_state": loot_log_state(reg), "public": bool(cfg.public), "test_server": bool(cfg.test_server),
-                             "raider_rank": str(cfg.raider_rank), "raider_ranks": [{"value": str(n), "label": standing_mod.raider_rank_words(n)} for n in range(1, standing_mod.RANKS_MAX + 1)],
+                             "raider_rank": str(cfg.raider_rank), "raider_ranks": [{"value": str(n), "label": standing_mod.raider_rank_words(n, reg)} for n in range(1, standing_mod.RANKS_MAX + 1)],
+                             # by place: each in-game rank's name, "" while it has none, as far down as the roster read goes
+                             "rank_names": {str(n): cfg.rank_names.get(n, "") for n in range(1, standing_mod.ranks_in_use(reg) + 1)}, "rank_name_max": standing_mod.RANK_NAME_MAX,
                              "officer_roles_pending": cfg.officer_roles_pending(), "owner_id": str(cfg.owner_discord_id) if cfg.owner_discord_id else None,
                              "owner_name": owner_name(bot, reg) if cfg.owner_discord_id else None,  # what the page prints, never the snowflake
                              "member_roles": [{"id": str(rid), "name": reg.role_names.get(rid, f"role:{rid}")} for rid in cfg.member_role_ids],

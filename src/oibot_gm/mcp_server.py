@@ -1139,7 +1139,8 @@ def set_config(field: str | None = None, value: Any = None, fields: dict[str, An
     """Guild settings (owner): timezone (IANA name), ask_audience, about (text), news_keywords (a list of words or
     phrases that make a news item relevant), loot_log (bool: the public award log), public (bool: the guild is LISTED — a
     card on the public homepage and a public /schedule page; false = unlisted, its members still log in), test_server (bool: a test server — its homepage card sits under the Test servers tab, never beside the guild), raider_rank (1-10, 1 = Guild Master: the lowest
-    in-game rank an event's No answer yet tab lists as Raiders), officer_roles (the WHOLE list of role
+    in-game rank an event's No answer yet tab lists as Raiders), rank_names ({place: name}, 1 = the top: the
+    in-game ranks' names, which the armory never gives; only the ranks named change, "" takes a name away), officer_roles (the WHOLE list of role
     ids or role NAMES — the bot resolves names against the server's roles; @everyone and a bot's or integration's managed
     role are refused; always a list: ["123456789", "Officer"]; [] for none — a bare string is refused), error_dm_ids (who
     gets the error alerts: a list of Discord user ids; null = the owner, the default; [] = nobody), channel:<kind> (as

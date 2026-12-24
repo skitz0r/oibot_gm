@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field, PrivateAttr
 from .llm.provider import Provider
 from .constants import OLD_WORDS_PROMPT, PAGE_WORDS, ROLES, schedule_line_label, switch_words
 from .loot_ops import SCHEMA as LOOT_SCHEMA
-from .standing import parse_raider_rank, raider_rank_words
+from .standing import parse_raider_rank, parse_rank_names, raider_rank_words, rank_names_words
 from .registry import NEW_CHANNEL_FIELDS, PLAIN_GROUPS, PLAIN_WEB, RANKS, SCHEDULE_CHANNELS, PlainPolicy, Registry, RegistryError, join_words, no_member, no_raid, no_setting, raid_key, readable_config, schedule_class
 
 log = logging.getLogger(__name__)
@@ -76,6 +76,7 @@ Guild (owner only, op=set): timezone (IANA name; field=keep when they say to cha
   (comma list of extra words that make a news item relevant; empty clears), officer_role add/remove (role_add/role_remove: value = the role mention <@&id>, id or name; stored by id),
   ask_audience (officers|registered|everyone: who may ask the bot free-form questions; others get the static guide), about (public blurb),
   raider_rank (1-10, 1 = Guild Master: the lowest in-game rank the event page's No answer yet tab lists as Raiders),
+  rank_names (the in-game ranks' names by place, 1 = the top: "3: Big Guy, 4: Member"; only the ranks named change, "3:" takes a name away),
   error_dms (who gets the error alerts: user mentions <@id> comma-separated, "owner" = the owner (the default), "none" = nobody — errors stay in the ops channel).
 Recruitment (owner, op=recruit): the Discord application. field=open, value=true|false (closed: /apply and the Apply button say so); field=apply_first, value=true|false (false: new people register a character without applying);
   field=note, value=<one line on the Apply screen, e.g. "Looking for healers"; empty clears>;
@@ -297,7 +298,7 @@ class ConfigOp(BaseModel):
     op: str = Field(description="one of: set, role_add, role_remove, rank, confirm, set_main, absence, pin, policy_append, comp_target, comp_target_clear, comp_groups, raid_set, raid_reset, raid_add, aura_set, family_set, aura_reset, schedule_set, schedule_remove, run_open, run_answer, run_lock, run_cancel, run_fill, run_strategy, run_autofill, run_board, run_move, run_assign, run_propose, run_sheet, run_board_post, run_board_remove, confirm_for, run_remind, run_pause, run_withdraw, run_reopen, run_unlock, run_start, run_reschedule, run_lineup, character, absence_clear, dm, regular, test, recruit, application, proposal, job, policy, plain, loot, wishlist, tier, loot_weights")
     member: Optional[str] = Field(default=None, description="member display name, mention <@id>, or one of their character names; empty = the requester; application: the applicant")
     character: Optional[str] = Field(default=None, description="a character name: the one to act on (character, rank, confirm, set_main) or the one they'd play (run_answer); empty on character add = a planned character")
-    path: Optional[str] = Field(default=None, description="run_open: the one-off's own channels 'sheet_channel <#id>, officers_channel <#id>, loot_log_channel <#id>, board_channel <#id>'; op=set: timezone|signup_channel|ops_channel|applications_channel|roster_channel|registration_channel|analytics_channel|absences_channel|news_channel|loot_channel|board_channel|loot_log|public|news_keywords|ask_audience|about|raider_rank|error_dms")
+    path: Optional[str] = Field(default=None, description="run_open: the one-off's own channels 'sheet_channel <#id>, officers_channel <#id>, loot_log_channel <#id>, board_channel <#id>'; op=set: timezone|signup_channel|ops_channel|applications_channel|roster_channel|registration_channel|analytics_channel|absences_channel|news_channel|loot_channel|board_channel|loot_log|public|news_keywords|ask_audience|about|raider_rank|rank_names|error_dms")
     target: Optional[str] = Field(default=None, description="what the op acts on: raid id (raid_set, raid_reset, run_open, regular, comp_target*, comp_groups), schedule id alone (schedule_set, schedule_remove), event key (run_*, pin, comp_groups, loot), buff id (aura_set, aura_reset), family id (family_set, aura_reset), proposal id (proposal), question number or text (recruit question_edit/question_move), capability group | channel mention | dm | default | listen <#channel> | remember <#channel> (plain), item name or id (tier)")
     field: Optional[str] = Field(default=None, description="set timezone: keep|move (the events already open); raid_set/aura_set/family_set/schedule_set: the setting name from the schema (schedule_set: raid = a new schedule's first raid); run_open / regular: a schedule id; run_reschedule: start or a timing setting; run_answer: the spec they play (optional); comp_target*: the slot (role, Class or Class:Spec); character: REQUIRED on every character op, one of add|spec|offspec|name|rank|main|retire|delete|flex (naming the character alone is not a change); recruit: open|note|question_add|question_edit|question_move|question_remove|member_role_add|member_role_remove|invite|invite_create; policy: replace|remove|compile; run_propose: another|use; run_assign: [<roster>/]row:<id>|kit:<id>|bless:*|bless:<Class>|label; loot: open|tick|distribute|award|confirm|discard|reason|correct|end|retire; wishlist: add|remove; tier: the spec key Class:Spec | Class:* | role:<role>; loot_weights: the weight's path (tier_weight.S, attendance.weight, wishlist.rank_bonus.1 …)")
     value: Optional[str] = Field(default=None, description="new value as text (channel mentions like <#id>, role mentions like <@&id> for role_add/role_remove, numbers as digits, booleans as true/false; comp_target: the minimum as a whole number; pin: in|out|clear; run_answer: join|tentative|bench|no thanks; confirm_for: yes|no; run_fill: preview|send; run_board: 'A, B | C, D'; run_reschedule start: 'YYYY-MM-DD HH:MM'; run_lineup: 'barrow_deeps x2, onyxias_lair'|'none'; run_move: g<N>|<roster>.<group>|bench|a member to swap with; run_assign: row off, a choice id, or label add|drop|on|off; run_board_post: a channel mention or empty; run_propose: a strategy or empty; dm: on|off; test: `seed N`|`run <raid> [quick|standard|slow] [dm]`|`answer join N tentative N bench N out N`|`clear`; character add: 'Class Spec [Offspec]', flex: 'tank, healer'|'none'; application: accept|decline; proposal: approve|dismiss; job: review|apply; plain: who list or act|self|answer|ignore|clear, listen: watch|reply|off, remember: shared|channel|off; set <channel>: a mention or none; loot_weights: a number or default)")
@@ -3064,7 +3065,7 @@ def describe(reg: Registry, op: ConfigOp, channel=_UNSET, *, strict: bool = Fals
             return f"recruit {op.field or ''}: {e}"
     if op.op == "set":
         cur = {"timezone": cfg.timezone, "ask_audience": cfg.ask_audience, "about": (cfg.about or "")[:60], "news_keywords": ", ".join(cfg.news_keywords),
-               "loot_log": "on" if cfg.loot_log else "off", "public": "listed" if cfg.public else "unlisted", "test_server": "on" if cfg.test_server else "off", "raider_rank": raider_rank_words(cfg.raider_rank), "error_dms": reg.error_dm_words(),
+               "loot_log": "on" if cfg.loot_log else "off", "public": "listed" if cfg.public else "unlisted", "test_server": "on" if cfg.test_server else "off", "raider_rank": raider_rank_words(cfg.raider_rank, reg), "rank_names": rank_names_words(cfg.rank_names), "error_dms": reg.error_dm_words(),
                **{p: (getattr(cfg, f"{p}_id", None) and f"<#{getattr(cfg, f'{p}_id')}>") for p in CHANNEL_PATHS}}.get(op.path or "", "?")
         if op.path in CHANNEL_PATHS and _clear_word(op.value):
             return f"{op.path}: {cur or '—'} → not set"
@@ -4005,6 +4006,13 @@ def _raider_rank(value) -> int:
         raise RegistryError(str(e)) from None
 
 
+def _rank_names(value) -> dict[int, str]:
+    try:
+        return parse_rank_names(value)
+    except ValueError as e:
+        raise RegistryError(str(e)) from None
+
+
 def _apply_set(reg: Registry, op: ConfigOp, by: str, raids=None) -> str:
     """The `set` op's write (one guild setting): called by apply() under config_lock after the rev check. `raids`: the
     bot's live run store (a timezone change reads and may move the live runs)."""
@@ -4036,6 +4044,8 @@ def _apply_set(reg: Registry, op: ConfigOp, by: str, raids=None) -> str:
         cfg.test_server = parse_bool(op.value)
     elif op.path == "raider_rank":  # who the No answer yet tab lists as Raiders (standing.is_raider)
         cfg.raider_rank = _raider_rank(op.value)
+    elif op.path == "rank_names":  # only the ranks named change; an empty name takes one away
+        cfg.rank_names = {n: name for n, name in sorted({**cfg.rank_names, **_rank_names(op.value)}.items()) if name}
     elif op.path == "error_dms":  # one verb: Registry.set_error_dms validates and commits
         return reg.set_error_dms(_error_dm_ids(op.value), by)
     elif op.path in CHANNEL_PATHS and _clear_word(op.value):
@@ -4506,7 +4516,7 @@ def config_summary(reg: Registry, bot=None, audience: str = "officer") -> list[S
     if cfg.about:
         guild.append(f"About: {cfg.about[:200]}{'…' if len(cfg.about) > 200 else ''}")
     if reg.profile.armory or cfg.armory is not None:  # a version with no armory has no such line (armory link §5.1)
-        guild.append(f"Raiders: {raider_rank_words(cfg.raider_rank)}")
+        guild.append(f"Raiders: {raider_rank_words(cfg.raider_rank, reg)}")
         guild.append(f"Guild in the armory: {reg.armory_guild_words()}")
     out.append(SummarySection(key="guild", title="Guild", lines=guild))
     seen: set[str] | None = None
@@ -4661,13 +4671,13 @@ def _hours_words(h) -> str:
 
 STRUCTURED_KINDS = ("settings", "raid", "raid_reset", "raid_add", "schedule", "schedule_remove", "buff", "family", "aura_reset", "recruitment", "plain", "comp",
                     "loot_weights")
-SETTINGS_FIELDS = ("timezone", "ask_audience", "about", "news_keywords", "loot_log", "public", "test_server", "raider_rank")  # + officer_roles (whole list) + channel:<kind> + error_dm_ids
+SETTINGS_FIELDS = ("timezone", "ask_audience", "about", "news_keywords", "loot_log", "public", "test_server", "raider_rank", "rank_names")  # + officer_roles (whole list) + channel:<kind> + error_dm_ids
 RAID_FORM_FIELDS = ("lockout_days", "duration_hours", "notes", "split_policy")
 OWN_RAID_FORM_FIELDS = ("name", "size")  # only on a raid the guild added itself (registry.GAME_RAID_FIXED otherwise)
 AURA_VALUE_WORDS = {"all": "Everyone", "physical": "Physical damage", "spell": "Spell damage", "mana": "Mana users", "melee": "Melee",
                     "ranged": "Ranged", "healer": "Healers", "tank": "Tanks"}
 SETTING_WORDS = {"timezone": "Timezone", "ask_audience": "Who may ask questions", "about": "About", "news_keywords": "News keywords",
-                 "loot_log": "Public loot log", "public": "Listed on the homepage", "test_server": "Test server", "raider_rank": "Raiders", "error_dms": "Error alerts", **{p: p.removesuffix("_channel").capitalize() + " channel" for p in CHANNEL_PATHS},
+                 "loot_log": "Public loot log", "public": "Listed on the homepage", "test_server": "Test server", "raider_rank": "Raiders", "rank_names": "In-game rank names", "error_dms": "Error alerts", **{p: p.removesuffix("_channel").capitalize() + " channel" for p in CHANNEL_PATHS},
                  "board_channel": "Board posts channel"}
 BUFF_FIELD_WORDS = {"scope": "Scope", "family": "Stacking family", "strength": "Strength", "status": "Status", "note": "Note"}
 FAMILY_FIELD_WORDS = {"name": "Name", "status": "Status", "note": "Note", "value": "Who benefits"}
@@ -4826,6 +4836,8 @@ def ops_from_fields(reg: Registry, kind: str, target: str | None, fields: dict |
                 have = set(reg.config.officer_role_ids)
                 ops += [ConfigOp(op="role_remove", value=str(rid)) for rid in sorted(have - set(want))]
                 ops += [ConfigOp(op="role_add", value=str(rid)) for rid in sorted(set(want) - have)]
+            elif path == "rank_names" and isinstance(v, dict):  # {place: name}
+                ops.append(ConfigOp(op="set", path=path, value=", ".join(f"{n}: {name}" for n, name in _rank_names(v).items())))
             elif path in SETTINGS_FIELDS:
                 ops.append(ConfigOp(op="set", path=path, value=_value_text(v) if path != "news_keywords" or not isinstance(v, list) else ", ".join(str(w) for w in v)))
             elif path in ("error_dm_ids", "error_dms"):  # the whole list of Discord ids; null = the owner (the default), [] = nobody
@@ -5815,14 +5827,18 @@ def _part(reg: Registry, op: ConfigOp, by_id: int | None = None, *, raid: str | 
                 return "Guild settings", DescribedPart(label="Error alerts", before=reg.error_dm_words(), after=error_dm_words(_error_dm_ids(op.value))), []
             cur = {"timezone": cfg.timezone, "ask_audience": cfg.ask_audience, "about": (cfg.about or "")[:80] or "none",
                    "news_keywords": ", ".join(cfg.news_keywords) or "none", "loot_log": "on" if cfg.loot_log else "off",
-                   "public": "listed" if cfg.public else "unlisted", "test_server": "on" if cfg.test_server else "off", "raider_rank": raider_rank_words(cfg.raider_rank)}.get(op.path or "", "?")
+                   "public": "listed" if cfg.public else "unlisted", "test_server": "on" if cfg.test_server else "off", "raider_rank": raider_rank_words(cfg.raider_rank, reg), "rank_names": rank_names_words(cfg.rank_names)}.get(op.path or "", "?")
             new = op.value or "none"
             if op.path in ("loot_log", "test_server"):
                 from .registry import parse_bool
 
                 new = "on" if parse_bool(op.value or "") else "off"
+            if op.path == "rank_names":  # the ranks this names, each before and after
+                want = {n: name for n, name in _rank_names(op.value).items() if name != cfg.rank_names.get(n, "")}
+                cur, new = rank_names_words({n: cfg.rank_names.get(n, "") for n in want}), rank_names_words(want)
+                return "Guild settings", DescribedPart(label=SETTING_WORDS["rank_names"], before=cur, after=new), []
             if op.path == "raider_rank":
-                new = raider_rank_words(_raider_rank(op.value))
+                new = raider_rank_words(_raider_rank(op.value), reg)
             if op.path == "public":
                 from .registry import parse_bool
 
