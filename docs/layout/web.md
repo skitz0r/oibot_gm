@@ -26,6 +26,8 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        the lowest-id seeded main who is not the owner admitted (conftest.MemberDirectory, with the owner), and
                        <data>/member_cookie.txt = their session signed as web/app.py signs one; shots.py --member-cookie FILE shoots /app/events and
                        each open event from /api/me/events as that session, no bearer (<view>-member-events*.png)
+                       `--browse` = a plain browser on this machine clicks through it: browse_as() wraps the app so every request carries the owner's
+                       bearer (or, with --member, that member's cookie) — a dev copy to vet a PR beside the live bot (port 8799, never 8788)
   scripts/fetch_fonts.py  THE way the site's web fonts arrive (2026-12-15): Google Fonts' Latin + Latin Extended woff2 files, fetched once by hand into
                        web/static/fonts/ (hashed names + fonts.css + OFL.txt, committed) and served at /fonts/<name> by web/app.py site_font (woff2 immutable for a
                        year, the css a day). Every public page and the SPA link /fonts/fonts.css; the guide's CSP is font-src 'self'. Never link Google again.

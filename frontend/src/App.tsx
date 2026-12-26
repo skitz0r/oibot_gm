@@ -81,6 +81,12 @@ const OFFICER_SECTIONS = [
 const OFFICER = OFFICER_SECTIONS.flatMap((sec) => sec.items);
 /** The Bot page: an officer's kept conversation with the bot (pages/Bot.tsx), below the officers' sections. */
 const BOT = { to: "/bot", label: "Bot", icon: IconMessageCircle };
+/** The front address has no rail (the owner, 2026-12-14, option A): the guide's frame. The rail's own sections become the
+ *  guild's AREAS in the site bar (where the guide has its raids), an area's pages the strip under it (where the guide has
+ *  its bosses): Me (the rail's top list and Help) · Tools · each officers' section (Guild is Members in the bar, beside the site's own
+ *  Guild link) · Bot. An area with one page is named as it. */
+type Page = { to: string; label: string; icon: React.ElementType };
+const here = (path: string, to: string) => path === to || path.startsWith(to + "/");
 
 /** The reader's Dark choice, shared with the raid guide (boss_guide THEME_JS keeps it under the same name). */
 function readDark(): boolean {
@@ -256,7 +262,7 @@ export default function App() {
   );
   // the front address while the app starts: the site bar stays where the guide had it (the page came with it, web/api.py FRONT_ROOT)
   if (!meta) return front
-    ? <header className="sitebar shell"><span className="sp" /><a href="/">Strats</a><a className="on" href="/app/me">Guild</a><span className="grow" />{thm}</header>
+    ? <header className="sitebar shell"><a href="/">Strats</a><a className="on" href="/app/me">Guild</a><span className="grow" />{thm}</header>
     : <Box p="xl"><Text c="dimmed">Loading…</Text></Box>;
 
   const officer = (el: React.ReactElement) => (meta.viewer.officer ? el : <Navigate to="/me" replace />);
@@ -265,16 +271,26 @@ export default function App() {
   const nav = !meta.viewer.officer ? [NAV[0], MEMBER_EVENTS, ABSENCES, ...NAV.slice(1)] : NAV;
   const tools = [PROFESSIONS, ...(pricesTab ? PRICE_TOOLS : []), ...(meta.guides ? [LEVELING] : [])];
   const section = (label: string) => <Text size="xs" c="dimmed" fw={700} tt="uppercase" px="xs" style={{ letterSpacing: ".1em" }}>{label}</Text>;
+  const areas = [
+    { label: "Me", pages: [...nav, HELP] },
+    { label: "Tools", pages: tools },
+    ...(meta.viewer.officer ? OFFICER_SECTIONS.map((sec) => ({ label: sec.label === "Guild" ? "Members" : sec.label, pages: sec.items })) : []),
+    ...(meta.viewer.officer ? [{ label: "Bot", pages: [BOT] }] : []),
+  ].map((a) => ({ label: a.pages.length === 1 ? a.pages[0].label : a.label, pages: a.pages as Page[] }));
+  const area = areas.find((a) => a.pages.some((n) => here(loc.pathname, n.to))) || areas[0];
   const link = (n: { to: string; label: string; icon: React.ElementType }) => (
     <NavLink key={n.to} component={Link} to={n.to} onClick={guardClick(n.to)} label={n.label} leftSection={<n.icon size={18} stroke={1.8} />} active={loc.pathname === n.to || loc.pathname.startsWith(n.to + "/")} variant="light" color="teal" style={{ borderRadius: 7, minHeight: mobile ? 44 : undefined }} />
   );
   return (
-    <AppShell navbar={{ width: 212, breakpoint: "sm", collapsed: { mobile: !opened } }} header={{ height: 52, collapsed: !mobile && !front }} padding="lg">
+    <AppShell navbar={front ? undefined : { width: 212, breakpoint: "sm", collapsed: { mobile: !opened } }} header={{ height: 52, collapsed: !mobile && !front }} padding={front ? 0 : "lg"}>
       {front && (
         <AppShell.Header className="sitebar" withBorder={false}>
-          <Burger opened={opened} onClick={toggle} size="sm" aria-label="Pages" color="#fff" hiddenFrom="sm" style={{ width: 44, height: 44, alignSelf: "center" }} />
           <a href="/">Strats</a>
           <Link className="on" to="/me" onClick={guardClick("/me")}>Guild</Link>
+          <i className="sep" />
+          <nav className="areas" aria-label="Guild">
+            {areas.map((a) => <Link key={a.label} className={a === area ? "on" : undefined} to={a.pages[0].to} onClick={guardClick(a.pages[0].to)}>{a.label}</Link>)}
+          </nav>
           <span className="grow" />
           {thm}
           <Link className="on who" to="/me" onClick={guardClick("/me")}>{meta.viewer.name}</Link>
@@ -283,7 +299,7 @@ export default function App() {
       {!front && <AppShell.Header hiddenFrom="sm">
         <Group h="100%" px="md"><Burger opened={opened} onClick={toggle} size="sm" aria-label="Pages" style={{ width: 44, height: 44 }} /><Text fw={700} ff="heading">oibot_GM</Text>{several && <Text size="sm" c="dimmed" truncate style={{ minWidth: 0 }}>{meta.guild}</Text>}</Group>
       </AppShell.Header>}
-      <AppShell.Navbar p="sm" style={{ background: "var(--mantine-color-slate-7)", overflowY: "auto" }}>
+      {!front && <AppShell.Navbar p="sm" style={{ background: "var(--mantine-color-slate-7)", overflowY: "auto" }}>
         <Group gap="sm" px="xs" pb="md" visibleFrom="sm">
           {!front && <Box style={{ width: 30, height: 30, borderRadius: 8, background: "linear-gradient(135deg, var(--mantine-color-teal-4), #1F6F6B)" }} />}
           <Box><Title order={3} size="h5">{front ? meta.guild : "oibot_GM"}</Title><Text size="xs" c="dimmed">{front ? meta.profile : `${meta.guild} · ${meta.profile}`}</Text></Box>
@@ -308,9 +324,17 @@ export default function App() {
           <Box style={{ width: 30, height: 30, borderRadius: "50%", background: "linear-gradient(135deg, #C79C6E, #6F4E2A)" }} />
           <Box style={{ minWidth: 0 }}><Text size="sm" truncate>{meta.viewer.name}</Text><Text size="xs" c="dimmed">{meta.viewer.owner ? "owner" : meta.viewer.officer ? "officer" : "member"} · <a href="/auth/logout" style={{ color: "inherit", display: "inline-flex", alignItems: "center", minHeight: mobile ? 44 : undefined }}>log out</a></Text></Box>
         </Group>
-      </AppShell.Navbar>
+      </AppShell.Navbar>}
       <AppShell.Main style={{ background: "var(--mantine-color-slate-8)" }}>
-        <Box maw={1180} mx="auto">
+        <Box maw={front ? undefined : 1180} mx="auto" className={front ? "sheet" : undefined}>
+          {front && (
+            <nav className="strip" aria-label={area.label}>
+              {area.pages.map((n) => <Link key={n.to} className={here(loc.pathname, n.to) ? "on" : undefined} to={n.to} onClick={guardClick(n.to)}>{n.label}</Link>)}
+              <span className="grow" />
+              {area.label === "Me" && <a href="/auth/logout">Log out</a>}
+            </nav>
+          )}
+          {front && <Group className="kick" gap={0} wrap="nowrap">{several ? <GuildSelector meta={meta} /> : <span>{meta.guild}</span>}<span>{meta.profile}</span></Group>}
           {meta.discord?.stale && meta.viewer.officer && !meta.viewer.owner && (  /* §2.9: the last-known roles — reads go on, officer changes wait */
             <Alert color="yellow" variant="light" mb="sm" py="xs">Discord can't confirm your officer role right now. You can read everything, and changes wait until Discord answers.</Alert>
           )}

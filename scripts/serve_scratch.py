@@ -314,6 +314,7 @@ def main() -> None:
     ap.add_argument("--seed", action="store_true", help="add a schedule, minimums, an open and a locked event")
     ap.add_argument("--member", action="store_true", help="also write <data>/member_cookie.txt: a member's session (not an officer)")
     ap.add_argument("--pug", action="store_true", help="with --member: the session is someone in the server with no record (a pug)")
+    ap.add_argument("--browse", action="store_true", help="log a plain browser in on its own (this machine only): as the owner, or with --member as that member")
     ap.add_argument("--front", action="store_true", help="also answer as the front address on http://localhost:<port> (OIBOT_WEB_FRONT): the guide at /, the site bar and the guide's look in the app")
     args = ap.parse_args()
     sys.stdout.reconfigure(line_buffering=True)
@@ -366,7 +367,23 @@ def main() -> None:
     # the icon cache is the scratch folder's and nothing is fetched: a missing icon is the generated badge
     app = web.create_app(bot, icon_dir=out / "icons", icon_cdn=None)
     attach_loop(app, bot)  # server-sent events: the page updates live when a second request changes something
+    if args.browse:  # a person clicking through in their own browser, which can't send the bearer: send it for them
+        cookie = (data / "member_cookie.txt").read_text().strip() if args.member else None
+        app = browse_as(app, TOKEN, cookie)
+        print(f"serve_scratch: open http://{'localhost' if args.front else '127.0.0.1'}:{args.port}/app/events in a browser on this machine")
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+
+
+def browse_as(app, token: str, cookie: str | None):
+    """--browse: every request this server gets (it listens on 127.0.0.1 only) is logged in — the owner's bearer, or with
+    --member that member's session cookie — so a plain browser on this machine can click through the scratch site."""
+    async def wrapped(scope, receive, send):
+        if scope["type"] in ("http", "websocket"):
+            headers = [(k, v) for k, v in scope["headers"] if k not in (b"authorization", b"cookie")]
+            headers.append((b"cookie", f"oibot_session={cookie}".encode()) if cookie else (b"authorization", f"Bearer {token}".encode()))
+            scope = {**scope, "headers": headers}
+        await app(scope, receive, send)
+    return wrapped
 
 
 if __name__ == "__main__":
