@@ -4108,7 +4108,7 @@ Most Claude usage is **not agentic**. It's single calls with structured output:
 |---|---|---|
 | **No LLM** | Character registry, signups, event creation, reminders, attendance recording, roster *locking*, imports/exports, Gargul string generation, base-score computation, the CP-SAT solve itself | deterministic code |
 | **Thinking model** | Loot recommendation, policy/standing-instruction compile, roster *review* (judging the solver's output against soft constraints and explaining tradeoffs, or choosing between near-equal solver solutions), precedent distillation | Claude Opus 5, adaptive thinking, `effort: high` |
-| **Cheaper model** | Ask-the-GM lookups, prio-note first drafts, summaries for `#officer-log`, roster explanation when nothing conflicted | Claude Sonnet 5, `effort: low/medium` |
+| **Cheaper model** | Ask-the-GM lookups, prio-note first drafts, summaries for `#officer-log`, roster explanation when nothing conflicted | Claude Sonnet 5.6, `effort: low/medium` |
 
 The routing table lives in config (§ provider abstraction), so any row can move. Billing note: the Messages API is billed through a Console API key, separately from a Claude Pro/Max subscription.
 
@@ -4265,7 +4265,7 @@ Assumes Opus 5 at $5 / $25 per million tokens in/out, with cache reads at 0.1×.
 
 **Total: roughly $30–70/month on Opus 5.** The main levers:
 - run pre-raid planning less often
-- move the chat agent to Sonnet 5 ($2/$10)
+- move the chat agent to Sonnet 5.6 ($2/$10)
 - lower effort on routine calls
 
 These are the numbers to confirm with real usage logs.
@@ -6541,6 +6541,12 @@ the lookup called each time; 2 / 3 and 1 / 3 today. No 400s; no answer reached t
 is in `NO_FORCED_TOOL` and gets the last-step line alone). The owner accepted the recommendation (2026-11-25): the lookup
 path runs on claude-sonnet-5-5 through `OIBOT_MODEL_HELP`, set when the switch is turned on — it sets the help route for
 both paths, so a guild still on today's path gets Sonnet 5.5 too. Not applied yet: the switch is on nowhere.
+
+**Sonnet 5.6 (the owner, 2026-12-27).** Every route that named Sonnet 5 names `claude-sonnet-5-6` (help, config_change,
+roster_explain, tier_draft, distil), at the same effort; the Opus 5 routes are unchanged. It takes no forced tool
+(`NO_FORCED_TOOL`: the last-step line alone), and a response can end `schema_enforcement_failed`: nothing in it is read,
+`complete` asks once more, and the answer loop ends with *"Something went wrong…"*. An `OIBOT_MODEL_*` line in `.env`
+still wins over the routes. The bench has not been run on it yet.
 
 **Tests.** `tests/test_answer_provider.py`, `test_answer_names.py`, `test_answer_tools.py`, `test_answer_tools_officer.py`,
 `test_answer_start.py`, `test_answer_loop.py`, `test_answer_switch.py`, `test_answer_routing.py`, `test_answer_bench.py`,

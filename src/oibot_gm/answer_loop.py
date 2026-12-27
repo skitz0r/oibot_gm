@@ -30,7 +30,7 @@ from . import help as help_mod
 from .answer_switch import ANSWERS_MAX_BYTES, ENTRIES, answers_log, enabled, entry_kw, log_answer  # noqa: F401 — the switch and the log (§9)
 from .answer_tools import BIG_RESULT_CAP, RESULT_CAP, Viewer, run_tool, tools_for
 from .help import HelpAnswer
-from .llm.provider import BudgetExceeded, CutShort, Refused
+from .llm.provider import BudgetExceeded, CutShort, Refused, SchemaMissed
 
 log = logging.getLogger(__name__)
 
@@ -260,7 +260,7 @@ def run(provider, system: str, first_user: str, viewer: Viewer, *, known_kind: s
         names: Iterable[str] = (), workload: str = "help") -> AnswerResult:
     """One question answered through the lookups, every limit enforced here. BLOCKING (model requests and lookups):
     callers run it in a thread. Never raises: a spent budget ends "budget" with the provider's own sentence (no page);
-    a refused or cut-off response or any other failure ends "error" with ANSWER_FAILED; an empty turn ends "error" with
+    a refused, cut-off or schema-missing response or any other failure ends "error" with ANSWER_FAILED; an empty turn ends "error" with
     ANSWER_NOT_FOUND; a model that keeps looking things up past its last request ends "cap" with ANSWER_NOT_FOUND,
     unless that last turn also wrote text, which is then the answer. `names` = the resolver's candidates' names for
     this question (NameMatch.name): with the lookup results, what a choice may be."""
@@ -303,7 +303,7 @@ def run(provider, system: str, first_user: str, viewer: Viewer, *, known_kind: s
                 messages[-1]["content"].append({"type": "text", "text": FINAL_NUDGE})
             try:
                 turn = provider.converse(workload, system, tools, messages, force=REPLY if final else None)
-            except (Refused, CutShort):  # sent and billed: its usage row is the provider's last
+            except (Refused, CutShort, SchemaMissed):  # sent and billed: its usage row is the provider's last
                 requests += 1
                 add_usage(getattr(provider, "last_usage", None))
                 raise
@@ -343,7 +343,7 @@ def run(provider, system: str, first_user: str, viewer: Viewer, *, known_kind: s
             return done("error", error="EmptyTurn")
     except BudgetExceeded as e:  # its sentence is written for the asker (provider._check_budget); no page under it
         return done("budget", HelpAnswer(answer=str(e)), error=type(e).__name__)
-    except (Refused, CutShort) as e:
+    except (Refused, CutShort, SchemaMissed) as e:
         log.warning("answer loop: %s", e)
         return done("error", error=type(e).__name__, sentence=ANSWER_FAILED)
     except Exception as e:  # noqa: BLE001 — any failure ends with its own sentence, never a crash or a guess

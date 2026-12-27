@@ -49,7 +49,7 @@ def test_probe_scores_a_passing_case(work, capsys):
     r = res["runs"][0]
     assert r["passed"] and r["judged"] and r["ending"] == "answered" and r["requests"] == 1 and r["usage"]["cost"] == pytest.approx(0.001)
     assert r["answer_literal_missing"] == [] and r["answer_missing"] == []
-    assert res["spend"] == pytest.approx(0.001) and res["totals"]["new · claude-sonnet-5"]["passed"] == 1
+    assert res["spend"] == pytest.approx(0.001) and res["totals"]["new · claude-sonnet-5-6"]["passed"] == 1
 
 
 def test_a_missing_fact_fails_with_its_reason(work, capsys):
@@ -81,7 +81,7 @@ def test_a_skipped_lookup_is_reported_not_failed(work, capsys):
     assert "pass" in row and "-crafters" in row
     assert "tag shorthand: 1/1 · an expected lookup skipped in 1" in text
     assert "an expected lookup was skipped in 1 of 1 runs" in text
-    tot = res["totals"]["new · claude-sonnet-5"]
+    tot = res["totals"]["new · claude-sonnet-5-6"]
     assert tot["lookups_skipped"] == 1 and tot["per_tag"]["shorthand"]["lookups_skipped"] == 1
 
 
@@ -97,7 +97,7 @@ def test_a_case_without_answer_facts_is_not_judged(work, capsys, monkeypatch):
     assert "pass rate 1/1 (100%) · not judged 1" in text
     row = next(ln for ln in text.splitlines() if ln.startswith("price"))
     assert "n/j" in row and "not judged" in text
-    tot = res["totals"]["new · claude-sonnet-5"]
+    tot = res["totals"]["new · claude-sonnet-5-6"]
     assert tot["runs"] == 1 and tot["not_judged"] == 1 and tot["pass_rate"] == 1.0
 
 
@@ -105,7 +105,7 @@ def test_nothing_judged_is_under_the_mark(work, capsys, monkeypatch):
     monkeypatch.setattr(probe, "BENCH", [dataclasses.replace(c, answer=()) for c in probe.BENCH])
     code, text, res = run(["--case", "price"], ScriptedProvider([[reply(answer="It goes for a lot.")]]), work, capsys)
     assert code == 1 and "nothing judged" in text and "UNDER THE MARK" in text
-    assert res["totals"]["new · claude-sonnet-5"]["pass_rate"] is None
+    assert res["totals"]["new · claude-sonnet-5-6"]["pass_rate"] is None
 
 
 def test_probe_fails_on_a_never_hit(work, capsys):
@@ -247,11 +247,11 @@ class OldPathFake:
 def test_baseline_runs_todays_path_beside_the_new_one(work, capsys):
     pv = OldPathFake([HelpAnswer(answer="Thornwick (300) can make it.")])
     code, text, res = run(["--case", "ironfeather_breastplate", "--baseline"], pv, work, capsys)
-    assert res["configs"] == ["new · claude-sonnet-5", "today · claude-sonnet-5"]
+    assert res["configs"] == ["new · claude-sonnet-5-6", "today · claude-sonnet-5-6"]
     new, old = res["runs"]
     assert new["path"] == "loop" and old["path"] == "old"
     assert old["passed"] and old["requests"] == 1 and old["usage"]["cost"] == pytest.approx(0.004) and old["tools"] == []
-    assert "== today · claude-sonnet-5" in text and "== side by side" in text
+    assert "== today · claude-sonnet-5-6" in text and "== side by side" in text
     assert code == 0
 
 
