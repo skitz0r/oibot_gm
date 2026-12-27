@@ -196,7 +196,7 @@ class TimesWizard(Wizard):
             await self.finish(interaction, tc.GONE)
             return
         F = PAGE_WORDS["schedule_fields"]
-        card = f"<#{c.channel_id}>" if c.message_id else "no card is posted"
+        card = f"<#{c.channel_id}>" if c.message_id else PAGE_WORDS["times_card_none"]
         lines = [f"**{tc.label(self.reg, c)}** · Edit plan", f"{PAGE_WORDS['times_card']}: {card}", "", f"**{PAGE_WORDS['plan_channels']}**",
                  *(f"{F[f]}: {channel_mention_words(self.reg, f, c.event_channels.get(f))}" for f in CHANNELS), *(["", note] if note else [])]
 
@@ -218,7 +218,7 @@ class TimesWizard(Wizard):
         card = f == "card"
         name = PAGE_WORDS["times_card"] if card else PAGE_WORDS["schedule_fields"][f]
         cur = c.event_channels.get(f)
-        now = (f"<#{c.channel_id}>" if c.message_id else "no card is posted") if card else channel_mention_words(self.reg, f, cur)
+        now = (f"<#{c.channel_id}>" if c.message_id else PAGE_WORDS["times_card_none"]) if card else channel_mention_words(self.reg, f, cur)
 
         async def put(i: discord.Interaction, cid: str) -> None:
             c2 = self.choice(i)

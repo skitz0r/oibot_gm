@@ -2401,9 +2401,9 @@ once. The plan is on the site under Events › Open and in `/raid times`:
 - **Reset Assignments** puts everyone back under Not placed; the held times stay held.
 - **Edit plan** gives the plan a name of its own (60 characters at most; empty is the raid's name again). The card,
   the Events list and `/raid times` show it. It also sets where things post:
-  - **Times card** is the channel with the card members answer on. Another channel gets the card, and the card in the old
-    channel is deleted. The answers stay, and nobody is pinged.
-  - **Each event's channels** are the four of Edit event (the signup sheet, the officers' cards, the loot log, the board
+  - **Where members pick times** is the Discord channel with the post that lists the times and has the **Pick my times**
+    button. If you pick another channel, the bot moves the post there. The answers stay, and nobody is pinged.
+  - **Channels for the events this plan opens** are the four of Edit event (the signup sheet, the officers' cards, the loot log, the board
     posts), for every event the plan opens. One left empty is the guild's. A time's own pick at **Confirm plan** or
     **Post now** wins over the plan's.
 - **Add a time** and **Remove** change the offer while the plan is open. A new time starts with nobody ticked, so
