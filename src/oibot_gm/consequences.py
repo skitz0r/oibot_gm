@@ -2785,6 +2785,7 @@ __all__ = ["armory_new_consequence", "BOARD_VERBS", "CONFIRM_DM", "NAME_TOKEN", 
 def _times_rev(c) -> str:
     seats = ";".join(f"{t}:" + "|".join(",".join(g) for g in gs) for t, gs in sorted(c.layout.items()))
     chans = ";".join(f"{t}:" + ",".join(f"{k}={v}" for k, v in sorted(ch.items())) for t, ch in sorted(c.channels.items()))
+    chans += ";plan:" + ",".join(f"{k}={v}" for k, v in sorted(c.event_channels.items()))
     return ":".join([c.state, ",".join(c.held), seats, chans, str(len(c.answers)),
                      ",".join(f"{t}={p}" for t, p in sorted(c.post_as.items())), ",".join(sorted(c.pings)), ",".join(sorted(c.keep_open)),
                      ",".join(sorted(c.events))])
@@ -2798,7 +2799,7 @@ def _times_line(reg: Registry, c, t, channel=None, beside: dict | None = None, u
     from . import timechoice as tc
 
     post = tc.post_of(c, t.id)
-    own = c.channels.get(t.id) or {}
+    own = tc.channels_for(c, t.id)
     lead = own.get(tc.lead_channel(post)) if tc.lead_channel(post) else None
     made = None
     if own.get("new_channel") and post != "event":  # a channel the bot makes for that time's event
@@ -2815,8 +2816,8 @@ def _times_line(reg: Registry, c, t, channel=None, beside: dict | None = None, u
 def times_confirm_box(reg: Registry, c, channel=None, beside: dict | None = None) -> dict:
     """Confirm plan: how many events open with how many people joined, who goes on the bench, and that each event is
     then an ordinary one. Refused with no time held. Its fp carries the held times, the groups and the channels.
-    `channel(id) -> words` names a time's own signup sheet channel on its line ('#alt-signups' on the site, a mention
-    in Discord); a time with none of its own says nothing (the guild's, as any event). `beside` = discord_times.clash's:
+    `channel(id) -> words` names the channel a time or the plan sets on its line ('#alt-signups' on the site, a mention
+    in Discord); with neither the line says nothing (the guild's, as any event). `beside` = discord_times.clash's:
     the held times that open as a second event beside one already open, each with how many of its people already
     answered that event — their line says both (a warning: Confirm goes ahead). People an officer placed on a time they
     did not pick (timechoice.not_picked, read here) are a warning on that time's line too. A time posted early

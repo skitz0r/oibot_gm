@@ -114,19 +114,20 @@ def channel_label(names: dict | None, cid) -> str:
     return f"#{name}" if name else PAGE_WORDS["channel_gone"]
 
 
-def channel_section(reg: Registry, values: dict, names: dict | None, *, back: dict | None = None, made: bool = True,
+def channel_section(reg: Registry, values: dict, names: dict | None, *, back: dict | None = None, back_words: str = "channel_schedules", made: bool = True,
                     name_default: str | None = None) -> dict:
     """The Channels section of the schedule editor, New event and Edit event (design 2026-11-27-event-channels): {title,
     fields [{key, label, help, value (its own channel id | null), empty (the empty option: the channel it falls back to —
     "#raid-signups (the guild's)", or "(the schedule's)" when `back` names one)}], options [{value, label, group}] (the
     server's text channels, as the Config page's pickers list them; never filtered by who can see them)}. `values` =
-    {field: own id | None}; `back` = what an empty value goes back to before the guild's (an event's schedule's)."""
+    {field: own id | None}; `back` = what an empty value goes back to before the guild's (an event's schedule's; a time's plan's, with
+    `back_words` "channel_plans")."""
     from .registry import GUILD_CHANNEL_OF, SCHEDULE_CHANNELS
 
     fields = []
     for f in SCHEDULE_CHANNELS:
         if back and back.get(f):
-            empty = PAGE_WORDS["channel_schedules"].format(channel=channel_label(names, back[f]))
+            empty = PAGE_WORDS[back_words].format(channel=channel_label(names, back[f]))
         elif g := getattr(reg.config, GUILD_CHANNEL_OF[f], None):
             empty = PAGE_WORDS["channel_guilds"].format(channel=channel_label(names, g))
         elif f == "officers_channel" and reg.config.ops_channel_id:  # the officers' cards fall back to ops as today

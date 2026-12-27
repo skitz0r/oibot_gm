@@ -302,7 +302,7 @@ def test_the_site_offers_times_takes_answers_and_confirms_the_plan(reg: Registry
     assert r.status_code == 200 and len(r.json()["view"]["times"]) == 4
     r = c.post(f"/api/times/{key}/time", json={"remove": r.json()["view"]["times"][3]["id"]}, headers=h)
     assert len(r.json()["view"]["times"]) == 3
-    v = c.post(f"/api/times/{key}/name", json={"name": "Split week"}, headers=h).json()["view"]
+    v = c.post(f"/api/times/{key}/edit", json={"name": "Split week"}, headers=h).json()["view"]
     assert v["name"] == "Split week" and v["title"] == "Split week · 3 times"
     held_rows = [row for row in v["times"] if row["held"]]
     assert all(row["channel_section"]["fields"] and row["summary"]["groups"] for row in held_rows)
@@ -598,6 +598,172 @@ def test_a_plan_is_named_and_its_times_take_channels(reg: Registry, cs):
     fp = box["fp"]
     tc.set_channels(reg, cs, c, t1, {}, "t")
     assert c.channels == {} and cq.times_confirm_box(reg, c)["fp"] != fp
+
+
+def test_the_plans_channels_reach_every_event_and_a_times_own_win(reg: Registry, cs):
+    from oibot_gm import consequences as cq
+
+    c = post(reg, cs)
+    t1, t2, _t3 = (t.id for t in c.times)
+    tc.set_held(reg, cs, c, [t1, t2], "t")
+    fp = cq.times_confirm_box(reg, c)["fp"]
+    n = len(c.history)
+    tc.edit(reg, cs, c, "t", channels={"sheet_channel": "4242", "loot_log_channel": "", "nope": "1"})
+    assert c.event_channels == {"sheet_channel": "4242"} and c.name is None and len(c.history) == n + 1
+    tc.edit(reg, cs, c, "t", name="", channels={"sheet_channel": "4242"})
+    assert len(c.history) == n + 1, "nothing changed, so no line"
+    tc.set_channels(reg, cs, c, t2, {"sheet_channel": "4343", "board_channel": "4444"}, "t")
+    assert tc.channels_for(c, t1) == {"sheet_channel": "4242"}
+    assert tc.channels_for(c, t2) == {"sheet_channel": "4343", "board_channel": "4444"}
+    box = cq.times_confirm_box(reg, c, lambda cid: f"#chan-{cid}")
+    assert [d.rsplit(" · ", 1)[1] for d in box["diff"]] == ["#chan-4242", "#chan-4343"] and box["fp"] != fp
+    # a channel the bot makes for one time keeps that time's sheet and board; the plan's loot log still applies
+    tc.edit(reg, cs, c, "t", channels={"sheet_channel": "4242", "loot_log_channel": "4545"})
+    tc.set_channels(reg, cs, c, t2, {"new_channel": "1"}, "t")
+    assert tc.channels_for(c, t2) == {"new_channel": True, "loot_log_channel": "4545"}
+    # the officers' cards never share a sheet's channel: the plan's own two, or the plan's beside a time's
+    tc.set_channels(reg, cs, c, t2, {"sheet_channel": "4646"}, "t")
+    with pytest.raises(RegistryError, match="^The officers' cards"):
+        tc.edit(reg, cs, c, "t", name="Kept out", channels={"sheet_channel": "4747", "officers_channel": "4747"})
+    with pytest.raises(RegistryError, match="has channels of its own"):
+        tc.edit(reg, cs, c, "t", channels={"officers_channel": "4646"})
+    tc.edit(reg, cs, c, "t", channels={"officers_channel": "4848"})
+    with pytest.raises(RegistryError, match="officers' cards"):
+        tc.set_channels(reg, cs, c, t2, {"sheet_channel": "4848"}, "t")
+    assert c.name is None and c.event_channels == {"officers_channel": "4848"}
+
+
+def test_a_plan_with_a_made_channel_reads_back_after_a_restart(reg: Registry, cs, store):
+    c = post(reg, cs)
+    ask = {"new_channel": "1", "archive_days": "2", "new_channel_posts": "sheet_channel"}
+    tc.set_channels(reg, cs, c, c.times[0].id, ask, "t")
+    again = tc.ChoiceStore(store, GUILD)
+    assert again.choices[c.key].channels == c.channels == {c.times[0].id: {"new_channel": True, "archive_days": 2, "new_channel_posts": ["sheet_channel"]}}
+
+
+class Room:
+    """A text channel of guild 1 whose messages can be read and deleted; `fail` refuses the next send."""
+
+    def __init__(self, cid, name):
+        import types
+
+        self.id, self.name, self.guild, self.msgs, self.fail = cid, name, types.SimpleNamespace(id=1), {}, False
+
+    async def send(self, content=None, **kw):
+        import types
+
+        import discord
+        if self.fail:
+            raise discord.Forbidden(types.SimpleNamespace(status=403, reason="Forbidden"), "Missing Access")
+        mid = self.id * 100 + len(self.msgs)
+
+        async def delete():
+            del self.msgs[mid]
+        self.msgs[mid] = types.SimpleNamespace(id=mid, embeds=[kw["embed"]], components=[1], delete=delete, edit=self._edit)
+        return self.msgs[mid]
+
+    async def _edit(self, **kw):
+        return None
+
+    async def fetch_message(self, mid):
+        return self.msgs[mid]
+
+
+def _rooms(reg, rs):
+    from types import SimpleNamespace
+
+    from test_member_inbox_web import WebNightBot
+
+    bot = WebNightBot(reg, rs)
+    rooms = {i: Room(i, n) for i, n in ((501, "raid-signups"), (502, "split-week"), (503, "loot"))}
+    bot.channels.update(rooms)
+    bot.get_guild = lambda gid: SimpleNamespace(unavailable=False)
+    bot.guild_channels = lambda reg_: [{"id": str(i), "name": r.name} for i, r in rooms.items()]
+    reg.config.signup_channel_id = 501
+    return bot, rooms
+
+
+def test_edit_plan_moves_the_card_and_its_channels_reach_the_events(reg: Registry, rs, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from oibot_gm.web import app as web
+    from test_mcp import TOKEN
+    from test_mcp import bearer
+
+    monkeypatch.setenv(web.MCP_TOKEN_ENV, TOKEN)
+    bot, rooms = _rooms(reg, rs)
+    h, c = bearer(), TestClient(web.create_app(bot))
+    when = [s.strftime("%Y-%m-%d %H:%M") for s in starts(reg, 3)]
+    key = c.post("/api/times", json={"raid": "barrow_deeps", "starts": when}, headers=h).json()["key"]
+    v = c.get(f"/api/times/{key}", headers=h).json()
+    assert v["card_channel"] == "501" and v["card_channel_label"] == "#raid-signups" and v["event_channels"] == {}
+    assert v["channel_section"]["title"] == "Each event's channels" and "new_channel" not in v["channel_section"]
+    assert len(v["channel_section"]["fields"]) == 4 and len(rooms[501].msgs) == 1
+    url = f"/api/times/{key}/edit"
+    rooms[502].fail = True
+    r = c.post(url, json={"card_channel": "502"}, headers=h)
+    assert r.status_code == 400 and "stays where it was" in r.json()["error"] and len(rooms[501].msgs) == 1
+    rooms[502].fail = False
+    assert c.post(url, json={"card_channel": "999"}, headers=h).status_code == 400
+    v = c.post(url, json={"name": "Split week", "card_channel": "502", "channels": {"sheet_channel": "502", "loot_log_channel": "503"}}, headers=h).json()["view"]
+    assert v["card_channel"] == "502" and not rooms[501].msgs and len(rooms[502].msgs) == 1 and v["name"] == "Split week"
+    assert v["event_channels"] == {"sheet_channel": "502", "loot_log_channel": "503"}
+    assert [x["what"] for x in v["history"]][:3] == ["Moved the card to #split-week", "Set the channels of the plan's events", "Named the plan Split week"]
+    c.post(url, json={"card_channel": "502"}, headers=h)
+    assert len(rooms[502].msgs) == 1, "already there"
+    t1 = v["times"][0]["id"]
+    v = c.post(f"/api/times/{key}/held", json={"held": [t1]}, headers=h).json()["view"]
+    sect = {f["key"]: f["empty"] for f in v["times"][0]["channel_section"]["fields"]}
+    assert sect["sheet_channel"] == "#split-week (the plan's)" and "(the plan's)" not in sect["officers_channel"]
+    box = c.post(f"/api/times/{key}/confirm", json={"preview": True}, headers=h).json()["box"]
+    assert box["diff"][0].endswith("· #split-week")
+    r = c.post(f"/api/times/{key}/confirm", json={"seen": box["fp"]}, headers=h)
+    assert r.status_code == 200, r.text
+    ev = rs.events[r.json()["events"][0]]
+    assert rc.event_channel(reg, ev, "sheet_channel") == 502 and rc.event_channel(reg, ev, "loot_log_channel") == 503 and ev.channel_id == 502
+
+
+def test_the_wizards_edit_plan_has_the_sites_channels(reg: Registry, rs, monkeypatch):
+    import asyncio
+    from types import SimpleNamespace
+
+    import discord
+
+    from oibot_gm import discord_registry, flows_times  # noqa: F401 — registers the flow
+    from oibot_gm import discord_times as dt
+    from oibot_gm.wizard import FLOWS
+    from test_setup import pick_widget
+    from wizard_harness import Harness
+
+    monkeypatch.setattr(discord_registry, "is_officer", lambda i, r: True)
+    bot, rooms = _rooms(reg, rs)
+    h = Harness(reg, rs, client=bot)
+
+    async def go():
+        c, _posted = await dt.post(bot, reg, "barrow_deeps", starts(reg, 2), None, "t")
+        await FLOWS["raid_times"](h.command(), reg)
+        await h.pick("Open a plan", c.key)
+        await h.press("Edit plan")
+        assert "Times card: <#501>" in h.text and "Signup sheet: <#501> (the guild's)" in h.text
+        await h.press("Name")
+        await h.submit(name="Split week")
+        assert c.name == "Split week" and "**Split week** · Edit plan" in h.text
+        await h.pick("Channels", "card")
+        await pick_widget(h, discord.ui.ChannelSelect, "Pick the channel", SimpleNamespace(id=502, name="split-week"))
+        assert c.channel_id == 502 and not rooms[501].msgs and "Times card: <#502>" in h.text
+        await h.pick("Channels", "sheet_channel")
+        await pick_widget(h, discord.ui.ChannelSelect, "Pick the channel", SimpleNamespace(id=502, name="split-week"))
+        assert c.event_channels == {"sheet_channel": "502"} and "Signup sheet: <#502>" in h.text
+        await h.press("Back")
+        await h.pick("Times to hold", c.times[0].id)
+        await h.press("Confirm plan")
+        assert "Signup sheet: <#502> (the plan's)" in h.text
+        await h.press("Back")
+        await h.press("Edit plan")
+        await h.pick("Channels", "sheet_channel")
+        await h.press("Use the guild's channel")
+        assert c.event_channels == {}
+    asyncio.run(go())
 
 
 def test_a_plan_stored_before_groups_is_poured_into_groups(reg: Registry, cs, store):

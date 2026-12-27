@@ -14,7 +14,7 @@ from .. import consequences as cq
 from .. import discord_armory
 from .. import discord_times as dt
 from .. import timechoice as tc
-from ..constants import CONFIRM_WORDS
+from ..constants import CONFIRM_WORDS, PAGE_WORDS
 from ..registry import RegistryError
 from ..wizard import resolve_local
 
@@ -68,11 +68,15 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
         for row in v["times"]:
             t = c.time(row["id"])
             name = new_channel_name_for(raid_name, tc.start_of(t).astimezone(reg.tz)) if t is not None else None
-            row["channel_section"] = event_view.channel_section(reg, row["channels"], names, name_default=name) if row["held"] and not row["posted"] and c.state == "open" else None
+            row["channel_section"] = event_view.channel_section(reg, row["channels"], names, back=c.event_channels, back_words="channel_plans", name_default=name) if row["held"] and not row["posted"] and c.state == "open" else None
         v["boxes"] = {"confirm": confirm_box(reg, c), "cancel": cq.times_cancel_box(reg, c)}
         # people the plan puts on two events at once, then people placed on a time they did not pick
         v["warnings"] = (dt.clash(bot, reg, c)[0] + tc.not_picked(reg, c)[0]) if c.state == "open" else []
         v["card_posted"] = bool(c.message_id)
+        # Edit plan: the card's channel, and the channels of every event the plan opens (Edit event's four)
+        v["card_channel"] = str(c.channel_id) if c.message_id and c.channel_id else None
+        v["card_channel_label"] = event_view.channel_label(names, c.channel_id) if v["card_channel"] else None
+        v["channel_section"] = {**event_view.channel_section(reg, c.event_channels, names, made=False), "title": PAGE_WORDS["plan_channels"]} if c.state == "open" else None
         v["history"] = tc.history_rows(reg, c)  # the History section (officers: this route is theirs)
         v["members"] = tc.answerable(reg, c)  # Answer for someone; the Answers section's Not answered reads it too
         for row in v["members"]:  # Member / Guest as the Members page has it: None for a puppet or before the guild roster is read
@@ -216,10 +220,16 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
         """Reset Assignments: everyone back to Not placed."""
         return await write(request, key, tc.clear, lambda reg, d: ())
 
-    @app.post("/api/times/{key}/name")
-    async def times_name(request: Request, key: str):
-        """Edit plan: {name} (empty = the raid's name again)."""
-        return await write(request, key, tc.rename, lambda reg, d: (str(d.get("name") or ""),))
+    @app.post("/api/times/{key}/edit")
+    async def times_edit(request: Request, key: str):
+        """Edit plan, any of: {name} (empty = the raid's name again), {channels: {sheet_channel, officers_channel,
+        loot_log_channel, board_channel}} (every event the plan opens; an empty value = the guild's), {card_channel}
+        (the card is posted there and the old one deleted). A part left out stays."""
+        async def saved(v, c, d):
+            await dt.edit_plan(bot, v.reg, c, v.name, name=str(d["name"] or "") if "name" in d else None,
+                               channels=d["channels"] if isinstance(d.get("channels"), dict) else None,
+                               card=str(d["card_channel"]) if d.get("card_channel") else None)
+        return await plain(request, key, saved)
 
     @app.post("/api/times/{key}/post")
     async def times_post_as(request: Request, key: str):
@@ -234,7 +244,7 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
     @app.post("/api/times/{key}/channels")
     async def times_channels(request: Request, key: str):
         """{time, channels: {sheet_channel, officers_channel, loot_log_channel, board_channel}}: the channels that
-        time's event will use (an empty value = the guild's). Refused as an event's own channels are."""
+        time's event will use (an empty value = the plan's, else the guild's). Refused as an event's own channels are."""
         from ..registry import SCHEDULE_CHANNELS, channel_value, new_channel_args
 
         async def saved(v, c, d):

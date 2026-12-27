@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ActionIcon, Anchor, Box as MBox, Button, Checkbox, Group, Modal, SegmentedControl, Stack, Table, Text, TextInput, Title, Tooltip } from "@mantine/core";
+import { ActionIcon, Anchor, Box as MBox, Button, Checkbox, Group, Modal, SegmentedControl, Select, Stack, Table, Text, TextInput, Title, Tooltip } from "@mantine/core";
 import { IconCheck, IconChevronDown, IconChevronRight } from "@tabler/icons-react";
 import { Answers } from "./Answers";
 import { TimesHistory } from "./TimesHistory";
@@ -9,6 +9,7 @@ import { fail, ok } from "../Page";
 import { useConfirmBox } from "../ConfirmBox";
 import { useConfirm } from "../ConfirmModal";
 import { ChannelFields } from "../ChannelFields";
+import { FieldHelp } from "../FieldHelp";
 import { useDirty } from "../../hooks/useDirty";
 import { boxOf } from "../events/shared";
 import { RoleCounts } from "../board/shared";
@@ -286,7 +287,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
           <Button variant="default" size="xs" disabled={busy || !(v.members || []).length} onClick={() => answerFor()}>Answer for someone</Button>
         </Group>
         {!folded && <>
-          {v.answered === 0 && <Text size="sm" c="dimmed" mb="sm">{v.card_posted ? "Nobody has answered yet. The card in the signup channel takes answers." : "Nobody has answered yet. No card is posted, so members answer on their Me page."}</Text>}
+          {v.answered === 0 && <Text size="sm" c="dimmed" mb="sm">{v.card_posted ? `Nobody has answered yet. The card in ${v.card_channel_label} takes answers.` : "Nobody has answered yet. No card is posted, so members answer on their Me page."}</Text>}
           <Answers v={v} meta={meta} answerFor={v.members?.length ? answerFor : undefined} />
         </>}
       </div>
@@ -368,8 +369,8 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
 
       <AddTime opened={adding} busy={busy} onClose={() => setAdding(false)}
         onAdd={async (when) => { if (await write("time", { add: when }, onChanged)) setAdding(false); }} />
-      <EditPlan opened={editing} busy={busy} v={v} onClose={() => setEditing(false)}
-        onSave={(name) => { write("name", { name }, () => setEditing(false)); }} />
+      <EditPlan opened={editing} busy={busy} v={v} meta={meta} onClose={() => setEditing(false)}
+        onSave={(changes, said) => { write("edit", changes, () => { setEditing(false); onChanged(); }, undefined, said); }} />
       <Modal opened={!!channels} onClose={() => { if (!busy) setChannels(false); }} title={posting ? `Post ${posting.when} now` : "Confirm plan"} centered size="lg" classNames={{ content: css.touch }}>
         <Stack gap="md">
           {sections.map((t) => (
@@ -458,18 +459,47 @@ function moved(v: TimesView, uid: string, to: string, group?: number, index?: nu
   };
 }
 
-/** Edit plan: the plan's own name (empty = the raid's name again). */
-function EditPlan({ opened, busy, v, onClose, onSave }: { opened: boolean; busy: boolean; v: TimesView; onClose: () => void; onSave: (name: string) => void }) {
+/** What Edit plan sends: only what changed ("" = the raid's name again, a channel back to the guild's). */
+type PlanChanges = { name?: string; card_channel?: string; channels?: Record<string, string> };
+
+/** Edit plan: the plan's own name (empty = the raid's name again), the channel its card is in (Save moves the card), and
+ *  Edit event's four channels for every event the plan opens; Confirm plan sets a time's own over them. One Save. */
+function EditPlan({ opened, busy, v, meta, onClose, onSave }: { opened: boolean; busy: boolean; v: TimesView; meta: Meta; onClose: () => void;
+  onSave: (changes: PlanChanges, said: (why: string | null) => void) => void }) {
+  const W = meta.page_words;
+  const section = v.channel_section;
   const [name, setName] = useState("");
-  useEffect(() => { if (opened) setName(v.name ?? ""); }, [opened]);  // eslint-disable-line react-hooks/exhaustive-deps
-  useDirty(`times-name:${v.key}`, opened && name.trim() !== (v.name ?? ""));
+  const [card, setCard] = useState<string | null>(null);
+  const [channels, setChannels] = useState<Record<string, string | null>>({});
+  const [why, setWhy] = useState<string | null>(null);
+  useEffect(() => {
+    if (opened) { setName(v.name ?? ""); setCard(v.card_channel); setChannels({ ...v.event_channels }); setWhy(null); }
+  }, [opened]);  // eslint-disable-line react-hooks/exhaustive-deps
+  const changes: PlanChanges = {};
+  if (name.trim() !== (v.name ?? "")) changes.name = name.trim();
+  if (card && card !== v.card_channel) changes.card_channel = card;
+  if ((section?.fields || []).some((f) => (channels[f.key] ?? null) !== (v.event_channels[f.key] ?? null)))
+    changes.channels = Object.fromEntries((section?.fields || []).map((f) => [f.key, channels[f.key] ?? ""]));
+  const dirty = Object.keys(changes).length > 0;
+  useDirty(`times-edit:${v.key}`, opened && dirty);
+  const options = section?.options || [];
   return (
-    <Modal opened={opened} onClose={() => { if (!busy) onClose(); }} title="Edit plan" centered classNames={{ content: css.touch }}>
+    <Modal opened={opened} onClose={() => { if (!busy) onClose(); }} title="Edit plan" centered size="lg" classNames={{ content: css.touch }}>
       <Stack gap="md">
-        <TextInput label="Name" value={name} maxLength={v.max_name} placeholder={v.raid_name} onChange={(e) => setName(e.currentTarget.value)} data-autofocus />
+        <TextInput label="Name" value={name} maxLength={v.max_name} placeholder={v.raid_name} onChange={(e) => { setName(e.currentTarget.value); setWhy(null); }} data-autofocus />
+        <Group gap={2} wrap="nowrap" align="flex-end">
+          <Select label={W.times_card} w={320} maw="100%" searchable allowDeselect={false} comboboxProps={{ withinPortal: true }}
+            placeholder="No card is posted" value={card} onChange={(x) => { setCard(x); setWhy(null); }}
+            data={[...(card && !options.some((o) => o.value === card) ? [{ value: card, label: W.channel_gone }] : []),
+              ...options.map((o) => ({ value: o.value, label: o.label }))]} />
+          <FieldHelp label={W.help_about.replace("{name}", W.times_card)} text={W.times_card_help} />
+        </Group>
+        {section && <ChannelFields section={section} values={channels} about={W.help_about} gone={W.channel_gone}
+          onChange={(k, x) => { setChannels((d) => ({ ...d, [k]: x })); setWhy(null); }} />}
+        {why && <Text c="red" size="sm" role="alert">{why}</Text>}
         <Group justify="flex-end" gap="sm">
           <Button variant="default" size="sm" disabled={busy} onClick={onClose}>Back</Button>
-          <Button size="sm" loading={busy} onClick={() => onSave(name.trim())}>Save</Button>
+          <Button size="sm" loading={busy} disabled={!dirty} onClick={() => onSave(changes, setWhy)}>Save</Button>
         </Group>
       </Stack>
     </Modal>
