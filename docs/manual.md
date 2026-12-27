@@ -2400,7 +2400,12 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   takes nobody else. **Come as** in a person's menu changes the character or spec they answered with.
 - **Reset Assignments** puts everyone back under Not placed; the held times stay held.
 - **Edit plan** gives the plan a name of its own (60 characters at most; empty is the raid's name again). The card,
-  the Events list and `/raid times` show it.
+  the Events list and `/raid times` show it. It also sets where things post:
+  - **Times card** is the channel with the card members answer on. Another channel gets the card, and the card in the old
+    channel is deleted. The answers stay, and nobody is pinged.
+  - **Each event's channels** are the four of Edit event (the signup sheet, the officers' cards, the loot log, the board
+    posts), for every event the plan opens. One left empty is the guild's. A time's own pick at **Confirm plan** or
+    **Post now** wins over the plan's.
 - **Add a time** and **Remove** change the offer while the plan is open. A new time starts with nobody ticked, so
   people press **Pick my times** again; nobody gets a DM. A removed time takes its ticks with it.
 - **Answer for someone** (officers): beside *Answers* on the site, and on the plan in `/raid times`. Pick
@@ -2423,10 +2428,10 @@ once. The plan is on the site under Events › Open and in `/raid times`:
 
   Under the choice is the one channel it posts in (the signup sheet's, or the board posts' for a Roster); the other
   places fold away under **Channels**, the same four as a one-off event's (the signup sheet, the officers' cards, the
-  loot log, the board posts). A channel left empty is the guild's. In `/raid times` you pick a time, then Post as, then
-  a place and Discord's channel picker (**Use the guild's channel** clears it). Each pick is saved at once. A pick the
+  loot log, the board posts). A channel left empty is the plan's (**Edit plan**), else the guild's. In `/raid times` you pick a time, then Post as, then
+  a place and Discord's channel picker (**Use the plan's channel** or **Use the guild's channel** clears it). Each pick is saved at once. A pick the
   bot refuses (such as the signup sheet in the officers' channel) is shown under that time, and that event keeps the
-  guild's channel. **Continue** shows the confirm box, whose line per time names its Post as and its channel. A held time that already has an open event of that raid opens a
+  channel it had. **Continue** shows the confirm box, whose line per time names its Post as and its channel. A held time that already has an open event of that raid opens a
   second event beside it (the box's line says *a second event at this time*), and the first event is not touched.
   When someone the plan places on that time already answered the first event, the plan page warns (*Korr, Nyx and 2
   more already answered Barrow Deeps Fri 11 Dec 7:00 PM. Confirm puts them on both events.*), the box's line adds
@@ -2451,7 +2456,7 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   30 more. A confirmed or cancelled plan keeps its History and stays under the Events page's **History** by its first
   time, linking to the plan page.
 
-Over MCP: `offer_times`, `get_times`, `times_answer`, `times_plan`, `times_confirm`. `times_plan` with `fill` is Auto-fill, and it also takes `group` with a move, `clear`, `name` and a time's `channels`. `offer_times` can name another
+Over MCP: `offer_times`, `get_times`, `times_answer`, `times_plan`, `times_confirm`. `times_plan` with `fill` is Auto-fill, and it also takes `group` with a move, `clear`, `name`, a time's or the whole plan's `channels`, and `card_channel`. `offer_times` can name another
 channel of the guild's server for the card. Plain text does not offer or confirm a choice of times.
 
 ## 5. How groups are built

@@ -186,6 +186,67 @@ async def post_card(bot, reg: Registry, c: tc.TimeChoice, channel_id: int | None
     return True
 
 
+CARD_NOT_SENT = "Discord didn't take the card in #{channel}, so the card stays where it was. Try again, or pick another channel."
+CARD_NOT_DELETED = "{name}: the times card moved to <#{new}>, but the old card in <#{old}> could not be deleted. Delete the old card in Discord."
+_MOVING: dict[tuple[str, str], asyncio.Lock] = {}  # (guild key, choice key) → one card move at a time
+
+
+async def card_refusal(bot, reg: Registry, channel_id: str) -> str | None:
+    """Why the card can't go in this channel, or None: the check a signup sheet's channel gets."""
+    check = getattr(bot, "channel_setting_refusal", None)
+    return await check(reg, {"sheet_channel": channel_id}) if check is not None else None
+
+
+async def edit_plan(bot, reg: Registry, c: tc.TimeChoice, by: str, *, name: str | None = None, channels: dict | None = None,
+                    card: str | None = None) -> None:
+    """THE write of Edit plan (the site, /raid times, MCP): the name, the channels of every event the plan opens and
+    the channel of its card (`card`, an id). None = that part stays. Every refusal comes before the first write."""
+    if card is not None:
+        if not card.isdigit():
+            raise RegistryError(NOT_OUR_CHANNEL)
+        card_channel(bot, reg, int(card))
+        if int(card) != c.channel_id and (why := await card_refusal(bot, reg, card)):
+            raise RegistryError(why)
+    if channels is not None:
+        check = getattr(bot, "channel_setting_refusal", None)
+        new = {k: v for k, v in channels.items() if v and str(v) != c.event_channels.get(k)}
+        if new and check is not None and (why := await check(reg, new)):
+            raise RegistryError(why)
+    await asyncio.to_thread(tc.edit, reg, store(bot, reg), c, by, name=name, channels=channels)
+    if card is not None:
+        await move_card(bot, reg, c, int(card), by)
+
+
+async def move_card(bot, reg: Registry, c: tc.TimeChoice, channel_id: int, by: str) -> None:
+    """The open choice's card into another channel: posted there FIRST, then the old card is deleted (its buttons would
+    keep working beside the new one). A choice with no card gets one. Nothing to do when the card is there already."""
+    async with _MOVING.setdefault((reg.key, c.key), asyncio.Lock()):
+        if c.state != "open":
+            raise RegistryError(tc.GONE)
+        new = card_channel(bot, reg, channel_id)
+        old_channel, old_message = c.channel_id, c.message_id
+        if old_message and int(old_channel or 0) == new.id:
+            return
+        try:
+            await post_card(bot, reg, c, new.id)
+        except discord.HTTPException as e:
+            log.info("times card not moved (%s)", type(e).__name__)
+            raise RegistryError(CARD_NOT_SENT.format(channel=getattr(new, "name", new.id))) from None
+        tc.note(c, by, f"{'Moved' if old_message else 'Posted'} the card {'to' if old_message else 'in'} #{getattr(new, 'name', new.id)}")
+        await asyncio.to_thread(store(bot, reg).save, c, "card moved")
+        if not old_message:
+            return
+        try:
+            channel = bot.get_channel(int(old_channel))
+            if channel is not None:
+                await (await channel.fetch_message(int(old_message))).delete()
+        except discord.NotFound:
+            pass  # deleted by hand already
+        except Exception as e:  # noqa: BLE001 — the card moved; the officers are told the old one is still there
+            log.info("old times card not deleted (%s)", type(e).__name__)
+            await bot.ops.emit(reg.config, "warn", CARD_NOT_DELETED.format(name=tc.label(reg, c), new=new.id, old=old_channel))
+
+
 def _drawn(bot) -> dict:
     """(guild key, choice key) → the card as this process last sent it, so a write that changes nothing on the card
     (a held time, a hand move, Auto-fill) makes no Discord call."""
@@ -455,7 +516,8 @@ async def _refuse(bot, reg: Registry, rs, c: tc.TimeChoice, t) -> None:
     """Every refusal of opening held time `t`, before anything is written."""
     _refuse_open(reg, rs, c, t)
     check = getattr(bot, "channel_setting_refusal", None)
-    if c.channels.get(t.id) and check is not None and (why := await check(reg, c.channels[t.id])):
+    chans = tc.channels_for(c, t.id)
+    if chans and check is not None and (why := await check(reg, chans)):
         raise RegistryError(why)
 
 
@@ -465,7 +527,7 @@ async def _open_time(bot, reg: Registry, rs, c: tc.TimeChoice, t, out: list, bes
     roster that locks now (post_roster), or a roster posted with its signups left open (the sheet and the board both
     go up, nothing locks). → (the event, the sentence why a roster did not lock or post, else None)."""
     kind = tc.post_kind(c, t.id)
-    ev = await bot.open_run_and_post(reg, rs, c.instance, tc.start_of(t), by, schedule=ADHOC_SCHEDULE, channels=dict(c.channels.get(t.id) or {}) or None,
+    ev = await bot.open_run_and_post(reg, rs, c.instance, tc.start_of(t), by, schedule=ADHOC_SCHEDULE, channels=tc.channels_for(c, t.id) or None,
                                      beside=t.id in beside, sheet=kind in ("sheet", "open_roster"))
     placed = [a for u, a in c.answers.items() if c.plan.get(u) == t.id]
     there = answered_at(bot, reg, c, t) if t.id in beside else set()  # on the event beside it: not benched here too

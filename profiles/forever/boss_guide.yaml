@@ -2484,7 +2484,7 @@ raids:
 - id: barrow-deeps
   name: Barrow Deeps
   size: 10
-  bosses: 8
+  bosses: 9
   summary: A new 10-player raid in Illidan's former prison, entered from Mount Hyjal, Winterspring or Blackmaw Hold. Five bosses are open from
     week one, and the last three sit behind a door that needs the Brooch of the Wardens and Watchers reputation.
   facts:
@@ -2502,7 +2502,8 @@ raids:
   - Well of Sorrow
   - Del'lynar Songwood
   - Sonya Darkhallow
-  order_note: The achievement order, not a confirmed kill order. Sonya Darkhallow is the likely final boss.
+  - Umbrinoth
+  order_note: The achievement order, not a confirmed kill order. Umbrinoth is hidden behind Sonya and doesn't count for the full clear.
   progress:
   - text: 'World progress by 7:20 PM PT: 5 of 8 Barrow Deeps bosses have died somewhere (best guild Rhapsody 4/8).'
     tag: reported
@@ -3595,6 +3596,376 @@ raids:
       sources:
       - name: umbralmarket
         url: https://umbralmarket.com/forever/guides/barrow-deeps/sonya-darkhallow
+  - id: umbrinoth
+    name: Umbrinoth
+    kind: boss
+    facts:
+      health: 2.26M
+      creature_type: Demon
+      resist: Fire
+      first_kill: POLAR, Tue 15 Dec 2:49 PM PT
+      duration: 6:57 fastest, 7:26 median (top kills)
+      tanks: '1: 98% of 148 kills'
+      healers: '3: 99% of 148 kills'
+    summary: 'The hidden ninth boss, behind Sonya Darkhallow: an 8:30 damage race with Fire damage on the whole raid
+      every 30 seconds and a wave of demons at 80%, 60%, 40% and 20%. Blizzard calls him an optional challenge and
+      left him out of the December nerfs.'
+    strategy:
+      all:
+      - 'To reach him: kill Sonya Darkhallow, cast a resurrection spell on her body, talk to her and ask for the path,
+        then follow the passage behind her room.'
+      - Bring 1 tank, 3 healers and 6 DPS, with a druid or mage for curses and a priest or paladin for magic.
+      - '**Infernal Slash** (about every 20 s) splits its damage among everyone in front of him. Never let fewer than
+        five people take it.'
+      - '**Mark of Doom**: get 5 yards clear of everyone, then have the curse removed. It kills at 10 seconds.'
+      - '**Mark of Chaos**: run to the wall before it is dispelled. An Infernal lands where you lose it and burns
+        everyone within 10 yards for the rest of the fight.'
+      - '**Rain of Chaos** hits everyone wherever they stand, so there is nothing to dodge.'
+      - 'Pace of the ten fastest kills: 80% at 1:20, 60% at 2:55, 40% at 4:30, 20% at 5:55. **Berserk** comes at about
+        8:30.'
+      - At 20% every wave comes back at once. Ignore the adds and burn him.
+      tank:
+      - One tank. Turn him so the soak group is in front for every **Infernal Slash**.
+      - '**Mark of Doom** goes to whoever is closest to him, which is usually you: keep the others 5 yards off when
+        the marks go out.'
+      - '**Mark of Chaos** also puts fire under you. Step him onto clean floor each time.'
+      - Save your big defensive for the last 20%, when he attacks 15% faster.
+      healer:
+      - '**Rain of Chaos** is half of all the damage: first at 0:31, then every 32 seconds. Plan a group heal for
+        each one.'
+      - Remove **Mark of Doom** as soon as the target is clear (about 3 seconds in the fastest kills).
+      - Wait for the **Mark of Chaos** target to reach the wall before you dispel. The dispel doesn't stop the Infernal.
+      - '**Cave In** stuns everyone at about 14%: top the raid up during its 4 second cast.'
+      dps:
+      - '80%, twelve Fel Imps: kill them together next to him, and interrupt or get 10 yards away from **Phase Explosion**.
+        This wave ends more pulls than any other part of the fight.'
+      - '60%, Enraged Felguard: a ranged player kites it while the raid stuns, slows and kills it in about 40 seconds.
+        It heals when it hits someone.'
+      - '40%, four Felhunters: stun them as they link to him with **Fel Infusion**, then cleave them down.'
+      - Hold your cooldowns, sappers and Potion of Demon Slaying for the last 20%.
+    positions: []
+    abilities:
+    - name: Infernal Slash
+      text: 'A frontal Fire hit shared by everyone it strikes. Each hit adds 50% to the next one for 20 s. In the
+        logs: 402 to 8,728 Fire a hit; about 20 casts a kill; each hits about 7 players.'
+      tag: live
+    - name: Rain of Chaos
+      text: 'Fire on the whole raid for 6 s. In the logs: 191 to 464 Fire a tick; about 13 casts a kill.'
+      tag: live
+    - name: Mark of Doom
+      text: 'A curse that kills after 10 s. Removing it bursts for Shadow damage around the target. In the logs: 2,631
+        Shadow a hit; about 10 casts a kill.'
+      tag: live
+    - name: Mark of Chaos
+      text: 'A magic debuff that burns the ground for 10 s, then summons an Infernal. In the logs: 199 to 310 Fire
+        a tick; about 10 casts a kill.'
+      tag: live
+    - name: Hellfire
+      text: 'The Infernals burn everyone within 10 yards and stay for the rest of the fight. In the logs: 5 to 11
+        Infernals a kill.'
+      tag: live
+    - name: Nether Tear
+      text: Portals at 80% (Fel Imps), 60% (Enraged Felguard), 40% (four Felhunters) and 20% (all of them).
+      tag: live
+    - name: Phase Explosion
+      text: A nearly dead Fel Imp blinks to a player and explodes for about 2,600 Fire within 10 yards. It can be
+        interrupted.
+      tag: live
+    - name: Fel Blast
+      text: 'The Fel Imps'' Fire bolt. In the logs: 40 to 196 Fire a hit; about 360 casts a kill.'
+      tag: live
+    - name: Leeching Strike
+      text: The Enraged Felguard heals itself with each hit it lands.
+      tag: live
+    - name: Fel Infusion
+      text: A Felhunter links to him, heals him and cuts the damage he takes.
+      tag: live
+    - name: Might of the Legion
+      text: From 20% he attacks 15% faster.
+      tag: live
+    - name: Cave In
+      text: A 4 s cast at 12% to 15% that stuns the whole raid for 2 s.
+      tag: live
+    - name: Fiery Remains
+      text: His body burns everyone within 15 yards as he dies.
+      tag: live
+    - name: Berserk
+      text: At about 8:30 he attacks 150% faster and hits far harder.
+      tag: confirmed
+    damage_taken:
+    - name: Rain of Chaos
+      pct: 51.2
+    - name: Melee
+      pct: 19.8
+    - name: Infernal Slash
+      pct: 19.4
+    - name: Fel Blast
+      pct: 3.9
+    tips:
+    - classes:
+      - Paladin
+      kind: buff
+      text: '**Fire Resistance Aura** was up in all of the 3 fastest kills: nearly everything here is Fire.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/W6ALyvFPqn8MhTmG#fight=95
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/1jxm8b4w2BAqGNdR#fight=54
+      specs: []
+      roles: []
+    - classes:
+      - Shaman
+      kind: utility
+      text: '**Earth Shock** is the interrupt used most on Phase Explosion in the 10 fastest kills (10 of 17).'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/W6ALyvFPqn8MhTmG#fight=95
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/1jxm8b4w2BAqGNdR#fight=54
+      specs: []
+      roles: []
+    - classes:
+      - Paladin
+      kind: utility
+      text: '**Hammer of Justice** on the Felguard and the Felhunters: used in 9 of the 10 fastest kills.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/W6ALyvFPqn8MhTmG#fight=95
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/1jxm8b4w2BAqGNdR#fight=54
+      specs: []
+      roles: []
+    - classes:
+      - Paladin
+      kind: rotation
+      text: '**Holy Wrath** and **Exorcism** work on every enemy here: used in 8 of the 10 fastest kills.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/W6ALyvFPqn8MhTmG#fight=95
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/1jxm8b4w2BAqGNdR#fight=54
+      specs: []
+      roles: []
+    - classes:
+      - Warrior
+      kind: utility
+      text: '**Hamstring** the Enraged Felguard so the kiter stays ahead of it.'
+      tag: inferred
+      sources: []
+      specs: []
+      roles: []
+    - classes:
+      - Priest
+      kind: utility
+      text: '**Psychic Scream** on the adds in the last 20% buys time to burn him: used in 5 of the 10 fastest kills.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/W6ALyvFPqn8MhTmG#fight=95
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/1jxm8b4w2BAqGNdR#fight=54
+      - name: Method
+        url: https://www.method.gg/wow-forever/raids/the-barrow-deeps/umbrinoth
+      specs: []
+      roles: []
+    - classes:
+      - Druid
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/fr8JgBYQ1HwWqGan#fight=65
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/qKY7H4pXQb92rdkM#fight=49
+      text: '**Mark of Doom** is removed in all 3 fastest kills, 27 times in all, with Remove Curse, Shatter Curse.'
+    - classes:
+      - Paladin
+      - Priest
+      specs: []
+      roles: []
+      kind: utility
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/fr8JgBYQ1HwWqGan#fight=65
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/qKY7H4pXQb92rdkM#fight=49
+      text: '**Mark of Chaos** is removed in all 3 fastest kills, 12 times in all, with Cleanse, Dispel Magic.'
+    notes:
+    - text: 'Fastest logged kills (Warcraft Logs, top 10 by speed): fastest 6:57, median 7:26; median comp 1 tanks,
+        3 healers, 3 melee, 3 ranged; median 0.5 deaths.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/W6ALyvFPqn8MhTmG#fight=95
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/1jxm8b4w2BAqGNdR#fight=54
+    - text: 'Tanks and healers in all 148 logged kills: tanks 1 in 98% (median kill 8:11), 2 in 2% (median kill 8:24);
+        healers 3 in 99% (median kill 8:11). The fastest quarter (37 kills) runs a median of 1 tanks and 3 healers.'
+      tag: live
+      sources:
+      - name: Warcraft Logs (speed rankings; fastest kill)
+        url: https://forever.warcraftlogs.com/reports/W6ALyvFPqn8MhTmG#fight=95
+    - text: 'What killed players in the 3 fastest kills: Melee 2 (in 1 of 3 kills).'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/fr8JgBYQ1HwWqGan#fight=65
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/qKY7H4pXQb92rdkM#fight=49
+    - text: 'Unlock: kill Sonya Darkhallow, resurrect her and pick the line "Show me the path, Priestess." The way
+        in is behind her room. The raid needs one Brooch of the Wardens to open the prison door.'
+      tag: confirmed
+      sources:
+      - name: wowforeverraid
+        url: https://wowforeverraid.com/barrow-deeps/umbrinoth
+      - name: classicwowforever
+        url: https://classicwowforever.com/boss-guides/umbrinoth/
+      - name: Wowhead
+        url: https://www.wowhead.com/forever/news/hidden-ninth-boss-discovered-in-barrow-deeps-raid-wow-forever-384247
+    - text: 'How the 10 fastest kills shared Infernal Slash: five had nearly the whole raid in front, four kept one
+        group of six to eight in front, and one swapped two groups of five and six.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/W6ALyvFPqn8MhTmG#fight=95
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/1jxm8b4w2BAqGNdR#fight=54
+    - text: 'Dispelling Mark of Chaos does not stop the Infernal: one appeared after 82 of 83 marks in the 10 fastest
+        kills, about 3 seconds after the mark went.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/W6ALyvFPqn8MhTmG#fight=95
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/1jxm8b4w2BAqGNdR#fight=54
+    - text: A Mark of Chaos that the target fully resists leaves no Infernal. That happened on 23 of 108 marks in
+        the 10 fastest kills.
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/W6ALyvFPqn8MhTmG#fight=95
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/1jxm8b4w2BAqGNdR#fight=54
+    - text: More Fire resistance probably means more resisted marks, and so fewer Infernals.
+      tag: inferred
+      sources: []
+    - text: 'Who got Mark of Doom in the 10 fastest kills: the tank 56 times, a damage dealer 28, a pet 5, a healer
+        1.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/W6ALyvFPqn8MhTmG#fight=95
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/1jxm8b4w2BAqGNdR#fight=54
+    - text: Of 55 logged wipes, 26 ended with him between 60% and 80%, during the Fel Imp wave. Phase Explosion was
+        the first death in 19 of the 55.
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/W6ALyvFPqn8MhTmG#fight=95
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/1jxm8b4w2BAqGNdR#fight=54
+    - text: In the 10 fastest kills no raid killed a Fel Imp or a Felguard after 20%.
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/W6ALyvFPqn8MhTmG#fight=95
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/1jxm8b4w2BAqGNdR#fight=54
+    - text: Felhunters healed him for about 33,000 a kill in the 10 fastest kills, roughly 1.5% of his health.
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/W6ALyvFPqn8MhTmG#fight=95
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/1jxm8b4w2BAqGNdR#fight=54
+    - text: 'Guides disagree on Rain of Chaos: some say to move out of it. In the logs it hits all ten players every
+        time.'
+      tag: live
+      sources:
+      - name: Warcraft Logs kill 1
+        url: https://forever.warcraftlogs.com/reports/W6ALyvFPqn8MhTmG#fight=95
+      - name: Warcraft Logs kill 2
+        url: https://forever.warcraftlogs.com/reports/y9FVYqKGLaDvmRtk#fight=18
+      - name: Warcraft Logs kill 3
+        url: https://forever.warcraftlogs.com/reports/1jxm8b4w2BAqGNdR#fight=54
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/umbrinoth
+    - text: Berserk is at about 8:30 to 8:34, and a typical kill takes 8:11, so most raids have little time to spare.
+      tag: confirmed
+      sources:
+      - name: Method
+        url: https://www.method.gg/wow-forever/raids/the-barrow-deeps/umbrinoth
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/umbrinoth
+      - name: talentsforever
+        url: https://talentsforever.com/raids/barrow-deeps/umbrinoth
+    - text: First kill Tue 15 Dec, on pull 16. Sites credit it to POLAR or to ice bear. 119 guilds had killed him
+        by 26 Dec.
+      tag: reported
+      sources:
+      - name: wowforeverprogress
+        url: https://wowforeverprogress.com/en/raids/barrow-deeps/umbrinoth
+      - name: forevermeta
+        url: https://forevermeta.me/en/news/umbrinoth-secret-ninth-boss-barrow-deeps-ice-bear-world-first
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/umbrinoth
+    - text: Blizzard left him out of the 16 December raid changes and calls him an optional challenge.
+      tag: confirmed
+      sources:
+      - name: Icy Veins
+        url: https://www.icy-veins.com/wow-forever/news/blizzard-wont-nerf-wow-forevers-secret-boss-heres-how-to-beat-umbrinoth/
+      - name: Lore Forever
+        url: https://loreforeverwow.com/guides/wow-forever-umbrinoth-hidden-boss-barrow-deeps-quel-shalla
+    - text: 'He is the last step of The Darkened Glaive: kill him with Sonya''s Darkened Glaive equipped to earn the
+        sword Quel''Shalla, the Perfect Darkness.'
+      tag: confirmed
+      sources:
+      - name: Lore Forever
+        url: https://loreforeverwow.com/guides/wow-forever-umbrinoth-hidden-boss-barrow-deeps-quel-shalla
+      - name: classicwowforever
+        url: https://classicwowforever.com/boss-guides/umbrinoth/
+      - name: umbralmarket
+        url: https://umbralmarket.com/forever/guides/barrow-deeps/umbrinoth
   - id: elsewhere-in-the-raid
     name: Elsewhere in the raid
     kind: other

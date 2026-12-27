@@ -277,6 +277,9 @@ PAGE_WORDS = {
     # row's value when an event's or a schedule's own channel differs from the guild's (where it comes from)
     "channels": "Channels",
     "channel_guilds": "{channel} (the guild's)", "channel_schedules": "{channel} (the schedule's)",
+    # Edit plan of a choice of times: the card's own channel, and the channels of every event the plan opens
+    "channel_plans": "{channel} (the plan's)", "plan_channels": "Each event's channels", "times_card": "Times card",
+    "times_card_help": "The channel with the card members answer on. A new channel gets the card, and the card in the old channel is deleted.",
     "channel_guild_unset": "The guild's, once one is set on the Config page",
     # Board posts with no guild channel of its own: the event's signup sheet channel (raidcycle.channel_of)
     "channel_sheets": "The signup sheet's channel",

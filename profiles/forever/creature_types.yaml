@@ -43,6 +43,7 @@ encounters:
   Well of Sorrow: [{name: Well of Sorrow, npc: 259866, type: Elemental}]
   Del'lynar Songwood: [{name: Del'lynar Songwood, npc: 259911, type: Humanoid}]
   Sonya Darkhallow: [{name: Sonya Darkhallow, npc: 259912, type: Humanoid}]
+  Umbrinoth: [{name: Umbrinoth, npc: 259913, type: Demon}]  # the hidden ninth boss; read 25 Dec 2026
   # Onyxia's Lair
   Onyxia: [{name: Onyxia, npc: 10184, type: Dragonkin}]
 
