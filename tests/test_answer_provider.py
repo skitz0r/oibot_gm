@@ -9,6 +9,7 @@ import string
 from types import SimpleNamespace
 
 import pytest
+from pydantic import BaseModel
 
 from answer_bench import BENCH, LOOT_ITEM, LOOT_TO, asker_of
 from answer_fakes import ScriptedProvider, call, reply
@@ -66,7 +67,7 @@ def test_converse_sends_tools_system_cache_and_auto_choice(tmp_path, monkeypatch
     before = json.dumps(history)
     p.converse("help", "the system", TOOLS, history)
     kw = p.client.calls[0]
-    assert kw["tools"] == TOOLS and kw["model"] == "claude-sonnet-5"
+    assert kw["tools"] == TOOLS and kw["model"] == "claude-sonnet-5-6"
     assert kw["system"][0] == {"type": "text", "text": "the system", "cache_control": {"type": "ephemeral"}}
     assert kw["thinking"] == {"type": "adaptive"} and kw["output_config"] == {"effort": "low"}
     assert kw["tool_choice"] == {"type": "auto"}
@@ -79,6 +80,7 @@ def test_converse_sends_tools_system_cache_and_auto_choice(tmp_path, monkeypatch
 
 @pytest.mark.parametrize("model, choice", [("claude-sonnet-5", {"type": "tool", "name": "reply"}),
                                            ("claude-sonnet-5-5", {"type": "auto"}),
+                                           ("claude-sonnet-5-6", {"type": "auto"}),
                                            ("claude-opus-5-5", {"type": "auto"})])
 def test_converse_forces_reply_only_where_the_model_takes_it(tmp_path, monkeypatch, model, choice):
     monkeypatch.setenv("OIBOT_MODEL_HELP", model)
@@ -147,17 +149,72 @@ def test_converse_max_tokens_raises_cut_short_after_its_usage_row(tmp_path, monk
     assert len(_rows(tmp_path)) == 1 and p.last_usage["workload"] == "help"
 
 
+def test_converse_schema_miss_raises_after_its_usage_row_and_runs_nothing(tmp_path, monkeypatch):
+    content = [block(type="tool_use", id="t1", name="reply", input={"answer": "Half"})]
+    p = make(tmp_path, monkeypatch, FakeClient(content, stop_reason="schema_enforcement_failed"))
+    with pytest.raises(pv.SchemaMissed):
+        p.converse("help", "s", TOOLS, [{"role": "user", "content": "q"}])
+    assert len(p.client.calls) == len(_rows(tmp_path)) == 1
+
+
+class Word(BaseModel):
+    word: str
+
+
+class Replies(FakeClient):
+    """One (stop_reason, text) per request, in order."""
+
+    def __init__(self, *steps):
+        super().__init__()
+        self.steps = list(steps)
+
+    def create(self, **kw):
+        self.stop_reason, text = self.steps.pop(0)
+        self.content = [block(type="thinking", thinking="", signature="sig")] + ([block(type="text", text=text)] if text else [])
+        return super().create(**kw)
+
+
+def test_no_route_names_an_older_sonnet():
+    assert {m for m, _ in pv.ROUTES.values()} == {"claude-sonnet-5-6", "claude-opus-5"}
+
+
+def test_complete_sends_the_schema_and_reads_the_text_block(tmp_path, monkeypatch):
+    p = make(tmp_path, monkeypatch, Replies(("end_turn", '{"word": "ok"}')))
+    assert p.complete("distil", "s", "u", Word) == Word(word="ok")
+    kw = p.client.calls[0]
+    assert kw["model"] == "claude-sonnet-5-6" and kw["output_config"]["effort"] == "medium" and "tool_choice" not in kw
+    fmt = kw["output_config"]["format"]
+    assert fmt["type"] == "json_schema" and fmt["schema"]["required"] == ["word"] and fmt["schema"]["additionalProperties"] is False
+
+
+def test_complete_asks_once_more_after_a_schema_miss(tmp_path, monkeypatch):
+    p = make(tmp_path, monkeypatch, Replies(("schema_enforcement_failed", '{"wor'), ("end_turn", '{"word": "ok"}')))
+    assert p.complete("distil", "s", "u", Word).word == "ok" and len(_rows(tmp_path)) == 2, "both requests are billed"
+    q = make(tmp_path, monkeypatch, Replies(*[("schema_enforcement_failed", None)] * 3))
+    with pytest.raises(pv.SchemaMissed):
+        q.complete("distil", "s", "u", Word)
+    assert len(q.client.calls) == 2, "never a third request"
+
+
+@pytest.mark.parametrize("stop, error", [("refusal", pv.Refused), ("max_tokens", pv.CutShort)])
+def test_complete_never_reads_half_written_json_and_still_bills_it(tmp_path, monkeypatch, stop, error):
+    p = make(tmp_path, monkeypatch, Replies((stop, '{"wor')))
+    with pytest.raises(error):
+        p.complete("distil", "s", "u", Word)
+    assert len(p.client.calls) == len(_rows(tmp_path)) == 1
+
+
 def test_refused_cut_short_and_budget_exceeded_are_told_apart():
     assert issubclass(pv.Refused, RuntimeError) and issubclass(pv.CutShort, RuntimeError)
-    for a in (pv.Refused, pv.CutShort, pv.BudgetExceeded):
-        for b in (pv.Refused, pv.CutShort, pv.BudgetExceeded):
+    for a in (pv.Refused, pv.CutShort, pv.SchemaMissed, pv.BudgetExceeded):
+        for b in (pv.Refused, pv.CutShort, pv.SchemaMissed, pv.BudgetExceeded):
             assert issubclass(a, b) == (a is b), (a, b)
 
 
 @pytest.mark.parametrize("model, ok", [("claude-sonnet-5", True), ("claude-opus-5", True), ("claude-opus-5-20260301", True),
                                        ("claude-opus-5-5", False), ("claude-opus-5-5[1m]", False),
                                        ("claude-opus-5-5-20261001", False), ("us.anthropic.claude-sonnet-5-5-v1:0", False),
-                                       ("claude-fable-5-2@20261101", False)])
+                                       ("claude-sonnet-5-6", False), ("claude-opus-5-6", False), ("claude-fable-5-2@20261101", False)])
 def test_forced_tool_matches_the_model_not_the_exact_id(model, ok):
     assert pv.forced_tool_ok(model) is ok
 
@@ -183,7 +240,7 @@ def test_no_breakpoint_on_an_empty_text_block(tmp_path, monkeypatch, content):
 
 
 def test_new_prices_are_exact():
-    assert pv.price_of("claude-sonnet-5-5") == (2.0, 10.0, 0.1, 2.5)
+    assert pv.price_of("claude-sonnet-5-5") == pv.price_of("claude-sonnet-5-6") == (2.0, 10.0, 0.1, 2.5)
 
 
 # ---------------------------------------------------------------- the scripted stand-in
