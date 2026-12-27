@@ -625,7 +625,7 @@ def test_the_plans_channels_reach_every_event_and_a_times_own_win(reg: Registry,
     tc.set_channels(reg, cs, c, t2, {"sheet_channel": "4646"}, "t")
     with pytest.raises(RegistryError, match="^The officers' cards"):
         tc.edit(reg, cs, c, "t", name="Kept out", channels={"sheet_channel": "4747", "officers_channel": "4747"})
-    with pytest.raises(RegistryError, match="has channels of its own"):
+    with pytest.raises(RegistryError, match="^On .* would share a channel. Pick another channel"):
         tc.edit(reg, cs, c, "t", channels={"officers_channel": "4646"})
     tc.edit(reg, cs, c, "t", channels={"officers_channel": "4848"})
     with pytest.raises(RegistryError, match="officers' cards"):
@@ -697,18 +697,20 @@ def test_edit_plan_moves_the_card_and_its_channels_reach_the_events(reg: Registr
     key = c.post("/api/times", json={"raid": "barrow_deeps", "starts": when}, headers=h).json()["key"]
     v = c.get(f"/api/times/{key}", headers=h).json()
     assert v["card_channel"] == "501" and v["card_channel_label"] == "#raid-signups" and v["event_channels"] == {}
-    assert v["channel_section"]["title"] == "Each event's channels" and "new_channel" not in v["channel_section"]
+    assert v["channel_section"]["title"] == "Channels for the events this plan opens" and "new_channel" not in v["channel_section"]
     assert len(v["channel_section"]["fields"]) == 4 and len(rooms[501].msgs) == 1
     url = f"/api/times/{key}/edit"
     rooms[502].fail = True
     r = c.post(url, json={"card_channel": "502"}, headers=h)
-    assert r.status_code == 400 and "stays where it was" in r.json()["error"] and len(rooms[501].msgs) == 1
+    assert r.status_code == 400 and r.json()["error"] == "The bot couldn't post the times in #split-week, so the post stays where it was. Pick another channel." and len(rooms[501].msgs) == 1
+    r = c.post(url, json={"card_channel": "502", "name": "Kept"}, headers=h)
+    assert r.json()["error"].endswith("Pick another channel. Your other changes are saved.")
     rooms[502].fail = False
     assert c.post(url, json={"card_channel": "999"}, headers=h).status_code == 400
     v = c.post(url, json={"name": "Split week", "card_channel": "502", "channels": {"sheet_channel": "502", "loot_log_channel": "503"}}, headers=h).json()["view"]
     assert v["card_channel"] == "502" and not rooms[501].msgs and len(rooms[502].msgs) == 1 and v["name"] == "Split week"
     assert v["event_channels"] == {"sheet_channel": "502", "loot_log_channel": "503"}
-    assert [x["what"] for x in v["history"]][:3] == ["Moved the card to #split-week", "Set the channels of the plan's events", "Named the plan Split week"]
+    assert [x["what"] for x in v["history"]][:3] == ["Moved the post with the times to #split-week", "Set the channels for the events this plan opens", "Named the plan Split week"]
     c.post(url, json={"card_channel": "502"}, headers=h)
     assert len(rooms[502].msgs) == 1, "already there"
     t1 = v["times"][0]["id"]
@@ -744,13 +746,13 @@ def test_the_wizards_edit_plan_has_the_sites_channels(reg: Registry, rs, monkeyp
         await FLOWS["raid_times"](h.command(), reg)
         await h.pick("Open a plan", c.key)
         await h.press("Edit plan")
-        assert "Times card: <#501>" in h.text and "Signup sheet: <#501> (the guild's)" in h.text
+        assert "Where members pick times: <#501>" in h.text and "Signup sheet: <#501> (the guild's)" in h.text
         await h.press("Name")
         await h.submit(name="Split week")
         assert c.name == "Split week" and "**Split week** · Edit plan" in h.text
         await h.pick("Channels", "card")
         await pick_widget(h, discord.ui.ChannelSelect, "Pick the channel", SimpleNamespace(id=502, name="split-week"))
-        assert c.channel_id == 502 and not rooms[501].msgs and "Times card: <#502>" in h.text
+        assert c.channel_id == 502 and not rooms[501].msgs and "Where members pick times: <#502>" in h.text
         await h.pick("Channels", "sheet_channel")
         await pick_widget(h, discord.ui.ChannelSelect, "Pick the channel", SimpleNamespace(id=502, name="split-week"))
         assert c.event_channels == {"sheet_channel": "502"} and "Signup sheet: <#502>" in h.text
