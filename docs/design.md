@@ -6595,6 +6595,8 @@ the answers and a RosterResult built from the layout (no solve): the event board
 auras. `clear` empties the plan; `rename` sets `name` (60 characters, `label` = name else the raid's, used where the
 plan is listed and headed; sentences about what opens keep the raid's name); `set_channels(tid, …)` stores a time's
 event's own channels (`registry.SCHEDULE_CHANNELS`, `channel_clash`; the API runs `channel_setting_refusal` first).
+Edit plan (2026-12-27) sets the same four for every event the plan opens (`event_channels`; `channels_for` lays a
+time's own over them) and the channel of the times card (`discord_times.move_card`: posted anew, then the old deleted).
 Confirm checks every channel before anything opens, passes `channels` to `open_run_and_post`, and after the signups
 writes the groups as the event's board (`save_board`, by signup name; a failure leaves the event open with an empty
 board). The confirm box's fp carries the groups and channels, and its diff names a time's own sheet channel.

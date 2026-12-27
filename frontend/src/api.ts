@@ -171,7 +171,7 @@ export interface PageWords {
   /** the Channels section (event_view.channel_section): its title, the empty choice's words, a Details row's value, a
    *  channel the bot can't see */
   channels: string; channel_guilds: string; channel_schedules: string; channel_guild_unset: string; channel_from_schedule: string;
-  channel_from_event: string; channel_gone: string;
+  channel_from_event: string; channel_gone: string; times_card: string; times_card_help: string;
   /** Auto Lock's On / Off, and the Details Locks row when Auto Lock is off (issue 14) */
   switch_on: string; switch_off: string; officer_locks: string;
   raid_fields: Record<string, string>; split: Record<string, string>; on: string; off: string; raids_own: string; suggested: string;
@@ -1225,7 +1225,11 @@ export interface TimesView {
   /** the plan's own name (null = the raid's), `label` = name or raid name */
   name: string | null; label: string; max_name: number; n_groups: number; group_size: number;
   any_held: boolean; any_placed: boolean; warnings?: string[]; answered: number; cannot: string[]; left_out: string[]; can_add: boolean; can_remove: boolean; max_times: number;
-  card_posted: boolean; times: TimesSlot[]; people: TimesPerson[]; boxes: { confirm: Box; cancel: Box };
+  card_posted: boolean;
+  /** Edit plan: the channel the card is in (null = no card is posted) and its name, the channels of every event the plan
+   *  opens ({field: id}) and their section (Edit event's four; null once the plan is over) */
+  card_channel: string | null; card_channel_label: string | null; event_channels: Record<string, string>; channel_section: ChannelSection | null;
+  times: TimesSlot[]; people: TimesPerson[]; boxes: { confirm: Box; cancel: Box };
   /** the plan's History, newest first (officers) */
   history: TimesHistoryRow[];
   /** the Post as choices: "sheet" (an open signup sheet) or "roster" (locked at Confirm, only the roster posted) */

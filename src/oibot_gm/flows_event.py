@@ -42,15 +42,15 @@ def channel_pick_note(client, field: str, cid) -> str:
     return f"⚠ {perms.cant_post(getattr(ch, 'name', cid), missing)} Save would refuse it, so fix the permission first or pick another channel."
 
 
-def channel_mention_words(reg: Registry, field: str, own, back: dict | None = None) -> str:
+def channel_mention_words(reg: Registry, field: str, own, back: dict | None = None, back_words: str = "channel_schedules") -> str:
     """One of an event's or a schedule's own channels as a Discord screen says it: its mention, or the empty choice's
-    words — the channel it falls back to, '<#raid-signups> (the guild's)' or '(the schedule's)'."""
+    words — the channel it falls back to, '<#raid-signups> (the guild's)' or '(the schedule's)' (`back_words`: PAGE_WORDS' key for `back`)."""
     from .registry import GUILD_CHANNEL_OF
 
     if own:
         return f"<#{own}>"
     if back and back.get(field):
-        return PAGE_WORDS["channel_schedules"].format(channel=f"<#{back[field]}>")
+        return PAGE_WORDS[back_words].format(channel=f"<#{back[field]}>")
     g = getattr(reg.config, GUILD_CHANNEL_OF[field], None) or (reg.config.ops_channel_id if field == "officers_channel" else None)
     if not g and field == "board_channel":  # no guild board posts channel: the signup sheet's
         return PAGE_WORDS["channel_sheets"]

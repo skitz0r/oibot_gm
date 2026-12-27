@@ -13,7 +13,7 @@ import logging
 import secrets
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from ortools.sat.python import cp_model
 from pydantic import BaseModel, Field, model_validator
@@ -43,6 +43,7 @@ FULL = "{when} is full. Move someone out of it first."
 GROUP_FULL = "Group {n} is full. Move someone out of it first."
 ON_BOTH = "{who} already answered {name} {when}. Confirm puts them on both events."
 NAME_LONG = "A plan's name is 60 characters at most."
+OWN_CLASH = "{when} has channels of its own. {why}"
 MAX_NAME = 60
 # what Confirm plan posts for each held time (the owner, 2026-12-08: asked at Confirm, the site and /raid times alike)
 # ("event": the event opens with nothing posted yet; /raid sheet or Post board places it later)
@@ -102,7 +103,9 @@ class TimeChoice(BaseModel):
     plan: dict[str, str] = Field(default_factory=dict)  # str(uid) → the held time they play: `layout`, read by person
     layout: dict[str, list[list[str]]] = Field(default_factory=dict)  # held time id → its groups of str(uid): THE plan
     name: Optional[str] = None  # the officers' own name for the plan (Edit plan); None = the raid's name
-    channels: dict[str, dict[str, str]] = Field(default_factory=dict)  # time id → its event's own channels {field: id}
+    # time id → its event's own channels {field: id}, and a made channel's settings (a bool, a number, a list: never only text)
+    channels: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    event_channels: dict[str, str] = Field(default_factory=dict)  # Edit plan's channels, for every event it opens {field: id}: a time's own win (channels_for)
     post_as: dict[str, str] = Field(default_factory=dict)  # time id → what Confirm posts for it (POSTS; absent = "sheet")
     pings: list[str] = Field(default_factory=list)  # Roster times whose post pings everyone on the roster (board_post.ping_roster)
     keep_open: list[str] = Field(default_factory=list)  # Roster times whose event keeps its signups open: no lock (KEEP_OPEN_LABEL)
@@ -507,15 +510,65 @@ def clear(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> None:
     cs.save(c, "cleared")
 
 
-def rename(reg: Registry, cs: ChoiceStore, c: TimeChoice, name: str | None, by: str) -> None:
-    """Edit plan: the plan's own name (empty = the raid's name again)."""
+def edit(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str, *, name: str | None = None, channels: dict | None = None) -> None:
+    """Edit plan: the plan's own name ("" = the raid's name again) and the channels of every event it opens ({field:
+    channel id}, registry.SCHEDULE_CHANNELS; an empty value = the guild's). None = that part stays. Everything is
+    checked before anything is written; what did not change writes nothing."""
+    from .registry import SCHEDULE_CHANNELS, channel_value
+
     _need_open(c)
-    name = " ".join((name or "").split())
-    if len(name) > MAX_NAME:
-        raise RegistryError(NAME_LONG)
-    c.name = name or None
-    note(c, by, f"Named the plan {name}" if name else "Gave the plan the raid's name again")
-    cs.save(c, "renamed")
+    said = []
+    if name is not None:
+        name = " ".join(name.split())
+        if len(name) > MAX_NAME:
+            raise RegistryError(NAME_LONG)
+        if (name or None) != c.name:
+            said.append(f"Named the plan {name}" if name else "Gave the plan the raid's name again")
+    if channels is not None:
+        channels = {f: v for f in SCHEDULE_CHANNELS if (v := channel_value(channels.get(f)))}
+        _need_apart(reg, c, channels)
+        if channels != c.event_channels:
+            said.append("Set the channels of the plan's events")
+    if not said:
+        return
+    if name is not None:
+        c.name = name or None
+    if channels is not None:
+        c.event_channels = channels
+    for line in said:
+        note(c, by, line)
+    cs.save(c, "plan edited")
+
+
+def rename(reg: Registry, cs: ChoiceStore, c: TimeChoice, name: str | None, by: str) -> None:
+    """The plan's own name alone (`edit`)."""
+    edit(reg, cs, c, by, name=name or "")
+
+
+def channels_for(c: TimeChoice, tid: str) -> dict:
+    """THE channels the event of time `tid` opens with: the time's own, then the plan's (Edit plan) for the places it
+    leaves empty. A place whose posts go in a channel the bot makes for that event never takes the plan's."""
+    from .registry import made_posts
+
+    own = c.channels.get(tid) or {}
+    made = made_posts(own) if own.get("new_channel") else ()
+    return {**{f: v for f, v in c.event_channels.items() if f not in made}, **own}
+
+
+def _need_apart(reg: Registry, c: TimeChoice, plan: dict) -> None:
+    """Refuse plan channels that put the officers' cards in a signup sheet's channel (registry.channel_clash): on their
+    own, or beside what a time not posted yet has of its own."""
+    from .registry import channel_clash
+
+    if why := channel_clash(reg.config, plan.get("sheet_channel"), plan.get("officers_channel")):
+        raise RegistryError(why)
+    trial = c.model_copy(update={"event_channels": plan})
+    for t in c.times:
+        if t.id in posted(c) or not c.channels.get(t.id):
+            continue
+        got = channels_for(trial, t.id)
+        if why := channel_clash(reg.config, got.get("sheet_channel"), got.get("officers_channel")):
+            raise RegistryError(OWN_CLASH.format(when=reg.local12(t.starts_at), why=why))
 
 
 def post_of(c: TimeChoice, tid: str) -> str:
@@ -578,7 +631,7 @@ def post_kind(c: TimeChoice, tid: str) -> str:
 
 def set_channels(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, channels: dict, by: str) -> None:
     """The channels the event of time `tid` will use once confirmed ({field: channel id}, registry.SCHEDULE_CHANNELS;
-    an empty value = the guild's). The officers' cards may not share the signup sheet's channel (registry.channel_clash)."""
+    an empty value = the plan's, else the guild's). The officers' cards may not share the signup sheet's channel (registry.channel_clash)."""
     from .registry import SCHEDULE_CHANNELS, channel_clash, channel_value, new_channel_args
 
     _need_open(c)
@@ -587,7 +640,8 @@ def set_channels(reg: Registry, cs: ChoiceStore, c: TimeChoice, tid: str, channe
     _need_unposted(reg, c, tid)
     own = {f: v for f in SCHEDULE_CHANNELS if (v := channel_value((channels or {}).get(f)))}
     own.update(new_channel_args(channels))  # a channel the bot makes for that time's event (registry.NEW_CHANNEL_FIELDS)
-    if why := channel_clash(reg.config, own.get("sheet_channel"), own.get("officers_channel")):
+    got = channels_for(c.model_copy(update={"channels": {tid: own}}), tid)
+    if why := channel_clash(reg.config, got.get("sheet_channel"), got.get("officers_channel")):
         raise RegistryError(why)
     if own:
         c.channels[tid] = own
@@ -889,7 +943,7 @@ def view(reg: Registry, c: TimeChoice, uid: int | None = None) -> dict:
     out = left_out(c)
     return {"key": c.key, "raid": c.instance, "raid_name": raid_name(reg, c), "label": label(reg, c), "size": size, "state": c.state, "state_words": state_words(reg, c),
             "closed": closed(c), "closes_local": datetime.fromisoformat(c.closes_at).astimezone(reg.tz).strftime("%Y-%m-%d %H:%M") if c.closes_at else None,
-            "title": f"{label(reg, c)} · {len(c.times)} times", "name": c.name, "max_name": MAX_NAME,
+            "title": f"{label(reg, c)} · {len(c.times)} times", "name": c.name, "max_name": MAX_NAME, "event_channels": dict(c.event_channels),
             "n_groups": n_groups(reg, c), "group_size": group_size(reg),
             "times": rows, "any_held": bool(held), "any_placed": bool(c.plan),
             "people": [{**_person(a, c.plan.get(str(a.discord_id)), str(a.discord_id) in c.moves), "chars": chars.get(str(a.discord_id), [])} for a in answers],

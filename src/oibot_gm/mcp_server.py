@@ -623,13 +623,15 @@ def times_answer(key: str, member: str, times: list[str], character: str | None 
 @mcp.tool()
 def times_plan(key: str, held: list[str] | None = None, add: str | None = None, remove: str | None = None,
                move: str | None = None, to: str | None = None, fill: bool = False, group: int | None = None, clear: bool = False,
-               name: str | None = None, channels_of: str | None = None, channels: dict | None = None, guild: Guild = None) -> dict:
+               name: str | None = None, channels_of: str | None = None, channels: dict | None = None,
+               card_channel: str | None = None, guild: Guild = None) -> dict:
     """Change the plan of a choice of times, one thing per call: `held` = the time ids to hold (nobody is placed by
     it); `fill` = Auto-fill, everyone not placed by hand is spread over the held times; `add` = a new time 'YYYY-MM-DD HH:MM'; `remove` = a time id; `move` = a member's Discord id placed by hand
     on held time `to` (omit `to` = not placed) in its group `group` (1-based; omit = the first with room); `clear` =
     everyone back to not placed; `name` = the plan's own name ('' = the raid's again); `channels_of` = a time id whose
     event gets its own `channels` ({sheet_channel, officers_channel, loot_log_channel, board_channel}: channel ids, {} =
-    the guild's). Returns the plan as get_times does. Nothing opens before times_confirm."""
+    the plan's), or `channels_of`="plan" for every event the plan opens ({} = the guild's); `card_channel` = a channel id:
+    the card is posted there and the old one deleted. Returns the plan as get_times does. Nothing opens before times_confirm."""
     a = api(guild)
     if held is not None:
         data = a.post(f"/api/times/{key}/held", {"held": held})
@@ -640,13 +642,17 @@ def times_plan(key: str, held: list[str] | None = None, add: str | None = None, 
     elif clear:
         data = a.post(f"/api/times/{key}/clear", {})
     elif name is not None:
-        data = a.post(f"/api/times/{key}/name", {"name": name})
+        data = a.post(f"/api/times/{key}/edit", {"name": name})
+    elif card_channel:
+        data = a.post(f"/api/times/{key}/edit", {"card_channel": card_channel})
+    elif channels_of == "plan":
+        data = a.post(f"/api/times/{key}/edit", {"channels": channels or {}})
     elif channels_of:
         data = a.post(f"/api/times/{key}/channels", {"time": channels_of, "channels": channels or {}})
     elif fill:
         data = a.post(f"/api/times/{key}/fill", {})
     else:
-        raise ToolError("Name one change: held, fill, add, remove, move, clear, name or channels_of.")
+        raise ToolError("Name one change: held, fill, add, remove, move, clear, name, channels_of or card_channel.")
     v = data.get("view") or {}
     v.pop("boxes", None)
     return v
