@@ -1,0 +1,74 @@
+## schedule_field_help · archive_days
+That many days after the event ends, the bot moves the channel into Archive, the category on the Config page. There it takes Archive's permissions, unless a role limits who sees it. Unticked, the channel stays where it is.
+
+## schedule_field_help · auto_lock
+At the lock time, the bot locks the roster by itself. With Auto Lock off, nothing happens at the lock time and the sheet stays open until an officer locks it. Asks an officer sends while the sheet is open then stay open until the event starts.
+
+## schedule_field_help · auto_lock_fill
+When Auto Lock locks the roster, the bot fills its open seats from those who joined. Everyone on the board keeps their place. With Auto-fill on Auto Lock off, that lock rosters exactly the names on the board.
+
+## schedule_field_help · autofill
+After the lock, the bot DMs players of each open seat's role, the bench first, then anyone with no answer. It asks one more person than there are open seats, up to three at once, and the first Confirm wins. Can't make it, or no answer for as long as An ask waits, asks the next person. A role switch waits for an officer; with Automated Fill Requests off, officers use More › Fill seats.
+
+## schedule_field_help · board_channel
+Post board on the event page posts each raid's groups here and keeps them current. Changing it on a live event moves the post.
+
+## schedule_field_help · confirm
+At the lock, everyone rostered on the event's first raid gets a DM to Confirm or say Can't make it. With DMs off the ask waits on their Me page, and a seat unanswered by Confirm by is freed. Someone who takes a seat by confirming a fill request isn't asked again. With this off, the roster stands as locked and nobody is asked.
+
+## schedule_field_help · delete_days
+That many days after the channel moves to Archive, the bot deletes the channel and its messages. A deleted channel can't be brought back. Unticked, the channel stays in Archive.
+
+## schedule_field_help · extra_rosters
+When more people join than the event's rosters seat, the lock builds another full roster from them. A character already rostered for this raid on another event in the same lockout isn't counted. With Extra Rosters off, the extra people wait in Not rostered.
+
+## schedule_field_help · loot_log_channel
+During a loot council, one public line per confirmed award posts here. Lines already posted stay where they are.
+
+## schedule_field_help · new_channel
+When this schedule opens an event, the bot makes a Discord text channel just for that event. Each event gets its own channel once, when it opens. Events already open keep their channels.
+
+## schedule_field_help · new_channel_base
+The start of each channel's name. Left empty, it is the raid's name. Discord keeps lower case letters, digits and hyphens, so the bot changes the rest.
+
+## schedule_field_help · new_channel_category
+The Discord category the bot makes the channel in. Left on the guild's, it is the one set on the Config page. The bot needs Manage Channels there.
+
+## schedule_field_help · new_channel_name
+The channel's name. Left empty, it is the raid's name and the event's day. Discord keeps lower case letters, digits and hyphens, so the bot changes the rest.
+
+## schedule_field_help · new_channel_posts
+Which of the event's posts go in its channel. Board posts bring the roster's assignments thread with them. Each post left unticked goes to its channel under Channels.
+
+## schedule_field_help · new_channel_role
+With Whoever sees the category, the channel copies the category's permissions. A role limits the channel to that role, the officers and the bot. The bot needs Manage Permissions in the category to limit it.
+
+## schedule_field_help · new_channel_then
+What the bot adds after the name, from each event's own day. With nothing, every event's channel gets the same name.
+
+## schedule_field_help · new_channel_topic
+The line Discord shows at the top of the channel. The bot sets it once, when it makes the channel.
+
+## schedule_field_help · nudge
+When the reminder goes out, each regular with no answer gets a DM with Join, Bench and No thanks. With no regulars yet, every member in the server without an answer gets it, except those with DMs off. One-off events remind nobody, and the officers' health card goes out then either way.
+
+## schedule_field_help · officers_channel
+The health card, the lock cards, the event's updates thread and a loot council's thread post here. Pick a channel only officers can see.
+
+## schedule_field_help · open_dm
+When the sheet opens, each regular gets a DM with their answer so far and the sheet's buttons. The DM also says when the roster locks. With no regulars yet, every member in the server gets it, and nobody with DMs off is sent one.
+
+## schedule_field_help · sheet_channel
+The signup sheet posts here, with its thread for the lock and cancel lines. Changing it on a live event moves the sheet with every answer.
+
+## PAGE_WORDS · times_card_help
+The channel with the card members answer on. A new channel gets the card, and the card in the old channel is deleted.
+
+## pages/Config.tsx · About Test server
+Shows this server's card under the homepage's Test servers tab.
+
+## pages/Config.tsx · About Raiders
+Members at this in-game rank or above are listed as Raiders on an event's No answer yet tab. Everyone else is listed under Non-raiders and guests.
+
+## pages/Config.tsx · About In-game rank names
+The site and Discord show these names in place of Rank 3 and the like. The game shares only each rank's number. When a rank is renamed in the game, change its name here.

@@ -8,7 +8,9 @@ and sentence length. This file checks what a line SAYS, on the text a person act
   refuses over a control the page hides;
 - a ratchet over every static string (tests/test_copy.py's extractors): per file, the count of each rule's hits may
   only go down;
-- the rendered snapshot docs/wording/save_boxes.txt, so a PR that changes a Save line shows it as a plain diff.
+- the rendered snapshot docs/wording/save_boxes.txt, so a PR that changes a Save line shows it as a plain diff;
+- every (?) sentence (FieldHelp) in docs/wording/help.txt, so a new or changed one shows in review as plain text to read
+  aloud (the owner, 2026-12-27: PR 168's Times card (?) got through because no snapshot held it).
 
 A known offender is an `xfail(strict=True)` case or a count in tests/wording_baseline.json. Nothing new is added to
 either: a new offender is rewritten. A fix turns its strict xfail into a failure until the entry is removed, and a
@@ -170,6 +172,48 @@ def test_save_box_snapshot(reg):
             reg.remove_schedule(f"s{i}", "t")
         blocks.append(f"## {' · '.join(case)}\n" + ("\n".join(lines) or "(no line)"))
     check_snapshot("save_boxes.txt", "\n\n".join(blocks) + "\n")
+
+
+FRONTEND = ROOT / "frontend" / "src"
+# the (?) texts the server sends: PAGE_WORDS["schedule_field_help"] (constants.field_help reads it for Facts, ChannelFields
+# and SettingsFields) and any top-level PAGE_WORDS key ending in _help; a FieldHelp with a text in the page is read off the source
+HELP_FROM = ("help", "_help")
+# a FieldHelp whose text expression names no help word, each with where it comes from
+HELP_EXPR_OK = {"h.text": "ChannelFields: nc.help[k], the made channel's field_help (event_view.made_channel_block)"}
+
+
+def _help_texts() -> list[str]:
+    from oibot_gm.constants import PAGE_WORDS
+
+    blocks = [f"## schedule_field_help · {k}\n{v}" for k, v in sorted(PAGE_WORDS["schedule_field_help"].items())]
+    blocks += [f"## PAGE_WORDS · {k}\n{v}" for k, v in sorted(PAGE_WORDS.items()) if k.endswith("_help") and isinstance(v, str)]
+    for path in sorted(FRONTEND.rglob("*.tsx")):
+        for m in re.finditer(r"<FieldHelp\b(.*?)/>", path.read_text(), re.S):
+            attrs = " ".join(m.group(1).split())
+            if lit := re.search(r'\btext="([^"]*)"', attrs):
+                about = re.search(r'\blabel="([^"]*)"', attrs)
+                blocks.append(f"## {path.relative_to(FRONTEND)} · {about.group(1) if about else '(?)'}\n{lit.group(1)}")
+    return blocks
+
+
+def test_help_snapshot():
+    """Every (?) sentence, written to docs/wording/help.txt: a PR that adds or changes one shows it as a diff to read aloud."""
+    check_snapshot("help.txt", "\n\n".join(_help_texts()) + "\n")
+
+
+def test_every_field_help_text_is_in_the_snapshot():
+    """A FieldHelp's text is a literal (read off the source) or one of the server's help words: a (?) from anywhere else
+    would miss docs/wording/help.txt."""
+    odd = []
+    for path in sorted(FRONTEND.rglob("*.tsx")):
+        for m in re.finditer(r"<FieldHelp\b(.*?)/>", path.read_text(), re.S):
+            attrs = " ".join(m.group(1).split())
+            if re.search(r'\btext="', attrs):
+                continue
+            expr = re.search(r"\btext=\{([^}]*)\}", attrs)
+            if not expr or not (any(h in expr.group(1) for h in HELP_FROM) or expr.group(1).strip() in HELP_EXPR_OK):
+                odd.append(f"{path.relative_to(FRONTEND)}: {attrs}")
+    assert not odd, "A (?) whose text comes from neither the source nor the server's help words:\n" + "\n".join(odd)
 
 
 # ------------------------------------------------------------------------------------------ the refusal contract
