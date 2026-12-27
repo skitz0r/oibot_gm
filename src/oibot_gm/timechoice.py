@@ -43,7 +43,7 @@ FULL = "{when} is full. Move someone out of it first."
 GROUP_FULL = "Group {n} is full. Move someone out of it first."
 ON_BOTH = "{who} already answered {name} {when}. Confirm puts them on both events."
 NAME_LONG = "A plan's name is 60 characters at most."
-OWN_CLASH = "{when} has channels of its own. {why}"
+OWN_CLASH = "On {when}, the officers' cards and the signup sheet would share a channel. Pick another channel, or change that time's channels in Confirm plan."
 MAX_NAME = 60
 # what Confirm plan posts for each held time (the owner, 2026-12-08: asked at Confirm, the site and /raid times alike)
 # ("event": the event opens with nothing posted yet; /raid sheet or Post board places it later)
@@ -528,7 +528,7 @@ def edit(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str, *, name: str | 
         channels = {f: v for f in SCHEDULE_CHANNELS if (v := channel_value(channels.get(f)))}
         _need_apart(reg, c, channels)
         if channels != c.event_channels:
-            said.append("Set the channels of the plan's events")
+            said.append("Set the channels for the events this plan opens")
     if not said:
         return
     if name is not None:
@@ -567,8 +567,8 @@ def _need_apart(reg: Registry, c: TimeChoice, plan: dict) -> None:
         if t.id in posted(c) or not c.channels.get(t.id):
             continue
         got = channels_for(trial, t.id)
-        if why := channel_clash(reg.config, got.get("sheet_channel"), got.get("officers_channel")):
-            raise RegistryError(OWN_CLASH.format(when=reg.local12(t.starts_at), why=why))
+        if channel_clash(reg.config, got.get("sheet_channel"), got.get("officers_channel")):
+            raise RegistryError(OWN_CLASH.format(when=reg.local12(t.starts_at)))
 
 
 def post_of(c: TimeChoice, tid: str) -> str:

@@ -186,8 +186,9 @@ async def post_card(bot, reg: Registry, c: tc.TimeChoice, channel_id: int | None
     return True
 
 
-CARD_NOT_SENT = "Discord didn't take the card in #{channel}, so the card stays where it was. Try again, or pick another channel."
-CARD_NOT_DELETED = "{name}: the times card moved to <#{new}>, but the old card in <#{old}> could not be deleted. Delete the old card in Discord."
+CARD_NOT_SENT = "The bot couldn't post the times in #{channel}, so {now}. Pick another channel."
+CARD_KEPT = "Your other changes are saved."  # beside CARD_NOT_SENT when Edit plan saved a name or channels first
+CARD_NOT_DELETED = "{name}: the post with the times moved to <#{new}>, but the bot couldn't delete the old post in <#{old}>. Delete the old post in Discord."
 _MOVING: dict[tuple[str, str], asyncio.Lock] = {}  # (guild key, choice key) → one card move at a time
 
 
@@ -212,9 +213,14 @@ async def edit_plan(bot, reg: Registry, c: tc.TimeChoice, by: str, *, name: str 
         new = {k: v for k, v in channels.items() if v and str(v) != c.event_channels.get(k)}
         if new and check is not None and (why := await check(reg, new)):
             raise RegistryError(why)
+    lines = len(c.history)
     await asyncio.to_thread(tc.edit, reg, store(bot, reg), c, by, name=name, channels=channels)
+    kept = len(c.history) > lines
     if card is not None:
-        await move_card(bot, reg, c, int(card), by)
+        try:
+            await move_card(bot, reg, c, int(card), by)
+        except RegistryError as e:
+            raise RegistryError(f"{e} {CARD_KEPT}" if kept else str(e)) from None
 
 
 async def move_card(bot, reg: Registry, c: tc.TimeChoice, channel_id: int, by: str) -> None:
@@ -231,8 +237,8 @@ async def move_card(bot, reg: Registry, c: tc.TimeChoice, channel_id: int, by: s
             await post_card(bot, reg, c, new.id)
         except discord.HTTPException as e:
             log.info("times card not moved (%s)", type(e).__name__)
-            raise RegistryError(CARD_NOT_SENT.format(channel=getattr(new, "name", new.id))) from None
-        tc.note(c, by, f"{'Moved' if old_message else 'Posted'} the card {'to' if old_message else 'in'} #{getattr(new, 'name', new.id)}")
+            raise RegistryError(CARD_NOT_SENT.format(channel=getattr(new, "name", new.id), now="the post stays where it was" if old_message else "members still can't answer in Discord")) from None
+        tc.note(c, by, f"{'Moved the post with the times to' if old_message else 'Posted the times in'} #{getattr(new, 'name', new.id)}")
         await asyncio.to_thread(store(bot, reg).save, c, "card moved")
         if not old_message:
             return

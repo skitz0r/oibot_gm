@@ -287,7 +287,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
           <Button variant="default" size="xs" disabled={busy || !(v.members || []).length} onClick={() => answerFor()}>Answer for someone</Button>
         </Group>
         {!folded && <>
-          {v.answered === 0 && <Text size="sm" c="dimmed" mb="sm">{v.card_posted ? `Nobody has answered yet. The card in ${v.card_channel_label} takes answers.` : "Nobody has answered yet. No card is posted, so members answer on their Me page."}</Text>}
+          {v.answered === 0 && <Text size="sm" c="dimmed" mb="sm">{v.card_posted ? `Nobody has answered yet. Members pick their times in ${v.card_channel_label}.` : "Nobody has answered yet. The times are not posted in Discord, so members answer on their Me page."}</Text>}
           <Answers v={v} meta={meta} answerFor={v.members?.length ? answerFor : undefined} />
         </>}
       </div>
@@ -489,7 +489,7 @@ function EditPlan({ opened, busy, v, meta, onClose, onSave }: { opened: boolean;
         <TextInput label="Name" value={name} maxLength={v.max_name} placeholder={v.raid_name} onChange={(e) => { setName(e.currentTarget.value); setWhy(null); }} data-autofocus />
         <Group gap={2} wrap="nowrap" align="flex-end">
           <Select label={W.times_card} w={320} maw="100%" searchable allowDeselect={false} comboboxProps={{ withinPortal: true }}
-            placeholder="No card is posted" value={card} onChange={(x) => { setCard(x); setWhy(null); }}
+            placeholder="Not posted in Discord" value={card} onChange={(x) => { setCard(x); setWhy(null); }}
             data={[...(card && !options.some((o) => o.value === card) ? [{ value: card, label: W.channel_gone }] : []),
               ...options.map((o) => ({ value: o.value, label: o.label }))]} />
           <FieldHelp label={W.help_about.replace("{name}", W.times_card)} text={W.times_card_help} />

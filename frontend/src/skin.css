@@ -8,7 +8,7 @@
 /* [data-skin] twice: Mantine writes its scheme's colours in a style tag AFTER this file, under :root[data-mantine-color-scheme] */
 :root[data-skin][data-skin]{
   --mantine-font-family:var(--bodyf);--mantine-font-family-headings:var(--disp);--mantine-font-family-monospace:var(--monof);
-  --mantine-color-body:var(--paper);--mantine-color-text:var(--ink);--mantine-color-dimmed:var(--mute);--mantine-color-white:var(--sheet);
+  --mantine-color-body:var(--paper);--mantine-color-text:var(--ink);--mantine-color-dimmed:var(--mute);--mantine-color-white:var(--sheet);--mantine-color-bright:var(--ink);
   --mantine-color-default:var(--sheet);--mantine-color-default-border:var(--hair);--mantine-color-default-hover:var(--paper);--mantine-color-default-color:var(--ink);
   --mantine-radius-default:0px;--mantine-radius-xs:0px;--mantine-radius-sm:0px;--mantine-radius-md:0px;--mantine-radius-lg:0px;--mantine-radius-xl:0px;--skin-r:0px;
   --mantine-primary-color-filled:var(--ink);--mantine-primary-color-filled-hover:var(--ink2);

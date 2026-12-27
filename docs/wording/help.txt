@@ -62,7 +62,7 @@ When the sheet opens, each regular gets a DM with their answer so far and the sh
 The signup sheet posts here, with its thread for the lock and cancel lines. Changing it on a live event moves the sheet with every answer.
 
 ## PAGE_WORDS · times_card_help
-The channel with the card members answer on. A new channel gets the card, and the card in the old channel is deleted.
+The Discord channel with the post that lists the times and has the Pick my times button. If you pick another channel, the bot moves the post there. Answers already given stay.
 
 ## pages/Config.tsx · About Test server
 Shows this server's card under the homepage's Test servers tab.
