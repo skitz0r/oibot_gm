@@ -84,7 +84,9 @@ src/oibot_gm/
                        included), calls [ToolCall], text, usage} = THE only multi-turn tool-use code (design §5.68: two cache breakpoints, the
                        system block and the newest user message's last block on a copy; one usage row per request, written before Refused —
                        stop_reason refusal — or CutShort — max_tokens — is raised; the monthly cap checked first); force= is sent only where
-                       forced_tool_ok(model) (NO_FORCED_TOOL, read through model_id — THE id normaliser price_of reads too); PRICES has claude-sonnet-5-5
+                       forced_tool_ok(model) (NO_FORCED_TOOL, read through model_id — THE id normaliser price_of reads too); PRICES has claude-sonnet-5-5 and claude-sonnet-5-6;
+                       complete(workload, system, user, schema) = one structured answer; a stop reason is read before the JSON (_stopped: Refused, CutShort,
+                       SchemaMissed — stop_reason schema_enforcement_failed, asked once more by complete, raised by converse)
   answer_names.py      what a message names (design §5.68): resolve(reg, text, kinds=, limit=RESOLVE_LIMIT 10, tree=) → ([NameMatch(kind, id, name,
                        why, detail, leading)], total) over the existing finders only (professions.search / phrase_hits / effect_hits — an amount match is tier 1, ahead of a name the words merely fit, and a recipe's detail ends with its effect — / match_tiers, prices.names,
                        help.mentioned_members + help.whole_words, help.manual_match) — KINDS recipe · item · member · character · raid · schedule ·

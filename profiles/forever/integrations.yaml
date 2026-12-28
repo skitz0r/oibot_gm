@@ -19,7 +19,7 @@ auctions:
   factions: {Alliance: "Alliance Auction House", Horde: "Horde Auction House"}
   # Well-known stackables the owner's picker prices so a house can be matched against the game: Arcanite Bar, Dreamfoil, Runecloth.
   reference_items: [12360, 13463, 14047]
-  # The weekly raid reset per region (the Prices page's Weekly cycle tab reads the week from it): weekday, local hour,
+  # The weekly raid reset per region (the Prices page's weekly flips and day-of-the-week bars): weekday, local hour,
   # zone. From the boss guide's lockout line: NA Tuesday 7:00 AM Pacific, EU Wednesday 5:00 AM Central European.
   weekly_reset: {us: "Tue 07:00 America/Los_Angeles", eu: "Wed 05:00 Europe/Paris"}
   # The auction house's share of a sale (holdings' return after the cut; the Prices page's column heading prints it).
@@ -28,15 +28,15 @@ auctions:
   # ammunition that IS listed (a 404), while the same ids are named in the Classic Era pages. Probed live 2026-11-14: of
   # 100 listed ids nothing named, 86 were named only here, 2 nowhere. Asked only after the version's own page says no.
   names_fallback_namespace: "static-classic1x-{region}"
-  # Bargains (2026-11-15): another economy's prices to hold this one against — TradeSkillMaster's public Classic region
+  # Cheap for Classic (2026-11-15): another economy's prices to hold this one against — TradeSkillMaster's public Classic region
   # file (static CSV, no key; its terms name the public pricing files as the feature for automated reads). Read once a
-  # day into out/auctions/reference/. `name` = what the card calls that economy, `source` = whose numbers they are.
+  # day into out/auctions/reference/. `name` = what the page calls that economy, `source` = whose numbers they are.
   # Which Classic realms the region file blends is not documented: a mature economy's snapshot, not a history.
   reference:
     name: Classic
     source: TradeSkillMaster
     url: "https://public-data.tradeskillmaster.com/classic/{region}/region/items.csv"
-  # Prep (2026-11-15): materials from levelling zones that end up in high-level consumables. A material = the
+  # Leveling materials (2026-11-15): materials from levelling zones that end up in high-level consumables. A material = the
   # materials group below with an item level inside material_levels; an end product = a recipe's product of an
   # end_classes class whose item level (or level needed) is at least end_level, reached directly or through what is
   # crafted from the material. vendor_sold = reagents a vendor sells without limit (never a find; ids checked against
@@ -53,7 +53,7 @@ auctions:
                   8343: Heavy Silken Thread, 8925: Crystal Vial, 10284: Simple Flour, 10290: Pink Dye,
                   10647: Engineer's Ink, 14341: Rune Thread, 17034: Maple Seed, 17035: Stranglethorn Seed,
                   17194: Holiday Spices, 18256: Imbued Vial, 18567: Elemental Flux}
-  # The Movers card's item groups, by Blizzard's item class (the item page's `item_class.name`, read with the name).
+  # The item groups of the Prices page and the holdings, by Blizzard's item class (the item page's `item_class.name`, read with the name).
   # Probed live 2026-11-14 over 620 movers: every one had a class. `reagents: true` = where a recipe's reagent goes when
   # its class is in no group (or not read yet). Anything else is "Other" (bags, quivers, pets, junk). Blizzard's Quest
   # class covers flagged quest items only: a tradeable item a quest merely asks for keeps its own class.

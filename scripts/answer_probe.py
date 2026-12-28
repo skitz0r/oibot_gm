@@ -5,14 +5,14 @@ requests, tokens, dollars and seconds it took. Its numbers are what the owner de
 on for any guild. It is the retune check, as scripts/listen_probe.py is for listening.
 
     uv run python scripts/answer_probe.py                                   # the whole bench on the help route's model
-    uv run python scripts/answer_probe.py --model claude-sonnet-5 --effort low
+    uv run python scripts/answer_probe.py --model claude-sonnet-5-6 --effort low
     uv run python scripts/answer_probe.py --model claude-sonnet-5-5 --effort low
-    uv run python scripts/answer_probe.py --model claude-sonnet-5 --effort low --compare claude-sonnet-5-5
+    uv run python scripts/answer_probe.py --model claude-sonnet-5-6 --effort low --compare claude-sonnet-5-5
     uv run python scripts/answer_probe.py --baseline                        # today's path (help.answer) beside it
     uv run python scripts/answer_probe.py --only shorthand --repeat 5 --verbose
     uv run python scripts/answer_probe.py --budget 2 --out /tmp/probe.json
 
-The two settings to compare before the switch widens: `--model claude-sonnet-5 --effort low` and
+The two settings to compare before the switch widens: `--model claude-sonnet-5-6 --effort low` and
 `--model claude-sonnet-5-5 --effort low` (or both in one run: `--compare`).
 
 WHAT "PASS" MEANS, for one run of one case — all three must hold:

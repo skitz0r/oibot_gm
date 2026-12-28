@@ -7,7 +7,7 @@ only, so it runs anywhere the file is:
     python scripts/weekly_cycle.py out/auctions/history/<house>.db --seed profiles/forever/raid_mats.yaml \
         --names out/auctions/items.json --score-from 2026-12-02
 
-The analysis is src/oibot_gm/price_cycle.py's (the Prices page's Weekly cycle tab reads the same), loaded here by path:
+The analysis is src/oibot_gm/price_cycle.py's (the Prices page reads the same), loaded here by path:
 that file imports nothing of the bot at the top, so the script still needs only the standard library and this checkout.
 How it decides (all of it in `score`, PURE):
   1. each item's lowest price becomes one value per BUCKET (2 h): the time-weighted middle value, so a listing that

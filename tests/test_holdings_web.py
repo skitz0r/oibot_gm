@@ -393,7 +393,7 @@ def test_own_watch_list_rows_carry_what_you_hold_and_the_guilds_never(w, market_
     r = w.c.post("/api/prices/watch", json={"id": DREAMFOIL, "on": False}, headers=ha)
     assert {x["id"]: x["hold"]["qty"] for x in r.json()["rows"]} == {BAR: 2, PLAGUEBLOOM: 40}, "the fresh list keeps it"
     for who in (a, b):
-        g = w.c.get("/api/prices/guild-watching", headers=as_user(w, who.discord_id))
+        g = w.c.get("/api/prices/table?items=guild", headers=as_user(w, who.discord_id))
         assert g.json()["rows"] and all("hold" not in x for x in g.json()["rows"]), who
         assert "6g" not in g.text and "42s 50c" not in g.text
     hb = as_user(w, b.discord_id)

@@ -525,11 +525,8 @@ export interface PriceFind {
   q: string; rows: PriceRow[]; total: number; words: string; more: string; message: string;
 }
 /** One item's price (web/api_prices): `low_words` = its lowest price or "none listed", `qty` = how many are listed, `words` =
- *  the whole line; `watching` = on the viewer's own watch list (the search's rows only). While prices are hidden a watch
- *  list row carries its name alone (empty `low_words` and `words`). */
-export interface PriceRow { id: number; name: string; low_words: string; qty: number; words: string; watching?: boolean; spark?: PriceSpark | null; group?: string;
-  /** the viewer's OWN watch list only: what they hold of it from their last TSM read (web/api_prices.hold_json) */
-  hold?: HoldLine }
+ *  the whole line; `watching` = on the viewer's own watch list. */
+export interface PriceRow { id: number; name: string; low_words: string; qty: number; words: string; watching?: boolean }
 /** A return in the server's words (web/api_prices._gain): null each with no return; `up` true gain / false loss / null neither. */
 export interface HoldGain { gain_words: string | null; pct_words: string | null; up: boolean | null }
 /** A watch list row's position line: how many held, paid each and worth (null = no figure). */
@@ -554,29 +551,21 @@ export interface Holdings {
   /** the table's choices: the watch list's item groups, and the smallest worth shown (copper + the server's label) */
   groups: { id: string; name: string }[]; worth_steps: { min: number; label: string }[];
 }
-/** A watch list row's small line (prices.spark): the last 24 hours (less while the history is younger) as [epoch seconds, lowest in copper | null = nothing
- *  listed or not read from then] over `since` .. `until` — positions only; null = nothing to draw. */
-export interface PriceSpark {
-  since: number; until: number; points: [number, number | null][];
-  /** the price now against the first price of the stretch ('+12%' / '−8%' / '0%'; "" = nothing listed now); `up` = the
-   *  line's colour: true risen, false fallen, null neither */
-  change_words: string; up: boolean | null;
-}
-/** GET /api/prices/watching (price watch §4.2): the viewer's own list, newest first; `shown` = prices show now (else names
- *  alone); `empty` = the empty list's sentence; `registered` = the viewer has a record (watching needs one, C13). */
+/** A row's small line (price_table): the lowest price as [epoch seconds, copper | null = nothing listed or not read then]
+ *  over `since` .. `until` — positions only. */
+export interface PriceSpark { since: number; until: number; points: [number, number | null][] }
+/** GET /api/prices/watching (price watch §4.2): the viewer's own list, newest first, against its 7 day usual; `shown` =
+ *  prices show now (else names alone); `empty` = the empty list's sentence; `registered` = the viewer has a record
+ *  (watching needs one, C13). */
 export interface WatchList {
-  rows: PriceRow[]; words: string; shown: boolean; max: number; empty: string; registered: boolean;
+  /** `hold` = what the viewer holds of it from their last TSM read (web/api_prices.hold_json) */
+  rows: (TableRow & { hold?: HoldLine })[]; words: string; shown: boolean; max: number; empty: string; registered: boolean;
   /** when the bot last checked the auction house and when it checks next ("" while no prices show), and in how many
    *  seconds to ask again (a little after that check) */
   checked?: string; again_in?: number | null;
-  /** the list's choices, Movers' own: how far back each row's small line and change go, and the item groups (a row's `group`) */
-  window?: string; windows?: { id: string; label: string }[]; groups?: { id: string; name: string }[];
   /** the viewer's own choice: their items count on the guild's list (POST /api/prices/watch/share {on}) */
   shared?: boolean;
 }
-/** GET /api/prices/guild-watching: the items the guild's members watch, the most watched first — a count per item
- *  (`watchers`, `watchers_words` "3 members watching"), never who. */
-export interface GuildWatch { rows: (PriceRow & { watchers: number; watchers_words: string })[]; window: string; shown: boolean; empty: string }
 /** GET /api/prices/history (price watch §4.3, C5): a watched item over one span. `t` = epoch seconds (the x position only),
  *  `when` = the server's words for the point (a time, or a day alone for a folded day), `low` / `high` in copper (low null =
  *  nothing listed from then: a gap; high > low = a folded day's range), `words` = the lowest in words; the span's lowest and
@@ -590,48 +579,35 @@ export interface PriceHistory {
   low: number | null; high: number | null; low_words: string; high_words: string; sentences: string[];
   /** the span's start and the server's now (epoch seconds): the chart's x axis */
   since: number; until: number;
-  /** the recipes the item is a reagent of, in one sentence ("" = none) */
-  used_in?: string;
+  /** what to know about the record itself: none kept yet, or since when ("" = 30 days or more) */
+  note_words: string;
+  /** an opened row's facts (price_table.facts): the price against each usual, the reference economy and a vendor; what the
+   *  item goes into, by name; what buying before the raid reset and selling after it made (null = not judged) */
+  against: { label: string; words: string; change_words: string; tone: "cheap" | "dear" | "" }[]; uses_words: string;
+  flip: { label: string; words: string } | null;
 }
-/** GET /api/prices/movers (an experiment, site only): the items whose lowest price now is at least 10% off their usual
- *  price over the window (the middle value of the window; the floors are `floor_words`) — `dips` and `rising`, EVERY such item, the biggest move in percent
- *  first, every figure the server's words. `ready` false + `words` = the kept history doesn't cover the window yet; an
- *  empty list has its own sentence. */
-export interface MoverRow {
-  id: number; name: string; usual_words: string; now_words: string; change_words: string; qty: number; uses: number; uses_words: string;
-  /** the move in percent and in copper (signed, for the card's order and filter), the copper in words ('−20g'), the item's group id */
-  pct: number; diff: number; diff_words: string; group: string;
+/** One row of the Prices page's table (price_table.rows): `low_words` = its lowest price or "None listed" (then `last_words`
+ *  = the last price and its day), `change_words` = the price against its usual over the window asked for and `tone` = 10% or
+ *  more under ('cheap') or over ('dear') it, `spark` = its lowest price over 30 days, `figure_words` / `second_words` = the
+ *  comparison's own columns, `watchers_words` = how many watch it (the guild's list). While prices are hidden: the name alone. */
+export interface TableRow {
+  id: number; name: string; low_words: string; qty: number; listed_words: string; last_words: string; change_words: string; tone: "cheap" | "dear" | "";
+  spark: PriceSpark | null; figure_words: string; second_words: string; watchers_words: string;
 }
-export interface Movers {
-  window: string; windows: { id: string; label: string }[]; ready: boolean; words: string;
-  dips: MoverRow[]; rising: MoverRow[]; dips_words: string; rising_words: string;
-  /** Climbing / Sliding: items whose price went ONE way step after step over the window (`trend_words` says the step);
-   *  the same rows, `usual_words` = the price in the first step. An empty list has its own sentence. */
-  climbing: MoverRow[]; sliding: MoverRow[]; climbing_words: string; sliding_words: string; trend_words: string;
-  /** the two floors in words ('at least 20 listed, from 1s') */
-  floor_words: string;
-  /** the card's choices: item groups (All first, Other last) and the one shown first, the orders, the smallest moves in
-   *  percent, the rows shown at first and per Show more, the sentence for a choice that leaves a list empty */
-  groups: { id: string; name: string }[]; group: string; sorts: { id: string; label: string }[]; steps: { id: string; label: string }[];
-  page: number; none_words: string;
+/** GET /api/prices/table (price_table.view): WHICH items (`sets`, each under its `group` heading; "" = none) against WHAT
+ *  (`shows`) over which of `windows`; `items` / `show` / `window` / `sort` / `down` = what it answers. `columns` = the
+ *  headings, `total` = every row, `page` = how many more each Show more brings, `none_words` = why it is empty,
+ *  `elsewhere` = how many Everything has then, `since_words` = the kept history is younger than the window. */
+export interface PriceTable {
+  ready: boolean; sets: { id: string; name: string; group: string }[]; shows: { id: string; label: string }[]; windows: { id: string; label: string }[];
+  items: string; show: string; window: string; columns: { change: string; figure: string; second: string }; sort: string; down: boolean;
+  rows: TableRow[]; total: number; page: number; none_words: string; elsewhere: number; since_words: string;
 }
-/** GET /api/prices/bargains (an experiment, site only): the materials whose lowest price here is far under where most
- *  materials sit against another economy's price (`ref_words`, e.g. Classic's), the widest gap first, every figure the
- *  server's words. `hint_words` "" = the version has no reference prices (no tab); `ready` false + `words` = why not yet. */
-export interface BargainRow { id: number; name: string; ref_words: string; now_words: string; gap: number; gap_words: string; qty: number; uses: number; uses_words: string }
-export interface Bargains {
-  ready: boolean; words: string; hint_words: string; typical_words: string; source_words: string; rows: BargainRow[];
-  page: number; none_words: string;
-}
-/** GET /api/prices/prep (an experiment, site only): `rows` = levelling-zone materials that end up in high-level
- *  consumables (`uses_words` names them; `gap_words` = Bargains' gap when it has one, `vendor_words` = what a vendor
- *  pays), `below_rows` = what is listed under a vendor's price. `hint_words` "" = the version has no Prep (no tab). */
-export interface PrepRow { id: number; name: string; now_words: string; qty: number; ends: number; uses_words: string; vendor_words: string; gap: number | null; gap_words: string }
-export interface BelowRow { id: number; name: string; now_words: string; vendor_words: string; profit_words: string; qty: number }
-export interface Prep {
-  ready: boolean; hint_words: string; rows: PrepRow[]; none_words: string;
-  below_rows: BelowRow[]; below_words: string; below_none: string; page: number;
-}
+/** GET /api/prices/search (price_table.search): the table's rows for a typed name, the best match first. */
+export interface PriceSearch { q: string; rows: TableRow[]; more: string; none_words: string }
+/** GET /api/prices/weekdays (price_table.weekdays): a raid list's usual price by day of the week, Monday first, against the
+ *  items' own trend; no days for another list or a history without two resets. */
+export interface PriceWeekdays { name: string; days: { label: string; words: string; pct: number; mark: "cheapest" | "dearest" | ""; today: boolean }[] }
 /** GET /api/prices/writs (2026-12-09): a row per Craftsman's Writ — `name` = the item it asks for (`item_id` null when no
  *  item the bot can name matches), each price in copper (null = none listed) and in the server's words ("" = none). */
 export interface WritRow {
@@ -670,36 +646,6 @@ export interface Crates {
   ready: boolean; rows: CrateRow[]; none_words: string;
   source_words: string; source_url: string; tiers: string[]; no_favor_words: string;
   words: string;  // prices.page_status: how recent the prices are, or why there are none
-}
-/** GET /api/prices/raid-mats (2026-12-15): what raid consumables are made from, in the version's groups. Prices in copper
- *  (null = none listed / no history) and in the server's words ("" = none); `usual` = the middle of the last 30 days;
- *  `price` / `listed` = lines over those 30 days (null = nothing to draw); `uses_words` = what it goes into ("" = bought ready-made). */
-export interface RaidMatRow {
-  id: number; name: string; low: number | null; low_words: string; qty: number;
-  usual: number | null; usual_words: string; change_words: string; up: boolean | null;
-  usual_qty: number | null; qty_change_words: string; qty_up: boolean | null;
-  uses_words: string; price: PriceSpark | null; listed: PriceSpark | null;
-}
-export interface RaidMats { ready: boolean; groups: { name: string; rows: RaidMatRow[] }[]; none_words: string }
-/** GET /api/prices/weekly (price_cycle.view): the raid week and the raid consumables and materials that follow it.
- *  `week` null = not enough kept yet (`none_words` says what is missing). Values are % against each item's trend. */
-export interface WeeklyTile { when_words: string; change_words: string; up: boolean | null }
-export interface WeeklyWeek {
-  from: number; bin_hours: number; now_hours: number; resets_words: string;
-  days: { from_hours: number; to_hours: number; label: string }[];
-  series: { key: string; label: string; values: (number | null)[] }[];
-  buy: { from_hours: number; to_hours: number } | null; sell: { from_hours: number; to_hours: number } | null;
-  cheapest: WeeklyTile | null; dearest: WeeklyTile | null; now: WeeklyTile;
-}
-export interface WeeklyRow {
-  id: number; name: string; kind: "consumable" | "material"; low_words: string; qty: number;
-  made: ({ change_words: string; up: boolean | null } | null)[];
-  trades: { label: string; so_far: boolean; bought_words: string; sold_words: string; change_words: string; up: boolean | null }[];
-  week: (number | null)[]; cheapest_words: string; dearest_words: string;
-}
-export interface WeeklyCycle {
-  ready: boolean; none_words: string; week: WeeklyWeek | null;
-  columns: { at: number; label: string; so_far: boolean }[]; every: WeeklyRow[]; some: WeeklyRow[];
 }
 /** GET /api/admin/market: the guild's auction house (officers read, the owner picks). `words` = the choice in words (or what
  *  is missing), `prices` = how recent the prices are, `clear_sentences` = Turn prices off…'s confirm. */

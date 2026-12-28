@@ -4,19 +4,24 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from pydantic import BaseModel
 
 from oibot_gm.llm import provider as pv
 from oibot_gm.registry import RegistryError
 
 
+class Word(BaseModel):
+    word: str
+
+
 class FakeClient:
     def __init__(self, cost_tokens=1_000_000):
         self.n = cost_tokens
-        self.messages = SimpleNamespace(parse=self.parse)
+        self.messages = SimpleNamespace(create=self.create)
 
-    def parse(self, **kw):
+    def create(self, **kw):
         u = SimpleNamespace(input_tokens=self.n, output_tokens=0, cache_read_input_tokens=0, cache_creation_input_tokens=0)
-        return SimpleNamespace(usage=u, parsed_output="ok", stop_reason="end_turn")
+        return SimpleNamespace(usage=u, content=[SimpleNamespace(type="text", text='{"word": "ok"}')], stop_reason="end_turn")
 
 
 def make(tmp_path, monkeypatch, budget="5"):
@@ -39,15 +44,15 @@ def test_price_by_family_and_unknown_is_dearest():
 
 def test_spend_survives_a_restart_and_help_has_a_share(tmp_path, monkeypatch):
     p = make(tmp_path, monkeypatch, budget="20")
-    p.complete("roster_explain", "s", "u", object)  # 1M sonnet input tokens = $2
+    p.complete("roster_explain", "s", "u", Word)  # 1M sonnet input tokens = $2
     assert p.cost_usd == pytest.approx(2.0)
     again = make(tmp_path, monkeypatch, budget="20")  # a restart reads the ledger back
     assert again.cost_usd == pytest.approx(2.0) and again.cap_for("help") == 10 and again.cap_for("loot_recommend") == 20
     monkeypatch.setenv("OIBOT_BUDGET_USD_HELP", "3")
-    again.complete("help", "s", "u", object)  # help: $2 of its own $3 cap
-    again.complete("help", "s", "u", object)  # $4 now: the check runs before a call
+    again.complete("help", "s", "u", Word)  # help: $2 of its own $3 cap
+    again.complete("help", "s", "u", Word)  # $4 now: the check runs before a call
     with pytest.raises(pv.BudgetExceeded, match="share") as e:
-        again.complete("help", "s", "u", object)
+        again.complete("help", "s", "u", Word)
     # the words reach a guild's members and officers (/ask, plain text, the site): the host raises it, no env variable (§3.5)
     assert "OIBOT_BUDGET_USD" not in str(e.value) and "the host raises it" in str(e.value) and "help" not in str(e.value)
     rows = [json.loads(ln) for ln in (tmp_path / "usage.jsonl").read_text().splitlines()]

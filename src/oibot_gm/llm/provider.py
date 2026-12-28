@@ -36,14 +36,14 @@ def unfence(text, *tags: str) -> str:
 # workload -> (model, effort). Overridable via OIBOT_MODEL_<WORKLOAD>.
 ROUTES: dict[str, tuple[str, str]] = {
     "loot_recommend": ("claude-opus-5", "high"),
-    "roster_explain": ("claude-sonnet-5", "medium"),
+    "roster_explain": ("claude-sonnet-5-6", "medium"),
     "roster_change": ("claude-opus-5", "medium"),   # NL request -> structured ops
     "loot_feedback": ("claude-opus-5", "medium"),   # NL feedback on a distribution (compact digest)
     "policy_compile": ("claude-opus-5", "high"),    # prose policy -> rules/constraints (rare, must be right)
-    "config_change": ("claude-sonnet-5", "medium"), # plain-text config -> typed ops (cheap, confirmed by a human)
-    "help": ("claude-sonnet-5", "low"),             # "how does X work?" from the manual + live state (cached prefix)
-    "tier_draft": ("claude-sonnet-5", "medium"),    # Loot › Items "Draft with Claude": a tier proposal an officer confirms per item
-    "distil": ("claude-sonnet-5", "medium"),        # Loot › Precedents "Distil": ≤5 policy sentences drafted from precedents; officers pick
+    "config_change": ("claude-sonnet-5-6", "medium"), # plain-text config -> typed ops (cheap, confirmed by a human)
+    "help": ("claude-sonnet-5-6", "low"),             # "how does X work?" from the manual + live state (cached prefix)
+    "tier_draft": ("claude-sonnet-5-6", "medium"),    # Loot › Items "Draft with Claude": a tier proposal an officer confirms per item
+    "distil": ("claude-sonnet-5-6", "medium"),        # Loot › Precedents "Distil": ≤5 policy sentences drafted from precedents; officers pick
 }
 
 # $ per million tokens: (input, output, cache read, cache write)
@@ -52,6 +52,7 @@ PRICES: dict[str, tuple[float, float, float, float]] = {
     "claude-sonnet-5": (2.0, 10.0, 0.2, 2.5),
     "claude-haiku-4-5": (1.0, 5.0, 0.1, 1.25),
     "claude-sonnet-5-5": (2.0, 10.0, 0.1, 2.5),  # cache reads cheaper than claude-sonnet-5's
+    "claude-sonnet-5-6": (2.0, 10.0, 0.1, 2.5),
     # TypeSafe's decisions API (llm/decisions.py, design §5.59): input only, output free; "jev" = the family fallback
     "jev-latest": (0.042, 0.0, 0.0, 0.0),
     "jev": (0.042, 0.0, 0.0, 0.0),
@@ -113,7 +114,7 @@ class BudgetExceeded(RuntimeError):
 
 
 class Refused(RuntimeError):
-    """converse: the model declined the request (stop_reason "refusal"). `category` = the API's stop_details category
+    """complete / converse: the model declined the request (stop_reason "refusal"). `category` = the API's stop_details category
     when it gave one (e.g. "cyber"), else None — for logs and code, never for a person to read."""
 
     def __init__(self, category: str | None = None):
@@ -122,15 +123,38 @@ class Refused(RuntimeError):
 
 
 class CutShort(RuntimeError):
-    """converse: the response hit max_tokens — a tool input or a sentence may be cut off, so nothing in it is used."""
+    """complete / converse: the response hit max_tokens — a tool input or a sentence may be cut off, so nothing in it is used."""
 
     def __init__(self) -> None:
         super().__init__("the model's response was cut off at max_tokens")
 
 
+class SchemaMissed(RuntimeError):
+    """complete / converse: the response never matched its schema (stop_reason "schema_enforcement_failed", Sonnet 5.6 and
+    Opus 5.6). Its JSON or tool call may be half written, so nothing in it is used."""
+
+    def __init__(self) -> None:
+        super().__init__("the model's response never matched its schema")
+
+
+def _stopped(resp) -> None:
+    """Raise what an unusable response stands for, before anything in it is read; the caller has written its usage row."""
+    if resp.stop_reason == "refusal":
+        details = getattr(resp, "stop_details", None)
+        raise Refused(getattr(details, "category", None) if details is not None else None)
+    if resp.stop_reason == "max_tokens":
+        raise CutShort()
+    if resp.stop_reason == "schema_enforcement_failed":
+        raise SchemaMissed()
+
+
+MAX_TOKENS = 16_000  # one response's ceiling, thinking included (it counts even when it isn't returned)
+
+
 # Models that answer a forced tool_choice ({"type": "tool"} / {"type": "any"}) with a 400: converse asks them with
 # {"type": "auto"} and the prompt names the tool instead.
-NO_FORCED_TOOL: frozenset[str] = frozenset({"claude-fable-5-1", "claude-fable-5-2", "claude-mythos-5-1", "claude-mythos-5-2", "claude-opus-5-5", "claude-sonnet-5-5"})
+NO_FORCED_TOOL: frozenset[str] = frozenset({"claude-fable-5-1", "claude-fable-5-2", "claude-mythos-5-1", "claude-mythos-5-2", "claude-opus-5-5", "claude-opus-5-6",
+                                      "claude-sonnet-5-5", "claude-sonnet-5-6"})
 
 
 def forced_tool_ok(model: str) -> bool:
@@ -263,37 +287,51 @@ class AnthropicProvider:
         return row
 
     def complete(self, workload: str, system: str, user: str, schema: type[T]) -> T:
+        """One request answered as `schema`. A response that missed the schema is asked for once more (the budget checked
+        again); every request writes its usage row before Refused, CutShort or SchemaMissed is raised."""
+        try:
+            return self._complete_once(workload, system, user, schema)
+        except SchemaMissed:
+            log.warning("LLM workload %s: the response missed its schema; asking once more", workload)
+            return self._complete_once(workload, system, user, schema)
+
+    def _complete_once(self, workload: str, system: str, user: str, schema: type[T]) -> T:
+        from anthropic import transform_schema
+
         self._check_budget(workload)
         model, effort = self.route(workload)
-        resp = self.client.messages.parse(
+        # messages.create, not messages.parse: parse raises on half-written JSON before the stop reason and the usage are seen
+        resp = self.client.messages.create(
             model=model,
-            max_tokens=8000,
+            max_tokens=MAX_TOKENS,
             thinking={"type": "adaptive"},
-            output_config={"effort": effort},
+            output_config={"effort": effort, "format": {"type": "json_schema", "schema": transform_schema(schema)}},
             # the system prompt (policy doc etc.) is the stable prefix
             system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
             messages=[{"role": "user", "content": user}],
-            output_format=schema,
         )
         row = self._usage_row(workload, model, resp.usage)
         self._record(row)
         self.last_usage = row
-        if resp.parsed_output is None:
+        _stopped(resp)
+        text = next((b.text for b in reversed(resp.content) if b.type == "text"), None)
+        if text is None:
             raise RuntimeError(f"no parsed output (stop_reason={resp.stop_reason})")
-        return resp.parsed_output
+        return schema.model_validate_json(text)
 
     def converse(self, workload: str, system: str, tools: list[dict], messages: list[dict], *, force: str | None = None) -> Turn:
         """One request of a tool-use conversation: the caller owns the loop and the history. Two cache breakpoints:
         the system block (tools render before it, so it caches tools + system) and the last content block of the newest
         user message — set on a copy, so the caller's history never piles up breakpoints. `force` names a tool the
         model must call, sent only to a model that takes a forced tool_choice (else auto). One usage row per request,
-        written before a refusal (Refused) or a response cut off at max_tokens (CutShort) is raised."""
+        written before a refusal (Refused), a response cut off at max_tokens (CutShort) or one that missed its schema
+        (SchemaMissed) is raised."""
         self._check_budget(workload)
         model, effort = self.route(workload)
         choice = {"type": "tool", "name": force} if force and forced_tool_ok(model) else {"type": "auto"}
         resp = self.client.messages.create(
             model=model,
-            max_tokens=8000,
+            max_tokens=MAX_TOKENS,
             thinking={"type": "adaptive"},
             output_config={"effort": effort},
             system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
@@ -304,11 +342,7 @@ class AnthropicProvider:
         row = self._usage_row(workload, model, resp.usage)
         self._record(row)
         self.last_usage = row
-        if resp.stop_reason == "refusal":  # billed all the same: the row above is written first
-            details = getattr(resp, "stop_details", None)
-            raise Refused(getattr(details, "category", None) if details is not None else None)
-        if resp.stop_reason == "max_tokens":
-            raise CutShort()
+        _stopped(resp)  # billed all the same: the row above is written first
         content = [b.model_dump(mode="json", exclude_none=True) for b in resp.content]
         calls = [ToolCall(b.id, b.name, dict(b.input or {})) for b in resp.content if b.type == "tool_use"]
         text = "".join(b.text for b in resp.content if b.type == "text")

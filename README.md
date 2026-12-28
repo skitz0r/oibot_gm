@@ -22,7 +22,7 @@ git-backed store: a private repo checked out as a sibling `../oibot_gm-data`
 
 Put `ANTHROPIC_API_KEY=...` (and `WCL_CLIENT_ID/SECRET`) in `.env` to enable the
 Claude paths. Model routing per workload is in `src/oibot_gm/llm/provider.py`
-(`OIBOT_MODEL_LOOT_RECOMMEND=claude-sonnet-5` etc. overrides).
+(`OIBOT_MODEL_LOOT_RECOMMEND=claude-sonnet-5-6` etc. overrides).
 
 ## Layout
 
