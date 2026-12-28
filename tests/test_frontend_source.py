@@ -826,7 +826,7 @@ def test_armory_link_pages_preview_and_print_only_the_servers_sentences():
 # a link can't sit inside a button; the button opens the item's tiers)
 ITEM_PAGES = ("pages/Professions.tsx", "components/loot/Awards.tsx", "components/loot/Tonight.tsx", "components/loot/History.tsx",
               "components/loot/Items.tsx", "components/loot/Wishlists.tsx", "components/loot/MyLoot.tsx", "components/loot/Appeals.tsx",
-              "components/LootWeightsCard.tsx", "pages/Prices.tsx", "pages/Holdings.tsx")
+              "components/LootWeightsCard.tsx", "pages/Holdings.tsx")
 ITEM_NAME_NOT_A_LINK = {"components/loot/Items.tsx": 'onClick={() => setOpen(i.key)}>{i.name}</Button>'}
 # a JSX child printing an item row's name: `{r.item}` anywhere, `{x.name}` on the pages whose `.name` rows are items
 # (never `${…}` inside a template string — a title — nor `={…}` — an attribute)
@@ -901,43 +901,34 @@ def test_market_card_picks_the_auction_house_with_the_servers_sentences():
 
 def test_the_prices_tab():
     """Price watch §4.3 (D1, D2, C5, C6, C16, C17): the Prices tab for every member where the version has auction houses —
-    the search with Watch / Stop watching, Your watch list opened in place to its chart and the server's sentences. Every
+    the search first, the watched items, then one table (the owner, 2026-12-28), its rows opened in place to the chart and facts. Every
     time and every price is the server's words; the chart is the site's own inline SVG in theme colours, no library."""
     root = SRC.parents[1]
     app = (SRC / "App.tsx").read_text()
     page = _code_only((SRC / "pages" / "Prices.tsx").read_text())
+    table = _code_only((SRC / "components" / "PriceTableView.tsx").read_text())
     assert 'path="/prices/:pane?"' in app and '"/prices", label: "Prices"' in app and "meta.prices?.market" in app
-    for route in ("/api/prices/find", "/api/prices/watching", "/api/prices/watch", "/api/prices/history"):
-        assert route in page, route
-    for label in ("Watch", "Stop watching", "Your watch list"):
-        assert label in page, label
-    assert "<ItemName " in page and "<PriceChart" in page
-    # 2026-11-15: the watch list takes Movers' time and item-group choices (the server's windows and groups)
-    assert "list.windows.map(" in page and "watchGroups.map(" in page and "window: watchWinRef.current" in page
-    # 2026-11-15: the Guild tab — what members watch and how many, never who
-    assert "/api/prices/watch/share" in page and "list.shared" in page
-    # 2026-11-16: the switch is Visibility · Public | Private on the tabs' line, and the list has a type-ahead filter above the time and group choices
-    assert "Share with the guild\"" not in page and 'aria-label="Visibility"' in page and '"Public"' in page and '"Private"' in page
-    assert 'placeholder="Filter this list by name"' in page and "r.name.toLowerCase().includes(typed)" in page
-    assert page.index("Filter this list by name") < page.index("list.windows.map(") < page.index("watchGroups.map(")
-    assert "/api/prices/guild-watching" in page and "r.watchers_words" in page and "never who" in page
-    assert "list?.checked" in page and "again * 1000" in page, "the last / next check beside Prices as of, asked again after the next check"
-    # 2026-11-14: a search row opens to the chart too (watched or not), and a watched row carries its small line
-    # movers (an experiment): the server's two lists, every figure its words; a row opens the same panel
-    assert "/api/prices/movers" in page and 'moversSide("dips", movers.dips, movers.dips_words)' in page
-    # 2026-11-15: Dips and Rising are tabs — one list at a time, each tab with its count
-    assert "`Dips · ${chosenOf(movers.dips).length}`" in page and "`Rising · ${chosenOf(movers.rising).length}`" in page
-    # 2026-11-15: Climbing / Sliding — a price that went one way step after step — are two more tabs on the same rows
-    assert 'moversSide("climbing", movers.climbing, movers.climbing_words)' in page and "movers.trend_words" in page
-    assert 'moversSide("sliding", movers.sliding, movers.sliding_words)' in page
-    assert "`Climbing · ${chosenOf(movers.climbing).length}`" in page and "`Sliding · ${chosenOf(movers.sliding).length}`" in page
-    assert 'moversSide("rising", movers.rising, movers.rising_words)' in page and "r.change_words" in page and "hist.used_in" in page
-    # Bargains: the card's second tab, the server's rows and sentences
-    for piece in ("/api/prices/bargains", "bargains.hint_words", "b.typical_words", "b.source_words", "b.none_words", "r.gap_words", "r.ref_words"):
+    for route in ("search", "watching", "table", "weekdays", "history", "watch", "watch/share"):
+        assert f"/api/prices/{route}" in page, route
+    # the search comes first and, while something is typed, stands in for the cards and the table
+    assert page.index('placeholder="Search any item"') < page.index("{typed ? (found") < page.index("className={css.cards}") < page.index("table.shows.map(")
+    assert "found.none_words" in page and "found.more" in page
+    # one table: which items, against what, over which window — every choice, heading and sentence the server's
+    for piece in ("table?.sets", "table.shows.map(", "table.windows.map(", "table.columns.change", "table.columns.figure", "table.columns.second",
+                  "table.none_words", "table.since_words", "table.elsewhere", "list.empty", "<WeekdayBars"):
         assert piece in page, piece
-    # Prep: the third tab, the server's rows and sentences
-    for piece in ("/api/prices/prep", "prep?.hint_words", "p.none_words", "p.below_words", "p.below_none", "r.uses_words", "r.profit_words"):
-        assert piece in page, piece
+    for gone in ("/api/prices/movers", "/api/prices/bargains", "/api/prices/prep", "/api/prices/weekly", "/api/prices/raid-mats", "/api/prices/guild-watching"):
+        assert not any(gone in f.read_text() for f in SRC.rglob("*.ts*")), gone
+    # an opened row: the chart, the facts and Watch / Stop watching; the item's page through the server's template (ItemName's itemHref)
+    assert "<PriceChart" in table and "hist.against.map(" in table and "hist.uses_words" in table and "hist.flip.words" in table
+    assert "itemHref(row.id)" in table and 'target="_blank"' in table and 'rel="noopener noreferrer"' in table
+    for label in ("Stop watching", "Watch"):
+        assert label in table and label in page, label
+    # 2026-11-16: Visibility · Public | Private, on the viewer's own list alone
+    assert 'items === "watching" && list?.registered' in page and 'aria-label="Visibility"' in page and '"Public"' in page and '"Private"' in page
+    assert "list?.checked" in page and "again_in * 1000" in page, "the last / next check beside Prices as of, asked again after the next check"
+    # the old panes' addresses open the table on what replaced them
+    assert '"raid-mats": { items: "raid-materials", show: "all" }' in page and 'weekly: { items: "all", show: "flips" }' in page
     # Writs (2026-12-09) and Crates (2026-12-16) left the Prices switch for their own pages in the rail's Tools (the
     # owner, 2026-12-16); their old addresses /prices/writs and /prices/crates open the new ones
     assert '"writs"' not in page and '"crates"' not in page and "WritsView" not in page and "CratesView" not in page
@@ -945,7 +936,7 @@ def test_the_prices_tab():
     assert '<Route path="/prices/writs" element={<Moved to="/writs" />} />' in app
     assert '<Route path="/prices/crates" element={<Moved to="/crates" />} />' in app
     assert app.index('path="/prices/writs"') < app.index('path="/prices/:pane?"')
-    # 2026-12-09: the address names the pane — /prices/raid-mats opens Raid mats, choosing a pane moves the address
+    # 2026-12-09: the address names the pane; choosing one moves the address
     assert "useParams()" in page and 'navigate(`/prices${p === "market" ? "" : `/${p}`}' in page
     writs = (SRC / "pages" / "Writs.tsx").read_text()
     for piece in ("/api/prices/writs", "d.none_words", "r.writ_words", "r.item_words", "r.total_words", "aria-sort", '"prices"',
@@ -966,28 +957,8 @@ def test_the_prices_tab():
                   "r.per_favor_words", "f.cost_words", "aria-sort", '"prices"', 'head("favor", "Favor", true, unverified)',
                   "d.source_words", '{ value: "tier", label: "By level" }', "aria-expanded={opened}"):
         assert piece in crates, piece
-    # Raid mats (2026-12-15): a pane beside Writs, the server's groups and words, a line of the price and of how many are listed
-    mats = (SRC / "pages" / "RaidMats.tsx").read_text()
-    for piece in ("/api/prices/raid-mats", "d.none_words", "r.low_words", "r.usual_words", "r.change_words", "r.qty_change_words",
-                  "r.uses_words", "<Sparkline data={r.price}", "<Sparkline data={r.listed}", "aria-sort", '"prices"', "css.zoneRow"):
-        assert piece in mats, piece
-    # Weekly cycle (2026-12-17): the server's week, tiles and rows; a column per judged reset; the chart drawn from its numbers
-    weekly = (SRC / "pages" / "WeeklyCycle.tsx").read_text()
-    for piece in ("/api/prices/weekly", "d.none_words", "week.resets_words", "t.when_words", "t.change_words", "r.low_words",
-                  "m.change_words", "t.bought_words", "t.sold_words", "r.cheapest_words", "r.dearest_words", "c.so_far", '"prices"'):
-        assert piece in weekly, piece
-    assert "toLocale" not in weekly and "Date(" not in weekly, "times and money are the server's words"
-    # 2026-11-15: the card browses every mover — the server's groups, orders, steps, page size and empty sentence
-    for piece in ("movers.groups.map(", "movers.sorts.map(", "movers.steps.map(", "movers?.none_words", "movers?.page", "r.diff_words", "Show more"):
-        assert piece in page, piece
-    assert 'toggle(p.id, "search")' in page and 'isOpen(p.id, "search") && panel(' in page, "a search result opens its chart without watching"
-    assert "<Sparkline data={r.spark}" in page, "the watch list's rows draw the server's 24-hour line"
-    # 2026-11-15: the watch list beside the search and Movers on a wide screen, first on a narrow one
-    sheet = (SRC / "pages" / "prices.module.css").read_text()
-    assert "css.cols" in page and "css.main" in page and "className={css.side}" in page
-    assert "position: sticky" in sheet and ".side { order: -1;" in sheet and "@media (min-width: 80em)" in sheet
-    assert "r.spark.change_words" in page and "trendOf(r.spark.up)" in page, "the day's change beside the price, the server's words and direction"
-    assert 'useState("1")' in page, "the chart opens on 24 hours"
+    assert "<Sparkline data={r.spark}" in table and "row.id" in table and "r.last_words" in table and "r.watchers_words" in table
+    assert "toLocale" not in table and "Date(" not in table, "times and money are the server's words"
     spark = _code_only((SRC / "components" / "PriceChart.tsx").read_text())
     assert "export function Sparkline" in spark and "data.since" in spark and "data.until" in spark
     assert "toLocale" not in page and "new Date(" not in page, "times and money are the server's words"
@@ -1009,14 +980,14 @@ def test_the_prices_tab():
     assert "unread: boolean" in (SRC / "api.ts").read_text()
     assert "pts.length === 0" in chart and "pts.length < 2" not in chart, "one point is a held line; only no point has no frame"
     assert "key={i}" in chart and "key={p.t}" not in chart, "band keys by index (two points may share a time)"
-    assert "span={span}" in page and "busy={" in page, "the switch shows the span pressed while its answer loads"
+    assert "span={span}" in table and "busy={" in table, "the switch shows the span pressed while its answer loads"
     pkg = (root / "frontend" / "package.json").read_text()
     assert not any(lib in pkg for lib in ("recharts", "@mantine/charts", "chart.js", "d3")), "no chart library (C17)"
     assert "function PriceAnswer(" in (SRC / "pages" / "Professions.tsx").read_text(), "the Professions page keeps its price search (D2)"
     css = (SRC / "pages" / "prices.module.css").read_text()
     assert "@media (max-width: 48em)" in css, "a card per row below sm"
     from test_copy import tsx_strings
-    reads = " ".join(s for _, s in tsx_strings(SRC / "pages" / "Prices.tsx"))
+    reads = " ".join(s for f in ("pages/Prices.tsx", "components/PriceTableView.tsx", "components/WeekdayBars.tsx") for _, s in tsx_strings(SRC / f))
     for composed in ("Prices as of", "none listed", "aren't watching", "Register first", "holds 100", "kept prices since", "Lowest in the last"):
         assert composed not in reads, f"the server says {composed!r}"
 
@@ -1029,12 +1000,10 @@ def test_your_holdings_on_the_prices_page():
     page = _code_only((SRC / "pages" / "Prices.tsx").read_text())
     view = _code_only((SRC / "pages" / "Holdings.tsx").read_text())
     keep = _code_only((SRC / "tsm" / "remembered.ts").read_text())
-    assert ('{ value: "market", label: "Market" }, { value: "raid-mats", label: "Raid mats" }, '
-            '{ value: "weekly", label: "Weekly cycle" }, { value: "holdings", label: "Your holdings" }') in page and "beside={" in page
+    assert 'choosePane("market")}>Market<' in page and 'choosePane("holdings")}>Your holdings<' in page and "beside={" in page
     assert "localStorage.getItem(PANE_KEY)" in page and "try {" in page
-    assert ('{pane === "holdings" ? holdings.view : pane === "raid-mats" ? <RaidMatsView /> : pane === "weekly" ? <WeeklyCycleView /> : (<>'
-            in page), "Market renders the page as it was"
-    assert page.count("{!onGuild && r.hold && <HoldLineRow hold={r.hold} />}") == 2, "own list only, both row shapes"
+    assert '{pane === "holdings" ? holdings.view : shown ? market : names}' in page
+    assert 'items === "watching" && !typed && held.has(r.id) ? <HoldLineRow' in page, "own list only"
     for label in ("Read my TSM file", "Remove my holdings", "Remember this file on this computer", "Pick a different file", "Net worth",
                   "Items at today's prices", "Return on what you bought", "You hold", "Paid each", "Price now", "Worth", "Bags", "Bank",
                   "Mail", "On the auction house", "Bought", "Paid in all", "Listed now"):

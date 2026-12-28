@@ -1,4 +1,4 @@
-"""The weekly raid-reset price cycle (the owner, 2026-12-16; the Prices page's Weekly cycle tab, 2026-12-17): which items get
+"""The weekly raid-reset price cycle (the owner, 2026-12-16; on the Prices page since 2026-12-17): which items get
 cheap late in the lockout and dear from the first raid night, and what buying before a reset and selling after it made.
 
 Two halves in one file:
@@ -17,9 +17,10 @@ Two halves in one file:
      weekday (`shift`: the same trade moved by −3 … +3 days; a real reset pattern is best at 0); it is a FLIP when
      every scored trade also paid after the cut.
   The feed has lowest price and quantity listed only (no sales, no depth): a list of candidates, never advice.
-- THE TAB (`view`, BLOCKING: the route runs it in a thread): the last WEEKS resets of the guild's selected house, the raid
-  consumables and their materials (raid_mats.yaml) judged, the week's shape for consumables / materials / everything, and
-  the rows. The bot's own modules are imported inside the functions that need them."""
+- THE PAGE (`view`, BLOCKING: callers run it in a thread): the last WEEKS resets of the guild's selected house, the raid
+  consumables and their materials (raid_mats.yaml) judged, and the week's shape for each. price_table reads it for Weekly
+  flips, an opened row's flip and the bars by day of the week. The bot's own modules are imported inside the functions
+  that need them."""
 
 import math
 import sqlite3
@@ -371,14 +372,12 @@ def floor_bucket(t: datetime) -> datetime:
     return t - timedelta(hours=t.hour % BUCKET_H)
 
 
-# ── the tab ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+# ── the page ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-WEEKS = 4  # the resets the tab judges: the newest whose sell window has begun and up to three before it
+WEEKS = 4  # the resets judged: the newest whose sell window has begun and up to three before it
 BINS = WEEK_H // PHASE_H  # the week's shape: one value per 6 h from the reset
-BAND = 24 // PHASE_H  # the chart's Buy and Sell bands: the cheapest and the dearest 24 h of the consumables' week
 NEED_WORDS = "Weekly prices need two raid resets of kept prices first."
 NO_RESET_WORDS = "This game version has no weekly reset on record."
-GROUPS = (("consumables", "Raid consumables"), ("materials", "Their materials"), ("everything", "Everything listed"))
 
 _VIEW: dict[str, tuple] = {}  # guild key -> (stamp, answer)
 _BUSY: set[str] = set()  # guild keys being worked out in the background
@@ -402,41 +401,25 @@ def _pct(v: float | None) -> float | None:
     return None if v is None else round((math.exp(v) - 1) * 100, 1)
 
 
-def _words(ratio: float) -> tuple[str, bool | None]:
-    from .prices import _change_words
+@dataclass(frozen=True)
+class Flip:
+    """What buying before the reset and selling after it made of one raid item, reset by reset: `nets` = each judged
+    reset's profit after the cut, as a ratio, oldest first; `weekly` = it swings with the week (`judge`)."""
+    nets: tuple[float, ...]
+    weekly: bool
 
-    p = round(ratio * 100)
-    return _change_words(p), (None if p == 0 else p > 0)
+    @property
+    def usual(self) -> float:
+        return statistics.median(self.nets)
 
-
-def _days(last: datetime, tz: ZoneInfo) -> list[dict]:
-    """The week's calendar days in the guild's zone: [{from_hours, to_hours, label 'Tue'}] from the reset, cut at a week."""
-    local = last.astimezone(tz)
-    out, a = [], 0.0
-    d = local.date()
-    while a < WEEK_H:
-        d += timedelta(days=1)
-        z = min(WEEK_H, (datetime(d.year, d.month, d.day, tzinfo=tz) - local).total_seconds() / 3600)
-        out.append({"from_hours": round(a, 2), "to_hours": round(z, 2), "label": DAYS[(d.weekday() - 1) % 7]})
-        a = z
-    return out
-
-
-def _band(vals: list[float | None], dear: bool) -> int | None:
-    """The bin that starts the cheapest (dearest) BAND bins of the week; None with a gap."""
-    if any(v is None for v in vals):
-        return None
-    means = [sum(vals[(b + j) % BINS] for j in range(BAND)) / BAND for b in range(BINS)]
-    return (max if dear else min)(range(BINS), key=means.__getitem__)
+    @property
+    def paid_words(self) -> str:
+        return f"{sum(n > 0 for n in self.nets)} of {len(self.nets)} weeks"
 
 
 def _compute(reg, key, db: Path, cut: float) -> dict:
-    from . import discord_auctions, prices
-    from .auctions import money
-    from .constants import fmt12
-
     rule = reset_rule(reg)
-    out = {"ready": True, "none_words": "", "week": None, "columns": [], "every": [], "some": []}
+    out = {"ready": True, "none_words": "", "week": None, "flips": {}}
     if rule is None:
         return {**out, "none_words": NO_RESET_WORDS}
     weekday, hour, tz = rule
@@ -462,90 +445,26 @@ def _compute(reg, key, db: Path, cut: float) -> dict:
             results.append(r)
     seeded = [r for r in results if r.item in consumables or r.item in materials]
     shape = {"consumables": basket([r for r in results if r.item in consumables], 1),
-             "materials": basket([r for r in results if r.item in materials], 1), "everything": basket(results, 1)}
-    main = shape["consumables"] if all(v is not None for v in shape["consumables"]) else shape["materials"]
-
+             "materials": basket([r for r in results if r.item in materials], 1)}
     last = max(r for r in resets if r <= stop)  # the reset the week is read from
-    now_h = (stop - last).total_seconds() / 3600
-
-    def next_at(b: int) -> datetime:
-        t = last + timedelta(hours=b * PHASE_H)
-        return t + timedelta(days=7) if t < stop else t
-
-    def tile(b: int | None) -> dict | None:
-        if b is None or main[b] is None:
-            return None
-        words, up = _words(math.exp(main[b]) - 1)
-        return {"when_words": reg.local12(next_at(b)), "change_words": words, "up": up}
-
-    vals = [v for v in main if v is not None]
-    lo = min(range(BINS), key=lambda b: main[b] if main[b] is not None else math.inf) if vals else None
-    hi = max(range(BINS), key=lambda b: main[b] if main[b] is not None else -math.inf) if vals else None
-    nb = int(now_h // PHASE_H) % BINS
-    now_words, now_up = _words(math.exp(main[nb]) - 1) if main[nb] is not None else ("", None)
-    buy, sell = _band(main, False), _band(main, True)
-    out["week"] = {
-        "from": int(last.timestamp()), "bin_hours": PHASE_H, "now_hours": round(now_h, 1),
-        "days": _days(last, tz),
-        "series": [{"key": k, "label": lab, "values": [_pct(v) for v in shape[k]]} for k, lab in GROUPS],
-        "buy": None if buy is None else {"from_hours": buy * PHASE_H, "to_hours": (buy + BAND) * PHASE_H},
-        "sell": None if sell is None else {"from_hours": sell * PHASE_H, "to_hours": (sell + BAND) * PHASE_H},
-        "cheapest": tile(lo), "dearest": tile(hi),
-        "now": {"when_words": reg.local12(stop), "change_words": now_words, "up": now_up},
-        "resets_words": f"{len(counted)} resets read",
-    }
-    out["columns"] = [{"at": int(r.timestamp()), "label": reg.day_label(r.astimezone(tz).date().isoformat()),
-                       "so_far": r + timedelta(hours=SELL[1]) > stop} for r in counted]
-
-    t = discord_auctions.table(reg)
-    known = prices.names(reg)
-    names = {**{i: n for g in rm.groups for i, n in g.items}, **rm.consumables}
-
-    def clock(b: int) -> str:
-        return fmt12(last + timedelta(hours=b * PHASE_H), "%a %I:%M %p")
-
-    def row(r: Result) -> dict:
-        p = t.prices.get(r.item) if t else None
-        by = {tr.reset: tr for tr in r.trades}
-        made, trades = [], []
-        for c in counted:
-            tr = by.get(c)
-            if tr is None or tr.swing is None or tr.net is None:
-                made.append(None)
-                continue
-            words, up = _words(tr.net)
-            made.append({"change_words": words, "up": up})
-            trades.append({"label": reg.day_label(c.astimezone(tz).date().isoformat()), "so_far": tr.partial,
-                           "bought_words": money(round(tr.buy)), "sold_words": money(round(tr.sell)),
-                           "change_words": words, "up": up})
-        return {"id": r.item, "name": known.get(r.item, names.get(r.item, str(r.item))),
-                "kind": "consumable" if r.item in consumables else "material",
-                "low_words": money(p.low) if p and p.low is not None else "", "qty": p.qty if p else 0,
-                "made": made, "trades": trades, "week": [_pct(v) for v in r.fold],
-                "cheapest_words": clock(r.best[0]) if r.best else "", "dearest_words": clock(r.best[1]) if r.best else ""}
-
-    every = sorted((r for r in seeded if r.flip), key=lambda r: r.worst_net, reverse=True)
-    some = sorted((r for r in seeded if r.weekly and not r.flip), key=lambda r: r.mean_swing, reverse=True)
-    out["every"] = [row(r) for r in every]
-    out["some"] = [row(r) for r in some]
+    out["week"] = {"from": int(last.timestamp()), "now": int(stop.timestamp()), "bin_hours": PHASE_H,
+                   "series": [{"key": k, "values": [_pct(v) for v in shape[k]]} for k in ("consumables", "materials")]}
+    for r in seeded:
+        nets = tuple(t.net for t in r.trades if t.swing is not None and t.net is not None)
+        if len(nets) >= 2:
+            out["flips"][r.item] = Flip(nets, r.weekly)
     return out
 
 
 def view(reg, *, wait: bool = True) -> dict:
-    """The Weekly cycle tab: {ready, none_words, week, columns, every, some}.
-    week = {from (the reset the week is read from, epoch s), bin_hours, now_hours, days [{from_hours, to_hours, label}]
-    (each calendar day in the guild's zone), series [{key consumables | materials | everything, label, values [BINS % against the trend,
-    None = a gap]}], buy / sell ({from_hours, to_hours} of the consumables' cheapest / dearest 24 h, or None), cheapest /
-    dearest / now ({when_words, change_words, up}), resets_words} or None; columns = the judged resets [{at, label,
-    so_far}] oldest first; every = raid consumables and materials whose every judged reset paid after the cut (best worst
-    week first), some = those that swing every week but lost after the cut at least once; a row {id, name, kind
-    consumable | material, low_words / qty (now), made [{change_words, up} | None per column], trades [{label, so_far,
-    bought_words, sold_words, change_words, up}], week [BINS %], cheapest_words / dearest_words (its own, 'Sat 1:00 AM')}.
-    Not ready while prices are hidden. Worked out at most once per price table: a newer table answers the last one at
-    once and works the new one out in the background (`wait` False never waits for the first either)."""
+    """The raid week: {ready, none_words (why there is no week), week, flips}. week = {from (the reset it is read from),
+    now (the newest kept read; both epoch s), bin_hours, series [{key consumables | materials, values [BINS % against the
+    trend, None = a gap]}]} or None; flips = {item: Flip} for every raid consumable and material judged over two resets or
+    more. Not ready while prices are hidden. Worked out at most once per price table: a newer table answers the last one
+    at once and works the new one out in the background (`wait` False never waits for the first either)."""
     from . import discord_auctions, holdings, price_history, prices
 
-    empty = {"ready": False, "none_words": "", "week": None, "columns": [], "every": [], "some": []}
+    empty = {"ready": False, "none_words": "", "week": None, "flips": {}}
     t = discord_auctions.table(reg)
     key = discord_auctions.history_key(reg)
     if t is None or key is None or not prices._shown(reg):
@@ -592,11 +511,11 @@ def view(reg, *, wait: bool = True) -> dict:
 
 
 def warm(reg) -> None:
-    """auctions_tick's hook, every minute: work the tab out in the background whenever its price table is new (after a
+    """auctions_tick's hook, every minute: work the week out in the background whenever its price table is new (after a
     restart too), so the first person to open it does not wait the ten seconds it takes. Never blocks."""
     try:
         view(reg, wait=False)
-    except Exception:  # noqa: BLE001 — a warm only logs; the tab's own read reports
+    except Exception:  # noqa: BLE001 — a warm only logs; the page's own read reports
         __import__("logging").getLogger(__name__).warning("weekly cycle: warm failed", exc_info=True)
 
 

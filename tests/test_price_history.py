@@ -299,92 +299,60 @@ def _hourly(start, hours, table_at):
         ph.record(K, start + i * H, table_at(i))
 
 
-def test_moves_compare_now_with_the_windows_usual_price():
-    # item 1 sat at 100 for 20 hours then dipped to 60; item 2 sat at 100 then rose to 150; item 3 never moved
-    _hourly(T0, 24, lambda i: {1: P(100 if i < 20 else 60, 29), 2: P(100 if i < 20 else 150, 29), 3: P(70, 29)})
-    now = T0 + 24 * H
-    got = {m.item: m for m in ph.moves(K, timedelta(hours=24), now)}
-    assert (got[1].usual, got[1].now, got[1].qty) == (100, 60, 29)
-    assert (got[2].usual, got[2].now) == (100, 150)
-    assert (got[3].usual, got[3].now) == (70, 70)
-
-
-def test_one_odd_read_does_not_move_the_usual_price():
-    _hourly(T0, 24, lambda i: {1: P(5 if i == 3 else 100, 29)})  # one silly listing for an hour
-    (m,) = ph.moves(K, timedelta(hours=24), T0 + 24 * H)
-    assert (m.usual, m.now) == (100, 100)
-
-
-def test_moves_need_enough_listed_now_and_listed_for_half_the_window():
-    def table(i):
-        t = {1: P(100, 19), 2: P(100, 29)}        # item 1: one short of twenty listed now
-        if i >= 20:
-            t[3] = P(100, 29)                    # item 3: listed for only the last 4 of 24 hours
-        return t
-    _hourly(T0, 24, table)
-    assert [m.item for m in ph.moves(K, timedelta(hours=24), T0 + 24 * H)] == [2]
-    assert [m.item for m in ph.moves(K, timedelta(hours=24), T0 + 24 * H, min_qty=1)] == [1, 2]
-
-
-def test_moves_over_what_is_kept_once_there_are_two_hours():
-    """A window the history doesn't cover yet is ranked over what IS kept, from two hours on (the owner, 2026-11-14:
-    waiting a full window was too strict on a volatile day); `moves_since` says from when."""
-    assert ph.moves(K, timedelta(hours=6), T0) is None and ph.moves_since(K, timedelta(hours=6), T0) is None, "no file"
-    _hourly(T0, 1, lambda i: {1: P(100, 29)})
-    assert ph.moves(K, timedelta(hours=6), T0 + H) is None and ph.moves_since(K, timedelta(hours=6), T0 + H) is None, "an hour kept: too little"
-    ph.record(K, T0 + 2 * H, {1: P(100, 29)})
-    ph.record(K, T0 + 3 * H, {1: P(80, 29)})
-    now = T0 + 3 * H
-    assert ph.moves_since(K, timedelta(hours=6), now) == T0, "three hours kept: from the first read"
-    assert [(m.usual, m.now) for m in ph.moves(K, timedelta(hours=6), now)] == [(100, 80)]
-    assert ph.moves_since(K, timedelta(hours=2), now) == now - 2 * H, "a window the history covers: its own start"
-    ph.record(K, T0 + 4 * H, {1: P(80, 29)})
-    assert ph.moves_since(K, timedelta(hours=1), T0 + 4 * H) == T0 + 3 * H, "a window shorter than two hours needs only itself"
-
-
-def test_unread_time_counts_for_nothing_in_a_move():
-    # read for 4 hours at 100, then nothing for 20 hours, then back at 100: only 4 of the 24 hours were read
-    _hourly(T0, 4, lambda i: {1: P(100, 29)})
-    ph.record(K, T0 + 24 * H, {1: P(100, 29)})
-    assert ph.moves(K, timedelta(hours=24), T0 + 24 * H) == [], "listed (and read) for less than half the window"
-
-
-def test_an_item_with_nothing_listed_now_is_no_mover():
-    _hourly(T0, 12, lambda i: {1: P(100, 29)} if i < 12 else {})
-    assert ph.moves(K, timedelta(hours=12), T0 + 12 * H) == []
-
-
 # ---- trends (2026-11-15): an item's price step by step over a window (movers' Climbing / Sliding)
 
 
-def test_trends_give_each_steps_middle_price():
-    # item 1 climbs 10 an hour, item 2 falls, item 3 has one silly listing for part of an hour
-    _hourly(T0, 6, lambda i: {1: P(100 + 10 * i, 29), 2: P(200 - 10 * i, 29), 3: P(70, 29)})
-    ph.record(K, T0 + 2 * H + timedelta(minutes=10), {1: P(120, 29), 2: P(180, 29), 3: P(5, 29)})
-    ph.record(K, T0 + 2 * H + timedelta(minutes=20), {1: P(120, 29), 2: P(180, 29), 3: P(70, 29)})
-    items, n = ph.trends(K, timedelta(hours=6), 6, T0 + 6 * H)
-    got = {t.item: t for t in items}
-    assert n == 6
-    assert (got[1].values, got[1].now, got[1].qty) == ((100, 110, 120, 130, 140, 150), 160, 29)
-    assert got[2].values == (200, 190, 180, 170, 160, 150) and got[2].now == 140
-    assert got[3].values == (70,) * 6, "one odd read moves no step"
+# ------------------------------------------------------------------ usual prices (the Prices page's one table)
+
+DAY, WEEK = timedelta(days=1), timedelta(days=7)
 
 
-def test_trends_leave_out_an_item_missing_from_a_step_and_thin_listings():
-    def table(i):
-        t = {1: P(100, 29), 2: P(100, 19)}
-        if i != 3:
-            t[3] = P(100, 29)                    # item 3: nothing listed through the fourth hour
-        return t
-    _hourly(T0, 6, table)
-    assert [t.item for t in ph.trends(K, timedelta(hours=6), 6, T0 + 6 * H)[0]] == [1]
-    assert [t.item for t in ph.trends(K, timedelta(hours=6), 6, T0 + 6 * H, min_qty=1)[0]] == [1, 2]
+def test_a_usual_price_is_the_middle_one_by_how_long_it_stood():
+    now = T0 + WEEK
+    ph.record(K, T0, {1: P(100, 50)}); ph.record(K, T0 + H, {1: P(100, 50), 2: P(7, 30)})
+    _read_all(T0 + 2 * H, T0 + 5 * DAY, {1: P(100, 50), 2: P(7, 30)})
+    ph.record(K, T0 + 5 * DAY + H, {1: P(9, 50), 2: P(7, 30)})  # one odd listing for two hours
+    _read_all(T0 + 5 * DAY + 3 * H, now, {1: P(120, 80), 2: P(7, 30)})
+    u = ph.usuals(K, [1, 99], [DAY, WEEK], timedelta(hours=12), now)
+    assert set(u) == {1}, "an item with nothing kept has no usual price"
+    assert u[1].prices == (120, 100) and u[1].day_ago == 120 and u[1].qty == 50 and u[1].last is None
+    assert u[1].line[0] == (int(T0.timestamp()), 100) and u[1].line[-1] == (int(now.timestamp()), 120)
+    assert len(u[1].line) == 15, "a point per step, and now"
 
 
-def test_trends_over_a_young_history_count_the_whole_steps_kept():
-    assert ph.trends(K, timedelta(hours=6), 6, T0) is None, "no file"
-    _hourly(T0, 2, lambda i: {1: P(100 + i, 29)})
-    assert ph.trends(K, timedelta(hours=6), 6, T0 + 2 * H) is None, "two steps kept: too few"
-    ph.record(K, T0 + 3 * H, {1: P(103, 29)})
-    items, n = ph.trends(K, timedelta(hours=6), 6, T0 + 3 * H + timedelta(minutes=30))
-    assert n == 3 and items[0].values == (100, 101, 102) or items[0].values == (101, 102, 103)
+def test_no_usual_price_when_listed_for_less_than_half_the_window_or_kept_for_under_two_hours():
+    _read_all(T0, T0 + DAY, {2: P(7, 30)})
+    _read_all(T0 + 20 * H, T0 + DAY, {1: P(100, 50), 2: P(7, 30)})
+    u = ph.usuals(K, [1, 2], [DAY], timedelta(hours=12), T0 + DAY)
+    assert u[2].prices == (7,)
+    other = ("dynamic-forever-us", 1, 7)
+    ph.record(other, T0, {1: P(100, 50)}); ph.record(other, T0 + H, {1: P(90, 50)})
+    assert ph.usuals(other, [1], [DAY], timedelta(hours=12), T0 + H)[1].prices == (None,)
+    third = ("dynamic-forever-us", 1, 8)
+    for i in range(25):
+        ph.record(third, T0 + i * H, {1: P(100, 50)} if i >= 16 else {})
+    assert ph.usuals(third, [1], [DAY], timedelta(hours=12), T0 + DAY)[1].prices == (None,), "listed for eight hours of a day"
+
+
+def test_an_item_no_longer_listed_keeps_its_last_price_and_unread_time_counts_for_nothing():
+    _read_all(T0, T0 + 10 * H, {1: P(100, 50)})
+    ph.record(K, T0 + 11 * H, {})
+    _read_all(T0 + 12 * H, T0 + DAY, {})
+    u = ph.usuals(K, [1], [DAY], timedelta(hours=12), T0 + DAY)[1]
+    assert u.last == (100, T0 + 11 * H) and u.line[-1][1] is None
+    other = ("dynamic-forever-us", 1, 7)
+    ph.record(other, T0, {1: P(100, 50)}); ph.record(other, T0 + 20 * H, {1: P(80, 50)})  # twenty hours nobody read
+    _read_all(T0 + 21 * H, T0 + DAY, {1: P(80, 50)}, other)
+    assert ph.usuals(other, [1], [DAY], timedelta(hours=12), T0 + DAY)[1].prices == (None,)
+
+
+def test_a_house_with_no_file_has_no_usual_prices():
+    assert ph.usuals(K, [1], [DAY], timedelta(hours=12), T0) == {}
+
+
+def _read_all(start, stop, table, key=K):
+    """The house read every hour from `start` to `stop`, always `table`."""
+    t = start
+    while t <= stop:
+        ph.record(key, t, table)
+        t += H

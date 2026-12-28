@@ -228,7 +228,7 @@ def load_item_use(path: Path) -> dict[int, ItemUse]:
 def load_hotfixes(path: Path) -> tuple[dict[int, list[dict]], dict[int, str]]:
     """hotfixes.yaml (hand-kept: what the game changed that Blizzard's data API doesn't serve yet) → ({recipe id: its
     reagents}, {item id: its "Use:" text}); ({}, {}) when the profile has none. Laid over recipes.yaml and item_facts.yaml
-    by GameProfile.load, so every reader (Professions, Raid mats, Prep, the answers) sees the game as it plays.
+    by GameProfile.load, so every reader (Professions, Prices, the answers) sees the game as it plays.
     scripts/recipes_watch.py lists the entries Blizzard has caught up with, to be deleted."""
     if not path.exists():
         return {}, {}
@@ -303,7 +303,7 @@ def load_writs(path: Path) -> tuple[dict[str, WritPlace], dict[str, dict[str, st
 
 @dataclass(frozen=True)
 class RaidMatGroup:
-    """One group of the Raid mats pane (raid_mats.yaml `groups`): its name, its materials [(item id, name)] in the
+    """One group of the raid materials (raid_mats.yaml `groups`): its name, its materials [(item id, name)] in the
     file's order, and `bought` = consumables raiders buy rather than make (no "goes into" of their own)."""
     name: str
     items: tuple = ()
@@ -313,7 +313,7 @@ class RaidMatGroup:
 @dataclass(frozen=True)
 class RaidMats:
     """raid_mats.yaml (the owner, 2026-12-15): the raid consumables {item id: name} and the groups of what they are
-    made from. Empty = the version has no Raid mats."""
+    made from. Empty = the version has no raid lists."""
     consumables: dict = field(default_factory=dict)
     groups: tuple = ()
 
@@ -521,7 +521,7 @@ class GameProfile:
     item_use: dict = field(default_factory=dict)  # item_facts.yaml: {item id: ItemUse} — what using a made item does and needs
     writs: dict = field(default_factory=dict)  # writs.yaml: {asked-for item name, case-folded: WritPlace} — UNVERIFIED places and ids
     writs_source: dict = field(default_factory=dict)  # writs.yaml {"ids": {name, url, read}, "places": {…}}
-    raid_mats: RaidMats = field(default_factory=RaidMats)  # raid_mats.yaml: the Raid mats pane's consumables and material groups
+    raid_mats: RaidMats = field(default_factory=RaidMats)  # raid_mats.yaml: the raid consumables and their material groups
     crates: tuple = ()  # crates.yaml: the Crates pane's Merchant's Favor crates (Crate), UNVERIFIED
     crates_source: dict = field(default_factory=dict)  # crates.yaml `source` {name, url, read}
     crate_tiers: tuple = ()  # crates.yaml `tiers` names, lowest first

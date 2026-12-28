@@ -63,10 +63,6 @@ def reset_names() -> None:
         _FETCHED = None
         _KINDS = None
         _LEVELS = None
-    _MOVERS.clear()  # the movers' answers were built from those names
-    _BARGAINS.clear()
-    _GAPS.clear()
-    _PREP.clear()
 
 
 def _items_path() -> Path:
@@ -652,7 +648,6 @@ def choice_description(reg, choice) -> str:
 SPANS: dict[str, tuple[int, str]] = {"1": (1, "24 hours"), "7": (7, "7 days"), "30": (30, "30 days"), "90": (90, "90 days"), "365": (365, "1 year")}
 """The chart's spans: the key a page sends → (days, the span in words)."""
 UNNAMED = "An item the bot can't name yet"
-EMPTY_LIST_SITE = "You aren't watching anything yet. Search for an item above and press Watch."
 EMPTY_LIST_DISCORD = "You aren't watching anything yet. Use /price with an item and press Watch."
 EMPTY_LIST_HIDDEN = "You aren't watching anything yet."  # prices hidden: nothing can be watched, so no search is pointed at
 NO_HISTORY_YET = "The bot hasn't kept any prices for this auction house yet."
@@ -822,92 +817,24 @@ def chart(reg, item_id: int, span: str, *, now: datetime | None = None) -> dict:
     return out
 
 
-SPARK_SPAN = "1"  # the watch list's small line: the last 24 hours
-
-
 def _change_words(pct: int) -> str:
     return f"{'+' if pct > 0 else '−' if pct < 0 else ''}{abs(pct)}%"
 
 
 def watch_groups(reg) -> tuple[list[dict], object]:
-    """The watch list's item groups — Movers' own (All, the profile's by Blizzard's item class, Other) — and item id →
-    its group id."""
+    """The item groups (All, the profile's by Blizzard's item class, Other) and item id → its group id."""
     rows, _reagents, of = _grouper(reg)
     return rows, of
 
 
-def spark(reg, item_id: int, *, now: datetime | None = None, window: str | None = None) -> dict | None:
-    """A watched item's small line for its row in the list (BLOCKING: reads the history file): the last 24 hours
-    (SPARK_SPAN; less while the history is younger) as {since, until, points [[epoch seconds, lowest in copper | None =
-    nothing listed or not read from then]], change_words, up}. `change_words` = the price now against the first price of
-    the stretch ('+12%' / '−8%' / '0%'; "" when nothing is listed now), `up` = True risen / False fallen / None neither —
-    the line's colour. None when there is nothing to draw: prices don't show, no history, or nothing listed all day."""
-    if window is None or str(window) == "24":
-        c = chart(reg, item_id, SPARK_SPAN, now=now)
-    else:  # the list's time choice (2026-11-15): Movers' windows — the same line over 6 hours, 12 hours or 7 days
-        from .registry import RegistryError
+# ------------------------------------------------------------------ item groups (Blizzard's item classes)
 
-        if str(window) not in WINDOWS:
-            raise RegistryError(NOT_A_WINDOW)
-        now = now or discord_auctions._now()
-        start = now - WINDOWS[str(window)][0]
-        c = {"since": int(start.timestamp()), "until": int(now.timestamp()), "points": []}
-        key = discord_auctions.history_key(reg)
-        if key is not None and _shown(reg):
-            try:
-                pts = price_history.points(key, item_id, start, now)
-                kept = price_history.kept_since(key)
-            except price_history.HistoryError:
-                log.warning("price history unreadable for %s", key, exc_info=True)
-                pts, kept = [], None
-            if kept is not None and int(kept.timestamp()) > c["since"]:
-                c["since"] = min(int(kept.timestamp()), c["until"])
-            c["points"] = [{"t": int(p.at.timestamp()), "low": p.low} for p in pts]
-    lows = [p["low"] for p in c["points"] if p["low"] is not None]
-    if not lows:
-        return None
-    last = c["points"][-1]["low"]
-    pct = round((last - lows[0]) * 100 / lows[0]) if last is not None and lows[0] > 0 else None
-    return {"since": c["since"], "until": c["until"], "points": [[p["t"], p["low"]] for p in c["points"]],
-            "change_words": _change_words(pct) if pct is not None else "", "up": None if not pct else pct > 0}
-
-
-# ------------------------------------------------------------------ movers (2026-11-14)
-
-WINDOWS: dict[str, tuple[timedelta, str]] = {"3": (timedelta(hours=3), "3 hours"),  # the owner, 2026-11-15
-                                             "6": (timedelta(hours=6), "6 hours"), "12": (timedelta(hours=12), "12 hours"),
-                                             "24": (timedelta(hours=24), "24 hours"), "168": (timedelta(days=7), "7 days")}
-NOT_A_WINDOW = "That isn't one of the windows."
-MOVE_MIN_PCT = 10  # a move smaller than this against the usual price is no mover
-MOVE_MIN_PRICE = 100  # copper: an item under one silver — usually or now — is no mover (a few copper tripling is noise)
-MOVERS_TOP = 15  # rows a list shows at first, and more with each "Show more"
-MOVE_STEPS = (10, 25, 50, 100)  # the card's "moved at least" choices, in percent; the first is MOVE_MIN_PCT
-MOVER_SORTS = (("pct", "By percent"), ("gold", "By gold"))
 ALL_GROUP = {"id": "all", "name": "All"}
 OTHER_GROUP = {"id": "other", "name": "Other"}
-MOVERS_NONE = "Nothing in this group has moved that much. Pick another group or a smaller move."
-# Climbing / Sliding (the owner, 2026-11-15): a price that went ONE way step after step over the window.
-# window → (how many steps, the step in words)
-TREND_STEPS: dict[str, tuple[int, str]] = {"3": (3, "every hour"), "6": (6, "every hour"), "12": (6, "every 2 hours"), "24": (6, "every 4 hours"),
-                                           "168": (7, "every day")}
-TREND_FLAT = 1  # steps that may stand still (none when there are only three steps); a step the other way is never allowed
-
-
-def _trend_way(t) -> int:
-    """+1 = its price rose step after step and stands no lower now, −1 = it fell and stands no higher, 0 = neither.
-    At most TREND_FLAT steps stood still."""
-    diffs = [b - a for a, b in zip(t.values, t.values[1:])]
-    if sum(1 for d in diffs if d == 0) > (TREND_FLAT if len(t.values) > price_history.TREND_MIN_STEPS else 0):
-        return 0
-    if all(d >= 0 for d in diffs) and t.now >= t.values[-1]:
-        return 1
-    if all(d <= 0 for d in diffs) and t.now <= t.values[-1]:
-        return -1
-    return 0
 
 
 def _groups(reg) -> tuple[list[dict], dict[str, str], str | None]:
-    """The profile's item groups for Movers (integrations.yaml `auctions.groups`: {id, name, classes — Blizzard's item
+    """The profile's item groups (integrations.yaml `auctions.groups`: {id, name, classes — Blizzard's item
     classes —, reagents: true on the one a recipe's reagent of no grouped class falls into}) → (the card's choices: All,
     the profile's, Other; class → group id; the reagents' group id)."""
     rows = list((reg.profile.auctions or {}).get("groups") or [])
@@ -915,10 +842,6 @@ def _groups(reg) -> tuple[list[dict], dict[str, str], str | None]:
     reagents = next((str(g["id"]) for g in rows if g.get("reagents")), None)
     return [ALL_GROUP, *({"id": str(g["id"]), "name": str(g["name"])} for g in rows), OTHER_GROUP], by_class, reagents
 
-
-def _diff_words(diff: int) -> str:
-    return f"{'+' if diff > 0 else '−'}{money(abs(diff))}"
-USED_IN_NAMES = 3  # recipes named in the "Used in …" sentence; the rest are counted
 
 _USES: dict[str, dict[int, list[str]]] = {}  # profile name → {item id: the names of the recipes it is a reagent of}
 
@@ -934,33 +857,8 @@ def _uses(reg) -> dict[int, list[str]]:
     return _USES[name]
 
 
-def used_in_words(reg, item_id: int) -> str:
-    """'Used in A, B, C and 4 more.' — the recipes of the game's list the item is a reagent of; "" when none."""
-    names = _uses(reg).get(int(item_id)) or []
-    if not names:
-        return ""
-    shown, rest = names[:USED_IN_NAMES], len(names) - USED_IN_NAMES
-    return f"Used in {', '.join(shown)}{f' and {rest} more' if rest > 0 else ''}."
-
-
-def _uses_count_words(n: int) -> str:
-    return "" if n <= 0 else "Used in 1 recipe" if n == 1 else f"Used in {n} recipes"
-
-
-def _duration_words(span: timedelta) -> str:
-    """'2 hours 40 minutes' / '1 hour' / '3 days 4 hours': the two largest parts, whole minutes."""
-    minutes = max(1, int(span.total_seconds() // 60))
-    days, rest = divmod(minutes, 1440)
-    hours, mins = divmod(rest, 60)
-    parts = [f"{n} {u}{'' if n == 1 else 's'}" for n, u in ((days, "day"), (hours, "hour"), (mins, "minute")) if n]
-    return " ".join(parts[:2])
-
-
 def _pct(usual: int, now: int) -> int:
     return round((now - usual) * 100 / usual)
-
-
-_MOVERS: dict[tuple, tuple[tuple, dict]] = {}  # (guild key, window) → (what it was computed from, the answer)
 
 
 def _grouper(reg):
@@ -973,310 +871,6 @@ def _grouper(reg):
         return by_class.get(classes.get(item) or "") or ((reagents if uses.get(item) else None) or OTHER_GROUP["id"])
 
     return rows, reagents, of
-
-
-def movers(reg, window: str, *, now: datetime | None = None) -> dict:
-    """`_movers`, answered once per price table: an open page asks again on every live event, and the answer only
-    changes with a new table, a newly named item or another auction house."""
-    if now is not None:
-        return _movers(reg, window, now=now)
-    t = discord_auctions.table(reg)
-    stamp = (discord_auctions.history_key(reg), t.at if t else None, _shown(reg), len(names(reg)), len(kinds(reg)))
-    hit = _MOVERS.get((reg.key, str(window)))
-    if hit is not None and hit[0] == stamp:
-        return hit[1]
-    out = _movers(reg, window)
-    if out["ready"]:  # a history still too short is asked again: it fills in with the next read
-        _MOVERS[(reg.key, str(window))] = (stamp, out)
-    return out
-
-
-def _movers(reg, window: str, *, now: datetime | None = None) -> dict:
-    """The items whose lowest price NOW is at least MOVE_MIN_PCT % away from their USUAL price over one of WINDOWS
-    (price_history.moves: the middle value over the window, at least MOVE_MIN_QTY listed now, listed for half the
-    window), both prices at least MOVE_MIN_PRICE (`floor_words` says the two floors) — BLOCKING: one read of the history file. → {window, windows [{id, label}], ready, words, dips, rising}:
-    the two lists hold EVERY such item, the biggest move in percent first, as {id, name, usual_words, now_words,
-    change_words ('−40%' / '+50%'), pct, diff (copper, signed) and diff_words ('−20g' / '+2g 50s'), qty, uses (how many
-    recipes it is a reagent of), uses_words, group}. The page filters and sorts them (2026-11-15): `groups` (All, the
-    profile's item groups by Blizzard's item class, Other — an item whose class isn't read yet is Other unless a recipe
-    uses it) with `group` the one shown first, `sorts` (by percent, by gold), `steps` (moved at least …%), `page` (rows
-    shown at first and per Show more), `none_words` (the sentence for a choice that leaves a list empty). Only items the
-    bot can name. A history younger than the window is ranked over what is kept (from two hours on) and `words` says over how
-    long; `ready` False with one sentence in `words` when less than that is kept; an empty list has its own sentence
-    (`dips_words` / `rising_words`). Prices not shown, or a file that can't be read: not ready, no words. An unknown window is
-    refused."""
-    from .registry import RegistryError
-
-    if str(window) not in WINDOWS:
-        raise RegistryError(NOT_A_WINDOW)
-    window = str(window)
-    span, label = WINDOWS[window]
-    out = {"window": window, "windows": [{"id": k, "label": v[1]} for k, v in WINDOWS.items()], "ready": False, "words": "",
-           "dips": [], "rising": [], "dips_words": "", "rising_words": "",
-           "climbing": [], "sliding": [], "climbing_words": "", "sliding_words": "", "trend_words": "", "groups": _groups(reg)[0], "group": ALL_GROUP["id"],
-           "sorts": [{"id": k, "label": v} for k, v in MOVER_SORTS], "steps": [{"id": str(s), "label": f"{s}%"} for s in MOVE_STEPS],
-           "page": MOVERS_TOP, "none_words": MOVERS_NONE,
-           "floor_words": f"at least {price_history.MOVE_MIN_QTY} listed, from {money(MOVE_MIN_PRICE)}"}
-    key = discord_auctions.history_key(reg)
-    if key is None or not _shown(reg):
-        return out
-    now = now or discord_auctions._now()
-    try:
-        found = price_history.moves(key, span, now)
-        trend = price_history.trends(key, span, TREND_STEPS[window][0], now) if found is not None else None
-        start = price_history.moves_since(key, span, now) if found is not None else None
-        since = price_history.kept_since(key) if found is None else None
-    except price_history.HistoryError:
-        log.warning("price history unreadable for %s", key, exc_info=True)
-        return out
-    if found is None or start is None:
-        need = min(span, price_history.MOVES_MIN_HISTORY)
-        out["words"] = (f"The bot hasn't kept prices for {_duration_words(need)} yet. It started {reg.local12(since)}."
-                        if since is not None else NO_HISTORY_YET)
-        return out
-    if start - (now - span) > timedelta(minutes=1):  # a history younger than the window: ranked over what is kept, and said so
-        label = _duration_words(now - start)
-        out["words"] = f"Over the last {label}, all the bot has kept so far."
-    known, uses = names(reg), _uses(reg)
-    out["groups"], _reagents, group_of = _grouper(reg)
-    out["group"] = out["groups"][1]["id"] if len(out["groups"]) > 2 else ALL_GROUP["id"]
-    rows = []
-    for m in found:
-        pct = _pct(m.usual, m.now) if m.usual > 0 else 0
-        if abs(pct) < MOVE_MIN_PCT or m.item not in known or min(m.usual, m.now) < MOVE_MIN_PRICE:
-            continue
-        n = len(uses.get(m.item) or [])
-        group = group_of(m.item)
-        rows.append((pct, {"id": m.item, "name": known[m.item], "usual_words": money(m.usual), "now_words": money(m.now),
-                           "change_words": _change_words(pct), "pct": pct, "diff": m.now - m.usual,
-                           "diff_words": _diff_words(m.now - m.usual), "qty": m.qty, "uses": n,
-                           "uses_words": _uses_count_words(n), "group": group}))
-    out["ready"] = True
-    out["dips"] = [r for _p, r in sorted((x for x in rows if x[0] < 0), key=lambda x: (x[0], x[1]["name"].casefold()))]
-    out["rising"] = [r for _p, r in sorted((x for x in rows if x[0] > 0), key=lambda x: (-x[0], x[1]["name"].casefold()))]
-    if not out["dips"]:
-        out["dips_words"] = f"Nothing has dipped {MOVE_MIN_PCT}% or more in the last {label}."
-    if not out["rising"]:
-        out["rising_words"] = f"Nothing has risen {MOVE_MIN_PCT}% or more in the last {label}."
-    # Climbing / Sliding: the same rows, measured from the price in the first step to the price now
-    steps, step_words = TREND_STEPS[window]
-    if trend is None:
-        need = _duration_words(span / steps * price_history.TREND_MIN_STEPS)
-        out["climbing_words"] = out["sliding_words"] = f"The bot needs {need} of prices to see a steady move here."
-        return out
-    items, kept = trend
-    over = label if kept == steps else _duration_words(span / steps * kept)
-    still = ", and one step may stand still" if kept > price_history.TREND_MIN_STEPS else ""
-    out["trend_words"] = (f"Its price went one way {step_words} over the last {over}{still}. "
-                          "The figures are the price then and the price now.")
-    steady = []
-    for t in items:
-        way = _trend_way(t)
-        first = t.values[0]
-        pct = _pct(first, t.now) if first > 0 else 0
-        if not way or pct * way < MOVE_MIN_PCT or t.item not in known or min(first, t.now) < MOVE_MIN_PRICE:
-            continue
-        n = len(uses.get(t.item) or [])
-        steady.append((pct, {"id": t.item, "name": known[t.item], "usual_words": money(first), "now_words": money(t.now),
-                             "change_words": _change_words(pct), "pct": pct, "diff": t.now - first,
-                             "diff_words": _diff_words(t.now - first), "qty": t.qty, "uses": n,
-                             "uses_words": _uses_count_words(n), "group": group_of(t.item)}))
-    out["sliding"] = [r for _p, r in sorted((x for x in steady if x[0] < 0), key=lambda x: (x[0], x[1]["name"].casefold()))]
-    out["climbing"] = [r for _p, r in sorted((x for x in steady if x[0] > 0), key=lambda x: (-x[0], x[1]["name"].casefold()))]
-    if not out["climbing"]:
-        out["climbing_words"] = f"Nothing has climbed {step_words} over the last {over}."
-    if not out["sliding"]:
-        out["sliding_words"] = f"Nothing has slid {step_words} over the last {over}."
-    return out
-
-
-# ------------------------------------------------------------------ bargains (2026-11-15)
-
-BARGAIN_MIN_REF = 100  # copper: a material under one silver in the reference economy is not compared
-BARGAIN_MIN_SOLD = 1.0  # … nor one that sells less than once a day there (its price there is one seller's)
-BARGAIN_MIN_GAP = 2.0  # a bargain is at least this many times cheaper than most materials, against its reference price
-BARGAIN_MIN_ITEMS = 20  # fewer materials compared than this is no "most"
-BARGAIN_STALE = timedelta(days=7)  # a reference copy older than this is not compared
-BARGAINS_HINT = ("Materials that cost far less here than most do, measured against their {name} price. "
-                 "Things to look into, not advice: a new economy floods some materials.")
-BARGAINS_NONE = "No material is at least twice as cheap as most right now."
-
-_BARGAINS: dict[str, tuple[tuple, dict]] = {}  # guild key → (what it was computed from, the answer)
-_GAPS: dict[str, dict[int, float]] = {}  # guild key → {material: how many times under the typical ratio} of the last ready answer
-
-
-def _times_words(gap: float) -> str:
-    return f"{gap:.0f}×" if gap >= 10 else f"{gap:.1f}×"
-
-
-def bargains(reg, *, now: datetime | None = None) -> dict:
-    """The materials whose lowest price here is far below where most materials sit against a REFERENCE economy's price
-    (integrations.yaml `auctions.reference`: for forever, TradeSkillMaster's Classic region market value, read daily —
-    price_reference) — BLOCKING on the first read of the kept file. Each compared material's ratio = its lowest price
-    here ÷ its reference price; `typical` = the middle ratio (a new economy holds less coin, so everything is cheaper:
-    only the gap to the typical ratio says anything); a bargain is ≥ BARGAIN_MIN_GAP times under it. Compared: the
-    materials group (the profile's `reagents: true` group), named, ≥ MOVE_MIN_QTY listed here, a reference price ≥
-    BARGAIN_MIN_REF selling ≥ BARGAIN_MIN_SOLD a day there. → {ready, words, hint_words, typical_words, source_words,
-    rows [{id, name, ref_words, now_words, gap, gap_words ('17× cheaper than most'), qty, uses, uses_words}] — the
-    widest gap first, every one —, page, none_words}. Not ready with one sentence in `words` when the file isn't read
-    yet, is older than BARGAIN_STALE or too few materials compare; no words while prices are hidden or the version has
-    no reference. Answered once per price table and reference copy."""
-    import statistics
-
-    from . import price_reference
-
-    ref_cfg = (reg.profile.auctions or {}).get("reference") or {}
-    name = str(ref_cfg.get("name") or "")
-    out = {"ready": False, "words": "", "hint_words": BARGAINS_HINT.format(name=name) if name else "", "typical_words": "",
-           "source_words": "", "rows": [], "page": MOVERS_TOP, "none_words": BARGAINS_NONE}
-    dest = discord_auctions.reference_path(reg)
-    t = discord_auctions.table(reg)
-    if dest is None or t is None or not _shown(reg):
-        return out
-    ref = price_reference.load(dest)
-    now = now or discord_auctions._now()
-    if ref is None:
-        out["words"] = f"The bot hasn't read {name} prices yet. It reads them once a day."
-        return out
-    if now - ref.read_at > BARGAIN_STALE:
-        out["words"] = f"The bot's {name} prices are too old to compare. It last read them {reg.local12(ref.read_at)}."
-        return out
-    stamp = (t.at, ref.read_at, len(names(reg)), len(kinds(reg)))
-    hit = _BARGAINS.get(reg.key)
-    if hit is not None and hit[0] == stamp:
-        return hit[1]
-    known, uses = names(reg), _uses(reg)
-    _rows, materials, group_of = _grouper(reg)
-    compared = []
-    for item, p in t.prices.items():
-        there = ref.values.get(item)
-        if (there is None or item not in known or p.qty < price_history.MOVE_MIN_QTY or p.low <= 0
-                or there[0] < BARGAIN_MIN_REF or there[1] < BARGAIN_MIN_SOLD or materials is None or group_of(item) != materials):
-            continue
-        compared.append((p.low / there[0], item, p, there[0]))
-    if len(compared) < BARGAIN_MIN_ITEMS:
-        out["words"] = f"Too few materials are listed here to compare with {name} yet."
-        return out
-    typical = statistics.median(c[0] for c in compared)
-    _GAPS[reg.key] = {item: typical / ratio for ratio, item, _p, _there in compared}
-    rows = []
-    for ratio, item, p, there in compared:
-        gap = typical / ratio
-        if gap < BARGAIN_MIN_GAP:
-            continue
-        n = len(uses.get(item) or [])
-        rows.append({"id": item, "name": known[item], "ref_words": money(there), "now_words": money(p.low), "gap": round(gap, 2),
-                     "gap_words": f"{_times_words(gap)} cheaper than most", "qty": p.qty, "uses": n, "uses_words": _uses_count_words(n)})
-    rows.sort(key=lambda r: (-r["gap"], r["name"].casefold()))
-    pct = max(1, round(typical * 100))
-    out.update(ready=True, rows=rows,
-               typical_words=f"Most of the {len(compared)} materials compared cost about {pct}% of their {name} price here.",
-               source_words=f"{name} prices are {ref_cfg.get('source') or 'the reference file'}'s, read {reg.local12(ref.read_at)}.")
-    _BARGAINS[reg.key] = (stamp, out)
-    return out
-
-
-# ------------------------------------------------------------------ prep (2026-11-15)
-
-PREP_HINT = ("Materials from levelling zones that end up in level-{level} consumables: plentiful while people level, "
-             "wanted once they raid. Things to look into, not advice.")
-PREP_NONE = "No listed material from a levelling zone goes into a high-level consumable right now."
-PREP_NAMES = 2  # consumables named in "Goes into …"; the rest are counted
-BELOW_HINT = "Listed for less than a vendor pays. Only the cheapest listing is known to be that low."
-BELOW_NONE = "Nothing the bot knows a vendor price for is listed below it right now."
-
-_PREP: dict[str, tuple[tuple, dict]] = {}  # guild key → (what it was computed from, the answer)
-
-
-def _goes_into_words(ends: list[str]) -> str:
-    n = len(ends)
-    shown, rest = ends[:PREP_NAMES], n - PREP_NAMES
-    return (f"Goes into {n} consumable{'' if n == 1 else 's'}: {', '.join(shown)}"
-            f"{f' and {rest} more' if rest > 0 else ''}.")
-
-
-def prep(reg) -> dict:
-    """The Prep view (the owner's experiment, 2026-11-15) — BLOCKING like `bargains`, which it reads for the gap:
-    `rows` = the LEVELLING-ZONE materials that end up in high-level consumables: the materials group, named, ≥
-    MOVE_MIN_QTY listed, an item level inside the profile's `auctions.prep.material_levels`, not one a vendor sells
-    (`vendor_sold`), and — directly or through what is crafted from it — a reagent of a recipe whose product is of an
-    `end_classes` class with an item level (or level needed) ≥ `end_level`. No list of "the right" consumables: the
-    recipe list and Blizzard's item levels decide. Each row {id, name, now_words, qty, ends, uses_words ('Goes into 6
-    consumables: A, B and 4 more.'), vendor_words ('A vendor pays 10c.' | ""), gap, gap_words (Bargains' '24× cheaper
-    than most' | "")}; the widest gap first, then the most consumables. `below_rows` = every listed item priced under
-    what a vendor pays ({id, name, now_words, vendor_words, profit_words '+16c each', qty}; the largest share first).
-    → {ready, hint_words ("" = the version has no Prep), rows, none_words, below_rows, below_words, below_none, page}.
-    Not ready (no sentence) while prices are hidden. Answered once per price table and set of item facts."""
-    cfg = (reg.profile.auctions or {}).get("prep") or {}
-    out = {"ready": False, "hint_words": PREP_HINT.format(level=int(cfg["end_level"])) if cfg else "", "rows": [], "none_words": PREP_NONE,
-           "below_rows": [], "below_words": BELOW_HINT, "below_none": BELOW_NONE, "page": MOVERS_TOP}
-    if not cfg:
-        return out
-    t = discord_auctions.table(reg)
-    if t is None or not _shown(reg):
-        return out
-    ready_bargains = bargains(reg)["ready"]
-    gaps = _GAPS.get(reg.key) if ready_bargains else None
-    stamp = (t.at, len(names(reg)), len(kinds(reg)), len(levels(reg)), id(gaps))
-    hit = _PREP.get(reg.key)
-    if hit is not None and hit[0] == stamp:
-        return hit[1]
-    known, classes = names(reg), kinds(reg)
-    _rows, materials, group_of = _grouper(reg)
-    lo, hi = (int(x) for x in cfg["material_levels"])
-    end_level, end_classes = int(cfg["end_level"]), {str(c) for c in cfg.get("end_classes") or []}
-    vendor_sold = {int(i) for i in (cfg.get("vendor_sold") or {})}
-    used_by: dict[int, set[int]] = {}
-    for r in reg.profile.recipes.values():
-        if r.makes:
-            for x in r.reagents:
-                used_by.setdefault(int(x["id"]), set()).add(int(r.makes["id"]))
-
-    def is_end(item: int) -> bool:
-        held = reg.profile.item_facts.get(item)
-        cls = held[3] if held is not None else (classes.get(item) or "")
-        f = item_fact(reg, item)
-        return cls in end_classes and f is not None and max(f[0], f[1]) >= end_level
-
-    memo: dict[int, frozenset] = {}
-
-    def reach(item: int, seen: tuple = ()) -> frozenset:
-        if item in memo:
-            return memo[item]
-        got: set[int] = set()
-        for p in used_by.get(item, ()):
-            if p in seen:
-                continue
-            if is_end(p):
-                got.add(p)
-            got |= reach(p, (*seen, item))
-        memo[item] = frozenset(got)  # the recipe graph has no loops worth the care: a cut branch only loses a product
-        return memo[item]
-
-    rows, below = [], []
-    for item, p in t.prices.items():
-        if item not in known or p.low <= 0:
-            continue
-        f = item_fact(reg, item)
-        if f is not None and f[2] > p.low:
-            below.append(((f[2] - p.low) / p.low, {"id": item, "name": known[item], "now_words": money(p.low), "vendor_words": money(f[2]),
-                                                   "profit_words": f"+{money(f[2] - p.low)} each", "qty": p.qty}))
-        if (f is None or item not in used_by or item in vendor_sold or p.qty < price_history.MOVE_MIN_QTY or not lo <= f[0] <= hi
-                or materials is None or group_of(item) != materials):
-            continue
-        ends = sorted((known.get(e) or UNNAMED for e in reach(item)), key=str.casefold)
-        if not ends:
-            continue
-        gap = (gaps or {}).get(item)
-        rows.append({"id": item, "name": known[item], "now_words": money(p.low), "qty": p.qty, "ends": len(ends),
-                     "uses_words": _goes_into_words(ends), "vendor_words": f"A vendor pays {money(f[2])}." if f[2] else "",
-                     "gap": round(gap, 2) if gap else None,
-                     "gap_words": f"{_times_words(gap)} cheaper than most" if gap and gap >= BARGAIN_MIN_GAP else ""})
-    rows.sort(key=lambda r: (-(r["gap"] or 0), -r["ends"], r["name"].casefold()))
-    below.sort(key=lambda x: (-x[0], x[1]["name"].casefold()))
-    out.update(ready=True, rows=rows, below_rows=[r for _s, r in below])
-    _PREP[reg.key] = (stamp, out)
-    return out
 
 
 # ------------------------------------------------------------------ writs (2026-12-09)
@@ -1396,7 +990,7 @@ def writs(reg) -> dict:
     return out
 
 
-__all__ = ["writs", "WRITS_NONE", "WRIT_NAME", "MOVERS_TOP", "prep", "PREP_NONE", "BELOW_NONE", "levels", "item_fact", "bargains", "BARGAINS_NONE", "BARGAIN_MIN_GAP", "MOVE_STEPS", "MOVERS_NONE", "kinds", "unkinded", "MOVE_MIN_PCT", "NOT_A_WINDOW", "WINDOWS", "movers", "used_in_words", "EMPTY_LIST_DISCORD", "SPARK_SPAN", "spark", "EMPTY_LIST_HIDDEN", "EMPTY_LIST_SITE", "NOT_A_SPAN", "NOT_READ", "NO_HISTORY_YET", "SPANS", "UNNAMED", "chart", "history_sentences",
+__all__ = ["writs", "WRITS_NONE", "WRIT_NAME", "levels", "item_fact", "kinds", "unkinded", "EMPTY_LIST_DISCORD", "EMPTY_LIST_HIDDEN", "NOT_A_SPAN", "NOT_READ", "NO_HISTORY_YET", "SPANS", "UNNAMED", "chart", "history_sentences",
            "is_watching", "unwatch", "watch", "watch_list", "Cost", "CostLine", "HELP_ITEMS", "HELP_RECIPES", "HELP_WORDS", "ItemPrice", "NONE_LISTED", "NO_MATCH", "OWNER_LINK_WORDS", "OWNER_OFF_WORDS", "PRICE_LINES", "answer_lines", "choice_description",
            "choices_words", "cost_line", "help_hit", "help_section", "named_items", "named_recipes","item_price", "listings_words", "price_answer", "sample_names", "sample_rows", "more_words", "cost_sentence", "made_words", "names",
            "price_words", "watch_groups", "guild_watch", "share_watch", "WATCH_SHARED_WORDS", "WATCH_HIDDEN_WORDS", "watchers_words", "GUILD_WATCH_EMPTY", "GUILD_WATCH_TOP", "recipe_cost", "remember", "reset_names", "search", "status_sentence", "unnamed"]

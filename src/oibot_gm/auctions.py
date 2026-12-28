@@ -95,7 +95,7 @@ class Client:
         """An item's ItemFacts (name, class, levels, vendor price) from the static namespace (the naming step behind the price search), else — where the
         profile names one — from the fallback namespace (integrations.yaml `auctions.names_fallback_namespace`: the
         version's own pages lack some items that are listed); None when Blizzard has no item of that id in either (a
-        404). The class is Blizzard's item class in words ('Trade Goods', 'Armor' — what Movers groups by), None when
+        404). The class is Blizzard's item class in words ('Trade Goods', 'Armor' — what the Prices page's item types are), None when
         the page gives none."""
         d = self.item_page(item_id)
         return facts_of(d, f"/data/wow/item/{int(item_id)}") if d is not None else None
