@@ -1,69 +1,146 @@
-/* The Prices tab (price watch §4.3): the search's rows and the watch list's rows share one grid — item · lowest price ·
-   how many are listed · the button — and a watched item opens in place under its row (the chart, the server's
-   sentences, Stop watching). Below the sm breakpoint every row is a card of its own (the item on its own line, the
-   price and the count under it, the button last) and every control is 44 px. */
-.rows { display: flex; flex-direction: column; }
-.list { display: flex; flex-direction: column; }
-.row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(90px, 1fr) minmax(70px, auto) minmax(120px, auto); gap: 4px 16px;
-       align-items: center; padding: 6px 0; border-bottom: 1px solid var(--mantine-color-slate-6); }
-.rows > .row:last-child { border-bottom: none; }
-.found { border-bottom: 1px solid var(--mantine-color-slate-6); }
-.found:last-child { border-bottom: none; }
-.found > .row { border-bottom: none; }
-.row > * { min-width: 0; }
-.name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.actions { min-width: 0; }
+/* The Prices page (the owner, 2026-12-28): the search on top, the watched items' cards, then one sheet with the filter row,
+   the bars by day of the week and the table. The page's own tones: --p-soft = small text (darker than the skin's mute,
+   which is too light on paper to read), cheap = blue, dear = orange, never red and green. Outside the skin (no data-skin)
+   they fall back to the app's dark theme. Below 48em a row is a grid of its own and every control is 44 px. */
+.page { --p-ink: var(--ink, var(--mantine-color-text)); --p-soft: #9a9f97; --p-hair: var(--hair, var(--mantine-color-slate-5)); --p-sheet: var(--sheet, var(--mantine-color-slate-7));
+        --p-open: #1b1d1a; --p-line: #4a4e47; --p-cheap: #15293b; --p-cheap-ink: #9cc8ee; --p-dear: #3a2512; --p-dear-ink: #f2b27a; }
+:global(:root[data-skin="light"]) .page { --p-soft: #5c6368; --p-open: #f3f4f0; --p-line: #a9afa8; --p-cheap: #dce7f2; --p-cheap-ink: #17466f; --p-dear: #f6e5d6; --p-dear-ink: #8a4300; }
+:global(:root[data-skin]) .page { --mantine-color-dimmed: var(--p-soft); }
+.page button { font: inherit; }
+.label { margin: 0; font: 600 13px var(--disp, inherit); letter-spacing: .1em; text-transform: uppercase; color: var(--p-soft); }
+.tabs { display: flex; gap: 26px; }
+.tabs button { min-height: 44px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; cursor: pointer; font: 600 19px var(--disp, inherit); letter-spacing: .06em; text-transform: uppercase; color: var(--p-soft); }
+.tabs button[aria-pressed="true"] { color: var(--p-ink); border-color: var(--p-ink); }
+.search :global(.mantine-Input-input) { height: 64px; font-size: 22px; background: var(--p-sheet); border: 2px solid var(--p-ink); color: var(--p-ink); }
+.search :global(.mantine-Input-input)::placeholder { color: var(--p-soft); opacity: 1; }
+.search :global(.mantine-Input-section) { color: var(--p-ink); }
+.sheet { background: var(--p-sheet); border: 1px solid var(--p-hair); border-radius: var(--skin-r, 8px); min-width: 0; }
+.all { min-height: 28px; padding: 0; border: 0; border-bottom: 1px solid currentColor; background: none; color: var(--p-ink); cursor: pointer; font-size: 15px; }
+.cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px; text-align: left; background: var(--p-sheet); color: var(--p-ink); border: 1px solid var(--p-hair); border-radius: var(--skin-r, 8px); cursor: pointer; }
+.card:hover { border-color: var(--p-ink); }
+.cardName { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cardFigures { display: flex; justify-content: space-between; align-items: center; gap: 6px; white-space: nowrap; }
+.cardFigures b { font-weight: 600; }
+/* a price against its usual: signed always, tinted from 10% on (the server's tone) */
+.change { display: inline-block; padding: 2px 8px; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--p-soft); }
+.change[data-tone="cheap"] { background: var(--p-cheap); color: var(--p-cheap-ink); font-weight: 600; }
+.change[data-tone="dear"] { background: var(--p-dear); color: var(--p-dear-ink); font-weight: 600; }
 
-.item { border-bottom: 1px solid var(--mantine-color-slate-6); }
-.item:last-child { border-bottom: none; }
-.item > .row { padding: 8px 16px; border-bottom: none; }
-.mover { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(52px, auto); gap: 4px 14px; align-items: center; padding: 8px 16px; }
-.mover > * { min-width: 0; }
-.figures { text-align: right; white-space: nowrap; }
-.change { text-align: right; white-space: nowrap; }
-/* a watched row, after a brokerage's list: the item · its small 24-hour line · the price with the day's change under it · how many are listed */
-.watch { display: grid; grid-template-columns: minmax(0, 2fr) 120px minmax(96px, auto) minmax(84px, auto); gap: 4px 20px; align-items: center; padding: 8px 16px; }
-.watch > * { min-width: 0; }
-.spark { display: flex; justify-content: center; }
-.listed { text-align: right; white-space: nowrap; }
-/* the page's columns (2026-11-15): one column, the watch list first; from 80em the search and Movers on the left and the
-   watch list on the right, staying in view (its own scroll when it is taller than the window) */
-.cols, .one { display: flex; flex-direction: column; gap: var(--mantine-spacing-lg); }
-.main { display: flex; flex-direction: column; gap: var(--mantine-spacing-lg); min-width: 0; }
-.main:empty { display: none; }
-.side { order: -1; min-width: 0; }
-@media (min-width: 80em) {
-  .cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; }
-  .cols > .side { order: 0; position: sticky; top: var(--mantine-spacing-md); max-height: calc(100vh - 2 * var(--mantine-spacing-md)); overflow-y: auto; }
-  .cols > .side .watch { grid-template-columns: minmax(0, 1fr) 120px minmax(72px, auto); gap: 4px 12px; }
-  .cols > .side .listed { display: none; }
-  .cols > .side .panel { padding-left: 16px; }
-}
-.opens { cursor: pointer; }
-.opens:hover { background: var(--mantine-color-slate-7); }
-.panel { padding: 4px 16px 14px 46px; }
+.filters { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 24px; padding: 12px 18px; border-bottom: 1px solid var(--p-hair); }
+.items { width: 220px; }
+.items :global(.mantine-Input-input), .showPick :global(.mantine-Input-input) { border-color: var(--p-ink); color: var(--p-ink); font-weight: 600; font-size: 15px; background: var(--p-sheet); min-height: 40px; }
+.showPick { display: none; }
+.shows { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.shows button { padding: 8px 0; border: 0; border-bottom: 3px solid transparent; background: none; cursor: pointer; font-size: 15px; font-weight: 500; color: var(--p-soft); white-space: nowrap; }
+.shows button:hover { color: var(--p-ink); }
+.shows button[aria-pressed="true"] { color: var(--p-ink); font-weight: 600; border-color: var(--p-ink); }
+.windows { margin-left: auto; }
+.page :global(.mantine-SegmentedControl-root) { background: var(--p-sheet); border: 1px solid var(--p-hair); padding: 0; }
+.page :global(.mantine-SegmentedControl-indicator) { background: var(--p-ink); box-shadow: none; }
+.page :global(.mantine-SegmentedControl-label) { color: var(--p-soft); }
+.page :global(.mantine-SegmentedControl-label[data-active]), .page :global(.mantine-SegmentedControl-label[data-active]:hover) { color: var(--p-sheet); }
+.strip { border-bottom: 1px solid var(--p-hair); }
 
+.week { display: flex; align-items: center; gap: 24px; padding: 10px 18px; border-bottom: 1px solid var(--p-hair); }
+.weekTitle { flex: 0 0 230px; }
+.weekTitle h3 { margin: 0; font: 600 16px var(--bodyf, inherit); }
+.weekTitle span { font-size: 14px; color: var(--p-soft); }
+.weekBars { flex: 1; min-width: 0; }
+.weekBars svg { display: block; }
+.weekBars rect { fill: var(--p-line); }
+.weekZero { stroke: var(--p-line); }
+.weekBars text { font-size: 14px; fill: var(--p-ink); }
+.weekBars .weekPct { fill: var(--p-soft); }
+.weekBars .weekMark { font-size: 13px; }
+.weekDay[data-strong] { font-weight: 600; }
+.weekBars [data-mark="cheapest"] rect { fill: var(--p-cheap); stroke: var(--p-cheap-ink); }
+.weekBars [data-mark="dearest"] rect { fill: var(--p-dear); stroke: var(--p-dear-ink); }
+.weekBars [data-mark="cheapest"] :is(.weekPct, .weekMark) { fill: var(--p-cheap-ink); font-weight: 600; }
+.weekBars [data-mark="dearest"] :is(.weekPct, .weekMark) { fill: var(--p-dear-ink); font-weight: 600; }
+
+.table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.table th { padding: 9px 12px; text-align: left; font: 600 13px var(--disp, inherit); letter-spacing: .1em; text-transform: uppercase; color: var(--p-soft); white-space: nowrap; border-bottom: 1px solid var(--p-hair); }
+.table .right { text-align: right; }
+.sort { padding: 0; border: 0; background: none; color: inherit; cursor: pointer; letter-spacing: inherit; text-transform: inherit; }
+.sort span { margin-left: 5px; }
+.sort:hover, .sort[data-on] { color: var(--p-ink); }
+.priceRow { cursor: pointer; }
+.priceRow td { padding: 9px 12px; border-bottom: 1px solid var(--p-hair); }
+.priceRow:hover td, .priceRow[data-open] td, .openedRow td { background: var(--p-open); }
+.priceRow[data-open] td { border-bottom: 0; }
+.table tbody tr:last-child td { border-bottom: 0; }
+.table .chev { width: 18px; padding-right: 0; color: var(--p-soft); }
+.chev svg { display: block; }
+.table .star { width: 40px; padding-right: 0; }
+.star :global(.mantine-ActionIcon-root) { color: var(--p-soft); }
+.starred { color: var(--mark, #ffe23d); stroke: var(--p-ink); stroke-width: 1.2px; }
+.open { padding: 0; border: 0; background: none; color: var(--p-ink); cursor: pointer; text-align: left; }
+.page .open { font-weight: 600; font-size: 16px; }
+.under { font-size: 14px; color: var(--p-soft); }
+.phone, .caption { display: none; }
+.now { text-align: right; font-weight: 600; font-size: 17px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.against { text-align: right; white-space: nowrap; }
+.against b { font-weight: 600; }
+.second { text-align: right; white-space: nowrap; }
+.table .line { width: 168px; padding-left: 34px; }
+.count { text-align: right; color: var(--p-soft); font-variant-numeric: tabular-nums; }
+.big .now { font-size: 26px; }
+.page .big .open { font-size: 20px; }
+.openedRow td { padding: 4px 18px 18px 30px; border-bottom: 1px solid var(--p-hair); }
+.facts { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px 40px; }
+.facts .label { margin: 14px 0 6px; }
+.facts > div > .label:first-child { margin-top: 6px; }
+.againstList { margin: 0; display: grid; gap: 6px; }
+.againstList > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 26px; }
+.againstList dt { color: var(--p-soft); }
+.againstList dd { margin: 0; text-align: right; }
+.againstList .change { margin-left: 10px; min-width: 62px; text-align: right; }
+.page_link { color: var(--p-ink); font-size: 15px; text-underline-offset: 2px; }
+
+@media (max-width: 75em) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 48em) {
-  .row { grid-template-columns: minmax(0, 1fr) auto; margin: 6px 0; border: 1px solid var(--mantine-color-slate-5); border-radius: var(--skin-r, 8px); padding: 8px 12px; }
-  .rows > .row:last-child { border-bottom: 1px solid var(--mantine-color-slate-5); }
-  .found { border-bottom: none; }
-  .row > :first-child { grid-column: 1 / -1; }
-  .row > .actions { grid-column: 1 / -1; justify-content: flex-start; }
-  .item { margin: 10px 12px; border: 1px solid var(--mantine-color-slate-5); border-radius: var(--skin-r, 8px); }
-  .item:last-child { border-bottom: 1px solid var(--mantine-color-slate-5); }
-  .item > .row { margin: 0; border: none; padding: 8px 12px; }
-  .panel { padding: 4px 12px 12px; }
-  .mover { padding: 8px 12px; }
-  .watch { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 12px; gap: 6px 12px; }
-  .watch > :first-child { grid-column: 1 / -1; }
-  .watch > .listed { grid-column: 1 / -1; text-align: left; }
-  .spark { justify-content: flex-start; }
-  .name { white-space: normal; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card:nth-child(n + 3) { display: none; }
+  .tabs { gap: 20px; }
+  .search :global(.mantine-Input-input) { height: 56px; font-size: 18px; }
+  .all { min-height: 44px; }
+  .filters { gap: 8px; padding: 10px; }
+  .items, .showPick { display: block; flex: 1 1 0; width: auto; min-width: 0; }
+  .items :global(.mantine-Input-input), .showPick :global(.mantine-Input-input) { justify-content: flex-start; font-size: 15px; padding-inline: 10px 26px; }
+  .items :global(.mantine-Input-section), .showPick :global(.mantine-Input-section) { width: 26px; }
+  .shows { display: none; }
+  .windows { flex: 1 1 100%; margin: 0; }
+  .week { display: block; padding: 12px; }
+  .weekBars .weekPct { font-size: 13px; }
+  .caption { display: block; padding: 8px 12px 4px; text-align: right; font-size: 13px; color: var(--p-soft); border-bottom: 1px solid var(--p-hair); }
+  .table, .table tbody { display: block; }
+  .table thead, .table .chev, .table .star, .table .count { display: none; }
+  .phone { display: block; }
+  .priceRow { display: grid; grid-template-columns: minmax(0, 1fr) 68px minmax(76px, auto); column-gap: 10px; align-items: center; min-height: 62px; padding: 9px 12px; border-bottom: 1px solid var(--p-hair); }
+  .priceRow:last-child { border-bottom: 0; }
+  .priceRow[data-open] { background: var(--p-open); border-bottom: 0; }
+  .priceRow td { padding: 0; border: 0; }
+  .itemCell { grid-column: 1; grid-row: 1 / span 3; }
+  .table .line { grid-column: 2; grid-row: 1 / span 3; width: auto; padding: 0; }
+  .now { grid-column: 3; grid-row: 1; }
+  .against { grid-column: 3; grid-row: 2; }
+  .second { grid-column: 3; grid-row: 3; font-size: 14px; color: var(--p-soft); }
+  .big .now { font-size: 22px; }
+  .page .big .open { font-size: 17px; }
+  .openedRow, .openedRow td { display: block; }
+  .openedRow td { padding: 4px 12px 14px; }
+  .facts { display: block; }
+  .facts > div + div > .label:first-child { margin-top: 18px; }
+  .openActions { flex-direction: column; align-items: stretch; text-align: center; }
+  .page_link { line-height: 44px; }
   .touch :global(.mantine-Button-root),
   .touch :global(.mantine-ActionIcon-root) { min-height: 44px; min-width: 44px; }
   .touch :global(.mantine-Input-input),
   .touch :global(.mantine-SegmentedControl-label) { min-height: 44px; display: flex; align-items: center; justify-content: center; }
 }
+.opens { cursor: pointer; }
+.opens:hover { background: var(--mantine-color-slate-7); }
 
 /* Your holdings (holdings spec): four totals, then the table (it scrolls inside its card below 760 px); a row opens to
    where the item is held and what was paid. A file dropped anywhere on the view is read. The watch list's second line

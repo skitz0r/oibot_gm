@@ -7,12 +7,15 @@ Registry — no rule lives here.
   prices.answer_lines — MCP's price_check reads it)}. 404 on a version with no auction houses. A row's `watching` = on the
   viewer's own watch list (always false from MCP).
 - The viewer's own watch list (price watch §4.2, §4.3; the session's uid, never a parameter; every route 403 from MCP —
-  C11 — and 404 where auctions.available is false, the gate /price uses): `GET /api/prices/watching` → {rows [{id, name, low_words, qty, words}] (names
-  alone while prices are hidden), words, shown, max, empty (EMPTY_LIST_SITE, or EMPTY_LIST_HIDDEN while hidden: the
-  search card is hidden then), registered}; `POST /api/prices/watch` {id, on} → {message,
+  C11 — and 404 where auctions.available is false, the gate /price uses): `GET /api/prices/watching` → {rows
+  (price_table.rows), words, checked, again_in, shown, max, empty (price_table.NO_WATCHED, or EMPTY_LIST_HIDDEN while prices
+  are hidden), registered, shared}; `POST /api/prices/watch` {id, on} → {message,
   rows} (prices.watch / unwatch in a thread: one quiet commit whose SAVE_LISTENERS publish `member`, so the member's
-  other tabs reload; a refusal 400); `GET /api/prices/history?id=&span=` → {id, name, spans, **prices.chart, sentences}
-  for a watched item only (403 otherwise, C6; an unknown span 400), both history reads in one thread.
+  other tabs reload; a refusal 400); `GET /api/prices/history?id=&span=` → {id, name, spans, **prices.chart, sentences,
+  **price_table.facts} (an unknown span 400), the history reads in one thread.
+- The page's one table (every member; 404 as above): `GET /api/prices/table?items=&show=&window=&sort=&down=&limit=`
+  (price_table.view; the `watching` and `guild` lists 403 from MCP), `GET /api/prices/search?q=` (price_table.search) and
+  `GET /api/prices/weekdays?items=` (price_table.weekdays).
 - The viewer's own holdings (holdings spec; the session's uid — no route takes a person — 403 from MCP, 404 where the
   watch list is; nothing logged, audited or put on an ops line): `GET /api/prices/holdings` → holdings_json {has,
   registered, shown, words, empty, read_words, heading, totals {net_words, gold_words, characters, items_words, gain_words,
@@ -44,7 +47,7 @@ import time
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from .. import auctions, crates, discord_auctions, holdings, price_cycle, prices, raid_mats
+from .. import auctions, crates, discord_auctions, holdings, price_table, prices
 from .. import ops as ops_mod
 from ..consequences import holdings_remove_sentences
 from ..registry import WATCH_MAX, ConfigChanged, RegistryError
@@ -191,36 +194,26 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
     def shown_now(reg) -> bool:
         return discord_auctions.state(reg) in ("fresh", "stale")
 
-    def watch_rows(reg, uid: int, window: str = "24") -> list[dict]:
-        """The viewer's OWN list (never the guild's: guild_rows). `window` = one of Movers' windows: how far back each row's
-        small line and change go (unknown → RegistryError). Each row's `group` = Movers' item group (the list's item-type
-        choice, 2026-11-15); a row whose item the viewer holds gains `hold` (hold_json, from their own kept read)."""
-        if str(window) not in prices.WINDOWS:
-            raise RegistryError(prices.NOT_A_WINDOW)
-        _groups, group_of = prices.watch_groups(reg)
-        watched = prices.watch_list(reg, uid)
+    def watch_rows(reg, uid: int) -> list[dict]:
+        """The viewer's OWN list (never the guild's: the table's `guild` set counts, never who), newest first: the table's
+        rows (price_table.rows: names alone while prices are hidden), against their 7 day usual; a row whose item the
+        viewer holds gains `hold` (hold_json, from their own kept read). BLOCKING: callers use a thread."""
+        ids = reg.watching(uid)
         try:
             kept = holdings.load(reg, uid)
-            held = ({r.id: hold_json(r) for r in holdings.view(reg, holdings.only(kept, (p.id for p in watched)))[0]}
+            held = ({r.id: hold_json(r) for r in holdings.view(reg, holdings.only(kept, (int(i) for i in ids)))[0]}
                     if kept is not None else {})  # only the watched items are priced
         except Exception:  # noqa: BLE001 — the list shows without its holdings lines; nothing about them is logged
             log.error("holdings line failed")
             held = {}
-        if not shown_now(reg):  # prices hidden (C16): the names alone
-            rows = [{"id": p.id, "name": p.name, "low_words": "", "qty": 0, "words": "", "group": group_of(p.id)}
-                    for p in watched]
-        else:
-            rows = [{"id": p.id, "name": p.name, "low_words": _low(p.low), "qty": p.qty, "words": prices.price_words(p),
-                     "group": group_of(p.id),
-                     "spark": prices.spark(reg, p.id, window=window)}  # the row's small line (BLOCKING: a history read each — callers use a thread)
-                    for p in watched]
+        rows = price_table.rows(reg, [int(i) for i in ids])
         for row in rows:
             if row["id"] in held:
                 row["hold"] = held[row["id"]]
         return rows
 
     @app.get("/api/prices/watching")
-    async def prices_watching(request: Request, window: str = "24"):
+    async def prices_watching(request: Request):
         """The viewer's own watch list, newest first: rows priced while prices show, else names alone (`shown` false)."""
         v = await who(request)
         own_list(v)
@@ -228,16 +221,10 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
         m = reg.members.get(v.uid)
         shown = shown_now(reg)
         checked, again = discord_auctions.checked_words(reg)
-        try:
-            rows = await asyncio.to_thread(watch_rows, reg, v.uid, window)
-        except RegistryError as e:
-            return JSONResponse({"error": str(e)}, status_code=400)
+        rows = await asyncio.to_thread(watch_rows, reg, v.uid)
         return {"rows": rows, "words": prices.status_sentence(reg, bool(v.owner)),
                 "checked": checked, "again_in": again,
-                # the list's choices (2026-11-15), Movers' own: how far back the small lines go, and the item groups
-                "window": str(window), "windows": [{"id": k, "label": w[1]} for k, w in prices.WINDOWS.items()],
-                "groups": prices.watch_groups(reg)[0],
-                "shown": shown, "max": WATCH_MAX, "empty": prices.EMPTY_LIST_SITE if shown else prices.EMPTY_LIST_HIDDEN,
+                "shown": shown, "max": WATCH_MAX, "empty": price_table.NO_WATCHED if shown else prices.EMPTY_LIST_HIDDEN,
                 "registered": m is not None and not m.test,
                 "shared": reg.watch_shared(v.uid)}  # the member's own choice: their items count on the guild's list
 
@@ -322,36 +309,6 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
         except Exception:  # noqa: BLE001 — removed, so the sentence says so
             return broke("show", holdings.REMOVED_NOT_SHOWN)
 
-    def guild_rows(reg, window: str) -> list[dict]:
-        """The guild's list: watch_rows' row + `watchers` / `watchers_words` — a count, never who, and never anyone's
-        holdings (no `hold`; it reads no kept file) (BLOCKING, as watch_rows)."""
-        if str(window) not in prices.WINDOWS:
-            raise RegistryError(prices.NOT_A_WINDOW)
-        _groups, group_of = prices.watch_groups(reg)
-        shown = shown_now(reg)
-        out = []
-        for p, n in prices.guild_watch(reg):
-            row = {"id": p.id, "name": p.name, "low_words": _low(p.low) if shown else "", "qty": p.qty if shown else 0,
-                   "words": prices.price_words(p) if shown else "", "group": group_of(p.id),
-                   "watchers": n, "watchers_words": prices.watchers_words(n)}
-            if shown:
-                row["spark"] = prices.spark(reg, p.id, window=window)
-            out.append(row)
-        return out
-
-    @app.get("/api/prices/guild-watching")
-    async def prices_guild_watching(request: Request, window: str = "24"):
-        """Every member (the owner, 2026-11-15; site only, 403 from MCP as the other watch routes): the items the
-        guild's members watch and how many watch each, the most watched first — never who watches what."""
-        v = await who(request)
-        own_list(v)
-        reg = v.reg
-        try:
-            rows = await asyncio.to_thread(guild_rows, reg, window)
-        except RegistryError as e:
-            return JSONResponse({"error": str(e)}, status_code=400)
-        return {"rows": rows, "window": str(window), "shown": shown_now(reg), "empty": prices.GUILD_WATCH_EMPTY}
-
     @app.post("/api/prices/watch/share")
     async def prices_watch_share(request: Request):
         """`{on}` → the viewer's own items count on the guild's list (true) or are hidden from it (false). The sentence
@@ -375,15 +332,12 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
         item, on = d.get("id"), d.get("on")
         if isinstance(item, bool) or not isinstance(item, int) or not isinstance(on, bool):
             return JSONResponse({"error": prices.NO_MATCH}, status_code=400)
-        window = str(d.get("window") or "24")  # the list's time choice, so the fresh rows keep it
-        if window not in prices.WINDOWS:
-            return JSONResponse({"error": prices.NOT_A_WINDOW}, status_code=400)
         verb = prices.watch if on else prices.unwatch
         try:
             message = await asyncio.to_thread(verb, v.reg, v.uid, item)  # one quiet commit (C14); SAVE_LISTENERS → `member`
         except RegistryError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
-        return {"message": message, "rows": await asyncio.to_thread(watch_rows, v.reg, v.uid, window)}
+        return {"message": message, "rows": await asyncio.to_thread(watch_rows, v.reg, v.uid)}
 
     @app.get("/api/prices/history")
     async def prices_history(request: Request, id: str = "", span: str = "1"):  # noqa: A002 — the page's own word
@@ -399,43 +353,50 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
         if item not in prices.names(reg) and not prices.is_watching(reg, v.uid, item):
             return JSONResponse({"error": prices.NO_MATCH}, status_code=400)
         try:
-            chart, sentences = await asyncio.to_thread(lambda: (prices.chart(reg, item, span), prices.history_sentences(reg, item)))
+            chart, sentences, facts = await asyncio.to_thread(
+                lambda: (prices.chart(reg, item, span), prices.history_sentences(reg, item), price_table.facts(reg, item)))
         except RegistryError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
         return {"id": item, "name": prices.names(reg).get(item) or prices.UNNAMED,
                 "spans": [{"id": k, "label": label} for k, (_days, label) in prices.SPANS.items()], **chart, "sentences": sentences,
-                "used_in": prices.used_in_words(reg, item)}  # the recipes it is a reagent of, in one sentence ("" = none)
+                # none kept yet, or since when: the sentence after the 7- and 30-day ones, which the chart itself shows
+                "note_words": sentences[-1] if len(sentences) in (1, 3) else "",
+                **facts}  # against each usual, the reference economy and a vendor; what it goes into; the weekly flip
 
-    @app.get("/api/prices/movers")
-    async def prices_movers(request: Request, window: str = "24"):
-        """Every member (an experiment, site only): the items whose lowest price now is well off their usual price over
-        the window — dips and risers (prices.movers; one history read in a thread). An unknown window 400."""
+    @app.get("/api/prices/table")
+    async def prices_table(request: Request, items: str = "", show: str = "all", window: str = price_table.WINDOW, sort: str = "",
+                           down: bool = False, limit: int = price_table.PAGE):
+        """Every member: the Prices page's one table (price_table.view, in a thread): which items, against what, over
+        which window, in which order, the first `limit` rows. An unknown choice 400; the watch lists are never read
+        through MCP; 404 without auction houses."""
         v = await who(request)
         reg = v.reg
         if not auctions.available(reg):
             raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
+        if items in ("watching", "guild"):
+            own_list(v)
         try:
-            return await asyncio.to_thread(prices.movers, reg, window)
+            return await asyncio.to_thread(lambda: price_table.view(reg, items, show, window, uid=v.uid, sort=sort, down=down, limit=limit))
         except RegistryError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
 
-    @app.get("/api/prices/bargains")
-    async def prices_bargains(request: Request):
-        """Every member (an experiment, site only): the materials far cheaper here than most, against the version's
-        reference prices (prices.bargains; the kept file read in a thread). 404 without auction houses."""
+    @app.get("/api/prices/search")
+    async def prices_search(request: Request, q: str = ""):
+        """Every member: the table's rows for a typed name, the best match first (price_table.search, in a thread). 404
+        without auction houses."""
         v = await who(request)
         if not auctions.available(v.reg):
             raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
-        return await asyncio.to_thread(prices.bargains, v.reg)
+        return await asyncio.to_thread(price_table.search, v.reg, q)
 
-    @app.get("/api/prices/prep")
-    async def prices_prep(request: Request):
-        """Every member (an experiment, site only): levelling-zone materials that end up in high-level consumables, and
-        what is listed below a vendor's price (prices.prep, in a thread). 404 without auction houses."""
+    @app.get("/api/prices/weekdays")
+    async def prices_weekdays(request: Request, items: str = ""):
+        """Every member: a raid list's usual price by day of the week (price_table.weekdays, in a thread: the first read
+        after a restart works the week out). No days for another list. 404 without auction houses."""
         v = await who(request)
         if not auctions.available(v.reg):
             raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
-        return await asyncio.to_thread(prices.prep, v.reg)
+        return await asyncio.to_thread(price_table.weekdays, v.reg, items)
 
     @app.get("/api/prices/writs")
     async def prices_writs(request: Request):
@@ -445,24 +406,6 @@ def install_prices_api(app: FastAPI, bot, *, who, body, need_owner, publish=None
         if not auctions.available(v.reg):
             raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
         return {**await asyncio.to_thread(prices.writs, v.reg), "words": prices.page_status(v.reg, bool(v.owner))}  # a copy: the answer is cached
-
-    @app.get("/api/prices/raid-mats")
-    async def prices_raid_mats(request: Request):
-        """Every member (site only): the materials raid consumables are made from, grouped, each with its price and how
-        many are listed against the last 30 days (raid_mats.view, in a thread). 404 without auction houses."""
-        v = await who(request)
-        if not auctions.available(v.reg):
-            raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
-        return await asyncio.to_thread(raid_mats.view, v.reg)
-
-    @app.get("/api/prices/weekly")
-    async def prices_weekly(request: Request):
-        """Every member (site only): the weekly raid-reset price cycle (price_cycle.view, in a thread: the first read of a
-        price table works it out, a later table is worked out in the background). 404 without auction houses."""
-        v = await who(request)
-        if not auctions.available(v.reg):
-            raise HTTPException(404, auctions.NO_AUCTIONS_WORDS)
-        return await asyncio.to_thread(price_cycle.view, v.reg)
 
     @app.get("/api/prices/crates")
     async def prices_crates(request: Request):

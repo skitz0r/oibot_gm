@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS last (item INTEGER PRIMARY KEY, low INTEGER, qty INTE
 CREATE TABLE IF NOT EXISTS unread (start INTEGER PRIMARY KEY, stop INTEGER NOT NULL) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS changes_at ON changes (at, item, low);
 """
-# `changes_at` (movers read a window's changes across every item) is added to an older file the same way.
+# `changes_at` (every item's changes over a stretch of time) is added to an older file the same way.
 # `unread` came after the first files were made: the IF NOT EXISTS above adds it to an older file when it is opened.
 
 
@@ -224,151 +224,92 @@ def kept_since(key: tuple) -> datetime | None:
     return _time(row[0]) if row else None
 
 
-@dataclass(frozen=True)
-class Move:
-    """An item's lowest price now against its usual price over a window (movers): copper, and how many are listed now."""
-    item: int
-    usual: int
-    now: int
-    qty: int
-
-
 MOVE_MIN_QTY = 20  # fewer listed now is one or two sellers' listings, not a market (5 at first: single sellers' wishful prices topped the list)
-MOVES_MIN_HISTORY = timedelta(hours=2)  # a window the history doesn't cover yet is ranked over what is kept, from this much on
-
-
-def _moves_start(con: sqlite3.Connection, a: int, b: int) -> int | None:
-    """Where a moves window really starts: its own start when the history reaches back that far, else the first kept
-    read when at least MOVES_MIN_HISTORY (or the whole window, if shorter) is kept; None = too little kept."""
-    meta = con.execute("SELECT first_at FROM meta").fetchone()
-    if meta is None:
-        return None
-    if meta[0] <= a:
-        return a
-    return meta[0] if b - meta[0] >= min(b - a, int(MOVES_MIN_HISTORY.total_seconds())) else None
-
-
-def moves_since(key: tuple, window: timedelta, now: datetime) -> datetime | None:
-    """From when `moves` compares for this window (later than the window's start while the history is younger than it);
-    None when too little is kept to rank."""
-    start = _read(key, lambda con: _moves_start(con, _secs(now - window), _secs(now)))
-    return _time(start) if start is not None else None
-
-
-def moves(key: tuple, window: timedelta, now: datetime, *, min_qty: int = MOVE_MIN_QTY) -> list[Move] | None:
-    """Every item listed now (at least `min_qty` of it) with its USUAL price over the last `window`: the middle value of
-    its lowest price, weighted by how long each price stood — so one odd read moves nothing. Time with nothing listed
-    and time the bot didn't read count for nothing, and an item listed (and read) for less than half the window is left
-    out. By item id. A history younger than the window is ranked over what is kept (`moves_since`), from
-    MOVES_MIN_HISTORY on; None when less than that is kept.
-    ONE read of the file: the window's changes through the `changes_at` index, a carried start per candidate."""
-    a, b = _secs(now - window), _secs(now)
-
-    def go(con):
-        nonlocal a
-        start = _moves_start(con, a, b)
-        if start is None:
-            return None
-        a = start
-        listed = {item: (low, qty) for item, low, qty in
-                  con.execute("SELECT item, low, qty FROM last WHERE low IS NOT NULL AND qty >= ?", (int(min_qty),))}
-        inside: dict[int, list[tuple[int, int | None]]] = {}
-        for item, at, low in con.execute("SELECT item, at, low FROM changes WHERE at > ? AND at <= ? ORDER BY at", (a, b)):
-            if item in listed:
-                inside.setdefault(item, []).append((at, low))
-        gaps = con.execute("SELECT start, stop FROM unread WHERE start < ? AND stop > ? ORDER BY start", (b, a)).fetchall()
-
-        def read_seconds(s: int, e: int) -> int:
-            return (e - s) - sum(max(0, min(e, stop) - max(s, start)) for start, stop in gaps)
-
-        out = []
-        for item in sorted(listed):
-            before = con.execute("SELECT low FROM changes WHERE item = ? AND at <= ? ORDER BY at DESC LIMIT 1", (item, a)).fetchone()
-            steps = [(a, before[0] if before else None), *inside.get(item, [])]
-            stood: list[tuple[int, int]] = []  # (price, seconds it stood while the bot read)
-            for (s, low), (e, _next) in zip(steps, [*steps[1:], (b, None)]):
-                if low is not None and (secs := read_seconds(s, e)) > 0:
-                    stood.append((low, secs))
-            total = sum(secs for _low, secs in stood)
-            if total * 2 < (b - a):
-                continue
-            half, run = total / 2, 0
-            for low, secs in sorted(stood):
-                run += secs
-                if run >= half:
-                    out.append(Move(item=item, usual=low, now=listed[item][0], qty=listed[item][1]))
-                    break
-        return out
-
-    return _read(key, go)
+MOVES_MIN_HISTORY = timedelta(hours=2)  # a window the history doesn't cover yet is compared over what is kept, from this much on
 
 
 @dataclass(frozen=True)
-class Trend:
-    """An item's lowest price step by step over a window (movers' Climbing / Sliding): `values` = the middle value of
-    each step, oldest first, copper; the price now and how many are listed now."""
-    item: int
-    values: tuple[int, ...]
-    now: int
-    qty: int
+class Usual:
+    """What an item usually costs (usuals): copper and counts. `prices` = one usual price per window asked for (None =
+    listed, and read, for less than half of it); `qty` = how many are usually listed over the longest window; `day_ago`
+    = the lowest price 24 hours before; `line` = [(epoch seconds, lowest price | None)], one per step over the longest
+    window; `last` = (the last price it was listed at, when that listing went) for an item with nothing listed now."""
+    prices: tuple[int | None, ...]
+    qty: int | None
+    day_ago: int | None
+    line: tuple[tuple[int, int | None], ...]
+    last: tuple[int, datetime] | None
 
 
-TREND_MIN_STEPS = 3  # fewer kept steps than this is no trend
+def _middle(stood: list[tuple[int, int]]) -> int | None:
+    """The value at half the time: (value, seconds it stood) pairs."""
+    half, run = sum(secs for _v, secs in stood) / 2, 0
+    for v, secs in sorted(stood):
+        run += secs
+        if run >= half:
+            return v
+    return None
 
 
-def trends(key: tuple, window: timedelta, steps: int, now: datetime, *, min_qty: int = MOVE_MIN_QTY) -> tuple[list[Trend], int] | None:
-    """Every item listed now (at least `min_qty` of it) with its price in each of the window's `steps` equal steps: the
-    middle value of its lowest price in the step, weighted by how long each price stood (as `moves`). An item with a
-    step it wasn't listed in, or the bot didn't read, is left out. → (the items by id, how many steps): a history
-    younger than the window gives the steps it covers whole, counted back from now; None with fewer than
-    TREND_MIN_STEPS. ONE read of the file, as `moves`."""
-    a, b = _secs(now - window), _secs(now)
-    size = (b - a) // int(steps)
+def usuals(key: tuple, items, windows: list[timedelta], step: timedelta, now: datetime) -> dict[int, Usual]:
+    """Each of `items` that has anything kept, with its USUAL price over each of `windows`: the middle value of its
+    lowest price, weighted by how long each price stood, so one odd read moves nothing. Time with nothing listed and time
+    the bot didn't read count for nothing. A history younger than a window is compared over what is kept, from
+    MOVES_MIN_HISTORY on (no usual price before that). One short query per item through the table's own key, so a record
+    waiting to write the file gets in between two."""
+    b = _secs(now)
 
     def go(con):
         meta = con.execute("SELECT first_at FROM meta").fetchone()
-        if meta is None or size <= 0:
-            return None
-        n = min(int(steps), (b - max(a, meta[0])) // size)
-        if n < TREND_MIN_STEPS:
-            return None
-        edges = [b - k * size for k in range(n, -1, -1)]
-        a0 = edges[0]
-        listed = {item: (low, qty) for item, low, qty in
-                  con.execute("SELECT item, low, qty FROM last WHERE low IS NOT NULL AND qty >= ?", (int(min_qty),))}
-        inside: dict[int, list[tuple[int, int | None]]] = {}
-        for item, at, low in con.execute("SELECT item, at, low FROM changes WHERE at > ? AND at <= ? ORDER BY at", (a0, b)):
-            if item in listed:
-                inside.setdefault(item, []).append((at, low))
-        gaps = con.execute("SELECT start, stop FROM unread WHERE start < ? AND stop > ? ORDER BY start", (b, a0)).fetchall()
+        if meta is None:
+            return {}
+        kept = meta[0]
+        starts = [max(b - int(w.total_seconds()), kept) for w in windows]
+        a = min(starts)
+        enough = b - kept >= int(MOVES_MIN_HISTORY.total_seconds())
+        gaps = con.execute("SELECT start, stop FROM unread WHERE start < ? AND stop > ? ORDER BY start", (b, a)).fetchall()
+        size = int(step.total_seconds())
+        ticks = [*range(b - ((b - a) // size) * size, b, size), b]
+        out = {}
+        for item in items:
+            rows = con.execute("SELECT at, low, qty FROM changes WHERE item = ? AND at > ? AND at <= ? ORDER BY at", (int(item), a, b)).fetchall()
+            before = con.execute("SELECT low, qty FROM changes WHERE item = ? AND at <= ? ORDER BY at DESC LIMIT 1", (int(item), a)).fetchone()
+            if not rows and before is None:
+                continue
+            # what stood when, the unread stretches cut out: (from, to, lowest, how many)
+            stood: list[tuple[int, int, int, int | None]] = []
+            line = [(a, *(before or (None, None))), *rows]
+            last = None
+            for (s, low, qty), (e, _low, _qty) in zip(line, [*line[1:], (b, None, None)]):
+                if low is None:
+                    continue
+                last = (low, e)
+                for start, stop in gaps:
+                    if stop <= s or start >= e:
+                        continue
+                    if start > s:
+                        stood.append((s, start, low, qty))
+                    s = max(s, stop)
+                if s < e:
+                    stood.append((s, e, low, qty))
+            prices = []
+            for start in starts:
+                inside = [(low, e - max(s, start)) for s, e, low, _q in stood if e > start]
+                covered = sum(secs for _low, secs in inside)
+                prices.append(_middle(inside) if enough and covered and covered * 2 >= b - start else None)
+            counts = [(q, e - s) for s, e, _low, q in stood if q is not None]
+            points, i = [], 0
+            for t in ticks:
+                while i < len(stood) and stood[i][1] <= t and stood[i][1] != b:
+                    i += 1
+                points.append((t, stood[i][2] if i < len(stood) and stood[i][0] <= t <= stood[i][1] else None))
+            day = b - 86400
+            ago = next((low for s, e, low, _q in stood if s <= day < e), None)
+            gone = (last[0], _time(last[1])) if last is not None and line[-1][1] is None else None
+            out[int(item)] = Usual(tuple(prices), _middle(counts) if counts else None, ago, tuple(points), gone)
+        return out
 
-        def read_seconds(s: int, e: int) -> int:
-            return (e - s) - sum(max(0, min(e, stop) - max(s, start)) for start, stop in gaps)
-
-        out = []
-        for item in sorted(listed):
-            before = con.execute("SELECT low FROM changes WHERE item = ? AND at <= ? ORDER BY at DESC LIMIT 1", (item, a0)).fetchone()
-            line = [(a0, before[0] if before else None), *inside.get(item, [])]
-            values = []
-            for lo, hi in zip(edges, edges[1:]):
-                stood: list[tuple[int, int]] = []
-                for (s, low), (e, _next) in zip(line, [*line[1:], (b, None)]):
-                    s, e = max(s, lo), min(e, hi)
-                    if low is not None and e > s and (secs := read_seconds(s, e)) > 0:
-                        stood.append((low, secs))
-                if not stood:
-                    break
-                half, run = sum(secs for _low, secs in stood) / 2, 0
-                for low, secs in sorted(stood):
-                    run += secs
-                    if run >= half:
-                        values.append(low)
-                        break
-            if len(values) == n:
-                out.append(Trend(item=item, values=tuple(values), now=listed[item][0], qty=listed[item][1]))
-        return out, n
-
-    return _read(key, go)
+    return _read(key, go) or {}
 
 
 def _day(s: int) -> int:

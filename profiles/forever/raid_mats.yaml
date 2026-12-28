@@ -1,7 +1,7 @@
-# Raid mats (the Prices page's Raid mats pane, the owner 2026-12-15): what raid consumables are made from, grouped.
+# Raid mats (the Prices page's raid lists, the owner 2026-12-15): what raid consumables are made from, grouped.
 # consumables: what raiders bring (the raid prep lists, profiles/<v>/raid_prep.yaml and the guide's logged kills, plus what
 #   Forever consumable guides recommend: conquestcapped, skycoach, rankedboost, icy-veins; checked December 2026), by the
-#   item id the recipe list (recipes.yaml) makes. A pane row's "goes into" names the ones its material reaches through recipes.
+#   item id the recipe list (recipes.yaml) makes. An opened row's "Goes into" names the ones its material reaches through recipes.
 # groups: the materials, by the item id the recipe list gives them: every base material those recipes reach (crafted steps
 #   in between, like bars, oils and blasting powder, are walked through; vendor_sold in integrations.yaml is left out), and
 #   `bought`: consumables raiders buy rather than make. tests/test_raid_mats.py checks the ids against the recipe list.

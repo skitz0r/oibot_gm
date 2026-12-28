@@ -800,35 +800,57 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   turn them on, and nobody else sees anything. Item names there — a recipe's name (it opens the item
   the recipe makes), what it makes, its reagents, the price answer's items — open the item's page on Wowhead in a new tab.
   An enchant makes no item, so its name stays plain text.
-- **Prices and your watch list, on the site**: where the game version has auction houses, the rail's **Tools** has **Prices**
-  for every member. At the top, **What does it go for?** — the same price search as the Professions page's box: part of an
-  item's name lists up to 25 items with their lowest price and how many are listed (or *none listed*) and how many more
-  match, each with **Watch** (**Stop watching** when it is already on your list). The page says once how recent the
-  prices are (*Prices as of …*). **Your watch list** — two tabs, **Yours** and **Guild**: the Guild tab lists every item a member of the guild watches,
-  the most watched first, with how many watch it (*"3 members watching"*) and never who; open a row for its chart and **Watch**
-  (*"Nobody in the guild is watching anything yet."* while it is empty). On **Yours**, **Visibility** beside the tabs
-  decides whether your items count there: **Public** to start with, and **Private** takes them out at once (*"Your items are hidden from the
-  guild's list."*). Both tabs have a box to **filter the list by name** as you type (part of a name; the group counts follow it), then Movers' two choices above their rows: how far back each row's small line and change go
-  (**3 hours** · **6 hours** · **12 hours** · **24 hours**, shown first · **7 days**) and, once it holds more than one kind of item, the
-  item group (**Materials**, **Consumables**, … each with how many of your items it holds) — sits beside the search and Movers on a wide screen, on the right,
-  and stays in view while you scroll Movers (there its rows leave out how many are listed; open a row for that); on a
-  narrower screen it is the first card. It has a row per item with its lowest price, how many are
-  listed and, between the name and the price, a small line of its price over the last 24 hours with the day's change under the price (*+12%* in green when it rose, *−8%* in red when it fell), newest first; an empty list says *"You aren't watching anything yet. Search for an item above and press
-  Watch."* (while prices aren't shown, just *"You aren't watching anything yet."*, in `/price` too). Open a row — of your list or of the search, watched or not — to see the item's price over time: a line of the lowest price (a price holds until the next change; a
-  break where nothing was listed, never a drop to zero; on older days a faint band from that day's lowest to its
-  highest; a stretch when the bot didn't read the auction house is a break too, read *not read*), with **24 hours** (shown first) · **7 days** · **30 days** · **90 days** · **1 year** — the line is green when the price ended the span higher than it began and red when lower; while the bot's record is younger than the span the chart starts where the record does —, the highest and lowest of the span at its side and
-  the first and last change's time under it. Point at the line, or press its arrow keys, to read one change's time,
-  price and how many were listed, shown beside the pointer (the first point reads the span's start, with the price the item had then). A price that didn't change all span is
-  a flat line across it. Under the line, grey bars show **how many were listed** at each moment, on the same time axis,
-  with the most of the span named at the side and each point's count in the read-out (*"Sat 14 Nov 3:00 PM · 12s 40c ·
-  1,240 listed"*): a price that falls while the bars grow is more being listed, one that rises while they shrink is the
-  supply being bought or pulled. It is what is listed, not what sold — Blizzard publishes no sales —, and days older than
-  90 days have no bars. Under it the same sentences as Discord (*"Lowest in the last 7 days: 12s 40c · highest: 19s 2c"*, the 30 days'
-  and, while the record is young, *"The bot has kept prices since Sat 7 Nov."*) and **Watch** or **Stop watching**. A watch is your own
-  preference: it happens at once, with no confirm, and the same list shows in `/price`. You need to be registered to keep
-  one (*"Register first with /register to keep a watch list."*); it holds 100 items, and `/price` shows the newest 25 with a line saying so — the site shows them all. While prices aren't shown (no auction
-  house picked, or the last prices more than a day old) there is no search and the list shows the items' names alone, with
-  nothing to open; nothing new can be watched then (the answer says why), but **Stop watching** still works. On a phone each item and each search result is a card.
+- **Prices, on the site**: where the game version has auction houses, the rail's **Tools** has **Prices** for every member.
+  The page says once how recent the prices are (*Prices as of …*) and has two views beside its title: **Market**, described
+  here, and **Your holdings**, further down.
+  - **Search any item** is the box at the top. Type part of an item's name: up to 25 items replace the rest of the page, the
+    closest name first and already open. Clear the box to go back.
+  - **Watching** shows your newest watched items, six on a wide screen and two on a phone, each with its price now and how
+    far that is from its usual price over 7 days. Press one to search for it. **All** opens your whole watch list in the table.
+  - **The table** answers one question at a time: which items, compared with what. The menu on the left picks the items:
+    everything; the raid consumables; the materials they are made from, all together or one kind (herbs, ore and stone, and
+    so on); one type of item (Blizzard's own item classes); **Leveling materials**; your watch list; or the guild's.
+    Leveling materials come from leveling zones (item level 10 to 45) and go, directly or through something crafted, into a
+    consumable of level 50 or more; what a vendor sells is left out. The game's recipe list decides, not a list of "the
+    right" consumables.
+  - Beside the menu you pick what to show, a menu of its own on a phone:
+    - **All**: every item of the list against its usual price, the furthest under it first.
+    - **Dropped** and **Rising**: items 10% or more under or over their usual price. Only items with at least 20 listed and
+      worth a silver or more count, so one seller's odd price doesn't top the list.
+    - **Cheap for Classic**: materials at least twice as cheap here as most materials are, measured against their Classic
+      price. A new server holds less coin, so nearly everything is cheaper here, and what most materials cost against
+      Classic is the yardstick. Compared are materials with at least 20 listed here that sell at least once a day in
+      Classic, for a silver or more. The Classic prices are TradeSkillMaster's public figures, read once a day.
+    - **Below vendor**: items listed for less than a vendor pays, with the gain on each. Only the cheapest listing is known
+      to be that low.
+    - **Weekly flips**: raid consumables and materials that swing with the raid reset and usually made money, after the
+      auction house's cut, when bought Sunday to Monday and sold Tuesday to Thursday. **Weeks it paid** counts the last four
+      resets. It needs two resets of kept prices.
+  - **24 hours**, **7 days** and **30 days** set how far back the usual price looks. An item's usual price is the middle one
+    of its lowest prices over that time, weighted by how long each stood, so one odd listing for an hour moves nothing. A
+    blue figure is 10% or more under it, an orange one 10% or more over it. While the bot's record is younger than the
+    window, a line above the table says since when it has kept prices.
+  - Each row has the lowest price now, that comparison, a line of the lowest price over 30 days and how many are listed. An
+    item nobody lists shows its last price and the day it was last seen. Press a heading to sort by it, again for the other
+    way. The table shows 25 rows, and **Show more** adds 25. An empty list says why, and **Show 22 in Everything** offers the
+    same comparison on every item.
+  - **By day of the week**: over the raid lists stand seven bars, the usual price on each day against the lists' own trend,
+    with the cheapest and the dearest day named and today marked. They need two resets of kept prices.
+  - **Open a row** for the item's price over time: **24 hours**, **7 days**, **30 days** (shown first), **90 days** or
+    **1 year**. A price holds until the next change. A break in the line means nothing was listed, or the bot didn't read the
+    auction house (*not read*). Point at the line, or press its arrow keys, to read one change's time, price and how many
+    were listed. The grey bars under it are how many were listed at each moment; days older than 90 days have no bars.
+    Blizzard publishes no sales, so nothing here says what sold. Beside it stand the price yesterday, the usual price over 7
+    and 30 days, Classic, what a vendor pays, how many are usually listed, what the item goes into and what the weekly flip paid.
+  - These are things to look into, not advice: a price is the lowest listing, and a thin market moves when you buy or post into it.
+- **Your watch list**: the star beside an item, or **Watch** in its open row, puts it on your list at once, with no confirm;
+  press it again to stop. The same list shows in `/price`. You need to be registered to keep one (*"Register a character
+  first to keep a watch list."*). It holds 100 items; `/price` shows the newest 25 with a line saying so, the site shows them all.
+  - **Visibility**, above your list in the table, decides whether your items count on the guild's list: **Public** to start
+    with, and **Private** takes them out at once. The **Guild watch list** in the items menu shows what members watch, the
+    most watched first, with how many watch each item (*"3 members watching"*) and never who.
+  - While prices aren't shown (no auction house picked, or the last prices more than a day old) the page shows your items'
+    names alone. Nothing new can be watched then, but **Stop watching** still works.
 - **Writs, on the site** (`/app/writs` opens it, and so does the old `/app/prices/writs`): **Writs** in the rail's Tools lists every *Craftsman's Writ* (the 150 on record,
   listed or not). A writ asks you to buy an item and turn it in, so a row shows that item, the writ's lowest
   price, the item's, and **Writ + item**, both together; the cheapest first. Crafted Solid Shot is the one order that asks
@@ -854,23 +876,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   - The crates, their fills and the **Favor** they pay are **unverified**: copied by hand from fan guides. The **!**
     names the source. Expert pay is from the game's test server, and Artisan pay isn't known, so those crates sort last.
   - Prices are each item's lowest listing, so buying many crates or a big stack can cost more than the table shows.
-- **Raid mats, on the site** (`/app/prices/raid-mats` opens it): every material raid consumables are made from (flasks, elixirs,
-  potions, oils and stones, food, explosives), in groups: herbs, ore and stone, elemental, enchanting, cloth, meat and fish,
-  other drops, and runes and drinks bought ready-made. A row shows the lowest price now and how many are listed, each against
-  its usual over the last 30 days, with a line of each over those days; under the name, a few consumables it goes into.
-  Pick one group or All, type part of a material's or a consumable's name to narrow it, or press a heading to sort inside each group.
-- **Weekly cycle, on the site** (`/app/prices/weekly` opens it): how raid supplies move around the weekly reset. **The raid
-  week** draws a week from the reset for raid consumables, their materials and everything listed, each against its own
-  trend, with a **Buy** band over the cheapest day, a **Sell** band over the dearest and a dot for now. The tiles name the next
-  **Cheapest** and **Dearest** times and where prices are **Now**. **Made money every week** lists the raid consumables and
-  materials where buying in the two days before each of the last four resets and selling from that evening to Thursday night
-  paid after the auction house's cut: a column per reset, the newest "so far" until its selling days end. **Lost money some
-  weeks** (press it to open) lists the ones that swing every week, allowing one soft week in four, and lost after the cut at least once. A row in
-  **Made money every week** may also have one week in four with a small swing, as long as it still paid after the cut. Press a row for its
-  own week, what each reset bought and sold at, and its own cheapest and dearest times.
-  - It needs two resets of kept prices. The prices are lowest listings only, with no sales, so a row is a lead to check in
-    game, not a promise: a thin market moves when you buy or post into it.
-- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above, **Raid mats** the materials, **Weekly cycle** the reset week and **Your holdings** shows
+- **Your holdings, on the site**: beside the Prices page's title, **Market** is the page above and **Your holdings** shows
   what you hold, read from your own TradeSkillMaster file (the TSM addon). The page remembers which one you looked at
   last. There is nothing about holdings in Discord, and the bot can't answer questions about them.
   - **Reading your file**: press **Read my TSM file** and pick `TradeSkillMaster.lua`, or drop the file on the view. It is
@@ -901,7 +907,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
     auction house**), **Bought** (how many of them have a purchase on record), **Paid in all** and **Listed now** (how
     many are up on the auction house). Press a column's heading to sort by it (a name A to Z, a number largest first),
     press again for the other way and a third time for the first order again; rows with no figure in that column stay
-    last, and your browser remembers the choice. The box above the table filters the rows by name, the choice beside it (**Any worth**, **1g or more**, **10g or more**, **50g or more**) hides the rows worth less, and the chips under it show one kind of item (the watch list's groups). The totals always count everything you hold. While prices show, each row has **Watch** or **Stop watching**, which puts the item on your watch list or takes it off; an item the bot can't name yet has no button. A dash means there is no figure: no purchase on record (or only ones that cost
+    last, and your browser remembers the choice. The box above the table filters the rows by name, the choice beside it (**Any worth**, **1g or more**, **10g or more**, **50g or more**) hides the rows worth less, and the chips under it show one kind of item (Blizzard's item classes). The totals always count everything you hold. While prices show, each row has **Watch** or **Stop watching**, which puts the item on your watch list or takes it off; an item the bot can't name yet has no button. A dash means there is no figure: no purchase on record (or only ones that cost
     nothing), none listed, or prices not shown right now.
   - **How Paid each and the return are worked out**: for an item you hold 40 of, the site takes your purchases of it,
     newest first, until 40 are covered; older purchases were sold or used and don't count. Paid each is what those
@@ -913,7 +919,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
     hour; a few items Blizzard publishes nothing for keep that line.
   - **While prices aren't shown** (no auction house picked, or the last prices more than a day old) the view still lists
     how many you hold and what you paid, with no price, worth, return or net worth, and the page's status line says why.
-  - **On your watch list**: an item on **Yours** that you hold gets a second line: *You hold 40 · Paid each 10s* and the
+  - **On your watch list**: an item on your list that you hold gets a second line: *You hold 40 · Paid each 10s* and the
     return, or *You hold 2 · Worth 97g 99s 96c* when nothing bought is on record. The guild's list never shows anyone's
     holdings.
   - **Read it again with one press** (Chrome and Edge): tick **Remember this file on this computer** and, after the
@@ -927,48 +933,6 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
     and never written to a log. **Remove my holdings** deletes it, after a confirm (*"The site forgets what you hold and
     what you paid. You can read your TSM file again once a minute has passed since your last try."*), and forgets the remembered file.
     It is also deleted when you leave the server or your record is removed.
-- **Prep** (an experiment, the Movers card's third tab): materials from levelling zones that end up in high-level
-  consumables — plentiful while most people are still levelling, wanted once they raid. A row is a material of item
-  level 10 to 45 with at least 20 listed that goes, directly or through something crafted from it, into a consumable
-  of level 50 or more: what it goes into (*"Goes into 6 consumables: Flask of Petrification, Flask of the Titans and 4
-  more."*), its price here, how many are listed, what a vendor pays for it (the price can't fall far below that) and,
-  when Bargains compares it, how far under most materials it sits. The bot holds no list of "the right" consumables:
-  the game's recipe list and Blizzard's item levels decide, so a row says what the material is used for, never that the
-  thing is worth making. Reagents a vendor sells (vials, thread, dyes, flux) are left out. Under it, **Below vendor
-  price**: everything listed for less than a vendor pays, with the gain on each (*"+16c each"*) — only the cheapest
-  listing is known to be that low. Things to look into, not advice.
-- **Bargains** (an experiment, the Movers card's second tab): crafting materials that cost far less here than most
-  materials do, measured against their **Classic** price. A new server holds much less coin than a mature Classic
-  realm, so nearly everything is cheaper here; the card works out what most materials cost against Classic (*"Most of
-  the 140 materials compared cost about 12% of their Classic price here."*) and lists the ones at least twice as cheap
-  as that, the widest gap first: the Classic price → the price here, the gap (*"17× cheaper than most"*), how many are
-  listed, how many recipes use it. Open a row for the chart and **Watch**. Only materials with at least 20 listed here
-  that sell at least once a day in Classic, for a silver or more, are compared. The Classic prices are
-  TradeSkillMaster's public figures for the whole Classic region, read once a day; the card says when. These are
-  things to look into, not advice: a new economy floods low-level materials while everyone levels, and a material may
-  simply matter less here than it did in Classic.
-- **Movers** (an experiment, on the site's Prices tab): under the search, four tabs — **Dips**,
-  **Rising**, **Climbing** and **Sliding**, each with how many items it holds, one list shown at a time — over **3 hours** · **6 hours** · **12 hours** · **24 hours** · **7 days**. A row is an item whose lowest price *now* is at
-  least 10% away from its *usual* price over that time, the biggest move first, 15 each way with **Show more** for the
-  rest: the usual price → the price now, the change in percent and in gold, how many are listed, and how many recipes use
-  the item. Above the lists you pick a group — **Materials** (shown first), **Consumables**, **Gear**, **Recipes**,
-  **Quest**, **Other** or **All**, each with how many items it holds —, the order (**By percent** or **By gold**: the
-  biggest difference in coin first, which brings up expensive items a percent ranking buries) and the smallest move to
-  show (**10%** · **25%** · **50%** · **100%**). The groups are Blizzard's own item classes; Quest holds only what the
-  game marks as a quest item, so a tradeable item a quest merely asks for stays in its own group. An item whose class the
-  bot hasn't read yet sits in Other (in Materials when a recipe uses it) until the bot reads it (item names and classes are read once an hour). The usual price is the middle
-  value of the item's lowest price over the window, weighted by how long each price stood — so one odd listing for an
-  hour moves nothing. **Climbing** and **Sliding** answer another question: did the price go *one way the whole time*?
-  The window is cut into steps — every hour over 3 or 6 hours, every 2 hours over 12, every 4 hours over 24, every day over
-  7 days — and an item is listed when its price rose (Climbing) or fell (Sliding) from each step to the next and stands
-  no worse now. One step may stand still (none over 3 hours, which has only three steps); a single step the other way takes it off the list. Its row shows the price in
-  the first step → the price now, which must differ by 10% or more. While the bot has kept less than the window it uses
-  the whole steps it has, from three on, and says over how long. Only items with at least 20 listed now, listed for at least half the window, and priced at one silver or more — usually and
-  now — are ranked: a single cheap or wishful listing isn't a move, and neither is a few copper tripling. Open a row for the item's chart, the recipes it is used in (*"Used in Elixir of
-  the Mongoose, Major Mana Potion and 4 more."*) and **Watch**. While the bot's record is younger than the window, it ranks over what it has kept and says over how long (*"Over the
-  last 2 hours 40 minutes, all the bot has kept so far."*); with under two hours kept the card says so instead (*"The bot
-  hasn't kept prices for 2 hours yet. It started Sat 14 Nov 2:17 PM."*). It shows moves, not
-  advice: nothing pings you, and there is no profit figure.
 - **How long prices are kept**: the bot keeps every change of every item's lowest price and how many are listed — not
   only watched items — for 90 days; after that one lowest and one highest price per item per day, up to a year; nothing
   older. The record belongs to the auction house, so a guild whose owner picks another house starts that house's record

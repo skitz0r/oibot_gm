@@ -428,7 +428,7 @@ def _fold_daily() -> None:
 
 
 def reference_path(reg) -> Path | None:
-    """Where the version's reference prices are kept (Bargains; integrations.yaml `auctions.reference`), None without one."""
+    """Where the version's reference prices are kept (price_table's Cheap for …; integrations.yaml `auctions.reference`), None without one."""
     if not (reg.profile.auctions or {}).get("reference"):
         return None
     return OUT / "reference" / f"{reg.profile.name}.csv"
@@ -506,7 +506,7 @@ async def auctions_tick(bot, reg):
         return None
     from . import price_cycle
 
-    price_cycle.warm(reg)  # the Weekly cycle tab, worked out in the background for a new table (never blocks)
+    price_cycle.warm(reg)  # the raid week, worked out in the background for a new table (never blocks)
     if st["task"] is not None and not st["task"].done():
         return None
     if not _due(reg, m):
@@ -588,7 +588,7 @@ async def name_items(bot, reg) -> int:
         ids = await asyncio.to_thread(prices.unnamed, reg, t.prices, NAME_PER_FETCH)  # reads files
         found, gone, kinds, levels = (await asyncio.to_thread(_name_batch, cli, ids)) if ids else ({}, set(), {}, {})
         # what is left of the hour's requests reads the class of listed items the bot names but never asked about (the
-        # recipe list's items, and everything named before 2026-11-15) — Movers groups by it
+        # recipe list's items, and everything named before 2026-11-15) — the item types come from it
         more = await asyncio.to_thread(prices.unkinded, reg, t.prices, NAME_PER_FETCH - len(ids))
         if more:
             more_kinds, more_levels = await asyncio.to_thread(_kind_batch, cli, more)

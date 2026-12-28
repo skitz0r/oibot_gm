@@ -1,4 +1,4 @@
-"""Reference prices from ANOTHER economy (Bargains, 2026-11-15): one public CSV of market values per item — for
+"""Reference prices from ANOTHER economy (the Prices page's Cheap for Classic, 2026-11-15): one public CSV of market values per item — for
 `forever`, TradeSkillMaster's Classic region file (integrations.yaml `auctions.reference`; its terms allow automated
 reads of the public pricing files). Read at most once a day into out/auctions/reference/ (never the data repo), kept
 whole; a failed read keeps the last copy. BLOCKING: callers use asyncio.to_thread. Nothing here knows a guild, a member

@@ -49,9 +49,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        guild's — and an adopted shared read (T1-a) — is kept by _keep (price_history.record in a thread; a failure keeps the table,
                        HISTORY_FAILED one ops warn per guild per hour, kind history); not on a 304 nor a discarded read; auctions_tick starts the fold
                        once a UTC day (_fold_daily: one background task, only where the profile has `auctions:`)
-  price_history.py     (movers, 2026-11-14: moves(key, window, now, min_qty=MOVE_MIN_QTY 20) → [Move(item, usual, now, qty)] | None = each item listed now with the
-                       time-weighted middle value of its lowest price over the window — unlisted / unread time counts for nothing, listed for half the
-                       window; a history younger than the window is ranked over what is kept from MOVES_MIN_HISTORY 2 h on (moves_since = from when; prices.movers says 'Over the last 2 hours 40 minutes, all the bot has kept so far.'), None with less; the `changes_at` index; prices.movers ranks ≥ MOVE_MIN_PCT 10 % with both prices ≥ MOVE_MIN_PRICE 1 silver into dips / rising — EVERY mover since 2026-11-15, rows with pct / diff / diff_words / group; the card filters by `groups` (All · integrations.yaml `auctions.groups` by Blizzard's item class, `reagents: true` = where an unclassed reagent goes · Other), orders by `sorts` (percent | gold), `steps` MOVE_STEPS, shows `page` MOVERS_TOP 15 per Show more, `none_words`; floor_words; Climbing / Sliding (2026-11-15) = the answer's `climbing` / `sliding` (+ `*_words`, `trend_words`): price_history.trends(key, window, steps, now) → ([Trend(item, values, now, qty)], steps kept — the whole steps a young history covers, None under TREND_MIN_STEPS 3) = each step's time-weighted middle price; prices.TREND_STEPS {window: (steps, 'every hour')}, prices._trend_way = no step the other way, ≤ TREND_FLAT 1 still, now no worse than the last step; rows = Movers' own with usual_words the FIRST step's price, ≥ MOVE_MIN_PCT from it to now; two more tabs on the card; the class = auctions.Client.item_facts → prices.kinds (out/auctions/items_kinds.json, "" = asked, none), read with each name and, with what is left of NAME_PER_FETCH, for listed items already named — prices.unkinded)
+  price_history.py     usuals(key, items, windows, step, now) → {item: Usual(prices per window, qty, day_ago, line, last)} = an item's USUAL price: the
+                       time-weighted middle value of its lowest price (unlisted / unread time counts for nothing; listed for half the window; a
+                       young history from where it starts, from MOVES_MIN_HISTORY 2 h on); MOVE_MIN_QTY 20 listed = enough to compare
                        the kept price history (§5.66, C2, C10), BLOCKING (callers to_thread): one SQLite file per AUCTION HOUSE (never per guild)
                        under out/auctions/history/ (never the data repo), path(key) from (namespace, ruleset, house); tables meta (first/last kept
                        feed time) · changes (item, at, low, high, qty: a change high = low; a folded day high ≥ low, qty NULL; low NULL = nothing
@@ -66,18 +66,21 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        value stays as the carried start — P2; unread stretches kept, those ended past the year dropped), a file empty or whose
                        newest feed time is past a year deleted; FOLD_BATCH items per write with FOLD_PAUSE_S between (a record's 5 s busy wait
                        always gets in — F-7; cut short = still readable, the next fold finishes); HistoryError
-  price_reference.py   Bargains' reference prices (2026-11-15), BLOCKING, knows no guild: fetch_text(url) (THE network read — tests refuse it in
+  price_table.py       THE Prices page's one table (the owner, 2026-12-28; replaced Movers, Bargains, Prep, the Raid mats pane and the Weekly
+                       cycle tab), BLOCKING (routes use a thread), knows guilds: sets(reg) = WHICH items (Everything, raid_mats.yaml's lists,
+                       item types, leveling(reg) = the old Prep walk by integrations.yaml `auctions.prep`, watch lists; first_set) × SHOWS =
+                       against WHAT (all / dropped / rising ≥ MIN_PCT 10 % off the usual with MIN_QTY listed and MIN_PRICE 1 silver;
+                       classic = _gaps ≥ REF_MIN_GAP 2× under the MEDIAN ratio to the reference economy; vendor; flips = price_cycle) over
+                       WINDOWS 24 h / 7 / 30 days. view = the table's answer, rows(reg, ids) = the same rows for a list (the watch cards), search
+                       (exact name, then starts with, then the rest), facts = an opened row, weekdays = the raid lists' price by day of the week,
+                       flip_days = the buy / sell days in words. Usual prices cached per auction house + price table (_usuals), read READ_ITEMS 500 at
+                       a time with the lock let go between; tests/test_price_table.py
+  price_reference.py   the reference economy's prices (2026-11-15), BLOCKING, knows no guild: fetch_text(url) (THE network read — tests refuse it in
                        conftest), parse → {item id: (market value in copper, sold per day)} (columns itemId / marketValue / soldPerDay, ≥ 100 rows),
                        refresh(url, dest) (kept whole), load(dest) → Reference(read_at, values) cached by mtime. integrations.yaml `auctions.reference`
                        {name "Classic", source "TradeSkillMaster", url: the public Classic region items.csv}; discord_auctions.reference_path(reg) =
                        out/auctions/reference/<version>.csv, _reference_daily from auctions_tick (once a day; a failed read keeps the copy, retried hourly).
-                       prices.bargains(reg) = the materials group's lowest price here ÷ the reference price against the MEDIAN ratio (typical): rows ≥
-                       BARGAIN_MIN_GAP 2× under it ('17× cheaper than most'), typical_words / source_words / hint_words / none_words; GET
-                       /api/prices/bargains (members, site only); the Movers card's second tab
-                       Prep (2026-11-15, the third tab): prices.prep(reg) = levelling-zone materials (integrations.yaml `auctions.prep`
-                       {material_levels [10, 45], end_classes [Consumable], end_level 50, vendor_sold {id: name}}) that reach a high-level
-                       consumable through the recipe graph — NO hand list of consumables (the owner, 2026-11-15) — with uses_words / vendor_words /
-                       Bargains' gap_words, + below_rows (listed under a vendor's price); GET /api/prices/prep. Item level / level needed / vendor
+                       Read by price_table._gaps. Item level / level needed / vendor
                        price: profiles/<v>/item_facts.yaml (GENERATED by scripts/import_item_facts.py for the recipe list's items;
                        GameProfile.item_facts {id: (level, required, sell, class)}) else prices.levels (out/auctions/items_levels.json, read by the
                        hourly naming: auctions.Client.item_facts → ItemFacts(name, kind, level, required, sell)); prices.item_fact reads both
@@ -130,7 +133,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        "Lowest in the last 7 days: … · highest: …" / "None listed in the last 7 days.", + "The bot has kept prices since <day>."
                        under 30 days; NO_HISTORY_YET; [] while hidden — C16), chart(reg, item, span) (BLOCKING: points {t, when (local12; a folded
                        day its UTC day alone), low, high, words, unread (NOT_READ "not read", low/high null)} + the span's low/high and their words + since / until = the span's start and the server's now), SPANS 7 · 30 · 90 days · 1 year,
-                       EMPTY_LIST_SITE / EMPTY_LIST_DISCORD (EMPTY_LIST_HIDDEN on both while prices are hidden: no search to point at)
+                       price_table.NO_WATCHED / EMPTY_LIST_DISCORD (EMPTY_LIST_HIDDEN on both while prices are hidden: no search to point at)
                        Writs (2026-12-09): writs(reg) = every named "Craftsman's Writ: <item>" (WRIT_NAME; ':' or a dash, either apostrophe) +
                        every writ in GameProfile.writs by writ id (not doubled when already named), paired with writs.yaml's item id, else BY
                        NAME with the asked-for item among the named non-writs (several ids of one name: the listed, cheapest one); writ_check(name,
@@ -150,15 +153,11 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        fills (each stack priced at its lowest, cheapest first), fill (cheapest priced), pays_words, net (crate + fill −
                        pays; signed() '−' when it pays more, gain) and per_favor; cheapest per Favor first; not ready while prices are
                        hidden; answered once per price table. GET /api/prices/crates (members, site only; 404 without auction houses; the route adds `words` = prices.page_status, as /api/prices/writs does).
-  raid_mats.py         the Prices page's Raid mats pane (the owner, 2026-12-15), BLOCKING (reads the history file; the route runs it in a thread),
-                       reads only: GameProfile.raid_mats = profiles/<v>/raid_mats.yaml (profiles.load_raid_mats → RaidMats{consumables {id: name},
-                       groups (RaidMatGroup name, items ((id, name)…), bought)}; empty = no pane rows). uses(profile) = THE walk from each consumable's
-                       recipe through every reagent another recipe makes (never a transmute — an item only a transmute makes, like Elemental Fire,
-                       is a material of its own; DEPTH 4) → {material id: consumable names A to Z}; tests/test_raid_mats.py pins the file's groups to
-                       exactly that walk less integrations.yaml prep.vendor_sold. view(reg, now=) → {ready, groups [{name, rows}], none_words}:
-                       a row = low / qty now, usual (median of the hourly lowest over DAYS 30, a young history from where it starts) and
-                       change_words / up, the same for qty, uses_words (first NAMES 3), price / listed = PriceSpark-shaped lines, a point per
-                       STEP 6 h; not ready while prices are hidden; cached per price table. No 'falling behind' flag yet (the owner, 2026-12-15).
+  raid_mats.py         what raid consumables are made from (the owner, 2026-12-15): GameProfile.raid_mats = profiles/<v>/raid_mats.yaml
+                       (profiles.load_raid_mats → RaidMats{consumables {id: name}, groups (RaidMatGroup name, items ((id, name)…), bought)}).
+                       uses(profile) = THE walk from each consumable's recipe through every reagent another recipe makes (never a transmute — an
+                       item only a transmute makes, like Elemental Fire, is a material of its own; DEPTH 4) → {material id: consumable names A to
+                       Z}; tests/test_raid_mats.py pins the file's groups to exactly that walk less integrations.yaml prep.vendor_sold.
   holdings.py          a member's holdings (2026-12-05 holdings spec; no network or model; logs, prints and ops-lines no uid, id, count or gold): parse(d, read_at=) = THE check
                        of the body the browser posts after reading the member's TSM file — {v: 1, gold, characters, items [{id, bags, bank, mail,
                        auctions}], buys [{id, qty, price, at}]}, exactly those keys, whole non-negative numbers (a bool isn't one) within MAX_*
@@ -216,17 +215,16 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        reagents — never "0c"); prices_meta = /api/meta.prices {on, state, words, market} (+ /api/meta.item_url); PRICE_LISTENERS →
                        publish("prices"). History's council view carries item_id (api_loot) so its names link.
                        The watch list (§5.66; the session's own uid, 403 from MCP — C11 OWN_LIST, 404 where auctions.available is false — /price's gate): find rows carry
-                       `watching`; GET /api/prices/watching → {rows (names alone while hidden), words, shown, max, empty, registered};
+                       `watching`; GET /api/prices/watching → {rows (price_table.rows; names alone while hidden), words, checked, again_in, shown, max, empty, registered, shared};
                        POST /api/prices/watch {id, on} → {message, rows} (prices.watch/unwatch in a thread; a refusal 400; the quiet write publishes
-                       `member`); GET /api/prices/history?id=&span= → {id, name, spans, **prices.chart, sentences} for any item the bot
+                       `member`); GET /api/prices/history?id=&span= → {id, name, spans, **prices.chart, sentences, note_words, **price_table.facts} for any item the bot
                        can name, watched or not (the owner's decision 2026-11-14, replacing C6; an unnamed id only when it is on the viewer's
-                       own list, else 400 NO_MATCH; the answer's `used_in` = prices.used_in_words;
+                       own list, else 400 NO_MATCH; an unknown span 400);
                        GET /api/prices/writs → prices.writs (members, site only; 404 where auctions.available is false);
-                       GET /api/prices/raid-mats → raid_mats.view (members, site only; 404 where auctions.available is false);
-                       GET /api/prices/weekly → price_cycle.view (members, site only; 404 where auctions.available is false);
-                       GET /api/prices/movers?window=3|6|12|24|168 → prices.movers (members, site only — an experiment: dips / rising against the
-                       usual price over the window, one history read in a thread; an unknown window 400; 404 where auctions.available is false); an unknown span 400); the chart's spans = prices.SPANS (24 hours first — the default — then 7 / 30 / 90 days, 1 year; a history younger than the span starts the x axis where the history does); a watch list row carries `spark` = prices.spark (the last 24 hours, with change_words '+12%' and up = the line's colour; before 2026-11-14 the last seven days
-                       as [t, low | null] over since..until, None with nothing to draw — the page's Sparkline; read in the routes' thread)
+                       GET /api/prices/table?items=&show=&window=&sort=&down=&limit= → price_table.view, /search?q= → price_table.search and
+                       /weekdays?items= → price_table.weekdays (members, site only; the watch lists 403 from MCP; an unknown choice 400; 404 where
+                       auctions.available is false); the chart's spans = prices.SPANS (24 hours to 1 year; a history younger than the span starts the
+                       x axis where the history does)
                        Holdings (2026-12-05 holdings spec; the session's uid only — no route takes a uid, member or query parameter — 403
                        holdings.OWN_HOLDINGS from MCP, 404 where auctions.available is false; never logged, audited or on an ops line):
                        GET /api/prices/holdings → holdings_json (THE page payload: has, registered, shown, words = prices.status_sentence,
@@ -241,24 +239,23 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        line, no exception text, no report_error
                        or owner DM — the body reaches no log) → {message = read_message, …GET}; DELETE → {message = REMOVED, …GET}. watch_rows
                        (the viewer's OWN list) adds `hold` = hold_json {qty, paid_words, worth_words, gain_words, pct_words, up} to a row they
-                       hold, pricing only the watched held items (holdings.only; any failure there → no `hold`, the list still shows); guild_rows reads no kept file and never carries it
+                       hold, pricing only the watched held items (holdings.only; any failure there → no `hold`, the list still shows); the guild's list never carries it
   scripts/weekly_cycle.py  the text report of price_cycle's analysis (the owner, 2026-12-16): loads src/oibot_gm/price_cycle.py BY PATH (no
                        bot import, stdlib only) and prints every judged item, the folded week per group and the day-shift check;
                        --seed profiles/<v>/raid_mats.yaml tags consumables / materials, --json writes every judged item.
-  price_cycle.py       THE weekly raid-reset price cycle (the owner, 2026-12-16; the Prices page's Weekly cycle tab 2026-12-17). Top half =
+  price_cycle.py       THE weekly raid-reset price cycle (the owner, 2026-12-16; read by price_table since 2026-12-28). Top half =
                        the analysis, standard library only and no bot import at the top (the script loads the file by path): opens one
                        price_history file READ-ONLY (its own SQL over `changes` / `unread` / `meta`; `changes` read READ_CHUNK 20,000 rows per
                        query, each read whole before use, so a record or the fold never waits on the working out: 2026-12-19 startup lock). bucketed (2 h time-weighted middle
                        lowest price) → trend (7-day centred mean of the log price, carried on in a line over the last 3.5 days) → score: one
                        Trade per reset (BUY the 48 h before, SELL + 10 h to + 65 h, cut = holdings.cut), `weekly` (judge, PURE) = every scored swing ≥
                        MIN_SWING bar one in WEAK_EVERY 4 (the owner, 2026-12-18) and no better slid to another weekday (SHIFTS), `flip` = each also paid after the cut; basket = the
-                       middle folded week. Bottom half = view(reg) (BLOCKING, the route's thread): the last WEEKS 4 resets whose sell
+                       middle folded week. Bottom half = view(reg) (BLOCKING): the last WEEKS 4 resets whose sell
                        window began (at least 2, else NEED_WORDS), the reset from integrations.yaml `auctions.weekly_reset` by the
-                       armory region (reset_rule; none = NO_RESET_WORDS), the raid_mats.yaml consumables and materials judged into
-                       `every` (flips) and `some` (weekly, lost a week), the week's series (consumables / materials / everything,
-                       basket with least 1), Buy / Sell bands (_band: cheapest / dearest 24 h), cheapest / dearest / now tiles in
-                       Registry.local12; worked out once per price table (first reads together wait on one run, _FIRST), a newer table answered with the last and worked out in a
-                       background thread (_BUSY); every run holds the guild's _FIRST lock, so a read waits for a running one.
+                       armory region (reset_rule; none = NO_RESET_WORDS), the raid_mats.yaml consumables and materials judged → {ready,
+                       none_words, week {from, now, bin_hours, series consumables / materials}, flips {item: Flip(nets, weekly; usual,
+                       paid_words)}}; worked out once per price table (first reads together wait on one run, _FIRST), a newer table answered with
+                       the last and worked out in a background thread (_BUSY); every run holds the guild's _FIRST lock, so a read waits for a running one.
                        warm(reg) = discord_auctions.auctions_tick's minute hook (view with wait=False): a new table, or a restart,
                        is worked out before anyone opens the tab (the first read used to sit ~10 s on a blank pane, 2026-12-18). Found 2026-12-16 (two resets): consumables dearest Wed evening, cheapest SATURDAY.
 ```

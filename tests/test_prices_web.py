@@ -17,7 +17,7 @@ from conftest import OWNER
 from test_people_web import OFFICER, TOKEN, as_user, member, w  # noqa: F401 — `w` is the fixture
 from test_prices import HORDE_AH, facts, priced, recipe
 
-from oibot_gm import armory, discord_auctions, prices
+from oibot_gm import armory, discord_auctions, price_table, prices
 from oibot_gm import consequences as cq
 from oibot_gm import mcp_server as ms
 from oibot_gm.auctions import House, Price
@@ -69,9 +69,11 @@ def market_on(monkeypatch, tmp_path):
     monkeypatch.setattr(discord_auctions, "_client", lambda reg: fa)
     discord_auctions.reset_state()
     prices.reset_names()
+    price_table.reset()
     yield fa
     discord_auctions.reset_state()
     prices.reset_names()
+    price_table.reset()
 
 
 @pytest.fixture
@@ -305,23 +307,13 @@ def test_watch_then_list_then_stop(w, market_on):
     assert checked == (f"Last checked {w.reg.local12(t, '%I:%M %p')}. "
                        f"Next check about {w.reg.local12(t + discord_auctions.FETCH_EVERY, '%I:%M %p')}.")
     assert 600 < again <= 690, "a little after the next check"
-    # the list's choices, Movers' own: the window (how far back the small lines go) and the item groups
-    assert (d.pop("window"), d.pop("windows")) == ("24", [{"id": k, "label": v[1]} for k, v in prices.WINDOWS.items()])
-    groups = d.pop("groups")
-    assert groups[0] == {"id": "all", "name": "All"} and groups[-1] == {"id": "other", "name": "Other"}
-    assert d == {"rows": [], "words": prices.status_sentence(w.reg, False), "shown": True, "max": 100, "empty": prices.EMPTY_LIST_SITE,
+    assert d == {"rows": [], "words": prices.status_sentence(w.reg, False), "shown": True, "max": 100, "empty": price_table.NO_WATCHED,
                  "registered": True, "shared": True}
     r = w.c.post("/api/prices/watch", json={"id": PLAGUEBLOOM, "on": True}, headers=h)
     assert r.status_code == 200, r.text
-    row = {"id": PLAGUEBLOOM, "name": "Plaguebloom", "low_words": "15s", "qty": 4, "words": "Plaguebloom: lowest price 15s, 4 listed.",
-           "spark": None}  # no history kept yet: no small line
-    row["group"] = r.json()["rows"][0]["group"]
-    assert row["group"] in {g["id"] for g in groups}
+    row = {"id": PLAGUEBLOOM, "name": "Plaguebloom", "low_words": "15s", "qty": 4, "listed_words": "4", "last_words": "",
+           "change_words": "", "tone": "", "spark": None, "figure_words": "", "second_words": "", "watchers_words": ""}  # no history kept yet: no line and no change
     assert r.json() == {"message": "You're watching Plaguebloom.", "rows": [row]}
-    d7 = w.c.get("/api/prices/watching?window=168", headers=h).json()
-    assert d7["window"] == "168" and [x["id"] for x in d7["rows"]] == [PLAGUEBLOOM]
-    assert w.c.get("/api/prices/watching?window=9", headers=h).status_code == 400
-    assert w.c.post("/api/prices/watch", json={"id": PLAGUEBLOOM, "on": True, "window": "9"}, headers=h).status_code == 400
     r = w.c.post("/api/prices/watch", json={"id": BAR, "on": True}, headers=h)
     assert [x["id"] for x in r.json()["rows"]] == [BAR, PLAGUEBLOOM], "newest first"
     d = w.c.get("/api/prices/watching", headers=h).json()
@@ -340,8 +332,9 @@ def test_the_list_without_prices_shows_names_only(w, market_on):
     w.c.post("/api/prices/watch", json={"id": PLAGUEBLOOM, "on": True}, headers=h)
     priced(w.reg, {PLAGUEBLOOM: Price(low=1500, qty=4)}, at=now() - timedelta(hours=30))  # a day old: not shown (C16)
     d = w.c.get("/api/prices/watching", headers=h).json()
-    assert d["shown"] is False and d["rows"] == [{"id": PLAGUEBLOOM, "name": "Plaguebloom", "low_words": "", "qty": 0, "words": "",
-                                                       "group": d["rows"][0]["group"]}]
+    [row] = d["rows"]
+    assert d["shown"] is False and (row["id"], row["name"]) == (PLAGUEBLOOM, "Plaguebloom")
+    assert not any(v for k, v in row.items() if k not in ("id", "name")), "no price, change or line"
     assert d["empty"] == prices.EMPTY_LIST_HIDDEN, "the search card is hidden: the empty list points at nothing"
     w.c.post("/api/prices/watch", json={"id": PLAGUEBLOOM, "on": False}, headers=h)
     d = w.c.get("/api/prices/watching", headers=h).json()
@@ -412,23 +405,6 @@ def test_history_of_an_item_you_dont_watch(w, market_on):
     assert r.status_code == 400 and r.json()["error"] == prices.NO_MATCH
 
 
-def test_a_watched_row_carries_its_small_line(w, market_on):
-    m = member(w)
-    h = as_user(w, m.discord_id)
-    priced(w.reg, {PLAGUEBLOOM: Price(low=1500, qty=4), BAR: Price(low=489998, qty=30)}, at=now())
-    keep(w.reg, now() - timedelta(days=2), {PLAGUEBLOOM: Price(low=1200, qty=4)})
-    keep(w.reg, now() - timedelta(hours=6), {PLAGUEBLOOM: Price(low=1500, qty=4)})
-    w.c.post("/api/prices/watch", json={"id": BAR, "on": True}, headers=h)
-    w.c.post("/api/prices/watch", json={"id": PLAGUEBLOOM, "on": True}, headers=h)
-    rows = {r["id"]: r for r in w.c.get("/api/prices/watching", headers=h).json()["rows"]}
-    spark = rows[PLAGUEBLOOM]["spark"]
-    assert abs(spark["until"] - spark["since"] - 86400) <= 1, "the last 24 hours"
-    assert [low for _t, low in spark["points"]] == [1200, 1500], "the price carried in, then the change"
-    assert (spark["change_words"], spark["up"]) == ("+25%", True), "now against the first price of the day: the line's colour"
-    assert all(isinstance(t, int) and len(p) == 2 for p in spark["points"] for t in [p[0]]), "positions only"
-    assert rows[BAR]["spark"] is None, "never listed in the kept history: nothing to draw"
-
-
 def test_an_unregistered_server_member_can_search_but_not_watch(w, market_on):
     from oibot_gm.registry import WATCH_REGISTER_FIRST
 
@@ -455,43 +431,6 @@ def test_the_full_list_refusal(w, market_on):
     assert len(w.reg.watching(m.discord_id)) == 100 and PLAGUEBLOOM not in w.reg.watching(m.discord_id)
 
 
-def test_the_guild_list_counts_and_never_names(w, market_on):
-    a, b = member(w, 0), member(w, 1)
-    priced(w.reg, {PLAGUEBLOOM: Price(low=1500, qty=4), BAR: Price(low=489998, qty=30)}, at=now())
-    hb = as_user(w, b.discord_id)  # as_user sets the one session cookie: the last call is who asks
-    d = w.c.get("/api/prices/guild-watching", headers=hb).json()
-    assert d == {"rows": [], "window": "24", "shown": True, "empty": "Nobody in the guild is watching anything yet."}
-    for who, i in ((a, BAR), (a, PLAGUEBLOOM), (b, PLAGUEBLOOM)):
-        r = w.c.post("/api/prices/watch", json={"id": i, "on": True}, headers=as_user(w, who.discord_id))
-        assert r.status_code == 200, r.text
-    r = w.c.get("/api/prices/guild-watching?window=168", headers=hb)
-    d = r.json()
-    assert [(x["id"], x["watchers"], x["watchers_words"]) for x in d["rows"]] == [
-        (PLAGUEBLOOM, 2, "2 members watching"), (BAR, 1, "1 member watching")], "the most watched first"
-    assert d["window"] == "168" and d["rows"][0]["low_words"] == "15s" and "group" in d["rows"][0]
-    for m in (a, b):  # a count, never who
-        assert str(m.discord_id) not in r.text and w.reg.members[m.discord_id].display_name not in r.text
-    assert w.c.get("/api/prices/guild-watching?window=9", headers=hb).status_code == 400
-    assert w.c.get("/api/prices/guild-watching", headers=MCP).status_code == 403
-    # the member's own switch: hidden items count for nothing, and come back when shared again
-    ha = as_user(w, a.discord_id)
-    assert w.c.get("/api/prices/watching", headers=ha).json()["shared"] is True, "shared until hidden"
-    r = w.c.post("/api/prices/watch/share", json={"on": False}, headers=ha)
-    assert r.status_code == 200 and r.json() == {"message": "Your items are hidden from the guild's list.", "shared": False}
-    d = w.c.get("/api/prices/guild-watching", headers=ha).json()
-    assert [(x["id"], x["watchers"]) for x in d["rows"]] == [(PLAGUEBLOOM, 1)]
-    assert w.c.get("/api/prices/watching", headers=ha).json()["shared"] is False
-    assert [x["id"] for x in w.c.get("/api/prices/watching", headers=ha).json()["rows"]] == [PLAGUEBLOOM, BAR], "their own list is untouched"
-    r = w.c.post("/api/prices/watch/share", json={"on": True}, headers=ha)
-    assert r.json() == {"message": "Your items count on the guild's list.", "shared": True}
-    assert len(w.c.get("/api/prices/guild-watching", headers=ha).json()["rows"]) == 2
-    assert w.c.post("/api/prices/watch/share", json={"on": "yes"}, headers=ha).status_code == 400
-    assert w.c.post("/api/prices/watch/share", json={"on": False}, headers=MCP).status_code == 403
-    w.reg.member_left(a.discord_id, True)  # someone who left the server counts for nothing
-    d = w.c.get("/api/prices/guild-watching", headers=hb).json()
-    assert [(x["id"], x["watchers"]) for x in d["rows"]] == [(PLAGUEBLOOM, 1)]
-
-
 def test_another_member_never_reads_your_list(w, market_on):
     a, b = member(w, 0), member(w, 1)
     priced(w.reg, {PLAGUEBLOOM: Price(low=1500, qty=4)}, at=now())
@@ -507,7 +446,7 @@ def test_another_member_never_reads_your_list(w, market_on):
     routes = {(method, r.path): r for r in w.c.app.routes if hasattr(r, "dependant") for method in r.methods}
     for method, path in WATCH_ROUTES:
         params = {p.name for p in routes[(method.upper(), path)].dependant.query_params}
-        assert params <= {"id", "span", "window"}, (path, params)  # window = how far back the small lines go, never whose list
+        assert params <= {"id", "span"}, (path, params)  # never whose list
 
 
 def test_mcp_is_refused_on_every_watch_route(w, market_on):
@@ -592,68 +531,6 @@ def test_no_watch_ever_reaches_ops_or_a_notice(w, market_on, monkeypatch):
 
 
 # ---- movers (2026-11-14, site only)
-
-
-def test_movers_route(w, market_on):
-    from oibot_gm import price_history
-
-    m = member(w)
-    h = as_user(w, m.discord_id)
-    late = {PLAGUEBLOOM: Price(low=900, qty=40), BAR: Price(low=600000, qty=30)}
-    early = {PLAGUEBLOOM: Price(low=1500, qty=40), BAR: Price(low=400000, qty=30)}
-    priced(w.reg, late, at=now())
-    key = discord_auctions.history_key(w.reg)
-    for i in range(25):
-        price_history.record(key, now() - timedelta(hours=24 - i), late if i >= 20 else early)
-    r = w.c.get("/api/prices/movers?window=24", headers=h)
-    assert r.status_code == 200, r.text
-    d = r.json()
-    assert d == prices.movers(w.reg, "24") and d["ready"] is True
-    assert [x["id"] for x in d["dips"]] == [PLAGUEBLOOM] and [x["id"] for x in d["rising"]] == [BAR]
-    assert w.c.get("/api/prices/movers", headers=h).json()["window"] == "24", "24 hours unless asked"
-    r = w.c.get("/api/prices/movers?window=48", headers=h)
-    assert r.status_code == 400 and r.json()["error"] == prices.NOT_A_WINDOW
-    d = w.c.get(f"/api/prices/history?id={PLAGUEBLOOM}&span=7", headers=h).json()
-    assert d["used_in"] == prices.used_in_words(w.reg, PLAGUEBLOOM) != ""
-
-
-def test_movers_on_tbc_is_404(tbc):
-    w = tbc
-    m = member(w)
-    assert w.c.get("/api/prices/movers", headers=as_user(w, m.discord_id)).status_code == 404
-
-
-def test_bargains_route(w, market_on):
-    m = member(w)
-    h = as_user(w, m.discord_id)
-    priced(w.reg, {PLAGUEBLOOM: Price(low=900, qty=40)}, at=now())
-    r = w.c.get("/api/prices/bargains", headers=h)
-    assert r.status_code == 200, r.text
-    d = r.json()
-    assert d == prices.bargains(w.reg) and d["ready"] is False and d["hint_words"] != ""
-    assert d["words"] == "The bot hasn't read Classic prices yet. It reads them once a day."
-
-
-def test_bargains_on_tbc_is_404(tbc):
-    w = tbc
-    m = member(w)
-    assert w.c.get("/api/prices/bargains", headers=as_user(w, m.discord_id)).status_code == 404
-
-
-def test_prep_route(w, market_on):
-    m = member(w)
-    h = as_user(w, m.discord_id)
-    priced(w.reg, {13422: Price(low=199, qty=600)}, at=now())
-    r = w.c.get("/api/prices/prep", headers=h)
-    assert r.status_code == 200, r.text
-    d = r.json()
-    assert d["ready"] is True and [x["id"] for x in d["rows"]] == [13422] and d["below_rows"] == []
-
-
-def test_prep_on_tbc_is_404(tbc):
-    w = tbc
-    m = member(w)
-    assert w.c.get("/api/prices/prep", headers=as_user(w, m.discord_id)).status_code == 404
 
 
 def test_writs_route(w, market_on):
