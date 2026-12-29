@@ -6,7 +6,8 @@ import { api, ApiError, type Meta, type ScheduleDraftView, type ScheduleEditorOp
 import { fail } from "../components/Page";
 import { ViewSection } from "../components/Facts";
 import { guardNav } from "../components/LeaveGuard";
-import { QUARTER_HOURS } from "../components/WhenPicker";
+import { FIRST_START, QUARTER_HOURS } from "../components/WhenPicker";
+import { useZone } from "../components/zone";
 import { FIRST_SLOT, SlotEditor, sortedSlots } from "../components/SlotEditor";
 import { useOpsSave } from "../components/ReviewModal";
 import { FoldLine, FormNote, FormShell } from "../components/form/FormShell";
@@ -74,7 +75,7 @@ function seedOf(opts: Opts, view: ScheduleView | null): SchedDraft {
       raidTeam: st.raid_team === true, team: teamOf(st),
     };
   }
-  return { name: "", kind: "weekly", slots: [FIRST_SLOT], days: [], time: "20:00", lineup: [], timing: suggested(opts, "weekly"),
+  return { name: "", kind: "weekly", slots: [FIRST_SLOT], days: [], time: FIRST_START, lineup: [], timing: suggested(opts, "weekly"),
     split: "", weights: Object.fromEntries(PRIORITY_KEYS.map((k) => [k, ""])), channels: Object.fromEntries(channelKeys(opts).map((k) => [k, null])),
     raidTeam: false, team: { ...TEAM_OFF } };
 }
@@ -100,6 +101,7 @@ export function ScheduleForm({ meta, edit }: { meta: Meta; edit: boolean }) {
   const { id: param } = useParams();
   const sid = edit ? param : undefined;
   const phone = useMediaQuery("(max-width: 48em)");
+  const zone = useZone();
   const [list, setList] = useState<ScheduleList | null>(null);
   const [view, setView] = useState<ScheduleView | null>(null);
   const [gone, setGone] = useState<string | null>(null);
@@ -279,7 +281,7 @@ export function ScheduleForm({ meta, edit }: { meta: Meta; edit: boolean }) {
                 <Group gap="md" align="flex-end" wrap="wrap">
                   <MultiSelect label={F.days} w={260} maw="100%" data={days} value={d.days} comboboxProps={{ withinPortal: true }}
                     onChange={(v) => set({ days: [...v].sort((a, b) => Number(a) - Number(b)) })} />
-                  <Select label={F.time} w={140} allowDeselect={false} value={d.time} data={QUARTER_HOURS} maxDropdownHeight={260} comboboxProps={{ withinPortal: true }}
+                  <Select label={zone.label(F.time)} w={140} allowDeselect={false} value={d.time} data={QUARTER_HOURS} maxDropdownHeight={260} comboboxProps={{ withinPortal: true }}
                     onChange={(v) => v && set({ time: v })} />
                 </Group>
               )}

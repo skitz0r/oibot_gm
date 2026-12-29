@@ -420,7 +420,7 @@ def picker(bot, reg: Registry, c: tc.TimeChoice, m, interaction: discord.Interac
             view.add_item(sp)
         free = [t for t in c.times if t.id not in tc.posted(c)]  # a time posted early takes no more answers
         ts = discord.ui.Select(placeholder="Times", min_values=1, max_values=len(free), options=[
-            discord.SelectOption(label=reg.local12(t.starts_at)[:100], value=t.id, default=t.id in state["times"]) for t in free])
+            discord.SelectOption(label=reg.pick12(t.starts_at)[:100], value=t.id, default=t.id in state["times"]) for t in free])
 
         async def on_times(i: discord.Interaction) -> None:
             state["times"] = [*(x for x in state["times"] if x in tc.posted(c)), *ts.values]

@@ -859,3 +859,14 @@ def test_handing_off_to_the_schedule_wizard_leaves_no_open_screen(reg, rs, offic
         await h.press("Add a schedule")
     asyncio.run(go())
     assert pending_views.live_count() == 0
+
+
+def test_a_one_off_starts_at_its_own_time_not_the_schedules(reg, rs):
+    """Jon, 2026-12-29: a new event's time opens at 6:30 PM; only the day comes from the raid's next night."""
+    from oibot_gm.flows_raid import OpenWizard
+
+    with_slots(reg)
+    w = OpenWizard(reg, rs, 1)
+    w.draft.update(raid="barrow_deeps", day0=reg.now_local().date(), schedule=rc.ADHOC_SCHEDULE)
+    day, hour, minute = (next((o.value for o in f.options if o.default), None) for f in w.when_form()._fields)
+    assert (hour, minute) == ("18", "30") and day == w.starts()[0].date().isoformat()

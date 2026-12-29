@@ -4,6 +4,7 @@ import { api, type MyTimes, type MyTimesRow } from "../../api";
 import { CardHeader, fail, ok } from "../Page";
 import { useLive } from "../../hooks/useLive";
 import css from "../../pages/me.module.css";
+import { useZone } from "../zone";
 
 type Pick = { times: string[]; character: string | null; spec: string | null };
 
@@ -26,6 +27,7 @@ export function TimesToPick() {
 }
 
 function PickRow({ row, characters, onSaved }: { row: MyTimesRow; characters: MyTimes["characters"]; onSaved: () => void }) {
+  const zone = useZone();
   const first = (): Pick => ({
     times: row.mine?.times || [],
     character: row.mine?.character || characters.find((c) => c.main)?.label || characters[0]?.label || null,
@@ -57,7 +59,7 @@ function PickRow({ row, characters, onSaved }: { row: MyTimesRow; characters: My
       </Group>
       <div className={css.times}>
         {row.times.map((t) => (
-          <Checkbox key={t.id} label={t.when} disabled={off} checked={pick.times.includes(t.id)}
+          <Checkbox key={t.id} label={zone.time(t.when)} disabled={off} checked={pick.times.includes(t.id)}
             onChange={(e) => { const on = e.currentTarget.checked; setPick((p) => ({ ...p, times: on ? [...p.times, t.id] : p.times.filter((x) => x !== t.id) })); }} />
         ))}
       </div>

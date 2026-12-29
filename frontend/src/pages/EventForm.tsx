@@ -7,7 +7,7 @@ import { ViewSection } from "../components/Facts";
 import { LinkedText } from "../components/LinkedText";
 import { useConfirmBox } from "../components/ConfirmBox";
 import { guardNav } from "../components/LeaveGuard";
-import { WhenPicker, wallTime } from "../components/WhenPicker";
+import { FIRST_START, WhenPicker, wallTime } from "../components/WhenPicker";
 import { FoldLine, FormNote, FormShell, type SummaryFact } from "../components/form/FormShell";
 import { SignupTimeline, TeamTimeline, type StepDates } from "../components/form/Timeline";
 import { KindCards, postsOf, RaidersFacts, TEAM_KEYS, TEAM_OFF, type JoinKind, type TeamDraft } from "../components/schedules/TeamFields";
@@ -64,7 +64,7 @@ export function EventForm({ meta }: { meta: Meta }) {
   const [times, setTimes] = useState<TimesDraft>(NO_TIMES);
   const [lineup, setLineup] = useState<LineupEntry[]>([]);
   const [day, setDay] = useState<string | null>(null);
-  const [time, setTime] = useState<string | null>(null);
+  const [time, setTime] = useState<string | null>(FIRST_START);
   const [lock, setLock] = useState<string>("2");
   // a one-off's Auto Lock and its auto-fill (issue 14): Auto Lock On, its auto-fill Off until the officer switches it on
   // (Jon, 2026-12-14: the lock only closes signups unless asked to do more)
@@ -74,7 +74,7 @@ export function EventForm({ meta }: { meta: Meta }) {
   const team = kind === "team" ? squad : null;
   // a one-off's own channels by place (null = the guild's); a schedule's night posts where its schedule says
   const [chans, setChans] = useState<Record<string, string | null>>({});
-  // what the page started with (the first schedule's lineup, no day or time, the first Locks choice): the leave guard
+  // what the page started with (the first schedule's lineup, no day, the start time, the first Locks choice): the leave guard
   // counts what differs from it, so an edit undone holds nothing to lose
   const [seed, setSeed] = useState<{ lineup: LineupEntry[]; lock: string } | null>(null);
   const [p, setP] = useState<Preview | null>(null);
@@ -96,7 +96,7 @@ export function EventForm({ meta }: { meta: Meta }) {
   }, []);
   useLive(() => setTick((t) => t + 1), ["run:", "config"]);  // an event opened elsewhere, a schedule edited: ask again
   const channels = Object.fromEntries(Object.entries(chans).filter(([, v]) => v)) as Record<string, string>;
-  const changes = !seed ? 0 : kind === "times" ? timesEdits(times) : [day !== null, time !== null, ...(team ? [true, ...TEAM_KEYS.map((k) => team[k] !== TEAM_OFF[k])]
+  const changes = !seed ? 0 : kind === "times" ? timesEdits(times) : [day !== null, time !== FIRST_START, ...(team ? [true, ...TEAM_KEYS.map((k) => team[k] !== TEAM_OFF[k])]
     : [lock !== seed.lock, !auto.auto_lock, auto.auto_lock_fill, auto.extra_rosters])].filter(Boolean).length
     + Object.keys(channels).length
     + Array.from({ length: Math.max(lineup.length, seed.lineup.length) }, (_, k) => k)

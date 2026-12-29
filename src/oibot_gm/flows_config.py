@@ -660,7 +660,7 @@ class RaidConfigWizard(CompTargetsBlock, OwnerWizard):
     def fo_form_obj(self) -> Form:
         v = self.cur("first_open")
         default = datetime.fromisoformat(v).astimezone(self.reg.tz) if v else None
-        return Form("First lockout opens", when_fields(self.reg, day0=self._fo_day0, default=default, later=True), self.fo_submitted)
+        return Form("First lockout opens", when_fields(self.reg, day0=self._fo_day0, default=default, later=True, first="19:00"), self.fo_submitted)
 
     async def fo_form(self, i: discord.Interaction) -> None:
         await self.open_form(i, self.fo_form_obj())

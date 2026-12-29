@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Checkbox, Group, Modal, Select, Stack } from "@mantine/core";
 import { api, type TimesMember, type TimesView } from "../../api";
 import { fail, ok } from "../Page";
+import { useZone } from "../zone";
 
 type Pick = { uid: string; character: string | null; spec: string | null; times: string[] };
 
@@ -16,6 +17,7 @@ function pickOf(m: TimesMember): Pick {
  *  the times they can make, the character and its spec, Save or Can't make any. Nothing is written before Save. The
  *  member is told nothing: the card and the plan show their answer. */
 export function useAnswerFor(v: TimesView | null, onSaved: () => Promise<void> | void): [(uid?: string) => void, React.ReactNode] {
+  const zone = useZone();
   const members = v?.members || [];
   const [pick, setPick] = useState<Pick | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,7 +48,7 @@ export function useAnswerFor(v: TimesView | null, onSaved: () => Promise<void> |
           <Select label="Member" searchable allowDeselect={false} value={pick.uid} comboboxProps={{ withinPortal: true }}
             data={members.map((x) => ({ value: x.uid, label: x.display_name }))} nothingFoundMessage="Nobody registered has that name."
             onChange={(uid) => { const n = members.find((x) => x.uid === uid); if (n) setPick(pickOf(n)); }} />
-          <Checkbox.Group label="Times" value={pick.times} onChange={(times) => setPick((p) => p && ({ ...p, times: v.times.map((t) => t.id).filter((id) => times.includes(id)) }))}>
+          <Checkbox.Group label={zone.label("Times")} value={pick.times} onChange={(times) => setPick((p) => p && ({ ...p, times: v.times.map((t) => t.id).filter((id) => times.includes(id)) }))}>
             <Stack gap={6} mt={4}>
               {v.times.map((t) => <Checkbox key={t.id} value={t.id} label={t.when} />)}
             </Stack>

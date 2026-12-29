@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 
 import discord
 
-from .constants import CONFIRM_WORDS
+from .constants import CONFIRM_WORDS, FIRST_START
 from .registry import CLOCK12, MAX_ABSENCE_DAYS, Registry, RegistryError
 
 log = logging.getLogger(__name__)
@@ -563,13 +563,15 @@ def span_end(start: date, days: int) -> date:
 
 
 def when_fields(reg: Registry, *, day0: date, default: datetime | None = None, later: bool = True, day_note: Callable[[date], str | None] | None = None,
-                step: int = 5) -> list[Field]:
-    """The three selects that pick a start: which day, the hour, the minutes. `default` preselects the usual time."""
+                step: int = 5, first: str = FIRST_START) -> list[Field]:
+    """The three selects that pick a start: which day, the hour (its label names the guild's zone), the minutes. `default`
+    preselects the usual time, else `first`."""
     tzname = reg.config.timezone
+    hour, minute = (default.hour, default.minute) if default else (int(x) for x in first.split(":"))
     return [
         Field("day", "Which day?", day_opts(reg, day0, default=default.date() if default else None, note=day_note, later=later), description=f"days in {tzname}"),
-        Field("hour", "Start time: hour", hour_opts(default.hour if default else 19), description="guild time, 12-hour clock"),
-        Field("minute", "Minutes", minute_opts(step, default.minute if default else 0)),
+        Field("hour", f"Start time: hour ({reg.zone_words})", hour_opts(hour), description="guild time, 12-hour clock"),
+        Field("minute", "Minutes", minute_opts(step, minute)),
     ]
 
 
