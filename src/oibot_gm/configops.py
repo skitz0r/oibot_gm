@@ -516,7 +516,7 @@ def current_config_text(reg: Registry, officer: bool = False, raids=None) -> str
             + (f"\n## Plain-text permissions (who may ask for what; where)\n{plain_text_policy(reg)}" if officer else "")
             + (data_block("Open applications (applicant<@id>: character, class spec)", applications_text(reg))
                + data_block("News proposals waiting (id: title, kind, state)", proposals_text(reg)) if officer else "")
-            + data_block("Members marked Always a raider (op raider changes these)", [f"- {m.display_name}" for m in reg.members.values() if m.always_raider])
+            + data_block("Always a raider marks (op raider changes these)", [f"- {m.display_name}" for m in reg.members.values() if m.always_raider])
             + data_block("Members (name<@id> [characters*=main:rank class spec (professions on record)] away dates = the same days in words)", members))
 
 
