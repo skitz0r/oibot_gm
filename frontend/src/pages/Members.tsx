@@ -18,6 +18,7 @@ import { ProfessionLine } from "../components/ProfessionLine";
 import { ProfessionsEditor } from "../components/ProfessionsEditor";
 import { ArmoryMark, EDITING_FIRST, synced, syncedSentence, useArmoryActions } from "../components/ArmoryLink";
 import { ArmoryMap } from "../components/members/ArmoryMap";
+import { RoleTable } from "../components/members/RoleTable";
 import { MoveCharacter, type MoveTarget } from "../components/members/MoveCharacter";
 import { classColour } from "../theme";
 import css from "./members.module.css";
@@ -45,7 +46,7 @@ function Item({ label, why, onClick, color }: { label: string; why?: string | nu
  *  confirm prints ONLY the server's sentences; the page writes none. Editing is one member in place.
  *  A box on each row (and on a section's heading, for everyone in it) picks several members; the bar at the foot marks them
  *  Always a raider or takes the mark off (POST /api/members/raiders, one save for all); the ⋮ does the same for one. Not in the server,
- *  no character yet and the test bench's puppets fold at the foot. Tabs: Members · Test bench (absences are their own page, pages/Absences.tsx). Below the sm
+ *  no character yet and the test bench's puppets fold at the foot. Tabs: Members · Roles (components/members/RoleTable.tsx, the same search and chips) · Test bench (absences are their own page, pages/Absences.tsx). Below the sm
  *  breakpoint every member is a card (members.module.css) and every control is 44 px. */
 /** Member: a linked character is on the guild's armory roster; Guest: none is (the owner, 2026-12-14). Display only: the
  *  list's two sections (the owner, 2026-12-15), never a word on the row; null on every row before the roster is read. */
@@ -53,7 +54,7 @@ const SECTIONS: { key: "member" | "guest"; title: string }[] = [{ key: "member",
 
 export function MembersPage({ meta }: { meta: Meta }) {
   const [data, setData] = useState<MembersData | null>(null);
-  const [tab, setTab] = useState<string | null>(window.location.hash === "#test-bench" ? "test" : "members");
+  const [tab, setTab] = useState<string | null>(window.location.hash === "#test-bench" ? "test" : window.location.hash === "#roles" ? "roles" : "members");
   const [filter, setFilter] = useState<Filter>(null);
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
@@ -292,6 +293,11 @@ export function MembersPage({ meta }: { meta: Meta }) {
       onClick={() => setFilter(filter === f ? null : f)}><b>{n}</b>&nbsp;{words}</Button>
   );
 
+  const nobody = (
+    <Group gap="sm"><Text size="sm" c="dimmed">Nobody here matches. Clear the search or the filter to see everyone.</Text>
+      <Button size="xs" variant="default" onClick={() => { setQ(""); setFilter(null); }}>Show everyone</Button></Group>
+  );
+
   return (
     <Stack gap="lg" className={css.touch}>  {/* phone: every control 44 px (members.module.css) */}
       <PageTitle title="Members" intro="Everyone with a record: find a person, fix one thing on their record." />
@@ -305,9 +311,10 @@ export function MembersPage({ meta }: { meta: Meta }) {
           value={q} onChange={(e) => setQ(e.currentTarget.value)} />
         <AddMember disabled={editing !== null} onPick={pickNewcomer} />
       </Group>
-      <Tabs value={tab} onChange={(v) => { setTab(v); window.history.replaceState(null, "", v === "test" ? "#test-bench" : window.location.pathname + window.location.search); }}>
+      <Tabs value={tab} onChange={(v) => { setTab(v); window.history.replaceState(null, "", v === "test" ? "#test-bench" : v === "roles" ? "#roles" : window.location.pathname + window.location.search); }}>
         <Tabs.List>
           <Tabs.Tab value="members">Members · {counts.inServer}</Tabs.Tab>
+          <Tabs.Tab value="roles">Roles</Tabs.Tab>
           <Tabs.Tab value="test">Test bench</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="members" pt="md">
@@ -326,10 +333,7 @@ export function MembersPage({ meta }: { meta: Meta }) {
                   {x.rows.map(row)}
                 </Box>
               ))}
-              {flat && shown.length === 0 && (
-                <Group p="md" gap="sm"><Text size="sm" c="dimmed">Nobody here matches. Clear the search or the filter to see everyone.</Text>
-                  <Button size="xs" variant="default" onClick={() => { setQ(""); setFilter(null); }}>Show everyone</Button></Group>
-              )}
+              {flat && shown.length === 0 && <Box p="md">{nobody}</Box>}
               {folds.map((f) => (
                 <Box key={f.key}>
                   <UnstyledButton className={css.fold} aria-expanded={!!open[f.key]} onClick={() => setOpen({ ...open, [f.key]: !open[f.key] })}>
@@ -352,6 +356,7 @@ export function MembersPage({ meta }: { meta: Meta }) {
           )}
           {meta.armory && <Box mt="lg"><ArmoryMap meta={meta} rows={rows} openLink={armory.openLink} onChanged={load} /></Box>}
         </Tabs.Panel>
+        <Tabs.Panel value="roles" pt="md"><RoleTable meta={meta} rows={shown.filter((r) => !r.left && !r.test && r.characters.length)} empty={flat ? nobody : <Text size="sm" c="dimmed">No member has a character yet. Add one from the Members tab.</Text>} /></Tabs.Panel>
         <Tabs.Panel value="test" pt="md"><TestBench meta={meta} rows={rows} onChanged={load} /></Tabs.Panel>
       </Tabs>
       <AbsencesModal meta={meta} opened={!!absFor} who={absFor ? { uid: absFor.uid, display_name: absFor.display_name } : null} onClose={() => setAbsFor(null)} onSaved={() => { setAbsFor(null); changed(); }} />

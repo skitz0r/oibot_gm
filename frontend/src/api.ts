@@ -910,6 +910,7 @@ export interface MemberRow { uid: string; display_name: string; verification: st
    *  in-game rank in words ("Guild Master", "Rank 3": the armory gives the index, never the name), null = not known. Display only. */
   standing?: "member" | "guest" | null; guild_rank?: string | null;
   /** an officer's mark: a raider whatever the guild's roster says (`standing` counts it, `guild_rank` stays the roster's) */ always_raider?: boolean;
+  /** who a raid expects (standing.is_raider); null = nobody can tell yet */ raider?: boolean | null;
   test?: boolean; attendance?: string | null; left?: string | null; left_line?: string | null; remove_consequence?: string | null; away?: string | null; away_now?: boolean }
 /** A character-table save (THE character verb): what changed, the ripple into sheets and seats, the new base rev; `refused` per member on the Members page. */
 export interface TableSaved { message: string; lines: string[]; ripple: string[]; preview?: boolean; characters_rev?: string | null; refused?: { uid: string; display_name: string; error: string; stale: boolean }[];

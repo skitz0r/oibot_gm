@@ -3676,6 +3676,10 @@ never alt), never a live select in the row; Remove record appears only on a memb
 bench is a tab of the Members page; every confirm sentence comes from Python, one generator per verb, and Discord's
 decide screens print the same words; the members rows carry a `left` field.
 
+*Jon, 2026-12-29:* a **Roles** tab, after the officers' own spreadsheet: a read-only table with one class-coloured cell per
+member under the role their main plays, DPS split by an offspec (or extra role) that tanks or heals, alts at the end.
+It lists raiders (`raider` on the row, `standing.is_raider`) or everyone, inside the page's search and chips.
+
 **Phase 1 — the words and the routes.**
 - *One generator per people verb* in `consequences.py` (the confirm-sentence module): `retire_consequence`,
   `delete_consequence`, `main_consequence`, `spec_consequence` (+ offspec), `flex_consequence`, `rank_consequence`,
