@@ -3214,15 +3214,15 @@ and links are left alone. Starting a message with "bot" ("bot does Mara have the
 when is the next raid") counts as speaking to it; talking *about* the bot to other people doesn't. Each listening channel is one of two:
 - **Watches** — the bot only notes what it would have answered and says nothing. Start here, read what it would have
   done, then switch to *Replies*.
-- **Replies** — the bot answers. When it is unsure a message is for it, it adds 👀 instead; the writer or an officer
-  clicks the 👀 within the hour to ask, and anyone else's click does nothing. When the hour passes with no click the bot takes its 👀
+- **Replies** — the bot answers. When it is unsure a message is for it, it adds 👀 instead; anyone can click
+  the 👀 within the hour to have it answered as the writer's own question. When the hour passes with no click the bot takes its 👀
   off again, so a 👀 you can still see is one that still works. A message the bot only overheard never gets a change
   proposed under it: when it reads as something to record (an absence, a signup answer), the bot adds 👀 and posts
-  nothing. The writer or an officer clicks the 👀 to see the proposed change with Apply and Cancel; with no click the 👀 comes off
+  nothing. Anyone can click the 👀 to see the proposed change; only the writer or an officer can Apply or Cancel it; with no click the 👀 comes off
   after the hour and nothing was said or changed. One exception: when you say plainly that you'll be away, with the
   days ("I am out Dec 29"), the bot records it at once and answers "Got it, you're out Tue 29 Dec." with an **Undo**
   only you can press. Several days at once ("out Feb 16 and 18") get one answer with an **Undo** for each, and days
-  already on file get "You're already marked out Tue 16 Feb." Said in the absences channel, that answer is the only post there. The bot reads the few messages just before yours, so "he is out, log that" after someone said
+  already on file get "You're already marked out Tue 16 Feb." Said in the absences channel, the one post is "Bovice is away Tue 26 Jan", with the same **Undo**. The bot reads the few messages just before yours, so "he is out, log that" after someone said
   they'd be away means that person. An officer gets the change with Apply and Cancel; a member's message shows the
   change for the person who is away, or an officer, to apply. An overheard question is answered straight away, as before.
   After the bot asks you a question, your next message in that channel within five minutes is taken as your answer,

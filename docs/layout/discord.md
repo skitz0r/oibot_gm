@@ -19,10 +19,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        ListenMixin (design §5.59): listen_message = the gate run LAST in on_message for an untagged message in a listened channel
                        (PlainPolicy.listen) → decisions.noul on listen_state (LISTEN_BOT_WORDS + raids + glossary + 2 recent + the live exchange + the message, data only)
                        with LISTEN_QUESTION; ≥ LISTEN_SURE (0.8): reply → plain_text as an @mention, watch → recorded; ≥ LISTEN_MAYBE (0.5): reply →
-                       👀 and the AUTHOR's or an OFFICER's 👀 click (on_raw_reaction_add, LISTEN_ASK_S 1 hour) → plain_text; an overheard message that
+                       👀 and ANYONE's 👀 click (on_raw_reaction_add, LISTEN_ASK_S 1 hour) → plain_text; an overheard message that
                        parses to a CHANGE is never answered with a card (the owner, 2026-11-21): plain_text(hold=) → handle_change(hold=) →
                        _listen_hold = 👀 only + the parsed request kept (except _listen_self_absence: the writer's OWN absences (≤ 5, each with its days; those on file are said, not rewritten) at p ≥
-                       LISTEN_SELF_ABSENCE 0.95 is applied now, "Got it, you're out …" + undo_absences_view), that click → handle_change(req=) shows the diff, no click →
+                       LISTEN_SELF_ABSENCE 0.95 is applied now, "Got it, you're out …" + undo_absences_view; in the absences channel its one post is absence_line(undo=True) instead), that click → handle_change(req=) shows the diff, no click →
                        the 👀 comes off, nothing posted; an overheard question is answered as before; listen_followup (Task 11) = run in
                        on_message BEFORE the gate for an untagged message: when the bot's last reply to that person in that channel asked
                        something (conversation.take_open_question, LISTEN_FOLLOWUP_S 5 min, taken once — an @mention takes it too), the
@@ -62,7 +62,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
   discord_pool.py      dedicated channels the bot keeps current: registration card (public, read-only); analytics channel with one native
                        card per raid (pool_layout: readiness + comp shortfalls, edited in place, no images) + change log (Registry.listeners, debounced);
                        absences channel (AbsencesMixin: card with I'll be away · I'm back · My absences → AbsenceButton `abs.<gk>:new|back|mine`, an Undo `abs.<gk>:undo:<uid>:<start>` under a chat-recorded absence, and a Clear
-                       `abs.<gk>:clear:<uid>:<start>`; announce_absence → sheets updated + absence_line, left out when the chat reply already
+                       `abs.<gk>:clear:<uid>:<start>`; announce_absence → sheets updated + absence_line, left out when the chat's own post already
                        says it in that channel (record_absence answered_in); puppets never on the card or the channel; AbsencesMixin inherits
                        discord_people.PeopleMixin);
                        SetupMixin: set_channel(…, rev=) = THE channel write (perms.missing_for refusal, "Discord is unreachable" apart, the settings rev
