@@ -19,7 +19,7 @@ import discord
 
 from . import consequences as cq
 from . import raidcycle as rc
-from .constants import PAGE_WORDS, hours_words, schedule_line_label, switch_words
+from .constants import FIRST_START, PAGE_WORDS, hours_words, schedule_line_label, switch_words
 from .flows_config import OFFICERS_ONLY, MultiForm, OwnerWizard, _officer_guard
 from .flows_event import REVIEW, LineupBlock, trim_hours
 from .registry import RESERVED_SCHEDULE_IDS, Registry, RegistryError, parse_lineup, parse_slots, schedule_name
@@ -165,7 +165,7 @@ class ScheduleWizard(LineupBlock, OwnerWizard):
         timing = ({k: ADHOC_DEFAULTS[k] for k in SCHEDULE_TIMING if k in ADHOC_DEFAULTS} if kind == "pickup"
                   else self.reg.timing_suggestion(raid))
         self.sid, self.new, self.rev, self.base = None, True, None, {}
-        self.draft = {"name": name, "kind": kind, "active": True, "slots": [], "days": [], "time": "20:00" if kind == "lockout" else None,
+        self.draft = {"name": name, "kind": kind, "active": True, "slots": [], "days": [], "time": FIRST_START if kind == "lockout" else None,
                       "weights": None, "split_policy": None, **{k: timing.get(k) for k in (*HOUR_FIELDS, *SWITCHES)}}
         self.lineup = [{"raid": raid, "rosters": 1}]
 
@@ -398,8 +398,8 @@ class ScheduleWizard(LineupBlock, OwnerWizard):
     async def add_time(self, i: discord.Interaction) -> None:
         await self.open_form(i, Form("Add an event time", [
             Field("day", "Day", [Opt(d, n) for d, n in zip(DAYS, DAY_NAMES)]),
-            Field("hour", "Hour", hour_opts(20), description=f"Guild time, {self.reg.config.timezone}"),
-            Field("minute", "Minutes", minute_opts(15, 0)),
+            Field("hour", f"Hour ({self.reg.zone_words})", hour_opts(int(FIRST_START[:2])), description=f"Guild time, {self.reg.config.timezone}"),
+            Field("minute", "Minutes", minute_opts(15, int(FIRST_START[3:]))),
         ], self.time_added))
 
     async def time_added(self, i: discord.Interaction, v: dict[str, str]) -> None:
@@ -419,11 +419,11 @@ class ScheduleWizard(LineupBlock, OwnerWizard):
         raid = self.lineup[0]["raid"] if self.lineup else self.raid
         days = int(self.reg.raid_def(raid).get("lockout_days") or 7)
         held = set(self.draft.get("days") or [])
-        h, m = (int(x) for x in (self.draft.get("time") or "20:00").split(":"))
+        h, m = (int(x) for x in (self.draft.get("time") or FIRST_START).split(":"))
         await self.open_form(i, MultiForm(F["days"], [
             Field("days", F["days"], [Opt(str(d), f"Day {d}", default=d in held) for d in range(1, min(days, MAX_OPTIONS) + 1)],
                   description=f"Day 1 is the day the {days}-day lockout resets"),
-            Field("hour", "Hour", hour_opts(h), description=f"Guild time, {self.reg.config.timezone}"),
+            Field("hour", f"Hour ({self.reg.zone_words})", hour_opts(h), description=f"Guild time, {self.reg.config.timezone}"),
             Field("minute", "Minutes", minute_opts(15, m - m % 15)),
         ], self.lockout_picked, multi={"days": min(days, MAX_OPTIONS)}))
 

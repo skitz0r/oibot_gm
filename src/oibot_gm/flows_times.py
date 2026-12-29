@@ -96,7 +96,7 @@ class TimesWizard(Wizard):
             lines.append(note)
         items = [self.select("Answers close", [Opt(v, label, default=v == d["close"]) for v, label in CLOSE_CHOICES], self.close_picked)]
         if starts:
-            items.append(self.select("Remove a time", [Opt(str(i), self.reg.local12(s)) for i, s in enumerate(starts)], self.start_removed))
+            items.append(self.select("Remove a time", [Opt(str(i), self.reg.pick12(s)) for i, s in enumerate(starts)], self.start_removed))
         items += [self.button("Add a time", self.add_start, discord.ButtonStyle.primary, disabled=len(starts) >= tc.MAX_TIMES),
                   self.button("Post", self.post, discord.ButtonStyle.success, disabled=len(starts) < 2), self.button("Back", self.start)]
         await self.show(interaction, "\n".join(lines), *items)
@@ -152,9 +152,9 @@ class TimesWizard(Wizard):
             return
         held = set(c.held)
         text = f"**{tc.label(self.reg, c)}**\n" + plan_text(self.reg, c, interaction.client.ico) + (f"\n\n{note}" if note else "")
-        items = [self.select("Times to hold", [Opt(t.id, self.reg.local12(t.starts_at), default=t.id in held) for t in c.times], self.held_picked, min_values=0, max_values=len(c.times))]
+        items = [self.select("Times to hold", [Opt(t.id, self.reg.pick12(t.starts_at), default=t.id in held) for t in c.times], self.held_picked, min_values=0, max_values=len(c.times))]
         if len(c.times) > 2:
-            items.append(self.select("Remove a time", [Opt(t.id, self.reg.local12(t.starts_at)) for t in c.times], self.time_removed))
+            items.append(self.select("Remove a time", [Opt(t.id, self.reg.pick12(t.starts_at)) for t in c.times], self.time_removed))
         items += [self.button("Auto-fill", self.fill, disabled=not held),
                   self.button("Add a time", self.add_time, disabled=len(c.times) >= tc.MAX_TIMES),
                   self.button("Edit plan", self.edit_plan),
@@ -333,7 +333,7 @@ class TimesWizard(Wizard):
         async def times_picked(i: discord.Interaction, values: list[str]) -> None:
             d["times"] = list(values)
             await self.answer_screen(i)
-        items.append(self.select("Times they can make", [Opt(t.id, self.reg.local12(t.starts_at), default=t.id in d["times"]) for t in c.times],
+        items.append(self.select("Times they can make", [Opt(t.id, self.reg.pick12(t.starts_at), default=t.id in d["times"]) for t in c.times],
                                  times_picked, min_values=0, max_values=len(c.times)))
 
         async def save(i: discord.Interaction) -> None:
@@ -406,7 +406,7 @@ class TimesWizard(Wizard):
         if len(held) > 1:
             async def time_picked(i: discord.Interaction, values: list[str]) -> None:
                 await self.channels(i, values[0])
-            items.append(self.select("Pick a time", [Opt(t.id, self.reg.local12(t.starts_at), default=t.id == tid) for t in held], time_picked))
+            items.append(self.select("Pick a time", [Opt(t.id, self.reg.pick12(t.starts_at), default=t.id == tid) for t in held], time_picked))
         if tid is not None:
             own = c.channels.get(tid) or {}
             if len(held) > 1:

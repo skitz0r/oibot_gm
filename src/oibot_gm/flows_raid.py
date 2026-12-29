@@ -18,7 +18,7 @@ from . import raidcycle as rc
 from .wizard import linked
 from . import wizard_opts as wo
 from .consequences import before_first_open_sentence, later_places_sentence
-from .constants import PAGE_WORDS, switch_words
+from .constants import FIRST_START, PAGE_WORDS, switch_words
 from .guild_routing import in_server_channel
 from .flows_lineup import LineupBlock
 from .raid_buttons import RUN_WORDS
@@ -256,7 +256,7 @@ class OpenWizard(Wizard, LineupBlock):
                          self.button("Later week →", self._week_page(page + 1), disabled=page >= len(weeks) - 1)]
         else:
             others = others[:OTHER_STARTS]
-        opts = [Opt(f"{t.isoformat()}|{s['id']}", self.reg.local12(t), (f"{s['name']} · " if many else "") + when_relative(self.reg, t)) for s, t in others]
+        opts = [Opt(f"{t.isoformat()}|{s['id']}", self.reg.pick12(t), (f"{s['name']} · " if many else "") + when_relative(self.reg, t)) for s, t in others]
         await self.show(interaction, head, self.select("Pick the event", opts, self.start_picked), *page_btns,
                         self.button("Back", self.shortlist), self.button("Cancel", self.cancel))
 
@@ -318,6 +318,9 @@ class OpenWizard(Wizard, LineupBlock):
         starts = self.starts()
         usual = starts[0] if starts else None
         tpl = self.draft.get("schedule")
+        if usual and tpl == ADHOC_SCHEDULE:  # a one-off starts at its own time, never at a schedule's
+            h, m = (int(x) for x in FIRST_START.split(":"))
+            usual = usual.astimezone(self.reg.tz).replace(hour=h, minute=m)
         title = f"Open {self.sched_name(tpl) or self.name()}" if tpl and tpl != ADHOC_SCHEDULE else f"Open {self.name()}"
         return Form(title, when_fields(self.reg, day0=self.draft["day0"], default=usual, day_note=self._day_note, step=15), self.when_submitted)
 

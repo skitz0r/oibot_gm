@@ -545,7 +545,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         from ..roster.solver import group_caps as solver_caps
         label = reg.profile.label
         return {
-            "guild": reg.config.name, "tz": reg.config.timezone,
+            "guild": reg.config.name, "tz": reg.config.timezone, "zone": reg.zone_words,
             # the server selector (design §5.32 "Web"): the selected guild, every guild this person may open with their
             # role there, and `moved` = the name of the guild the browser had selected that they can no longer open
             "guild_key": reg.key, "guilds": await guild_choices(v) if v.via == "web" else [{"key": reg.key, "name": reg.config.name, "icon": None, "role": "owner"}],

@@ -3132,6 +3132,23 @@ class Registry:
             t = t.replace(tzinfo=self.tz)
         return fmt12(t.astimezone(self.tz), fmt)  # THE 12-hour formatter (constants.fmt12) in the guild's zone
 
+    @property
+    def zone_words(self) -> str:
+        """The guild's zone as every time picker names it, on the site (meta `zone`) and in Discord: 'PT', 'ET', 'CET/CEST',
+        'UTC-3'. It holds all year, because a weekly time has no date and a Discord form picks the day beside the hour."""
+        import re
+
+        year = self.now_local().year
+        names = list(dict.fromkeys(datetime(year, m, 1, 12, tzinfo=self.tz).strftime("%Z") for m in (1, 7)))
+        if len(names) == 2 and {n[-2:] for n in names} == {"ST", "DT"} and names[0][:-2] == names[1][:-2]:
+            return names[0][:-2] + "T"  # PST and PDT
+        # a zone with no letters of its own reads '-03' or '+0530'
+        return "/".join(re.sub(r"^([+-])0?(\d+?)(?:(\d\d))?$", lambda m: f"UTC{m[1]}{m[2]}" + (f":{m[3]}" if m[3] else ""), n) for n in names)
+
+    def pick12(self, value) -> str:
+        """A start as an option to pick: 'Thu 10 Dec 6:30 PM PT'."""
+        return f"{self.local12(value)} {self.zone_words}"
+
     def zone_clocks(self, value, day: bool = False) -> str:
         """A moment in the guild's zone and in US Eastern as plain text, for a card's footer beside Discord's own stamps:
         '7:30 PM PST / 10:30 PM EST' (PDT/EDT in summer; `day`: 'Thu 10 Dec 6:30 PM PST / 9:30 PM EST', Eastern's day only

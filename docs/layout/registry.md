@@ -110,7 +110,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (None until ATTENDANCE_MIN_RUNS real runs: neutral), attendance_text = THE sentence; window = loot_cfg attendance.window_days
                        Phase 3 (§5.44): comp_slot / comp_slot_words (a minimum's slot; set_minimums replaced set_comp_targets); schedule_removal_effects →
                        Effects(regulars, open_runs, loses).lines()/sentence() (loses = the open runs' lock fate: the raid's weights, no regulars);
-                       schedule_runs_open; timezone_runs(zone, rs) = THE rows (old/new/moved, locked, movable) behind timezone_change_effects(zone, rs,
+                       schedule_runs_open; zone_words = the zone every time picker names ('PT'; meta `zone`), pick12(t) = a start as an
+                       option to pick ('Thu 10 Dec 6:30 PM PT'); timezone_runs(zone, rs) = THE rows (old/new/moved, locked, movable) behind timezone_change_effects(zone, rs,
                        mode) and timezone_refusal (a locked run + no mode → refused); set timezone carries field keep|move (ops_from_fields
                        timezone_runs), rc.move_runs_with_clock moves only starts_at (same key/sheet/signups), on the loop via _apply_async
                        Setup (§5.46): GuildConfig.error_dm_ids (None = the owner, [] = nobody; set_error_dms / error_dm_targets / error_dm_words) and

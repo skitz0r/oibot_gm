@@ -68,7 +68,7 @@ def test_a_four_raid_lineup_fits_one_screen(reg, rs, officer):  # noqa: F811
     assert add.disabled and LINEUP_MAX_WORDS in h.text
     run(h.pick("Pick a step", "3"))
     starts = child(h, "Starts")
-    assert len(starts.options) <= 25 and all(o.label[-2:] in ("AM", "PM") for o in starts.options[1:])
+    assert len(starts.options) <= 25 and all(o.label.endswith((f"AM {reg.zone_words}", f"PM {reg.zone_words}")) for o in starts.options[1:])
     assert starts.options[0].label.startswith("When Extra A ends · ")
     assert h.buttons() == ["Move earlier", "Move later", "Remove", "Back"]
     run(h.press("Back"))
