@@ -200,3 +200,31 @@ def test_someone_else_cannot_press_your_wizard(reg, rs):
         intruder.user = type("U", (), {"id": 1, "display_name": "Other"})()
         assert not await view.interaction_check(intruder)
     asyncio.run(go())
+
+
+@pytest.mark.parametrize("zone,words", [
+    ("America/Los_Angeles", "PT"), ("America/New_York", "ET"), ("America/Phoenix", "MST"), ("Australia/Sydney", "AET"), ("Europe/Berlin", "CET/CEST"),
+    ("Europe/London", "GMT/BST"), ("America/Sao_Paulo", "UTC-3"), ("Asia/Kathmandu", "UTC+5:45"), ("Asia/Singapore", "UTC+8"), ("UTC", "UTC")])
+def test_every_time_picker_names_the_guilds_zone(reg, zone, words):
+    """Jon, 2026-12-29: the zone beside every picked time, one label that holds in winter and summer."""
+    reg.config.timezone = zone
+    assert reg.zone_words == words
+    hour = next(f for f in wz.when_fields(reg, day0=reg.now_local().date()) if f.key == "hour")
+    assert hour.label == f"Start time: hour ({words})" and len(hour.label) <= 45
+    assert reg.pick12("2026-12-10T12:00:00+00:00") == f"{reg.local12('2026-12-10T12:00:00+00:00')} {words}"
+
+
+def test_a_new_start_opens_at_half_past_six(reg):
+    """Jon, 2026-12-29: 6:30 PM on the site and in Discord; a time that is already set still wins."""
+    from datetime import datetime
+    from pathlib import Path
+
+    from oibot_gm.constants import FIRST_START
+
+    def picked(**kw):
+        return [next(o.value for o in f.options if o.default) for f in wz.when_fields(reg, day0=reg.now_local().date(), step=15, **kw)[1:]]
+    assert FIRST_START == "18:30" and picked() == ["18", "30"]
+    assert picked(default=datetime(2026, 12, 10, 20, 15, tzinfo=reg.tz)) == ["20", "15"]
+    src = Path(__file__).parent.parent / "frontend" / "src" / "components"
+    assert f'FIRST_START = "{FIRST_START}"' in (src / "WhenPicker.tsx").read_text() and "`Tue ${FIRST_START}`" in (src / "SlotEditor.tsx").read_text()
+    assert "zone.label(timeLabel)" in (src / "WhenPicker.tsx").read_text()

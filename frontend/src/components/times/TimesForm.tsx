@@ -7,16 +7,16 @@ import { fail, ok } from "../Page";
 import { ViewSection } from "../Facts";
 import { FormShell } from "../form/FormShell";
 import { guardNav } from "../LeaveGuard";
-import { clock12, minutesOf, WhenPicker, wallTime } from "../WhenPicker";
+import { clock12, FIRST_START, minutesOf, WhenPicker, wallTime } from "../WhenPicker";
 import { clearDirty } from "../../hooks/useDirty";
 import css from "../../pages/listpage.module.css";
 import { ClosesFields, closesOf, closesWhen, type Closes } from "./ClosesFields";
 
 /** A choice of times as New event holds it: the raid, the times added so far, the one being picked, when answers close. */
 export type TimesDraft = { raid: string | null; times: string[]; day: string | null; time: string | null; closes: Closes };
-export const NO_TIMES: TimesDraft = { raid: null, times: [], day: null, time: null, closes: closesOf(null) };
+export const NO_TIMES: TimesDraft = { raid: null, times: [], day: null, time: FIRST_START, closes: closesOf(null) };
 /** Its edits, for the leave guard. */
-export const timesEdits = (d: TimesDraft): number => d.times.length + [d.raid !== null, d.day !== null, d.time !== null, d.closes.at].filter(Boolean).length;
+export const timesEdits = (d: TimesDraft): number => d.times.length + [d.raid !== null, d.day !== null, d.time !== FIRST_START, d.closes.at].filter(Boolean).length;
 
 /** A picked wall time 'YYYY-MM-DD HH:MM' as a person reads it ('Wed 9 Dec 7:30 PM', the Clock rule). */
 const label = (when: string) => `${dayjs(when.slice(0, 10)).format("ddd D MMM")} ${clock12(minutesOf(when.slice(11)))}`;
@@ -76,7 +76,7 @@ export function TimesForm({ words, value: d, onChange, kinds, back }: { words: P
             ))}
             {d.times.length < opts.max_times && (
               <WhenPicker label="A time to offer" day={d.day} time={d.time} onDay={(day) => set({ day })} onTime={(time) => set({ time })} minDate={opts.today}>
-                <Button variant="default" disabled={!picked || d.times.includes(picked)} onClick={() => picked && set({ times: [...d.times, picked].sort(), day: null, time: null })}>Add a time</Button>
+                <Button variant="default" disabled={!picked || d.times.includes(picked)} onClick={() => picked && set({ times: [...d.times, picked].sort(), day: null })}>Add a time</Button>
               </WhenPicker>
             )}
           </Stack>

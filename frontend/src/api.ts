@@ -89,6 +89,8 @@ export const api = {
 export interface GuildChoice { key: string; name: string; icon: string | null; role: "owner" | "officer" | "member" }
 export interface Meta {
   guild: string; tz: string;
+  /** the guild's time zone as the time pickers name it (Registry.zone_words): 'PT' */
+  zone: string;
   /** the selected guild's key; every guild this person may open; `moved` = the guild they had selected and lost; the game version's label */
   /** this page was opened on the front address: the site bar and the guide's look (App.tsx, skin.css) */
   front?: boolean;

@@ -142,13 +142,14 @@ class LineupBlock:
         e = self.lineup[n]
         default = self.reg.lineup_offsets([*self.lineup[:n], {k: v for k, v in e.items() if k != "starts"}])[n]
         prev = offsets[n - 1]
-        out = [Opt("end", f"When {self._raid_name(self.lineup[n - 1]['raid'])} ends · {self._at_words(default)}",
+        zone = f" {self.reg.zone_words}" if self.lineup_start() is not None else ""  # hours after the first raid have no zone
+        out = [Opt("end", f"When {self._raid_name(self.lineup[n - 1]['raid'])} ends · {self._at_words(default)}{zone}",
                    default=e.get("starts") is None)]
         steps = [prev + STEP * s for s in range(1, START_CHOICES + 1)][: MAX_OPTIONS - 1]
         own = int(e["starts"]) if e.get("starts") is not None else None
         if own is not None and own not in steps:
             steps = sorted([*steps[:-1], own])  # the last step gives way, still ≤ 25 options
-        out += [Opt(str(at), self._at_words(at), default=at == own) for at in steps]
+        out += [Opt(str(at), self._at_words(at) + zone, default=at == own) for at in steps]
         return out
 
     def _set_start(self, n: int):

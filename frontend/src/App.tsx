@@ -3,6 +3,7 @@ import { Alert, AppShell, Avatar, Box, Burger, Button, Group, Menu, NavLink, Sta
 import { notifications } from "@mantine/notifications";
 import { useDisclosure, useMediaQuery } from "@mantine/hooks";
 import { IconCalendarEvent, IconCalendarOff, IconCheck, IconSelector, IconListDetails, IconMountain, IconUser, IconUsers, IconRefresh, IconDiamond, IconClipboardList, IconRepeat, IconMessageCircle, IconHelp, IconScale, IconTool, IconUserPlus, IconCoin, IconFileCertificate, IconPackage, IconRoute } from "@tabler/icons-react";
+import { GuildZone } from "./components/zone";
 import { Link, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { LeaveGuard, guardClick } from "./components/LeaveGuard";
 import { setBoxMeta } from "./components/ConfirmBox";
@@ -277,6 +278,7 @@ export default function App() {
     <NavLink key={n.to} component={Link} to={n.to} onClick={guardClick(n.to)} label={n.label} leftSection={<n.icon size={18} stroke={1.8} />} active={loc.pathname === n.to || loc.pathname.startsWith(n.to + "/")} variant="light" color="teal" style={{ borderRadius: 7, minHeight: mobile ? 44 : undefined }} />
   );
   return (
+    <GuildZone.Provider value={meta.zone}>
     <AppShell navbar={{ width: 212, breakpoint: "sm", collapsed: { mobile: !opened } }} header={{ height: 52, collapsed: !mobile && !front }} padding="lg">
       {front && (
         <AppShell.Header className="sitebar" withBorder={false}>
@@ -377,5 +379,6 @@ export default function App() {
       </AppShell.Main>
       <LeaveGuard meta={meta} />
     </AppShell>
+    </GuildZone.Provider>
   );
 }

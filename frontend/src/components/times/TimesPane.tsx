@@ -17,7 +17,8 @@ import { RoleCounts } from "../board/shared";
 import { countsOf, lettersOf, seatOf, TimeLetter, TimesBoard } from "./TimesBoard";
 import { GameIcon } from "../Icons";
 import { useAnswerFor } from "./AnswerFor";
-import { WhenPicker, wallTime } from "../WhenPicker";
+import { FIRST_START, WhenPicker, wallTime } from "../WhenPicker";
+import { useZone } from "../zone";
 import { classColour } from "../../theme";
 import css from "../../pages/listpage.module.css";
 import tcss from "./times.module.css";
@@ -36,6 +37,7 @@ function useFold(key: string): [boolean, (on: boolean) => void] {
  *  which time, who hasn't answered: Answers.tsx, folds), the Roster once a time is held, History (TimesHistory.tsx, folds), Auto-fill (the only press that spreads people), Reset Assignments, Add a time, and Confirm plan / Cancel these times through the server's
  *  box. No draft: every control writes at once and draws the view the server answers. */
 export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta: Meta; tick: number; onChanged: () => void }) {
+  const zone = useZone();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   // the Answers section folds (the owner, 2026-12-15); the choice is this browser's, for every plan
@@ -247,7 +249,7 @@ export function TimesPane({ tkey, meta, tick, onChanged }: { tkey: string; meta:
             <Table.Thead>
               <Table.Tr>
                 <Table.Th>Held</Table.Th>
-                <Table.Th>When</Table.Th>
+                <Table.Th>{zone.label("When")}</Table.Th>
                 <Table.Th>Players</Table.Th>
                 <Table.Th />
                 <Table.Th />
@@ -514,11 +516,11 @@ function EditPlan({ opened, busy, v, meta, onClose, onSave }: { opened: boolean;
 /** Add a time: a day from a calendar and a quarter hour (never typed); the guild's date bounds the calendar. */
 function AddTime({ opened, busy, onClose, onAdd }: { opened: boolean; busy: boolean; onClose: () => void; onAdd: (when: string) => void }) {
   const [day, setDay] = useState<string | null>(null);
-  const [time, setTime] = useState<string | null>(null);
+  const [time, setTime] = useState<string | null>(FIRST_START);
   const [today, setToday] = useState<string | undefined>(undefined);
   useEffect(() => {
     if (!opened) return;
-    setDay(null); setTime(null);
+    setDay(null); setTime(FIRST_START);
     api.get<TimesNew>("/api/times-new").then((x) => setToday(x.today)).catch(() => undefined);
   }, [opened]);
   return (
