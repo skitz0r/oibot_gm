@@ -139,7 +139,8 @@ def channel_section(reg: Registry, values: dict, names: dict | None, *, back: di
             empty = PAGE_WORDS["channel_guild_unset"]
         fields.append({"key": f, "label": F[f], "help": field_help(f, F[f]), "value": values.get(f) or None, "empty": empty})
     opts = [{"value": str(cid), "label": f"#{name}", "group": None} for cid, name in (names or {}).items()]
-    out = {"title": PAGE_WORDS["channels"], "fields": fields, "options": opts}
+    # which places a Raid team's form treats apart: it has no signup sheet, and its roster post goes where board posts go
+    out = {"title": PAGE_WORDS["channels"], "fields": fields, "options": opts, "team": {"sheet": "sheet_channel", "roster": "board_channel"}}
     if made:
         out["new_channel"] = made_channel_block(reg, name_default)
     return out

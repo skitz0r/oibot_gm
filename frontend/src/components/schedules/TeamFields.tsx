@@ -56,16 +56,16 @@ export function RaidersFacts({ words, team }: { words: PageWords; team: TeamBloc
 /** The Raid team half of a Channels section: no signup sheet, and Board posts is the roster post's own Channel. Where it
  *  falls back to the sheet's channel, the choice names that channel, because the form shows no sheet. */
 const postsOf = (s: ChannelSection, words: PageWords, picked: Record<string, string | null>): ChannelSection => {
-  const sheet = s.fields.find((f) => f.key === "sheet_channel");
-  const back = s.options.find((o) => o.value === picked.sheet_channel)?.label ?? sheet?.empty;
+  const sheet = s.fields.find((f) => f.key === s.team.sheet);
+  const back = s.options.find((o) => o.value === picked[s.team.sheet])?.label ?? sheet?.empty;
   return { ...s, title: words.team_channels,
-    fields: s.fields.filter((f) => f !== sheet).map((f) => (f.key !== "board_channel" ? f
+    fields: s.fields.filter((f) => f !== sheet).map((f) => (f.key !== s.team.roster ? f
       : { ...f, label: words.roster_channel, help: null, empty: f.empty === words.channel_sheets && back ? back : f.empty })),
-  ...(s.new_channel ? { new_channel: noSheet(s.new_channel) } : {}) };
+  ...(s.new_channel ? { new_channel: noSheet(s.new_channel, s.team.sheet) } : {}) };
 };
 /** The made channel's settings with no signup sheet among the posts it can hold. */
-export const noSheet = (b: NewChannelBlock): NewChannelBlock =>
-  ({ ...b, fields: b.fields.filter((k) => k !== "sheet_channel"), posts: b.posts.filter((p) => p.value !== "sheet_channel"), posts_default: b.posts_default.filter((k) => k !== "sheet_channel") });
+export const noSheet = (b: NewChannelBlock, sheet: string): NewChannelBlock =>
+  ({ ...b, fields: b.fields.filter((k) => k !== sheet), posts: b.posts.filter((p) => p.value !== sheet), posts_default: b.posts_default.filter((k) => k !== sheet) });
 
 /** Roster post: its channel, the confirmation buttons with their reminder (the reminder only while the buttons are on),
  *  the ping, and the event's other channels in the fold. Labels and (?) are the server's (PAGE_WORDS schedule_fields,
@@ -87,12 +87,12 @@ export function RosterPostFields({ words, values, hours, onChange, shown = () =>
   );
   const team = postsOf(section, words, channels);
   const part = (board: boolean, here?: boolean) => (
-    <ChannelFields section={{ ...team, fields: team.fields.filter((f) => (f.key === "board_channel") === board) }} values={channels} about={words.help_about}
-      gone={words.channel_gone} lead={board ? "board_channel" : undefined} nameDefault={nameDefault} madeHere={here}
+    <ChannelFields section={{ ...team, fields: team.fields.filter((f) => (f.key === section.team.roster) === board) }} values={channels} about={words.help_about}
+      gone={words.channel_gone} lead={board ? section.team.roster : undefined} nameDefault={nameDefault} madeHere={here}
       onChange={(k, v) => onChannels({ [k]: v })} onPatch={onChannels} />
   );
   // the made channel's own settings show once: under Channel while the roster goes there, else in the fold
-  const inMade = !!(team.new_channel && channels.new_channel && madePosts(channels, team.new_channel).includes("board_channel"));
+  const inMade = !!(team.new_channel && channels.new_channel && madePosts(channels, team.new_channel).includes(section.team.roster));
   return (
     <Stack gap="md">
       {part(true, madeHere)}

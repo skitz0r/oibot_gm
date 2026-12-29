@@ -461,6 +461,8 @@ export interface ChannelSection {
   fields: { key: string; label: string; help: { key: string; text: string; about: string } | null;
     value: string | null; empty: string }[];
   options: { value: string; label: string; group: string | null }[];
+  /** a Raid team's form: the place it has no use for (no signup sheet) and the one its roster post goes to */
+  team: { sheet: string; roster: string };
   /** "A new channel for this event" (event_view.made_channel_block): absent where none can be made (Edit event) */
   new_channel?: NewChannelBlock;
 }

@@ -654,7 +654,7 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
         )}
         {opts.channels.new_channel && (
           <ViewSection title={opts.channels.new_channel.title}>
-            <MadeSection block={d.raidTeam ? noSheet(opts.channels.new_channel) : opts.channels.new_channel} values={d.channels} patch={setChannels} about={W.help_about}
+            <MadeSection block={d.raidTeam ? noSheet(opts.channels.new_channel, opts.channels.team.sheet) : opts.channels.new_channel} values={d.channels} patch={setChannels} about={W.help_about}
               base={firstRaid?.made_base ?? ""} preview={madePreview} />
           </ViewSection>
         )}

@@ -279,9 +279,9 @@ PAGE_WORDS = {
         "confirm_buttons": "The roster post gets I'll be there and Can't make it for everyone rostered. "
                            "I'll be there puts a check beside their name, and no answer keeps the seat. "
                            "Can't make it opens the seat and tells the officers in the event's updates thread.",
-        "confirm_remind_hours": "That long before the raid, the bot posts one message under the roster. "
+        "confirm_remind_hours": "The bot posts one message under the roster this many hours before the raid. "
                                 "It pings only the rostered people who haven't answered. "
-                                "It is skipped when the roster was posted later than that.",
+                                "No reminder goes out when the roster is posted after that hour.",
         "roster_ping": "The first roster post pings everyone on it. The officer who posts it can untick this.",
     },
     # the Channels section: its title, the empty option of each select (the channel it falls back to), and a Details

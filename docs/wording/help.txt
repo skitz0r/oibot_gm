@@ -20,7 +20,7 @@ At the lock, everyone rostered on the event's first raid gets a DM to Confirm or
 The roster post gets I'll be there and Can't make it for everyone rostered. I'll be there puts a check beside their name, and no answer keeps the seat. Can't make it opens the seat and tells the officers in the event's updates thread.
 
 ## schedule_field_help · confirm_remind_hours
-That long before the raid, the bot posts one message under the roster. It pings only the rostered people who haven't answered. It is skipped when the roster was posted later than that.
+The bot posts one message under the roster this many hours before the raid. It pings only the rostered people who haven't answered. No reminder goes out when the roster is posted after that hour.
 
 ## schedule_field_help · delete_days
 That many days after the channel moves to Archive, the bot deletes the channel and its messages. A deleted channel can't be brought back. Unticked, the channel stays in Archive.

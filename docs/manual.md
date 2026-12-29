@@ -2349,7 +2349,7 @@ Its **Roster post** settings, on the schedule or on the event:
   the seat and tells the officers in the event's updates thread. Someone can change from one to the other until the
   event ends. They get their seat back if it is still open, else an officer places them.
 - **Confirmation reminder** (off by default) posts one message under the roster, that long before the raid. It pings only
-  the rostered people who haven't answered. It is skipped when the roster was posted later than that.
+  the rostered people who haven't answered. No reminder goes out when the roster is posted after that hour.
 - **Ping the roster** (off by default) ticks *Ping everyone on the roster* in the Post roster box.
 
 **Send confirmation reminder** beside *Message the roster* sends the same reminder at once, at most once an hour.

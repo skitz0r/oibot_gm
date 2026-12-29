@@ -56,7 +56,7 @@ function parts(people: AnyPerson[], meta: Meta): { title: string | null; people:
 export function SignupTabs({ tabs, counts, rows, meta, right, words = meta.page_words.signup_tabs }: {
   tabs: (SignupTab | TeamTab)[];
   /** the tabs' labels and empty sentences (a Raid team event's: page_words.team_tabs) */
-  words?: Partial<Record<SignupTab | TeamTab, { label: string; empty: string }>>; counts: Record<string, number>; rows: Record<string, MemberPerson[] | EventPerson[]>; meta: Meta;
+  words?: Record<string, { label: string; empty: string }>; counts: Record<string, number>; rows: Record<string, MemberPerson[] | EventPerson[]>; meta: Meta;
   right?: (p: EventPerson | MemberPerson) => React.ReactNode;
 }) {
   const [tab, setTab] = useState<SignupTab | TeamTab>(tabs[0]);
@@ -64,14 +64,14 @@ export function SignupTabs({ tabs, counts, rows, meta, right, words = meta.page_
     <Tabs value={tab} onChange={(v) => v && setTab(v as SignupTab | TeamTab)} keepMounted={false}>
       <Tabs.List>
         {tabs.map((t) => (
-          <Tabs.Tab key={t} value={t} rightSection={<Text span size="sm" fw={700} c={counts[t] ? undefined : "dimmed"}>{counts[t] || 0}</Text>}>{words[t]?.label}</Tabs.Tab>
+          <Tabs.Tab key={t} value={t} rightSection={<Text span size="sm" fw={700} c={counts[t] ? undefined : "dimmed"}>{counts[t] || 0}</Text>}>{words[t].label}</Tabs.Tab>
         ))}
       </Tabs.List>
       {tabs.map((t) => {
         const people: AnyPerson[] = rows[t] || [];
         return (
           <Tabs.Panel key={t} value={t}>
-            {people.length === 0 ? <Text size="sm" c="dimmed" mt="sm">{words[t]?.empty}</Text> : parts(people, meta).map((part) => (
+            {people.length === 0 ? <Text size="sm" c="dimmed" mt="sm">{words[t].empty}</Text> : parts(people, meta).map((part) => (
               <Box key={part.title || ""} mt={part.title ? "lg" : undefined}>
                 {part.title && <Group gap={8}><Text size="sm" fw={700}>{part.title}</Text><Text size="sm" fw={700} c="dimmed">{part.people.length}</Text></Group>}
                 <div className={css.classes}>
