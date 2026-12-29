@@ -608,9 +608,15 @@ def _lock_rev(reg: Registry, rs, ev: rc.RaidEvent) -> str:
     return hashlib.sha1(blob.encode()).hexdigest()[:16]
 
 
+LOCK_TEAM = "This event has no signups to close. Post its roster instead."
+
+
 def lock_refusal(reg: Registry, ev: rc.RaidEvent) -> str | None:
     """Why the lock can't go ahead before it solves (None: it can): everyone who joined is kept off the roster (an out
-    pin from the ⋮ menu, the comp policy) — the lock would roster nobody. A run nobody joined still locks."""
+    pin from the ⋮ menu, the comp policy) — the lock would roster nobody. A run nobody joined still locks. A Raid team
+    event is never locked by hand: Post roster is what fixes its roster."""
+    if ev.state == "open" and rc.raid_team(reg, ev):
+        return LOCK_TEAM
     joined = {s.display_name for s in ev.by_status("in")}
     if ev.state == "open" and joined and joined <= set(rc.lock_forces(reg, None, ev).kept_off):
         return rc.SOLVER_WORDS["all_off"]
@@ -663,13 +669,15 @@ def _cancel(reg: Registry, ev: rc.RaidEvent, rs=None) -> list[str]:
     first = rc.first_part(rs, ev) if rs is not None else ev
     ffx = fx if first is ev else rc.cancel_effects(reg, first, rs)
     if not ffx["locked"]:
+        if rc.raid_team(reg, first):  # nothing is in Discord before the roster is posted
+            return [head, "Nobody gets a DM.", gone]
         n, asks = len(first.by_status("in")), len(ffx["fill_asks"])
         who = ("Nobody has joined" if n == 0 else "The one who joined sees it on the sheet" if n == 1
                else f"The {n} who joined see it on the sheet")
         tail = (f", and {asks} open ask card{'s say' if asks > 1 else ' says'} Cancelled." if asks else ", and nobody gets a DM.")
         return [head, who + tail, gone]
     r = len(ffx["rostered"])
-    where = "on their card" if rc.run_confirms(reg, first) else "on the sheet"
+    where = "on their card" if rc.run_confirms(reg, first) else "on the roster post" if rc.raid_team(reg, first) else "on the sheet"
     who = ("Nobody is rostered" if r == 0 else f"The one person rostered sees it {where}" if r == 1
            else f"The {r} rostered see it {where.replace('their card', 'their cards')}")
     asks = len([n for n in ffx["fill_asks"] if n not in set(ffx["rostered"])])  # fill asks out to people not rostered
@@ -711,7 +719,9 @@ TIMING_NAMES = {"cutoff_hard_hours": "lock time", "cutoff_soft_hours": "reminder
                 "autofill": "Automated Fill Requests", "fill_ask_hours": "fill ask wait",
                 # the owner's tweaks (B): an event's other own settings, named the same way
                 "confirm": "confirmation", "first_come": "seating", "weights": "priority", "split": "split",
-                "extra_rosters": "Extra Rosters"}
+                "extra_rosters": "Extra Rosters",
+                # a Raid team event's roster post (registry.TEAM_FIELDS)
+                "confirm_buttons": "confirmation buttons", "confirm_remind_hours": "confirmation reminder", "roster_ping": "roster ping"}
 TIMING_ORDER_OF = tuple(TIMING_NAMES)
 
 
@@ -757,6 +767,12 @@ def _timing_phrases(reg: Registry, start, changed: dict, team: dict, first_raid:
             out.append("seats go to the first to join" if v else "seats go by priority")
         elif k == "extra_rosters":
             out.append("the lock may add rosters from extra signups" if v else "the lock keeps the event's rosters")
+        elif k == "confirm_buttons":
+            out.append("the roster post asks people to confirm" if v else "the roster post has no confirmation buttons")
+        elif k == "confirm_remind_hours":
+            out.append(f"the confirmation reminder is posted {reg.local12(start - timedelta(hours=float(v)))}" if v else "there is no confirmation reminder")
+        elif k == "roster_ping":
+            out.append("the first roster post pings everyone on it" if v else "the first roster post pings nobody")
         elif k == "weights":
             out.append("the priority changes")
         elif k == "split":
@@ -822,7 +838,11 @@ def reschedule_consequence(reg: Registry, rs, ev: rc.RaidEvent, start, timing: d
     changed = {**mv.timing, **({"split": [_raid(reg, rs.events[k].instance) for k in mv.splits]} if mv.splits else {})}
     out = [_what_changes(reg, name, first, start, moves, changed)]
     n = len(mv.told)
-    if first.state == "locked":
+    squad = rc.raid_team(reg, first)
+    if squad:  # a Raid team event: nobody signed up, so it says who is told (rc.answered_ids: rostered, or their own answer)
+        out.append(("The roster stands." if first.state == "locked" else "Everyone placed stays placed.") if not moves or n == 0
+                   else "One person gets a notice." if n == 1 else f"{n} people get a notice.")
+    elif first.state == "locked":
         out.append("The roster stands." if n == 0 else "The roster stands, and the one who answered gets a notice." if n == 1
                    else f"The roster stands, and the {n} who answered each get a notice.")
     elif not moves and mv.lock_moved and n:  # the night stays, the lock moves: who answered is told the new lock
@@ -843,7 +863,7 @@ def reschedule_consequence(reg: Registry, rs, ev: rc.RaidEvent, start, timing: d
         out.append(SEATING_WORDS[mv.seating])
     elif absorbed:
         out.append(f"That night's {absorbed} event is this one.")
-    elif not moves and first.state == "locked":  # only the automatic asks and an ask's wait change after the lock
+    elif not moves and (squad or first.state == "locked"):  # only the automatic asks and an ask's wait change after the lock
         out.append("You can change it again until the event starts.")
     elif not moves:  # the start stays: nobody's night changes, and the timing is fixed at the lock
         out.append("You can change it again until the roster locks.")
@@ -857,6 +877,8 @@ def reschedule_consequence(reg: Registry, rs, ev: rc.RaidEvent, start, timing: d
         out.append(f"{who} is also on {title} that night." if k == 0 else f"{who} and {_n(k, 'other')} are also on {title} that night.")
     elif mv.absence_cleared or mv.absence_written:
         out.append("Away answers are worked out again for the new day.")
+    elif squad:
+        out.append("The roster post shows the new time." if first.board_channel_id else "You can change it again until the event starts.")
     else:
         out.append("The sheet in Discord shows the new time.")
     if mv.channels:  # with other settings: folded into the first sentence when it fits; the warnings after it always stay
@@ -871,7 +893,7 @@ def reschedule_consequence(reg: Registry, rs, ev: rc.RaidEvent, start, timing: d
 
 
 # reschedule_consequence's third sentences that say nothing a reader must hear: a channel move takes their place
-_MOVE_MAY_REPLACE = {"You can change it again until the event starts.", "You can change it again until the roster locks.",
+_MOVE_MAY_REPLACE = {"You can change it again until the event starts.", "You can change it again until the roster locks.", "The roster post shows the new time.",
                      "The sheet in Discord shows the new time."}
 
 CHANNEL_PLACES = {"sheet_channel": "signup sheet", "officers_channel": "officers' cards", "loot_log_channel": "loot log", "board_channel": "board post"}
@@ -951,7 +973,7 @@ def reschedule_box(reg: Registry, rs, ev: rc.RaidEvent, start, timing: dict | No
 
 
 # the order Edit event's diff lines follow (the editor's sections: when, sheet timing, confirmation, open seats, priority)
-EDIT_LINE_ORDER = ("start", "lock_hours_before", "auto_lock", "auto_lock_fill", "extra_rosters", "nudge", "nudge_hours_before", "confirm", "confirm_hours_before",
+EDIT_LINE_ORDER = ("start", "confirm_buttons", "confirm_remind_hours", "roster_ping", "lock_hours_before", "auto_lock", "auto_lock_fill", "extra_rosters", "nudge", "nudge_hours_before", "confirm", "confirm_hours_before",
                    "autofill", "fill_ask_hours", "first_come", "weights", "split_policy", "sheet_channel", "officers_channel", "loot_log_channel", "board_channel")
 
 
@@ -965,6 +987,8 @@ def event_value_words(setting: str, v) -> str:
         return f"{hours_words(v)} before"
     if setting == "fill_ask_hours":
         return hours_words(v)
+    if setting == "confirm_remind_hours":
+        return f"{hours_words(v)} before" if v else PAGE_WORDS["reminder_off"]
     if setting == "first_come":
         return PAGE_WORDS["first_to_join"] if v else PAGE_WORDS["by_priority"]
     if setting == "split_policy":
@@ -1476,6 +1500,11 @@ def remind_box(reg: Registry, ev: rc.RaidEvent, rs=None) -> dict:
     Its fp carries the run's rev; the counts are in the sentences, so an answer meanwhile changes it too."""
     if (closed := _closed(ev)):
         return refusal_box_for(closed[0])
+    if rs is not None and rc.raid_team(reg, ev):
+        from . import perms
+        from .discord_pool import channel_name
+
+        return confirm_reminder_box(reg, rs, ev, lambda cid: channel_name(perms.CLIENT, cid) if perms.CLIENT is not None else None)
     why = rc.remind_refusal(reg, ev)
     if why:
         return refusal_box_for(why)
@@ -1722,12 +1751,12 @@ def board_post_box(reg: Registry, rs, ev: rc.RaidEvent, options: list[dict], whe
     post is now, else where the event's Board posts resolve: the box opens on it), options [{value, label}] (the server's
     text channels; a value the list doesn't hold is added under PAGE_WORDS channel_gone)}. Refused (one sentence, Back
     alone) once every raid has ended or is cancelled. Its fp carries whether a post is up, where, and each raid's state."""
-    from .board_post import BOARD_OVER, BOARD_POST, BOARD_UPDATE
+    from .board_post import BOARD_OVER, post_words
     from .constants import PAGE_WORDS
 
     first = rc.first_part(rs, ev)
     parts = rc.event_parts(rs, first)
-    title = BOARD_UPDATE if first.board_channel_id else BOARD_POST
+    title = post_words(reg, first)[1 if first.board_channel_id else 0]
     if all(p.state in ("done", "cancelled") for p in parts):
         return refusal_box(title, BOARD_OVER)
     rev = ":".join([str(first.board_channel_id or ""), str(where or ""), *(p.state for p in parts)])
@@ -1737,6 +1766,8 @@ def board_post_box(reg: Registry, rs, ev: rc.RaidEvent, options: list[dict], whe
         opts.insert(0, {"value": str(where), "label": PAGE_WORDS["channel_gone"]})
     b["channel"] = {"label": BOARD_POST_TO, "value": str(where) if where else None, "options": opts}
     b["ping"] = {"label": BOARD_PING, "value": False}  # unticked: a post pings nobody unless the officer ticks it
+    if not first.board_channel_id and rc.raid_team(reg, first):  # its own Ping the roster (registry.TEAM_FIELDS)
+        b["ping"]["value"] = bool(rc.run_team(reg, first).get("roster_ping"))
     b["ping_jobs"] = {"label": BOARD_JOBS_PING, "value": not first.board_channel_id}  # Jon, 2026-12-21
     return b
 
@@ -1763,6 +1794,24 @@ def roster_message_box(reg: Registry, rs, ev: rc.RaidEvent, channel_name=None) -
 
 
 ROSTER_MESSAGE_VERB = "Send"
+
+
+def confirm_reminder_box(reg: Registry, rs, ev: rc.RaidEvent, channel_name=None) -> dict:
+    """Send confirmation reminder (Jon, 2026-12-28): the box before the rostered who have not answered are pinged under
+    the roster post. Refused (one sentence, Back alone) by teamrun.remind_refusal. Its fp carries who is still waited
+    for: an answer while the box is open answers 409 with the fresh box."""
+    from . import teamrun
+
+    first = rc.first_part(rs, ev)
+    if why := teamrun.remind_refusal(reg, rs, first):
+        return refusal_box(teamrun.REMIND, why)
+    _yes, waiting = teamrun.tally(rs, first)
+    where = channel_name(first.board_channel_id) if channel_name else None
+    head = f"The reminder is posted in {where}." if where else "The reminder is posted in the channel of the roster post."
+    who = ("It pings the 1 person on the roster who has not answered." if len(waiting) == 1
+           else f"It pings the {len(waiting)} people on the roster who have not answered.")
+    return box(teamrun.REMIND, [head, who, "Only Discord can delete it after it is posted."], ROSTER_MESSAGE_VERB,
+               rev=":".join([str(first.board_channel_id), *map(str, waiting)]))
 
 CLEARED = "The board is clear, so nobody is placed in a group now."  # the Clear the board route's answer
 
@@ -1971,6 +2020,18 @@ def open_now_box(reg: Registry, start, opens, lock_at, *, lineup: list[dict] | N
     return box(f"Open the sheet for {reg.local12(start, '%a %d %b')}?", [head, where, last], "Open the sheet", diff=[beside] if beside else (), rev=rev)
 
 
+def open_team_box(reg: Registry, start, opens, *, rev: str = "", beside: str | None = None) -> dict:
+    """Box 11 for a Raid team's coming-up night (Jon, 2026-12-28): how early it opens, that nothing is posted until an
+    officer posts the roster, and that its schedule won't open the night again."""
+    hours = (opens - reg.now_local()).total_seconds() / 3600
+    n, unit = (round(hours / 24), "day") if hours >= 24 else (round(hours), "hour")
+    lines = [f"The event opens now, {count_words(n)} {unit}{'' if n == 1 else 's'} early." if n >= 1 else "The event opens now.",
+             "Nothing is posted until an officer posts the roster."]
+    if n >= 1:
+        lines.append("The schedule won't open that night again.")
+    return box(f"Open the event for {reg.local12(start, '%a %d %b')}?", lines, "Open the event", diff=[beside] if beside else (), rev=rev)
+
+
 OPEN_UNREAD = "The bot couldn't read when this sheet opens and locks, so nothing was opened and the event stays coming up."
 
 
@@ -1986,6 +2047,8 @@ def open_box_for(reg: Registry, rid: str, p: dict, *, here: bool = False) -> dic
     lineup = [{"raid": rid, "rosters": int(sd.get("rosters") or 1)}] + [
         {"raid": e["raid"], "rosters": int(e.get("rosters") or 1), **({"starts": int(e["starts"])} if e.get("starts") is not None else {})}
         for e in p.get("later") or []]
+    if sd.get("raid_team"):
+        return open_team_box(reg, start, start - timedelta(hours=float(sd["signup_lead_hours"])), rev=p.get("occurrence") or "", beside=p.get("beside"))
     lead, lock = float(sd["signup_lead_hours"]), float(sd["lock_hours_before"])
     return open_now_box(reg, start, start - timedelta(hours=lead), start - timedelta(hours=lock), lineup=lineup,
                         channel=bool(p.get("channel")), rev=p.get("occurrence") or "", here=here, beside=p.get("beside"))
@@ -2063,7 +2126,7 @@ def schedule_create_box(reg: Registry, entry: dict) -> dict:
     name = entry.get("name") or entry.get("id")
     rep = repeat_words(reg, entry)
     if (entry.get("kind") or "weekly") == "pickup":
-        lines = ["This schedule opens no event by itself.", "An officer opens each event from it with Open the sheet.",
+        lines = ["This schedule opens no event by itself.", f"An officer opens each event from it with {'New event' if entry.get('raid_team') else 'Open the sheet'}.",
                  "You can edit or remove the schedule at any time."]
     elif rep is None:
         lines = ["No event opens until the schedule has event times.", "You can pause or edit the schedule at any time."]
@@ -2075,7 +2138,8 @@ def schedule_create_box(reg: Registry, entry: dict) -> dict:
         lines = [head]
         if first is not None:
             opens = first - timedelta(hours=_lead_hours(reg, entry))
-            lines.append("Its first sheet opens within a minute." if opens <= reg.now_local() else f"Its first sheet opens {reg.local12(opens)}.")
+            it = "event" if entry.get("raid_team") else "sheet"
+            lines.append(f"Its first {it} opens within a minute." if opens <= reg.now_local() else f"Its first {it} opens {reg.local12(opens)}.")
         lines.append("You can pause or edit the schedule at any time.")
     return box(f"Create {name}?", lines, "Create schedule", rev=_schedule_rev(reg, entry.get("id") or ""))
 
@@ -2100,6 +2164,7 @@ def schedule_save_box(reg: Registry, rs, sid: str, fields, diff=()) -> dict:
     SCHEDULE_TIME_SETTINGS) or its lineup — said only when that is what changed; a priority change is read at each
     lock, so it reaches the events open now; a new name or note shows at once."""
     from .configops import SCHEDULE_TIME_SETTINGS
+    from .registry import TEAM_FIELDS
 
     entry = reg.schedule_entry(sid)
     name = entry.get("name") or entry["id"]
@@ -2114,7 +2179,7 @@ def schedule_save_box(reg: Registry, rs, sid: str, fields, diff=()) -> dict:
     else:
         nxt = _next_unopened(reg, rs, entry, entry["id"])
         lines = [f"The change starts with the {_day(reg, nxt)} event." if nxt else "The change starts with the next event it opens."]
-        kept = [w for w, f in (("timing", SCHEDULE_TIME_SETTINGS), ("lineup", LINEUP_FIELDS)) if keys & f]
+        kept = [w for w, f in (("settings" if keys & set(TEAM_FIELDS) else "timing", SCHEDULE_TIME_SETTINGS | set(TEAM_FIELDS)), ("lineup", LINEUP_FIELDS)) if keys & f]
         what = " and ".join(kept)
         said = _open_sentence(reg, opened, "The {day} event is already open and keeps its " + what + ".",
                               "The {n} open events keep their " + what + ".") if kept else None
@@ -2129,7 +2194,7 @@ def schedule_pause_box(reg: Registry, rs, sid: str) -> dict:
     entry = reg.schedule_entry(sid)
     name = entry.get("name") or entry["id"]
     opened = _open_events(reg, rs, entry["id"])
-    lines = ["No new sheet opens from this schedule.",
+    lines = [f"No new {'event' if entry.get('raid_team') else 'sheet'} opens from this schedule.",
              _open_sentence(reg, opened, "The event already open stays open.", "The {n} events already open stay open."),
              "Regulars keep their spots."]
     return box(f"Pause {name}?", [x for x in lines if x], "Pause", rev=_schedule_rev(reg, entry["id"]))
@@ -2140,7 +2205,7 @@ def schedule_resume_box(reg: Registry, rs, sid: str) -> dict:
     rs = _store(reg, rs)
     entry = reg.schedule_entry(sid)
     name = entry.get("name") or entry["id"]
-    lines = ["Sheets open from this schedule again."]
+    lines = [f"{'Events' if entry.get('raid_team') else 'Sheets'} open from this schedule again."]
     nxt = _next_unopened(reg, rs, entry, entry["id"]) if (entry.get("kind") or "weekly") != "pickup" else None
     if nxt is not None:
         opens = nxt - timedelta(hours=_lead_hours(reg, entry))

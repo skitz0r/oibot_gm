@@ -88,7 +88,7 @@ PAGE_WORDS = {
     "paused": "Paused", "paused_by": "Paused by {who}", "reminded_by": "{when}, by {who}", "away_reason": "{name} ({reason})",
     "confirm_pending": "Not sent yet. The bot sends them within a minute.", "times_in": "Times in {zone}.", "test_run": "test event",
     # the Lock Confirmation row's values (rc.confirmation_words; the owner's Y/N, 2026-11-25)
-    "asked_at_lock": "Yes", "not_asked_at_lock": "No", "no_sheet_yet": "no sheet yet", "from": "From {when}",
+    "asked_at_lock": "Yes", "not_asked_at_lock": "No", "no_sheet_yet": "no sheet yet", "not_open_yet": "not open yet", "from": "From {when}",
     "open_in_discord": "Open in Discord", "no_answer_yet": "no answer yet", "answers_one": "One for the whole evening",
     # the Automated Fill Requests row's values: the bot asks people for an open seat after the lock, or an officer does
     "bot_asks": "On", "officer_asks": "Off", "every_main": "Every main",
@@ -211,7 +211,10 @@ PAGE_WORDS = {
                         # the rest of a made channel's setup (the owner, 2026-12-16): the schedule's own section
                         "new_channel_then": "After the channel name", "new_channel_posts": "Posts in the event's channel",
                         "new_channel_topic": "Channel topic", "new_channel_role": "Who can see the channel",
-                        "delete_days": "Delete the event's channel from Archive"},
+                        "delete_days": "Delete the event's channel from Archive",
+                        # a Raid team schedule or event (Jon, 2026-12-28): its kind, and what its roster post does
+                        "raid_team": "How people join", "confirm_buttons": "Confirmation buttons",
+                        "confirm_remind_hours": "Confirmation reminder", "roster_ping": "Ping the roster"},
     # the (?) beside each switch of Sheet timing (the schedule editor and Edit event): exactly who gets what, when and
     # where — read from discord_raid.post_health / dm_on_open / lock_run / confirm_one / run_fill, raidcycle.fill_batch
     # (FILL_OVERASK one more than the shortfall, FILL_MAX_OPEN asks out at once) and expire_confirmation_asks
@@ -272,6 +275,14 @@ PAGE_WORDS = {
                         "There it takes Archive's permissions, unless a role limits who sees it. Unticked, the channel stays where it is.",
         "delete_days": "That many days after the channel moves to Archive, the bot deletes the channel and its messages. "
                        "A deleted channel can't be brought back. Unticked, the channel stays in Archive.",
+        # a Raid team's roster post (Jon, 2026-12-28), read from board_post / discord_team.TeamMixin
+        "confirm_buttons": "The roster post gets I'll be there and Can't make it for everyone rostered. "
+                           "I'll be there puts a check beside their name, and no answer keeps the seat. "
+                           "Can't make it opens the seat and tells the officers in the event's updates thread.",
+        "confirm_remind_hours": "That long before the raid, the bot posts one message under the roster. "
+                                "It pings only the rostered people who haven't answered. "
+                                "It is skipped when the roster was posted later than that.",
+        "roster_ping": "The first roster post pings everyone on it. The officer who posts it can untick this.",
     },
     # the Channels section: its title, the empty option of each select (the channel it falls back to), and a Details
     # row's value when an event's or a schedule's own channel differs from the guild's (where it comes from)
@@ -345,6 +356,22 @@ PAGE_WORDS = {
                     "out": {"label": "No thanks", "empty": "Nobody said No thanks."},
                     "none": {"label": "No answer yet", "empty": "Everyone who can raid has answered."},
                     "away": {"label": "Away", "empty": "Nobody is away that day."}},
+    # a Raid team event's tabs (Jon, 2026-12-28): the raiders by whether they can come, and the guests officers added
+    "team_tabs": {"in": {"label": "Available", "empty": "No raider is available for this event."},
+                  "out": {"label": "Can't make it", "empty": "Nobody said they can't make it."},
+                  "away": {"label": "Away", "empty": "Nobody is away that day."},
+                  "guests": {"label": "Guests", "empty": "No guest is on this event."}},
+    "team_title": "Raiders", "team_add": "Add a guest", "how_people_join": "How people join",
+    "who_is_expected": "Who is expected", "expected_n": "{rank}, {n} raiders", "expected_every": "Every member with a main, {n} raiders",
+    "unlinked_one": "1 member has no linked character, so they count as a guest", "unlinked_n": "{n} members have no linked character, so they count as guests",
+    "unlinked_link": "Open Members", "open_team_now": "Open the event now", "open_event": "Open the event", "open_sheet_now": "Open the sheet now", "roster_channel": "Channel", "team_channels": "Officers' cards and loot log channels",
+    "said_yes": "Said they'll be there",
+    "join_kinds": {"signups": {"label": "Signups", "note": "People join each event on a signup sheet"},
+              "team": {"label": "Raid team", "note": "Every raider is expected unless absent"}},
+    "roster_post": "Roster post", "roster_not_posted": "Not posted", "expected": "Expected",
+    "team_states": {"open": "roster not posted", "locked": "roster posted"},
+    "reminder_off": "Off",
+    "available_of": "{n} of {m} available placed", "available_of_bench": "{n} of {m} available placed, and {b} from the Bench",
     # the No answer yet tab's two headings (standing.is_raider), drawn once the guild's roster is read
     "signup_parts": {"raiders": "Raiders", "others": "Non-raiders and guests"},
     # the event card's Assignments section (spec 2026-12-02 §3, §5): headings, button words and aria labels only — a row

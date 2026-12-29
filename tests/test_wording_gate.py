@@ -80,7 +80,7 @@ SCHEDULE_SAMPLES = {
     "lineup": [{"raid": HY, "rosters": 2}], "rosters": 2, "active": False, "signup_lead_hours": 72, "nudge": False,
     "nudge_hours_before": 12, "lock_hours_before": 12, "confirm": False, "confirm_hours_before": 3, "autofill": False,
     "fill_ask_hours": 2, "open_dm": True, "split_policy": "first", "auto_lock": False, "auto_lock_fill": False,
-    "extra_rosters": True, "weights": {"rank": 5}, "first_come": True, "sheet_channel": "<#123>",
+    "extra_rosters": True, "raid_team": True, "confirm_buttons": True, "confirm_remind_hours": 24, "roster_ping": True, "weights": {"rank": 5}, "first_come": True, "sheet_channel": "<#123>",
     "officers_channel": "<#123>", "loot_log_channel": "<#123>", "board_channel": "<#123>", "new_channel": True,
     "new_channel_name": "ony", "new_channel_category": "456", "archive_days": 3, "new_channel_then": "day_date",
     "new_channel_posts": ["sheet_channel"], "new_channel_topic": "Onyxia night", "new_channel_role": "789", "delete_days": 7,

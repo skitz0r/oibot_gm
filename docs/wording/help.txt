@@ -16,6 +16,12 @@ Post board on the event page posts each raid's groups here and keeps them curren
 ## schedule_field_help · confirm
 At the lock, everyone rostered on the event's first raid gets a DM to Confirm or say Can't make it. With DMs off the ask waits on their Me page, and a seat unanswered by Confirm by is freed. Someone who takes a seat by confirming a fill request isn't asked again. With this off, the roster stands as locked and nobody is asked.
 
+## schedule_field_help · confirm_buttons
+The roster post gets I'll be there and Can't make it for everyone rostered. I'll be there puts a check beside their name, and no answer keeps the seat. Can't make it opens the seat and tells the officers in the event's updates thread.
+
+## schedule_field_help · confirm_remind_hours
+That long before the raid, the bot posts one message under the roster. It pings only the rostered people who haven't answered. It is skipped when the roster was posted later than that.
+
 ## schedule_field_help · delete_days
 That many days after the channel moves to Archive, the bot deletes the channel and its messages. A deleted channel can't be brought back. Unticked, the channel stays in Archive.
 
@@ -57,6 +63,9 @@ The health card, the lock cards, the event's updates thread and a loot council's
 
 ## schedule_field_help · open_dm
 When the sheet opens, each regular gets a DM with their answer so far and the sheet's buttons. The DM also says when the roster locks. With no regulars yet, every member in the server gets it, and nobody with DMs off is sent one.
+
+## schedule_field_help · roster_ping
+The first roster post pings everyone on it. The officer who posts it can untick this.
 
 ## schedule_field_help · sheet_channel
 The signup sheet posts here, with its thread for the lock and cancel lines. Changing it on a live event moves the sheet with every answer.

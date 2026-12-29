@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "@mantine/hooks";
 import { Anchor, Box as MBox, Button, Group, MultiSelect, SegmentedControl, Select, Stack, Text, Title } from "@mantine/core";
-import { api, ApiError, type Box, type ChannelSection, type Fact, type Meta, type ScheduleEditorOptions, type ScheduleList, type ScheduleView, type TextLink } from "../api";
+import { api, ApiError, type Box, type ChannelSection, type Fact, type Meta, type ScheduleEditorOptions, type ScheduleList, type ScheduleView, type TeamBlock, type TextLink } from "../api";
 import { fail, ok } from "../components/Page";
 import { Facts, ViewSection } from "../components/Facts";
 import { LinkedText } from "../components/LinkedText";
@@ -13,6 +13,7 @@ import { SlotEditor } from "../components/SlotEditor";
 import { useOpsSave } from "../components/ReviewModal";
 import { NameFields } from "../components/schedules/NameFields";
 import { PRIORITY_KEYS, PriorityFields, TimingFields } from "../components/schedules/SettingsFields";
+import { KindCards, noSheet, RaidersFacts, RosterPostFields, TEAM_KEYS, TEAM_OFF, TEAM_WEIGHTS, teamOf, type TeamDraft } from "../components/schedules/TeamFields";
 import { LineupBuilder, type LineupEntry, type PaletteRaid } from "../components/lineup/LineupBuilder";
 import { LineupPicture, type PictureStep } from "../components/lineup/LineupPicture";
 import { ChannelFields, MadeSection } from "../components/ChannelFields";
@@ -27,7 +28,7 @@ type Options = {
   today: string; raids: PaletteRaid[]; lineups: { id: string; name: string; lineup: LineupEntry[] }[];
   locks: { hours: number; words: string }[]; lineup_max: number; lineup_full: string;
   /** a one-off's own channels (empty = the guild's) */
-  channels: ChannelSection;
+  channels: ChannelSection; team: TeamBlock;
 };
 /** POST /api/raid/{rid}/open/preview with the New event fields (event_view.new_event_view): "What this makes" in the
  *  server's words — facts, each step's start, notes, the refusal box (a night already open, a past time) and, for a
@@ -70,6 +71,8 @@ function NewEvent({ meta }: { meta: Meta }) {
   // a one-off's Auto Lock and its auto-fill (issue 14): Auto Lock On, its auto-fill Off until the officer switches it on
   // (Jon, 2026-12-14: the lock only closes signups unless asked to do more)
   const [auto, setAuto] = useState<{ auto_lock: boolean; auto_lock_fill: boolean; extra_rosters: boolean }>({ auto_lock: true, auto_lock_fill: false, extra_rosters: false });
+  // a one-off's kind (Jon, 2026-12-28): null = Signups, else a Raid team's roster post settings
+  const [team, setTeam] = useState<TeamDraft | null>(null);
   // a one-off's own channels by place (null = the guild's); a schedule's night posts where its schedule says
   const [chans, setChans] = useState<Record<string, string | null>>({});
   // what the page started with (the first schedule's lineup, no day or time, the first Locks choice): the leave guard
@@ -94,15 +97,16 @@ function NewEvent({ meta }: { meta: Meta }) {
   }, []);
   useLive(() => setTick((t) => t + 1), ["run:", "config"]);  // an event opened elsewhere, a schedule edited: ask again
   const channels = Object.fromEntries(Object.entries(chans).filter(([, v]) => v)) as Record<string, string>;
-  const changes = !seed ? 0 : [from !== seed.from, day !== null, time !== null, lock !== seed.lock, !auto.auto_lock, auto.auto_lock_fill, auto.extra_rosters].filter(Boolean).length
+  const changes = !seed ? 0 : [from !== seed.from, day !== null, time !== null, ...(team ? [true, ...TEAM_KEYS.map((k) => team[k] !== TEAM_OFF[k])]
+    : [lock !== seed.lock, !auto.auto_lock, auto.auto_lock_fill, auto.extra_rosters])].filter(Boolean).length
     + Object.keys(channels).length
     + Array.from({ length: Math.max(lineup.length, seed.lineup.length) }, (_, k) => k)
       .filter((k) => JSON.stringify(lineup[k] ?? null) !== JSON.stringify(seed.lineup[k] ?? null)).length;
   useDirty("lineup:new", changes > 0, { n: changes, name: "New event" });
 
   const later = lineup.slice(1).map((e) => ({ raid: e.raid, rosters: e.rosters, starts: e.starts }));
-  const timing = { lock_hours_before: Number(lock), ...auto };
-  const body = lineup.length && day && time ? { when: wallTime(day, time), schedule: "", rosters: lineup[0].rosters, lineup: later, timing, channels } : null;
+  const how = team ? { team: { ...team, confirm_remind_hours: team.confirm_remind_hours || null } } : { timing: { lock_hours_before: Number(lock), ...auto } };
+  const body = lineup.length && day && time ? { when: wallTime(day, time), schedule: "", rosters: lineup[0].rosters, lineup: later, ...how, channels } : null;
   const asked = JSON.stringify([lineup[0]?.raid, body]);
   useEffect(() => {
     const n = ++seq.current;
@@ -146,7 +150,7 @@ function NewEvent({ meta }: { meta: Meta }) {
     }
     setBusy(true);
     try {
-      opened(await api.post<Opened>(url, { ...sent, rosters: lineup[0].rosters, lineup: later, timing, channels, ...(p.beside ? { beside: true } : {}) }));
+      opened(await api.post<Opened>(url, { ...sent, rosters: lineup[0].rosters, lineup: later, ...how, channels, ...(p.beside ? { beside: true } : {}) }));
     } catch (e) {
       const b = boxOf(e);
       if (b) await ask({ box: b }); else fail(e);
@@ -154,6 +158,7 @@ function NewEvent({ meta }: { meta: Meta }) {
     } finally { setBusy(false); }
   }
 
+  const W = meta.page_words;
   const fromData = [...opts.lineups.map((l) => ({ value: l.id, label: l.name })), { value: "", label: "An empty lineup" }];
   return (
     <Stack gap={0} className={css.touch}>
@@ -162,6 +167,9 @@ function NewEvent({ meta }: { meta: Meta }) {
         <Anchor component="button" type="button" onClick={() => guardNav(EVENTS)}>Back to Events</Anchor>
       </Group>
       <div className={css.view} style={{ marginTop: 18 }}>
+        {!scheduled && (  /* a schedule's night is its schedule's kind */
+          <ViewSection title={W.how_people_join}><KindCards words={W} team={!!team} onPick={(on) => setTeam((t) => (on ? t ?? TEAM_OFF : null))} /></ViewSection>
+        )}
         <ViewSection title="Start from">
           <Select label="Copy a lineup" w={260} maw="100%" allowDeselect={false} value={from} data={fromData} comboboxProps={{ withinPortal: true }}
             onChange={(v) => {
@@ -180,18 +188,18 @@ function NewEvent({ meta }: { meta: Meta }) {
         <ViewSection title="When">
           <WhenPicker label="When the event starts" day={day} time={time} minDate={opts.today}
             onDay={setDay} onTime={setTime}>
-            {!scheduled && (
+            {!scheduled && !team && (
               <Select label="Locks" w={180} allowDeselect={false} value={lock} comboboxProps={{ withinPortal: true }}
                 data={opts.locks.map((l) => ({ value: String(l.hours), label: l.words }))} onChange={(v) => { if (v) setLock(v); }} />
             )}
           </WhenPicker>
-          {!scheduled && (  /* the schedule editor's own Auto Lock pair: the same labels, (?) and greyed auto-fill */
+          {!scheduled && !team && (  /* the schedule editor's own Auto Lock pair: the same labels, (?) and greyed auto-fill */
             <div style={{ marginTop: 12 }}>
               <TimingFields words={meta.page_words} values={auto} hours={{}} shown={(k) => k === "auto_lock" || k === "auto_lock_fill" || k === "extra_rosters"}
                 onChange={(k, v) => setAuto((a) => ({ ...a, [k]: v === true }))} />
             </div>
           )}
-          {!scheduled && (  /* where this one-off posts: collapsed, empty = the guild's channels */
+          {!scheduled && !team && (  /* where this one-off posts: collapsed, empty = the guild's channels */
             <div style={{ marginTop: 12 }}>
               <ChannelFields section={opts.channels} values={chans} about={meta.page_words.help_about} gone={meta.page_words.channel_gone}
                 nameDefault={p?.new_channel_name ?? null}
@@ -199,6 +207,15 @@ function NewEvent({ meta }: { meta: Meta }) {
             </div>
           )}
         </ViewSection>
+        {!scheduled && team && (
+          <>
+            <ViewSection title={W.team_title}><RaidersFacts words={W} team={opts.team} /></ViewSection>
+            <ViewSection title={W.roster_post}>
+              <RosterPostFields words={W} values={team} hours={opts.team.hours} onChange={(x) => setTeam((t) => ({ ...(t ?? TEAM_OFF), ...x }))}
+                section={opts.channels} channels={chans} onChannels={(x) => setChans((c) => ({ ...c, ...x }))} nameDefault={p?.new_channel_name ?? null} />
+            </ViewSection>
+          </>
+        )}
         <ViewSection title={meta.page_words.what_this_makes}>
           <Stack gap="sm">
             {!lineup.length && <Text size="sm" c="dimmed">{meta.page_words.new_event_no_lineup}</Text>}
@@ -214,7 +231,7 @@ function NewEvent({ meta }: { meta: Meta }) {
             {p && !refusal && (p.warnings || []).map((s) => <Text key={s} size="sm" c="yellow.5" role="status"><LinkedText text={s} links={p.links} /></Text>)}
             <Group justify="flex-end" gap="sm" mt="xs">
               <Button variant="default" onClick={() => guardNav(EVENTS)}>Back</Button>
-              {!refusal && <Button disabled={!ready} loading={busy} onClick={open}>Open the sheet</Button>}
+              {!refusal && <Button disabled={!ready} loading={busy} onClick={open}>{(scheduled ? p?.box?.verb : null) || (team ? W.open_event : "Open the sheet")}</Button>}
             </Group>
           </Stack>
         </ViewSection>
@@ -378,6 +395,8 @@ type SchedDraft = {
   lineup: LineupEntry[]; timing: Record<string, number | boolean>; split: string; weights: Record<string, string>;
   /** its own channels by place (null = the guild's) */
   channels: Record<string, string | null>;
+  /** its kind: true = Raid team, whose own settings are `team` (both halves are kept while the kind is switched) */
+  raidTeam: boolean; team: TeamDraft;
 };
 /** The places the server's Channels section names (opts.channels.fields): never a hand-kept list (Post board review I1). */
 const channelKeys = (o: Opts): string[] => [...o.channels.fields.map((f) => f.key), ...(o.channels.new_channel?.keys ?? [])];
@@ -419,11 +438,13 @@ function seedOf(opts: Opts, view: ScheduleView | null, from: string): SchedDraft
       timing: Object.fromEntries([...TIMING_HOURS, ...TIMING_SWITCHES].filter((k) => st[k] !== undefined && st[k] !== null).map((k) => [k, st[k] as number | boolean])),
       split: String(st.split_policy || ""), weights,
       channels: Object.fromEntries(channelKeys(opts).map((k) => [k, storedChannel(st[k])])),
+      raidTeam: st.raid_team === true, team: teamOf(st),
     };
   }
   const lineup = (opts.lineups.find((l) => l.id === from)?.lineup || []).map((e) => ({ ...e }));
   return { name: "", id: "", idTyped: false, kind: "weekly", slots: [], days: [], time: "20:00", lineup, timing: suggested(opts, "weekly", lineup[0]?.raid),
-    split: "", weights: Object.fromEntries(PRIORITY_KEYS.map((k) => [k, ""])), channels: Object.fromEntries(channelKeys(opts).map((k) => [k, null])) };
+    split: "", weights: Object.fromEntries(PRIORITY_KEYS.map((k) => [k, ""])), channels: Object.fromEntries(channelKeys(opts).map((k) => [k, null])),
+    raidTeam: false, team: { ...TEAM_OFF } };
 }
 /** A new schedule's edits against its seed: one per field that differs (the weights one per key; `idTyped` is how the
  *  id came, not an edit). */
@@ -498,15 +519,20 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
     const lineupOut = d.lineup.map((e, i) => ({ raid: e.raid, rosters: e.rosters,
       ...(i > 0 && (held.has(e.raid) || e.starts !== chained(d.lineup, o, i)) ? { starts: e.starts } : {}) }));
     const shown = (k: string) => !(d.kind === "pickup" && PICKUP_HIDDEN.has(k));
+    const weighs = (k: string) => !d.raidTeam || (TEAM_WEIGHTS as readonly string[]).includes(k);
     const fields: Record<string, unknown> = {};
+    // each kind sends its own half: a Raid team has no sheet to time, a signup schedule no roster post to set
+    const timed = !d.raidTeam;
+    const teamField = (k: (typeof TEAM_KEYS)[number]) => (k === "confirm_remind_hours" ? d.team[k] || null : d.team[k]);
     if (!sid) {
       Object.assign(fields, { kind: d.kind, ...(d.name.trim() ? { name: d.name.trim() } : {}) });
       if (d.kind === "weekly") fields.slots = d.slots;
       if (d.kind === "lockout") Object.assign(fields, { days: d.days.map(Number), time: d.time });
       fields.lineup = lineupOut;
-      for (const k of [...TIMING_HOURS, ...TIMING_SWITCHES]) if (shown(k) && d.timing[k] !== undefined) fields[k] = d.timing[k];
+      if (timed) { for (const k of [...TIMING_HOURS, ...TIMING_SWITCHES]) if (shown(k) && d.timing[k] !== undefined) fields[k] = d.timing[k]; }
+      else { fields.raid_team = true; for (const k of TEAM_KEYS) if (d.team[k]) fields[k] = teamField(k); }
       if (d.split) fields.split_policy = d.split;
-      const w = Object.fromEntries(Object.entries(d.weights).filter(([, v]) => v !== "").map(([k, v]) => [k, Number(v)]));
+      const w = Object.fromEntries(Object.entries(d.weights).filter(([k, v]) => v !== "" && weighs(k)).map(([k, v]) => [k, Number(v)]));
       if (Object.keys(w).length) fields.weights = w;
       for (const k of channelKeys(o)) if (d.channels[k]) fields[k] = d.channels[k];
       return fields;
@@ -516,9 +542,11 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
     if (d.kind === "lockout" && JSON.stringify(d.days) !== JSON.stringify(base.days)) fields.days = d.days.map(Number);
     if (d.kind === "lockout" && d.time !== base.time) fields.time = d.time;
     if (JSON.stringify(d.lineup) !== JSON.stringify(base.lineup)) fields.lineup = lineupOut;
-    for (const k of [...TIMING_HOURS, ...TIMING_SWITCHES]) if (shown(k) && d.timing[k] !== base.timing[k]) fields[k] = d.timing[k];
+    if (d.raidTeam !== base.raidTeam) fields.raid_team = d.raidTeam;
+    if (timed) { for (const k of [...TIMING_HOURS, ...TIMING_SWITCHES]) if (shown(k) && d.timing[k] !== base.timing[k]) fields[k] = d.timing[k]; }
+    else for (const k of TEAM_KEYS) if (d.team[k] !== base.team[k]) fields[k] = teamField(k);
     if (d.split !== base.split) fields.split_policy = d.split || null;
-    const w = Object.fromEntries(Object.entries(d.weights).filter(([k, v]) => v !== base.weights[k]).map(([k, v]) => [k, v === "" ? null : Number(v)]));
+    const w = Object.fromEntries(Object.entries(d.weights).filter(([k, v]) => v !== base.weights[k] && weighs(k)).map(([k, v]) => [k, v === "" ? null : Number(v)]));
     if (Object.keys(w).length) fields.weights = w;
     for (const k of channelKeys(o)) if ((d.channels[k] ?? null) !== (base.channels[k] ?? null)) fields[k] = d.channels[k] ?? null;  // null = back to the guild's
     return fields;
@@ -540,7 +568,8 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
   const shown = (k: string) => !(pickup && PICKUP_HIDDEN.has(k));
   /** every label is the server's word for the setting (PAGE_WORDS schedule_fields): the Save box's diff lines say the same */
   const W = meta.page_words, F = W.schedule_fields;
-  const KINDS = (["weekly", "lockout", "pickup"] as const).map((value) => ({ value, label: W.kinds[value] }));  // the server's words (PAGE_WORDS kinds)
+  // a pickup template is an open sheet anyone may join: a Raid team repeats weekly or by lockout
+  const KINDS = (["weekly", "lockout", "pickup"] as const).filter((k) => k !== "pickup" || !d.raidTeam).map((value) => ({ value, label: W.kinds[value] }));  // the server's words (PAGE_WORDS kinds)
   const useRaids = `Use ${W.raids_own}`;  // the Priority section's button: clears every weight back to the raid's
   const raidWeights = pickup ? opts.adhoc.weights : firstRaid?.weights || {};
 
@@ -573,6 +602,11 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
         <Anchor component="button" type="button" onClick={() => guardNav(back)}>{sid ? "Back to the schedule" : "Back to Schedules"}</Anchor>
       </Group>
       <div className={css.view} style={{ marginTop: 18 }}>
+        {!(sid && pickup) && (
+          <ViewSection title={W.how_people_join}>
+            <KindCards words={W} team={d.raidTeam} onPick={(on) => set({ raidTeam: on, ...(on && d.kind === "pickup" ? { kind: "weekly" } : {}) })} />
+          </ViewSection>
+        )}
         {!sid && (
           <ViewSection title="Start from">
             <Select label="Copy a lineup" w={260} maw="100%" allowDeselect={false} value={from} data={fromData} comboboxProps={{ withinPortal: true }}
@@ -609,13 +643,22 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
             {pickup && <Text size="sm" c="dimmed">{meta.page_words.by_an_officer}</Text>}
           </Stack>
         </ViewSection>
+        {d.raidTeam && (
+          <>
+            <ViewSection title={W.team_title}><RaidersFacts words={W} team={{ ...opts.team, expected: view?.regulars?.count ? view.regulars.words : opts.team.expected }} /></ViewSection>
+            <ViewSection title={W.roster_post}>
+              <RosterPostFields words={W} values={d.team} hours={opts.team.hours} onChange={(x) => set({ team: { ...d.team, ...x } })}
+                section={opts.channels} channels={d.channels} onChannels={setChannels} madeHere={false} />
+            </ViewSection>
+          </>
+        )}
         {opts.channels.new_channel && (
           <ViewSection title={opts.channels.new_channel.title}>
-            <MadeSection block={opts.channels.new_channel} values={d.channels} patch={setChannels} about={W.help_about}
+            <MadeSection block={d.raidTeam ? noSheet(opts.channels.new_channel) : opts.channels.new_channel} values={d.channels} patch={setChannels} about={W.help_about}
               base={firstRaid?.made_base ?? ""} preview={madePreview} />
           </ViewSection>
         )}
-        <ViewSection title="Sheet timing">
+        {!d.raidTeam && <ViewSection title="Sheet timing">
           {/* the ONE Sheet timing component Edit event uses too (components/schedules/SettingsFields) */}
           <TimingFields words={W} values={d.timing} hours={opts.hours} shown={(k) => shown(k)} onChange={setTiming}
             presets={pickup ? undefined : opts.presets} onPreset={(values) => { setTimingTyped(true); set({ timing: { ...d.timing, ...values } }); }} />
@@ -624,9 +667,9 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
             <ChannelFields section={opts.channels} values={d.channels} about={W.help_about} gone={W.channel_gone}
               onChange={(k, v) => set({ channels: { ...d.channels, [k]: v } })} onPatch={setChannels} madeHere={false} />
           </div>
-        </ViewSection>
+        </ViewSection>}
         <ViewSection title={F.weights} action={<Button variant="subtle" size="sm" onClick={() => set({ weights: Object.fromEntries(Object.keys(d.weights).map((k) => [k, ""])), split: "" })}>{useRaids}</Button>}>
-          <PriorityFields words={W} weights={d.weights} maxWeight={opts.max_weight} policies={opts.split_policies}
+          <PriorityFields words={W} keys={d.raidTeam ? TEAM_WEIGHTS : undefined} weights={d.weights} maxWeight={opts.max_weight} policies={opts.split_policies}
             same={(k) => W.weight_same.replace("{n}", String(raidWeights[k] ?? 0))}
             onWeight={(k, v) => set({ weights: { ...d.weights, [k]: v } })}
             splits={[{ key: "split", label: F.split_policy, value: d.split, same: useRaids, onChange: (v) => set({ split: v }) }]} />

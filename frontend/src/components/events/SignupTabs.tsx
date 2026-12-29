@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Box, Group, Tabs, Text, Tooltip } from "@mantine/core";
-import type { EventPerson, MemberPerson, Meta, SignupTab } from "../../api";
+import type { EventPerson, MemberPerson, Meta, SignupTab, TeamTab } from "../../api";
 import { GameIcon } from "../Icons";
 import css from "../../pages/listpage.module.css";
 
@@ -31,6 +31,7 @@ function PersonLine({ p, meta, right }: { p: AnyPerson; meta: Meta; right?: Reac
         )}
         <Text size="sm" fw={600} truncate>{p.display_name}</Text>
         {p.character && p.character !== p.display_name && <Text size="sm" c="dimmed" truncate>{p.character}</Text>}
+        {"why" in p && p.why && <Text size="sm" c="dimmed" truncate>{p.why}</Text>}
         {callout && <Tooltip label={meta.page_words.called_out}><Text span size="sm" aria-label={meta.page_words.called_out}>⚑</Text></Tooltip>}
       </Group>
       {right}
@@ -52,24 +53,25 @@ function parts(people: AnyPerson[], meta: Meta): { title: string | null; people:
  *  tab lists its members grouped by class, a class per column under its class icon and count (the Discord sheet's
  *  layout), one member per line; an empty tab says so in the server's sentence. The labels and empty sentences are
  *  meta.page_words.signup_tabs. The officers' No answer yet tab splits into Raiders and the rest (parts). `right` draws the end of a row (the officers' ⋮; nothing on the members' page). */
-export function SignupTabs({ tabs, counts, rows, meta, right }: {
-  tabs: SignupTab[]; counts: Record<string, number>; rows: Record<string, MemberPerson[] | EventPerson[]>; meta: Meta;
+export function SignupTabs({ tabs, counts, rows, meta, right, words = meta.page_words.signup_tabs }: {
+  tabs: (SignupTab | TeamTab)[];
+  /** the tabs' labels and empty sentences (a Raid team event's: page_words.team_tabs) */
+  words?: Partial<Record<SignupTab | TeamTab, { label: string; empty: string }>>; counts: Record<string, number>; rows: Record<string, MemberPerson[] | EventPerson[]>; meta: Meta;
   right?: (p: EventPerson | MemberPerson) => React.ReactNode;
 }) {
-  const [tab, setTab] = useState<SignupTab>(tabs[0]);
-  const words = meta.page_words.signup_tabs;
+  const [tab, setTab] = useState<SignupTab | TeamTab>(tabs[0]);
   return (
-    <Tabs value={tab} onChange={(v) => v && setTab(v as SignupTab)} keepMounted={false}>
+    <Tabs value={tab} onChange={(v) => v && setTab(v as SignupTab | TeamTab)} keepMounted={false}>
       <Tabs.List>
         {tabs.map((t) => (
-          <Tabs.Tab key={t} value={t} rightSection={<Text span size="sm" fw={700} c={counts[t] ? undefined : "dimmed"}>{counts[t] || 0}</Text>}>{words[t].label}</Tabs.Tab>
+          <Tabs.Tab key={t} value={t} rightSection={<Text span size="sm" fw={700} c={counts[t] ? undefined : "dimmed"}>{counts[t] || 0}</Text>}>{words[t]?.label}</Tabs.Tab>
         ))}
       </Tabs.List>
       {tabs.map((t) => {
         const people: AnyPerson[] = rows[t] || [];
         return (
           <Tabs.Panel key={t} value={t}>
-            {people.length === 0 ? <Text size="sm" c="dimmed" mt="sm">{words[t].empty}</Text> : parts(people, meta).map((part) => (
+            {people.length === 0 ? <Text size="sm" c="dimmed" mt="sm">{words[t]?.empty}</Text> : parts(people, meta).map((part) => (
               <Box key={part.title || ""} mt={part.title ? "lg" : undefined}>
                 {part.title && <Group gap={8}><Text size="sm" fw={700}>{part.title}</Text><Text size="sm" fw={700} c="dimmed">{part.people.length}</Text></Group>}
                 <div className={css.classes}>

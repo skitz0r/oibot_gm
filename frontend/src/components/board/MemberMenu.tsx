@@ -307,12 +307,13 @@ export function useAnswerBox(run: string, onDone: () => Promise<void> | void): [
   return [open, dialog, busy];
 }
 
-export function SomeoneElse({ run, people, onDone }: { run: string; people: Person[]; onDone: () => Promise<void> | void }) {
+/** Answer for a member with no answer yet; `label` = a Raid team event's own word for it (Add a guest). */
+export function SomeoneElse({ run, people, onDone, label = "Answer for someone" }: { run: string; people: Person[]; onDone: () => Promise<void> | void; label?: string }) {
   const [open, dialog, busy] = useAnswerBox(run, onDone);
   return (
     <>
       <Button size="xs" variant="default" loading={busy} disabled={!people.length}
-        onClick={() => { if (people[0]) open(people, { person: people[0] }); }}>Answer for someone</Button>
+        onClick={() => { if (people[0]) open(people, { person: people[0] }); }}>{label}</Button>
       {dialog}
     </>
   );

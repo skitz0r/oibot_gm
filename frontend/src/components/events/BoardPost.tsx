@@ -94,20 +94,54 @@ export function useRosterMessage(ev: EventView, onChanged: () => void): [() => P
   return [open, dialog];
 }
 
+/** Send confirmation reminder (Jon, 2026-12-28): the SERVER's box (consequences.confirm_reminder_box) — how many are
+ *  pinged and where. A press sends its fp; an answer given meanwhile brings the fresh box (409). */
+export function useConfirmReminder(ev: EventView, onChanged: () => void): [() => Promise<void>, React.ReactNode] {
+  const [ask, dialog] = useConfirmBox(["run:"]);
+  const url = `/api/run/${encodeURIComponent(ev.key)}/remind`;
+  async function open() {
+    const preview = async (): Promise<Box> => {
+      try { return (await api.post<{ box: Box }>(url, { preview: true })).box; } catch (e) { const b = boxOf(e); if (b) return b; throw e; }
+    };
+    let first: Box;
+    try { first = await preview(); } catch (e) { fail(e); return; }
+    const said = { text: "" };
+    const done = await ask({
+      box: first, refresh: preview,
+      act: async (fp) => {
+        try { said.text = (await api.post<{ message: string }>(url, { seen: fp })).message; return null; }
+        catch (e) { const b = boxOf(e); if (b) return b; throw e; }
+      },
+    });
+    if (done) { if (said.text) ok(said.text); onChanged(); }
+  }
+  return [open, dialog];
+}
+
+/** Post roster, the main button of a Raid team event until its roster is posted (it sits where Lock now does). */
+export function PostRosterButton({ ev, onChanged }: { ev: EventView; onChanged: () => void }) {
+  const [open, dialog] = useBoardPost(ev, onChanged);
+  return <><Button onClick={open}>{ev.board_post?.button}</Button>{dialog}</>;
+}
+
 /** The buttons under the board (open or locked events): the server's words — Message the roster while a post is up,
- *  then Post board or Update board post. */
+ *  Send confirmation reminder on a posted Raid team roster with its buttons on, then Post board or Update board post
+ *  (a Raid team event's first post is the header's Post roster). */
 export function BoardPostButton({ ev, onChanged }: { ev: EventView; onChanged: () => void }) {
   const [open, dialog] = useBoardPost(ev, onChanged);
   const [message, messageDialog] = useRosterMessage(ev, onChanged);
-  if (!ev.board_post?.button) return null;
+  const [remind, remindDialog] = useConfirmReminder(ev, onChanged);
+  if (!ev.board_post?.button || (ev.raid_team && ev.state === "open")) return null;
   return (
     <>
-      <Group justify="flex-end" mt="xs" mb="md" gap="sm">
+      <Group justify="flex-end" mt="xs" mb="md" px={20} gap="sm">
         {ev.board_post.message && <Button variant="default" onClick={message}>{ev.board_post.message}</Button>}
+        {ev.board_post.remind && <Button variant="default" onClick={remind}>{ev.board_post.remind}</Button>}
         <Button variant="default" onClick={open}>{ev.board_post.button}</Button>
       </Group>
       {dialog}
       {messageDialog}
+      {remindDialog}
     </>
   );
 }

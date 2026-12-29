@@ -1,0 +1,11 @@
+/* How people join: two cards side by side, one under the other on a phone. The picked one is filled and outlined. */
+.kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.kind { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; min-height: 44px; border-radius: var(--skin-r, 9px);
+  border: 1px solid var(--mantine-color-slate-5); outline: 1px solid transparent; }
+.kind:hover { border-color: var(--mantine-color-slate-3); }
+.kind:focus-visible { outline: 2px solid var(--mantine-color-teal-5); outline-offset: 1px; }
+.kind[data-on] { border-color: var(--mantine-color-text); outline-color: var(--mantine-color-text); background: color-mix(in srgb, var(--mark, var(--mantine-color-yellow-5)) 24%, transparent); }
+.dot { flex: none; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--mantine-color-dimmed); }
+.kind[data-on] .dot { border: 5px solid var(--mantine-color-text); }
+.warn { padding: 8px 12px; max-width: 900px; border-left: 4px solid var(--mark, var(--mantine-color-yellow-5)); background: color-mix(in srgb, var(--mark, var(--mantine-color-yellow-5)) 14%, transparent); }
+@media (max-width: 48em) { .kinds { grid-template-columns: minmax(0, 1fr); gap: 8px; } }

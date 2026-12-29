@@ -42,7 +42,7 @@ def _seat_roster(reg: Registry, ev: "rc.RaidEvent", m) -> int | None:
 def _answer(reg: Registry, first: "rc.RaidEvent", viewer: int) -> str:
     """The viewer's own standing on the event in the Me page's word (rc.answer_word on the first raid)."""
     s = first.signups.get(str(viewer))
-    return rc.answer_word(first, s.status if s else None, _seat_roster(reg, first, reg.members.get(int(viewer))))
+    return rc.answer_word(first, s.status if s else None, _seat_roster(reg, first, reg.members.get(int(viewer))), rc.raid_team(reg, first))
 
 
 def member_event_list(reg: Registry, rs: "rc.RaidStore", now: datetime, viewer: int) -> dict:
@@ -60,7 +60,7 @@ def member_event_list(reg: Registry, rs: "rc.RaidStore", now: datetime, viewer: 
         state = event_view._state(parts)
         rows.append({"key": first.key, "title": reg.local12(first.start),
                      "subtitle": event_view._raids_words(reg, event_view._lineup(reg, rs, first, parts)),
-                     "state": state, "chip": rc.RUN_STATE_WORDS[state], "answer": _answer(reg, first, viewer)})
+                     "state": state, "chip": rc.state_word(reg, first, state), "answer": _answer(reg, first, viewer)})
     coming = [{"title": reg.local12(t), "subtitle": f"{event_view._raids_words(reg, s['lineup'])} · {schedule_name(s)}"}
               for s, t, _occ in event_view.coming_nights(reg, rs, now)]
     return {"open": rows, "coming": coming, "tz_words": event_view.tz_words(reg), "empty": PAGE_WORDS["member_events_empty"]}
@@ -133,11 +133,16 @@ def member_event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", vie
                event_view._fact("Locks", reg.local12(first.locked_at or hard))]
     if rc.run_confirms(reg, first):
         details.append(event_view._fact("Confirm by", reg.local12(confirm)))
+    if rc.raid_team(reg, first):  # no sheet and no lock: the roster post once it is up
+        details = details[:2]
+        post = event_view._roster_url(reg, first)
+        details.append(event_view._fact(PAGE_WORDS["roster_post"], PAGE_WORDS["open_in_discord"] if post else PAGE_WORDS["roster_not_posted"], post))
     url = event_view._sheet_url(reg, first)
-    details.append(event_view._fact("Signup sheet", PAGE_WORDS["open_in_discord"], url) if url
-                   else event_view._fact("Signup sheet", PAGE_WORDS["sheet_not_posted"]))
+    if not rc.raid_team(reg, first):
+        details.append(event_view._fact("Signup sheet", PAGE_WORDS["open_in_discord"], url) if url
+                       else event_view._fact("Signup sheet", PAGE_WORDS["sheet_not_posted"]))
     return {"key": first.key, "title": reg.local12(first.start), "subtitle": event_view._raids_words(reg, lineup),
-            "state": state, "chip": rc.RUN_STATE_WORDS[state],
+            "state": state, "chip": rc.state_word(reg, first, state), "raid_team": rc.raid_team(reg, first),
             "test_chip": PAGE_WORDS["test_run"] if rc.rehearsal_run(reg, first) else None,
             "details": details, "signups": _signups(reg, first),
             "rosters": [_part(reg, p, p.key == first.key) for p in parts if p.state in ("locked", "done")],

@@ -74,7 +74,7 @@ export function ComingUpView({ sid, occurrence, tick, onChanged }: { sid: string
     <section className={css.view} aria-label={view.title}>
       <EventHead title={view.title} chip={view.chip}>
         <Stack gap={2} align="flex-end">
-          <Button disabled={!view.can_open} onClick={openNow}>Open the sheet now</Button>
+          <Button disabled={!view.can_open} onClick={openNow}>{view.open_words}</Button>
           {!view.can_open && view.why && <Text size="xs" c="dimmed" maw={320} ta="right">{view.why}</Text>}
         </Stack>
       </EventHead>
