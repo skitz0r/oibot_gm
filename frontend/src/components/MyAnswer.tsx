@@ -7,7 +7,7 @@ import { guardClick } from "./LeaveGuard";
 import { fail, ok } from "./Page";
 import css from "../pages/me.module.css";
 
-/** One live sheet, answerable here (design B1) — the Me page's My sheets row and the members' event page's Your answer
+/** One live sheet, answerable here (design B1) — the Me page's raid row and the members' event page's Your answer
  *  (`link` makes the raid line a link to that event's page): Join · Bench · No thanks while the sheet is open (the current answer filled), a
  *  character select when you have more than one (`dated` = a row of the Me page's list by date: the date in its own column), and — on a locked run you joined or are rostered on — "Can't make it…" with an
  *  optional note for the officers. Rendered from the server's state only: every button is disabled while a press is in flight,
