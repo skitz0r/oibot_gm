@@ -455,6 +455,8 @@ export interface EventEdit {
   max_weight: number; split_policies: string[];
   /** the event's own channels (they change until it ends); `note` = the started event's one line (only the channels change) */
   channels: ChannelSection; note: string | null;
+  /** the channel the bot made for the event: its name in Discord and the settings that still change (rc.MADE_EDIT); null = none made */
+  made: { title: string; name: string; block: NewChannelBlock; values: Record<string, string | null> } | null;
 }
 /** The Channels section (event_view.channel_section): each place's label, (?), own channel id (null = the fallback) and
  *  the empty choice's words; the server's text channels. */
@@ -1191,6 +1193,8 @@ export interface TimesSlot { id: string; when: string; held: boolean; ticked: nu
 /** GET /api/times/{key}: one choice of times with its plan and its two boxes. */
 export interface TimesView {
   key: string; raid_name: string; size: number; state: "open" | "confirmed" | "cancelled"; state_words: string; closed: boolean; title: string;
+  /** when answers close, guild wall time 'YYYY-MM-DD HH:MM' (null = when the plan is confirmed); `today` = the guild's date */
+  closes_local: string | null; today: string;
   /** the plan's own name (null = the raid's), `label` = name or raid name */
   name: string | null; label: string; max_name: number; n_groups: number; group_size: number;
   any_held: boolean; any_placed: boolean; warnings?: string[]; answered: number; cannot: string[]; left_out: string[]; can_add: boolean; can_remove: boolean; max_times: number;

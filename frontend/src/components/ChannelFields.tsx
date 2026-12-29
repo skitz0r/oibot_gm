@@ -151,6 +151,19 @@ export function MadeSection({ block, values, patch, about, base, preview }: {
   );
 }
 
+/** Edit event's own section for the channel the bot made for the event: its name in Discord, then the settings that
+ *  still change — topic, the move to Archive, the delete from it (the server's rc.MADE_EDIT). */
+export function MadeEventFields({ name, block, values, patch, about }: { name: string; block: NewChannelBlock; values: Values; patch: Patch; about: string }) {
+  const ab = (label: string) => about.replace("{name}", label);
+  return (
+    <Stack gap="sm" maw={800}>
+      <Text size="sm" ff="monospace">{name}</Text>
+      <TopicField block={block} values={values} patch={patch} ab={ab} />
+      <ArchiveFields block={block} values={values} patch={patch} ab={ab} />
+    </Stack>
+  );
+}
+
 /** Name · Then · In, the next names, the posts it holds, Channel topic, Who can see the channel, then Move the event's
  *  channel to Archive [days] after the event and Delete the event's channel from Archive [days] after the move — the
  *  made channel's own settings, each with its (?). `schedule` (the schedule's section) adds Then, the next names and
@@ -160,7 +173,6 @@ function MadeFields({ block, values, patch, nameDefault, about, schedule }: {
   schedule?: { base: string; preview: { day_date: string; date: string }[] };
 }) {
   const [name, setName] = useState(values.new_channel_name ?? "");
-  const [topic, setTopic] = useState(values.new_channel_topic ?? "");
   const ab = (label: string) => about.replace("{name}", label);
   const then = madeThen({ ...values, new_channel_name: name || null });
   const base = channelSlug(name) || schedule?.base || "";
@@ -169,11 +181,7 @@ function MadeFields({ block, values, patch, nameDefault, about, schedule }: {
   const placeholder = schedule ? schedule.base : nameDefault ?? block.name_default ?? "";
   const cat = values.new_channel_category ?? null;
   const role = values.new_channel_role ?? null;
-  const days = values.archive_days ?? null;
-  const del = values.delete_days ?? null;
-  const delOn = del == null ? !!block.delete_guild : del !== "0";
   const posts = madePosts(values, block);
-  const dayData = block.days;
   return (
     <Stack gap="sm" maw={800}>
       <Group gap="sm" align="flex-end" wrap="wrap">
@@ -218,17 +226,40 @@ function MadeFields({ block, values, patch, nameDefault, about, schedule }: {
           </Group>
         </Stack>
       )}
-      <Help nc={block} k="new_channel_topic" about={ab(block.topic_label)}>
-        <Textarea label={block.topic_label} w={460} maw="100%" autosize minRows={1} maxRows={4} maxLength={1024} value={topic}
-          onChange={(e) => setTopic(e.currentTarget.value)}
-          onBlur={() => { if ((values.new_channel_topic ?? "") !== topic.trim()) patch({ new_channel_topic: topic.trim() || null }); }} />
-      </Help>
+      <TopicField block={block} values={values} patch={patch} ab={ab} />
       <Help nc={block} k="new_channel_role" about={ab(block.role_label)}>
         <Select label={block.role_label} w={300} maw="100%" allowDeselect={false} searchable comboboxProps={{ withinPortal: true }}
           value={role ?? FALLBACK} data={[{ value: FALLBACK, label: block.role_empty }, ...block.roles,
             ...(role && !block.roles.some((r) => r.value === role) ? [{ value: role, label: block.role_empty }] : [])]}
           onChange={(x) => patch({ new_channel_role: x && x !== FALLBACK ? x : null })} />
       </Help>
+      <ArchiveFields block={block} values={values} patch={patch} ab={ab} />
+    </Stack>
+  );
+}
+
+type Piece = { block: NewChannelBlock; values: Values; patch: Patch; ab: (label: string) => string };
+
+/** Channel topic: kept while typed, handed on when the box is left. */
+function TopicField({ block, values, patch, ab }: Piece) {
+  const [topic, setTopic] = useState(values.new_channel_topic ?? "");
+  return (
+    <Help nc={block} k="new_channel_topic" about={ab(block.topic_label)}>
+      <Textarea label={block.topic_label} w={460} maw="100%" autosize minRows={1} maxRows={4} maxLength={1024} value={topic}
+        onChange={(e) => setTopic(e.currentTarget.value)}
+        onBlur={() => { if ((values.new_channel_topic ?? "") !== topic.trim()) patch({ new_channel_topic: topic.trim() || null }); }} />
+    </Help>
+  );
+}
+
+/** Move the event's channel to Archive [days] after the event, then Delete it from Archive [days] after the move. */
+function ArchiveFields({ block, values, patch, ab }: Piece) {
+  const days = values.archive_days ?? null;
+  const del = values.delete_days ?? null;
+  const delOn = del == null ? !!block.delete_guild : del !== "0";
+  const dayData = block.days;
+  return (
+    <>
       <Help center nc={block} k="archive_days" about={ab(block.archive_label)}>
         <Checkbox label={block.archive_label} checked={!!days}
           onChange={(e) => patch({ archive_days: e.currentTarget.checked ? block.days_default : null })} />
@@ -254,6 +285,6 @@ function MadeFields({ block, values, patch, nameDefault, about, schedule }: {
           <Text size="sm">{block.delete_after}</Text>
         </Group>
       )}
-    </Stack>
+    </>
   );
 }

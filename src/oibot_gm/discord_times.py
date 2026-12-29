@@ -202,8 +202,8 @@ async def card_refusal(bot, reg: Registry, channel_id: str) -> str | None:
 
 
 async def edit_plan(bot, reg: Registry, c: tc.TimeChoice, by: str, *, name: str | None = None, channels: dict | None = None,
-                    card: str | None = None) -> None:
-    """THE write of Edit plan (the site, /raid times, MCP): the name, the channels of every event the plan opens and
+                    card: str | None = None, closes: datetime | str | None = None) -> None:
+    """THE write of Edit plan (the site, /raid times, MCP): when answers close (tc.edit's `closes`), the name, the channels of every event the plan opens and
     the channel of its card (`card`, an id). None = that part stays. Every refusal comes before the first write."""
     if card is not None:
         if not card.isdigit():
@@ -217,7 +217,9 @@ async def edit_plan(bot, reg: Registry, c: tc.TimeChoice, by: str, *, name: str 
         if new and check is not None and (why := await check(reg, new)):
             raise RegistryError(why)
     lines = len(c.history)
-    await asyncio.to_thread(tc.edit, reg, store(bot, reg), c, by, name=name, channels=channels)
+    await asyncio.to_thread(tc.edit, reg, store(bot, reg), c, by, name=name, channels=channels, closes=closes)
+    if not tc.closed(c):  # answers open again: close_due draws the card once more when they close
+        _CLOSED_DRAWN.discard((reg.key, c.key))
     kept = len(c.history) > lines
     if card is not None:
         try:

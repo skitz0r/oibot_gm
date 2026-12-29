@@ -10,7 +10,8 @@ import { PRIORITY_KEYS, PriorityFields, TimingFields, type TimingDraft } from ".
 import { RosterPostFields, TEAM_KEYS, TEAM_WEIGHTS, teamOf, type TeamDraft } from "../schedules/TeamFields";
 import { clearDirty, useDirty } from "../../hooks/useDirty";
 import { boxOf } from "./shared";
-import { ChannelFields } from "../ChannelFields";
+import { ChannelFields, MadeEventFields } from "../ChannelFields";
+import { useCancelBox } from "./useCancelBox";
 import css from "../../pages/listpage.module.css";
 
 /** What the editor holds: the sheet timing and switches by setting, the five weights as strings (a select's value),
@@ -18,6 +19,8 @@ import css from "../../pages/listpage.module.css";
 type Draft = { timing: TimingDraft; weights: Record<string, string>; firstCome: boolean; splits: Record<string, string>;
   /** the event's own channels by place (null = the empty choice: its schedule's, else the guild's) */
   channels: Record<string, string | null>;
+  /** the settings of the channel the bot made for the event ({} = it made none) */
+  made: Record<string, string | null>;
   /** a Raid team event's roster post settings */
   team: TeamDraft };
 
@@ -33,6 +36,7 @@ function seedOf(ev: EventView): Draft {
     firstCome: v.first_come === true,
     splits: Object.fromEntries(e.splits.map((s) => [s.key, s.value])),
     channels: Object.fromEntries(e.channels.fields.map((f) => [f.key, f.value])),
+    made: { ...(e.made?.values || {}) },
     team: teamOf(v),
   };
 }
@@ -55,6 +59,7 @@ function changesOf(d: Draft, seed: Draft, fields: string[]): Record<string, unkn
   }
   // the channels are not timing: they change until the event ends, after the lock and the start too ("" = the empty choice)
   for (const [k, v] of Object.entries(d.channels)) if (v !== seed.channels[k]) out[k] = v ?? "";
+  for (const [k, v] of Object.entries(d.made)) if (v !== seed.made[k]) out[k] = v ?? "";
   return out;
 }
 /** how many edits the leave guard counts: each setting, each weight and each raid's split that differs from the seed */
@@ -76,6 +81,9 @@ export function EditEvent({ evKey, meta }: { evKey: string; meta: Meta }) {
   const seed = useRef<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [ask, dialog] = useConfirmBox(["run:", "member"]);
+  const [cancel, cancelDialog] = useCancelBox(ev, () => { clearDirty(); navigate(back); });
+
+  const back = `/events/${encodeURIComponent(ev?.key || evKey)}`;
 
   useEffect(() => {
     api.get<EventView>(`/api/event/${encodeURIComponent(evKey)}`).then((v) => {
@@ -92,7 +100,6 @@ export function EditEvent({ evKey, meta }: { evKey: string; meta: Meta }) {
   const changes = d && seed.current ? changesOf(d, seed.current, fields) : {};
   const n = countOf(changes);
   useDirty(`event:${evKey}`, n > 0, { n, name: ev?.title || "" });
-  const back = `/events/${encodeURIComponent(ev?.key || evKey)}`;
 
   if (gone) return <Text c="dimmed">{gone}</Text>;
   if (!ev) return <Text c="dimmed">Loading…</Text>;
@@ -154,6 +161,12 @@ export function EditEvent({ evKey, meta }: { evKey: string; meta: Meta }) {
               <ChannelFields section={e.channels} values={d.channels} about={W.help_about} gone={W.channel_gone}
                 onChange={(k, v) => set({ channels: { ...d.channels, [k]: v } })} />
             </div>}
+            {e.made && (
+              <ViewSection title={e.made.title}>
+                <MadeEventFields name={e.made.name} block={e.made.block} values={d.made} about={W.help_about}
+                  patch={(p) => set({ made: { ...d.made, ...p } })} />
+              </ViewSection>
+            )}
             {may("weights") && (
               <ViewSection title={F.weights}>
                 <PriorityFields words={W} keys={e.raid_team ? TEAM_WEIGHTS : undefined} weights={d.weights} maxWeight={e.max_weight} policies={e.split_policies}
@@ -167,6 +180,7 @@ export function EditEvent({ evKey, meta }: { evKey: string; meta: Meta }) {
             )}
             <div className={css.sect}>
               <Group justify="flex-end" gap="sm">
+                {cancel && <Button variant="subtle" color="red" mr="auto" onClick={cancel}>Cancel event</Button>}
                 <Button variant="default" onClick={() => guardNav(back)}>Back</Button>
                 <Button loading={busy} disabled={n === 0} onClick={save}>Save</Button>
               </Group>
@@ -175,6 +189,7 @@ export function EditEvent({ evKey, meta }: { evKey: string; meta: Meta }) {
         )}
       </div>
       {dialog}
+      {cancelDialog}
     </Stack>
   );
 }

@@ -507,7 +507,8 @@ def reschedule_run(run: str, when: str | None = None, timing: dict | None = None
     change after the lock; its schedule keeps its own. On a Raid team event also confirm_buttons | roster_ping (on/off) and
     confirm_remind_hours (hours before the start, empty = none), until it starts. The event's own channels sheet_channel | officers_channel |
     loot_log_channel | board_channel (a channel id; empty = its schedule's, else the guild's) change until the event ends,
-    after the lock and the start too: the sheet moves with every answer, the officers' cards of every raid move with a new
+    after the lock and the start too, as do new_channel_topic | archive_days (1, 2, 3, 7, 14, 30; empty = it stays) |
+    delete_days (the same; 0 = never, empty = the guild's) of a channel the bot made for the event: the sheet moves with every answer, the officers' cards of every raid move with a new
     updates thread, later loot log lines go there, a board post moves; nobody is DMed. ALWAYS preview first (preview=true: `sentences` = the confirm,
     read them to the person, and `rev`), then call again without preview and with that `rev`: a run someone changed
     meanwhile is refused instead of overwritten. Answers stand; nobody is DMed; a new start or lock time gives everyone
@@ -629,14 +630,14 @@ def times_answer(key: str, member: str, times: list[str], character: str | None 
 def times_plan(key: str, held: list[str] | None = None, add: str | None = None, remove: str | None = None,
                move: str | None = None, to: str | None = None, fill: bool = False, group: int | None = None, clear: bool = False,
                name: str | None = None, channels_of: str | None = None, channels: dict | None = None,
-               card_channel: str | None = None, guild: Guild = None) -> dict:
+               card_channel: str | None = None, closes: str | None = None, guild: Guild = None) -> dict:
     """Change the plan of a choice of times, one thing per call: `held` = the time ids to hold (nobody is placed by
     it); `fill` = Auto-fill, everyone not placed by hand is spread over the held times; `add` = a new time 'YYYY-MM-DD HH:MM'; `remove` = a time id; `move` = a member's Discord id placed by hand
     on held time `to` (omit `to` = not placed) in its group `group` (1-based; omit = the first with room); `clear` =
     everyone back to not placed; `name` = the plan's own name ('' = the raid's again); `channels_of` = a time id whose
     event gets its own `channels` ({sheet_channel, officers_channel, loot_log_channel, board_channel}: channel ids, {} =
     the plan's), or `channels_of`="plan" for every event the plan opens ({} = the guild's); `card_channel` = a channel id:
-    the card is posted there and the old one deleted. Returns the plan as get_times does. Nothing opens before times_confirm."""
+    the card is posted there and the old one deleted; `closes` = when members' answers close, 'YYYY-MM-DD HH:MM' ('' = when the plan is confirmed). Returns the plan as get_times does. Nothing opens before times_confirm."""
     a = api(guild)
     if held is not None:
         data = a.post(f"/api/times/{key}/held", {"held": held})
@@ -648,6 +649,8 @@ def times_plan(key: str, held: list[str] | None = None, add: str | None = None, 
         data = a.post(f"/api/times/{key}/clear", {})
     elif name is not None:
         data = a.post(f"/api/times/{key}/edit", {"name": name})
+    elif closes is not None:
+        data = a.post(f"/api/times/{key}/edit", {"closes": closes})
     elif card_channel:
         data = a.post(f"/api/times/{key}/edit", {"card_channel": card_channel})
     elif channels_of == "plan":
@@ -657,7 +660,7 @@ def times_plan(key: str, held: list[str] | None = None, add: str | None = None, 
     elif fill:
         data = a.post(f"/api/times/{key}/fill", {})
     else:
-        raise ToolError("Name one change: held, fill, add, remove, move, clear, name, channels_of or card_channel.")
+        raise ToolError("Name one change: held, fill, add, remove, move, clear, name, channels_of, card_channel or closes.")
     v = data.get("view") or {}
     v.pop("boxes", None)
     return v

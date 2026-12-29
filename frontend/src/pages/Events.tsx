@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Alert, Button, Group, Text } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
-import { api, ApiError, type Box, type EventList, type EventView, type Meta, type PastTimesRow, type TimesRow } from "../api";
+import { api, ApiError, type EventList, type EventView, type Meta, type PastTimesRow, type TimesRow } from "../api";
 import { ListPage, type ListGroup } from "../components/ListPage";
-import { fail, ok } from "../components/Page";
-import { useAnyBoxOpen, useConfirmBox } from "../components/ConfirmBox";
+import { fail } from "../components/Page";
+import { useAnyBoxOpen } from "../components/ConfirmBox";
 import { EventDetails } from "../components/events/EventDetails";
 import { SignupsSection } from "../components/events/SignupsSection";
 import { ActivitySection } from "../components/events/ActivitySection";
@@ -19,7 +19,8 @@ import { BoardPostButton, PostRosterButton } from "../components/events/BoardPos
 import { useAfterDrag } from "../components/board/shared";
 import { useRescheduleBox } from "../components/events/RescheduleBox";
 import { useLockBox } from "../components/events/LockBox";
-import { boxOf, EventHead } from "../components/events/shared";
+import { EventHead } from "../components/events/shared";
+import { useCancelBox } from "../components/events/useCancelBox";
 import { EventMore } from "../components/events/EventMore";
 import { EventTabs } from "../components/events/BotActivity";
 import { guardNav } from "../components/LeaveGuard";
@@ -151,32 +152,12 @@ function EventPane({ evKey, meta, tick, onChanged }: { evKey: string; meta: Meta
  *  quiet Cancel event at its right. Lock now and Cancel event print the server's box; the press sends the fp of the box
  *  on screen as `seen`, so a box whose facts changed comes back fresh (409) and waits again. */
 function LiveEvent({ ev, meta, onChanged, sentAt }: { ev: EventView; meta: Meta; onChanged: () => void; sentAt: number }) {
-  const [ask, dialog] = useConfirmBox(["run:", "member"]);
+  const [cancel, dialog] = useCancelBox(ev, onChanged);
   const [reschedule, rescheduleDialog] = useRescheduleBox(ev, onChanged);
   const [lockBox, lockDialog] = useLockBox(meta, onChanged);  // the sheet card's lock box too: one component, with the choice
   const [raid, setRaid] = useState<string | null>(null);  // the Board's raid switch: the Assignments below show the same raid
-  const run = `/api/run/${encodeURIComponent(ev.key)}`;
-
-  /** The box for `verb` asked again (its `preview`): the open box's live refresh. A refusal comes back as its box. */
-  const fresh = (verb: "cancel") => async (): Promise<Box> => {
-    try { return (await api.post<{ box: Box }>(`${run}/${verb}`, { preview: true })).box; } catch (e) { const b = boxOf(e); if (b) return b; throw e; }
-  };
-  /** One write with the fp of the box on screen: done → the server's line; a stale or refused box → that box. */
-  const press = (path: string, body: (fp: string) => object, said: { text: string }) => async (fp: string): Promise<Box | null> => {
-    try { said.text = (await api.post<{ message: string }>(path, body(fp))).message; return null; }
-    catch (e) { const b = boxOf(e); if (b) return b; throw e; }
-  };
-
   function lock() {
     if (ev.boxes.lock) lockBox(ev.key, { box: ev.boxes.lock });
-  }
-  async function cancel() {
-    if (!ev.boxes.cancel) return;
-    const said = { text: "" };
-    if (await ask({ box: ev.boxes.cancel, refresh: fresh("cancel"), act: press(`${run}/cancel`, (fp) => ({ seen: fp, notify: false }), said) })) {
-      if (said.text) ok(said.text);  // no line: the event was already cancelled (`done`), the page reloads
-      onChanged();
-    }
   }
 
   return (
@@ -210,7 +191,7 @@ function LiveEvent({ ev, meta, onChanged, sentAt }: { ev: EventView; meta: Meta;
         {/* Loot (design §5.72): a locked event's RC paste — the night can be logged before the bot closes the event */}
         {ev.state === "locked" && <EventLoot ev={ev} meta={meta} />}
         <ActivitySection activity={ev.activity}
-          action={ev.actions.cancel && ev.boxes.cancel ? <Button variant="subtle" color="gray" size="xs" onClick={cancel}>Cancel event</Button> : undefined} />
+          action={cancel ? <Button variant="subtle" color="gray" size="xs" onClick={cancel}>Cancel event</Button> : undefined} />
       </EventTabs>
       {dialog}
       {rescheduleDialog}
