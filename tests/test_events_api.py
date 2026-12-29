@@ -707,7 +707,7 @@ def test_new_event_answers_its_dates_and_summary(web_bot, reg):
     """The form's timeline and summary (schedule_draft.event_view): a one-off's own dates and what opens, the lock squeezed
     into the hours left, a Raid team's reminder and roster post; nothing for a schedule's night or a refusal."""
     c, h = web_bot.c, H()
-    start = (reg.now_local() + timedelta(days=3)).replace(hour=19, minute=0, second=0, microsecond=0)
+    start = (reg.now_local() + timedelta(days=5)).replace(hour=19, minute=0, second=0, microsecond=0)
 
     def ask(when=start, **extra):
         return c.post(f"/api/raid/{HYJAL}/open/preview", json={"when": wall(reg, when), "schedule": "", "rosters": 1, "lineup": [{"raid": RID, "rosters": 2}], **extra}, headers=h).json()
