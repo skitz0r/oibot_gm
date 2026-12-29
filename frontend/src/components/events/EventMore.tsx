@@ -127,7 +127,7 @@ export function EventMore({ ev, meta, onChanged }: { ev: EventView; meta: Meta; 
   return (
     <>
       <Menu shadow="md" width={280} position="bottom-end" classNames={{ item: css.menuItem }} withinPortal>
-        {/* compact, so the header keeps the mockup's one row: Reschedule · Edit lineup · Lock now, then this */}
+        {/* compact, so the header keeps the mockup's one row: Edit event · Lock now, then this */}
         <Menu.Target><Tooltip label="More" withinPortal><ActionIcon variant="default" size={36} loading={busy === "more"} aria-label="More"><IconDots size={18} /></ActionIcon></Tooltip></Menu.Target>
         <Menu.Dropdown>{all}</Menu.Dropdown>
       </Menu>

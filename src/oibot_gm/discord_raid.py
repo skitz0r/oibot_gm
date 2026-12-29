@@ -1671,7 +1671,7 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
                     if p.state in ("done", "cancelled") or p.autofill_paused:
                         continue
                     p.autofill_paused, p.autofill_paused_by = True, by
-                    p.log.append(f"Automated Fill Requests paused by {by}: the lock left seats open for an officer to fill")
+                    p.log.append(f"The bot's fill requests paused by {by}: the lock left seats open for an officer to fill")
                     if p is not ev:
                         paused_too.append(p)
             held = [a for a in ev.fill_asks if a.held and a.phase == "prelock"]
@@ -2667,7 +2667,7 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
             bits = [f"{done.asks_kept} confirmation ask(s) still open"] if done.asks_kept else []
             bits += [f"{len(fills)} fill ask(s) withdrawn"] if fills else []  # done.fills is empty: fills=False
             bits += [f"back to Join: {', '.join(done.returned)}"] if done.returned else []
-            await self.post_run_update(reg, first, f"🔓 unlocked by {by}: back to open signup with the rosters on the board, Auto Lock off"
+            await self.post_run_update(reg, first, f"🔓 unlocked by {by}: back to open signup with the rosters on the board, and an officer locks it"
                                        + (" · " + " · ".join(bits) if bits else ""), whole=True)
 
         if answer_within is None:
@@ -2678,7 +2678,7 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
             finishing[(reg.key, first.key)] = task  # a lock of the event waits for it (lock_run, unlock_finishing)
             task.add_done_callback(lambda t, k=(reg.key, first.key): finishing.pop(k, None) if finishing.get(k) is t else None)
             await asyncio.wait({task}, timeout=answer_within)
-        return f"Unlocked {run_title(reg, first)}: back to open signup with its rosters on the board. Auto Lock is off. Nobody was DMed."
+        return f"Unlocked {run_title(reg, first)}: back to open signup with its rosters on the board. An officer locks it again. Nobody was DMed."
 
     async def _delete_message(self, channel_id: int | None, message_id: int | None, *, key: str | None = None) -> bool:
         """Delete one message the bot posted (a lock card, the "is locked" line). An id missing, a channel or message
@@ -3072,7 +3072,7 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
         return f"{name} started now, at {when}. {told}Nobody was DMed."
 
     async def edit_lineup(self, reg, rs, ev, lineup: list[dict], *, by: str, by_id: int | None = None, via: str = "discord",
-                          preview: bool = False, rev: str | None = None) -> list[str]:
+                          preview: bool = False, rev: str | None = None, tell: bool = True) -> list[str]:
         """THE edit of a run's lineup before the lock (phase 3, Task 6): add, remove or reorder its later raids, or
         change a raid's roster count — any raid of it stands for its first. Officers, decided live (PRIV_LIVE; `by_id`
         None = code acting on the guild's own behalf). Refused → RegistryError with rc.lineup_refusal's sentence,
@@ -3083,7 +3083,8 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
         as with cancel_run) and their cards are edited to say so; its officer cards go to their final state. When a kept
         raid's start changes, everyone who answered gets reschedule's `moved` notice (Me page, /me view). The sheet is
         edited in place (same message), one line in the run's thread, one audit line. Nobody is DMed. → the done line.
-        `rev` (rc.event_rev, what the preview showed): a run changed since is refused (rc.RUN_CHANGED) under the locks."""
+        `rev` (rc.event_rev, what the preview showed): a run changed since is refused (rc.RUN_CHANGED) under the locks.
+        `tell=False` (edit_event, when the start moves in the same Save): the move's own notice says the new time."""
         from .consequences import lineup_consequence, lineup_words
 
         if by_id is not None and (await guild_routing.resolve_role(self, reg, int(by_id), max_age=guild_routing.PRIV_LIVE)).role not in ("owner", "officer"):
@@ -3123,15 +3124,39 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
         for key, at in change.moved.items():
             p = rs.events[key]
             moved.append((reg.raid_def(p.instance).get("name", p.instance), rc.after_minutes(first.start, at)))
-        for uid in change.told:  # an outcome, never a DM (the DM rule): reschedule's notice, one member save each
+        for uid in change.told if tell else ():  # an outcome, never a DM (the DM rule): reschedule's notice, one member save each
             reg.notify(uid, "moved", " ".join(f"{raid} now starts {reg.local12(t)}." for raid, t in moved), run=first.key)
         await self.refresh_sheet(reg, first)
         now_words = lineup_words(reg, rs, first, change)
         await self.post_run_update(reg, first, f"🗂 lineup changed by {by}: {now_words}"
-                                   + (f" · {len(change.told)} who answered see a notice" if change.told else ""), whole=True)
+                                   + (f" · {len(change.told)} who answered see a notice" if change.told and tell else ""), whole=True)
         await ops_mod.audited(self.ops, reg, by, f"changed {run_title(reg, first)}'s lineup to {now_words}"
                               + (f", removing {', '.join(run_title(reg, p) for p in removed)}" if removed else ""), via=via, by_id=by_id)
         return [f"The event is now {now_words}."]
+
+    async def edit_event(self, reg, rs, ev, *, start: datetime | None = None, timing: dict | None = None, lineup: list[dict] | None = None,
+                         by: str, by_id: int | None = None, via: str = "discord", rev: str | None = None) -> list[str]:
+        """Edit event's one Save (event_edit.read): the raids through edit_lineup, then the start and the settings through
+        reschedule_event — each verb with its own checks, notices and lines. Both are asked first with `preview`, so a
+        refusal of either writes nothing. The raids go first: a new lock time may already have passed, and the clock would
+        lock the event before its raids changed. RegistryError with the refusal's sentence. → the done lines."""
+        from . import event_edit
+
+        e = event_edit.read(reg, rs, ev, start, timing, lineup)
+        if e.why or e.nothing:
+            raise RegistryError(e.why or event_edit.EDIT_SAME)
+        who = {"by": by, "by_id": by_id, "via": via}
+        if e.moves:
+            await self.reschedule_event(reg, rs, e.first, start=e.start, timing=e.timing, preview=True, **who)
+        if e.lineup is None:
+            return await self.reschedule_event(reg, rs, e.first, start=e.start, timing=e.timing, rev=rev, **who)
+        said = await self.edit_lineup(reg, rs, e.first, e.lineup, rev=rev, tell=e.start is None, **who)
+        if e.moves:
+            try:
+                said += await self.reschedule_event(reg, rs, e.first, start=e.start, timing=e.timing, **who)
+            except RegistryError as x:  # something changed in between: say what is saved and what isn't
+                raise RegistryError(f"The raids are saved, but the rest isn't. {x}") from None
+        return said
 
     async def remind(self, reg, rs, ev, *, by: str, by_id: int | None = None, via: str = "discord") -> str:
         """Remind the unconfirmed (design B2 levers, D15): re-send the Confirm / Can't DM to everyone rostered whose ask is
@@ -3205,23 +3230,23 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
         parts, flip = rc.pause_scope(rs, ev, paused)
         whom = f"every raid of {run_title(reg, rc.first_part(rs, ev))}" if len(parts) > 1 else run_title(reg, ev)
         if not flip:
-            return f"Automated Fill Requests are already {'paused' if paused else 'on'} for {whom}."
+            return f"The bot's fill requests are already {'paused' if paused else 'on'} for {whom}."
         for p in flip:
             p.autofill_paused, p.autofill_paused_by = bool(paused), (by if paused else None)
-            p.log.append(f"Automated Fill Requests {'paused' if paused else 'resumed'} by {by}")
+            p.log.append(f"The bot's fill requests {'paused' if paused else 'resumed'} by {by}")
             rs.save(p, f"autofill {'paused' if paused else 'resumed'} by {by}")
-        await self.post_run_update(reg, ev, f"{'⏸️' if paused else '▶️'} Automated Fill Requests {'paused' if paused else 'resumed'} by {by}", whole=True)
+        await self.post_run_update(reg, ev, f"{'⏸️' if paused else '▶️'} The bot's fill requests {'paused' if paused else 'resumed'} by {by}", whole=True)
         for p in flip:
             await self.refresh_cards(reg, p)
-        await ops_mod.audited(self.ops, reg, by, f"{'paused' if paused else 'resumed'} Automated Fill Requests on {whom}", via=via, by_id=by_id)
+        await ops_mod.audited(self.ops, reg, by, f"{'paused' if paused else 'resumed'} the bot's fill requests on {whom}", via=via, by_id=by_id)
         if not paused:
             for p in flip:
                 if p.state == "locked" and rc.team_setting(rc.run_team(reg, p), "autofill"):
                     sent, _nd = await self.run_fill(reg, rs, p, rc.run_team(reg, p), by=f"resumed by {by}")
                     if sent:
                         await self.post_run_update(reg, p, "🧩 " + "\n🧩 ".join(ask_line(reg, self.ico, a) for a in sent))
-        return (f"Automated Fill Requests are paused for {whom}. Nothing goes out on its own. Your Ask and Fill seats… still send." if paused
-                else f"Automated Fill Requests are on again for {whom}.")
+        return (f"The bot's fill requests are paused for {whom}. Nothing goes out on its own. Your Ask and Fill seats… still send." if paused
+                else f"The bot's fill requests are on again for {whom}.")
 
     # ---- absences ripple into sheets
     async def after_absence_cleared(self, reg, m, a) -> list[str]:

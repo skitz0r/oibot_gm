@@ -2,13 +2,13 @@
 That many days after the event ends, the bot moves the channel into Archive, the category on the Config page. There it takes Archive's permissions, unless a role limits who sees it. Unticked, the channel stays where it is.
 
 ## schedule_field_help · auto_lock
-At the lock time, the bot locks the roster by itself. With Auto Lock off, nothing happens at the lock time and the sheet stays open until an officer locks it. Asks an officer sends while the sheet is open then stay open until the event starts.
+At the lock time, the bot locks the roster by itself. With Lock by itself off, the sheet stays open until an officer locks it. Asks an officer sends while the sheet is open then stay open until the event starts.
 
 ## schedule_field_help · auto_lock_fill
-When Auto Lock locks the roster, the bot fills its open seats from those who joined. Everyone on the board keeps their place. With Auto-fill on Auto Lock off, that lock rosters exactly the names on the board.
+When the bot locks the roster, it fills its open seats from those who joined. Everyone on the board keeps their place. Otherwise, that lock rosters exactly the names on the board.
 
 ## schedule_field_help · autofill
-After the lock, the bot DMs players of each open seat's role, the bench first, then anyone with no answer. It asks one more person than there are open seats, up to three at once, and the first Confirm wins. Can't make it, or no answer for as long as An ask waits, asks the next person. A role switch waits for an officer; with Automated Fill Requests off, officers use More › Fill seats.
+After the lock, the bot DMs players of each open seat's role, the bench first, then anyone with no answer. It asks one more person than there are open seats, up to three at once, and the first Confirm wins. Can't make it, or no answer in time, asks the next person, and a role switch waits for an officer. Otherwise, officers fill open seats with More › Fill seats.
 
 ## schedule_field_help · board_channel
 Post board on the event page posts each raid's groups here and keeps them current. Changing it on a live event moves the post.
@@ -26,7 +26,7 @@ The bot posts one message under the roster this many hours before the raid. It p
 That many days after the channel moves to Archive, the bot deletes the channel and its messages. A deleted channel can't be brought back. Unticked, the channel stays in Archive.
 
 ## schedule_field_help · extra_rosters
-When more people join than the event's rosters seat, the lock builds another full roster from them. A character already rostered for this raid on another event in the same lockout isn't counted. With Extra Rosters off, the extra people wait in Not rostered.
+When more people join than the event's rosters seat, the lock builds another full roster from them. A character already rostered for this raid on another event in the same lockout isn't counted. Otherwise, the extra people wait in Not rostered.
 
 ## schedule_field_help · loot_log_channel
 During a loot council, one public line per confirmed award posts here. Lines already posted stay where they are.
@@ -72,6 +72,12 @@ The signup sheet posts here, with its thread for the lock and cancel lines. Chan
 
 ## PAGE_WORDS · times_card_help
 The Discord channel with the post that lists the times and has the Pick my times button. If you pick another channel, the bot moves the post there. Answers already given stay.
+
+## Me · Direct messages on
+With DMs on, Confirm and fill asks arrive as a DM with two buttons. They also show on your Me page.
+
+## Me · Direct messages off
+With DMs off, Confirm and fill asks wait on your Me page and the sheet.
 
 ## pages/Config.tsx · About Test server
 Shows this server's card under the homepage's Test servers tab.

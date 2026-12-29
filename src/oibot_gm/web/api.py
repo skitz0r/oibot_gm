@@ -713,7 +713,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         v = await who(request)
         reg, m = v.reg, v.member
         rs = bot.raids.store(reg)
-        sheets = [me_sheet_row(reg, rs, ev, m, v.uid) for ev in rs.live()]  # My sheets: one row per live raid (api_me.me_sheet_row)
+        sheets = [me_sheet_row(reg, rs, ev, m, v.uid) for ev in rs.live()]  # My raids and absences: one row per live raid (api_me.me_sheet_row)
         primary, flex = reg.roles_of(m) if m else (None, [])
         today = reg.now_local().date().isoformat()
         standing = discord_armory.guild_standing(reg, m)[0] if m and not m.test else None  # Member / Guest + in-game rank, as Members shows it
@@ -2347,7 +2347,8 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         try:
             fw = follow_arg(v.reg, rid, d)
             later = lineup_arg(v.reg, rid, d)
-            _lock, first_n = one_off_args(d)
+            lock_h, first_n = one_off_args(d)
+            timing = {**auto_lock_args(d), **({"lock_hours_before": lock_h} if lock_h is not None else {})}
             p = rc.open_preview(v.reg, rs, rid, when, sid, follow=fw, lineup=later, first_rosters=first_n)
             if "lineup" in d and p.get("exists"):  # New event at a minute an event already holds: a one-off beside it (a warning)
                 p = rc.open_preview(v.reg, rs, rid, p["start"], rc.ADHOC_SCHEDULE, lineup=later, first_rosters=first_n, beside=True)
@@ -2366,13 +2367,19 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             p["channel"] = int(own)
         ch = bot.get_channel(int(p["channel"])) if p.get("channel") else None
         p["channel_name"] = getattr(ch, "name", None)
+        from ..registry import made_posts, new_channel_name_for
+
         # the name a channel made for it would take (the New event page's Name field shows it until one is typed)
         if p.get("start"):
-            from ..registry import new_channel_name_for
-
             start = datetime.fromisoformat(str(p["start"]))
             p["new_channel_name"] = new_channel_name_for(v.reg.raid_def(rid).get("name", rid), start.astimezone(v.reg.tz))
         made = own_args.get("new_channel") and one_off
+        if squad:  # a Raid team posts its roster, not a sheet: its own channel, else the sheet's
+            board = (own_args.get("board_channel") if one_off else None) or v.reg.config.board_channel_id or p.get("channel")
+            bch = bot.get_channel(int(board)) if board else None
+            p["posts_in"] = f"#{bch.name}" if getattr(bch, "name", None) else None
+        if made and (not squad or "board_channel" in made_posts(own_args)):
+            p["posts_in"] = f"#{own_args.get('new_channel_name') or p.get('new_channel_name')}"
         # where the sheet goes, in one sentence from code (the confirm prints it; the page composes none)
         p["posts"] = (f"The sheet posts in a new channel, #{own_args.get('new_channel_name') or p.get('new_channel_name')}." if made
                       else f"The sheet posts in #{p['channel_name'] or 'the signup channel'}." if p.get("channel")
@@ -2382,7 +2389,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         except (RegistryError, KeyError, ValueError, TypeError):
             p["box"] = None
         if "lineup" in d:  # only the New event page sends a lineup: every other caller's preview stays as it was
-            p.update(event_view.new_event_view(v.reg, rs, rid, p, first_n or 1, squad or None))
+            p.update(event_view.new_event_view(v.reg, rs, rid, p, first_n or 1, squad or None, timing))
         return p
 
     @app.post("/api/raid/{rid}/open")

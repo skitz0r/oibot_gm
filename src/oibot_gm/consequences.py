@@ -397,8 +397,8 @@ def _lock_told(reg: Registry, ev: rc.RaidEvent, names: list[str] | None, cands: 
 # AS IT STANDS (fill=False — exactly the board, rc.board_as_it_stands) or a lock that fills (fill=True — the solve, today's
 # rule sentences). A board with no open slot gets today's box, with no choice, and its lock fills (it can add nobody).
 
-LOCK_PAUSE = "Automated Fill Requests pause until an officer resumes them from the event."
-LOCK_ASKS = "Automated Fill Requests then ask others to take the open slots."  # ticked, where the lock places nobody
+LOCK_PAUSE = "The bot's fill requests pause until an officer resumes them from the event."
+LOCK_ASKS = "The bot then asks others to take the open slots."  # ticked, where the lock places nobody
 
 
 def _open_parts(rs, ev: rc.RaidEvent) -> list[rc.RaidEvent]:
@@ -715,11 +715,11 @@ def before_first_open_sentence(reg: Registry, lineup: list[dict], start, only: s
 
 
 TIMING_NAMES = {"cutoff_hard_hours": "lock time", "cutoff_soft_hours": "reminder time", "confirm_hours": "confirm-by",
-                "reminders": "reminder", "auto_lock": "Auto Lock", "auto_lock_fill": "auto-fill on Auto Lock",
-                "autofill": "Automated Fill Requests", "fill_ask_hours": "fill ask wait",
+                "reminders": "reminder", "auto_lock": "way to lock", "auto_lock_fill": "seat filling at the lock",
+                "autofill": "way to fill open seats", "fill_ask_hours": "wait for an answer",
                 # the owner's tweaks (B): an event's other own settings, named the same way
                 "confirm": "confirmation", "first_come": "seating", "weights": "priority", "split": "split",
-                "extra_rosters": "Extra Rosters",
+                "extra_rosters": "rule for extra rosters",
                 # a Raid team event's roster post (registry.TEAM_FIELDS)
                 "confirm_buttons": "confirmation buttons", "confirm_remind_hours": "confirmation reminder", "roster_ping": "roster ping"}
 TIMING_ORDER_OF = tuple(TIMING_NAMES)
@@ -757,9 +757,9 @@ def _timing_phrases(reg: Registry, start, changed: dict, team: dict, first_raid:
         elif k == "auto_lock_fill":
             if not changed.get("auto_lock", rc.team_setting(team, "auto_lock")):
                 continue  # no lock by the clock: what that lock would fill says nothing
-            out.append("Auto Lock fills the open seats" if v else "Auto Lock rosters the board as it stands")
+            out.append("the bot's lock fills empty seats from people who joined" if v else "the bot's lock rosters exactly the names on the board")
         elif k == "autofill":
-            out.append("Automated Fill Requests are on" if v else "Automated Fill Requests are off")
+            out.append("the bot DMs players to fill open seats" if v else "an officer fills open seats")
         elif k == "confirm":
             out.append(("the rostered are asked to confirm" if not first_raid else f"those rostered on {first_raid} are asked to confirm")
                        if v else "nobody is asked to confirm")
@@ -813,12 +813,46 @@ def _what_changes(reg: Registry, name: str, first: rc.RaidEvent, start, moves: b
         names = [f"confirmation on {name}" if n == TIMING_NAMES["confirm"] else n for n in names]
     phrases = _timing_phrases(reg, first.start, changed, rc.run_team(reg, first), name if several else None)
     if not phrases:  # only the auto-fill of an Auto Lock that is off: it waits for Auto Lock, nothing else changes now
-        return "This event's Auto-fill on Auto Lock changes, and it applies once Auto Lock is on."
+        return "The new choice for empty seats applies once Lock by itself is on."
     detail = "For this event, " + _and(phrases) + "."
     if _words(detail) <= 20:
         return detail
     listed = f"Only this event gets the new {_and(names)}."
     return listed if _words(listed) <= 20 else f"Only this event gets the new {whole}."
+
+
+LOCKS_NOW = "The event locks within a minute, because its lock time has passed."
+
+
+def _move_told(mv, first: rc.RaidEvent, moves: bool, squad: bool) -> str:
+    """Who a move or a settings change tells, and that their answers or seats stand (`mv` = rc.reschedule's preview)."""
+    n = len(mv.told)
+    if squad and (not moves or n == 0):  # a Raid team event: nobody signed up, so it says who is told (rc.answered_ids)
+        return "The roster stands." if first.state == "locked" else "Everyone placed stays placed."
+    if squad:
+        return "One person gets a notice." if n == 1 else f"{n} people get a notice."
+    if first.state == "locked":
+        return ("The roster stands." if n == 0 else "The roster stands, and the one who answered gets a notice." if n == 1
+                else f"The roster stands, and the {n} who answered each get a notice.")
+    if not moves and not (mv.lock_moved and n):  # the start and the lock stay: nobody's night changes, so nobody is told
+        return "Answers stand."
+    return ("Nobody has answered yet." if n == 0 else "The one answer stands, and that person gets a notice." if n == 1
+            else f"All {n} answers stand, and each person gets a notice.")
+
+
+def move_parts(reg: Registry, rs, ev: rc.RaidEvent, start, timing: dict | None) -> tuple[str, str | None, str | None]:
+    """A move or a settings change's confirm in parts (event_edit): what changes, who is told (None: nobody, and nothing
+    of theirs changes), the warning (another event at that minute, else that the event locks at once)."""
+    first = rc.first_part(rs, ev)
+    timing = rc.named_split(rs, ev, timing)
+    mv = rc.reschedule(reg, rs, first, start=start, timing=timing, by="preview", save=False)
+    moves = start is not None and start != first.start
+    if not moves and not mv.timing and not mv.splits:
+        return (channel_change_consequence(reg, first, mv.channels) if mv.channels else made_change_consequence(reg, first, mv.made))[0], None, None
+    changed = {**mv.timing, **({"split": [_raid(reg, rs.events[k].instance) for k in mv.splits]} if mv.splits else {})}
+    warning = (rc.move_beside(reg, rs, first, start) if moves else None) or (LOCKS_NOW if mv.locks_now else None)
+    return (_what_changes(reg, reg.raid_def(first.instance).get("name", first.instance), first, start, moves, changed),
+            _move_told(mv, first, moves, rc.raid_team(reg, first)) if mv.told or moves else None, warning)
 
 
 def reschedule_consequence(reg: Registry, rs, ev: rc.RaidEvent, start, timing: dict | None) -> list[str]:
@@ -839,28 +873,14 @@ def reschedule_consequence(reg: Registry, rs, ev: rc.RaidEvent, start, timing: d
         return made_change_consequence(reg, first, mv.made)
     changed = {**mv.timing, **({"split": [_raid(reg, rs.events[k].instance) for k in mv.splits]} if mv.splits else {})}
     out = [_what_changes(reg, name, first, start, moves, changed)]
-    n = len(mv.told)
     squad = rc.raid_team(reg, first)
-    if squad:  # a Raid team event: nobody signed up, so it says who is told (rc.answered_ids: rostered, or their own answer)
-        out.append(("The roster stands." if first.state == "locked" else "Everyone placed stays placed.") if not moves or n == 0
-                   else "One person gets a notice." if n == 1 else f"{n} people get a notice.")
-    elif first.state == "locked":
-        out.append("The roster stands." if n == 0 else "The roster stands, and the one who answered gets a notice." if n == 1
-                   else f"The roster stands, and the {n} who answered each get a notice.")
-    elif not moves and mv.lock_moved and n:  # the night stays, the lock moves: who answered is told the new lock
-        out.append("The one answer stands, and that person gets a notice." if n == 1
-                   else f"All {n} answers stand, and each person gets a notice.")
-    elif not moves:  # the start and the lock stay: nobody's night changes, so nobody is told
-        out.append("Answers stand.")
-    else:
-        out.append("Nobody has answered yet." if n == 0 else "The one answer stands, and that person gets a notice." if n == 1
-                   else f"All {n} answers stand, and each person gets a notice.")
+    out.append(_move_told(mv, first, moves, squad))
     absorbed = rc.absorbed_schedule_run(reg, rs, first, start) if moves else None
     beside = rc.move_beside(reg, rs, first, start) if moves else None
     if beside:  # another event of the raid at that minute: a warning, never a refusal (the owner, 2026-12-07)
         out.append(beside)
     elif mv.locks_now:
-        out.append("The event locks within a minute, because its lock time has passed.")
+        out.append(LOCKS_NOW)
     elif mv.seating is not None:  # the seating switched: what decides a seat now, in its own sentence (SEATING_WORDS)
         out.append(SEATING_WORDS[mv.seating])
     elif absorbed:
@@ -1140,29 +1160,17 @@ def _first_change(reg: Registry, old: list[dict], new: list[dict]) -> str:
     return "Some raids of the lineup start at new times."
 
 
-def lineup_consequence(reg: Registry, rs, ev: rc.RaidEvent, lineup: list[dict]) -> list[str]:
-    """The confirm of editing a run's lineup before the lock (rc.plan_lineup — nothing written): at most three
-    sentences of twenty words or fewer, ranked so that a loss is NEVER dropped, in the Confirm rule's order:
-    1. the first change (_first_change; the box's diff lines list every change);
-    2. the losses — what a removed raid takes with it (its board places, pins, plans to leave early and open asks,
-       counted apart, falling back to "…taken out with everything on its board") and the moves on a roster that goes;
-       a removed raid's loss can stand for the change itself, and when they don't fit the change sentence goes;
-    3. who is told: that every answer stands — and, when a kept raid's start changes, that each person who answered
-       gets reschedule's `moved` notice;
-    then, with room left: an ADDED raid starting before it first opens (C9: allowed, said); else the kept raids' new
-    starts; else, for a schedule's run, that its schedule keeps its own lineup.
-    A refusal is rc.lineup_refusal's own sentence, not this."""
-    first = rc.first_part(rs, ev)
-    ch = rc.plan_lineup(reg, rs, first, lineup)
-    old = rc.run_lineup(reg, rs, first)
-    n = len(rc.answered_ids(first))
-    out = [_first_change(reg, old, ch.lineup)]
+def _lineup_told(ch, n: int) -> str:
+    """Who an edited lineup tells: every answer stands, and a kept raid at a new time tells the `n` who answered."""
     if ch.told:
-        out.append("Nobody has answered yet." if n == 0 else "The one answer stands, and that person gets a notice." if n == 1
-                   else f"All {n} answers stand, and each person gets a notice.")
-    else:
-        out.append("Nobody has answered yet." if n == 0 else "The one answer stands." if n == 1 else f"All {n} answers stand.")
-    # 3. what is taken out with a removed raid
+        return ("Nobody has answered yet." if n == 0 else "The one answer stands, and that person gets a notice." if n == 1
+                else f"All {n} answers stand, and each person gets a notice.")
+    return "Nobody has answered yet." if n == 0 else "The one answer stands." if n == 1 else f"All {n} answers stand."
+
+
+def _lineup_losses(reg: Registry, rs, ch) -> tuple[str | None, str | None, list]:
+    """What an edited lineup drops: (what a removed raid takes with it | None, the moves on a roster that goes | None, the
+    removed raids that hold something)."""
     loss = None
     held = [rs.events[k] for k in ch.removed
             if ch.dropped_places.get(k) or ch.dropped_pins.get(k) or ch.dropped_leaving.get(k) or ch.dropped_asks.get(k)]
@@ -1180,13 +1188,6 @@ def lineup_consequence(reg: Registry, rs, ev: rc.RaidEvent, lineup: list[dict]) 
         short = f"Taking out {raids} drops {its} {items}."
         loss = (full if _words(full) <= 20 else short if _words(short) <= 20
                 else f"{raids} {'is' if one else 'are'} taken out with everything on {its} board.")
-    added = {e["raid"] for e in ch.added}
-    early = before_first_open_sentence(reg, [ch.lineup[0], *ch.added], first.start, only=added) if added else None
-    times = None
-    if ch.moved:
-        when = _moved_at(reg, rs, first, ch)
-        said = _and([f"{_raid(reg, r)} {'now starts ' if i == 0 else ''}{at_on(w)}" for i, (r, w) in enumerate(when.items())]) + "."
-        times = said if _words(said) <= 20 else "Some raids start at new times."
     # a roster that goes takes the board places on it (rc.roster_trim: apply_lineup drops them, the lock places the
     # people again) — a loss too
     def _was(k: str) -> int:
@@ -1196,6 +1197,44 @@ def lineup_consequence(reg: Registry, rs, ev: rc.RaidEvent, lineup: list[dict]) 
     trim = None
     if ch.trimmed_places or ch.trimmed_pins:
         trim = "Moves made on the removed rosters are dropped." if gone_rosters > 1 else "Moves made on the removed roster are dropped."
+    return loss, trim, held
+
+
+def lineup_parts(reg: Registry, rs, ev: rc.RaidEvent, lineup: list[dict]) -> tuple[str, list[str], str]:
+    """An edited lineup's confirm in parts (event_edit: one Save for the raids and the settings): the first change, every
+    loss, who is told."""
+    first = rc.first_part(rs, ev)
+    ch = rc.plan_lineup(reg, rs, first, lineup)
+    loss, trim, _held = _lineup_losses(reg, rs, ch)
+    return (_first_change(reg, rc.run_lineup(reg, rs, first), ch.lineup), [x for x in (loss, trim) if x],
+            _lineup_told(ch, len(rc.answered_ids(first))))
+
+
+def lineup_consequence(reg: Registry, rs, ev: rc.RaidEvent, lineup: list[dict]) -> list[str]:
+    """The confirm of editing a run's lineup before the lock (rc.plan_lineup — nothing written): at most three
+    sentences of twenty words or fewer, ranked so that a loss is NEVER dropped, in the Confirm rule's order:
+    1. the first change (_first_change; the box's diff lines list every change);
+    2. the losses — what a removed raid takes with it (its board places, pins, plans to leave early and open asks,
+       counted apart, falling back to "…taken out with everything on its board") and the moves on a roster that goes;
+       a removed raid's loss can stand for the change itself, and when they don't fit the change sentence goes;
+    3. who is told: that every answer stands — and, when a kept raid's start changes, that each person who answered
+       gets reschedule's `moved` notice;
+    then, with room left: an ADDED raid starting before it first opens (C9: allowed, said); else the kept raids' new
+    starts; else, for a schedule's run, that its schedule keeps its own lineup.
+    A refusal is rc.lineup_refusal's own sentence, not this."""
+    first = rc.first_part(rs, ev)
+    ch = rc.plan_lineup(reg, rs, first, lineup)
+    old = rc.run_lineup(reg, rs, first)
+    n = len(rc.answered_ids(first))
+    out = [_first_change(reg, old, ch.lineup), _lineup_told(ch, n)]
+    loss, trim, held = _lineup_losses(reg, rs, ch)
+    added = {e["raid"] for e in ch.added}
+    early = before_first_open_sentence(reg, [ch.lineup[0], *ch.added], first.start, only=added) if added else None
+    times = None
+    if ch.moved:
+        when = _moved_at(reg, rs, first, ch)
+        said = _and([f"{_raid(reg, r)} {'now starts ' if i == 0 else ''}{at_on(w)}" for i, (r, w) in enumerate(when.items())]) + "."
+        times = said if _words(said) <= 20 else "Some raids start at new times."
     losses = [x for x in (loss, trim) if x]
     if loss and out[0] in {f"{_raid(reg, p.instance)} leaves the lineup." for p in held}:
         out[0] = loss  # the loss names the raid taken out: it says the change itself, with room for one more
@@ -1212,10 +1251,11 @@ def lineup_consequence(reg: Registry, rs, ev: rc.RaidEvent, lineup: list[dict]) 
     return out
 
 
-def lineup_diff_lines(reg: Registry, rs, ev: rc.RaidEvent, lineup: list[dict]) -> list[str]:
+def lineup_diff_lines(reg: Registry, rs, ev: rc.RaidEvent, lineup: list[dict], start=None) -> list[str]:
     """An edited lineup's "label: old → new" lines (the Save lineup box): the order or the raids when they change, each
-    kept raid's roster count, each kept later raid's start."""
+    kept raid's roster count, each kept later raid's start (`start`: the event moves there in the same Save)."""
     first = rc.first_part(rs, ev)
+    begins = start or first.start
     ch = rc.plan_lineup(reg, rs, first, lineup)
     old = rc.run_lineup(reg, rs, first)
     out = []
@@ -1229,9 +1269,11 @@ def lineup_diff_lines(reg: Registry, rs, ev: rc.RaidEvent, lineup: list[dict]) -
         x, y = int(e.get("rosters") or 1), int(b.get("rosters") or 1)
         if x != y:
             out.append(f"{_raid(reg, e['raid'])}: {_n(x, 'roster')} → {_n(y, 'roster')}")
-        if e.get("starts") and int(b["starts"]) != int(e["starts"]):
-            was, now_ = rc.after_minutes(first.start, int(e["starts"])), rc.after_minutes(first.start, int(b["starts"]))
-            out.append(f"{_raid(reg, e['raid'])} starts: {_clock_on(reg, first.start, was)} → {_clock_on(reg, first.start, now_)}")
+        if not e.get("starts"):
+            continue
+        was, now_ = _clock_on(reg, first.start, rc.after_minutes(first.start, int(e["starts"]))), _clock_on(reg, begins, rc.after_minutes(begins, int(b["starts"])))
+        if was != now_:
+            out.append(f"{_raid(reg, e['raid'])} starts: {was} → {now_}")
     return out
 
 
@@ -1583,7 +1625,7 @@ def delete_box(reg: Registry, rs, ev: rc.RaidEvent) -> dict:
 
 
 UNLOCK_VERB = "Unlock"
-UNLOCK_AGAIN = "Auto Lock is turned off, so an officer locks it again."
+UNLOCK_AGAIN = "The event no longer locks by itself, so an officer locks it."
 
 
 def unlock_facts(reg: Registry, ev: rc.RaidEvent, rs) -> tuple[int, int, int]:

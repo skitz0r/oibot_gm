@@ -8,9 +8,11 @@ import css from "./rows.module.css";
  *  rosters and a remove, then Add a raid. The first raid starts with the event; a later one starts when the raid before it
  *  ends until its start is picked, and moving one later moves those after it. `fixedFirst`: the first raid stays (an
  *  existing schedule or event keeps it). `children` go under the rows (how rosters are split). Never fetches. */
-export function RaidRows({ words, raids, value, onChange, startClock, fixedFirst, max, fullWords, children }: {
+export function RaidRows({ words, raids, value, onChange, startClock, fixedFirst, max, fullWords, times, children }: {
   words: PageWords; raids: PaletteRaid[]; value: LineupEntry[]; onChange: (next: LineupEntry[]) => void; startClock: string | null;
-  fixedFirst?: boolean; max: number; fullWords?: string; children?: React.ReactNode;
+  fixedFirst?: boolean; max: number; fullWords?: string;
+  /** the server's own words for each start, shown for the picked value */
+  times?: (string | undefined)[]; children?: React.ReactNode;
 }) {
   const W = words.form;
   const nameOf = (rid: string) => raids.find((r) => r.id === rid)?.name || rid;
@@ -28,7 +30,7 @@ export function RaidRows({ words, raids, value, onChange, startClock, fixedFirst
     const by = at - value[i].starts;  // the raids after it keep their gaps
     onChange(value.map((e, k) => (k >= i ? { ...e, starts: e.starts + by } : e)));
   };
-  const then = (m: number) => W.then.replace("{time}", startWords(m, startClock));
+  const then = (m: number, i: number) => W.then.replace("{time}", (m === value[i].starts && times?.[i]) || startWords(m, startClock));
   return (
     <div>
       {value.map((e, i) => {
@@ -38,9 +40,9 @@ export function RaidRows({ words, raids, value, onChange, startClock, fixedFirst
           <div key={e.raid} className={css.raid} role="group" aria-label={name}>
             <div className={css.name}><b>{name}</b>{size ? <Text span size="sm" c="dimmed">{W.player.replace("{n}", String(size))}</Text> : null}</div>
             <div className={css.start}>
-              {i === 0 ? startClock && <Text size="sm">{W.starts.replace("{time}", startWords(0, startClock))}</Text> : (
+              {i === 0 ? startClock && <Text size="sm">{W.starts.replace("{time}", times?.[0] || startWords(0, startClock))}</Text> : (
                 <Select aria-label={`${name} starts`} allowDeselect={false} value={String(e.starts)} maxDropdownHeight={260} comboboxProps={{ withinPortal: true }}
-                  data={startOffsets(value, i).map((m) => ({ value: String(m), label: then(m) }))} onChange={(v) => v && start(i, Number(v))} />
+                  data={startOffsets(value, i).map((m) => ({ value: String(m), label: then(m, i) }))} onChange={(v) => v && start(i, Number(v))} />
               )}
             </div>
             <div className={css.rosters}>
@@ -73,5 +75,18 @@ export function RaidRows({ words, raids, value, onChange, startClock, fixedFirst
         </Menu>
       )}
     </div>
+  );
+}
+
+/** Copy from a schedule: the raids of one of the guild's schedules, picked from a menu. */
+export function CopyLineup({ words, lineups, onPick }: { words: PageWords; lineups: { id: string; name: string; lineup: LineupEntry[] }[]; onPick: (l: LineupEntry[]) => void }) {
+  if (!lineups.length) return null;
+  return (
+    <Menu position="bottom-end" withinPortal>
+      <Menu.Target><Button variant="subtle" size="sm">{words.form.copy}</Button></Menu.Target>
+      <Menu.Dropdown>
+        {lineups.map((l) => <Menu.Item key={l.id} className={css.menuItem} onClick={() => onPick(l.lineup.map((e) => ({ ...e })))}>{l.name}</Menu.Item>)}
+      </Menu.Dropdown>
+    </Menu>
   );
 }

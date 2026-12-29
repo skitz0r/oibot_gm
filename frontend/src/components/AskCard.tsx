@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Box, Button, Card, Group, Stack, Text, Tooltip } from "@mantine/core";
+import { Box, Button, Card, Group, Modal, Stack, Text, Tooltip } from "@mantine/core";
 import { api, type Meta, type MyAsk, type Notice } from "../api";
 import { classColour } from "../theme";
 import { GameIcon } from "./Icons";
+import { CardLine } from "./CardLine";
 import { CardHeader, fail, ok } from "./Page";
+import css from "../pages/me.module.css";
 
 /** One open ask on the Me page (design B2): what it is, the run, "as Holy" (the spec icon alone, its tooltip says it), the group it would put you in (spec icon alone, one
  *  member per line), the deadline in words, and the member's own two buttons. Rendered from the server's state only: both buttons
@@ -62,30 +64,53 @@ export function AskCard({ a, meta, onDone }: { a: MyAsk; meta: Meta; onDone: () 
 }
 
 /** The inbox's notices (D26): outcomes that are never a DM — not rostered, a seat released, answered for you, a run cancelled,
- *  a schedule removed, an application decision, a loot award. Unread ones are bold; "Mark read" marks them all (or one). */
+ *  a schedule removed, an application decision, a loot award. Only the unread ones, on top of the page; "Mark read" marks them all (or one) and moves them to
+ *  EarlierNotices. */
 export function NoticesCard({ notices, onDone }: { notices: Notice[]; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
-  if (!notices.length) return null;
   const unread = notices.filter((n) => !n.read);
+  if (!unread.length) return null;
   async function mark(ids?: string[]) {
     setBusy(true);
     try { const r = await api.post<{ message: string }>("/api/me/notices/read", ids ? { ids } : {}); ok(r.message); } catch (e) { fail(e); } finally { setBusy(false); onDone(); }
   }
   return (
     <Card>
-      <CardHeader title="Notices" hint={unread.length ? `${unread.length} new` : "nothing new"}
-        action={unread.length > 0 ? <Button size="xs" variant="subtle" loading={busy} onClick={() => mark()}>Mark all read</Button> : null} />
+      <CardHeader title="Notices" hint={`${unread.length} new`}
+        action={<Button size="xs" variant="subtle" loading={busy} onClick={() => mark()}>Mark all read</Button>} />
       <Stack p="md" gap={6}>
-        {notices.map((n) => (
+        {unread.map((n) => (
           <Group key={n.id} justify="space-between" wrap="nowrap" align="flex-start" gap="sm">
             <Box style={{ minWidth: 0 }}>
-              <Text size="sm" fw={n.read ? 400 : 600} c={n.read ? "dimmed" : undefined}>{n.text}</Text>
+              <Text size="sm" fw={600}>{n.text}</Text>
               <Text size="xs" c="dimmed">{n.when}</Text>
             </Box>
-            {!n.read && <Tooltip label="mark read"><Button size="compact-xs" variant="subtle" color="gray" disabled={busy} onClick={() => mark([n.id])}>Read</Button></Tooltip>}
+            <Tooltip label="mark read"><Button size="compact-xs" variant="subtle" color="gray" style={{ flexShrink: 0 }} disabled={busy} onClick={() => mark([n.id])}>Read</Button></Tooltip>
           </Group>
         ))}
       </Stack>
     </Card>
+  );
+}
+
+/** The notices already read: one line with how many, Show opens them. Nothing while there is none. */
+export function EarlierNotices({ notices }: { notices: Notice[] }) {
+  const [open, setOpen] = useState(false);
+  const read = notices.filter((n) => n.read);
+  if (!read.length) return null;
+  return (
+    <>
+      <CardLine title="Earlier notices" value={`${read.length} read`}>
+        <Button size="compact-sm" variant="default" aria-label="Show earlier notices" onClick={() => setOpen(true)}>Show</Button>
+      </CardLine>
+      <Modal opened={open} onClose={() => setOpen(false)} title="Earlier notices" size="lg" centered>
+        {read.map((n) => (
+          <Box key={n.id} className={css.line} py="xs">
+            <Text size="sm">{n.text}</Text>
+            <Text size="xs" c="dimmed">{n.when}</Text>
+          </Box>
+        ))}
+      </Modal>
+    </>
   );
 }

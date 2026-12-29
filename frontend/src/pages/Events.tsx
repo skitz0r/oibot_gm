@@ -17,7 +17,6 @@ import { EventBoard, pickedPart } from "../components/events/EventBoard";
 import { Assignments } from "../components/events/Assignments";
 import { BoardPostButton, PostRosterButton } from "../components/events/BoardPost";
 import { useAfterDrag } from "../components/board/shared";
-import { useRescheduleBox } from "../components/events/RescheduleBox";
 import { useLockBox } from "../components/events/LockBox";
 import { EventHead } from "../components/events/shared";
 import { useCancelBox } from "../components/events/useCancelBox";
@@ -102,7 +101,7 @@ export function EventsPage({ meta }: { meta: Meta }) {
   ) : null;
   return (
     <ListPage title="Events" selected={selected} back="/events" groups={groups} more={more} intro={list.tz_words}
-      action={<Group gap="xs"><Button component={Link} to="/events/new">New event</Button><Button component={Link} to="/events/times/new" variant="default">Choice of times</Button></Group>}
+      action={<Button component={Link} to="/events/new">New event</Button>}
       empty={<Text size="sm" c="dimmed">{meta.page_words.events_empty}</Text>}>
       {pick && "tkey" in pick && <TimesPane key={pick.tkey} tkey={pick.tkey!} meta={meta} tick={tick} onChanged={load} />}
       {pick && "key" in pick && <EventPane key={pick.key} evKey={pick.key!} meta={meta} tick={tick} onChanged={load} />}
@@ -148,12 +147,11 @@ function EventPane({ evKey, meta, tick, onChanged }: { evKey: string; meta: Meta
   return <LiveEvent ev={ev} meta={meta} onChanged={onChanged} sentAt={sentAt} />;
 }
 
-/** An open or locked event (Main.dc.html): the header (Reschedule, Lock now), Details, Signups, then Activity with the
+/** An open or locked event (Main.dc.html): the header (Edit event, Lock now), Details, Signups, then Activity with the
  *  quiet Cancel event at its right. Lock now and Cancel event print the server's box; the press sends the fp of the box
  *  on screen as `seen`, so a box whose facts changed comes back fresh (409) and waits again. */
 function LiveEvent({ ev, meta, onChanged, sentAt }: { ev: EventView; meta: Meta; onChanged: () => void; sentAt: number }) {
   const [cancel, dialog] = useCancelBox(ev, onChanged);
-  const [reschedule, rescheduleDialog] = useRescheduleBox(ev, onChanged);
   const [lockBox, lockDialog] = useLockBox(meta, onChanged);  // the sheet card's lock box too: one component, with the choice
   const [raid, setRaid] = useState<string | null>(null);  // the Board's raid switch: the Assignments below show the same raid
   function lock() {
@@ -164,10 +162,7 @@ function LiveEvent({ ev, meta, onChanged, sentAt }: { ev: EventView; meta: Meta;
     <section className={css.view} aria-label={ev.title}>
       <EventHead title={ev.title} chip={ev.chip} open={ev.state === "open"} tag={ev.test_chip}>
         <Group gap="xs" wrap="wrap">
-          {ev.actions.reschedule && ev.boxes.reschedule && <Button variant="default" onClick={reschedule}>Reschedule</Button>}
-          {/* Edit lineup: the builder with the first raid fixed (LineupPage mode="edit-lineup"); gone once the roster locks */}
-          {ev.actions.edit_lineup && <Button variant="default" onClick={() => guardNav(`/events/${encodeURIComponent(ev.key)}/lineup`)}>Edit lineup</Button>}
-          {/* Edit event (the third action): every setting of this event alone (components/events/EditEvent); after the lock only what still applies */}
+          {/* Edit event: the event's start, raids and settings in one form (components/events/EditEvent); after the lock what still applies */}
           {ev.actions.edit && <Button variant="default" onClick={() => guardNav(`/events/${encodeURIComponent(ev.key)}/edit`)}>Edit event</Button>}
           {ev.actions.lock && ev.boxes.lock && <Button onClick={lock}>Lock now</Button>}
           {ev.raid_team && ev.state === "open" && ev.board_post && <PostRosterButton ev={ev} onChanged={onChanged} />}
@@ -194,7 +189,6 @@ function LiveEvent({ ev, meta, onChanged, sentAt }: { ev: EventView; meta: Meta;
           action={cancel ? <Button variant="subtle" color="gray" size="xs" onClick={cancel}>Cancel event</Button> : undefined} />
       </EventTabs>
       {dialog}
-      {rescheduleDialog}
       {lockDialog}
     </section>
   );

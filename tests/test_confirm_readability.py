@@ -21,7 +21,7 @@ import pytest
 from conftest import OWNER, join, lock_with_board, open_test_run, weekly as _weekly
 
 from oibot_gm import consequences as cq
-from oibot_gm import discord_people, inbox
+from oibot_gm import discord_people, event_edit, inbox
 from oibot_gm import raidcycle as rc
 from oibot_gm.registry import Applicant
 
@@ -999,7 +999,7 @@ def lock_choice_cases(reg, rs, add):
     assert rc.run_team(reg, one)["schedule_id"] == rc.ADHOC_SCHEDULE, "a one-off, not a schedule's run"
     join(reg, rs, one, ms[:8])
     one.layout = [names[:5]]
-    rc.reschedule(reg, rs, one, timing={"autofill": True}, by="t")  # Automated Fill Requests on: off by default
+    rc.reschedule(reg, rs, one, timing={"autofill": True}, by="t")  # the bot's fill requests on: off by default
     one = rs.events[one.key]
     one.layout = [names[:5]]
     both("one-off, five of eight placed", one, ["The roster has 5 open slots.",
@@ -1013,7 +1013,7 @@ def lock_choice_cases(reg, rs, add):
     reg.set_raid_overrides("hyjal_summit_forever", {"first_open": "2026-01-01T00:00"}, "t")
     lead = rc.open_run(reg, rs, "hyjal_summit_forever", (now + timedelta(days=11)).replace(hour=18, minute=30, second=0, microsecond=0),
                        by="t", schedule=rc.ADHOC_SCHEDULE, follow={"raid": RID, "rosters": 2})
-    rc.reschedule(reg, rs, lead, timing={"autofill": True}, by="t")  # Automated Fill Requests on: off by default
+    rc.reschedule(reg, rs, lead, timing={"autofill": True}, by="t")  # the bot's fill requests on: off by default
     lead = rs.events[lead.key]
     join(reg, rs, lead, ms)
     fev = rs.events[lead.followed_by]
@@ -1373,8 +1373,8 @@ def box_cases(reg, rs, runs, ms, dump):
                                 ("first to join", None, {"first_come": True}),
                                 ("the split", None, {"split_policy": "rotation"}),
                                 ("the lock, answers told", None, {"lock_hours_before": 6}),
-                                ("Auto Lock off", None, {"auto_lock": False}),
-                                ("Auto Lock on, the board as it stands", None, {"auto_lock_fill": False}),
+                                ("Lock by itself off", None, {"auto_lock": False}),
+                                ("Lock by itself on, the board as it stands", None, {"auto_lock_fill": False}),
                                 ("a move and every field", ev.start + timedelta(hours=1),
                                  {"lock_hours_before": 6, "nudge": False, "confirm": False, "autofill": False, "fill_ask_hours": 2,
                                   "first_come": True, "weights": {"rank": 1}, "split_policy": "rotation"})):
@@ -1390,7 +1390,7 @@ def box_cases(reg, rs, runs, ms, dump):
         add("reschedule_box edit", case, b)
     for case, timing in (("locked: confirmation", {"confirm": False}), ("locked: the priority", {"weights": {"rank": 1}}),
                          ("locked: the split", {"split_policy": "rotation"}), ("locked: the lock", {"lock_hours_before": 6}),
-                         ("locked: Auto Lock", {"auto_lock": False})):
+                         ("locked: Lock by itself", {"auto_lock": False})):
         b = cq.reschedule_box(reg, rs, lk, None, timing, edit=True)
         assert b["verb"] is None, (case, b)
         add("reschedule_box edit", case, b)
@@ -1418,6 +1418,18 @@ def box_cases(reg, rs, runs, ms, dump):
     assert "Moves made on the removed roster are dropped." in said[:-1] and said[-1].endswith("stand."), \
         ("what changes first, who is told after", said)
     add("lineup_box", "a roster with places goes and a raid is taken out", cut)
+    for case, start, timing, lineup in (("a move and a removed roster with places", three.start + timedelta(hours=1), None, L(hy, (RID, 1), ony)),
+                                        ("a raid taken out and a roster with places goes", None, {"confirm": True}, L(hy, (RID, 1))),
+                                        ("the raids alone", None, None, L(hy, ony)), ("the start alone", three.start + timedelta(hours=1), None, None),
+                                        ("a setting and a reorder", None, {"lock_hours_before": 6}, L(hy, ony, (RID, 2))),
+                                        ("everything", three.start + timedelta(days=1), {"lock_hours_before": 6, "confirm": True}, L(hy, (RID, 1)))):
+        b = event_edit.edit_box(reg, rs, three, start, timing, lineup)
+        assert b["verb"] == "Save" and b["diff"], (case, b)
+        if case.startswith("a move and") or case == "everything":
+            assert any("dropped" in x for x in b["sentences"]), ("what is lost is always said", case, b)
+        add("edit_box", case, b)
+    add("edit_box", "nothing changed", event_edit.edit_box(reg, rs, three, None, None, None))
+    add("edit_box", "locked raids", event_edit.edit_box(reg, rs, lk, None, None, L(RID, ony)))
     bd3.layout = was
     lk.fill_asks.append(rc.FillAsk(discord_id=ms[11].discord_id, display_name=ms[11].display_name, kind="other", role="healer",
                                    character="X", spec="Holy", reason="short 1 healer"))
@@ -1732,12 +1744,12 @@ def reschedule_cases(reg, rs, runs, ms, dump):
     team["reminders"] = was
     add("timing only, the fill ask wait", ev, None, {"fill_ask_hours": 2})
     add("timing only, confirm-by", ev, None, {"confirm_hours_before": 2})
-    add("timing only, Auto Lock off", ev, None, {"auto_lock": False})
-    add("timing only, Auto Lock and its auto-fill off", ev, None, {"auto_lock": False, "auto_lock_fill": False})
-    add("timing only, the lock and Auto Lock off", ev, None, {"lock_hours_before": 6, "auto_lock": False})
+    add("timing only, Lock by itself off", ev, None, {"auto_lock": False})
+    add("timing only, Lock by itself and its auto-fill off", ev, None, {"auto_lock": False, "auto_lock_fill": False})
+    add("timing only, the lock and Lock by itself off", ev, None, {"lock_hours_before": 6, "auto_lock": False})
     team = rc.run_team(reg, ev)
     was_auto, team["auto_lock"] = team.get("auto_lock", True), False
-    add("timing only, the auto-fill of an Auto Lock that is off", ev, None, {"auto_lock_fill": False})
+    add("timing only, the fill of a lock by itself that is off", ev, None, {"auto_lock_fill": False})
     team["auto_lock"] = was_auto
     add("timing only, two times", ev, None, {"lock_hours_before": 6, "nudge_hours_before": 12})
     add("timing only, everything", ev, None, {"lock_hours_before": 6, "nudge_hours_before": 12, "confirm_hours_before": 2,
@@ -2214,17 +2226,17 @@ def test_a_save_boxs_diff_lines_are_the_pages_words(reg):
         assert line.startswith(f"{label}: ") and line.count(label) == 1, (field, line)
         assert not code.search(line), (field, line)
     assert _box_line(reg, sid, "lock_hours_before", 12) == "Locks: 24 hours before → 12 hours before"
-    # backlog 9: Signup Reminder and Sheet Opening DM read On / Off too, as every other switch does (was "off → on")
-    assert _box_line(reg, sid, "open_dm", True) == "Sheet Opening DM: Off → On"
+    # backlog 9: Signup Reminder and DM the regulars when the sheet opens read On / Off too, as every other switch does (was "off → on")
+    assert _box_line(reg, sid, "open_dm", True) == "DM the regulars when the sheet opens: Off → On"
     assert _box_line(reg, sid, "nudge", False) == "Signup Reminder: On → Off"
     # the two switches the Details rows show as Yes / No and On / Off print the same values here (issue #13 follow-up)
-    assert _box_line(reg, sid, "confirm", False) == "Lock Confirmation: Yes → No"
-    assert _box_line(reg, sid, "autofill", False) == "Automated Fill Requests: On → Off"
-    # issue 14: Auto Lock and its auto-fill read On / Off, as their Details rows do
-    assert _box_line(reg, sid, "auto_lock", False) == "Auto Lock: On → Off"
-    assert _box_line(reg, sid, "auto_lock_fill", False) == "Auto-fill on Auto Lock: On → Off"
+    assert _box_line(reg, sid, "confirm", False) == "Ask everyone rostered to confirm: Yes → No"
+    assert _box_line(reg, sid, "autofill", False) == "Who fills open seats: The bot DMs players → An officer"
+    # issue 14: Lock by itself and its auto-fill read On / Off, as their Details rows do
+    assert _box_line(reg, sid, "auto_lock", False) == "Lock by itself: On → Off"
+    assert _box_line(reg, sid, "auto_lock_fill", False) == "Fill empty seats from people who joined: On → Off"
     assert _box_line(reg, sid, "nudge_hours_before", 12).startswith("Signup Reminder goes out: "), "the select's line names its switch"
-    assert _box_line(reg, sid, "split_policy", "first") == "When one night fills two rosters: Balanced (raid default) → Raid one first"
+    assert _box_line(reg, sid, "split_policy", "first") == "Split people between the rosters: Balanced (raid default) → Raid one first"
     for field, value, want in (("lockout_days", 5, "Lockout: 7 days → 5 days"), ("duration_hours", 2.5, "Length: 3 hours → 2.5 hours"),
                                ("weights", {"rank": 5}, "Rank: 3 → 5")):
         ops = configops.ops_from_changes(reg, [{"kind": "raid", "target": hy, "fields": {field: value}}])

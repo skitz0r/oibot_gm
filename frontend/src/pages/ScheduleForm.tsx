@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMediaQuery } from "@mantine/hooks";
-import { Anchor, Button, Group, Menu, MultiSelect, SegmentedControl, Select, Stack, Text, TextInput, Title } from "@mantine/core";
+import { Anchor, Button, Group, MultiSelect, SegmentedControl, Select, Stack, Text, TextInput, Title } from "@mantine/core";
 import { api, ApiError, type Meta, type ScheduleDraftView, type ScheduleEditorOptions, type ScheduleList, type ScheduleView } from "../api";
 import { fail } from "../components/Page";
 import { ViewSection } from "../components/Facts";
@@ -14,7 +14,7 @@ import { SignupTimeline, TeamTimeline } from "../components/form/Timeline";
 import { PRIORITY_KEYS, PriorityFields } from "../components/schedules/SettingsFields";
 import { KindCards, postsOf, RaidersFacts, TEAM_KEYS, TEAM_OFF, TEAM_WEIGHTS, teamOf, type TeamDraft } from "../components/schedules/TeamFields";
 import type { LineupEntry } from "../components/lineup/lineup";
-import { RaidRows } from "../components/lineup/RaidRows";
+import { CopyLineup, RaidRows } from "../components/lineup/RaidRows";
 import { ChannelFields, MadeSection } from "../components/ChannelFields";
 import { clearDirty, useDirty } from "../hooks/useDirty";
 import css from "./listpage.module.css";
@@ -254,20 +254,13 @@ export function ScheduleForm({ meta, edit }: { meta: Meta; edit: boolean }) {
           </ViewSection>
           {!(sid && pickup) && (
             <ViewSection title={W.how_people_join}>
-              <KindCards words={W} team={d.raidTeam} onPick={(on) => set({ raidTeam: on, ...(on && d.kind === "pickup" ? { kind: "weekly" } : {}) })} />
+              <KindCards words={W} kind={d.raidTeam ? "team" : "signups"} onPick={(k) => set({ raidTeam: k === "team", ...(k === "team" && d.kind === "pickup" ? { kind: "weekly" } : {}) })} />
             </ViewSection>
           )}
           {d.raidTeam && (
             <ViewSection title={W.who_is_expected}><RaidersFacts words={W} plain team={{ ...opts.team, expected: view?.regulars?.count ? view.regulars.words : opts.team.expected }} /></ViewSection>
           )}
-          <ViewSection title={P.raids} action={!sid && opts.lineups.length > 0 && (
-            <Menu position="bottom-end" withinPortal>
-              <Menu.Target><Button variant="subtle" size="sm">{P.copy}</Button></Menu.Target>
-              <Menu.Dropdown>
-                {opts.lineups.map((l) => <Menu.Item key={l.id} className={css.menuItem} onClick={() => setLineup(l.lineup.map((e) => ({ ...e })))}>{l.name}</Menu.Item>)}
-              </Menu.Dropdown>
-            </Menu>
-          )}>
+          <ViewSection title={P.raids} action={!sid && <CopyLineup words={W} lineups={opts.lineups} onPick={setLineup} />}>
             <RaidRows words={W} raids={opts.raids} value={d.lineup} max={opts.lineup_max} fullWords={opts.lineup_full} startClock={startClock} fixedFirst={!!sid} onChange={setLineup}>
               {splits && (
                 <Select label={F.split_policy} w={280} maw="100%" my={8} allowDeselect={false} comboboxProps={{ withinPortal: true }} value={d.split || SAME}
@@ -318,7 +311,7 @@ export function ScheduleForm({ meta, edit }: { meta: Meta; edit: boolean }) {
           {drafted?.priority && (
             <FoldLine words={W} title={F.weights} value={drafted.priority}
               action={<Button mt="sm" variant="subtle" size="sm" onClick={() => set({ weights: Object.fromEntries(Object.keys(d.weights).map((k) => [k, ""])) })}>{useRaids}</Button>}>
-              <PriorityFields words={W} keys={d.raidTeam ? TEAM_WEIGHTS : undefined} weights={d.weights} maxWeight={opts.max_weight} policies={[]} splits={[]}
+              <PriorityFields words={W} keys={d.raidTeam ? TEAM_WEIGHTS : undefined} weights={d.weights} maxWeight={opts.max_weight}
                 same={(k) => W.weight_same.replace("{n}", String(raidWeights[k] ?? 0))} onWeight={(k, v) => set({ weights: { ...d.weights, [k]: v } })} />
             </FoldLine>
           )}

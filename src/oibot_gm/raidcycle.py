@@ -1861,11 +1861,11 @@ MOVE_BESIDE = "{other} already starts at {when}, so the two events start side by
 MOVE_SAME = "The event already starts then."
 TIMING_LOCKED = "The sheet timing is fixed once the roster locks. Move the start instead."
 CONFIRM_LOCKED = "Asking the rostered to confirm is fixed once the roster locks."
-AUTO_LOCK_LOCKED = "Auto Lock and its auto-fill are fixed once the roster locks."
+AUTO_LOCK_LOCKED = "How an event locks is fixed once its roster locks."
 SWITCH_EMPTY = "Say on or off for that setting."
 PRIORITY_LOCKED = "The priority is fixed once the roster locks, because the roster is already chosen."
 TIMING_ORDER = "The Signup Reminder must go out before Locks, and Confirm by can't come before Locks."
-TIMING_UNKNOWN = ("An event's own settings are its reminder, lock, Auto Lock, confirm-by, asks, confirmation, priority, split and channels.")
+TIMING_UNKNOWN = ("An event's own settings are its reminder, lock, confirm-by, asks, confirmation, priority, split and channels.")
 CHANNELS_CLOSED = "This event is finished or cancelled, so its channels can't change."
 CHANNELS_SAME = "The event already posts in those channels."
 MADE_NONE = "The bot made no channel for this event, so it has no topic, Archive move or delete to change."
@@ -2718,7 +2718,7 @@ def parse_run_lineup(lineup) -> list[dict]:
 def lineup_fixed(rs: "RaidStore", ev: "RaidEvent") -> str | None:
     """Why `ev`'s run can't change its lineup at all, whatever the lineup: finished or cancelled (LINEUP_CLOSED), or its
     roster locked — the first raid or any later one (LINEUP_LOCKED); None while it can. THE rule lineup_refusal and
-    the Edit lineup page (event_view.lineup_edit_json) share."""
+    Edit event (event_view.edit_options) share."""
     first = first_part(rs, ev)
     if first.state in ("done", "cancelled"):
         return LINEUP_CLOSED
@@ -7514,7 +7514,7 @@ def unlock(reg: Registry, rs: RaidStore, ev: RaidEvent, by: str, *, fills: bool 
         first.log.append("back to Join at the unlock: " + ", ".join(out.returned))
     out.asks_kept = len(open_placement_rows(reg, first))
     with reg.store.batch(f"{reg.key}: event {first.key} unlocked by {by}"):
-        reg.save_config(f"event {first.key} unlocked by {by}: Auto Lock off", notify=False)
+        reg.save_config(f"event {first.key} unlocked by {by}: Lock by itself off", notify=False)
         for p in sorted((p for p in parts if p.key in out.raids or p is first), key=lambda e: e is first):
             assignments.stamp_groups(reg, p)  # the board is cut into its rosters again: each keeps its jobs
             rs.save(p, f"unlocked by {by}")  # the first raid last: its save copies its answers onto the later raids
@@ -8038,7 +8038,7 @@ FILL_STATE_WORDS = {"idle": "No seat to fill yet.", "asking": "Asking for open s
                     "exhausted": "Nobody is left to ask. Recruit, or move someone in on the board.",
                     "suggested": "Waiting for an officer: a role swap would cover a seat."}
 # Pause automatic asks (D18): the paused state's words, before the fill state
-AUTO_ASKS_PAUSED = "Automated Fill Requests are paused"
+AUTO_ASKS_PAUSED = "The bot's fill requests are paused"
 
 
 def open_seat_count(reg: Registry, ev: RaidEvent) -> int:
@@ -8115,8 +8115,8 @@ def open_seats_words(reg: Registry, ev: RaidEvent, n: int) -> str:
     if ev.autofill_paused:
         return head
     if team_setting(run_team(reg, ev), "autofill"):
-        return head + (" Automated Fill Requests will ask for it." if n == 1 else " Automated Fill Requests will ask for them.")
-    return head + f" Automated Fill Requests are off, so an officer fills {'it' if n == 1 else 'them'} with {fill_button_words()}."
+        return head + (" The bot asks people for it." if n == 1 else " The bot asks people for them.")
+    return head + f" An officer fills {'it' if n == 1 else 'them'} with {fill_button_words()}."
 
 
 def fill_state_text(reg: Registry, ev: RaidEvent) -> str:
@@ -8434,7 +8434,7 @@ def refill_sentence(reg: Registry, ev: RaidEvent, it: str = "it") -> str:
     if not team_setting(run_team(reg, ev), "autofill"):
         return f"The seat{'s wait' if it == 'them' else ' waits'} until an officer presses {fill_button_words()}."
     if ev.autofill_paused:
-        return f"Automated Fill Requests are paused, so the seat{'s wait' if it == 'them' else ' waits'} for {fill_button_words()}."
+        return f"The bot's fill requests are paused, so the seat{'s wait' if it == 'them' else ' waits'} for {fill_button_words()}."
     return f"The bench is asked to fill {it}."
 
 

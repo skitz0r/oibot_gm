@@ -230,7 +230,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        Phase 4 (§5.67, the Events / Schedules / Raids pages): occurrence_index(reg, rs) = event_of_occurrence for many nights in ONE pass
                        (the finder answers through it); next_runs_of; pool_unanswered(reg, ev) = the pool minus everyone with a row and everyone with no character at the raid level (No answer yet,
                        Answer for someone, health's hint); rehearsal_run; run_timing(reg, first) (the inverse of the settings Reschedule takes);
-                       lineup_fixed(rs, ev) = THE lineup lock rule (lineup_refusal and Edit lineup read it); parse_run_lineup; roster_trim = a lowered
+                       lineup_fixed(rs, ev) = THE lineup lock rule (lineup_refusal and Edit event read it); parse_run_lineup; roster_trim = a lowered
                        roster count drops the board places and pins on the roster that goes (plan_lineup's trimmed_places / trimmed_pins, apply_lineup);
                        priority_words / confirmation_words / lineup_words / lineup_roster_words / event_lineup; gone_sentence; series_forecast(if_resumed=);
                        ensure_run / open_run(lock_hours=, first_rosters=) (the New event page's one-off choices, never a test run); site_words = a verb's
@@ -450,8 +450,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        that day, the officer card / updates thread / loot thread links), signups (counts + rows; none = rc.pool_unanswered), parts
                        (_part_view: label, rosters_of, placed_of (joiners on the officers' board; placed_of_bench adds the Bench names placed, when any), short (rc.needs), sheet = ev_json (open seats only
                        when locked), board_state open | locked, autofill {working, words, failed} | None, mine, undo_box, layout, strategy,
-                       assignments = [assignments.view per roster] (this builder is the officers') — nothing solves), activity, boxes {lock, cancel, reschedule}, actions (+ clear: More › Clear the board), switches (rc.event_switches), lineup,
-                       timing (rc.run_timing), people, characters, strategies, test_chip, today, start_day / start_time, locks, edit (edit_options: Edit
+                       assignments = [assignments.view per roster] (this builder is the officers') — nothing solves), activity, boxes {lock, cancel}, actions (+ clear: More › Clear the board), switches (rc.event_switches), lineup,
+                       timing (rc.run_timing), people, characters, strategies, test_chip, today, start_day / start_time, edit (edit_options: can_move, lineup_fixed + fixed_note, raids to add, lineup_max / lineup_full; Edit
                        event's fields NOW — every one before the lock, EDIT_AFTER_LOCK after —, values, splits per raid, hours, max_weight; Details
                        read the event's own: Priority, Lock Confirmation Yes/No, Automated Fill Requests On/Off, Reminder, Confirm by — the rows naming an
                        editor's switch carry its (?) `help`, constants.field_help; auto_lock_facts(auto, fill) = THE Auto Lock row and, while On,
@@ -459,8 +459,11 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        PAGE_WORDS officer_locks with Auto Lock off); coming_json (Details: Sheet
                        opens, Locks, Auto Lock — no horizon, so can_open unless the night closed —, why, open, box 11 (says the sheet stays up and the schedule won't open it again); ComingGone COMING_OPENED (with the key) |
                        COMING_GONE); new_event_options (raids, lineups to copy — no pickup templates —, NEW_EVENT_LOCKS (2, 24), lock_choices, the
-                       guild's date), new_event_view (What this makes; SCHEDULED_NIGHT; `night` = schedule_night, the notice at a schedule's own time), lineup_edit_json (refused through rc.lineup_fixed) /
-                       lineup_draft_json (nothing written), seats_words, tz_words, character_rows. The routes run these in a thread
+                       guild's date), new_event_view (facts, plus the form's `steps` / `summary` = schedule_draft.event_view; SCHEDULED_NIGHT; `night` = schedule_night, the notice at a schedule's own time), seats_words, tz_words, character_rows. The routes run these in a thread
+  event_edit.py        Edit event's one draft (Jon, 2026-12-29; design §5.76), PURE: read (the parts that change, or the verbs' own refusal), lines,
+                       sentences (≤ 3; what a removed raid or roster loses is always said), edit_box (the Save box), draft_view (refusal, steps,
+                       times, changes {label, old, new}, told, warnings, priority). The write = RaidMixin.edit_event (edit_lineup, then
+                       reschedule_event, both previewed first; one notice each)
   dm_ok.py             THE officer's OK before any event DM (Jon, 2026-12-14): RaidEvent.dm_holds (rc.DmHold: id, kind open | reminder |
                        fill | confirm, uids, lapse_at, state waiting | sent | dropped | lapsed, by, sent, why, card) — hold(ev, kind, uids)
                        (one waiting batch per kind, it grows), waiting / find, check(ev, id, ids) (still sendable, the people kept;
@@ -526,7 +529,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
   schedule_draft.py    the schedule form's summary and dates (Jon, 2026-12-29, the timeline), PURE: draft_view(reg, rs, sid, fields, edit=, names=)
                        applies the draft's ops to Registry.shadow() and reads it with the page's own readers → {refusal, steps (opens,
                        reminder, locks, confirm, starts — the next event with no sheet yet, squeezed by rc.fit_cutoffs when it opens late), facts
-                       (the summary), priority, channels (the folded lines)}. Words: PAGE_WORDS["form"]. Tests: tests/test_schedule_draft.py.
+                       (the summary), priority, channels (the folded lines)}. event_view = the same dates and summary for a one-off (New event). Words: PAGE_WORDS["form"]. Tests: tests/test_schedule_draft.py.
   schedule_view.py     the Schedules page's read model (§5.67 phase 4), PURE: schedule_list(reg) → {active, paused (each {id, name, repeats}),
                        STORED_FIELDS includes SCHEDULE_CHANNELS; editor_options(reg, names) carries the Channels section; schedule_json's details add channel_facts.
                        reserved_ids (RESERVED_SCHEDULE_IDS: the editor holds no copy), orphans (a removed schedule's leftover regulars with box 18),
@@ -736,8 +739,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        placed name rc.board_names holds, Bench answers too, said by back_sentence (back to Not placed or Bench) —, preview / seen, one save_board per open
                        raid, pins untouched, answers consequences.CLEARED), POST /api/event/{key}/end (consequences.close_open_box →
                        RaidMixin.close_open_run) and /delete (consequences.delete_box → RaidMixin.delete_event) through _boxed (preview,
-                       `seen` required → 409 with the fresh box, refusal → 400 with its box), GET /api/event/{key}/lineup +
-                       POST it {lineup} (What this makes, nothing written — the Save is /api/run/{key}/lineup), GET /api/event/coming/{sid}/{occurrence}
+                       `seen` required → 409 with the fresh box, refusal → 400 with its box), POST /api/event/{key}/edit {start?, timing?, lineup?} (Edit event:
+                       `draft` → event_edit.draft_view, `preview` → its box, `seen` → RaidMixin.edit_event), GET /api/event/coming/{sid}/{occurrence}
                        (404 {error, key}), POST /api/run/{key}/switch {uid, character, spec, part, seat, option, rev, preview?, seen?} → one Role
                        switches row: before the lock RaidMixin.set_answer(spec=) on the first raid, after it send_plan(seats=[seat]) on its raid; a row
                        no longer listed → 409 {error: SWITCH_GONE, switches}; answers {message (rc.site_words), switches}; before the lock `scope`

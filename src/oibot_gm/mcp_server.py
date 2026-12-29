@@ -498,9 +498,9 @@ def reschedule_run(run: str, when: str | None = None, timing: dict | None = None
     Any raid of a run moves the whole run (each later raid keeps its offset). `when` = the new start as 'YYYY-MM-DD
     HH:MM' in guild time (or an aware ISO instant); a wall time the clocks skip or pass twice is refused. `timing` =
     {setting: value} from nudge_hours_before | lock_hours_before | confirm_hours_before (hours before the start) |
-    nudge | confirm (on/off) | auto_lock (on/off: Auto Lock — off = no lock by the clock, an officer locks it) |
-    auto_lock_fill (on/off: Auto-fill on Auto Lock — off = the clock's lock rosters the board as it stands) |
-    extra_rosters (on/off: Extra Rosters — on = the lock may add full rosters from extra signups) |
+    nudge | confirm (on/off) | auto_lock (on/off: Lock by itself, once Auto Lock — off = no lock by the clock, an officer locks it) |
+    auto_lock_fill (on/off: Fill empty seats from people who joined — off = the clock's lock rosters the board as it stands) |
+    extra_rosters (on/off: Add rosters when more people join than fit — on = the lock may add full rosters from extra signups) |
     first_come (on = first to join, off = by priority) | weights ({regular, rank, main,
     sat_out, signup_order: 0-6}, the ones to change) | split_policy (balanced | first | rotation for the raid `run`
     names, or {run key: strategy}) — before the lock only — and fill_ask_hours (hours) | autofill (on/off), which still
@@ -945,8 +945,8 @@ def schedule_set(schedule: str, field: str | None = None, value: Any = None, fie
     active (bool) | rosters (1-4) | slots (a list ['Sat 20:00', 'Sun 20:00']) | days (a list [1, 3] = days of each
     lockout, 1 = reset day) | time ('20:00') | cadence (standard|short|same_week: a preset of the four sheet-timing hours)
     | signup_lead_hours | nudge_hours_before | lock_hours_before | confirm_hours_before | fill_ask_hours | nudge |
-    autofill | open_dm | confirm | auto_lock (Auto Lock: the bot locks each event at its lock time) | auto_lock_fill
-    (Auto-fill on Auto Lock: that lock fills the open seats) (bools) — the schedule's own sheet timing | sheet_channel |
+    autofill | open_dm | confirm | auto_lock (Lock by itself: the bot locks each event at its lock time) | auto_lock_fill
+    (Fill empty seats from people who joined: that lock fills the open seats) (bools) — the schedule's own sheet timing | sheet_channel |
     officers_channel | loot_log_channel | board_channel (a channel id, null = the guild's: where the events it opens post
     their signup sheet, officers' cards, loot log lines and board post — events already open keep theirs) | split_policy | weights (the schedule's own
     seat weights {rank, main, sat_out, signup_order, regular}; a key set to null follows the raid) | follow ('<raid id>

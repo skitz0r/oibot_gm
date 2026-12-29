@@ -1,8 +1,6 @@
-import { Anchor, Box, Group, Select, Stack, Switch, Text, UnstyledButton } from "@mantine/core";
+import { Anchor, Box, Stack, Text, UnstyledButton } from "@mantine/core";
 import type { ChannelSection, NewChannelBlock, PageWords, TeamBlock } from "../../api";
-import { ChannelFields, madePosts } from "../ChannelFields";
 import { Facts } from "../Facts";
-import { FieldHelp } from "../FieldHelp";
 import { guardNav } from "../LeaveGuard";
 import css from "./team.module.css";
 
@@ -18,14 +16,15 @@ export const teamOf = (v: Record<string, unknown>): TeamDraft =>
   ({ confirm_buttons: v.confirm_buttons === true, confirm_remind_hours: Number(v.confirm_remind_hours || 0), roster_ping: v.roster_ping === true });
 
 /** How people join (Jon, 2026-12-28): Signups or Raid team, two cards side by side with the server's words
- *  (PAGE_WORDS join_kinds). The pick decides which of the form's sections are drawn. */
-export function KindCards({ words, team, onPick }: { words: PageWords; team: boolean; onPick: (team: boolean) => void }) {
+ *  (PAGE_WORDS join_kinds); New event adds a Choice of times (`kinds`). The pick decides which of the form's sections are drawn. */
+export type JoinKind = "signups" | "team" | "times";
+export function KindCards({ words, kind, kinds = ["signups", "team"], onPick }: { words: PageWords; kind: JoinKind; kinds?: JoinKind[]; onPick: (kind: JoinKind) => void }) {
   return (
-    <div className={css.kinds} role="radiogroup" aria-label={words.how_people_join}>
-      {(["signups", "team"] as const).map((k) => {
-        const on = team === (k === "team");
+    <div className={css.kinds} data-n={kinds.length} role="radiogroup" aria-label={words.how_people_join}>
+      {kinds.map((k) => {
+        const on = k === kind;
         return (
-          <UnstyledButton key={k} role="radio" aria-checked={on} className={css.kind} data-on={on || undefined} onClick={() => onPick(k === "team")}>
+          <UnstyledButton key={k} role="radio" aria-checked={on} className={css.kind} data-on={on || undefined} onClick={() => onPick(k)}>
             <span className={css.dot} aria-hidden />
             <Box>
               <Text size="sm" fw={700}>{words.join_kinds[k].label}</Text>
@@ -66,47 +65,3 @@ export const postsOf = (s: ChannelSection, words: PageWords, picked: Record<stri
 /** The made channel's settings with no signup sheet among the posts it can hold. */
 export const noSheet = (b: NewChannelBlock, sheet: string): NewChannelBlock =>
   ({ ...b, fields: b.fields.filter((k) => k !== sheet), posts: b.posts.filter((p) => p.value !== sheet), posts_default: b.posts_default.filter((k) => k !== sheet) });
-
-/** Roster post: its channel, the confirmation buttons with their reminder (the reminder only while the buttons are on),
- *  the ping, and the event's other channels in the fold. Labels and (?) are the server's (PAGE_WORDS schedule_fields,
- *  schedule_field_help), so the Save box says the same. */
-export function RosterPostFields({ words, values, hours, onChange, shown = () => true, section, channels, onChannels, nameDefault, madeHere }: {
-  words: PageWords; values: TeamDraft; hours: { value: number; words: string }[]; onChange: (patch: Partial<TeamDraft>) => void;
-  shown?: (setting: string) => boolean;
-  section: ChannelSection; channels: Record<string, string | null>; onChannels: (patch: Record<string, string | null>) => void;
-  nameDefault?: string | null; madeHere?: boolean;
-}) {
-  const F = words.schedule_fields as Record<string, string>;
-  const help = (words.schedule_field_help || {}) as Record<string, string>;
-  const about = (k: string) => help[k] && <FieldHelp label={(words.help_about || "{name}").replace("{name}", F[k])} text={help[k]} />;
-  const toggle = (k: "confirm_buttons" | "roster_ping") => (
-    <Group gap={2} wrap="nowrap" align="center">
-      <Switch label={F[k]} checked={values[k]} onChange={(e) => onChange({ [k]: e.currentTarget.checked })} />
-      {about(k)}
-    </Group>
-  );
-  const team = postsOf(section, words, channels);
-  const part = (board: boolean, here?: boolean) => (
-    <ChannelFields section={{ ...team, fields: team.fields.filter((f) => (f.key === section.team.roster) === board) }} values={channels} about={words.help_about}
-      gone={words.channel_gone} lead={board ? section.team.roster : undefined} nameDefault={nameDefault} madeHere={here}
-      onChange={(k, v) => onChannels({ [k]: v })} onPatch={onChannels} />
-  );
-  // the made channel's own settings show once: under Channel while the roster goes there, else in the fold
-  const inMade = !!(team.new_channel && channels.new_channel && madePosts(channels, team.new_channel).includes(section.team.roster));
-  return (
-    <Stack gap="md">
-      {part(true, madeHere)}
-      {shown("confirm_buttons") && toggle("confirm_buttons")}
-      {shown("confirm_remind_hours") && values.confirm_buttons && (
-        <Group gap={2} wrap="nowrap" align="flex-end" ml={24}>
-          <Select label={F.confirm_remind_hours} w={220} maw="100%" allowDeselect={false} comboboxProps={{ withinPortal: true }}
-            value={String(values.confirm_remind_hours)} data={[{ value: "0", label: words.reminder_off }, ...hours.map((c) => ({ value: String(c.value), label: c.words }))]}
-            onChange={(v) => v !== null && onChange({ confirm_remind_hours: Number(v) })} />
-          {about("confirm_remind_hours")}
-        </Group>
-      )}
-      {shown("roster_ping") && toggle("roster_ping")}
-      {part(false, madeHere === false || inMade ? false : undefined)}
-    </Stack>
-  );
-}

@@ -40,7 +40,7 @@ CHANNELS = ("sheet_channel", "officers_channel", "loot_log_channel", "board_chan
 MAX_RUN_TIMES = 14
 NEW = "New schedule"
 CHANGE = "Change"
-SHEET_TIMING = "Sheet timing"
+SHEET_TIMING = "From signup to raid"
 NOTHING_TO_SAVE = "Nothing has changed yet, so there is nothing to save."
 EMPTY_RAID = "No schedule plays {raid} yet. Add one with New schedule."
 

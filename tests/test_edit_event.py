@@ -165,8 +165,8 @@ def test_the_edit_box_prints_the_schedule_editors_words_and_a_stale_one_is_409(r
     b = c.post(url, json={**body, "preview": True}, headers=H()).json()["box"]
     F = PAGE_WORDS["schedule_fields"]
     assert b["verb"] == "Save" and b["title"].startswith("Change ")
-    # the same values the event's Details rows show (Lock Confirmation Yes / No, Automated Fill Requests On / Off)
-    assert "Lock Confirmation: Yes → No" in b["diff"] and "Automated Fill Requests: On → Off" in b["diff"], b["diff"]
+    # the same values the event's Details rows show (Ask everyone rostered to confirm Yes / No, Who fills open seats)
+    assert "Ask everyone rostered to confirm: Yes → No" in b["diff"] and "Who fills open seats: The bot DMs players → An officer" in b["diff"], b["diff"]
     assert any(x.startswith(f"{F['lock_hours_before']}: ") and x.endswith("→ 12 hours before") for x in b["diff"])
     assert f"{F['weights']}: {PAGE_WORDS['priority']['rank']} 5 → {PAGE_WORDS['priority']['rank']} 2" in b["diff"]
     assert ev.key not in json.dumps(b)
@@ -183,9 +183,9 @@ def test_the_event_view_carries_its_own_values_and_the_editor(reg, rs, web_bot):
     rc.reschedule(reg, rs, ev, timing={"confirm": False, "weights": {"rank": 6, "regular": 0}, "autofill": False}, by="o")
     j = web_bot.c.get(f"/api/event/{ev.key}", headers=H()).json()
     facts = {f["label"]: f["value"] for f in j["details"]}
-    assert facts["Lock Confirmation"] == "No" and "Confirm by" not in facts
+    assert facts["Ask everyone rostered to confirm"] == "No" and "Confirm by" not in facts
     assert facts["Priority"].startswith("Rank first")
-    assert facts["Automated Fill Requests"] == "Off"
+    assert facts["Who fills open seats"] == "An officer"
     e = j["edit"]
     assert e["values"]["confirm"] is False and e["values"]["weights"]["rank"] == 6 and e["values"]["autofill"] is False
     assert set(e["fields"]) >= {"lock_hours_before", "confirm", "weights", "first_come", "split_policy", "autofill", "fill_ask_hours"}
@@ -332,7 +332,7 @@ def test_turning_confirmation_on_names_the_first_raid_on_an_event_of_several(reg
     said = cq.reschedule_consequence(reg, rs, first, None, {"confirm": True})
     assert said[0] == "For this event, those rostered on Hyjal Summit are asked to confirm.", said
     many = cq.reschedule_consequence(reg, rs, first, None, {"confirm": True, "nudge": True, "autofill": True})
-    assert many[0] == "Only this event gets the new reminder, Automated Fill Requests and confirmation on Hyjal Summit.", many
+    assert many[0] == "Only this event gets the new reminder, way to fill open seats and confirmation on Hyjal Summit.", many
     sid, ev = scheduled(reg, rs, days=5)
     assert cq.reschedule_consequence(reg, rs, ev, None, {"confirm": False})[0] == "For this event, nobody is asked to confirm."
     one = open_one_off(reg, rs, days=6)

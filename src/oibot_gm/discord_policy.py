@@ -365,6 +365,9 @@ class ConfigConfirmView(PendingView):
         me = self.reg.members.get(interaction.user.id)
         by = me.display_name if me else interaction.user.display_name  # the registry's name: a member's own answer counts as theirs
         done, same, docs, stale = [], [], [], set()
+        card = getattr(interaction, "message", None)  # the diff becomes the result: where everyone can read it (never /gm change's own)
+        flags = getattr(card, "flags", None)
+        here = card.channel.id if flags is not None and not flags.ephemeral else None
         for op in configops.coalesce(allowed):  # consecutive raid/schedule settings save as one write
             key = configops.op_run_key(self.reg, op, raids)
             if op.op in configops.BOARD_OPS and key in stale:  # an earlier step found someone else's change on this board
@@ -374,7 +377,7 @@ class ConfigConfirmView(PendingView):
             try:  # authorize() allowed it, so owner-only ops pass when the policy opens them
                 done.append(typed(op, await configops.apply_async(self.reg, op, by, True, self.ps, bot=bot, by_id=interaction.user.id,
                                                                   rev=configops.op_rev(op, key, self.revs), channel_id=self.channel,
-                                                                  self_id=self.requester_id)))
+                                                                  self_id=self.requester_id, answered_in=here)))
                 if op.op in ("policy", "policy_append") and (op.doc or "").strip().lower() in policy_mod.DOCS:
                     docs.append((op.doc or "").strip().lower())
             except configops.AlreadySet as e:  # the record already reads what was asked: say what is set, plainly

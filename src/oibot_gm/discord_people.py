@@ -274,12 +274,15 @@ def absence_clear_lines(reg: Registry, rs, m: Member, a, *, keep: tuple[str, str
 
 
 async def record_absence(bot, reg: Registry, uid: int, start: str, end: str | None, reason: str | None, by: str, *, by_id: int | None = None,
-                         display_name: str | None = None, via: str = "discord") -> tuple[Member, object, list[str]]:
+                         display_name: str | None = None, via: str = "discord", answered_in: int | None = None) -> tuple[Member, object, list[str]]:
     """Registry.add_absence (overlap refused, reason capped, a puppet only by its tester) + announce_absence (sheets
     marked, a rostered seat handed back, the absences card) — the absences card, /me absent add, /roster absent, the Me
-    and Members pages, plain text and MCP. Returns (member, absence, touched run keys)."""
+    and Members pages, plain text and MCP. `answered_in`: the channel where the caller's public reply already says it; when
+    that is the absences channel, the line there is left out (Jon, 2026-12-29: one absence, one post). Returns (member,
+    absence, touched run keys)."""
     m, a = await asyncio.to_thread(reg.add_absence, uid, start, end, reason, by, display_name, by_id=by_id)
-    touched = await _call(bot, "announce_absence", reg, m, a, by, by_id=by_id) or []  # by_id: their own act writes them no notice
+    said = {"line": False} if answered_in is not None and answered_in == reg.config.absences_channel_id else {}
+    touched = await _call(bot, "announce_absence", reg, m, a, by, by_id=by_id, **said) or []  # by_id: their own act writes them no notice
     return m, a, list(touched)
 
 

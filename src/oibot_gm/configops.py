@@ -141,8 +141,8 @@ Schedules (officer): WHEN a raid runs and its sheet timing. Each schedule has an
   | confirm_hours_before (unanswered confirmations expire) | fill_ask_hours (a fill DM with no answer counts as no after this long)
   | nudge (true|false: DM mains who haven't answered, once) | autofill (true|false: after lock the bot fills freed seats by DM)
   | open_dm (true|false: DM every main when a sheet opens) | confirm (true|false: the lock asks the rostered to confirm)
-  | auto_lock (true|false: "Auto Lock" — the bot locks each event at its lock time; false = an officer locks it)
-  | auto_lock_fill (true|false: "Auto-fill on Auto Lock" — that lock fills the open seats; false = it rosters the board as it stands)
+  | auto_lock (true|false: "Lock by itself", once "Auto Lock" — the bot locks each event at its lock time; false = an officer locks it)
+  | auto_lock_fill (true|false: "Fill empty seats from people who joined", once "Auto-fill on Auto Lock" — that lock fills the open seats; false = it rosters the board as it stands)
   | raid_team (true = "Raid team": no signup sheet, every raider is expected unless absent, an officer posts the roster; false = "Signups")
   | confirm_buttons (true|false, Raid team only: I'll be there / Can't make it on the roster post) | confirm_remind_hours (Raid team only:
   that many hours before the raid the bot reminds the rostered who have not answered, in the roster's channel; none = no reminder)
@@ -174,9 +174,9 @@ Runs (officer; target = the event key like bd-k7m2qx from the live-events list, 
   run_reschedule: target, field=start with value=<"YYYY-MM-DD HH:MM" in guild time: the run's new start> — moves the whole run
     (every raid of it keeps its offset), answers stand, everyone who answered sees a notice, nobody is DMed; or field=<one of this
     run's own settings, before lock only: nudge_hours_before|lock_hours_before|confirm_hours_before (value = hours before the
-    start) | nudge|confirm (value on|off: a reminder, the rostered asked to confirm) | auto_lock (on|off: "Auto Lock", the
-    bot locks it at its lock time; off = an officer locks it) | auto_lock_fill (on|off: "Auto-fill on Auto Lock", that lock
-    fills the open seats; off = it rosters the board as it stands) | extra_rosters (on|off: "Extra Rosters", the lock may
+    start) | nudge|confirm (value on|off: a reminder, the rostered asked to confirm) | auto_lock (on|off: "Lock by itself", once "Auto Lock", the
+    bot locks it at its lock time; off = an officer locks it) | auto_lock_fill (on|off: "Fill empty seats from people who joined", once "Auto-fill on Auto Lock", that lock
+    fills the open seats; off = it rosters the board as it stands) | extra_rosters (on|off: "Add rosters when more people join than fit", once "Extra Rosters", the lock may
     add full rosters from extra signups; off = the event keeps its rosters) | first_come (on = first to join, off = by
     priority) | weight_regular|weight_rank|weight_main|weight_sat_out|weight_signup_order (value 0-6) | split_policy
     (balanced|first|rotation: the target raid's split); and before or after the lock: fill_ask_hours (hours a fill ask waits) |
@@ -208,7 +208,7 @@ Runs (officer; target = the event key like bd-k7m2qx from the live-events list, 
     that ENDED ("reopen last night's raid", "undo the end"); a locked roster to change is run_unlock.
   run_unlock: target — a LOCKED event, before its start, back to open signup with its rosters still on the board
     ("unlock tonight's raid", "reopen the roster for Tuesday", "undo the lock", "put it back to signup"); answers and
-    open confirmation asks stay, fill asks are withdrawn, Auto Lock goes off so an officer locks it again. Never for an
+    open confirmation asks stay, fill asks are withdrawn, Lock by itself goes off so an officer locks it again. Never for an
     event that ended (that is run_reopen).
   run_start: target — a LOCKED event starts NOW, before its scheduled start ("start tonight's raid now", "we're starting",
     "start the raid", "we're starting early"): its start becomes this minute and its later raids move with it, so it can end
@@ -1943,7 +1943,7 @@ PIN_NOW = {"in": "pinned to the roster", "out": "kept on the bench"}  # what a m
 ACTION_WORDS = {"run_open": "Open", "run_answer": "An answer on", "run_lock": "Lock", "run_cancel": "Cancel", "run_fill": "Fill seats on",
                 "run_strategy": "The split on", "run_autofill": "Auto-fill", "run_board": "The board of", "run_move": "A board move on", "run_assign": "Assignments on",
                 "run_propose": "Proposed groups for", "run_sheet": "The sheet of", "confirm_for": "A confirmation on", "run_remind": "A reminder on",
-                "run_pause": "Automated Fill Requests on", "run_withdraw": "Withdrawing an ask on", "run_reopen": "Reopen", "run_unlock": "Unlock", "run_start": "Start now",
+                "run_pause": "The bot's fill requests on", "run_withdraw": "Withdrawing an ask on", "run_reopen": "Reopen", "run_unlock": "Unlock", "run_start": "Start now",
                 "run_board_post": "Post board for", "run_board_remove": "Remove board post for",
                 "run_reschedule": "Move", "run_lineup": "The raids of", "pin": "A pin on",
                 "character": "Characters", "absence_clear": "An absence", "dm": "DMs", "regular": "Regulars", "test": "Test bench",
@@ -3469,11 +3469,11 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         parts, flip = rc.pause_scope(rs, ev, paused)
         whom = f"every raid of {run_words(reg, rc.first_part(rs, ev))}" if len(parts) > 1 else label
         if not flip:
-            return f"{whom}: Automated Fill Requests are already {'paused' if paused else 'on'}, nothing changes"
+            return f"{whom}: the bot's fill requests are already {'paused' if paused else 'on'}, nothing changes"
         if paused:
-            return f"{whom}: pause Automated Fill Requests. Nothing goes out on its own. An officer’s Fill seats… still sends."
+            return f"{whom}: pause the bot's fill requests. Nothing goes out on its own. An officer’s Fill seats… still sends."
         raids = rc.join_words([reg.raid_def(p.instance).get("name", p.instance) for p in flip]) if len(parts) > 1 else "the event"
-        return f"{whom}: resume Automated Fill Requests, fill asks may go out for the open seats of {raids} on the next pass"
+        return f"{whom}: resume the bot's fill requests, fill asks may go out for the open seats of {raids} on the next pass"
     if op.op == "run_withdraw":
         m = _need_member(reg, op.member)
         ask = next((a for a in ev.fill_asks if a.discord_id == m.discord_id and a.pending), None)
@@ -3878,13 +3878,13 @@ def self_audited(reg: Registry, op: ConfigOp, bot) -> bool:
 
 async def apply_async(reg: Registry, op: ConfigOp, by: str, is_owner: bool, policy_store=None, bot=None, by_id: int | None = None,
                       rev: str | None = None, channel_id: int | None = None, self_id: int | None = None, via: str | None = None,
-                      audit: bool = True) -> str:
+                      audit: bool = True, answered_in: int | None = None) -> str:
     """`_apply_async` plus the audit line: with `via` ("web" | "mcp" | "chat" | "discord") the applied op is written to the
     ops feed through `ops.audited` (one format everywhere: prefix from via, ' (host)' for a superuser in a guild they
     don't own); without it the caller writes its own summary (Discord's Apply). A channel setting is audited by
     `set_channel` itself. `audit=False`: the surface tag still reaches the verbs that audit themselves, but no line is
     written here — the structured core (apply_ops) writes ONE line for its whole batch."""
-    line = await _apply_async(reg, op, by, is_owner, policy_store, bot, by_id, rev, channel_id, self_id, via)
+    line = await _apply_async(reg, op, by, is_owner, policy_store, bot, by_id, rev, channel_id, self_id, via, answered_in)
     ops = getattr(bot, "ops", None) if bot is not None else None
     if audit and via is not None and ops is not None and not self_audited(reg, op, bot):
         from . import ops as ops_mod
@@ -3894,7 +3894,7 @@ async def apply_async(reg: Registry, op: ConfigOp, by: str, is_owner: bool, poli
 
 
 async def _apply_async(reg: Registry, op: ConfigOp, by: str, is_owner: bool, policy_store, bot, by_id: int | None,
-                       rev: str | None, channel_id: int | None, self_id: int | None, via: str | None) -> str:
+                       rev: str | None, channel_id: int | None, self_id: int | None, via: str | None, answered_in: int | None = None) -> str:
     """`apply`, plus the Discord side effects the slash commands have: every channel setting goes through
     `bot.set_channel` (SetupMixin: visibility checked, cards posted or dropped), an absence is announced with
     `bot.announce_absence` like `/me absent add`, and the run / member / test-bench ops go through the same RaidMixin
@@ -3902,7 +3902,8 @@ async def _apply_async(reg: Registry, op: ConfigOp, by: str, is_owner: bool, pol
     puppets plus them). `rev`: the board fingerprint the requester saw (board ops refuse a board changed since).
     `channel_id`: the channel the request was made in (run_sheet posts there; None = DMs or the site). `self_id`: who
     ASKED, when someone else applies their diff (an officer pressing Apply on a member's request): an op on the asker's
-    own record is still theirs (their own No thanks is a callout)."""
+    own record is still theirs (their own No thanks is a callout). `answered_in`: the channel where the caller's own
+    reply, which everyone there can read, says the absence (record_absence posts no second line there)."""
     if op.op in OWNER_OPS and not is_owner:
         raise RegistryError(f"{op.op} needs the owner")
     if op.op in ("loot", "wishlist", "tier"):  # loot_ops: the loot council through LootMixin's verbs, wishlists, item tiers
@@ -3956,7 +3957,8 @@ async def _apply_async(reg: Registry, op: ConfigOp, by: str, is_owner: bool, pol
         m = _member(reg, op.member)
         if not m:
             raise RegistryError(no_member(op.member))
-        m, a, touched = await discord_people.record_absence(bot, reg, m.discord_id, op.start or "", op.end, op.reason, by, by_id=by_id, via=via or "discord")
+        m, a, touched = await discord_people.record_absence(bot, reg, m.discord_id, op.start or "", op.end, op.reason, by, by_id=by_id, via=via or "discord",
+                                                            answered_in=answered_in)
         return f"{m.display_name} absent {reg.span_label(a.start, a.end)}" + sheets_words(reg, bot, touched)
     if bot is not None and (op.op in ("role_add", "role_remove", "plain") or (op.op == "recruit" and (op.field or "").strip().lower().startswith("member_role"))):
         await _warm_roles(reg, bot)  # role names → ids against the live guild before the op
@@ -5720,7 +5722,7 @@ def _schedule_value_words(reg: Registry, rid: str, setting: str, value, s: dict 
             days = [str(d) for d in (v or [])]
             return f"Day{'s' if len(days) > 1 else ''} {' and '.join(days)}" if days else PAGE_WORDS["no_days"]
         if setting == "kind":
-            return {"weekly": "Weekly", "lockout": "Days of each lockout", "pickup": "Opened by an officer"}.get(str(v), str(v))
+            return {"weekly": "Weekly", "lockout": "By lockout", "pickup": "Opened by an officer"}.get(str(v), str(v))
         if setting == "rosters":
             n = int(v or 1)
             return f"{n} roster{'' if n == 1 else 's'}"

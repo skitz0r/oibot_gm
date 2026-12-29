@@ -481,10 +481,10 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
                autofill: Callable | None = None, names: dict | None = None) -> dict:
     """EventView: {key (part 0's), title, state, chip, kind (one_off | scheduled), schedule {id, name} | null, details
     [Fact], signups {joined, tentative, bench, no_thanks, no_answer, rows {in, maybe, sub, out, none}}, parts [PartView], activity [{when,
-    line}] (every part's log, newest first), boxes {lock, cancel, reschedule (the pick box)}, actions, lineup, start_iso, timing {setting: value}
+    line}] (every part's log, newest first), boxes {lock, cancel}, actions, lineup, start_iso, timing {setting: value}
     (rc.EVENT_TIMING's settings, what POST /api/run/{key}/reschedule takes back), people (members with no answer:
     Answer for someone), switches (rc.event_switches: the Role switches section; empty `short` = not drawn), sheet_url,
-    today (the guild's date: Reschedule's lower bound), locks (Reschedule's Locks choices, the event's own among them)}.
+    today (the guild's date: the lower bound of Edit event's day)}.
     Any part's key answers as its event. `viewer` = the officer looking (their own board
     moves: each part's `mine` and Undo box). `autofill(part)` = event_board.AutoFill.state for an open raid (its
     Auto-fill groups line); the board itself is the officers' layout — nothing is solved for a view. `actions.clear` =
@@ -584,9 +584,8 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
             "signups": {"joined": len(rows["in"]), "tentative": len(rows["maybe"]), "bench": len(rows["sub"]), "no_thanks": len(rows["out"]), "no_answer": len(rows["none"]), "away": len(rows.get("away") or []), "guests": len(rows.get("guests") or []), "rows": rows},
             "parts": part_views,
             "activity": [{"when": r["when"], "line": r["text"]} for r in activity],
-            "boxes": {"lock": cq.lock_box(reg, first, rs) if state == "open" and not squad else None, "cancel": cq.cancel_box(reg, first, rs) if live else None,
-                      "reschedule": cq.reschedule_pick_box(reg, rs, first) if can_move else None},
-            "actions": {"reschedule": can_move, "edit": live and first.state not in CLOSED, "edit_lineup": state == "open" and first.state == "open",
+            "boxes": {"lock": cq.lock_box(reg, first, rs) if state == "open" and not squad else None, "cancel": cq.cancel_box(reg, first, rs) if live else None},
+            "actions": {"edit": live and first.state not in CLOSED,
                         "lock": state == "open" and first.state == "open" and not squad, "cancel": live, "open_now": False,
                         # More › Clear the board: while a raid of the event is still open (its box from POST /api/event/{key}/clear)
                         "clear": any(p.state == "open" for p in parts),
@@ -603,14 +602,13 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
             "board_post": _board_post_words(reg, first, live),
             "switches": rc.event_switches(reg, rs, first, viewer=viewer) if live else {"short": [], "rows": [], "revs": {}},
             "lineup": lineup, "start_iso": first.start.isoformat(), "timing": timing, "people": people, "sheet_url": url,
-            # Reschedule's picker: the Day's lower bound is the GUILD's date; Locks offers the event's own lock among the choices
+            # Edit event's day picker: its lower bound is the GUILD's date
             "today": reg.now_local().date().isoformat(),
             # the start in the guild's CURRENT zone (Registry.local12's): a stored ISO keeps the offset it was written with
             "start_day": first.start.astimezone(reg.tz).strftime("%Y-%m-%d"), "start_time": first.start.astimezone(reg.tz).strftime("%H:%M"),
             # each answered member's characters (the row ⋮'s answer box, the member fixed)
             "characters": {uid: character_rows(reg, m) for uid in {r["uid"] for rows_ in rows.values() for r in rows_}
                            if (m := reg.members.get(int(uid))) is not None} if answering else {},
-            "locks": lock_choices(float(timing["lock_hours_before"])) if can_move and timing.get("lock_hours_before") is not None else [],
             # Edit event: every setting before the start; once started, its channels alone (until it ends or is cancelled)
             "edit": edit_options(reg, rs, first, timing, names=names, started=not can_move) if live and first.state not in CLOSED else None}
 
@@ -661,12 +659,19 @@ def edit_options(reg: Registry, rs, first: "rc.RaidEvent", timing: dict, *, name
                               key=lambda c: float(c["value"]))
     parts = [p for p in rc.event_parts(rs, first) if p.state not in CLOSED]
     locked = first.state != "open"
+    W = PAGE_WORDS["form"]
     squad = rc.raid_team(reg, first)
     fields = (rc.TEAM_EDIT if locked else TEAM_EDIT_FIELDS) if squad else EDIT_AFTER_LOCK if locked else EDIT_FIELDS
     return {"fields": [] if started else list(fields), "values": timing, "raid_team": squad,
+            # When and Raids: whether the start still moves, and why the raids don't (rc.lineup_fixed, else null)
+            "can_move": not started, "lineup_fixed": rc.lineup_fixed(rs, first),
+            "raids": palette(reg), "lineup_max": LINEUP_MAX, "lineup_full": LINEUP_MAX_WORDS,
             "channels": channel_section(reg, rc.own_channels(reg, first), names, back=rc.schedule_channels(reg, first), made=False),
             "made": made_edit(reg, first, names),
             "note": PAGE_WORDS["edit_started"] if started else None,
+            # what is fixed by now, in one sentence over the form
+            "fixed_note": (W["edit_started"] if not locked else PAGE_WORDS["edit_started"]) if started
+            else (W["edit_posted"] if squad else W["edit_locked"]) if locked else None,
             "splits": [{"key": p.key, "raid": reg.raid_def(p.instance).get("name", p.instance), "value": rc.run_strategy(reg, p)} for p in parts],
             "hours": {f: hours[f] for f in ("lock_hours_before", "nudge_hours_before", "confirm_hours_before", "fill_ask_hours", "confirm_remind_hours")},
             "max_weight": MAX_WEIGHT, "split_policies": list(SPLIT_POLICIES)}
@@ -746,11 +751,15 @@ def lock_words(hours: float) -> str:
     return f"{h} hour before" if h == 1 else f"{h} hours before"
 
 
-def lock_choices(own: float | None = None) -> list[dict]:
-    """[{hours, words}]: the Locks select ('2 hours before', '24 hours before'), in the words the page prints; `own` =
-    an event's own lock (the Events page's Reschedule), added in its place when it is not one of them."""
-    hours = sorted({*NEW_EVENT_LOCKS, *([own] if own is not None else [])})
-    return [{"hours": int(h) if float(h).is_integer() else h, "words": lock_words(h)} for h in hours]
+def lock_choices() -> list[dict]:
+    """[{hours, words}]: the Locks select ('2 hours before', '24 hours before'), in the words the page prints."""
+    return [{"hours": h, "words": lock_words(h)} for h in NEW_EVENT_LOCKS]
+
+
+def palette(reg: Registry) -> list[dict]:
+    """[{id, name, size, hours}]: the raids an event can hold, what Add a raid offers."""
+    return [{"id": rid, "name": reg.raid_def(rid).get("name", rid), "size": int(reg.raid_def(rid).get("size") or 0),
+             "hours": float(reg.raid_def(rid).get("duration_hours") or 0)} for rid in reg.profile.raids]
 
 
 def new_event_options(reg: Registry, names: dict | None = None) -> dict:
@@ -761,8 +770,7 @@ def new_event_options(reg: Registry, names: dict | None = None) -> dict:
     line at a full lineup), channels (channel_section: a one-off's own channels, empty = the guild's)}."""
     from .schedule_view import team_block
 
-    raids = [{"id": rid, "name": reg.raid_def(rid).get("name", rid), "size": int(reg.raid_def(rid).get("size") or 0),
-              "hours": float(reg.raid_def(rid).get("duration_hours") or 0)} for rid in reg.profile.raids]
+    raids = palette(reg)
     lineups = []
     for s in reg.all_schedules():
         if not s.get("active", True) or s.get("kind") == "pickup":
@@ -782,41 +790,6 @@ def new_event_options(reg: Registry, names: dict | None = None) -> dict:
             "team": team_block(reg)}
 
 
-def lineup_edit_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent") -> dict:
-    """What the Edit lineup page starts from (GET /api/event/{key}/lineup; any raid's key answers as its event): {key
-    (part 0's), title (its start in words), start_time ('HH:MM' in the guild's CURRENT zone: the builder's clock),
-    lineup (rc.run_lineup: the raids it plays now, minutes after the first), raids / lineup_max / lineup_full (the
-    palette and the limit, as New event's), refusal_box (a locked or finished event: the server's LINEUP_LOCKED /
-    LINEUP_CLOSED box, Back only — else None)}."""
-    first = rc.first_part(rs, ev)
-    opts = new_event_options(reg)
-    why = rc.lineup_fixed(rs, first)  # THE lock rule lineup_refusal reads first
-    return {"key": first.key, "title": reg.local12(first.start), "start_time": first.start.astimezone(reg.tz).strftime("%H:%M"),
-            "lineup": rc.run_lineup(reg, rs, first), "raids": opts["raids"], "lineup_max": opts["lineup_max"],
-            "lineup_full": opts["lineup_full"], "refusal_box": cq.refusal_box_for(why) if why else None}
-
-
-def lineup_draft_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", lineup: list[dict]) -> dict:
-    """Edit lineup's "What this makes" for a draft (POST /api/event/{key}/lineup; nothing written): {facts [One signup
-    sheet, Seats], lineup [{raid, name, rosters, starts, time_words, seats}] (each step's start as the save would make
-    it, in 12-hour words — [] when the draft can't be read), box (consequences.lineup_box: the Save box, or the
-    refusal's), same (the draft IS the event's lineup: nothing to save, never drawn as a refusal)}."""
-    first = rc.first_part(rs, ev)
-    box = cq.lineup_box(reg, rs, first, lineup)
-    steps: list[dict] = []
-    try:
-        full = rc.parse_run_lineup(lineup)
-        offsets = reg.lineup_offsets(full) if all(e["raid"] in reg.profile.raids for e in full) else []
-    except RegistryError:
-        full, offsets = [], []
-    for e, off in zip(full, offsets):
-        steps.append({"raid": e["raid"], "name": reg.raid_def(e["raid"]).get("name", e["raid"]), "rosters": int(e.get("rosters") or 1),
-                      "starts": off, "time_words": reg.local12(rc.after_minutes(first.start, off), "%I:%M %p"),
-                      "seats": int(reg.raid_def(e["raid"]).get("size") or 0)})
-    facts = [_fact("One signup sheet", rc.lineup_words(reg, steps)), _fact("Seats", seats_words(reg, steps))] if steps else []
-    return {"facts": facts, "lineup": steps, "box": box, "same": rc.lineup_refusal(reg, rs, first, lineup) == rc.LINEUP_SAME}
-
-
 def seats_words(reg: Registry, lineup: list[dict]) -> str:
     """'20, then 10 + 10' — each raid's seats, a roster each, in lineup order."""
     def one(e: dict) -> str:
@@ -830,14 +803,15 @@ def schedule_night(name: str) -> dict:
     return {"title": NIGHT_TITLE.format(name=name), "line": NIGHT_LINE, "open": NIGHT_OPEN, "other": NIGHT_OTHER}
 
 
-def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_rosters: int, team: dict | None = None) -> dict:
+def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_rosters: int, team: dict | None = None, timing: dict | None = None) -> dict:
     """The New event page's "What this makes" from rc.open_preview's answer `p` (nothing written): {facts [One signup
     sheet, Schedule (a schedule's night), Seats, Priority, Lock Confirmation], lineup [{raid, name, rosters, starts,
     time_words, seats}] (each step as the open would make it — a schedule's night: ITS lineup), notes (the DST line, the
     schedule's night, a raid that first opens later, no signup channel — sentences), warnings (rc.open_beside's: a second
     event of the raid at that minute — the open goes ahead), refusal_box (a closed run at that time, an event already
     open then that no one-off was asked beside, a past time — else None), night (schedule_night at a schedule's own time:
-    the page keeps what was picked and asks — else None)}."""
+    the page keeps what was picked and asks — else None), steps + summary (a one-off's: schedule_draft.event_view, by the
+    form's `timing` {lock_hours_before, auto_lock}; null and [] for a schedule's night or a refusal)}."""
     scheduled = p.get("kind") == "scheduled" or (p.get("schedule") not in (None, rc.ADHOC_SCHEDULE))
     sd = reg.schedule_def(rid, p.get("schedule") if scheduled else None)
     start = datetime.fromisoformat(p["start"])
@@ -862,7 +836,7 @@ def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_r
     facts += [_fact("Seats", seats_words(reg, steps)), _fact("Priority", priority)]
     facts += team_facts(reg, p.get("schedule") if scheduled else None, sd if scheduled else team) if squad else [_confirm_fact(bool(sd.get("confirm")))]  # what ensure_run freezes on the run
     notes = [p.get("when_note") or "", SCHEDULED_NIGHT.format(name=p.get("schedule_name") or "its schedule") if scheduled else "",
-             p.get("before_open") or "", "" if p.get("channel") or squad else (p.get("posts") or "")]
+             p.get("before_open") or "", "" if p.get("channel") or squad or (timing is not None and not scheduled) else (p.get("posts") or "")]  # the form's summary says it
     refusal = None
     if p.get("refusal"):
         refusal = cq.refusal_box_for(p["refusal"])
@@ -870,7 +844,15 @@ def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_r
         refusal = cq.refusal_box_for(cq.already_open_sentence(reg, live))
     elif p.get("past"):
         refusal = cq.refusal_box_for(cq.new_event_past_sentence(reg, start))
-    return {"facts": facts, "lineup": lineup, "notes": [n for n in notes if n], "warnings": [p["beside"]] if p.get("beside") and not refusal else [],
+    form = {"steps": None, "summary": []}
+    if not scheduled and refusal is None:
+        from . import schedule_draft
+
+        t = timing or {}
+        where = f"#{p['channel_name']}" if p.get("channel_name") else PAGE_WORDS["channel_gone"] if p.get("channel") and not squad else None
+        form = schedule_draft.event_view(reg, rid, start, steps, sd, team=team, lock_hours=float(t.get("lock_hours_before") or sd["lock_hours_before"]),
+                                         auto_lock=t.get("auto_lock", True) is not False, where=p.get("posts_in") or where, priority=priority)
+    return {**form, "facts": facts, "lineup": lineup, "notes": [n for n in notes if n], "warnings": [p["beside"]] if p.get("beside") and not refusal else [],
             "links": cq.links_json([p["beside"]]) if p.get("beside") and not refusal else [],
             "night": schedule_night(p.get("schedule_name") or "A schedule") if scheduled and not refusal else None,
             "refusal_box": refusal}

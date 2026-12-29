@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Box, Button, Card, Group, Stack, Switch, Text, Title } from "@mantine/core";
 import css from "./me.module.css";
 import { api, type Me, type Meta, type MyRegular } from "../api";
-import { AskCard, NoticesCard } from "../components/AskCard";
+import { AskCard, EarlierNotices, NoticesCard } from "../components/AskCard";
 import { GameIcon } from "../components/Icons";
 import { classColour } from "../theme";
 import { CardHeader, fail, ok } from "../components/Page";
@@ -12,7 +12,9 @@ import { useLive } from "../hooks/useLive";
 import { MyLootCard, WishlistCard } from "../components/loot/MyLoot";
 import { LOOT_EXTRAS } from "../components/loot/shared";
 import { CharacterTable } from "../components/CharacterTable";
-import { AbsencesCard } from "../components/AbsencesCard";
+import { CardLine } from "../components/CardLine";
+import { FieldHelp } from "../components/FieldHelp";
+import { MyRaids } from "../components/MyRaids";
 import { AttendanceCard } from "../components/AttendanceCard";
 import { MyApplication } from "../components/MyApplication";
 import { MyMemories } from "../components/MyMemories";
@@ -20,7 +22,8 @@ import { MyAnswer } from "../components/MyAnswer";
 import { TimesToPick } from "../components/times/TimesToPick";
 
 
-/** Me: the member's own record and inbox. The Leveling guide was this page's second tab until 2026-12-16; it is a page in
+/** Me: the member's own record and inbox: what waits for an answer, then raids and absences by date and the characters;
+ *  loot, attendance and the lines nobody needs daily (DMs, earlier notices, the bot's memories) at the side (Jon, 2026-12-29). The Leveling guide was this page's second tab until 2026-12-16; it is a page in
  *  the rail's Tools now (pages/LevelingGuide.tsx), and an old /me?tab=guide link opens it (App.tsx MeRoute). */
 export function MePage({ meta }: { meta: Meta }) {
   const [me, setMe] = useState<Me | null>(null);
@@ -32,7 +35,7 @@ export function MePage({ meta }: { meta: Meta }) {
   // phone header: scrollMarginTop on the row), lights the row for a moment, and drops the hash so the next reload (the
   // poll, a live event) does not jump back there
   const [flash, setFlash] = useState<string | null>(null);
-  // the hash names an event with no row here (finished or cancelled): one sentence under My sheets says so
+  // the hash names an event with no row here (finished or cancelled): one sentence on top of My raids and absences says so
   const [over, setOver] = useState(false);
   useEffect(() => {
     if (!me || !window.location.hash.startsWith("#run-")) return;
@@ -72,6 +75,7 @@ export function MePage({ meta }: { meta: Meta }) {
   return <Stack gap="lg">{header}{record(me)}{confirmDialog}</Stack>;
 
   function record(me: Me) {
+    const dmHelp = (meta.dm_sentences ? (me.dm ? meta.dm_sentences.on : meta.dm_sentences.off) : me.dm_sentence) || "";
     return (
     <Stack gap="lg">
       <MyApplication application={me.application} registered={me.characters.length > 0} />
@@ -82,49 +86,43 @@ export function MePage({ meta }: { meta: Meta }) {
         </Card>
       )}
 
-      {/* the inbox (design B2 / D26): every open ask wherever it waits, then the notices — outcomes are told here, never by DM */}
+      {/* the inbox (design B2 / D26): every open ask wherever it waits, then the new notices — outcomes are told here, never by DM */}
       {me.asks.map((a) => <AskCard key={`${a.kind}:${a.id}`} a={a} meta={meta} onDone={load} />)}
       <NoticesCard notices={me.notices || []} onDone={load} />
-      {!me.must_apply && <TimesToPick />}
 
       <div className={css.layout}>
         <Stack gap="lg" style={{ minWidth: 0 }}>
+          {!me.must_apply && <TimesToPick />}
+          <MyRaids me={me} meta={meta} onChanged={load}
+            over={over && <>{meta.page_words.me_event_over}{!me.must_apply && me.characters.length > 0 ? ` ${meta.page_words.me_event_over_tail}` : ""}</>}
+            row={(s) => <MyAnswer key={s.key} s={s} characters={me.characters} meta={meta} ask={ask} onDone={load} flash={flash === s.key} link dated />} />
           <CharacterTable meta={meta} me={me} onChanged={load} onEditing={setEditing} />
           {LOOT_EXTRAS && !me.must_apply && me.characters.length > 0 && <WishlistCard meta={meta} />}
         </Stack>
 
         <Stack gap="lg" style={{ minWidth: 0 }}>
-          {(me.regulars || []).length > 0 && (
-            <Card>
-              <CardHeader title="My regular raids" hint="you're expected on every sheet of these" />
-              <Stack p="md" gap="xs">
-                {me.regulars!.map((r) => (
-                  <Group key={r.series} justify="space-between" wrap="nowrap">
-                    <Group gap={6} wrap="nowrap" style={{ minWidth: 0 }}>
-                      <GameIcon meta={meta} kind="spec" id={`${r.cls}:${r.spec}`} size={20} title={`${r.spec} · ${r.role}`} />
-                      <Box style={{ minWidth: 0 }}><Text size="sm" fw={600} truncate>{r.label}</Text><Text size="xs" c={classColour(meta, r.cls)}>{r.character}</Text></Box>
-                    </Group>
-                    <Button size="xs" variant="subtle" color="red" style={{ flexShrink: 0 }} onClick={() => stepDown(r)}>Step down</Button>
-                  </Group>
-                ))}
-              </Stack>
-            </Card>
-          )}
-          {me.memory_on && <MyMemories page={me.memories || { rows: [], total: 0, more: false }} onChanged={load} />}
-          <Card>
-            <CardHeader title="My sheets" />
-            <Stack p="md" gap="xs">
-              {over && <Text size="sm">{meta.page_words.me_event_over}{!me.must_apply && me.characters.length > 0 ? ` ${meta.page_words.me_event_over_tail}` : ""}</Text>}
-              {me.sheets.length === 0 && <Text c="dimmed" size="sm">No live raids.</Text>}
-              {me.sheets.map((s) => <MyAnswer key={s.key} s={s} characters={me.characters} meta={meta} ask={ask} onDone={load} flash={flash === s.key} link />)}
-            </Stack>
-          </Card>
           {!me.must_apply && <MyLootCard meta={meta} />}
           {!me.must_apply && me.characters.length > 0 && <AttendanceCard meta={meta} />}
-          <AbsencesCard meta={meta} absences={me.absences} onChanged={load} />
+          {(me.regulars || []).length > 0 && (
+            <Card>
+              <CardHeader title="My regular raids" />
+              {me.regulars!.map((r) => (
+                <CardLine key={r.series} title={r.label} value={
+                  <Group gap={6} wrap="nowrap">
+                    <GameIcon meta={meta} kind="spec" id={`${r.cls}:${r.spec}`} size={16} title={`${r.spec} · ${r.role}`} />
+                    <Text size="xs" c={classColour(meta, r.cls)}>{r.character}</Text>
+                  </Group>}>
+                  <Button size="compact-sm" variant="default" style={{ flexShrink: 0 }} onClick={() => stepDown(r)}>Step down</Button>
+                </CardLine>
+              ))}
+            </Card>
+          )}
           <Card>
-            <CardHeader title="Direct messages" action={<Switch checked={me.dm} onChange={(e) => setDm(e.currentTarget.checked)} />} />
-            <Text p="md" size="sm" c="dimmed">{(meta.dm_sentences ? (me.dm ? meta.dm_sentences.on : meta.dm_sentences.off) : me.dm_sentence) || ""}</Text>
+            <CardLine title={<>Direct messages <FieldHelp label="Direct messages" text={dmHelp} inline /></>} value={me.dm ? "On" : "Off"}>
+              <Switch aria-label="Direct messages" checked={me.dm} onChange={(e) => setDm(e.currentTarget.checked)} />
+            </CardLine>
+            <EarlierNotices notices={me.notices || []} />
+            {me.memory_on && <MyMemories page={me.memories || { rows: [], total: 0, more: false }} onChanged={load} />}
           </Card>
         </Stack>
       </div>

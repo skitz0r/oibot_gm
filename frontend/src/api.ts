@@ -193,7 +193,7 @@ export interface PageWords {
   signup_tabs: Record<SignupTab, { label: string; empty: string }>;
   /** a Raid team event (no signup sheet): its section title, tabs and button, the two kinds and the form's words */
   team_tabs: Record<TeamTab, { label: string; empty: string }>; team_title: string; team_add: string;
-  how_people_join: string; join_kinds: Record<"signups" | "team", { label: string; note: string }>;
+  how_people_join: string; join_kinds: Record<"signups" | "team" | "times", { label: string; note: string }>;
   /** the schedule and event forms (constants.PAGE_WORDS form): sections, the timeline's steps, the summary */
   form: Record<string, string>;
   who_is_expected: string; unlinked_link: string; roster_post: string; reminder_off: string; open_event: string; roster_channel: string; team_channels: string; channel_sheets: string; said_yes: string;
@@ -420,9 +420,8 @@ export interface EventView {
   /** every raider is expected and nobody signs up: its own tabs, and Post roster in place of Lock now */
   raid_team: boolean;
   parts: PartView[]; activity: { when: string; line: string }[];
-  /** `reschedule` = the box Reschedule opens on before anything is picked (consequences.reschedule_pick_box) */
-  boxes: { lock: Box | null; cancel: Box | null; reschedule: Box | null };
-  actions: { reschedule: boolean; edit: boolean; edit_lineup: boolean; lock: boolean; cancel: boolean; open_now: boolean;
+  boxes: { lock: Box | null; cancel: Box | null };
+  actions: { edit: boolean; lock: boolean; cancel: boolean; open_now: boolean;
     /** More › Clear the board: a raid of the event is still open (its box from POST /api/event/{key}/clear) */
     clear: boolean;
     /** More › End the event on an event still open for signup once it has started (its box from POST /api/event/{key}/end) */
@@ -434,9 +433,9 @@ export interface EventView {
   timing: Record<string, number | boolean>;
   people: { uid: string; display_name: string; characters: { label: string; cls: string; spec: string; role: string; is_main: boolean }[] }[];
   sheet_url: string | null;
-  /** Reschedule's picker: the GUILD's date (the New day's lower bound) and the Locks choices, the event's own among them */
-  today: string; locks: { hours: number; words: string }[];
-  /** the start's day ('YYYY-MM-DD') and clock ('HH:MM') in the guild's CURRENT zone (Reschedule's picker starts there) */
+  /** the GUILD's date: the lower bound of Edit event's day */
+  today: string;
+  /** the start's day ('YYYY-MM-DD') and clock ('HH:MM') in the guild's CURRENT zone (Edit event's picker starts there) */
   start_day: string; start_time: string;
   /** each answered member's characters (the row ⋮'s answer box) */
   characters: Record<string, Person["characters"]>;
@@ -462,6 +461,9 @@ export interface EventEdit {
   max_weight: number; split_policies: string[];
   /** the event's own channels (they change until it ends); `note` = the started event's one line (only the channels change) */
   channels: ChannelSection; note: string | null;
+  /** what the lock or the start has fixed, in one sentence; whether the start still moves; why the raids don't (rc.lineup_fixed) */
+  fixed_note: string | null; can_move: boolean; lineup_fixed: string | null;
+  raids: { id: string; name: string; size: number; hours: number }[]; lineup_max: number; lineup_full: string;
   /** the channel the bot made for the event: its name in Discord and the settings that still change (rc.MADE_EDIT); null = none made */
   made: { title: string; name: string; block: NewChannelBlock; values: Record<string, string | null> } | null;
 }

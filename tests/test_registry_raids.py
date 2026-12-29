@@ -47,7 +47,7 @@ def test_schedule_hours_and_nudge_window(reg):
         reg.set_schedule("tue", {"nudge_hours_before": "60"}, "t")  # before signups open
     with pytest.raises(RegistryError, match="Confirm by is earlier than Locks. Confirm by is 30 hours before"):
         reg.set_schedule("tue", {"confirm": True, "confirm_hours_before": "30"}, "t")
-    reg.set_schedule("tue", {"confirm": False, "confirm_hours_before": "30"}, "t")  # hidden with Lock Confirmation off: never refused
+    reg.set_schedule("tue", {"confirm": False, "confirm_hours_before": "30"}, "t")  # hidden with Ask everyone rostered to confirm off: never refused
     with pytest.raises(RegistryError, match="takes a number of hours"):
         reg.set_schedule("tue", {"fill_ask_hours": "soon"}, "t")
     with pytest.raises(RegistryError, match="can.t be less than 0 hours"):

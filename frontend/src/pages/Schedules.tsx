@@ -18,7 +18,7 @@ import css from "./listpage.module.css";
 /** The Schedules page (design §7a — Schedules.dc.html): the list (Active · Paused, each with when it repeats) beside
  *  one schedule in sections — its header (name, chip, Edit, Pause / Resume, Remove), Details, Lineup, Sheet timing,
  *  Next events and Regulars. `/schedules` = the first schedule on a desktop, the list on a phone; `/schedules/<id>` one
- *  schedule; New schedule and Edit open the lineup builder's page (pages/LineupPage). Every word is the server's
+ *  schedule; New schedule and Edit open one form (pages/ScheduleForm). Every word is the server's
  *  (/api/schedules, /api/schedules/{id}); every officer edits. A schedule whose raid left the game is listed, says so,
  *  shows no next events and keeps its Remove. A removed schedule's leftover regulars are listed under the list. */
 export function SchedulesPage({ meta }: { meta: Meta }) {

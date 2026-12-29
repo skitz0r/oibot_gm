@@ -11,7 +11,7 @@ from conftest import join, lock_with_board, open_test_run, weekly
 from test_raid_night import H, web_bot  # noqa: F401 — the routes' fixture
 
 from oibot_gm import consequences as cq
-from oibot_gm import event_view
+from oibot_gm import event_view, inbox
 from oibot_gm import raidcycle as rc
 from oibot_gm import registry
 from oibot_gm.constants import CONFIRM_WORDS, PAGE_WORDS
@@ -178,22 +178,22 @@ def test_an_open_event_reads_by_its_sections(officer_client, reg, rs):
     ev = rc.open_run(reg, rs, HYJAL, start_in(reg, 3), by="t", lineup=EVENING)
     join(reg, rs, ev, people(reg)[:18])
     j = officer_client.get(f"/api/event/{rc.event_parts(rs, ev)[1].key}").json()
-    assert j["key"] == ev.key and [f["label"] for f in j["details"]] == ["Lineup", "Schedule", "Priority", "Lock Confirmation", "Sheet opened", "Locks",
-                                                                        "Auto Lock", "Auto-fill on Auto Lock", "Extra Rosters", "Automated Fill Requests", "Signup sheet"]
+    assert j["key"] == ev.key and [f["label"] for f in j["details"]] == ["Lineup", "Schedule", "Priority", "Ask everyone rostered to confirm", "Sheet opened", "Locks",
+                                                                        "Lock by itself", "Fill empty seats from people who joined", "Add rosters when more people join than fit", "Who fills open seats", "Signup sheet"]
     facts = {f["label"]: f["value"] for f in j["details"]}
     assert facts["Schedule"] == "N/A" and facts["Lineup"] == "Hyjal Summit, then Barrow Deeps × 2"
-    assert (facts["Priority"], facts["Lock Confirmation"], facts["Automated Fill Requests"]) == ("First to join", "No", "Off")
-    assert {f["label"]: f["help"]["key"] for f in j["details"] if "help" in f} == {"Lock Confirmation": "confirm", "Automated Fill Requests": "autofill",
-                                                                                   "Auto Lock": "auto_lock", "Auto-fill on Auto Lock": "auto_lock_fill",
-                                                                                   "Extra Rosters": "extra_rosters"}, \
+    assert (facts["Priority"], facts["Ask everyone rostered to confirm"], facts["Who fills open seats"]) == ("First to join", "No", "An officer")
+    assert {f["label"]: f["help"]["key"] for f in j["details"] if "help" in f} == {"Ask everyone rostered to confirm": "confirm", "Who fills open seats": "autofill",
+                                                                                   "Lock by itself": "auto_lock", "Fill empty seats from people who joined": "auto_lock_fill",
+                                                                                   "Add rosters when more people join than fit": "extra_rosters"}, \
         "the editor's (?) key on the rows the editor has one for, and on no other row"
     assert facts["Signup sheet"] == PAGE_WORDS["sheet_waits"], "no signup channel here: the fact says what it waits for"
     assert j["signups"]["joined"] == 18 and [p["label"] for p in j["parts"]][0].endswith("· Hyjal Summit")
     # nobody on the board: the unticked lock (as it stands) locks its roster empty, the officer's choice (F3), the choice there to tick
-    assert j["boxes"]["lock"]["verb"] == "Lock" and j["boxes"]["lock"]["choice"]["value"] is False and j["actions"]["edit_lineup"] is True
+    assert j["boxes"]["lock"]["verb"] == "Lock" and j["boxes"]["lock"]["choice"]["value"] is False and not j["edit"]["lineup_fixed"]
     assert j["boxes"]["lock"] == cq.lock_box(reg, ev, rs) and j["boxes"]["cancel"] == cq.cancel_box(reg, ev, rs)
     assert (j["kind"], j["schedule"], j["state"], j["chip"], j["title"]) == ("one_off", None, "open", rc.RUN_STATE_WORDS["open"], reg.local12(ev.start))
-    assert j["actions"] == {"reschedule": True, "edit": True, "edit_lineup": True, "lock": True, "cancel": True, "open_now": False, "clear": True,
+    assert j["actions"] == {"edit": True, "lock": True, "cancel": True, "open_now": False, "clear": True,
                             "end_open": False, "delete": False, "delete_note": None}
     assert [p["key"] for p in j["parts"]] == [p.key for p in rc.event_parts(rs, ev)]
     hy, bd = j["parts"]
@@ -220,7 +220,7 @@ def test_a_scheduled_event_comes_from_its_schedule(officer_client, reg, rs):
     came = next(f for f in j["details"] if f["label"] == "Schedule")
     assert came == {"label": "Schedule", "value": "Tuesday raid night", "href": f"/schedules/{sid}"}
     assert j["kind"] == "scheduled" and j["schedule"] == {"id": sid, "name": "Tuesday raid night"}
-    assert {f["label"]: f["value"] for f in j["details"]}["Lock Confirmation"] == "Yes"
+    assert {f["label"]: f["value"] for f in j["details"]}["Ask everyone rostered to confirm"] == "Yes"
 
 
 def test_a_locked_event_adds_its_confirmations_and_open_seats(officer_client, reg, rs):
@@ -238,7 +238,7 @@ def test_a_locked_event_adds_its_confirmations_and_open_seats(officer_client, re
     assert facts["Open seats · Hyjal Summit"] == rc.fill_state_text(reg, ev)
     assert facts["Open seats · Barrow Deeps"] == rc.fill_state_text(reg, later)
     assert j["state"] == "locked" and j["parts"][0]["board_state"] == "locked" and j["parts"][0]["placed_words"] is None and j["parts"][0]["rostered_words"] == "10 of 20 seats"
-    assert j["actions"]["lock"] is False and j["actions"]["edit_lineup"] is False and j["boxes"]["lock"] is None
+    assert j["actions"]["lock"] is False and j["edit"]["lineup_fixed"] and j["boxes"]["lock"] is None
     labels = [f["label"] for f in j["details"]]
     assert facts["Confirmed"] == "10 waiting" and labels[-3:] == ["Open seats · Hyjal Summit", "Open seats · Barrow Deeps", "Signup sheet"]
     assert "Confirm by" in facts
@@ -264,8 +264,8 @@ def test_an_events_raid_night_facts_come_from_its_runs(officer_client, reg, rs, 
     soft, _hard, confirm = run_times(reg, ev, rc.run_team(reg, ev))
     assert facts["Reminder"] == reg.local12(soft) and facts["Confirm by"] == reg.local12(confirm)
     helps = {f["label"]: f["help"]["key"] for f in j["details"] if "help" in f}
-    assert helps == {"Lock Confirmation": "confirm", "Reminder": "nudge", "Automated Fill Requests": "autofill", "Auto Lock": "auto_lock",
-                     "Auto-fill on Auto Lock": "auto_lock_fill", "Extra Rosters": "extra_rosters"}, \
+    assert helps == {"Ask everyone rostered to confirm": "confirm", "Reminder": "nudge", "Who fills open seats": "autofill", "Lock by itself": "auto_lock",
+                     "Fill empty seats from people who joined": "auto_lock_fill", "Add rosters when more people join than fit": "extra_rosters"}, \
         "the editor's (?) on Reminder too; Confirm by and the raid-night rows have no editor hint"
     assert facts["Away that day"] == f"{ms[11].display_name} (work trip)"
     other = rc.open_run(reg, rs, RID, night, by="t")  # another event that same night, one of ours joined there too
@@ -276,7 +276,7 @@ def test_an_events_raid_night_facts_come_from_its_runs(officer_client, reg, rs, 
     ev.autofill_paused, ev.autofill_paused_by = True, "Jon"  # before the lock there is no Open seats sentence to say it
     rs.save(ev, "t")
     facts = {f["label"]: f["value"] for f in officer_client.get(f"/api/event/{ev.key}").json()["details"]}
-    assert facts["Automated Fill Requests · Hyjal Summit"] == PAGE_WORDS["paused_by"].format(who="Jon")
+    assert facts["Who fills open seats · Hyjal Summit"] == PAGE_WORDS["paused_by"].format(who="Jon")
     lock_with_board(reg, rs, ev, [m.display_name for m in ms[:10]])
     ev.autofill_paused, ev.autofill_paused_by = True, "Jon"
     ev.reminded_at, ev.reminded_by = reg.now_local().isoformat(), "Jon"
@@ -286,8 +286,8 @@ def test_an_events_raid_night_facts_come_from_its_runs(officer_client, reg, rs, 
     j = officer_client.get(f"/api/event/{ev.key}").json()
     facts = {f["label"]: f for f in j["details"]}
     # once locked, the Open seats sentence already says who paused the automatic asks: said once, not in a second fact
-    assert facts["Open seats · Hyjal Summit"]["value"].startswith("Automated Fill Requests are paused by Jon. ")
-    assert "Automated Fill Requests · Hyjal Summit" not in facts
+    assert facts["Open seats · Hyjal Summit"]["value"].startswith("The bot's fill requests are paused by Jon. ")
+    assert "Who fills open seats · Hyjal Summit" not in facts
     assert sum("paused by Jon" in str(f["value"]) for f in j["details"]) == 1
     assert facts["Reminded"]["value"].endswith(", by Jon") and not re.search(r"\d{4}-\d\d", facts["Reminded"]["value"]), "words, never ISO"
     assert facts["Confirmations"]["value"] == PAGE_WORDS["confirm_pending"]
@@ -314,7 +314,7 @@ def test_a_finished_event_reads_as_history(officer_client, reg, rs):
     assert [f["label"] for f in j["details"]] == ["Lineup", "Schedule", "Rostered", "Ended"]
     facts = {f["label"]: f["value"] for f in j["details"]}
     assert (facts["Lineup"], facts["Rostered"], facts["Ended"]) == ("Barrow Deeps", "10", reg.local12(ev.closed_at))
-    assert j["chip"] == "finished" and j["boxes"] == {"lock": None, "cancel": None, "reschedule": None}
+    assert j["chip"] == "finished" and j["boxes"] == {"lock": None, "cancel": None} and j["edit"] is None
     assert not any(v for k, v in j["actions"].items() if k != "delete"), "only Delete event is offered on a finished event"
     assert j["actions"]["delete"] is True
 
@@ -404,10 +404,10 @@ def test_a_coming_up_event_opens_by_hand_however_far_ahead(officer_client, reg, 
     r = officer_client.get(f"/api/event/coming/{sid}/{rc.occurrence_stamp(reg, far)}")
     assert r.status_code == 200, r.text
     j = r.json()
-    assert [f["label"] for f in j["details"]] == ["Lineup", "Schedule", "Priority", "Lock Confirmation", "Sheet opens", "Locks",
-                                                  "Auto Lock", "Auto-fill on Auto Lock"]
-    assert {f["label"]: f.get("help") for f in j["details"]}["Lock Confirmation"] == {
-        "key": "confirm", "text": PAGE_WORDS["schedule_field_help"]["confirm"], "about": "What Lock Confirmation does"}
+    assert [f["label"] for f in j["details"]] == ["Lineup", "Schedule", "Priority", "Ask everyone rostered to confirm", "Sheet opens", "Locks",
+                                                  "Lock by itself", "Fill empty seats from people who joined"]
+    assert {f["label"]: f.get("help") for f in j["details"]}["Ask everyone rostered to confirm"] == {
+        "key": "confirm", "text": PAGE_WORDS["schedule_field_help"]["confirm"], "about": "About Ask everyone rostered to confirm"}
     facts = {f["label"]: f["value"] for f in j["details"]}
     assert facts["Lineup"] == "Hyjal Summit, then Barrow Deeps × 2" and facts["Priority"] == "Regulars first, then rank"
     sd = reg.schedule_def(HYJAL, sid)
@@ -468,19 +468,19 @@ def test_a_coming_up_box_with_a_later_raids_own_start_is_the_open_routes(web_bot
     assert not any("first opens" in s for s in p["box"]["sentences"])
 
 
-def test_reschedule_starts_from_the_pick_box_with_the_guilds_date(officer_client, reg, rs):
-    """Reschedule opens on the server's own box before anything is picked (its title names the event, one sentence,
-    only Back); the Day picker's lower bound is the GUILD's date and the Locks choices carry the event's own lock."""
-    ev = rc.open_run(reg, rs, HYJAL, start_in(reg, 3), by="t", lineup=EVENING)
+def test_edit_event_carries_what_its_form_needs(officer_client, reg, rs):
+    """Edit event's form reads the event alone: the Day picker's lower bound is the GUILD's date, the raids it may add,
+    how many fit; after the lock its raids are fixed and the server says so in one sentence."""
+    ev = rc.open_run(reg, rs, RID, start_in(reg, 1), by="t")
     j = officer_client.get(f"/api/event/{ev.key}").json()
-    assert j["boxes"]["reschedule"] == cq.reschedule_pick_box(reg, rs, ev)
-    b = j["boxes"]["reschedule"]
-    assert b["title"] == f"Move {reg.local12(ev.start)}?" and b["sentences"] == [rc.MOVE_WHEN] and b["verb"] is None
-    assert j["today"] == reg.now_local().date().isoformat()
-    own = j["timing"]["lock_hours_before"]
-    assert any(x["hours"] == own for x in j["locks"])
-    assert {x["hours"] for x in j["locks"]} >= set(event_view.NEW_EVENT_LOCKS)
-    assert all(x["words"].endswith(" before") for x in j["locks"])
+    e, opts = j["edit"], event_view.new_event_options(reg)
+    assert j["today"] == reg.now_local().date().isoformat() and (j["start_day"], j["start_time"]) == (ev.start.strftime("%Y-%m-%d"), ev.start.strftime("%H:%M"))
+    assert e["can_move"] and not e["lineup_fixed"] and e["fixed_note"] is None
+    assert e["raids"] == opts["raids"] and (e["lineup_max"], e["lineup_full"]) == (registry.LINEUP_MAX, registry.LINEUP_MAX_WORDS)
+    assert "locks" not in j and "reschedule" not in j["boxes"]
+    lock_with_board(reg, rs, ev, [])
+    e = officer_client.get(f"/api/event/{ev.key}").json()["edit"]
+    assert e["can_move"] and e["lineup_fixed"] and e["fixed_note"] == PAGE_WORDS["form"]["edit_locked"]
 
 
 def test_answer_for_someone_previews_the_servers_box(web_bot, reg, rs):
@@ -594,10 +594,10 @@ def test_open_with_a_lineup_and_a_lock_choice(web_bot, reg, rs):
     r = c.post(f"/api/raid/{HYJAL}/open/preview", json=body, headers=h)
     assert r.status_code == 200, r.text
     p = r.json()
-    assert [f["label"] for f in p["facts"]] == ["One signup sheet", "Seats", "Priority", "Lock Confirmation"]
+    assert [f["label"] for f in p["facts"]] == ["One signup sheet", "Seats", "Priority", "Ask everyone rostered to confirm"]
     facts = {f["label"]: f["value"] for f in p["facts"]}
     assert facts["Seats"] == "20, then 10 + 10" and facts["One signup sheet"] == "Hyjal Summit, then Barrow Deeps × 2"
-    assert facts["Priority"] == PAGE_WORDS["first_to_join"] and facts["Lock Confirmation"] == "No"
+    assert facts["Priority"] == PAGE_WORDS["first_to_join"] and facts["Ask everyone rostered to confirm"] == "No"
     assert [(s["name"], s["rosters"], s["time_words"], s["seats"]) for s in p["lineup"]] == [("Hyjal Summit", 1, "6:30 PM", 20), ("Barrow Deeps", 2, "9:30 PM", 10)]
     assert p["refusal_box"] is None and p["kind"] == "adhoc"
     r = c.post(f"/api/raid/{HYJAL}/open", json={**body, "start": p["start"], "occurrence": p["occurrence"]}, headers=h)
@@ -655,7 +655,7 @@ def test_a_scheduled_night_opens_as_its_schedule_whatever_the_builder_held(web_b
     p = c.post(f"/api/raid/{HYJAL}/open/preview", json=body, headers=h).json()
     assert p["kind"] == "scheduled" and p["schedule"] == sid and p["box"]["verb"] == "Open the sheet"
     facts = {f["label"]: f for f in p["facts"]}
-    assert list(facts) == ["One signup sheet", "Schedule", "Seats", "Priority", "Lock Confirmation"]
+    assert list(facts) == ["One signup sheet", "Schedule", "Seats", "Priority", "Ask everyone rostered to confirm"]
     assert facts["One signup sheet"]["value"] == "Hyjal Summit, then Barrow Deeps × 2" and facts["Schedule"]["href"] == f"/schedules/{sid}"
     assert facts["Seats"]["value"] == "20, then 10 + 10" and any("Tuesday raid night" in n for n in p["notes"])
     # the page keeps what was picked and asks: whose time it is, what opening it early uses, the two buttons
@@ -703,6 +703,41 @@ def test_a_preview_without_a_lineup_never_builds_the_new_event_view(web_bot, reg
     assert "facts" not in r.json()
 
 
+def test_new_event_answers_its_dates_and_summary(web_bot, reg):
+    """The form's timeline and summary (schedule_draft.event_view): a one-off's own dates and what opens, the lock squeezed
+    into the hours left, a Raid team's reminder and roster post; nothing for a schedule's night or a refusal."""
+    c, h = web_bot.c, H()
+    start = (reg.now_local() + timedelta(days=5)).replace(hour=19, minute=0, second=0, microsecond=0)
+
+    def ask(when=start, **extra):
+        return c.post(f"/api/raid/{HYJAL}/open/preview", json={"when": wall(reg, when), "schedule": "", "rosters": 1, "lineup": [{"raid": RID, "rosters": 2}], **extra}, headers=h).json()
+
+    p = ask(timing={"lock_hours_before": 24, "auto_lock": True})
+    said = {f["label"]: f for f in p["summary"]}
+    assert p["steps"] == {"opens": "No channel set", "reminder": None, "locks": reg.local12(start - timedelta(hours=24)), "confirm": None,
+                          "starts": reg.local12(start), "lock_note": None}
+    assert said["Signup sheet"] == {"label": "Signup sheet", "value": "Once a signup channel is set", "note": None}, "no channel: it waits, and never says Now"
+    assert said["Starts"]["value"] == reg.local12(start) and said["Raids"]["value"] == "Hyjal Summit, then Barrow Deeps × 2"
+    assert said["Locks"]["value"] == p["steps"]["locks"] and said["DMs"]["value"] == "Nobody gets a DM"
+    by_hand = {f["label"]: f["value"] for f in ask(timing={"lock_hours_before": 24, "auto_lock": False})["summary"]}
+    assert by_hand["Locks"] == "An officer locks it"
+    soon = reg.now_local() + timedelta(hours=1)
+    late = ask(when=soon, timing={"lock_hours_before": 24, "auto_lock": True})
+    assert late["steps"]["locks"] not in (reg.local12(soon - timedelta(hours=24)), None), "a late event never locks in the past"
+    assert late["steps"]["lock_note"] == "This event opens close to its start, so the lock comes later than picked."
+    reg.config.signup_channel_id = 555
+    assert ask(timing={"lock_hours_before": 2})["steps"]["opens"] == "Now"
+    team = ask(team={"confirm_buttons": True, "confirm_remind_hours": 24, "roster_ping": False})
+    assert team["steps"]["locks"] is None and team["steps"]["reminder"] == reg.local12(start - timedelta(hours=24))
+    assert "Signup sheet" not in {f["label"] for f in team["summary"]} and {"Expected", "Roster post"} <= {f["label"] for f in team["summary"]}
+    sid = tuesday(reg)
+    night = [t for s, t in rc.occurrences(reg, reg.now_local(), 24 * 7 * 8) if s["id"] == sid][-1]
+    taken = ask(when=night, timing={"lock_hours_before": 2})
+    assert taken["night"] and taken["steps"] is None and taken["summary"] == []
+    past = ask(when=reg.now_local() - timedelta(days=1), timing={"lock_hours_before": 2})
+    assert past["refusal_box"] and past["steps"] is None and past["summary"] == []
+
+
 def test_a_four_step_lineup_opens_on_a_four_raid_profile(store, profile, monkeypatch):
     """profiles/forever has three raids: the four-step lineup runs on a profile COPY with one more (tests/test_lineups.py's
     way) — the preview reads all four steps and Open makes four parts from one signup; a fifth is a refusal box."""
@@ -742,74 +777,88 @@ def test_a_four_step_lineup_opens_on_a_four_raid_profile(store, profile, monkeyp
 
 # ---------------------------------------------------------------- Edit lineup (phase 4, Task 10)
 
-def test_edit_lineup_reads_its_event_and_says_what_a_draft_makes(web_bot, reg, rs):
-    """The Edit lineup page reads ONE route: the event's own lineup (any raid's key answers as its event), its start's
-    clock for the builder, the palette; a draft POSTed there answers "What this makes" — the facts, each step's start in
-    the server's 12-hour words, and the Save box itself (consequences.lineup_box) — and writes nothing."""
+DRAFT = [{"raid": HYJAL, "rosters": 1, "starts": 0}, {"raid": RID, "rosters": 1, "starts": 180}]
+
+
+def test_an_edit_drafts_dates_changes_and_who_is_told(web_bot, reg, rs):
+    """POST /api/event/{key}/edit `draft`: each change old and new, the dates and raid starts as the draft makes them, who
+    is told (any raid's key answers as its event); nothing written. The event's own values sent back change nothing."""
     c, h = web_bot.c, H()
     ev = rc.open_run(reg, rs, HYJAL, start_in(reg, 3), by="t", lineup=EVENING)
-    later = rc.event_parts(rs, ev)[1]
-    g = c.get(f"/api/event/{later.key}/lineup", headers=h)
-    assert g.status_code == 200, g.text
-    g = g.json()
-    assert (g["key"], g["title"], g["start_time"]) == (ev.key, reg.local12(ev.start), "18:30")
-    assert g["lineup"] == rc.run_lineup(reg, rs, ev) and g["refusal_box"] is None
-    assert g["raids"] == event_view.new_event_options(reg)["raids"] and g["lineup_max"] == registry.LINEUP_MAX
-    assert g["lineup_full"] == registry.LINEUP_MAX_WORDS
-    before = rc.run_lineup(reg, rs, ev)
-    draft = [{"raid": HYJAL, "rosters": 1, "starts": 0}, {"raid": RID, "rosters": 1, "starts": 180}]
-    p = c.post(f"/api/event/{ev.key}/lineup", json={"lineup": draft}, headers=h)
-    assert p.status_code == 200, p.text
-    p = p.json()
-    facts = {f["label"]: f["value"] for f in p["facts"]}
-    assert facts == {"One signup sheet": "Hyjal Summit, then Barrow Deeps", "Seats": "20, then 10"}
-    assert [(s["raid"], s["starts"], s["time_words"]) for s in p["lineup"]] == [(HYJAL, 0, "6:30 PM"), (RID, 180, "9:30 PM")]
-    assert p["box"] == cq.lineup_box(reg, rs, ev, draft) and p["box"]["verb"] == "Save lineup"
-    assert any("Barrow Deeps" in d and "→" in d for d in p["box"]["diff"])
-    assert rc.run_lineup(reg, rs, ev) == before, "a draft writes nothing"
-    assert p["same"] is False
-    # the event's own lineup sent back is the server's 'nothing changes' — `same`, never drawn as a refusal
-    same = c.post(f"/api/event/{ev.key}/lineup", json={"lineup": before}, headers=h).json()
-    assert same["same"] is True and same["box"]["verb"] is None
-    bad = c.post(f"/api/event/{ev.key}/lineup", json={"lineup": "x"}, headers=h)
-    assert bad.status_code == 400
+    join(reg, rs, ev, people(reg, 3))
+    later, url = rc.event_parts(rs, ev)[1], f"/api/event/{ev.key}/edit"
+    before, start = rc.run_lineup(reg, rs, ev), ev.start
+    to = ev.start + timedelta(minutes=30)
+    x = c.post(f"/api/event/{later.key}/edit", json={"draft": True, "lineup": DRAFT, "start": to.strftime("%Y-%m-%dT%H:%M"), "timing": {"confirm": True}}, headers=h)
+    assert x.status_code == 200, x.text
+    x = x.json()
+    F = PAGE_WORDS["schedule_fields"]
+    rows = {r["label"]: (r["old"], r["new"]) for r in x["changes"]}
+    lock = timedelta(hours=rc.run_timing(reg, ev)["lock_hours_before"])
+    assert rows[F["time"]] == (reg.local12(start), reg.local12(to)) and rows["Barrow Deeps"] == ("2 rosters", "1 roster")
+    assert rows[F["lock_hours_before"]] == (reg.local12(start - lock), reg.local12(to - lock)), "a moved start moves the lock, by its date"
+    assert F["confirm"] in rows and x["refusal"] is None
+    labels = [r["label"] for r in x["changes"]]
+    assert labels.index(F["lock_hours_before"]) == labels.index("Barrow Deeps starts") + 1, "the lock follows every start"
+    assert x["times"] == ["7:00 PM", "10:00 PM"] and x["steps"]["starts"] == reg.local12(to) and x["steps"]["locks"] == reg.local12(to - lock)
+    assert x["told"] and "3 answers" in x["told"]
+    assert rc.run_lineup(reg, rs, ev) == before and ev.start == start, "a draft writes nothing"
+    same = c.post(url, json={"draft": True, "lineup": before, "start": start.strftime("%Y-%m-%dT%H:%M")}, headers=h).json()
+    assert same["refusal"] is None and same["changes"] == []
+    past = c.post(url, json={"draft": True, "start": (reg.now_local() - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")}, headers=h).json()
+    assert "in the past" in past["refusal"] and past["changes"] == []
+    assert c.post(url, json={"draft": True, "lineup": "x"}, headers=h).status_code == 400
+    assert c.post("/api/event/nope/edit", json={"draft": True}, headers=h).status_code == 404
 
 
-def test_edit_lineup_on_a_locked_event_is_its_refusal(web_bot, reg, rs):
-    """After the lock the route answers the server's LINEUP_LOCKED box (Back only) and no draft can be made."""
+def test_one_edit_save_moves_the_start_the_raids_and_the_settings(web_bot, reg, rs):
+    """One box and one press for all three; each person hears of the move once, never of the raids too. No `seen`, or
+    the fp of an event changed since: 409 with the fresh box, nothing written; the fresh fp goes through."""
+    c, h = web_bot.c, H()
+    ev = rc.open_run(reg, rs, HYJAL, start_in(reg, 3), by="t", lineup=EVENING)
+    ms = people(reg, 4)
+    join(reg, rs, ev, ms[:3])
+    url, start, to = f"/api/event/{ev.key}/edit", ev.start, ev.start + timedelta(minutes=30)
+    send = {"lineup": DRAFT, "start": to.strftime("%Y-%m-%dT%H:%M"), "timing": {"confirm": True}}
+    old = c.post(url, json={**send, "preview": True}, headers=h).json()["box"]
+    assert old["verb"] == "Save" and len(old["sentences"]) <= 3 and old["title"] == f"Change {reg.local12(start)}?"
+    join(reg, rs, ev, ms[3:])  # someone joins while the box is open
+    for seen in ({}, {"seen": old["fp"]}):
+        stale = c.post(url, json={**send, **seen}, headers=h)
+        assert stale.status_code == 409 and stale.json()["box"]["fp"] != old["fp"], seen
+    assert ev.start == start and [e["rosters"] for e in rc.run_lineup(reg, rs, ev)] == [1, 2], "nothing written"
+    ids = [m.discord_id for m in ms]
+    had = [len(inbox.notices_of(reg, u)) for u in ids]
+    done = c.post(url, json={**send, "seen": stale.json()["box"]["fp"]}, headers=h)
+    assert done.status_code == 200, done.text
+    assert ev.start == to and [e["rosters"] for e in rc.run_lineup(reg, rs, ev)] == [1, 1] and rc.run_timing(reg, ev)["confirm"] is True
+    assert reg.local12(to) in done.json()["message"]
+    assert [len(inbox.notices_of(reg, u)) - n for u, n in zip(ids, had)] == [1, 1, 1, 1], "one notice each"
+
+
+def test_an_edit_refused_in_one_part_writes_no_part(web_bot, reg, rs):
+    c, h = web_bot.c, H()
+    ev = rc.open_run(reg, rs, HYJAL, start_in(reg, 3), by="t", lineup=EVENING)
+    past = (reg.now_local() - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")
+    for extra in ({"preview": True}, {"seen": "x"}):
+        r = c.post(f"/api/event/{ev.key}/edit", json={"lineup": DRAFT, "start": past, **extra}, headers=h)
+        assert r.status_code == 400 and r.json()["box"]["verb"] is None and "in the past" in r.json()["error"]
+    assert [e["rosters"] for e in rc.run_lineup(reg, rs, ev)] == [1, 2], "the raids are not half saved"
+
+
+def test_a_locked_events_raids_are_refused_and_its_start_still_moves(web_bot, reg, rs):
+    """Fix round 1: the page's lineup_fixed and lineup_refusal read ONE rule (rc.lineup_fixed)."""
     c, h = web_bot.c, H()
     ev = rc.open_run(reg, rs, RID, start_in(reg, 1), by="t")
     ms = people(reg, 10)
     join(reg, rs, ev, ms)
+    assert rc.lineup_fixed(rs, ev) is None
     lock_with_board(reg, rs, ev, [m.display_name for m in ms])
-    g = c.get(f"/api/event/{ev.key}/lineup", headers=h).json()
-    assert g["refusal_box"] == cq.refusal_box_for(rc.LINEUP_LOCKED) and g["refusal_box"]["sentences"] == [rc.LINEUP_LOCKED]
-    assert c.get("/api/event/nope/lineup", headers=h).status_code == 404
-
-
-def test_edit_lineups_save_box_goes_stale_and_the_fresh_one_goes_through(web_bot, reg, rs):
-    """The Save press carries the fp of the box on screen: when the event changed while it was open, 409 with the fresh
-    box and nothing written; the next press with THAT box's fp saves."""
-    c, h = web_bot.c, H()
-    ev = rc.open_run(reg, rs, HYJAL, start_in(reg, 3), by="t", lineup=EVENING)
-    draft = [{"raid": HYJAL, "rosters": 1, "starts": 0}, {"raid": RID, "rosters": 1, "starts": 180}]
-    old = c.post(f"/api/run/{ev.key}/lineup", json={"lineup": draft, "preview": True}, headers=h).json()["box"]
-    join(reg, rs, ev, people(reg, 3))  # someone joins while the box is open: the event's fingerprint moves
-    stale = c.post(f"/api/run/{ev.key}/lineup", json={"lineup": draft, "seen": old["fp"]}, headers=h)
-    assert stale.status_code == 409 and stale.json()["box"]["fp"] != old["fp"]
-    assert [e["rosters"] for e in rc.run_lineup(reg, rs, ev)] == [1, 2], "nothing written"
-    ok = c.post(f"/api/run/{ev.key}/lineup", json={"lineup": draft, "seen": stale.json()["box"]["fp"]}, headers=h)
-    assert ok.status_code == 200, ok.text
-    assert [e["rosters"] for e in rc.run_lineup(reg, rs, ev)] == [1, 1]
-
-
-def test_the_lock_rule_of_edit_lineup_is_one_function(reg, rs):
-    """Fix round 1: the Edit lineup page's refusal and lineup_refusal read ONE rule (rc.lineup_fixed)."""
-    ev = rc.open_run(reg, rs, RID, start_in(reg, 1), by="t")
-    assert rc.lineup_fixed(rs, ev) is None and event_view.lineup_edit_json(reg, rs, ev)["refusal_box"] is None
-    lock_with_board(reg, rs, ev, [])
     assert rc.lineup_fixed(rs, ev) == rc.LINEUP_LOCKED == rc.lineup_refusal(reg, rs, ev, rc.run_lineup(reg, rs, ev))
-    assert event_view.lineup_edit_json(reg, rs, ev)["refusal_box"] == cq.refusal_box_for(rc.LINEUP_LOCKED)
+    x = c.post(f"/api/event/{ev.key}/edit", json={"draft": True, "lineup": [{"raid": RID, "rosters": 2, "starts": 0}]}, headers=h).json()
+    assert x["refusal"] == rc.LINEUP_LOCKED and x["changes"] == []
+    x = c.post(f"/api/event/{ev.key}/edit", json={"draft": True, "start": (ev.start + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M")}, headers=h).json()
+    assert x["refusal"] is None and [r["label"] for r in x["changes"]] == [PAGE_WORDS["schedule_fields"]["time"]], "locked already: no new lock time"
 
 
 # ---------------------------------------------------------------- More › Split strategy… (fix round 1)

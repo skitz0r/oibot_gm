@@ -4,7 +4,7 @@ import type { PageWords } from "../../api";
 import css from "./form.module.css";
 
 /** One line of the summary: a label, its value in the server's words, a quieter second line. */
-export type SummaryFact = { label: string; value: string; note?: string | null };
+export type SummaryFact = { label: string; value: string; note?: string | null; /** what it was, struck through */ old?: string };
 
 /** A form beside its summary: what the draft makes (`facts`), what is in the way (`notes`), then Back and the one button
  *  that saves. On a narrow screen the summary follows the form and the buttons stay in view with `next`, the next start. */
@@ -19,7 +19,7 @@ export function FormShell({ title, facts, notes, next, children, buttons }: {
           <div className={css.sum}>
             <Title order={2} className={css.sideTitle} style={{ color: "var(--mantine-color-slate-7)", fontSize: 20 }}>{title}</Title>
             <dl className={css.facts}>
-              {facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}{f.note && <small>{f.note}</small>}</dd></div>)}
+              {facts.map((f, i) => <div key={`${f.label}${i}`}><dt>{f.label}</dt><dd>{f.old && <><s>{f.old}</s> </>}{f.value}{f.note && <small>{f.note}</small>}</dd></div>)}
             </dl>
           </div>
         )}

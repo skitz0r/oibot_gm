@@ -44,7 +44,7 @@ def cant_consequence(reg, ev, seated: bool, lead_seated: bool = False, held: lis
 
 
 def sheet_row_extras(reg, ev, m, rs=None) -> dict:
-    """What the Me page's My sheets row needs to be actionable (rendered from server state only): may_answer (open: Join /
+    """What the Me page's raid row needs to be actionable (rendered from server state only): may_answer (open: Join /
     Bench / No thanks), may_cant (locked and rostered: Can't make it… with a note) and cant_consequence (its confirm's
     sentences), queue_note (ad hoc and joined: a change away from Join asks once), receipt (rc.answer_receipt, plain).
     A follow-on is never answered on its own: may_leave (on the night and not leaving: Leave after the lead), may_stay
@@ -88,7 +88,7 @@ def team_answer(reg, rs, ev, m, s, seat) -> dict | None:
 
 
 def me_sheet_row(reg, rs, ev, m, uid: int) -> dict:
-    """One My sheets row of GET /api/me (and each live raid's answer row on the members' event page): the viewer's own
+    """One raid row of GET /api/me (and each live raid's answer row on the members' event page): the viewer's own
     answer on `ev`, its badge in words, the run's state, and sheet_row_extras (what makes it actionable). `m` = the
     viewer's record (None before they register), `uid` their Discord id."""
     s = ev.signups.get(str(uid))

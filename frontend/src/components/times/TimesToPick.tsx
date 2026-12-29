@@ -3,6 +3,7 @@ import { Button, Card, Checkbox, Group, Select, Stack, Text } from "@mantine/cor
 import { api, type MyTimes, type MyTimesRow } from "../../api";
 import { CardHeader, fail, ok } from "../Page";
 import { useLive } from "../../hooks/useLive";
+import css from "../../pages/me.module.css";
 
 type Pick = { times: string[]; character: string | null; spec: string | null };
 
@@ -50,24 +51,25 @@ function PickRow({ row, characters, onSaved }: { row: MyTimesRow; characters: My
   const off = row.closed || busy;
   return (
     <Stack gap={8}>
-      <div>
+      <Group gap="sm" align="baseline">
         <Text fw={700}>{row.raid_name}</Text>
         <Text size="xs" c="dimmed">{row.state_words}</Text>
-      </div>
-      <Stack gap={6}>
+      </Group>
+      <div className={css.times}>
         {row.times.map((t) => (
           <Checkbox key={t.id} label={t.when} disabled={off} checked={pick.times.includes(t.id)}
             onChange={(e) => { const on = e.currentTarget.checked; setPick((p) => ({ ...p, times: on ? [...p.times, t.id] : p.times.filter((x) => x !== t.id) })); }} />
         ))}
-      </Stack>
+      </div>
+      <Group gap="sm" justify="space-between" mt={6}>
       {(characters.length > 1 || (ch && ch.specs.length > 1)) && (
         <Group gap="sm" wrap="wrap">
           {characters.length > 1 && (
-            <Select label="Character" w={180} disabled={off} value={pick.character} allowDeselect={false} comboboxProps={{ withinPortal: true }}
+            <Select aria-label="Character" w={180} disabled={off} value={pick.character} allowDeselect={false} comboboxProps={{ withinPortal: true }}
               data={characters.map((c) => c.label)} onChange={(c) => setPick((p) => ({ ...p, character: c, spec: null }))} />
           )}
           {ch && ch.specs.length > 1 && (
-            <Select label="Spec" w={160} disabled={off} value={spec} allowDeselect={false} comboboxProps={{ withinPortal: true }}
+            <Select aria-label="Spec" w={160} disabled={off} value={spec} allowDeselect={false} comboboxProps={{ withinPortal: true }}
               data={ch.specs} onChange={(s) => setPick((p) => ({ ...p, spec: s }))} />
           )}
         </Group>
@@ -75,6 +77,7 @@ function PickRow({ row, characters, onSaved }: { row: MyTimesRow; characters: My
       <Group gap="sm">
         <Button size="sm" disabled={off || pick.times.length === 0} loading={busy} onClick={() => send(pick.times)}>Save</Button>
         <Button size="sm" variant="default" disabled={off} onClick={() => send([])}>Can't make any</Button>
+      </Group>
       </Group>
     </Stack>
   );

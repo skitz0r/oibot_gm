@@ -567,7 +567,7 @@ def test_absence_json_carries_the_days_in_words(reg, rs, monkeypatch):
     assert a["start"] == "2099-01-02" and a["span"] == reg.span_label("2099-01-02", "2099-01-04") and not ISO_DAY.search(a["span"])
     from pathlib import Path
 
-    me = (Path(__file__).resolve().parents[1] / "frontend" / "src" / "components" / "AbsencesCard.tsx").read_text()  # the Me page's card (phase 2 C)
+    me = (Path(__file__).resolve().parents[1] / "frontend" / "src" / "components" / "MyRaids.tsx").read_text()  # the Me page's raids and absences
     assert "a.span" in me and 'ff="monospace">{a.start}' not in me
 
 

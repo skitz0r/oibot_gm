@@ -42,7 +42,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        timing — built from the keys that change —, who answered sees a `moved` notice, then the first of: locks now · a conflict ·
                        away answers · that night's schedule run is this one · undo); lineup_consequence(reg, rs, ev, lineup) (the losses of a removed
                        raid ALWAYS counted — an assert —, the new start times degrading to the clock or "see their new start times", C9, the
-                       schedule note when it has room) over lineup_words (also edit_lineup's done / thread lines); later_places_sentence(reg, held) =
+                       schedule note when it has room) over lineup_words, both built from move_parts / lineup_parts, which event_edit.edit_box joins for Edit event's one Save (lineup_words also edit_lineup's done / thread lines); later_places_sentence(reg, held) =
                        the ONE "Your X and Y places go too." (the Me page's Can't, /raid out); before_first_open_sentence(…, only=) (C9);
                        schedule_keeps_sentence(n) (C10, the Discord raid wizard's); consequence("cancel", …, rs=) names every live raid of the
                        run (first_closed: no "whole", no sheet); raid_reset_consequence(reg, raid, unsaved=) = the raid wizard's Reset
