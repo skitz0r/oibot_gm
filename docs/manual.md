@@ -2350,7 +2350,9 @@ Its **Roster post** settings, on the schedule or on the event:
 - **Confirmation buttons** (off by default) put **I'll be there** and **Can't make it** under the roster post. I'll be
   there puts a ✅ beside the name, and the post counts how many said so. No answer keeps the seat. Can't make it opens
   the seat and tells the officers in the event's updates thread. Someone can change from one to the other until the
-  event ends. They get their seat back if it is still open, else an officer places them.
+  event ends. They get their seat back if it is still open, else an officer places them. The Post roster box has the
+  same choice for that event, **Ask everyone on the roster to confirm**. It starts as the event is set, and the schedule
+  keeps its own setting.
 - **Confirmation reminder** (off by default) posts one message under the roster, that long before the raid. It pings only
   the rostered people who haven't answered. No reminder goes out when the roster is posted after that hour.
 - **Ping the roster** (off by default) ticks *Ping everyone on the roster* in the Post roster box.

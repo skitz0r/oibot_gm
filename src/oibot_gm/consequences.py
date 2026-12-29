@@ -1739,6 +1739,7 @@ CLEAR_EMPTY = "Nobody is placed on the board, so there is nothing to clear."
 BOARD_POST_TO = "Post to"  # the Post board box's one select
 BOARD_POST_VERB = "Post"
 BOARD_PING = "Ping everyone on the roster"  # the Post board box's one tick, unticked: board_post.ping_roster
+BOARD_CONFIRM = "Ask everyone on the roster to confirm"  # a Raid team event's tick: I'll be there / Can't make it on the post
 BOARD_JOBS_PING = "Ping everyone with an assignment"  # its second tick: jobs_post.ping_jobs, in the assignments' own post
 BOARD_PING_VERB = "Post and ping"  # Discord's second verb for the same tick (a decide screen has no checkbox)
 
@@ -1750,7 +1751,9 @@ def board_post_box(reg: Registry, rs, ev: rc.RaidEvent, options: list[dict], whe
     exception to the Confirm rule registered in tests/test_confirm_readability.py). `channel` = {label, value (where the
     post is now, else where the event's Board posts resolve: the box opens on it), options [{value, label}] (the server's
     text channels; a value the list doesn't hold is added under PAGE_WORDS channel_gone)}. Refused (one sentence, Back
-    alone) once every raid has ended or is cancelled. Its fp carries whether a post is up, where, and each raid's state."""
+    alone) once every raid has ended or is cancelled. Its fp carries whether a post is up, where, and each raid's state. A Raid team event's
+    box has a third tick, `confirm` (Ask everyone on the roster to confirm; Jon, 2026-12-29): it opens on the event's own
+    Confirmation buttons and the press sets them."""
     from .board_post import BOARD_OVER, post_words
     from .constants import PAGE_WORDS
 
@@ -1765,6 +1768,8 @@ def board_post_box(reg: Registry, rs, ev: rc.RaidEvent, options: list[dict], whe
     if where and all(str(o["value"]) != str(where) for o in opts):
         opts.insert(0, {"value": str(where), "label": PAGE_WORDS["channel_gone"]})
     b["channel"] = {"label": BOARD_POST_TO, "value": str(where) if where else None, "options": opts}
+    if rc.raid_team(reg, first):
+        b["confirm"] = {"label": BOARD_CONFIRM, "value": rc.confirm_buttons(reg, first)}
     b["ping"] = {"label": BOARD_PING, "value": False}  # unticked: a post pings nobody unless the officer ticks it
     if not first.board_channel_id and rc.raid_team(reg, first):  # its own Ping the roster (registry.TEAM_FIELDS)
         b["ping"]["value"] = bool(rc.run_team(reg, first).get("roster_ping"))

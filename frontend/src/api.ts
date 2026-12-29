@@ -240,6 +240,8 @@ export interface Box { title: string; sentences: string[]; verb: string | null; 
   scope?: { label: string; value: string; options: { value: string; label: string }[] }; done?: boolean;
   /** Post board's one select (consequences.board_post_box): where it opens and the server's text channels */
   channel?: { label: string; value: string | null; options: { value: string; label: string }[] };
+  /** a Raid team event's tick: the roster post asks everyone on it to confirm (opens on the event's own setting) */
+  confirm?: { label: string; value: boolean };
   /** Post board's one tick (consequences.board_post_box): ping everyone on the roster, unticked */
   ping?: { label: string; value: boolean };
   /** its second tick: ping everyone with an assignment in the assignments' own post (ticked on a first post) */

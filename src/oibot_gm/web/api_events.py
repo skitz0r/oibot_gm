@@ -203,7 +203,7 @@ def install_events_api(app: FastAPI, bot, *, who, body, ev_json) -> None:
         """Post board (design 2026-11-27-post-board): `preview` → {box} (consequences.board_post_box — its title, the
         one select, no sentences); `seen` = its fp (a post put up, moved or removed, or a raid ended meanwhile → 409 with
         the fresh box) with `channel` (the pick, a channel id) → BoardPostMixin.post_board: the first post, an update in
-        place, or a move. A refusal (ended, no channel, the bot can't post there) → 400 with its one-sentence box."""
+        place, or a move. `confirm` (a Raid team event) sets its confirmation buttons. A refusal (ended, no channel, the bot can't post there) → 400 with its one-sentence box."""
         v, d = await body(request, officer=True)
         rs = bot.raids.store(v.reg)
         ev = rs.events.get(key)
@@ -225,7 +225,8 @@ def install_events_api(app: FastAPI, bot, *, who, body, ev_json) -> None:
             return cq.board_post_box(v.reg, rs, f, board_options(v.reg), bot.board_where(v.reg, f))["fp"]
         try:
             line = await bot.post_board(v.reg, rs, first, channel=int(raw) if raw else None, by=v.name, by_id=v.uid, via=v.via,
-                                        seen=str(d["seen"]), fp=fp_now, ping=bool(d.get("ping")), ping_jobs=bool(d.get("ping_jobs")))
+                                        seen=str(d["seen"]), fp=fp_now, ping=bool(d.get("ping")), ping_jobs=bool(d.get("ping_jobs")),
+                                        confirm=bool(d["confirm"]) if d.get("confirm") is not None else None)
         except rc.BoardChanged:
             again = cq.board_post_box(v.reg, rs, first, board_options(v.reg), bot.board_where(v.reg, first))
             return JSONResponse({"error": CONFIRM_WORDS["changed"], "box": again}, status_code=409)
