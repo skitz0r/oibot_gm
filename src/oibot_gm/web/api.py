@@ -2756,7 +2756,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             rows.append({"uid": str(m.discord_id), "display_name": m.display_name, "verification": reg.verification(m.discord_id), "privilege": "test" if m.test else p,
                          "rank": m.rank, "standing": standing, "guild_rank": discord_armory.rank_words(grank, reg), "always_raider": m.always_raider, "raider": standing_mod.is_raider(reg, m),
                          "dm": not m.dm_opt_out, "characters_rev": reg.characters_rev(m), "test": bool(m.test),
-                         "characters": [char_json(reg, c, seat_runs(reg, rs, m)) for c in chars], "absences": [absence_json(reg, a) for a in upcoming],
+                         "characters": [{**char_json(reg, c, seat_runs(reg, rs, m)), "can_raid": reg.can_raid(c)} for c in chars], "absences": [absence_json(reg, a) for a in upcoming],
                          "away": away, "away_now": away_now is not None,
                          "asks": live_asks(reg, rs, m), "attendance": reg.attendance_text(m) if counted else None,
                          "left": left, "left_line": f"not in the server · noticed {left}" if left else None,

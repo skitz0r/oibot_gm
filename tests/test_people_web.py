@@ -730,3 +730,19 @@ def test_add_a_member_lists_the_server_people_without_a_record_and_saves_one(w):
     assert w.c.get("/api/members/unregistered", headers=h).json() == {"rows": [], "empty": "Everyone in the Discord server already has a record."}
     w.bot.server_people = lambda guild: None
     assert w.c.get("/api/members/unregistered", headers=h).json()["empty"].startswith("Discord's member list can't be read")
+
+
+def test_members_rows_say_which_characters_reach_the_raid_level(w):
+    """The Roles tab leaves out alts below it (Jon, 2026-12-29); a level nobody has read counts, as everywhere (can_raid)."""
+    from oibot_gm.registry import ArmoryLink
+
+    m = member(w)
+    for name in ("Lowalt", "Topalt", "Newalt"):
+        w.reg.add_character(m.discord_id, m.display_name, name, "Mage", "Fire", None, False)
+    chars = {c.name: c for c in w.reg.members[m.discord_id].characters}
+    floor = w.reg.profile.raid_level
+    for i, (name, level) in enumerate((("Lowalt", floor - 1), ("Topalt", floor))):
+        chars[name].armory = ArmoryLink(id=i + 1, slug=name.lower(), linked_by="t", linked_at="2026-12-01T00:00:00", level=level)
+    rows = w.c.get("/api/members", headers=as_user(w, OFFICER)).json()["rows"]
+    got = {c["label"]: c["can_raid"] for r in rows if r["uid"] == str(m.discord_id) for c in r["characters"]}
+    assert (got["Lowalt"], got["Topalt"], got["Newalt"]) == (False, True, True)
