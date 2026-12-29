@@ -348,8 +348,8 @@ PAGE_WORDS = {
     # a schedule's Regulars when its raid left the game (no seats to count against), and a night's absences
     "regulars_one": "1 regular", "regulars_n": "{n} regulars", "away_n": "{n} away",
     # the Me page reached from a finished or cancelled event's sheet title (its run hash matches no row)
-    "me_event_over": "That event has finished or was cancelled, so My sheets has no row for it.",
-    "me_event_over_tail": "Your loot and attendance are further down this page.",
+    "me_event_over": "That event has finished or was cancelled, so it isn't in My raids and absences.",
+    "me_event_over_tail": "Your loot and attendance are on this page.",
     # the members' Events page (member_event_view.py, web/api_member_events.py): a key it doesn't list, an empty list,
     # the No thanks mark's tooltip (the sheet's ⚑), and the answer box for someone with no character yet
     "event_over_member": "That event has finished or was cancelled, so it is not on the Events list.",

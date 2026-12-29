@@ -179,14 +179,17 @@ FRONTEND = ROOT / "frontend" / "src"
 # and SettingsFields) and any top-level PAGE_WORDS key ending in _help; a FieldHelp with a text in the page is read off the source
 HELP_FROM = ("help", "_help")
 # a FieldHelp whose text expression names no help word, each with where it comes from
-HELP_EXPR_OK = {"h.text": "ChannelFields: nc.help[k], the made channel's field_help (event_view.made_channel_block)"}
+HELP_EXPR_OK = {"h.text": "ChannelFields: nc.help[k], the made channel's field_help (event_view.made_channel_block)",
+                "dmHelp": "Me: meta.dm_sentences, inbox.DM_ON_SENTENCE / DM_OFF_SENTENCE (in the snapshot below)"}
 
 
 def _help_texts() -> list[str]:
+    from oibot_gm import inbox
     from oibot_gm.constants import PAGE_WORDS
 
     blocks = [f"## schedule_field_help · {k}\n{v}" for k, v in sorted(PAGE_WORDS["schedule_field_help"].items())]
     blocks += [f"## PAGE_WORDS · {k}\n{v}" for k, v in sorted(PAGE_WORDS.items()) if k.endswith("_help") and isinstance(v, str)]
+    blocks += [f"## Me · Direct messages {k}\n{v}" for k, v in (("on", inbox.DM_ON_SENTENCE), ("off", inbox.DM_OFF_SENTENCE))]
     for path in sorted(FRONTEND.rglob("*.tsx")):
         for m in re.finditer(r"<FieldHelp\b(.*?)/>", path.read_text(), re.S):
             attrs = " ".join(m.group(1).split())

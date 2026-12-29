@@ -7,3 +7,13 @@
 @media (min-width: 62em) {
   .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); }
 }
+/* one line of a card of lines, or of a dialog's list */
+.line + .line { border-top: 1px solid var(--mantine-color-slate-5); }
+/* My raids and absences: the date in its own column, one ruled row per raid or absence; a phone stacks it */
+.row { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 4px 16px; align-items: start; padding: 12px 16px; }
+.row + .row { border-top: 1px solid var(--mantine-color-slate-5); }
+.raid { grid-template-columns: 150px minmax(0, 1fr); }
+.away { box-shadow: inset 4px 0 0 var(--mark, var(--mantine-color-yellow-5)); }
+.what { min-width: 0; }
+.times { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 16px; }
+@media (max-width: 48em) { .row, .raid { grid-template-columns: minmax(0, 1fr); } }

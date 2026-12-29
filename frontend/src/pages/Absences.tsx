@@ -5,7 +5,7 @@ import { IconPlus } from "@tabler/icons-react";
 import type { AbsenceRow, Meta } from "../api";
 import { PageTitle } from "../components/Page";
 import { AbsencesModal } from "../components/AbsencesModal";
-import { useImBack } from "../components/AbsencesCard";
+import { useImBack } from "../hooks/useImBack";
 import { AbsencesTable } from "../components/AbsencesTable";
 import { AbsenceCalendar } from "../components/AbsenceCalendar";
 
