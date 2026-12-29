@@ -95,10 +95,10 @@ Ask the next person after: 4 hours → 2 hours
 Ask the next person after: 2 hours → 4 hours (default)
 
 ## schedule · set · open_dm
-DM the regulars when the sheet opens: Off → On
+DM your raiders when the sheet opens: Off → On
 
 ## schedule · clear · open_dm
-DM the regulars when the sheet opens: On → Off (default)
+DM your raiders when the sheet opens: On → Off (default)
 
 ## schedule · set · split_policy
 Split people between the rosters: Balanced (raid default) → Raid one first

@@ -1411,15 +1411,6 @@ A sent DM can't be taken back.
 15 people get the Confirm DM.
 A sent DM can't be taken back.
 
-## regular_remove · a running schedule
-Bramble is no longer a regular of Raid nights.
-They keep their answer on the open event.
-You can add them again.
-
-## regular_remove · a removed schedule
-Bramble is no longer a regular of a removed schedule.
-Nothing else changes.
-
 ## action_consequence(callout) · open recurring, not rostered
 Bramble goes to No thanks for Barrow Deeps on Sat 28 Nov. The bot records a callout and how late it came. They see it on their Me page.
 
@@ -3049,12 +3040,12 @@ A cancelled event cannot be reopened.
 That time's event already ended. Reopen works for an hour after the end if that was a mistake. Otherwise pick another time.
 
 ## open_preview · the next scheduled run
-This is a scheduled event, so its regulars are expected. The rostered are asked to confirm. Signups lock 24 hours before the start.
+This is a scheduled event, so your raiders are expected. The rostered are asked to confirm. Signups lock 24 hours before the start.
 
 
 
 ## open_preview · an ad hoc run
-This is a one-off event, so seats go first come, first rostered. There are no regulars or reminders, and Join is the commitment. Signups lock 2 hours before the start, and a role swap waits for an officer.
+This is a one-off event, so seats go first come, first rostered. Nobody is expected or reminded, and Join is the commitment. Signups lock 2 hours before the start, and a role swap waits for an officer.
 
 
 
@@ -3281,9 +3272,6 @@ The seat for Barrow Deeps on Tue 8 Dec now reads Thornwick Vale.
 
 ## character_effects(spec) · role flip on an ad hoc run
 Thornwick's tank seat for Barrow Deeps on Mon 30 Nov is released, because Arms plays melee. On a one-off event, Join again to queue.
-
-## character_effects(retire) · regular on the record
-Spareling stops being a regular of Barrow Deeps Raid nights, because retired characters aren't regulars.
 
 ## character_effects(retire) · answer on an open sheet
 The Join answer for Barrow Deeps on Sat 28 Nov with Spareling is cleared. Answer again with another character.
@@ -3824,18 +3812,17 @@ Barrow Deeps Sat 28 Nov 3:00 PM can't move with the clock, because its lock woul
 ## timezone_refusal · a locked run, no mode
 6 events are locked, and America/New_York reads their time differently. Say keep to change it anyway, and locked events stay at their real moment. Say move to also move the open events with the clock.
 
-## schedule_removal_effects.lines · two regulars, nothing open
-Ivy and Juniper come off its regulars and see a notice on their Me page.
+## schedule_removal_effects.lines · nothing open
+(nothing)
 
-## schedule_removal_effects.sentence · two regulars, nothing open
-The Alt nights schedule is removed. Ivy and Juniper come off its regulars and see a notice on their Me page.
+## schedule_removal_effects.sentence · nothing open
+The Alt nights schedule is removed.
 
 ## schedule_removal_effects.lines · the raid's own run times, runs open
-Bramble and Orrin come off its regulars and see a notice on their Me page.
-The 5 events already open keep their time and sheet, but lock with no regulars.
+The 5 events already open keep their time and sheet.
 
 ## schedule_removal_effects.sentence · the raid's own run times, runs open
-The Raid nights schedule is removed. Bramble and Orrin come off its regulars and see a notice on their Me page. The 5 events already open keep their time and sheet, but lock with no regulars.
+The Raid nights schedule is removed. The 5 events already open keep their time and sheet.
 
 ## aura_reset_sentence · nothing changed
 Every aura already reads the game defaults, so there is nothing to reset.
@@ -3895,10 +3882,10 @@ Ashvane is a test puppet in another officer's rehearsal. Only that officer or th
 A loot council is live for Barrow Deeps on Tue 3 Nov. It records awards as they're confirmed, so an import now could count them twice. Import after the council ends, and use the preview meanwhile.
 
 ## schedule_pause_sentence · pause, nothing open
-Nothing new opens from Alt nights. An event already open keeps its sheet. Its regulars stay.
+Nothing new opens from Alt nights. An event already open keeps its sheet.
 
 ## schedule_pause_sentence · pause, runs open
-Nothing new opens from Raid nights. The 5 events already open keep their sheets. Its regulars stay.
+Nothing new opens from Raid nights. The 5 events already open keep their sheets.
 
 ## schedule_pause_sentence · resume
 Alt nights opens its sheets again on its usual week. The next event is Sat 28 Nov 8:00 PM.
@@ -3913,7 +3900,7 @@ The open event keeps its old times.
 The 3 open events keep their old times.
 
 ## op_consequences(schedule_remove) · alt
-The schedule and its 2 regular spots are removed, and each regular sees a notice.
+The schedule is removed.
 A removed schedule cannot be brought back.
 
 ## op_consequences(aura_reset) · 
@@ -3971,11 +3958,11 @@ The 6 locked events and the one test event stay at their real moment.
 The 10 open events move with the clock and keep their time and signups.
 
 ## describe_ops consequences · schedule remove
-The schedule and its 2 regular spots are removed, and each regular sees a notice.
+The schedule is removed.
 A removed schedule cannot be brought back.
 
 ## plain-text diff (as_discord) · schedule remove
-⚠ The schedule and its 2 regular spots are removed, and each regular sees a notice.
+⚠ The schedule is removed.
 ⚠ A removed schedule cannot be brought back.
 
 ## remove_record_consequence · a member who left
@@ -4355,12 +4342,12 @@ Bram Kettle in the armory is linked to Bramble's Bram Kettle. Unlink it there fi
 ## armory refusal · Bram Kettle's profession
 Bram Kettle's professions come from the armory, so turn on Keep professions by hand to edit them.
 
-## move_consequence · the main, a regular, to a member with a main
-Bramble's main Bram Kettle moves to cbottoms with its loot history, attendance and regular spots.
+## move_consequence · the main, to a member with a main
+Bramble's main Bram Kettle moves to cbottoms with its loot history and attendance.
 Wren Hollow becomes the old member's main.
 Both see a notice on their Me page.
 
-## move_consequence · an alt, no regular spot
+## move_consequence · an alt
 Bramble's Wren Hollow moves to cbottoms with its loot history and attendance.
 Both see a notice on their Me page.
 
@@ -4369,28 +4356,22 @@ Bramble's Wren Hollow moves to cbottoms with its loot history and attendance.
 It becomes the new member's main.
 Both see a notice on their Me page.
 
-## move_consequence · the main, its spot given up
-Bramble's main Bram Kettle moves to cbottoms with its loot history and attendance.
-It gives up its regular spot on Barrow Deeps Raid nights, where the new member already has one.
-Wren Hollow becomes the old member's main.
-
 ## move_consequence · the main to a member with no main, its only character
 Bramble's main Bram Kettle moves to cbottoms with its loot history and attendance.
 It becomes the new member's main, and the old member has no main left.
 Both see a notice on their Me page.
 
-## move_consequence · the main, a spot given up, to a member with no main
+## move_consequence · the main to a member with no main
 Bramble's main Bram Kettle moves to cbottoms with its loot history and attendance.
-It gives up its regular spot on Barrow Deeps Raid nights, where the new member already has one.
 It becomes the new member's main, and Wren Hollow becomes the old member's main.
+Both see a notice on their Me page.
 
-## move_consequence · two spots given up
+## move_consequence · an alt with no name yet
 Bramble's Bram Kettle moves to cbottoms with its loot history and attendance.
-It gives up its spots on Barrow Deeps Raid nights and Barrow Deeps Alt nights, which the new member holds.
 Both see a notice on their Me page.
 
 ## move_consequence · a real record
-Bramble's main Ashgrove moves to cbottoms with its loot history, attendance and regular spots.
+Bramble's main Ashgrove moves to cbottoms with its loot history and attendance.
 The old member has no main left.
 Both see a notice on their Me page.
 
@@ -4662,20 +4643,15 @@ Both see a notice on their Me page.
 Annabelle Rose Whitford's Wrenna Hollowmere moves to Bartholomew James Kingsley with its loot history and attendance.
 Both see a notice on their Me page.
 
-## move_consequence · long names, the main, a regular kept
-Annabelle Rose Whitford's main Bramwell Kettleworth moves to Bartholomew James Kingsley with its loot history, attendance and regular spots.
+## move_consequence · long names, the main, to a member with a main
+Annabelle Rose Whitford's main Bramwell Kettleworth moves to Bartholomew James Kingsley with its loot history and attendance.
 Wrenna Hollowmere becomes the old member's main.
 Both see a notice on their Me page.
 
-## move_consequence · long names, the main, its spot given up
+## move_consequence · long names, the main to a member with no main
 Annabelle Rose Whitford's main Bramwell Kettleworth moves to Bartholomew James Kingsley with its loot history and attendance.
-It gives up its regular spot on Barrow Deeps Raid nights, where the new member already has one.
-Wrenna Hollowmere becomes the old member's main.
-
-## move_consequence · long names, the main to a member with no main, a spot given up
-Annabelle Rose Whitford's main Bramwell Kettleworth moves to Bartholomew James Kingsley with its loot history and attendance.
-It gives up its regular spot on Barrow Deeps Raid nights, where the new member already has one.
 It becomes the new member's main, and Wrenna Hollowmere becomes the old member's main.
+Both see a notice on their Me page.
 
 ## move_consequence · long names, the only character to a member with none
 Annabelle Rose Whitford's main Bramwell Kettleworth moves to Bartholomew James Kingsley with its loot history and attendance.
@@ -7320,7 +7296,6 @@ Pause Tuesday raid night?
 ## schedule_pause_box · one open
 No new sheet opens from this schedule.
 The event already open stays open.
-Regulars keep their spots.
 
 ## schedule_remove_box title · one open
 Remove Tuesday raid night?
@@ -7336,14 +7311,13 @@ Pause Raid nights?
 ## schedule_pause_box · many open
 No new sheet opens from this schedule.
 The 7 events already open stay open.
-Regulars keep their spots.
 
 ## schedule_remove_box title · many open
 Remove Raid nights?
 
 ## schedule_remove_box · many open
-The schedule and its 2 regular spots are removed, and each regular sees a notice.
-The 7 open events keep their sheets and answers, but lock with no regulars.
+The schedule is removed.
+The 7 open events keep their sheets and their answers.
 A removed schedule cannot be brought back.
 
 ## schedule_pause_box title · none open
@@ -7351,7 +7325,6 @@ Pause Lockout night?
 
 ## schedule_pause_box · none open
 No new sheet opens from this schedule.
-Regulars keep their spots.
 
 ## schedule_remove_box title · none open
 Remove Lockout night?
@@ -7380,34 +7353,13 @@ Resume Pickup?
 ## schedule_resume_box · a pickup template
 Sheets open from this schedule again.
 
-## schedule_remove_box title · 6 regulars, one open with its own weights
+## schedule_remove_box title · one open with its own weights
 Remove Tuesday raid night?
 
-## schedule_remove_box · 6 regulars, one open with its own weights
-The schedule and its 6 regular spots are removed, and each regular sees a notice.
-The open event keeps its sheet and answers, but locks with no regulars.
+## schedule_remove_box · one open with its own weights
+The schedule is removed.
+The open event keeps its sheet and its answers.
 A removed schedule cannot be brought back.
-
-## regular_remove_box title · an open event
-Take Bramble off the regulars?
-
-## regular_remove_box · an open event
-Bramble is no longer a regular of Tuesday raid night.
-You can add them again.
-
-## regular_remove_box title · no open event
-Take Bramble off the regulars?
-
-## regular_remove_box · no open event
-Bramble is no longer a regular of Tuesday raid night.
-You can add them again.
-
-## regular_remove_box title · a removed schedule
-Take Bramble off the regulars?
-
-## regular_remove_box · a removed schedule
-Bramble is no longer a regular of a removed schedule.
-Nothing else changes.
 
 ## raid_save_box title · one minimum, some open
 Save Onyxia's Lair?

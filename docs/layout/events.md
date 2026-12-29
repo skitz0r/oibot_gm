@@ -101,8 +101,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        People (§5.41): character_changes / character_effects / character_preview / after_character_change (a respec rewrites the
                        sheet answers; a retired / deleted / respecced seat is freed — a role flip on a locked RECURRING run keeps it); join_while_away;
                        relabel_runs(rs, uid, old, new) = a renamed character's label in every LIVE run (Registry.rename_character's batch);
-                       move_on_runs(rs, uid, to, names, label, series_add=, series_drop=) = a moved character's signup, seats, callouts (+ pins, board,
-                       lock seat, leave, nudge, regulars, assignments.rekey) to its new member on every LIVE run (Registry.move_character's batch); character_entries / on_run
+                       move_on_runs(rs, uid, to, names, label) = a moved character's signup, seats, callouts (+ pins, board,
+                       lock seat, leave, nudge, assignments.rekey) to its new member on every LIVE run (Registry.move_character's batch); character_entries / on_run
                        Raid night (design §5.39): expire_confirmations expires only a held ask (locked runs only); unasked_seats (the lock's recovery: only
                        RaidEvent.lock_seats, the seats at the flip — never a fill-seated or later seat; legacy_lock_sent = a pre-field run is stamped); cancel_effects;
                        reset_lock_extras(reg, rs) = ONCE per guild (GuildConfig.lock_extras_reset; Jon 2026-12-14 "Turn off everywhere"):
@@ -150,7 +150,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        Start now's `moved` notice. end_run closes every Confirm ask still open on the raid (close_asks_at_end over rc.open_ask: `expired`,
                        no seat freed, no notice → the DM cards; callers edit them to ENDED_ASK via RaidMixin.end_ask_cards); Reopen
                        leaves them closed.
-                       open_when/which_run/open_preview (THE open-time resolver, DST-safe); spec_switches / regulars_not_rostered / fill_state_text /
+                       open_when/which_run/open_preview (THE open-time resolver, DST-safe); spec_switches / raiders_not_rostered / fill_state_text /
                        asks_on_site / log_rows (RaidEvent.log_at stamped by RaidStore.save) for ev_json; upcoming_rows (each active schedule's next three runs whatever the horizon, can_open + open_row_refusal's why) / short_why (a run card's short clause) — §5.56; FillAsk.channel dm|web (a failed DM = web)
                        record_dms(ev, kind, sent, failed, at=, by=) = THE writer of RaidEvent.dms (design 2026-11-28-event-activity-tab §4): the
                        DMs no other record holds — "open" (dm_on_open), "reminder" (post_health's nudge), "remind" (RaidMixin.remind); DMS_KEPT
@@ -532,14 +532,13 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (the summary), priority, channels (the folded lines)}. event_view = the same dates and summary for a one-off (New event). Words: PAGE_WORDS["form"]. Tests: tests/test_schedule_draft.py.
   schedule_view.py     the Schedules page's read model (§5.67 phase 4), PURE: schedule_list(reg) → {active, paused (each {id, name, repeats}),
                        STORED_FIELDS includes SCHEDULE_CHANNELS; editor_options(reg, names) carries the Channels section; schedule_json's details add channel_facts.
-                       reserved_ids (RESERVED_SCHEDULE_IDS: the editor holds no copy), orphans (a removed schedule's leftover regulars with box 18),
+                       reserved_ids (RESERVED_SCHEDULE_IDS: the editor holds no copy),
                        editor (editor_options: the palette with lockout_days / made_names (Mon..Sun → the next such day's made channel name) / made_base, made_dates (what follows a made channel's name on the next three of each weekday), made_facts (a schedule's Details rows for its made channel) / weights / timing_suggestion, pickup defaults, lineups, hour choices in
                        words, presets, split_policies, MAX_WEIGHT 6)}; schedule_json(reg, rs, sid, now) → {id, name, active, chip, kind, gone
                        (rc.gone_sentence + GONE_TAIL when a lineup raid left the game), details (Repeats — repeats_words —, First event / Next event if
                        resumed, Priority, Lock Confirmation, Automated Fill Requests, Answers; those two and timing's Reminder carry `help`), lineup (seats None for a gone raid), timing, next
-                       (NEXT_EVENTS 3: starts, opens, locks, occurrence, the event's key) + next_empty, regulars (_regulars: count vs seats, short,
-                       rc.series_forecast — if_resumed on a paused one — as forecast rows with can_open / why for Open early, rows with box 18 + the
-                       record's rev; None for a pickup), people, boxes {pause | resume, remove}, stored (stored_entry, the editor's machine form), rev
+                       (NEXT_EVENTS 3: starts, opens, locks, occurrence, the event's key) + next_empty, raiders (_raiders, read-only: count vs seats, short,
+                       rc.series_forecast — if_resumed on a paused one — as forecast rows with can_open / why for Open early, a row per raider; None for a pickup), boxes {pause | resume, remove}, stored (stored_entry, the editor's machine form), rev
                        (config_rev schedule:<id>)}; RegistryError NO_SCHEDULE for an unknown id; schedule_sections(reg) (+ SCHEDULE_RUNS) = the
                        public /schedule page's rows, moved here from web/app.py (re-exported there) so the answer lookups' `schedule` reads it
   raid_page.py         the Raids page's read model (§5.67 phase 4), PURE: raid_row(reg, rs, rid) (/api/raids `page`) → details (Size — shown, never
@@ -617,7 +616,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        words in roster_thread (the same thread), mentioning roster_ids only (AllowedMentions users = them).
   teamrun.py           RAID TEAM events (Jon, 2026-12-28), the second kind of schedule and one-off (registry.TEAM_FIELDS: raid_team ·
                        confirm_buttons · confirm_remind_hours · roster_ping; rc.raid_team(reg, ev) = THE test). THE rules, no Discord:
-                       expected_raiders (the schedule's regulars, else standing.is_raider is not False), fill_in / sync = the expected
+                       expected_raiders (standing.raiders), fill_in / sync = the expected
                        as signup rows of source rc.TEAM_AUTO (assumed = in; elsewhere, absence = out), worked out again at open and
                        every scheduler minute before the post, never over a row somebody gave; seated_ids, tally / tally_words (who
                        said they'll be there), confirm / note_given_up / come_back (RaidEvent.confirms and gave_up on the first raid),
@@ -756,7 +755,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        {error: PAGE_WORDS event_over_member}. Nothing here writes: answers go through the Me page's routes
   web/api_schedules.py install_schedules_api (called from api.py; §5.67 phase 4), officers, in a thread: POST /api/schedules/draft {id, fields, edit} → schedule_draft.draft_view (nothing written), GET /api/schedules → schedule_list, GET
                        /api/schedules/{id} → schedule_json (404 NO_SCHEDULE_HERE). Writes stay elsewhere: POST /api/ops/change (kinds schedule /
-                       schedule_remove, the box first) and POST /api/admin/raid/regulars by the schedule's id
+                       schedule_remove, the box first)
 ```
   timechoice.py        THE record and rules of an event with a choice of times (§5.71; no Discord, no network, no model): TimeChoice
                        (`<guild>/choices/<key>.json`: times, held, answers, layout = held time id → groups of uid (THE plan; plan = uid → time id is read from it, _sync), moves = hand placements, name, channels = time id → its event's own channels, event_channels = Edit plan's, for every event it opens (channels_for = THE merge, a time's own first, every opener and box reads it), post_as = time id → what Confirm posts (POSTS: sheet | roster | event; post_of, lead_channel), pings = Roster times that ping, keep_open = Roster times that keep signups open (post_kind → "open_roster"; set_keep_open), avoided, events

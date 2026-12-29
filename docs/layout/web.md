@@ -17,7 +17,7 @@ scripts/answer_probe.py  the live probe of the answer lookups (design §5.68): t
                        mark or a never hit, 2 nothing run, 3 its budget reached; results.json per run
 scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/demo for screenshots (§5.67 phase 4; never the live bot):
                        a git-inited data repo under the temp directory (GitStore push=False), the demo characters imported, `--seed` = a two-raid open
-                       one-off, a locked and a finished one, a schedule with regulars, a minimum; the bot = tests/test_raid_night.NightBot (Discord
+                       one-off, a locked and a finished one, a schedule with raiders, a minimum; the bot = tests/test_raid_night.NightBot (Discord
                        recorded, never called), uvicorn on 127.0.0.1 only, the login = the test suite's bearer. Refuses with DISCORD_TOKEN set, on
                        LIVE_PORT, or on a folder outside the temp directory or holding anything it didn't write (MARKER: it deletes only what it
                        built); .env loading off and every secret out of the environment before AND after the imports; every module-level output path
@@ -151,8 +151,7 @@ scripts/serve_scratch.py  THIS worktree's site on a throw-away copy of fixtures/
                        test bench's messages name the run (raid_views.run_title), never its key
                        §5.67 phase 4: /api/meta `page_words` (PAGE_WORDS), `confirm_words` (CONFIRM_WORDS), `leave` (LEAVE_TEMPLATE); box_refused /
                        box_stale = THE `preview` / `seen` handling of /api/run/{key}/lock | cancel | reschedule | lineup | layout (Undo my moves:
-                       undo_box_for, RaidMixin.undo_moves) | strategy (strategy_box) and /api/raid/{rid}/open (box 11 = consequences.open_box_for, as /raid open; OPEN_UNREAD); POST
-                       /api/admin/raid/regulars takes preview / seen on a removal (box 18); /api/run/{key}/move `shown` (+ by_id); /api/run/{key}/set
+                       undo_box_for, RaidMixin.undo_moves) | strategy (strategy_box) and /api/raid/{rid}/open (box 11 = consequences.open_box_for, as /raid open; OPEN_UNREAD); /api/run/{key}/move `shown` (+ by_id); /api/run/{key}/set
                        `spec` and its line through rc.site_words; /api/raid/{rid}/open/preview adds event_view.new_event_view when a lineup is sent,
                        open takes one_off_args (timing.lock_hours_before ∈ NEW_EVENT_LOCKS, rosters 1–4); /api/raids `page` (raid_page.raid_row),
                        /api/readiness `view` (raid_page.readiness_view); POST /api/run/{key}/autofill = Auto-fill groups (event_board.AutoFill; answers

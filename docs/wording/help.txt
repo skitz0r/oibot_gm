@@ -56,13 +56,13 @@ What the bot adds after the name, from each event's own day. With nothing, every
 The line Discord shows at the top of the channel. The bot sets it when it makes the channel, and Edit event can change it.
 
 ## schedule_field_help · nudge
-When the reminder goes out, each regular with no answer gets a DM with Join, Bench and No thanks. With no regulars yet, every member in the server without an answer gets it, except those with DMs off. One-off events remind nobody, and the officers' health card goes out then either way.
+When the reminder goes out, each raider with no answer gets a DM with Join, Bench and No thanks. Nobody with DMs off is sent one. One-off events remind nobody, and the officers' health card goes out then either way.
 
 ## schedule_field_help · officers_channel
 The health card, the lock cards, the event's updates thread and a loot council's thread post here. Pick a channel only officers can see.
 
 ## schedule_field_help · open_dm
-When the sheet opens, each regular gets a DM with their answer so far and the sheet's buttons. The DM also says when the roster locks. With no regulars yet, every member in the server gets it, and nobody with DMs off is sent one.
+When the sheet opens, each raider gets a DM with their answer so far and the sheet's buttons. The DM also says when the roster locks. Nobody with DMs off is sent one.
 
 ## schedule_field_help · roster_ping
 The first roster post pings everyone on it. The officer who posts it can untick this.
