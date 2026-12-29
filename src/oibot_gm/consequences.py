@@ -397,8 +397,8 @@ def _lock_told(reg: Registry, ev: rc.RaidEvent, names: list[str] | None, cands: 
 # AS IT STANDS (fill=False — exactly the board, rc.board_as_it_stands) or a lock that fills (fill=True — the solve, today's
 # rule sentences). A board with no open slot gets today's box, with no choice, and its lock fills (it can add nobody).
 
-LOCK_PAUSE = "Automated Fill Requests pause until an officer resumes them from the event."
-LOCK_ASKS = "Automated Fill Requests then ask others to take the open slots."  # ticked, where the lock places nobody
+LOCK_PAUSE = "The bot's fill requests pause until an officer resumes them from the event."
+LOCK_ASKS = "The bot then asks others to take the open slots."  # ticked, where the lock places nobody
 
 
 def _open_parts(rs, ev: rc.RaidEvent) -> list[rc.RaidEvent]:
@@ -715,11 +715,11 @@ def before_first_open_sentence(reg: Registry, lineup: list[dict], start, only: s
 
 
 TIMING_NAMES = {"cutoff_hard_hours": "lock time", "cutoff_soft_hours": "reminder time", "confirm_hours": "confirm-by",
-                "reminders": "reminder", "auto_lock": "Auto Lock", "auto_lock_fill": "auto-fill on Auto Lock",
-                "autofill": "Automated Fill Requests", "fill_ask_hours": "fill ask wait",
+                "reminders": "reminder", "auto_lock": "way to lock", "auto_lock_fill": "seat filling at the lock",
+                "autofill": "way to fill open seats", "fill_ask_hours": "wait for an answer",
                 # the owner's tweaks (B): an event's other own settings, named the same way
                 "confirm": "confirmation", "first_come": "seating", "weights": "priority", "split": "split",
-                "extra_rosters": "Extra Rosters",
+                "extra_rosters": "rule for extra rosters",
                 # a Raid team event's roster post (registry.TEAM_FIELDS)
                 "confirm_buttons": "confirmation buttons", "confirm_remind_hours": "confirmation reminder", "roster_ping": "roster ping"}
 TIMING_ORDER_OF = tuple(TIMING_NAMES)
@@ -757,9 +757,9 @@ def _timing_phrases(reg: Registry, start, changed: dict, team: dict, first_raid:
         elif k == "auto_lock_fill":
             if not changed.get("auto_lock", rc.team_setting(team, "auto_lock")):
                 continue  # no lock by the clock: what that lock would fill says nothing
-            out.append("Auto Lock fills the open seats" if v else "Auto Lock rosters the board as it stands")
+            out.append("the bot's lock fills empty seats from people who joined" if v else "the bot's lock rosters exactly the names on the board")
         elif k == "autofill":
-            out.append("Automated Fill Requests are on" if v else "Automated Fill Requests are off")
+            out.append("the bot DMs players to fill open seats" if v else "an officer fills open seats")
         elif k == "confirm":
             out.append(("the rostered are asked to confirm" if not first_raid else f"those rostered on {first_raid} are asked to confirm")
                        if v else "nobody is asked to confirm")
@@ -813,7 +813,7 @@ def _what_changes(reg: Registry, name: str, first: rc.RaidEvent, start, moves: b
         names = [f"confirmation on {name}" if n == TIMING_NAMES["confirm"] else n for n in names]
     phrases = _timing_phrases(reg, first.start, changed, rc.run_team(reg, first), name if several else None)
     if not phrases:  # only the auto-fill of an Auto Lock that is off: it waits for Auto Lock, nothing else changes now
-        return "This event's Auto-fill on Auto Lock changes, and it applies once Auto Lock is on."
+        return "The new choice for empty seats applies once Lock by itself is on."
     detail = "For this event, " + _and(phrases) + "."
     if _words(detail) <= 20:
         return detail
@@ -1625,7 +1625,7 @@ def delete_box(reg: Registry, rs, ev: rc.RaidEvent) -> dict:
 
 
 UNLOCK_VERB = "Unlock"
-UNLOCK_AGAIN = "Auto Lock is turned off, so an officer locks it again."
+UNLOCK_AGAIN = "The event no longer locks by itself, so an officer locks it."
 
 
 def unlock_facts(reg: Registry, ev: rc.RaidEvent, rs) -> tuple[int, int, int]:

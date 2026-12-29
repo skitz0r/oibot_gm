@@ -3,7 +3,7 @@ PAGE_WORDS["lock_fill"] ("Auto-fill empty roster slots"), unticked: a person's l
 they tick it. The box leads with the open slots per roster and says what the lock it describes does; an empty board
 refuses the unticked lock in one sentence (the choice stays to tick). A complete board's box is today's, with no choice.
 The site's route, the Discord screen (Lock as it stands · Lock and auto-fill), plain text ("lock and fill …") and MCP
-(`autofill`) all default to as it stands. Pausing or resuming Automated Fill Requests acts on every raid of the event."""
+(`autofill`) all default to as it stands. Pausing or resuming the bot's fill requests acts on every raid of the event."""
 from __future__ import annotations
 
 import inspect
@@ -44,7 +44,7 @@ def test_a_part_filled_board_offers_the_choice_unticked(reg, rs):
     assert b["choice"] == {"label": "Auto-fill empty roster slots", "value": False} and b["verb"] == "Lock"
     assert PAGE_WORDS["lock_fill"] == "Auto-fill empty roster slots"
     assert b["sentences"] == ["The roster has 4 open slots.", "Only the 6 people on the board are rostered and get the Confirm or Can't make it DM.", cq.LOCK_PAUSE]
-    assert cq.LOCK_PAUSE == "Automated Fill Requests pause until an officer resumes them from the event."
+    assert cq.LOCK_PAUSE == "The bot's fill requests pause until an officer resumes them from the event."
     f = cq.lock_box(reg, ev, rs, fill=True)
     assert f["choice"] == {"label": "Auto-fill empty roster slots", "value": True}
     assert f["sentences"] == ["The roster has 4 open slots.",
@@ -96,7 +96,7 @@ def test_a_board_with_no_open_slot_is_todays_box_with_no_choice(reg, rs):
 
 def test_everyone_placed_with_spare_slots_still_asks_first(reg, rs):
     """The owner's ruling (fix round 1): open slots on a board where everyone who answered is placed still get the
-    choice; ticked, the lock places nobody, so the box says what ticking does — Automated Fill Requests ask."""
+    choice; ticked, the lock places nobody, so the box says what ticking does — the bot's fill requests ask."""
     ev = schedule_event(reg, rs)
     ms = base_eight(reg)[:6]
     join(reg, rs, ev, ms)
@@ -106,7 +106,7 @@ def test_everyone_placed_with_spare_slots_still_asks_first(reg, rs):
         "The roster has 4 open slots.", "Only the 6 people on the board are rostered and get the Confirm or Can't make it DM.", cq.LOCK_PAUSE]
     f = cq.lock_box(reg, ev, rs, fill=True)
     assert f["sentences"] == ["The roster has 4 open slots.", f"The 6 rostered get {cq.CONFIRM_DM}.", cq.LOCK_ASKS]
-    assert cq.LOCK_ASKS == "Automated Fill Requests then ask others to take the open slots."
+    assert cq.LOCK_ASKS == "The bot then asks others to take the open slots."
     assert cq.lock_fill(reg, ev, rs, False) is False
 
 
@@ -125,7 +125,7 @@ def test_two_raids_lead_with_the_raid_that_has_open_slots(reg, rs):
     fev.layout = [[m.display_name for m in ms[5:10]], [m.display_name for m in ms[10:15]]]
     b = cq.lock_box(reg, lead, rs)
     assert b["choice"]["value"] is False
-    # a one-off: Automated Fill Requests off by default (Jon, 2026-12-14), so nothing pauses
+    # a one-off: the bot's fill requests off by default (Jon, 2026-12-14), so nothing pauses
     assert b["sentences"] == [f"The {cq._raid(reg, lead.instance)} roster has 15 open slots.",
                               "Only the people on each raid's board are rostered, and nobody is asked to confirm."], b
     fev.layout = [[m.display_name for m in ms[5:8]]]

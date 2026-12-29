@@ -36,7 +36,7 @@ WORDS = {
     "not_delivered_then": "Not delivered, so it waited on their Me page.",
     "on_site": "Sent to their Me page, not by DM.",
     "held": "Said yes. It waits for the other half of the swap.",
-    "paused": "Automated Fill Requests are paused",
+    "paused": "The bot's fill requests are paused",
     "show_more": "Show {n} more", "no_answer": "No answer yet", "not_reached": "Not delivered", "since": "Since",
     "empty_people": "The bot has sent no DMs for this event yet, and none wait for your OK.",
 }

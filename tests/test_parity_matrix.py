@@ -491,7 +491,7 @@ def test_the_board_stays_the_sites_with_one_written_reason():
 
 
 def test_auto_lock_and_its_fill_reach_every_surface():
-    """Issue 14: Auto Lock and Auto-fill on Auto Lock ride on schedule_set (a schedule's) and run_reschedule (one
+    """Issue 14: Lock by itself and Fill empty seats from people who joined ride on schedule_set (a schedule's) and run_reschedule (one
     event's, Edit event) — the site's editors, Discord's /gm schedule and /raid edit, plain text and MCP each name both."""
     from pathlib import Path
 

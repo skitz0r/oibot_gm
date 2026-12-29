@@ -67,62 +67,65 @@ understands; it answers in the words below.
   before; the roster is decided then) and when the rostered must **confirm by** (6 hours before). Officers set them per
   schedule — each schedule holds its own — on the Schedules page or with `/gm config raid`; a new schedule starts with the
   game's suggestion. A one-off locks 2 hours before and, by default, asks nobody to confirm.
-- **The four switches** of *Sheet timing* (*From signup to raid* on New schedule and Edit schedule, *Sheet timing* on **Edit event**; each has a **(?)** that says
-  the same — hover it, tab to it or tap it). **By default the lock only closes signups**: *Lock Confirmation*,
-  *Automated Fill Requests* and *Auto-fill on Auto Lock* start *Off* on a new schedule and a new one-off, so the lock
+- **The four switches** of *From signup to raid* (New schedule, Edit schedule and Edit event; each has a **(?)** that says
+  the same — hover it, tab to it or tap it). They had other names until 29 Dec 2026: *Lock Confirmation* is *Ask everyone
+  rostered to confirm*, *Automated Fill Requests* is *Who fills open seats*, *Sheet Opening DM* is *DM the regulars when the
+  sheet opens*, *Auto Lock* is *Lock by itself*, *Auto-fill on Auto Lock* is *Fill empty seats from people who joined*,
+  *Extra Rosters* is *Add rosters when more people join than fit*. **By default the lock only closes signups**: *Ask everyone rostered to confirm*,
+  and *Fill empty seats from people who joined* start *Off* and *Who fills open seats* is *An officer* on a new schedule and a new one-off, so the lock
   rosters the board as it stands, asks nobody to confirm and DMs nobody for an open seat until an officer turns one on.
   When this version first starts, the bot turns all three off once on every schedule and live event (on a locked
-  event only Automated Fill Requests); one an officer turns back on after that stays on. **No DM goes out about an
-  event unless one of these switches allows it**: *Signup Reminder* and *Sheet Opening DM* start *Off* too, on a new
+  event only the bot's fill requests); one an officer turns back on after that stays on. **No DM goes out about an
+  event unless one of these switches allows it**: *Signup Reminder* and *DM the regulars when the sheet opens* start *Off* too, on a new
   schedule and a new one-off. A schedule saved before keeps what it holds. Someone the bot has marked as not in the
   Discord server is never DMed and is never expected on a sheet; an ask for them waits on their Me page. Even with a
   switch on, the DM waits for an officer's OK on the event's **DMs** tab (§4). The *Details* of an event, a coming-up night and a schedule name them the
-  same way, with the same **(?)**: *Lock Confirmation* (*Yes* / *No*), *Automated Fill Requests* (*On* / *Off*) and
+  same way, with the same **(?)**: *Ask everyone rostered to confirm* (*Yes* / *No*), *Who fills open seats* (*The bot DMs players* / *An officer*) and
   the *Reminder*'s time:
   - **Signup Reminder** — when the reminder goes out (**Goes out**), each regular with no answer gets a DM with Join,
     Bench and No thanks. With no regulars yet, every member in the server without an answer gets it, except those
     with DMs off. It starts *Off*. One-off events remind nobody, and the officers' health card goes out at that time either way. A Save box
     names its time *Signup Reminder goes out*.
-  - **Lock Confirmation** — at the lock, everyone rostered on the event's first raid gets a DM to Confirm or say Can't
+  - **Ask everyone rostered to confirm** — at the lock, everyone rostered on the event's first raid gets a DM to Confirm or say Can't
     make it (later raids of the event never ask). With DMs off the ask waits on their Me page, and a seat unanswered
     by **Confirm by** is freed. Someone who takes a seat by confirming a fill request isn't asked again. With it off,
     the roster stands as locked and nobody is asked.
-  - **Automated Fill Requests** — after the lock, the bot DMs players of each open seat's role, the bench first, then
+  - **Who fills open seats** — on the forms' timeline it is the *Open seats* step. With *The bot DMs players*, after the lock the bot DMs players of each open seat's role, the bench first, then
     anyone with no answer. It asks one more person than there are open seats, up to three at once, and the first
-    Confirm wins. Can't make it, or no answer for as long as **An ask waits**, asks the next person. With it off, a
+    Confirm wins. Can't make it, or no answer in the time set under **Ask the next person after**, asks the next person. With *An officer*, a
     No to an ask an officer sent asks nobody else. A role switch waits
-    for an officer; with Automated Fill Requests off, officers use **More › Fill seats…**.
-  - **Sheet Opening DM** (the Schedules page only) — when the sheet opens, each regular gets a DM with their answer so
+    for an officer; officers fill the other seats with **More › Fill seats…**.
+  - **DM the regulars when the sheet opens** (the Schedules page only) — when the sheet opens, each regular gets a DM with their answer so
     far and the sheet's buttons, and when the roster locks. With no regulars yet, every member in the server gets it,
     and nobody with DMs off is sent one. It starts *Off*.
-- **Auto Lock** and, under it, **Auto-fill on Auto Lock** (*On* / *Off*; Auto Lock starts *On* and Auto-fill on Auto Lock
+- **Lock by itself** and, under it, **Fill empty seats from people who joined** (*On* / *Off*; Lock by itself starts *On* and Fill empty seats from people who joined
   starts *Off*, so by default the lock only closes signups). A schedule holds them for its events, and
   each event takes them when its sheet opens, like the sheet timing. They sit under *Locks* in the Schedules page's
-  editor, on the New event page for a one-off, and in **Edit event** until the roster locks (*"Auto Lock and its
-  auto-fill are fixed once the roster locks."*), each with its **(?)**. The *Details* of an event, a coming-up night and
-  a schedule name them the same way. In Discord: `/gm schedule` › *Auto Lock, Auto-fill on Auto Lock*, `/raid edit`,
+  editor, on the New event page for a one-off, and in **Edit event** until the roster locks (*"How an event locks
+  is fixed once its roster locks."*), each with its **(?)**. The *Details* of an event, a coming-up night and
+  a schedule name them the same way. In Discord: `/gm schedule` › *Lock by itself, Fill empty seats from people who joined*, `/raid edit`,
   and one list on `/raid open`'s one-off screen. Plain text (*"turn auto lock off for Thursday's event"*) and MCP
   (`schedule_set`, `reschedule_run`) name them `auto_lock` and `auto_lock_fill`.
-  - **Auto Lock** — at the lock time, the bot locks the roster by itself. With it off, nothing happens at the lock
+  - **Lock by itself** — at the lock time, the bot locks the roster by itself. With it off, nothing happens at the lock
     time: the sheet stays open until an officer locks it (**Lock now**, the officer card, `/raid lock`, plain text or
     MCP), and the *Details* *Locks* row says *An officer locks it.* The signup sheet, the officers' card and the
     sheet's opening and reminder DMs show no lock time then. A "could you come?" ask sent while the sheet is open
     stays open until the event starts, whether it went out before or after the lock time, and its DM says so. An officer's
     lock closes any still open; one nobody answered by the start counts as no, its card edited and one line in the
-    event's thread. Moving the event, changing its lock time or switching Auto Lock moves every open ask's deadline
-    with it (the start with Auto Lock off, the lock time with it on), and each ask's card is edited to say the new time.
+    event's thread. Moving the event, changing its lock time or switching Lock by itself moves every open ask's deadline
+    with it (the start with Lock by itself off, the lock time with it on), and each ask's card is edited to say the new time.
     Once the event has started nobody can be asked to come any more: *"The event has already started, so nobody can be
     asked to come before the lock."* The reminder, the officers' check and confirm-by keep their times. Switching it back on after the
     lock time locks the event within a minute, and the box says so first.
-  - **Auto-fill on Auto Lock** — when Auto Lock locks the roster, the bot fills its open seats from those who joined,
+  - **Fill empty seats from people who joined** — when the bot locks the roster by itself, it fills its open seats from those who joined,
     and everyone on the board keeps their place. With it off, that lock rosters exactly the names on the board, each in
     its group: a Bench answer Auto-fill placed there is rostered, and someone pinned on who is not on the board is not.
-    Everyone left under *Not placed* gets the usual *Not rostered* notice. If seats stay open and Automated Fill
-    Requests are on, the lock pauses them on every raid of that event, so nobody is DMed for those seats; the notice
-    then says *"An officer decides who takes an open seat."* One press of **Resume Automated Fill Requests** — on any
+    Everyone left under *Not placed* gets the usual *Not rostered* notice. If seats stay open and *Who fills open
+    seats* is *The bot DMs players*, the lock pauses them on every raid of that event, so nobody is DMed for those seats; the notice
+    then says *"An officer decides who takes an open seat."* One press of **Resume the bot's fill requests** — on any
     raid of the event, on the site, the lock card, plain text or MCP — resumes every raid of it. With nobody on the board, this lock still closes signups: that raid's roster
-    locks empty, and officers place people on it after the lock. An event of several raids locks whole. Later raids of the event lock the same way as its first. It is greyed out (in Discord, not offered) while Auto Lock is off.
-  - **Extra Rosters** (*Off* until an officer turns it on: a schedule's on the site's **Schedules** page, a one-off's on
+    locks empty, and officers place people on it after the lock. An event of several raids locks whole. Later raids of the event lock the same way as its first. It is greyed out (in Discord, not offered) while Lock by itself is off.
+  - **Add rosters when more people join than fit** (*Off* until an officer turns it on: a schedule's on the site's **Schedules** page, a one-off's on
     **New event**, and each event's own in **Edit event** and `/raid edit`) — when more
     people join than the event's rosters seat, the lock builds another full roster from them, each with its tank and
     healer minimums. A character already rostered for the same raid on another event in the same lockout isn't counted.
@@ -187,14 +190,14 @@ understands; it answers in the words below.
   answers no group holds. An officer may drag one into a group; dropping them back on either list returns them to
   *Bench* (or *Tentative*). A tentative person placed in a group carries a ? mark on their line. Someone an officer takes off a locked roster keeps their answer and
   waits in *Not rostered* (or *Bench*, for a Bench answer). When a member gives a seat up the bench is asked first — by
-  the bot itself or from **More › Fill seats…**, as the event's *Automated Fill Requests* says; a seat an officer leaves
+  the bot itself or from **More › Fill seats…**, as the event's *Who fills open seats* says; a seat an officer leaves
   open on purpose is never asked for on its own (only **Fill seats…** asks for it).
 - **Leftovers** — the joiners a full roster left out at the lock (more joined than there are places, or the roles
   didn't fit). They head the *Not rostered* list and the lock card, with what another event would be short.
 - **Suggest… / Fill seats…** — the same screen under two names, on the site and in Discord: **Suggest…** before the
   lock (who could cover a tank or healer minimum — a yes changes their signup, nobody is seated until the lock) and
   **Fill seats…** after it (who to ask for an open place). Both show exactly the DMs **Send** will send. **Pause
-  Automated Fill Requests** stops the bot asking anyone on its own for that event; an officer's own Fill seats… still sends.
+  the bot's fill requests** stops the bot asking anyone on its own for that event; an officer's own Fill seats… still sends.
 - **Schedule** — when a raid is played: weekly nights, days of each lockout, or opened by an officer, with its own sheet
   timing. Each schedule has an **id** of its own across the guild (*barrow-deeps*, *tuesday*), so one id always names one
   schedule. A raid has no event times of its own: its event times are an ordinary schedule (the one a guild had before is
@@ -522,7 +525,7 @@ inbox** (§4 *Your inbox*): every ask waiting for you — Confirm / Can't make i
 "could you come?" — as a card with its two buttons and its deadline, then your **Notices** (what happened that you
 should know: not rostered, a seat released, an officer answered for you, an event cancelled…; the ones you marked read wait under **Earlier notices**), and
 **My raids and absences**, one list by date: each absence, and each open or locked raid with
-Join · Tentative · Bench · No thanks (and *Can't make it…* once an event is locked) — the same answers as the sheet's buttons; each sheet's badge says where you stand (*rostered*, *not rostered* when the lock left you out, or your answer) and the event's state (*open for signup*, *locked*), and its raid links to the event on **Events**. **Events** shows what the signup sheet in Discord shows everyone: a list of live events (*Open*, each with your own answer, and *locked* beside it once it locks) and the next nights (*Coming up*, a line each until their sheet opens), beside one event — its date with the raids it plays under it, **Your answer** (an ask waiting for you, then the same buttons as the Me page; with no character yet it says to register one first), its *Details* (lineup, priority, when it locks, when to confirm by, the sheet in Discord), the *Signups* by class (*Joined*, *Tentative*, *Bench*, *No thanks*, *Away*) and, once it locks, the *Roster*: each roster's groups, one member per line, with the confirmation marks on the first raid and, under each name, what that person keeps up in the raid (a raid that locked with nobody on it says so). If the page can't load, it says so and tries again by itself. Nothing there changes anything but your own answer. Every Discord link to an event opens it, and a link to an event that has finished or was cancelled says so above the list. On a phone the list comes first, then the event under *Back to Events*. An officer's Events page is the one below, unchanged; officers get, in the left rail, **Events** (every event in a list — *Open*, *Coming up*, *History* — beside one event in sections, with **New event**, **Edit lineup** and the **More** menu for the raid-night levers: §4 *The Events page*; the old Rosters address opens it, and an old link to one night opens its event), **Schedules** (every schedule in a list — *Active* and *Paused*, each with when it repeats — beside one schedule in sections; on a phone the list first, then the schedule under *Back to Schedules*. A schedule's header has **Edit**, **Pause** / **Resume** and **Remove**, each showing the bot's box first — what changes, who is told, what can be undone — and writing on its second press; a box whose facts changed while it was open shows the new ones and waits again. *Details* (when it repeats, its first event — or the next one if resumed —, priority, *Lock Confirmation* (*Yes* / *No*), *Auto Lock* and, while it is *On*, *Auto-fill on Auto Lock* (*On* / *Off*), *Automated Fill Requests* (*On* / *Off*), one answer for the whole evening when it plays several raids; those and *Sheet timing*'s *Reminder* carry the editor's **(?)**, the same sentence), *Lineup* (each raid with its start and seats), *Sheet timing* (when the sheet opens, the reminder, the lock — *An officer locks it.* when Auto Lock is off —, confirm by, and how many open events keep their own timing), *Next events* (the next three nights with when each sheet opens and locks — or *An officer locks it.*; a night links its event, or its coming-up page on the Events page) and *Regulars* (how many for how many seats, who is expected without regulars, what the regulars are short, the next four weeks — each short night with **Open this event early** while it can open, greyed with the reason when it can't —, **Add a member** by searching the members, and each regular with a **Remove** that asks first; their answer on an open event is untouched). A schedule whose raid left the game is listed, says so, shows no next events and keeps its Remove. Regulars of a removed schedule are listed under the list, each with Remove. **New schedule** and **Edit** open the lineup builder: *Start from* (a new one copies a lineup), *Details* (the name; a new one's id), *Lineup* (the same builder as New event; an edit keeps the first raid), *Repeats* (**Weekly** event times, a row each with **Add another time** — the day and time a row shows count as they are —, **Day N of each lockout** and its start — both picked, never typed — or **Opened by an officer**, chosen once when the schedule is made), *Sheet timing* (when the sheet opens and locks from a list such as *5 days before*, a preset, **Auto Lock** with **Auto-fill on Auto Lock** under it (greyed while Auto Lock is off), **Signup Reminder** with when it **Goes out**, **Lock Confirmation** with **Confirm by**, **Automated Fill Requests** with how long **An ask waits**, **Sheet Opening DM** — each switch with a **(?)** that says exactly who is sent what and when, §1a *The four switches*) and *Priority* (the five weights from 0 to 6 and the split; **Use the raid's** clears them). One **Save** shows the bot's box first — changing event times while an event is open says that event keeps its timing — and saves nothing when nothing changed. If another officer saved the schedule meanwhile, your edits stay, the bot says the schedule changed, and **Reload** drops them after *Leave without saving?*; an id another schedule already has is refused under the Save, and you change the id there. The Raids page's *Played in* links here), **Raids** (the game's raids as a list beside one raid — on a phone the list first, then the raid under *Back to Raids*; three views, switched at the top: **Rules** — *Details* (size, groups, lockout, length, when the first sheet opens, and the schedules it is played in, each a link) and *Group make-up* (each minimum a roster takes, *In each roster* · *Minimum*: the game's tank and healer minimums and the guild's own); **Priority** — when the priority is used (*More people join than there are seats*), that one-off events are first to join whatever the priority, and the five weights as bars, highest first; **Readiness** — *Who could play* (a *ready* / *thin* / *short* chip with the bot's sentence saying why when it isn't ready, mains for the raid's seats, alts, who could switch role) and *Against the make-up* (each minimum with how many mains the guild has, red when short — the same minimums as the Rules view, one answer). Any officer presses **Edit** on Rules or Priority: the lockout, the length (in half hours), the first opening (a day from a calendar and a time in 15-minute steps, never typed), a minimum per row (on a minimum the guild set, 0 takes it away so the game's applies again — a 0 is never kept; a minimum only the game sets starts at the game's number and can only be raised), **Add a role or class**, and each weight from 0 to 6; the size is the game's and is never edited. **Save** shows the bot's box first — what changes, old → new, and when it applies — and writes on its second press; **Discard edits** leaves the edit mode. **Reset to defaults** shows what goes back to the game's defaults (the minimums by name, and the schedules) before it does. Leaving a page with unsaved edits — the rail, a list pick, *Back to …* — asks *Leave without saving?* with **Keep editing** and **Discard edits**. The old Readiness address opens the Readiness view), **Auras** (what the guild knows about each buff; the owner edits),
+Join · Tentative · Bench · No thanks (and *Can't make it…* once an event is locked) — the same answers as the sheet's buttons; each sheet's badge says where you stand (*rostered*, *not rostered* when the lock left you out, or your answer) and the event's state (*open for signup*, *locked*), and its raid links to the event on **Events**. **Events** shows what the signup sheet in Discord shows everyone: a list of live events (*Open*, each with your own answer, and *locked* beside it once it locks) and the next nights (*Coming up*, a line each until their sheet opens), beside one event — its date with the raids it plays under it, **Your answer** (an ask waiting for you, then the same buttons as the Me page; with no character yet it says to register one first), its *Details* (lineup, priority, when it locks, when to confirm by, the sheet in Discord), the *Signups* by class (*Joined*, *Tentative*, *Bench*, *No thanks*, *Away*) and, once it locks, the *Roster*: each roster's groups, one member per line, with the confirmation marks on the first raid and, under each name, what that person keeps up in the raid (a raid that locked with nobody on it says so). If the page can't load, it says so and tries again by itself. Nothing there changes anything but your own answer. Every Discord link to an event opens it, and a link to an event that has finished or was cancelled says so above the list. On a phone the list comes first, then the event under *Back to Events*. An officer's Events page is the one below, unchanged; officers get, in the left rail, **Events** (every event in a list — *Open*, *Coming up*, *History* — beside one event in sections, with **New event**, **Edit event** and the **More** menu for the raid-night levers: §4 *The Events page*; the old Rosters address opens it, and an old link to one night opens its event), **Schedules** (every schedule in a list — *Active* and *Paused*, each with when it repeats — beside one schedule in sections; on a phone the list first, then the schedule under *Back to Schedules*. A schedule's header has **Edit**, **Pause** / **Resume** and **Remove**, each showing the bot's box first — what changes, who is told, what can be undone — and writing on its second press; a box whose facts changed while it was open shows the new ones and waits again. *Details* (when it repeats, its first event — or the next one if resumed —, priority, *Ask everyone rostered to confirm* (*Yes* / *No*), *Lock by itself* and, while it is *On*, *Fill empty seats from people who joined* (*On* / *Off*), *Who fills open seats* (*The bot DMs players* / *An officer*), one answer for the whole evening when it plays several raids; those and *From signup to raid*'s *Reminder* carry the editor's **(?)**, the same sentence), *Lineup* (each raid with its start and seats), *From signup to raid* (when the sheet opens, the reminder, the lock — *An officer locks it.* when Lock by itself is off —, confirm by, and how many open events keep their own timing), *Next events* (the next three nights with when each sheet opens and locks — or *An officer locks it.*; a night links its event, or its coming-up page on the Events page) and *Regulars* (how many for how many seats, who is expected without regulars, what the regulars are short, the next four weeks — each short night with **Open this event early** while it can open, greyed with the reason when it can't —, **Add a member** by searching the members, and each regular with a **Remove** that asks first; their answer on an open event is untouched). A schedule whose raid left the game is listed, says so, shows no next events and keeps its Remove. Regulars of a removed schedule are listed under the list, each with Remove. **New schedule** and **Edit** open the lineup builder: *Start from* (a new one copies a lineup), *Details* (the name; a new one's id), *Lineup* (the same builder as New event; an edit keeps the first raid), *Repeats* (**Weekly** event times, a row each with **Add another time** — the day and time a row shows count as they are —, **By lockout** and its start — both picked, never typed — or **Opened by an officer**, chosen once when the schedule is made), *From signup to raid* (when the sheet opens and locks from a list such as *5 days before*, a preset, **Lock by itself** with **Fill empty seats from people who joined** under it (greyed while Lock by itself is off), **Signup Reminder** with when it **Goes out**, **Ask everyone rostered to confirm** with **Confirm by**, **Who fills open seats** with **Ask the next person after**, **DM the regulars when the sheet opens** — each switch with a **(?)** that says exactly who is sent what and when, §1a *The four switches*) and *Priority* (the five weights from 0 to 6 and the split; **Use the raid's** clears them). One **Save** shows the bot's box first — changing event times while an event is open says that event keeps its timing — and saves nothing when nothing changed. If another officer saved the schedule meanwhile, your edits stay, the bot says the schedule changed, and **Reload** drops them after *Leave without saving?*; an id another schedule already has is refused under the Save, and you change the id there. The Raids page's *Played in* links here), **Raids** (the game's raids as a list beside one raid — on a phone the list first, then the raid under *Back to Raids*; three views, switched at the top: **Rules** — *Details* (size, groups, lockout, length, when the first sheet opens, and the schedules it is played in, each a link) and *Group make-up* (each minimum a roster takes, *In each roster* · *Minimum*: the game's tank and healer minimums and the guild's own); **Priority** — when the priority is used (*More people join than there are seats*), that one-off events are first to join whatever the priority, and the five weights as bars, highest first; **Readiness** — *Who could play* (a *ready* / *thin* / *short* chip with the bot's sentence saying why when it isn't ready, mains for the raid's seats, alts, who could switch role) and *Against the make-up* (each minimum with how many mains the guild has, red when short — the same minimums as the Rules view, one answer). Any officer presses **Edit** on Rules or Priority: the lockout, the length (in half hours), the first opening (a day from a calendar and a time in 15-minute steps, never typed), a minimum per row (on a minimum the guild set, 0 takes it away so the game's applies again — a 0 is never kept; a minimum only the game sets starts at the game's number and can only be raised), **Add a role or class**, and each weight from 0 to 6; the size is the game's and is never edited. **Save** shows the bot's box first — what changes, old → new, and when it applies — and writes on its second press; **Discard edits** leaves the edit mode. **Reset to defaults** shows what goes back to the game's defaults (the minimums by name, and the schedules) before it does. Leaving a page with unsaved edits — the rail, a list pick, *Back to …* — asks *Leave without saving?* with **Keep editing** and **Discard edits**. The old Readiness address opens the Readiness view), **Auras** (what the guild knows about each buff; the owner edits),
 **Members** (find a person, fix one thing on their record: a line of counts that are also filters — *in the server*, *away now*, *not in the server*, *no character yet* — a search over member and character names and **Add a member** (§3); then the tabs **Members** · **Test bench** (absences have their own page, **Absences**, below). **Members** has one row per member: the name with an *owner* / *officer* / *puppet* badge only when they are one, their attendance sentence under it, each character as one line of icons — class, name in its class colour, a crown on the main, the spec, the offspec dimmed, extra roles dashed, *regular of …* under it (a link to the Schedules page) — the in-game rank (§8), and a standing line only when there is something to say: *away until Fri 6 Nov*, *⏳ Barrow Deeps on Tue 3 Nov waits for their Confirm* (a link to its event), *DMs off, so asks wait on their Me page*. The member's **⋮** holds **Rank…** (a pug or puppet's, §8), **Record an absence…**, **Turn DMs on / off for <name>…**, **Edit characters** and **Remove record…** (not in the server); each character's **⋮** holds **Spec…**, **Extra roles…**, **Make main**, **Retire…** and **Delete…**. An item that doesn't apply stays in the menu, greyed, with the reason under it (*already the main*; on your own record *Another officer sets your rank.*). Every press shows the bot's own sentences first — the same words Discord's `/roster char` prints — and changes nothing until you press again. **Edit characters** turns that one member's row into inputs with **Cancel** and **Save <name>'s characters** beside it; Save says first what the change does to their events (a seat handed back, a sheet answer that now reads the new spec) and, if someone changed the record meanwhile, keeps your edit and asks you to reload. Once the guild's roster is read the rows stand in two sections, **Members** (a character on the guild's roster) then **Guests**, in search results too. At the foot, folded: **Not in the Discord server** (each with *not in the server · noticed Sun 25 Oct* and **Remove record…**), **No character yet** and the test bench's puppets. **Test bench** seeds or composes puppet members, opens and answers test events, follows them in a live feed and opens a comp sandbox, see §8a. On a phone every member is a card with thumb-sized buttons), **Absences** (after Members in the *Guild* section: everyone's absences. **Calendar** | **List** beside the title, kept in the address. **Calendar** is the month: a week per row, each absence a bar across its days with the member's name, each raid night in teal on its day with its time and raids (an event's opens it); the arrows move a month. Pressing a bar opens **Change <name>'s absence**, pressing an empty part of a day opens **Add an absence** from that day. **List** has one row per absence — the member, when, the reason, who recorded it, *away now* in grey under the days — and a **⋮** with **Change absence…** and **Remove absence…**; **Past absences** shows the ones that ended too; on a phone each absence is a card. **Add an absence** (top right) picks the member, then **From** on a calendar, **For how long** and a reason; **Change** fills in the absence on file. Each shows the bot's sentences first: what is recorded and which sheets it answers, or for a change the new days and each sheet that opens again or is answered; a change of the reason alone touches no sheet. **Record an absence…** in a member's ⋮ on Members still works), **Config** (an **Overview**: the **Setup** checklist, then the whole configuration in words — the owner also sees the host's facts — then **Settings** (with *The guild in the armory* where the game has an armory, §8), **Channels**, **Recruitment and more** (with the **Loot scoring** weights, §9) and, for the owner, **Companions** — the loot companion tokens, §8; owner edits; officers read; it shows who owns the guild — handing it over is `/gm config owner` in the server, §8), **Loot** (Tonight — the live council; History; Precedents with Retire and Distil;
 Items — the untiered list, the tier grid and the loot history import; Wishlists — who wants what, and the ThatsMyBIS import; §9), **Ops** (the
 bot's recent actions and the plain-text permissions; a badge counts errors folded into an earlier alert), **Applications**
@@ -1170,7 +1173,7 @@ can switch between tanking and healing are needed as both at once too: they take
 With one roster's worth of joiners or fewer it builds a second
 roster only when the tanks and healers allow two. The lock never builds more rosters than the event expects: more
 joiners than its seats are leftovers, and an officer raises its rosters in **Edit event** to make another, or turns on
-the event's **Extra Rosters**. A
+the event's **Add rosters when more people join than fit**. A
 schedule can be **paused** (nothing opens from it). The bot finds a schedule's event by the schedule and the start it
 was opened for, never by its key, so two schedules starting at the same minute are two events, and a start whose event is
 already open, finished or cancelled never gets a second sheet — also after the guild's timezone changes. A schedule
@@ -1194,8 +1197,8 @@ removed, the ops feed says so once an hour, naming the schedule and the raid; bo
   on open); every timing field shows the schedule's own value, and a new one starts from *the default for a schedule
   opened by an officer*. An officer opens its event with `/raid open` in Discord, in plain text or over MCP; the site's New event page opens one-offs and schedules' nights. Officers can change any of them per schedule, including **confirmations**
   (on/off) and the **Priority** weights — on the Schedules page, in plain text, over MCP, or in `/gm config raid`
-  (*Schedules* › a schedule › *Change* › the four switches: Signup Reminder, Lock Confirmation, Automated Fill Requests and
-  Sheet Opening DM, each on or off).
+  (*Schedules* › a schedule › *Change* › the four switches: Signup Reminder, Ask everyone rostered to confirm, Who fills open seats and
+  DM the regulars when the sheet opens, each picked there).
 
 **More raids the same night (later raids).** A schedule (Schedules page › the editor's *Lineup*; in Discord `/gm config raid` ›
 *Schedules* › a schedule › *Change* › *Lineup*, where each later raid's start reads *1 h 30 min after the first*; plain text `<schedule>.follow = barrow_deeps x2`) or a one-off (the lineup on the site's **New
@@ -1350,7 +1353,7 @@ who could cover it — and **sends nothing until an officer presses Ask**. It ne
 - **The health card follows the sheet**: every answer, and an absence recorded or cleared, redraws it. Once the event
   locks it says *Locked* and points at the lock card — its *Suggested* block and **Ask** go (pressing an old Ask says
   the event has locked).
-- **After lock** Automated Fill Requests (step 6 below) use the same list. On every event — a schedule's or a one-off — it asks people for the
+- **After lock** the bot's fill requests (step 6 below) use the same list. On every event — a schedule's or a one-off — it asks people for the
   same role on its own, but a **role swap** (a flex role, an offspec or an alt, with or without someone covering)
   waits for an officer: the lock card shows it under *Suggested* with **Ask** — while it waits, a seat freed later
   (a missed confirmation) still gets its same-role asks automatically. An officer's Ask after lock counts the asks
@@ -1386,8 +1389,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    with its regulars and confirmations, through that box. Any other one-off builds its lineup as on the New event page:
    add up to three later raids, each with its rosters and start, then **Review changes** shows *What this makes* (one
    signup sheet, seats, priority, confirmation, each raid's time) with **Locks** (2 or 24 hours before), the first
-   raid's **Rosters** and **Auto Lock** (one list: *Auto Lock: On · Auto-fill on Auto Lock: On*, *… Off*, or *Auto
-   Lock: Off*); **Open the sheet** opens it, **Change** goes back to the lineup. On a daylight-saving night it
+   raid's **Rosters** and **Lock by itself** (one list: *Lock by itself: On · Fill empty seats from people who joined: On*, *… Off*, or *Lock
+   by itself: Off*); **Open the sheet** opens it, **Change** goes back to the lineup. On a daylight-saving night it
    says which time it used (2:30 AM on the spring-forward night becomes 3:30 AM; on the fall-back night the first 1:30
    AM is taken). With no signup channel set, the sheet is posted in the channel where you ran `/raid open` (from a DM it waits until
    one is set; `/raid sheet` posts it where you run it). A
@@ -1409,16 +1412,16 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    own settings, see *Moving an event, and its own sheet timing* below) and **Lock now** (open only) and **More** (below). **Details** has
    the lineup, its *Schedule* (the schedule's name, a link; *N/A* for a one-off), the event's own priority, *Lock
    Confirmation* (*Yes* or *No*), when the sheet opened, the *Reminder* (before the lock), when it locks (*An officer
-   locks it.* when its Auto Lock is off), *Auto Lock* and, while it is *On*, *Auto-fill on Auto Lock*, then *Extra
-   Rosters* (before the lock, §1a), *Automated
-   Fill Requests* (before the lock: *On*, the bot asks people for an open seat itself, or *Off*, an officer sends the
-   asks) — *Lock Confirmation*, *Reminder*, *Auto Lock*, *Auto-fill on Auto Lock* and *Automated Fill Requests* each with the editor's **(?)**, the same
+   locks it.* when its Lock by itself is off), *Lock by itself* and, while it is *On*, *Fill empty seats from people who joined*, then *Add rosters
+   when more people join than fit* (before the lock, §1a), *Who fills
+   open seats* (before the lock: *The bot DMs players*, or *An officer*, who sends the
+   asks) — *Ask everyone rostered to confirm*, *Reminder*, *Lock by itself*, *Fill empty seats from people who joined* and *Who fills open seats* each with the editor's **(?)**, the same
    sentence as in **Edit event** — *Confirm by* (when the rostered are asked to
    confirm) and the signup sheet (*Open in Discord*), with *In Discord* beside it: the officer card, the updates thread
    and the loot thread, those that exist. A locked event adds the confirmations (*Not sent yet. The bot sends them
    within a minute.* while they go out), each raid's open seats (*Open seats · Barrow Deeps* on an evening of several)
-   and *Reminded* (when, and by whom). Before the lock it says *Automated Fill Requests: Paused by Jon* for a raid whose asks
-   are paused; once locked, that raid's *Open seats* sentence says it (*Automated Fill Requests are paused by Jon. 3
+   and *Reminded* (when, and by whom). Before the lock it says *Who fills open seats: Paused by Jon* for a raid whose asks
+   are paused; once locked, that raid's *Open seats* sentence says it (*The bot's fill requests are paused by Jon. 3
    seats are open.*), once. Any time it shows *Also on another event* (who joined another event that night) and *Away that day* (each with the reason
    recorded). The list says once which time zone every time on the page is in (*Times in Berlin.*), and a test event's
    page carries a *test event* chip beside its state. **Signups** has five tabs, each with its count — *Joined* (shown first), *Tentative*, *Bench*, *No thanks*, *No answer yet*
@@ -1471,7 +1474,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    (*Use this* on a proposal, plain text's board, MCP's set_layout). Only your own drag (or **⋮ › Move to…**) of that
    Bench answer fixes their place; a swap that only pushes a Bench answer to another group doesn't. A whole board
    written later keeps a Bench answer you dragged as yours while it leaves them in the same group. If you never press it, a lock that fills (the clock's with
-   Auto-fill on Auto Lock On, or a person's with Auto-fill empty roster slots ticked) fills the open seats from *Not placed*; a person's lock
+   Fill empty seats from people who joined On, or a person's with Auto-fill empty roster slots ticked) fills the open seats from *Not placed*; a person's lock
    otherwise rosters only the board. **More › Clear the board…** empties every group of the event (your placements and Auto-fill's alike,
    Bench answers too; pins stay) after the bot's box (*The 14 people on the board go back to Not placed.* — *… go back to
    Not placed or Bench, by their answer.* when Bench answers are among them · *Nobody is told.* · *Auto-fill groups can place
@@ -1516,8 +1519,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    member fixed; a callout and the pins keep their own confirm for now.
    **More** (the header's last button) keeps the raid-night levers on the event, a group per raid on an evening of
    several, each named as on the Discord card: **Suggest…** before the lock and **Fill seats…** after it (the fill
-   screen: each seat with its alternates, then *Send N asks*), **Remind the unanswered** and **Pause Automated Fill Requests** /
-   **Resume Automated Fill Requests** once locked, **Re-post the sheet…** (it moves the sheet to another channel), **Loot** (open
+   screen: each seat with its alternates, then *Send N asks*), **Remind the unanswered** and **Pause the bot's fill requests** /
+   **Resume the bot's fill requests** once locked, **Re-post the sheet…** (it moves the sheet to another channel), **Loot** (open
    the loot council; once open, a link to Loot › Tonight) and **End the event** once locked, or once an event nobody
    locked has started (quiet: its sheet is edited, nobody is told). The fill asks and the
    callouts are on the **DMs** tab (below), no longer in this menu. What can't be pressed
@@ -1660,8 +1663,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    the raid before it ends, or pick a later time, up to 12 hours after the raid before it), its rosters
    − / + (1 to 4, 10 seats each for *Barrow Deeps*), and buttons that move it earlier, move it later or remove it. *From
    signup to raid* shows each step with its own date: the sheet opens now, the roster locks (*2 hours before* or *24
-   hours before*), the raid starts. **Auto Lock**, **Auto-fill on Auto Lock** and **Extra Rosters** are under the
-   lock (Auto Lock *On*, the other two *Off* to begin with, §1a). A Raid team has *From roster to raid* instead, with its
+   hours before*), the raid starts. **Lock by itself**, **Fill empty seats from people who joined** and **Add rosters when more people join than fit** are under the
+   lock (Lock by itself *On*, the other two *Off* to begin with, §1a). A Raid team has *From roster to raid* instead, with its
    Roster post settings. *Channels* is one line until you press **Change**. *This event*, beside the form, is
    the bot's answer, asked again on every change: when it starts, its raids and seats (*20, then 10 + 10 seats*), where the
    sheet posts, when it locks, its priority (*First to join* for a one-off with signups) and who gets a DM, and any
@@ -1795,10 +1798,10 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    cancelled event isn't opened again. Pick another time."; the open screen and the site say so before you press
    anything). A test event opened in the same minute as one
    you just cleared starts a minute later.
-4. **Lock** — `lock_hours_before` [24 h] before the slot by the clock when **Auto Lock** is On, or whenever an officer
+4. **Lock** — `lock_hours_before` [24 h] before the slot by the clock when **Lock by itself** is On, or whenever an officer
    presses *Lock now* / `/raid lock`. Which lock fills empty slots: **a lock a person presses rosters the board as it
-   stands** unless they choose **Auto-fill empty roster slots** (below); **the clock's lock** fills them when **Auto-fill
-   on Auto Lock** is On and rosters the board as it stands when it is Off; with Auto Lock Off the clock never locks.
+   stands** unless they choose **Auto-fill empty roster slots** (below); **the clock's lock** fills them when **Fill empty
+   seats from people who joined** is On and rosters the board as it stands when it is Off; with Lock by itself Off the clock never locks.
    **A lock that fills:** everyone officers placed on the board keeps their place, and the lock places those still
    under *Not placed* in the open seats, then the bench. The order is everyone who joined, then the Bench answers in the event's own order (by priority, or by
    when they answered on a first-to-join event): a Bench answer takes a seat only where it would otherwise stay empty,
@@ -1812,7 +1815,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    box offers one choice, **Auto-fill empty roster slots**, unticked. Unticked, the lock rosters exactly the names on
    the board, each in its group — nobody else, not even someone pinned on who is not on it — and the box says so:
    *"The roster has 4 open slots, and Ash is not rostered. Only the 6 people on the board are rostered and get the
-   Confirm or Can't make it DM. Automated Fill Requests pause until an officer resumes them from the event."* (with
+   Confirm or Can't make it DM. The bot's fill requests pause until an officer resumes them from the event."* (with
    those asks off or already paused, the last sentence is the confirm deadline instead). The open slots are per roster
    (*"Roster 1 has 3 open slots and roster 2 has 1."*); an event of several raids names the raid when only one has them
    (*"The Barrow Deeps roster has 5 open slots."*), else the total (*"The rosters have 11 open slots across 2 raids."*).
@@ -1820,12 +1823,12 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    even empty, is the officer's choice: the box says *"Nobody is on the board, so the roster locks empty."* (in an event
    of several raids, first: *"Nobody is on the Barrow Deeps board, so its roster locks empty."*), and Lock locks it.
    Everyone who joined gets the usual *Not rostered* notice — for one raid the box says so in place of the open slots
-   (*"The 8 who joined each get a Not rostered notice."*) — and Automated Fill Requests pause for the event, as for any
+   (*"The 8 who joined each get a Not rostered notice."*) — and the bot's fill requests pause for the event, as for any
    lock that leaves seats open; in the sheet's thread the lock line is the usual *"… is now locked."*; Unlock brings back the empty board. An event of several raids locks whole: a raid with
    people placed rosters them, an empty one locks empty. Ticked, the lock
    fills as described below, and the box leads with the open slots when every roster has someone on it; where ticking
-   places nobody (everyone who answered is already placed) it says what follows: *"Automated Fill Requests then ask
-   others to take the open slots."* Changing the choice redraws the box, and **Preview lock** shows the roster for the
+   places nobody (everyone who answered is already placed) it says what follows: *"The bot then asks others to
+   take the open slots."* Changing the choice redraws the box, and **Preview lock** shows the roster for the
    choice ticked now. A board with no open slot shows the box below with no choice, and its lock is the usual one. Discord has no
    checkbox: the screen shows **Lock as it stands** · **Lock and auto-fill** · Preview lock · Back, and Lock and auto-fill
    opens its own screen with its own box. Plain text *"lock tonight's event"* locks as it stands; *"lock and fill tonight's
@@ -1888,7 +1891,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    lock card says *Officers are keeping 1 seat open, so it is asked for only with Fill seats.* (never *Nobody left to
    ask*). **Fill seats…** asks for a held seat when you want; once a held seat is filled any way, it is held no more. The
    lock itself, a member's *Can't make it* and an expired confirmation work as before (their seat is asked for when
-   Automated Fill Requests are on). A
+   the bot's fill requests are on). A
    drag started on the open board and dropped after the event locked is refused ("The event locked while you were
    dragging") and the board shows the roster — it is never applied as a change to the locked roster.
    A lock a person presses on a board that changed after the box was shown gets the new box first (*"This changed
@@ -1916,7 +1919,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
      (an event of several raids: *"The whole event goes back to open signup, with every raid's rosters on the board."*),
      then *"Nobody gets a DM."* — followed, when fill asks are out, by *", and the 2 people asked to fill a seat see their
      ask withdrawn"*, or else, when confirmation asks are unanswered, by *", and 3 confirmation asks stay open"* —, then
-     *"Auto Lock is turned off, so an officer locks it again."* If anything it counts changes while the box is open, the
+     *"The event no longer locks by itself, so an officer locks it."* If anything it counts changes while the box is open, the
      fresh box is shown instead of unlocking.
    - **The board is the locked roster.** Every rostered name stays in the group the lock, a later drag or a fill put it in,
      and counts as placed by hand: the next lock keeps it there, and nobody's **Undo my moves** takes it off. Joiners who
@@ -1936,8 +1939,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
      seat is freed for silence and **Remind the unanswered** can't be pressed; the next lock's Remind starts fresh.
    - **Fill asks are withdrawn.** Each one still out is closed and its DM card edited to say the officer unlocked the
      event to change the roster.
-   - **Auto Lock goes off** for this event, so the clock does not lock it again; an officer locks it, or switches Auto
-     Lock back on in **Edit event**. Automated Fill Requests paused at the lock are no longer paused. The sheet's reminder
+   - **Lock by itself goes off** for this event, so the clock does not lock it again; an officer locks it, or switches Lock
+     by itself back on in **Edit event**. The bot's fill requests paused at the lock are no longer paused. The sheet's reminder
      counts as sent: an unlock never brings a reminder DM, even past the reminder time.
    - The lock cards in the officer channel and the *"🔒 … is locked"* line in the sheet's thread are deleted (an event
      locked before the bot kept that line's id keeps the line); the health card comes back if the event had one. The
@@ -1998,7 +2001,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    waiting on the site aren't DMed. It asks first, on both surfaces, with the same sentences: *"The 3 rostered who
    haven't answered get their Confirm or Can't make it DM again. One more waits on the site with DMs off. Remind works
    once an hour."* The older Confirm card loses its buttons and reads *A newer reminder for … is below*, so only the newest card answers. Two officers pressing it at once send one round; the second is told who reminded.
-6. **Fill seats…** — the bot asks people on its own (*Automated Fill Requests*) only after lock (before lock an officer sends suggestions, see
+6. **Fill seats…** — the bot asks people on its own (*Who fills open seats*) only after lock (before lock an officer sends suggestions, see
    *Suggestions* above). Whenever a seat frees (decline, callout, absence, missed
    confirmation, officer removal) and `autofill` is on [on], the bot DMs the next best people, in the suggestions' cost
    order: joiners the lock left off and *Bench* answers first → the schedule's regulars who haven't answered (every
@@ -2011,9 +2014,9 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    a no (or silence) from either withdraws the other — its card is edited to "never mind". It asks the shortfall + 1 at a
    time, never more than 3 outstanding, and never asks someone who is rostered on another raid within 4 hours or
    absent. A fill DM that can't be delivered leaves the ask on the person's Me page (same deadline; the lock card counts
-   "N wait on the site") — never a no. **Pause Automated Fill Requests** (the lock card's second row, the same button on the site's
+   "N wait on the site") — never a no. **Pause the bot's fill requests** (the lock card's second row, the same button on the site's
    locked event) stops the bot asking anyone on its own for every raid of that event; an officer's own *Fill seats…* / *Ask* still
-   sends, and *Resume Automated Fill Requests* picks up where it left off. Every fill DM says when silence starts counting as no: `fill_ask_hours` [4 h] after
+   sends, and *Resume the bot's fill requests* picks up where it left off. Every fill DM says when silence starts counting as no: `fill_ask_hours` [4 h] after
    it was sent, never later than the event's start; the updates thread logs the timeout and the next person is
    asked. A yes goes straight into the freed seat (a swap changes the seat in place). A roster that is full but
    short a tank or healer has no seat for a newcomer, so only swaps are asked for it; a yes that finds every seat
@@ -2047,7 +2050,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    Never a cancelled event, and not after its scheduled close. An event the bot ended itself at its close can be
    reopened for a day, and the bot never ends it again: an officer does.
 8. **Close** — 3 h after its scheduled end (start + the raid's length) the event is **done** and the sheet says so.
-   An event nobody locked (Auto Lock off) closes the same way, quietly: the sheet is edited, nothing new is posted.
+   An event nobody locked (Lock by itself off) closes the same way, quietly: the sheet is edited, nothing new is posted.
    In History it shows *Board, as it stood* (the officers' groups, *Placed*) instead of a locked roster.
 
 **Reading an event.** `/raid health` works at any time: on an open sheet the health card, on a locked event a brief with
@@ -2072,13 +2075,13 @@ ask — is edited to show the new time with its buttons, so the ask they hold st
 one the move would leave in the past is set to within the hour. A fill ask keeps its own deadline. Moving an event whose
 lock time is then past locks it at the scheduler's next minute, and the confirm says so first. Before the lock an event
 can also take its own settings, kept on that event alone (its schedule is never changed): the **sheet timing** — the
-reminder (on or off, and when), the lock, Auto Lock and Auto-fill on Auto Lock, confirm-by, how long a fill ask waits and Automated Fill Requests —, whether the
+reminder (on or off, and when), the lock, Lock by itself and Fill empty seats from people who joined, confirm-by, who fills open seats and how long a fill ask waits —, whether the
 rostered are **asked to confirm**, the **priority** (first to join, or the five weights: Regular, Rank, Main character,
 Sat out last time, Signed up early — a one-off can switch to priority and back) and each raid's **split**. An event
 carries its own priority from the moment it opens, so a later change to its schedule or its raid no longer changes it
 (an event already open when this came in keeps the priority it had). Once the roster locks only the start,
-Automated Fill Requests and how long an ask waits can change; the rest is refused in one sentence each (*"Asking the rostered to
-confirm is fixed once the roster locks."*, *"Auto Lock and its auto-fill are fixed once the roster locks."*, *"The priority is fixed once the roster locks, because the roster is already
+who fills open seats and how long the bot waits for each answer can change; the rest is refused in one sentence each (*"Asking the rostered to
+confirm is fixed once the roster locks."*, *"How an event locks is fixed once its roster locks."*, *"The priority is fixed once the roster locks, because the roster is already
 chosen."*). Switching the seat order says what decides it now (*"Join order no longer decides the seats."* or
 *"The first to join now get the seats, whatever the priority."*), and the sheet, the member's own line, the Me page and
 the bot's answers follow the event's own choice. A weight changed applies to every raid of the event, each keeping its
@@ -2087,7 +2090,7 @@ the lock. A new lock time is told to everyone who answered, as a new start is; a
 priority or the split tells nobody. The confirm
 reads, for example, *"The event moves to Wed 2 Dec 8:00 PM. All 7 answers stand, and each person gets a notice. The
 sheet in Discord shows the new time."*; it names people also on another event that night when there are any. The first
-sentence says only what really changes: the move, this event's own settings (*"For this event, Automated Fill Requests are off."*),
+sentence says only what really changes: the move, this event's own settings (*"For this event, an officer fills open seats."*),
 or both (*"… moves to Wed 2 Dec 8:00 PM with its own lock time."*). An event is refused in one sentence when it is finished
 or cancelled, when it has already started (*"This event has started, so it can't move."* — its timing doesn't change
 either), when the start is in the past (*"Fri 20 Nov 7:00 PM is in the past, so the event stays at Thu 10 Dec 6:30
@@ -2104,7 +2107,7 @@ cancelled event gives back the night it stood for (it opens after all), and a sc
 editing one never stops the other opening. An edit that gives the event's own time back — Tuesday moved to Wednesday, then
 both Tuesday and Wednesday set — makes the event answer for its Tuesday alone, and that Wednesday opens a sheet of its own. Lockouts, the alt filter and *also on another event* read the new
 start. **Where:** on the Events page, an open or locked event's **Edit event** (§4 *The Events page*): its day and time, its
-raids and every one of its own settings in one editor — *From signup to raid* (Lock, Auto Lock with Auto-fill on Auto Lock under it, Signup Reminder and when it Goes out, Lock Confirmation and
+raids and every one of its own settings in one editor — *From signup to raid* (Lock, Lock by itself with Fill empty seats from people who joined under it, Signup Reminder and when it Goes out, Ask everyone rostered to confirm and
 Confirm by, Open seats and how long an ask waits, each switch with its (?) — §1a *The four switches*),
 *Priority* (Seat order: First to join or By priority, the five weights from 0 to 6 — hidden for one raid seated First to
 join, which goes by answer order whatever they say — and each raid's split) — all
@@ -2112,7 +2115,7 @@ picked from lists, the same labels as the Schedules page's editor. **Save** show
 *label: old → new* (*Locks: 24 hours before → 12 hours before*), then what changes, who is told and what can still be
 undone; if the event changed meanwhile the box comes back with the new facts and waits again. **Cancel event** sits at the
 editor's foot too, with the same box as on the event's page. After the lock the
-editor shows only Automated Fill Requests and how long an ask waits; once the event has started it shows only its
+editor shows only who fills open seats and how long the bot waits for each answer; once the event has started it shows only its
 *Raids* until the roster locks and its *Channels* (*"This event has started, so only its raids and channels can change."*), which change until it ends — see §2 *A
 schedule's or an event's own channels* (the box says what moves, *"The signup sheet moves to #alt-signups with every
 answer."*, then *"Nobody gets a DM."*). The split moved here from **More**. Plain text says it (*"move tonight's Barrow Deeps
@@ -2296,11 +2299,11 @@ the Events page an event's header holds **Edit event** · **Lock now** · **More
 below, §4 *The Events page*), with **Cancel event** at Activity's right. A test event's card on the Test bench keeps the
 older layout: its actions sit in one bar under its board and never move: *Cancel event…* far left (and, once locked, *End the event*),
 then on the right — before the lock **Suggest…** · **Preview lock** · **Lock now**; after it **Remind the unanswered** ·
-**Pause Automated Fill Requests** · **Fill seats…** · **Loot**; what does not apply yet is greyed with the reason. The card's
+**Pause the bot's fill requests** · **Fill seats…** · **Loot**; what does not apply yet is greyed with the reason. The card's
 **⋮ menu** (top right) holds *Re-post sheet…*. The board's own tools sit above the groups: **Place the rest**, *Propose
 roster/splits…*, and *Clear* set apart. Officer cards in Discord use the same fixed order — Open the board · Lock now ·
 Fill seats… · Loot · Cancel event… (the *Suggested* block has its own row: **Ask** · **Suggest…**), and the lock card adds
-a second row: **Remind the unanswered** · **Pause Automated Fill Requests** · **Start now** · **Unlock** · **End the event**. **One confirm screen, the same
+a second row: **Remind the unanswered** · **Pause the bot's fill requests** · **Start now** · **Unlock** · **End the event**. **One confirm screen, the same
 words everywhere.** Before a lock, a cancel, clearing the test bench, deciding an application or approving / dismissing
 a news proposal, the bot shows one sentence computed from the event as it stands — for a lock with Auto-fill empty roster slots ticked: *"Everyone on the board keeps
 their place, and the lock fills the open slots from Not placed. 16 of the 18 rostered get the Confirm or Can't make it DM and 2 see it on the site. They have until Tue 9 Dec
@@ -2347,8 +2350,8 @@ the form names them. A member can press **Can't make it** or **I'll be there** o
 **Officers.** The event opens a week before it starts, so there is time to build the board. Drag people into groups or
 press **Auto-fill groups**, as on any event. **Post roster** is where *Lock now* would be. It keeps the board exactly as
 it stands and posts it in Discord. Nothing posts on its own, and nobody gets a DM. After that the board still moves, and
-the post follows. These steps do not exist on a raid team event: a time the sheet opens, Auto Lock, the signup reminder,
-the lock confirmation DMs, Automated Fill Requests, and *Unlock*.
+the post follows. These steps do not exist on a raid team event: a time the sheet opens, Lock by itself, the signup reminder,
+the lock confirmation DMs, the bot's fill requests, and *Unlock*.
 
 Its **Roster post** settings, on the schedule or on the event:
 
@@ -2939,7 +2942,7 @@ shows the terms that are **always matched** (the game version's names and the ra
 kept … · N recent items kept*, or *Nothing received yet — is the webhook pointed at the news channel?*) and **Re-read the
 channel** — and per raid
 **Raid rules (officers).** `/gm config raid`: pick the raid, then a section — Schedules, Minimums, Priority, Lockout
-and length, First opens, When one night fills two rosters (the split), Notes, Reset. Sheet timing is never the raid's: when a sheet opens, the
+and length, First opens, Split people between the rosters (the split), Notes, Reset. Sheet timing is never the raid's: when a sheet opens, the
 reminder, the lock, the confirm-by time, how long a fill ask waits and the four switches belong to each schedule (*"Sheet timing belongs to each schedule now.
 Change it on the schedule."* answers a try on the raid, on every surface). *Minimums* is the same screen as
 `/roster comp`: a number for a role, class or spec and an optional reason, saved on its own with **Save minimums**
@@ -2965,9 +2968,9 @@ played keep their record.
 **Schedules** in Discord: `/gm config raid` › *Schedules* opens the schedule wizard on that raid's schedules (its
 Back returns to the raid's sections with your draft as it was). The list is grouped **Active** and **Paused**, each
 schedule by its name and when it repeats; an empty one says *"No schedule plays Barrow Deeps yet. Add one with New
-schedule."* Pick one to open its screen: Repeats, Lineup, Sheet timing (Sheet opens, Signup Reminder and when it goes
-out, Locks, Lock Confirmation and Confirm by, Automated Fill Requests and how long An ask waits, Sheet Opening DM),
-Priority and When one night fills two rosters, a channel of its own only when it has one, in the Schedules page's words, and its next event (a paused one says
+schedule."* Pick one to open its screen: Repeats, Lineup, From signup to raid (Sheet opens, Signup Reminder and when it goes
+out, Locks, Ask everyone rostered to confirm and Confirm by, Who fills open seats and Ask the next person after, DM the regulars when the sheet opens),
+Priority and Split people between the rosters, a channel of its own only when it has one, in the Schedules page's words, and its next event (a paused one says
 *"Paused, so no event opens. Resume it to open events again."*). **Change** edits one thing at a time: the name; the
 event times (a day, an hour and the minutes in quarter hours; ✕ a time to drop it) or a lockout schedule's days and
 start; the lineup (the same lineup screen as `/raid lineup`: add a raid, its rosters, its start after the first); Sheet
@@ -2978,7 +2981,7 @@ changes** shows the Schedules page's Save box (*"Save Alt night?"* with each cha
 starts with the Tue 15 Dec event. The Tue 8 Dec event is already open and keeps its timing."*); **Pause**, **Resume**
 and **Remove** show theirs (Remove's verb is red: a removed schedule cannot be brought back). Pause, Resume, Remove or
 Back with changes not saved first ask *Leave without saving?* with **Discard edits** and **Keep editing**. **New schedule** starts from *An empty lineup* (*Copy a lineup* fills it from another schedule) and asks the kind
-(Weekly, Day N of each lockout, Opened by an officer) and a name, then opens the same screen; its box is *"Create Alt
+(Weekly, By lockout, Opened by an officer) and a name, then opens the same screen; its box is *"Create Alt
 night?"*. A value the schedule refuses (a reminder after the lock) is the box's one sentence with Back, the draft kept.
 If someone changed the schedule meanwhile, the box is shown again under *"This changed while the box was open. Read it again before you press."*,
 nothing is written and your changes are kept; pressing the verb on that box saves them.
@@ -3105,7 +3108,7 @@ next unopened events, so "groups for tonight" and "open Saturday's alt night" st
   before lock "suggest fixes for Tuesday's Barrow Deeps" (the suggestions, nothing sent) and "send them" (the diff
   shows exactly who will be asked; if the suggestions changed before you press Apply, nothing is sent); "split tonight's event
   first-roster-first" (balanced / first / rotation); "auto-fill the board for bd-…" (before lock); "remind the
-  unconfirmed for tonight" (once an hour); "pause Automated Fill Requests on tonight's event" / "resume Automated Fill Requests" (every raid of the event); "lock and fill tonight's event" ("lock …" alone locks as the board stands); "withdraw the ask
+  unconfirmed for tonight" (once an hour); "pause the bot's fill requests on tonight's event" / "resume the bot's fill requests" (every raid of the event); "lock and fill tonight's event" ("lock …" alone locks as the board stands); "withdraw the ask
   to Kestrel"; "reopen bd-k7m2qx" (an end by mistake, within the hour — never a cancelled event); "unlock tonight's event" /
   "undo the lock" (a locked event back to open signup, its rosters on the board — always reviewed first); "start
   tonight's raid now" / "we're starting" (a locked event starts this minute — always reviewed first).
@@ -3470,7 +3473,7 @@ news post says can make the review read or write another server.
 | `member_inbox` | a member's open asks (where each waits: DM or the site, its deadline) and notices, as their Me page shows them |
 | `propose_split` · `set_strategy` · `autofill` · `set_layout` | preview a split (nothing saved; says why there can't be more rosters and who is left over) · remember the strategy · the bot builds the groups on the board · set the groups (pass `rev` from `get_run`: a board someone changed since is refused, not overwritten) |
 | `get_assignments` · `assign` | an event's Assignments per raid and roster (the debuffs someone there can keep up and who does, what each person brings, the totems per shaman, the blessings, the labels) · one assignment, saved at once like a press on the site (`roster` 0 = the first; `field` row / kit / bless / label as `get_assignments` names them; a debuff is taken off with `value` `off`, never by giving it again); returns the line saying what it is now, or why it was refused |
-| `remind_unconfirmed` · `pause_autofill` · `withdraw_ask` · `reopen_run` · `unlock_run` · `start_now` | the Confirm / Can't DM again to the unconfirmed (once an hour per event) · pause (`paused=true`) or resume the fill engine for every raid of one event · close an ask already sent to a member (their card says never mind) · undo an end by mistake within the hour (never a cancelled event) · a locked event back to open signup with its rosters on the board, before its start (nobody is DMed; fill asks withdrawn; Auto Lock off) · a locked event starts this minute, before its start (confirmation deadlines stay; nobody is DMed) |
+| `remind_unconfirmed` · `pause_autofill` · `withdraw_ask` · `reopen_run` · `unlock_run` · `start_now` | the Confirm / Can't DM again to the unconfirmed (once an hour per event) · pause (`paused=true`) or resume the fill engine for every raid of one event · close an ask already sent to a member (their card says never mind) · undo an end by mistake within the hour (never a cancelled event) · a locked event back to open signup with its rosters on the board, before its start (nobody is DMed; fill asks withdrawn; Lock by itself off) · a locked event starts this minute, before its start (confirmation deadlines stay; nobody is DMed) |
 | `lock_run` · `fill_seats` · `cancel_run` · `repost_sheet` | lock now (`autofill=false`, the default: exactly the board, and with nobody on a raid's board its roster locks empty; `autofill=true`: fill the empty slots) · preview who would be asked (before lock the suggestions, after lock the seats to fill — `plan.seats` with alternates and a `why`, `plan.lines`, `plan.batch_lines` = exactly what a send DMs, `plan.rev`), then `send=true` with the preview's `rev` sends exactly that batch (`picks` {seat: option} for an alternate; a changed plan is refused; without a `rev` a send is refused before lock, and after lock whenever the batch holds a role swap) · cancel with a reason (nobody is DMed: every open ask card says Cancelled and a fixed line goes to the event's thread on its sheet unless `notify=false`; the reason stays with officers) · post a fresh copy of the sheet (the signup channel, or a channel you name) |
 | `offer_times` · `get_times` · `times_answer` · `times_plan` · `times_confirm` | an event with a choice of times (§4 *A choice of times*): offer two to ten times for a raid, read the plan, answer for a member, hold times / add or remove one / another spread / place someone by hand, then confirm (one event per held time) or cancel |
 | `add_raid` | a raid of the guild's own (a dungeon, a battleground): `name`, `size` (5, 10, 15, 20, 25 or 40), `hours`; no lockout, no tank or healer minimum until one is set; `raid_set` changes its name, size and length, `raid_reset` removes it (refused while a schedule or an open event plays it) |

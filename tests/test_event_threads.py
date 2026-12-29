@@ -167,7 +167,7 @@ def test_pause_cancel_and_a_failed_lock_land_in_the_cards_thread_never_in_the_si
     assert card.thread is not None and ev.updates_thread_id == card.thread.id
     said = card.thread.lines()
     assert any("lock by Jon failed" in x for x in said), said
-    assert any(x.startswith("⏸️ Automated Fill Requests paused by Kara") for x in said), said
+    assert any(x.startswith("⏸️ The bot's fill requests paused by Kara") for x in said), said
     assert any("cancelled by Kara: a private reason" in x for x in said), said
     loose = bot.loose(SIGNUP)
     assert not loose, f"nothing loose in the signup channel: {loose}"
@@ -180,7 +180,7 @@ def test_no_card_sends_the_line_to_the_ops_feed_only(reg, rs):
     ev = post_sheet(bot, reg, rs, ev)
     run(bot.set_autofill_paused(reg, rs, ev, True, by="Kara"))
     assert not bot.loose(SIGNUP) and not bot.loose(OPS) and not bot.threads()
-    assert any("Automated Fill Requests paused by Kara" in t for _lvl, t in bot.ops.lines)
+    assert any("The bot's fill requests paused by Kara" in t for _lvl, t in bot.ops.lines)
 
 
 def test_a_deleted_card_sends_the_line_to_the_ops_feed(reg, rs, caplog):
