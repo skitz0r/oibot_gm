@@ -21,7 +21,7 @@ from test_listen_followup import BYSTANDER, LISTEN_CH, say
 
 from oibot_gm import conversation, discord_bot as db, discord_policy, guild_routing, help as help_mod
 from oibot_gm.configops import ConfigOp, ConfigRequest, authorize
-from oibot_gm.discord_pool import AbsenceButton
+from oibot_gm.discord_pool import AbsenceButton, AbsencesMixin
 
 DAY = "2027-03-02"
 
@@ -160,3 +160,175 @@ def test_a_how_question_may_show_commands(text):
 @pytest.mark.parametrize("text", ["Oi he is out log that", "I am out Dec 29", "who can make crusader?", "when is the raid"])
 def test_anything_else_never_shows_commands(text):
     assert not help_mod.asks_how(text)
+
+
+# ---------------------------------------------------------------- one absence, one post (Jon, 2026-12-29)
+
+class Away:
+    """The absences channel: what the bot posted there on its own."""
+
+    def __init__(self, cid):
+        self.id, self.name, self.lines = cid, "absences", []
+
+    async def send(self, content=None, **kw):
+        self.lines.append(content)
+        return types.SimpleNamespace(id=1)
+
+
+@pytest.fixture
+def away(chan, monkeypatch):
+    """The real announce_absence on the chat harness; the event ripple and the card redraw are other tests' business."""
+    async def none(*a, **kw):
+        return []
+
+    def at(cid):
+        ch = Away(cid)
+        chan.greg.config.absences_channel_id = cid
+        chan.get_channel = lambda c: ch if c == cid else None
+        for name in ("absence_line", "announce_absence"):
+            setattr(chan, name, types.MethodType(getattr(AbsencesMixin, name), chan))
+        chan.after_absence = chan.refresh_absences_card = none
+        return ch
+
+    chan.acts = lambda text: "out" in text
+    chan.verdicts.append(own_absence())
+    chan.gate(0.98)
+    return at
+
+
+def test_said_in_the_absences_channel_the_reply_is_the_only_post(chan, away):
+    ch = away(LISTEN_CH)
+    said, _ = say(chan, OWNER, "I am out Mar 2")
+    assert len(said) == 1 and said[0][0].startswith("Got it, you're out ")
+    assert ch.lines == [], "one absence, one post"
+
+
+def test_said_elsewhere_the_absences_channel_still_gets_its_line(chan, away):
+    ch = away(LISTEN_CH + 1)
+    said, _ = say(chan, OWNER, "I am out Mar 2")
+    assert len(said) == 1 and len(ch.lines) == 1 and "is away" in ch.lines[0]
+
+
+def test_a_reply_that_cant_be_posted_leaves_the_line(chan, away, monkeypatch):
+    ch = away(LISTEN_CH)
+
+    async def gone(self, *a, **kw):
+        raise RuntimeError("the message was deleted")
+
+    real = chan._listen_self_absence
+
+    async def with_no_reply(message, *a, **kw):
+        message.reply = types.MethodType(gone, message)
+        return await real(message, *a, **kw)
+
+    chan._listen_self_absence = with_no_reply
+    said, _ = say(chan, OWNER, "I am out Mar 2")
+    assert said == [] and len(ch.lines) == 1 and "is away" in ch.lines[0]
+
+
+@pytest.mark.parametrize("ephemeral, posts", [(False, 0), (True, 1)])
+def test_apply_in_the_absences_channel_posts_no_second_line(chan, away, ephemeral, posts):
+    """The @mention's diff turns into "✅ … absent …" there; one only its asker can see (/gm change) leaves the line."""
+    ch, edits = away(LISTEN_CH), []
+
+    async def edit(content=None, **kw):
+        edits.append(content)
+
+    inter = types.SimpleNamespace(
+        user=types.SimpleNamespace(id=OWNER, display_name="Owner"), client=chan, edit_original_response=edit,
+        response=types.SimpleNamespace(edit_message=edit), followup=None, channel_id=LISTEN_CH,
+        message=types.SimpleNamespace(channel=types.SimpleNamespace(id=LISTEN_CH), flags=types.SimpleNamespace(ephemeral=ephemeral)))
+
+    async def go():
+        view = discord_policy.ConfigConfirmView(chan.greg, own_absence(), None, chan.ops, OWNER, "Owner", LISTEN_CH)
+        await view.press_apply(inter)
+
+    asyncio.run(go())
+    assert edits[-1].startswith("✅ Owner absent ") and len(ch.lines) == posts
+
+
+# ---------------------------------------------------------------- several days at once, days on file, an officer's 👀
+
+DAY2 = "2027-03-04"
+
+
+def two_days():
+    return ConfigRequest(kind="change", reply="", ops=[ConfigOp(op="absence", start=DAY), ConfigOp(op="absence", start=DAY2)])
+
+
+def hear(chan, req, uid=OWNER, p=0.98, text="Reminder I am out Mar 2 and 4"):
+    chan.acts = lambda text: "out" in text
+    chan.verdicts.append(req)
+    chan.gate(p)
+    return say(chan, uid, text)[0]
+
+
+def test_two_days_in_one_message_are_both_recorded(chan):
+    """"Reminder I am out Feb 16 and 18" (2026-12-29) sat behind a 👀 because it was two absences, not one."""
+    said = hear(chan, two_days())
+    span = [chan.greg.day_label(d) for d in (DAY, DAY2)]
+    assert [a.start for a in chan.greg.members[OWNER].absences] == [DAY, DAY2]
+    assert len(said) == 1 and said[0][0] == f"Got it, you're out {span[0]} and {span[1]}."
+    assert [b.item.label for b in said[0][1]["view"].children] == [f"Undo {s}" for s in span]
+
+
+def test_days_already_on_file_are_said_and_not_written_again(chan):
+    chan.greg.add_absence(OWNER, DAY, None, None, "Owner", by_id=OWNER)
+    said = hear(chan, two_days())
+    assert [a.start for a in chan.greg.members[OWNER].absences] == [DAY, DAY2]
+    assert said[0][0].startswith("Got it, you're out ") and len(said[0][1]["view"].children) == 1, "Undo only for the new one"
+    said = hear(chan, two_days())
+    assert said[0][0].startswith("You're already marked out ") and "view" not in said[0][1]
+    assert len(chan.greg.members[OWNER].absences) == 2
+
+
+def test_a_second_day_that_is_refused_writes_neither(chan):
+    chan.greg.add_absence(OWNER, DAY2, None, None, "Owner", by_id=OWNER)
+    req = two_days()
+    req.ops[1].end = "2027-03-06"  # overlaps the day on file without being covered by it
+    assert hear(chan, req) == [("react", "👀")] and [a.start for a in chan.greg.members[OWNER].absences] == [DAY2]
+
+
+def test_undo_of_one_day_keeps_the_other_and_its_button(chan, monkeypatch):
+    reg, out = chan.greg, []
+    for d in (DAY, DAY2):
+        reg.add_absence(OWNER, d, None, None, "Owner", by_id=OWNER)
+
+    async def resolve(interaction, gk, legacy=None):
+        return reg, interaction
+
+    async def edit_message(**kw):
+        out.append(kw)
+
+    monkeypatch.setattr(guild_routing, "resolve_button", resolve)
+    row = types.SimpleNamespace(children=[types.SimpleNamespace(custom_id=f"abs.{reg.key}:undo:{OWNER}:{d}") for d in (DAY, DAY2)])
+    inter = types.SimpleNamespace(user=types.SimpleNamespace(id=OWNER), client=chan, message=types.SimpleNamespace(components=[row]),
+                                  response=types.SimpleNamespace(edit_message=edit_message, is_done=lambda: False))
+    asyncio.run(AbsenceButton("undo", reg.key, OWNER, DAY).callback(inter))
+    assert [a.start for a in reg.members[OWNER].absences] == [DAY2]
+    assert out[0]["content"] == f"Okay, you're not marked out {reg.day_label(DAY)}. You're still out {reg.day_label(DAY2)}."
+    assert [b.item.custom_id for b in out[0]["view"].children] == [f"abs.{reg.key}:undo:{OWNER}:{DAY2}"]
+
+
+def test_an_officers_click_on_the_eyes_counts_and_a_members_does_not(chan):
+    """A member's held absence: the officer's 👀 click shows its change under the member's message (Jon, 2026-12-29)."""
+    said = hear(chan, two_days(), uid=BYSTANDER, p=0.9)
+    assert said == [("react", "👀")]
+    (mid,) = chan._listen()["asks"]
+    shown = []
+
+    async def reply(content=None, **kw):
+        shown.append(kw)
+        return types.SimpleNamespace(id=1)
+
+    chan._listen()["asks"][mid]["message"].reply = reply
+
+    def click(uid, **member):
+        who = types.SimpleNamespace(id=uid, bot=False, **member)
+        asyncio.run(chan.on_raw_reaction_add(types.SimpleNamespace(emoji="👀", message_id=mid, user_id=uid, member=who, channel_id=LISTEN_CH, guild_id=1)))
+
+    click(4242)
+    assert not shown and mid in chan._listen()["asks"], "another member's click does nothing"
+    click(OWNER)
+    assert len(shown) == 1 and shown[0]["view"].requester_id == BYSTANDER and mid not in chan._listen()["asks"]
+    assert chan.greg.members[BYSTANDER].absences == [], "nothing written before Apply"

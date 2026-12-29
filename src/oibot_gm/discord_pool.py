@@ -21,7 +21,7 @@ from . import perms
 from . import raid_views as views
 from .discord_people import PeopleMixin
 from .discord_registry import registration_card, registration_view
-from .registry import LISTEN_WORDS, MEMORY_WORDS, Registry, RegistryError
+from .registry import LISTEN_WORDS, MEMORY_WORDS, Registry, RegistryError, join_words
 
 log = logging.getLogger(__name__)
 
@@ -288,7 +288,21 @@ class AbsenceButton(discord.ui.DynamicItem[discord.ui.Button], template=r"abs(?:
             except RegistryError as e:
                 await interaction.response.send_message(str(e), ephemeral=True)
                 return
-        await interaction.response.edit_message(content=f"Okay, you're not marked out {span}.", view=None)
+        # one message may carry an Undo per absence ("out Feb 16 and 18"): the others stay, and the reply still names them
+        ids = [str(getattr(b, "custom_id", "") or "") for row in getattr(getattr(interaction, "message", None), "components", None) or () for b in getattr(row, "children", None) or ()]
+        starts = {i.rsplit(":", 1)[1] for i in ids if ":undo:" in i} - {self.start}
+        left = [x for x in (m.absences if m else ()) if x.start in starts]
+        still = f" You're still out {join_words([reg.span_label(x.start, x.end) for x in left])}." if left else ""
+        await interaction.response.edit_message(content=f"Okay, you're not marked out {span}.{still}",
+                                                view=undo_absences_view(reg, self.uid, left) if left else None)
+
+
+def undo_absences_view(reg: Registry, uid: int, absences: list) -> discord.ui.View:
+    """The Undo under a chat-recorded absence; with several, one per absence, named by its days."""
+    view = discord.ui.View(timeout=None)
+    for a in absences:
+        view.add_item(AbsenceButton("undo", reg.key, uid, a.start, label=f"Undo {reg.span_label(a.start, a.end)}" if len(absences) > 1 else None))
+    return view
 
 
 def my_absences_text(reg: Registry, ups: list) -> str:
@@ -365,19 +379,26 @@ class AbsencesMixin(PeopleMixin):
         except Exception:  # noqa: BLE001
             pass
 
-    async def announce_absence(self, reg: Registry, m, a, by: str, *, by_id: int | None = None) -> list[str]:
+    async def absence_line(self, reg: Registry, m, a, touched=()) -> None:
+        """The absences channel's public line for one absence (no reason). A test puppet's stays in the rehearsal."""
+        ch = self.get_channel(reg.config.absences_channel_id) if reg.config.absences_channel_id and not m.test else None
+        if not ch:
+            return
+        try:
+            await ch.send(f"🛫 **{m.display_name}** is away {reg.span_label(a.start, a.end)}" + (f" · off {len(touched)} sheet(s)" if touched else ""), allowed_mentions=discord.AllowedMentions.none())
+        except Exception:  # noqa: BLE001
+            pass
+
+    async def announce_absence(self, reg: Registry, m, a, by: str, *, by_id: int | None = None, line: bool = True) -> list[str]:
         """Public line (no reason), sheets updated, card refreshed, ops line with the reason. Returns the keys of the
         live sheets it touched (answered No thanks, or a rostered seat freed) so every caller can say which. `by_id`: who
-        recorded it (the member themself → no "seat released" notice about their own act; after_absence)."""
+        recorded it (the member themself → no "seat released" notice about their own act; after_absence). `line` False: a
+        reply in the absences channel already says it (discord_people.record_absence answered_in), so no second post."""
         span = reg.span_label(a.start, a.end)  # people read it: "Sat 1 Nov → Mon 3 Nov", never ISO
         touched = await self.after_absence(reg, m, a.start, a.end, by, by_id=by_id)
-        ch = self.get_channel(reg.config.absences_channel_id) if reg.config.absences_channel_id and not m.test else None
-        if ch:  # a test puppet's absence stays in the rehearsal: no public line, no card change (the ops line below remains)
-            try:
-                await ch.send(f"🛫 **{m.display_name}** is away {span}" + (f" · off {len(touched)} sheet(s)" if touched else ""), allowed_mentions=discord.AllowedMentions.none())
-            except Exception:  # noqa: BLE001
-                pass
-        if not m.test:
+        if line:
+            await self.absence_line(reg, m, a, touched)
+        if not m.test:  # a puppet's absence stays in the rehearsal: no public line, no card change (the ops line below remains)
             await self.refresh_absences_card(reg)
         await self.ops.emit(reg.config, "info", f"{m.display_name} absent {span}" + (f" — {a.reason}" if a.reason else "") + (f" (by {by})" if by != m.display_name else "") + (f" · sheets: {', '.join(touched)}" if touched else ""))
         return touched
