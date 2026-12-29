@@ -4069,6 +4069,18 @@ Loot log is already <#98>, so nothing changes.
 ## channel_consequences · loot moved
 (nothing)
 
+## channel_consequences · changelog → a new channel
+The bot posts what's new in <#99> after each update, starting with the next one.
+
+## channel_consequences · changelog cleared
+The bot stops posting what's new after an update.
+
+## channel_consequences · changelog the same
+Changelog is already <#98>, so nothing changes.
+
+## channel_consequences · changelog moved
+The bot posts what's new in <#97> after each update, starting with the next one.
+
 ## cant_post · one missing
 I can't post in #raids without Embed Links.
 

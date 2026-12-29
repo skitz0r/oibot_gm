@@ -43,6 +43,7 @@ sys.path.insert(0, str(ROOT / "src"))
 SNOWFLAKE = re.compile(r"^\d{17,20}$")
 CLEARED_SCALARS = ("ops_channel_id", "applications_channel_id", "signup_channel_id", "roster_channel_id", "registration_channel_id",
                    "registration_message_id", "analytics_channel_id", "absences_channel_id", "absences_message_id", "news_channel_id",
+                   "changelog_channel_id",
                    "invite_url")
 CLEARED_LISTS = ("officer_role_ids", "officer_roles", "member_role_ids")
 

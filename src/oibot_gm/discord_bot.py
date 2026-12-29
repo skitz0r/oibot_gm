@@ -33,6 +33,7 @@ from .appeals import AppealButton
 from .discord_times import TimesButton
 from .discord_pool import AbsenceButton, AbsencesMixin, LootLogMixin, LootWishButton, SetupMixin
 from .flows_test import TestAnswerButton
+from .changelog import ChangelogMixin
 from .discord_news import NewsMixin, ProposalButton
 from .discord_raid import RaidContext, RaidMixin
 from .dm_ok_post import DmOkButton
@@ -411,7 +412,7 @@ class ListenMixin:
         purpose = {cfg.board_channel_id: "the board posts channel",  # first: a channel that is also another's says that one
                    cfg.signup_channel_id: "the signup channel", cfg.ops_channel_id: "the officers' channel",
                    cfg.roster_channel_id: "the officers' roster channel", cfg.loot_channel_id: "the loot channel",
-                   cfg.absences_channel_id: "the absences channel"}
+                   cfg.absences_channel_id: "the absences channel", cfg.changelog_channel_id: "the changelog channel"}
         ch = message.channel
         ref = message.reference.resolved if getattr(message, "reference", None) else None
         me = getattr(self, "user", None)
@@ -820,7 +821,7 @@ class ListenMixin:
             clicked.discard(payload.message_id)
 
 
-class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin, RaidMixin, RaidSchedulerMixin, PoolMixin, AbsencesMixin, SetupMixin, HelpMixin, NewsMixin, discord.Client):
+class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin, RaidMixin, RaidSchedulerMixin, PoolMixin, AbsencesMixin, SetupMixin, HelpMixin, NewsMixin, ChangelogMixin, discord.Client):
     ico = staticmethod(ico)
 
     async def post_application(self, reg, a) -> str:
@@ -1732,6 +1733,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
         from .pending_views import restore_pending_views
 
         await restore_pending_views(self)  # wizards / diffs a restart left behind say so (out/pending_views.jsonl)
+        await self.changelog_start()  # last: what's new, once a start, in each guild's changelog channel (changelog.py)
 
     async def on_resumed(self):
         """The gateway came back: a council opened while Discord was down gets its thread (LootMixin), and every waiting

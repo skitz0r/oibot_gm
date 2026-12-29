@@ -681,7 +681,7 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
     # ---- discord_pool
     from oibot_gm import discord_pool
 
-    for kind in ("signup", "registration", "absences", "analytics", "applications", "roster", "ops", "news", "loot"):
+    for kind in ("signup", "registration", "absences", "analytics", "applications", "roster", "ops", "news", "loot", "changelog"):
         cur = getattr(reg.config, discord_pool.CHANNEL_KINDS[kind], None)
         dump.add("channel_consequences", f"{kind} → a new channel", discord_pool.channel_consequences(reg, kind, 99))
         setattr(reg.config, discord_pool.CHANNEL_KINDS[kind], 98)
