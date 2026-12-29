@@ -157,7 +157,7 @@ PAGE_WORDS = {
     # the next four weeks, and the empty Next events of a paused schedule
     # what a schedule repeats (the schedule editor's Repeats choice on the site, flows_schedule's select in Discord)
     "kinds": {"weekly": "Weekly", "lockout": "Day N of each lockout", "pickup": "Opened by an officer"},
-    # the New event page's and Edit lineup's section title, the one-off's confirmation heading in /raid open
+    # the one-off's confirmation heading in /raid open
     "what_this_makes": "What this makes",
     "by_an_officer": "An officer opens each event", "no_times": "No event times yet. Edit the schedule to add them.",
     "no_reminder": "No reminder", "for_seats": "{n} for {seats} seats", "short_every_week": "Short every week",
@@ -182,13 +182,16 @@ PAGE_WORDS = {
     "form": {"raids": "Raids", "when": "When", "timeline": "From signup to raid", "team_timeline": "From roster to raid",
              "preset": "Preset", "own_timing": "Your own", "copy": "Copy from a schedule", "add_raid": "Add a raid",
              "player": "{n}-player", "one_roster": "1 roster", "n_rosters": "{n} rosters", "then": "Then {time}", "starts": "Starts {time}",
-             "sheet_opens": "Sheet opens", "reminder": "Reminder", "lock": "Lock", "open_seats": "Open seats", "raid_starts": "Raid starts",
+             "sheet_opens": "Sheet opens", "sheet_opened": "Sheet opened", "reminder": "Reminder", "lock": "Lock", "open_seats": "Open seats", "raid_starts": "Raid starts",
              "event_appears": "Event appears", "post_roster": "Post roster", "officer_posts": "An officer posts it",
              "not_sent": "Not sent", "after_lock": "After the lock", "no_set_time": "No set time",
              "officer_fills": "An officer fills them", "bot_asks": "The bot DMs players",
              "change": "Change", "done": "Done", "next_event": "Next event", "seats": "{seats} seats", "dms": "DMs", "guild_channels": "The guild's channels",
              "at_once": "Within a minute", "now": "Now", "waits": "Once a signup channel is set", "waits_step": "No channel set",
-             "lock_late": "This event opens close to its start, so the lock comes later than picked.", "this_event": "This event", "raid": "Raid", "times": "Times", "post_times": "Post the times", "in_channel": "In {channel}", "no_channel": "No signup channel is set, so the sheet waits until one is.",
+             "lock_late": "This event opens close to its start, so the lock comes later than picked.", "this_event": "This event", "your_changes": "Your changes", "no_changes": "Nothing is changed yet.", "people_kept": "People",
+             "edit_locked": "The roster is locked, so its raids, lock and priority can't change.",
+             "edit_posted": "The roster is posted, so its raids and priority can't change.",
+             "edit_started": "This event has started, so only its raids and channels can change.", "raid": "Raid", "times": "Times", "post_times": "Post the times", "in_channel": "In {channel}", "no_channel": "No signup channel is set, so the sheet waits until one is.",
              "officer_opens": "When an officer opens the event",
              "dm_regulars": "The regulars", "dm_everyone": "Every member", "dm_open_dm": "{who}, when the sheet opens",
              "dm_nudge": "{who} with no answer, at the reminder", "dm_confirm": "Everyone rostered, at the lock",

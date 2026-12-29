@@ -311,7 +311,7 @@ export function ScheduleForm({ meta, edit }: { meta: Meta; edit: boolean }) {
           {drafted?.priority && (
             <FoldLine words={W} title={F.weights} value={drafted.priority}
               action={<Button mt="sm" variant="subtle" size="sm" onClick={() => set({ weights: Object.fromEntries(Object.keys(d.weights).map((k) => [k, ""])) })}>{useRaids}</Button>}>
-              <PriorityFields words={W} keys={d.raidTeam ? TEAM_WEIGHTS : undefined} weights={d.weights} maxWeight={opts.max_weight} policies={[]} splits={[]}
+              <PriorityFields words={W} keys={d.raidTeam ? TEAM_WEIGHTS : undefined} weights={d.weights} maxWeight={opts.max_weight}
                 same={(k) => W.weight_same.replace("{n}", String(raidWeights[k] ?? 0))} onWeight={(k, v) => set({ weights: { ...d.weights, [k]: v } })} />
             </FoldLine>
           )}

@@ -47,7 +47,7 @@ export function BoxButtons({ box, busy, back, onBack, onGo }: { box: Box; busy?:
 
 export type AskBox = {
   box: Box;
-  /** the page's own inputs inside the box (Reschedule's day and time), drawn between the diff and the sentences */
+  /** the page's own inputs inside the box (the lock box's choice), drawn between the diff and the sentences */
   fields?: React.ReactNode;
   /** the write, with the fingerprint of the box pressed (sent as `seen`): null when done, or the fresh box (a 409's
    *  body) — the box swaps to it under the "changed" line and waits again */
@@ -56,9 +56,7 @@ export type AskBox = {
   refresh?: () => Promise<Box>;
   /** a label in place of Back (the leave guard's Keep editing) */
   back?: string;
-  /** a wider box, so a row of fields stays one row (Reschedule's New day · Starts · Locks, as the mockup) */
-  wide?: boolean;
-  /** a Mantine modal size in place of `wide` (the lock box: room for the roster Preview lock draws) */
+  /** a Mantine modal size (the lock box: room for the roster Preview lock draws) */
   size?: string;
 };
 type Open = AskBox & { resolve: (done: boolean) => void };
@@ -66,8 +64,8 @@ type Open = AskBox & { resolve: (done: boolean) => void };
 /** `const [ask, dialog] = useConfirmBox(["config"]); if (await ask({ box, act })) …` — render `dialog` once. Resolves
  *  true when the verb was pressed and `act` finished (or there is no `act`), false on Back. `topics` = the live topics
  *  (/api/events prefixes) that make an open box ask `refresh` again; the stream is opened only while a box is open.
- *  The third value, `replace(box)`, swaps the open box for the server's answer to the box's OWN fields (Reschedule's
- *  picker, Answer for someone's member) — no "changed" line: the officer changed it, not someone else. */
+ *  The third value, `replace(box)`, swaps the open box for the server's answer to the box's OWN fields (the lock
+ *  box's choice, Answer for someone's member) — no "changed" line: the officer changed it, not someone else. */
 /** How many boxes are open on the page now: a view that would unmount a box's owner (the Events page turning an event
  *  that ended underneath into its history) waits while one is open (useAnyBoxOpen). */
 let openBoxes = 0;
@@ -138,7 +136,7 @@ export function useConfirmBox(topics: string[] = []): [(o: AskBox) => Promise<bo
   };
 
   const dialog = (
-    <Modal opened={open !== null && box !== null} onClose={() => { if (!busy) close(false); }} title={box?.title} centered size={open?.size ?? (open?.wide ? 600 : "md")} classNames={{ content: touch.touch }}>
+    <Modal opened={open !== null && box !== null} onClose={() => { if (!busy) close(false); }} title={box?.title} centered size={open?.size ?? "md"} classNames={{ content: touch.touch }}>
       {box && (
         <Stack gap="md">
           <BoxBody box={box} fields={open?.fields} changed={changed} />

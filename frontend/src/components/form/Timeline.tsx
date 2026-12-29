@@ -49,11 +49,13 @@ const choices = (list?: HourChoice[]) => (list || []).map((c) => ({ value: Strin
 /** From signup to raid: the sheet opens, the reminder, the lock and what it does, who fills open seats, the raid — each
  *  setting on the step it belongs to, each step with the next event's own date. `shown(setting)` hides what means nothing
  *  here (a pickup has no opening time and reminds nobody). Pickers only; every choice is the server's (`hours`). */
-export function SignupTimeline({ words, values, hours, dates, shown = () => true, onChange, now }: {
+export function SignupTimeline({ words, values, hours, dates, shown = () => true, onChange, now, opened }: {
   words: PageWords; values: TimingDraft; hours: Record<string, HourChoice[]>; dates: StepDates | null; shown?: (setting: string) => boolean;
   onChange: (patch: Record<string, number | boolean>) => void;
   /** New event: the sheet opens when the form is sent */
   now?: boolean;
+  /** Edit event: the sheet is up, since dates.opens */
+  opened?: boolean;
 }) {
   const W = words.form, F = words.schedule_fields as Record<string, string>;
   const { about, tick, pick } = pieces(words);
@@ -69,7 +71,7 @@ export function SignupTimeline({ words, values, hours, dates, shown = () => true
     <ol className={css.tl}>
       {shown("signup_lead_hours") ? (
         <Step at={dates?.opens} what={W.sheet_opens}><div className={css.control}>{hour("signup_lead_hours")}</div>{box("open_dm")}</Step>
-      ) : now ? <Step at={dates?.opens ?? W.now} what={W.sheet_opens} /> : <Step dot="off" what={W.sheet_opens}><div className={css.control}><Text size="sm">{W.officer_opens}</Text></div></Step>}
+      ) : opened ? <Step at={dates?.opens} what={W.sheet_opened} /> : now ? <Step at={dates?.opens ?? W.now} what={W.sheet_opens} /> : <Step dot="off" what={W.sheet_opens}><div className={css.control}><Text size="sm">{W.officer_opens}</Text></div></Step>}
       {shown("nudge") && (
         <Step at={remind ? dates?.reminder : null} off={remind ? "" : W.not_sent} dot={remind ? "on" : "off"} what={W.reminder}>
           <div className={css.control}>
@@ -80,7 +82,7 @@ export function SignupTimeline({ words, values, hours, dates, shown = () => true
         </Step>
       )}
       <Step at={dates?.locks} what={W.lock}>
-        <div className={css.control}>{hour("lock_hours_before")}</div>
+        {shown("lock_hours_before") && <div className={css.control}>{hour("lock_hours_before")}</div>}
         {dates?.lock_note && <Text size="sm" mt={4}>{dates.lock_note}</Text>}
         {box("auto_lock")}
         {box("auto_lock_fill", { nest: true, disabled: values.auto_lock === false })}
@@ -106,8 +108,8 @@ export function SignupTimeline({ words, values, hours, dates, shown = () => true
 
 /** From roster to raid, a Raid team's timeline: the event appears, an officer posts the roster, the reminder while the
  *  roster asks for a confirmation, the raid. */
-export function TeamTimeline({ words, values, hours, appears, dates, onChange }: {
-  words: PageWords; values: TeamDraft; hours: HourChoice[]; appears?: string; dates: StepDates | null; onChange: (patch: Partial<TeamDraft>) => void;
+export function TeamTimeline({ words, values, hours, appears, dates, shown = () => true, onChange }: {
+  words: PageWords; values: TeamDraft; hours: HourChoice[]; appears?: string; dates: StepDates | null; shown?: (setting: string) => boolean; onChange: (patch: Partial<TeamDraft>) => void;
 }) {
   const W = words.form, F = words.schedule_fields as Record<string, string>;
   const { about, tick, pick } = pieces(words);
@@ -117,10 +119,10 @@ export function TeamTimeline({ words, values, hours, appears, dates, onChange }:
       <Step at={dates?.opens ?? (appears ? null : W.now)} what={W.event_appears}>{appears && <div className={css.control}><Text size="sm">{appears}</Text></div>}</Step>
       <Step off={W.no_set_time} dot="off" what={W.post_roster}>
         <div className={css.control}><Text size="sm">{W.officer_posts}</Text></div>
-        {tick("roster_ping", values.roster_ping, (v) => onChange({ roster_ping: v }))}
-        {tick("confirm_buttons", values.confirm_buttons, (v) => onChange({ confirm_buttons: v }))}
+        {shown("roster_ping") && tick("roster_ping", values.roster_ping, (v) => onChange({ roster_ping: v }))}
+        {shown("confirm_buttons") && tick("confirm_buttons", values.confirm_buttons, (v) => onChange({ confirm_buttons: v }))}
       </Step>
-      {values.confirm_buttons && (
+      {shown("confirm_remind_hours") && values.confirm_buttons && (
         <Step at={remind ? dates?.reminder : null} off={remind ? "" : W.not_sent} dot={remind ? "on" : "off"} what={W.reminder}>
           <div className={css.control}>
             {pick(F.confirm_remind_hours, String(values.confirm_remind_hours), [{ value: "0", label: words.reminder_off }, ...choices(hours)], (v) => onChange({ confirm_remind_hours: Number(v) }))}

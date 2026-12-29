@@ -31,7 +31,6 @@ const WritsPage = lazy(() => load(import("./pages/Writs"), "WritsPage"));
 const CratesPage = lazy(() => load(import("./pages/Crates"), "CratesPage"));
 const LevelingGuidePage = lazy(() => load(import("./pages/LevelingGuide"), "LevelingGuidePage"));
 const SchedulesPage = lazy(() => load(import("./pages/Schedules"), "SchedulesPage"));
-const EditLineup = lazy(() => load(import("./pages/EditLineup"), "EditLineup"));
 const EventForm = lazy(() => load(import("./pages/EventForm"), "EventForm"));
 const ScheduleForm = lazy(() => load(import("./pages/ScheduleForm"), "ScheduleForm"));
 const EventsPage = lazy(() => load(import("./pages/Events"), "EventsPage"));
@@ -179,10 +178,11 @@ function EventRoute({ meta }: { meta: Meta }) {
   return <MemberEventsPage meta={meta} />;
 }
 
-/** /events/:key/lineup's page needs the key in its own route (Edit lineup). */
-function EditLineupRoute({ meta }: { meta: Meta }) {
+/** /events/:key/lineup (the old Edit lineup) → Edit event, which holds the raids now, the query (?g=) kept. */
+function EditLineupRedirect() {
   const { key } = useParams();
-  return <EditLineup key={key} meta={meta} />;
+  const { search } = useLocation();
+  return <Navigate to={`/events/${encodeURIComponent(key || "")}/edit${search}`} replace />;
 }
 
 /** /events/:key/edit: Edit event (the event's own settings), a fresh editor per event. */
@@ -355,13 +355,13 @@ export default function App() {
             <Route path="/raids/:id" element={officer(<RaidsPage meta={meta} />)} />
             {/* Readiness is the Raids page's third view now; an old link keeps its raid */}
             <Route path="/readiness" element={<ReadinessRedirect />} />
-            {/* New event (pages/EventForm: signups, a raid team or a choice of times) and Edit lineup; the Events page lists and shows events */}
+            {/* New event (pages/EventForm: signups, a raid team or a choice of times); the Events page lists and shows events */}
             <Route path="/events/new" element={officer(<EventForm meta={meta} />)} />
             {/* an event with a choice of times: New event's third kind, then one choice inside the Events page. Every Events address renders
                 EventRoute, so moving between an event, a choice of times and a coming-up night keeps the page mounted */}
             <Route path="/events/times/new" element={<NewTimesRedirect />} />
             <Route path="/events/times/:tkey" element={officer(<EventRoute meta={meta} />)} />
-            <Route path="/events/:key/lineup" element={officer(<EditLineupRoute meta={meta} />)} />
+            <Route path="/events/:key/lineup" element={<EditLineupRedirect />} />
             <Route path="/events/:key/edit" element={officer(<EditEventRoute meta={meta} />)} />
             <Route path="/events" element={<EventRoute meta={meta} />} />
             <Route path="/events/:key" element={<EventRoute meta={meta} />} />

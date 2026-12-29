@@ -2718,7 +2718,7 @@ def parse_run_lineup(lineup) -> list[dict]:
 def lineup_fixed(rs: "RaidStore", ev: "RaidEvent") -> str | None:
     """Why `ev`'s run can't change its lineup at all, whatever the lineup: finished or cancelled (LINEUP_CLOSED), or its
     roster locked — the first raid or any later one (LINEUP_LOCKED); None while it can. THE rule lineup_refusal and
-    the Edit lineup page (event_view.lineup_edit_json) share."""
+    Edit event (event_view.edit_options) share."""
     first = first_part(rs, ev)
     if first.state in ("done", "cancelled"):
         return LINEUP_CLOSED

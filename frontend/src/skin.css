@@ -41,6 +41,8 @@
 [data-skin] .mantine-Button-root{font:600 15px var(--disp);letter-spacing:.08em;text-transform:uppercase}
 [data-skin] .mantine-Button-root[data-variant=filled]:not([data-disabled]){background:var(--ink);color:var(--sheet)}
 [data-skin] .mantine-Button-root[data-variant=filled][style*="red"]:not([data-disabled]){background:var(--mantine-color-red-7);color:#fff}
+[data-skin=light] .mantine-Button-root[data-variant=outline][style*="red"]:not([data-disabled]){border-color:var(--mantine-color-red-7);color:var(--mantine-color-red-7)}
+[data-skin=dark] .mantine-Button-root[data-variant=outline][style*="red"]:not([data-disabled]){border-color:var(--mantine-color-red-4);color:var(--mantine-color-red-4)}
 [data-skin] .mantine-Button-root[data-variant=default]{background:transparent;border:1px solid var(--ink);color:var(--ink)}
 [data-skin] .mantine-Button-root[data-variant=subtle][style*="teal-light-color"]:not([data-disabled]):not(:hover){color:var(--ink)}
 [data-skin] .mantine-Badge-root{font-family:var(--monof);text-transform:none;letter-spacing:0;font-weight:500;background:transparent;color:var(--ink2);border:1px solid var(--hair)}
