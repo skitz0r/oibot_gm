@@ -56,7 +56,7 @@ function Help({ nc, k, about, children, center }: { nc: NewChannelBlock; k: stri
  *  out of the made channel, and the last one out turns the made channel off). On an event's form its settings (MadeFields)
  *  show under the first select that picks it; on a schedule (`madeHere` false) they live in the schedule's own section
  *  (MadeSection) and this fold only shows which posts go there. They travel in `values` under the block's `keys`. */
-export function ChannelFields({ section, values, onChange, onPatch, about, gone, lead, nameDefault, madeHere = true }: {
+export function ChannelFields({ section, values, onChange, onPatch, about, gone, lead, nameDefault, madeHere = true, flat }: {
   section: ChannelSection; values: Values; onChange: (key: string, value: string | null) => void;
   /** several keys at once (picking or leaving "A new channel"); without it each key goes through onChange */
   onPatch?: Patch;
@@ -70,6 +70,8 @@ export function ChannelFields({ section, values, onChange, onPatch, about, gone,
   nameDefault?: string | null;
   /** false on a schedule: the made channel's settings are in its own section above, not in this fold */
   madeHere?: boolean;
+  /** every place in plain view (the form's own Channels line already folds them) */
+  flat?: boolean;
 }) {
   const nc = section.new_channel;
   const made = !!(nc && values.new_channel);
@@ -111,6 +113,7 @@ export function ChannelFields({ section, values, onChange, onPatch, about, gone,
   // the made channel's fields sit under the first select showing it (the lead one on Confirm plan)
   const newKeys = section.fields.filter((f) => posts.includes(f.key)).map((f) => f.key);
   const firstNew = made ? (lead && newKeys.includes(lead) ? lead : newKeys[0]) : undefined;
+  if (flat) return <Stack gap="md">{section.fields.map(field)}</Stack>;
   const top = section.fields.find((f) => f.key === lead);
   const rest = section.fields.filter((f) => f !== top);
   const open = (madeHere && made && firstNew !== lead) || rest.some((f) => values[f.key]);

@@ -20,7 +20,7 @@ def test_no_code_hidden_in_a_line_comment():
 
 
 def test_schedule_editor_save_always_clears_busy():
-    page = (SRC / "pages" / "LineupPage.tsx").read_text()
+    page = (SRC / "pages" / "ScheduleForm.tsx").read_text()
     body = page[page.index("async function saveSchedule()"):]
     body = body[:body.index("\n  }\n")]
     code = "\n".join(line.split("//")[0] for line in body.splitlines())
@@ -90,7 +90,7 @@ def test_every_edit_mode_registers_with_the_guild_switchers_guard():
         if EDIT_MODE.search(text) and "useDirty(" not in text:
             missing.append(rel)
     assert not missing, "edit modes that don't call useDirty (the server switch would drop their draft):\n" + "\n".join(missing)
-    for rel in ("pages/Config.tsx", "components/ChannelsCard.tsx", "pages/Raids.tsx", "pages/LineupPage.tsx", "pages/Auras.tsx",
+    for rel in ("pages/Config.tsx", "components/ChannelsCard.tsx", "pages/Raids.tsx", "pages/LineupPage.tsx", "pages/ScheduleForm.tsx", "pages/Auras.tsx",
                 "components/Recruitment.tsx", "components/PlainPermissions.tsx", "pages/Members.tsx", "components/CharacterTable.tsx"):
         assert "useDirty(" in (SRC / rel).read_text(), rel
     me = (SRC / "pages" / "Me.tsx").read_text()
@@ -287,7 +287,7 @@ def test_the_event_confirms_print_only_the_servers_sentence():
     files = {n: _code_only((SRC / p).read_text()) for n, p in (("BoardView", "components/board/BoardView.tsx"), ("SheetCard", "components/board/SheetCard.tsx"),
                                                                 ("EventMore", "components/events/EventMore.tsx"), ("Regulars", "components/schedules/RegularsSection.tsx"),
                                                                 ("Schedules", "pages/Schedules.tsx"),
-                                                                ("Events", "pages/Events.tsx"), ("LineupPage", "pages/LineupPage.tsx"))}
+                                                                ("Events", "pages/Events.tsx"), ("LineupPage", "pages/LineupPage.tsx"), ("ScheduleForm", "pages/ScheduleForm.tsx"))}
     for name, code in files.items():
         assert not re.search(r"message:\s*[`\"']", code), f"{name}: a confirm message written in the browser"
         assert not re.search(r"consequences?\??\.\w+\s*\|\|\s*[`\"']", code), f"{name}: a browser sentence standing in for the server's"
@@ -726,10 +726,10 @@ def test_a_list_item_without_an_address_is_not_a_link():
 def test_follow_on_surfaces_exist():
     """Design §5.62 (D2): the site sets a follow-on — the schedule editor's
     Then row and the ad hoc Open's Then field — and the Me row offers leaving early and I'm staying with the server's sentence only.
-    Phase 3: the schedule editor's Then block holds up to three later raids and sends the whole lineup (never `follow_raid`)."""
-    sched = _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
-    editor = sched[sched.index("function ScheduleEditor("):]
-    assert "follow_raid" not in sched and "<LineupBuilder" in editor and "fields.lineup = " in editor and "max={opts.lineup_max}" in editor
+    Phase 3: the schedule form's raid rows hold up to three later raids and send the whole lineup (never `follow_raid`)."""
+    sched = _code_only((SRC / "pages" / "ScheduleForm.tsx").read_text())
+    editor = sched[sched.index("function ScheduleForm("):]
+    assert "follow_raid" not in sched and "<RaidRows" in editor and "fields.lineup = " in editor and "max={opts.lineup_max}" in editor
     # phase 4, Task 7: the ad hoc Open's Then field became the New event page's lineup builder (later raids as `lineup`)
     lineup = _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
     assert "lineup: later" in lineup and "<LineupBuilder" in lineup
@@ -1053,9 +1053,9 @@ def test_raids_and_readiness_have_no_raid_timing_and_one_minimum():
         assert "Add one for a role or class below" not in f.read_text(), f"{f.name}: an empty sentence pointing below at a button (carried 3)"
     ready = views["components/raids/ReadinessView.tsx"]
     assert "Against the make-up" in ready and "on the Raids page</Anchor>" not in ready
-    sched = _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
+    sched = _code_only((SRC / "pages" / "ScheduleForm.tsx").read_text())
     for gone in ("SOURCE_WORDS", "inherited(", "ADHOC_DEFAULT"):
-        assert gone not in sched, f"LineupPage.tsx still has {gone}"
+        assert gone not in sched, f"ScheduleForm.tsx still has {gone}"
     assert ".timing" in sched and "opts.adhoc" in sched, "a new schedule's sheet timing starts from the server's suggestion"
 
 
@@ -1063,7 +1063,7 @@ def test_the_schedule_editor_names_a_schedule_by_its_id():
     """Phase 3 (Task 2): every schedule write targets the schedule's id alone and carries its own rev
     (config:schedule:<id>); a new schedule sends its lineup (this raid, then the follow-on) and takes an id no schedule in
     the guild holds — there is no `default` schedule any more."""
-    src = _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
+    src = _code_only((SRC / "pages" / "ScheduleForm.tsx").read_text())
     assert "target: `${" not in src and "target: id" in src and "config:schedule:${" in src and "is_default" not in src
     assert "slug(d.name, taken, list?.reserved_ids || [])" in src  # phase 4: the reserved ids are the server's
     regs = _code_only((SRC / "components" / "schedules" / "RegularsSection.tsx").read_text())
@@ -1081,7 +1081,7 @@ def test_the_run_card_reschedules_and_the_schedule_editor_sends_a_lineup():
     assert "/reschedule`" in card and "<WhenPicker" in card and "<DateTimePicker" not in card and "pv.sentences.join" in card and "rev: pv.rev" in card
     assert 'confirmLabel: "Move"' in card and "Reschedule…" in card
     assert "e.cancel_tells_channel !== false" in card  # a later raid whose first finished: no channel line to offer
-    sched = (SRC / "pages" / "LineupPage.tsx").read_text()
+    sched = (SRC / "pages" / "ScheduleForm.tsx").read_text()
     assert "fields.lineup" in sched and "follow_raid" not in sched
     assert "Back" in card and card.index("setMoveOpen(false)") > card.index("confirmLabel: \"Move\""), "Back keeps the picked time"
     assert "useDirty(`reschedule:" in card
@@ -1173,7 +1173,7 @@ def test_the_schedules_page_replaces_the_interim_one():
     app = _code_only((SRC / "App.tsx").read_text())
     for path in ('path="/schedules"', 'path="/schedules/new"', 'path="/schedules/:id"', 'path="/schedules/:id/edit"'):
         assert path in app, path
-    assert "<SchedulesPage" in app and 'mode="new-schedule"' in app and 'mode="edit-schedule"' in app and "RaidSchedulesPage" not in app
+    assert "<SchedulesPage" in app and "edit={false} />" in app and "<ScheduleForm key={key} meta={meta} edit />" in app and "RaidSchedulesPage" not in app
     assert 'path="/raids/:id"' in app and "?view=readiness" in app and 'path="/readiness"' in app
     for gone in ("pages/RaidSchedules.tsx", "components/ScheduleCard.tsx", "components/RaidHeader.tsx", "components/RegularsBlock.tsx"):
         assert not (SRC / gone).exists(), gone
@@ -1194,8 +1194,8 @@ def test_schedules_page_reads_by_its_sections():
 
 
 def test_the_schedule_editor_is_the_builder_with_repeats():
-    page = _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
-    assert '"edit-schedule"' in page and "<SlotEditor" in page and "always: true" in page and "config:schedule:" in page
+    page = _code_only((SRC / "pages" / "ScheduleForm.tsx").read_text())
+    assert "<RaidRows" in page and "<SlotEditor" in page and "always: true" in page and "config:schedule:" in page
     assert 'useDirty(`schedule:' in page and "status === 409" in page
 
 
@@ -1245,29 +1245,31 @@ def test_the_view_pages_show_the_editors_own_help():
 
 
 def test_the_schedule_editor_keeps_every_setting():
-    """Task 11's inventory, the editor: name (and a new schedule's id, the reserved ids from the API), what kind (weekly
-    run times · days of each lockout · opened by an officer), the lineup (the ONE builder; the first raid fixed on an
+    """Task 11's inventory, the form: name (a new schedule's id comes from it, the reserved ids from the API), what kind (weekly
+    run times · days of each lockout · opened by an officer), the raids (rows; the first raid fixed on an
     edit — the server refuses a change), run times picked, the four hours plus a fill ask's wait from the server's
     choices, the four switches, a preset, the split, the five weights with Use the raid's; one Save through the token
     path (never `confirmed`), create-shaped for a new one; a 409 keeps the draft and offers Reload through the guard."""
-    page = _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
-    editor = page[page.index("function ScheduleEditor("):]
+    page = _code_only((SRC / "pages" / "ScheduleForm.tsx").read_text())
+    editor = page[page.index("function ScheduleForm("):]
     for needle in ("fixedFirst={!!sid}", "opts.hours", "opts.presets", "opts.split_policies", "opts.max_weight", "W.raids_own",
-                   "F = W.schedule_fields", "<TimingFields", "<PriorityFields", "kind: d.kind", "QUARTER_HOURS", "guardNav(", "Reload",
+                   "F = W.schedule_fields", "<SignupTimeline", "<TeamTimeline", "<RaidRows", "<PriorityFields", "kind: d.kind", "QUARTER_HOURS", "guardNav(", "Reload",
                    'useDirty(`schedule:${sid ?? "new"}`', "box: true"):
         assert needle in editor, needle
     # the Sheet timing and Priority pieces are ONE component the schedule editor and Edit event share (the owner's tweaks, B)
     shared = _code_only((SRC / "components" / "schedules" / "SettingsFields.tsx").read_text())
+    line = _code_only((SRC / "components" / "form" / "Timeline.tsx").read_text())
+    for needle in ('hour("signup_lead_hours")', 'hour("lock_hours_before")', 'hour("confirm_hours_before"', 'hour("fill_ask_hours")', "nudge_hours_before: Number(v)",
+                   'box("open_dm")', 'box("auto_lock")', 'box("auto_lock_fill"', 'box("extra_rosters")', 'box("confirm")', 'about("nudge")', 'about("autofill")'):
+        assert needle in line, f"the timeline lost {needle}"
     for needle in ("label={F[k]}", 'toggle("nudge")', 'toggle("autofill")', 'toggle("open_dm")', 'toggle("confirm")', "words.split[p]"):
         assert needle in shared, needle
     assert "confirmed" not in editor and "opsApi.confirm(" not in editor and "staleOnPage: true" in editor
     # fix round 1: the labels are the server's words (the Save box's diff lines say the same), none written here
     for literal in ('"Sheet opens"', '"Locks"', '"Reminder"', '"Confirm by"', '"An ask waits"', '"The bot asks people for open seats"',
                     '"Signup Reminder"', '"Lock Confirmation"', '"Automated Fill Requests"', '"Sheet Opening DM"', "SPLIT_LABEL"):
-        assert literal not in editor and literal not in shared, literal
-    assert "<NameFields" in editor and "TimePicker" not in editor and "<NumberInput" not in editor, "a time is picked, a number is a select"
-    names = _code_only((SRC / "components" / "schedules" / "NameFields.tsx").read_text())
-    assert names.count("<TextInput") == 2 and 'label="Name"' in names and 'label="Id"' in names, "prose is typed: the name and a new id"
+        assert literal not in editor and literal not in shared and literal not in line, literal
+    assert editor.count("<TextInput") == 1 and "TimePicker" not in editor and "<NumberInput" not in editor, "a time is picked, a number is a select"
     slots = _code_only((SRC / "components" / "SlotEditor.tsx").read_text())
     assert "TimePicker" not in slots and "QUARTER_HOURS" in slots, "a run time is a 15-minute select (the Clock rule)"
     # the time a new schedule shows counts: its first row is in the draft from the start, and the last row has no ×
@@ -1744,9 +1746,9 @@ def test_the_final_review_pages_fixes():
     new = page[page.index("function NewEvent("):page.index("function EditLineup(")]
     assert "setChanges" not in new and "seed.lineup[k]" in new and "lock !== seed.lock" in new
     assert "{!refusal && <Button disabled={!ready || scheduled}" in new, "a refusal box has Back alone"
-    editor = page[page.index("function ScheduleEditor("):]
+    editor = _code_only((SRC / "pages" / "ScheduleForm.tsx").read_text())
     assert "setMade" not in editor and "newEdits(d, seed.current)" in editor and "onShown: () => setBusy(false)" in editor
-    assert "title:" not in editor[editor.index("async function saveSchedule"):editor.index("const fromData")], "the box's title is the server's"
+    assert "title:" not in editor[editor.index("async function saveSchedule"):editor.index("const days = Array")], "the box's title is the server's"
     assert "W.weight_same" in editor and "W.schedule_no_lineup" in editor
     assert "meta.page_words.new_event_no_lineup" in new and "meta.page_words.new_event_no_time" in new
     raids = _code_only((SRC / "pages" / "Raids.tsx").read_text())
@@ -1786,10 +1788,11 @@ def test_edit_event_is_one_editor_on_the_schedule_editors_own_pieces():
     the next press's), and the draft is compared with its seed under the leave guard."""
     shared = _code_only((SRC / "components" / "schedules" / "SettingsFields.tsx").read_text())
     assert "export function TimingFields(" in shared and "export function PriorityFields(" in shared
-    sched = _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
+    sched = _code_only((SRC / "pages" / "ScheduleForm.tsx").read_text())
     edit = _code_only((SRC / "components" / "events" / "EditEvent.tsx").read_text())
     for f in (sched, edit):
-        assert "<TimingFields" in f and "<PriorityFields" in f
+        assert "<PriorityFields" in f
+    assert "<TimingFields" in edit and "<SignupTimeline" in sched
     assert "hourSelect" not in sched and "weightData" not in sched, "the schedule editor keeps no copy of the pieces"
     assert "edit: true" in edit and "preview: true" in edit and "seen: fp" in edit and "boxOf(x)" in edit and "refresh: preview" in edit
     assert "useDirty(`event:${evKey}`" in edit and "changesOf(d, seed.current, fields)" in edit and "className={css.touch}" in edit
@@ -1995,8 +1998,8 @@ def test_the_channel_keys_come_from_the_server_never_a_hand_kept_list():
         text = f.read_text()
         listed = [k for k in SCHEDULE_CHANNELS if f'"{k}"' in text]
         assert len(listed) < 2, f"{f.relative_to(SRC)} keeps its own list of channel keys {listed}: read section.fields"
-    page = (SRC / "pages" / "LineupPage.tsx").read_text()
-    assert "CHANNEL_KEYS" not in page and re.search(r"channels\.fields", page), "LineupPage takes the keys from opts.channels.fields"
+    page = (SRC / "pages" / "ScheduleForm.tsx").read_text()
+    assert "CHANNEL_KEYS" not in page and re.search(r"channels\.fields", page), "ScheduleForm takes the keys from opts.channels.fields"
     api = (SRC / "api.ts").read_text()
     for record in ("schedule_fields: Record<", "schedule_field_help: Record<"):
         body = api.split(record, 1)[1].split(">;", 1)[0]

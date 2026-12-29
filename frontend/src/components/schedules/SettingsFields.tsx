@@ -9,18 +9,15 @@ export type TimingDraft = Record<string, number | boolean>;
 
 const SAME = "same";  // a select's "the raid's" choice: the draft holds "" (nothing of its own)
 
-/** The Sheet timing pieces the schedule editor and Edit event share (one component, two editors): an optional preset,
- *  then — as `shown(setting)` allows — when the sheet opens and locks, Auto Lock with its auto-fill under it (greyed
+/** The Sheet timing pieces New event and Edit event share (a schedule's form draws them on its timeline, form/Timeline): — as `shown(setting)` allows — when the sheet opens and locks, Auto Lock with its auto-fill under it (greyed
  *  while Auto Lock is off), the reminder switch and its time, the lock's
  *  confirmation and Confirm by, the automatic asks and how long an ask waits, and the open DM. Every label is the
  *  server's word for the setting (PAGE_WORDS schedule_fields), so the Save box's diff lines say the same; each switch's
  *  (?) is the server's sentence (PAGE_WORDS schedule_field_help); every choice is the server's (`hours`). Pickers
  *  only: nothing is typed. */
-export function TimingFields({ words, values, hours, shown, onChange, presets, onPreset }: {
+export function TimingFields({ words, values, hours, shown, onChange }: {
   words: PageWords; values: TimingDraft; hours: Record<string, HourChoice[]>; shown: (setting: string) => boolean;
   onChange: (setting: string, value: number | boolean) => void;
-  /** the schedule editor's presets: a pick hands its values over at once (one draft change, never one per setting) */
-  presets?: { name: string; values: Record<string, number> }[]; onPreset?: (values: Record<string, number>) => void;
 }) {
   const F = words.schedule_fields as Record<string, string>;
   const hourSelect = (k: string) => (
@@ -36,17 +33,9 @@ export function TimingFields({ words, values, hours, shown, onChange, presets, o
       {help[k] && <FieldHelp label={(words.help_about || "{name}").replace("{name}", F[k])} text={help[k]} />}
     </Group>
   );
-  const preset = presets?.find((p) => Object.entries(p.values).every(([k, v]) => Number(values[k]) === v));
   const row = (...items: (React.ReactNode | false)[]) => items.some(Boolean) && <Group gap="md" align="flex-end" wrap="wrap">{items}</Group>;
   return (
     <Stack gap="md">
-      {presets && (
-        <Select label="Start from a preset" w={260} maw="100%" placeholder="Pick a preset" value={preset?.name ?? null} comboboxProps={{ withinPortal: true }}
-          data={presets.map((p) => p.name)} onChange={(v) => {
-            const p = presets.find((x) => x.name === v);
-            if (p && onPreset) onPreset(p.values);
-          }} />
-      )}
       {row(shown("signup_lead_hours") && hourSelect("signup_lead_hours"), shown("lock_hours_before") && hourSelect("lock_hours_before"))}
       {/* Auto Lock, and under it its auto-fill — which means nothing while Auto Lock is off, so it greys out (issue 14) */}
       {(shown("auto_lock") || shown("auto_lock_fill")) && (

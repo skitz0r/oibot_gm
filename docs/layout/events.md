@@ -523,6 +523,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        to the one before skipped, STEPS_MAX, the answer last (done 1.0); STEP_LISTENERS → publish('autofill:<raid key>',
                        officers only) from the search's thread; GET /api/run/{key}/autofill/steps (run, since) hands the box the boards with
                        their plan names. rc.autofill_board(hand, solved, allowed) = THE board from a solve's groups (the answer and each step).
+  schedule_draft.py    the schedule form's summary and dates (Jon, 2026-12-29, the timeline), PURE: draft_view(reg, rs, sid, fields, edit=, names=)
+                       applies the draft's ops to Registry.shadow() and reads it with the page's own readers → {refusal, steps (opens,
+                       reminder, locks, confirm, starts — the next event with no sheet yet, squeezed by rc.fit_cutoffs when it opens late), facts
+                       (the summary), priority, channels (the folded lines)}. Words: PAGE_WORDS["form"]. Tests: tests/test_schedule_draft.py.
   schedule_view.py     the Schedules page's read model (§5.67 phase 4), PURE: schedule_list(reg) → {active, paused (each {id, name, repeats}),
                        STORED_FIELDS includes SCHEDULE_CHANNELS; editor_options(reg, names) carries the Channels section; schedule_json's details add channel_facts.
                        reserved_ids (RESERVED_SCHEDULE_IDS: the editor holds no copy), orphans (a removed schedule's leftover regulars with box 18),
@@ -747,7 +751,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        /api/me/event/{key} (any raid's key) → member_event_json + `answers` (api_me.me_sheet_row per live raid, the first
                        first), `asks` (inbox.asks_of on this event's raids), `characters` [{label, is_main}] (main first); NotListed → 404
                        {error: PAGE_WORDS event_over_member}. Nothing here writes: answers go through the Me page's routes
-  web/api_schedules.py install_schedules_api (called from api.py; §5.67 phase 4), officers, in a thread: GET /api/schedules → schedule_list, GET
+  web/api_schedules.py install_schedules_api (called from api.py; §5.67 phase 4), officers, in a thread: POST /api/schedules/draft {id, fields, edit} → schedule_draft.draft_view (nothing written), GET /api/schedules → schedule_list, GET
                        /api/schedules/{id} → schedule_json (404 NO_SCHEDULE_HERE). Writes stay elsewhere: POST /api/ops/change (kinds schedule /
                        schedule_remove, the box first) and POST /api/admin/raid/regulars by the schedule's id
 ```

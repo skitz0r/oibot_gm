@@ -67,7 +67,7 @@ understands; it answers in the words below.
   before; the roster is decided then) and when the rostered must **confirm by** (6 hours before). Officers set them per
   schedule — each schedule holds its own — on the Schedules page or with `/gm config raid`; a new schedule starts with the
   game's suggestion. A one-off locks 2 hours before and, by default, asks nobody to confirm.
-- **The four switches** of *Sheet timing* (the Schedules page's editor and **Edit event**; each has a **(?)** that says
+- **The four switches** of *Sheet timing* (*From signup to raid* on New schedule and Edit schedule, *Sheet timing* on **Edit event**; each has a **(?)** that says
   the same — hover it, tab to it or tap it). **By default the lock only closes signups**: *Lock Confirmation*,
   *Automated Fill Requests* and *Auto-fill on Auto Lock* start *Off* on a new schedule and a new one-off, so the lock
   rosters the board as it stands, asks nobody to confirm and DMs nobody for an open seat until an officer turns one on.
@@ -379,8 +379,8 @@ understands; it answers in the words below.
   award, while a loot council is held) and **Board posts** (where **Post board** posts; with no channel of its own and none
   on the guild, the event's signup sheet channel — *The signup sheet's channel* in the select). Empty means the guild's channel above; an event opened from a schedule takes the
   schedule's channels when it opens (every raid of it alike), so a later change to the schedule never moves an event
-  already open. They are set in a folded **Channels** section under the timing on New schedule, Edit schedule, New event
-  (a one-off) and Edit event, each select's empty choice naming where it falls back to (*#raid-signups (the guild's)*, or
+  already open. They are set on the **Channels** line of New schedule and Edit schedule (**Change** opens it), and in a folded
+  **Channels** section under the timing on New event (a one-off) and Edit event, each select's empty choice naming where it falls back to (*#raid-signups (the guild's)*, or
   *(the schedule's)* on an event from a schedule that names one); in Discord a **Channels** step in `/gm schedule` and
   `/raid edit` and the one-off of `/raid open` with Discord's own channel picker (a channel the bot can't post in is
   named at once, as on the Config page); in plain text and MCP as `sheet_channel`, `officers_channel`,
@@ -416,14 +416,14 @@ understands; it answers in the words below.
   saying exactly what it does. Once the event is open, **Edit event** shows the channel's name under *The channel made for this
   event* and changes its topic, its move to Archive and its delete until the event ends (site and MCP). Discord allows two
   topic changes in ten minutes; a change it refuses saves nothing. Rename the channel, move it or change who sees it in Discord.
-- **Each event's channel** (the schedule's own section, New schedule and Edit schedule, under Repeats; site only). The
+- **Each event's channel** (New schedule and Edit schedule, at the top of **Channels**; site only). The
   switch **A new channel for each event** turns it on; then the schedule holds the whole setup and every event it opens
   copies it: **Name** (the start of each channel's name; empty means the raid's), **Then** (what follows it from each
   event's own day: *the day and date* → *onyxia-mon-21-dec*, *the date* → *onyxia-21-dec*, or *nothing*, when every
   week's channel has the same name), **In**, the next three events' channel names, **Posts in the event's channel**
   (Signup sheet, Board posts, Loot log: at least one; Board posts brings the roster's assignments thread with it; each
   unticked post goes where Channels says), **Channel topic**, **Who can see the channel**, and the Archive move and
-  delete as above. Channels under Sheet timing shows the ticked posts as *A new channel for this event*. A change
+  delete as above. The Channels selects below it show the ticked posts as *A new channel for this event*. A change
   starts with the next event the schedule opens; events already open keep what they have. The schedule's Details show
   the next event's channel, its posts, who can see it and the Archive days. A name typed on a schedule before Then
   existed keeps being used as typed (Then shows *nothing*).
@@ -2988,7 +2988,14 @@ If someone changed the schedule meanwhile, the box is shown again under *"This c
 nothing is written and your changes are kept; pressing the verb on that box saves them.
 On the site: the **Schedules** page lists every schedule under *Active* and *Paused*, each with when it repeats; one
 schedule shows its *Next events* (a paused one its *Next event if resumed*). Officers add and edit them with **New
-schedule** and **Edit** (the lineup builder, §2a) and remove them. **Pause / Resume** sits beside Edit with one confirm (*"Nothing new opens from Alt night.
+schedule** and **Edit**, one form: *Name*, *How people join*, *Raids* (**Add a raid**, when each starts, its rosters,
+the arrows for the order; **Copy from a schedule** fills them in; an edit keeps its first raid), *When*, then *From
+signup to raid*. That is a timeline of the next event: when the sheet opens, the reminder, the lock and what it does,
+Confirm by, who fills open seats and the raid, each step with its own date and its settings beside it. A **Preset** sets
+the hours at once. A Raid team has *From roster to raid* instead. *Channels* and *Priority* are one line each until
+**Change** opens them. **Next event** beside the form says what the schedule would make as it stands: when it starts, its
+raids and seats, where and when the sheet posts, when it locks, who gets a DM. It also names what stops the save. On a
+phone it is under the form, and the save button stays at the bottom of the screen. Officers remove a schedule on its page. **Pause / Resume** sits beside Edit with one confirm (*"Nothing new opens from Alt night.
 … is already open and keeps its sheet. Its regulars stay."*). The editor saves only the fields you changed, so a pause made in
 Discord a moment ago is never undone by a Save on the site. **Remove** confirms with what goes: *"The Alt night schedule is
 removed. Ana, Bo and Cy come off its regulars and see a notice on their Me page. Barrow Deeps Sat 12 Dec 8:00 PM is already

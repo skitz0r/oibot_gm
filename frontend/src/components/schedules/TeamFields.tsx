@@ -40,10 +40,10 @@ export function KindCards({ words, team, onPick }: { words: PageWords; team: boo
 
 /** The form's Raiders section: who the bot expects, and the members it can't count as raiders because none of their
  *  characters is linked (schedule_view.team_block). Which rank is a raider is Config's, not a form's. */
-export function RaidersFacts({ words, team }: { words: PageWords; team: TeamBlock }) {
+export function RaidersFacts({ words, team, plain }: { words: PageWords; team: TeamBlock; /** its heading already says who is expected */ plain?: boolean }) {
   return (
     <Stack gap="sm">
-      <Facts items={[{ label: words.who_is_expected, value: team.expected }]} />
+      {plain ? <Text size="sm" fw={600}>{team.expected}</Text> : <Facts items={[{ label: words.who_is_expected, value: team.expected }]} />}
       {team.unlinked && (
         <Text size="sm" role="status" className={css.warn}>
           <b>{team.unlinked.words}:</b> {team.unlinked.names.join(", ")}. <Anchor component="button" type="button" size="sm" onClick={() => guardNav("/members")}>{words.unlinked_link}</Anchor>
@@ -55,7 +55,7 @@ export function RaidersFacts({ words, team }: { words: PageWords; team: TeamBloc
 
 /** The Raid team half of a Channels section: no signup sheet, and Board posts is the roster post's own Channel. Where it
  *  falls back to the sheet's channel, the choice names that channel, because the form shows no sheet. */
-const postsOf = (s: ChannelSection, words: PageWords, picked: Record<string, string | null>): ChannelSection => {
+export const postsOf = (s: ChannelSection, words: PageWords, picked: Record<string, string | null>): ChannelSection => {
   const sheet = s.fields.find((f) => f.key === s.team.sheet);
   const back = s.options.find((o) => o.value === picked[s.team.sheet])?.label ?? sheet?.empty;
   return { ...s, title: words.team_channels,
