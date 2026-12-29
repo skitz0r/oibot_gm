@@ -376,7 +376,7 @@ def site_mcp(reg, rs, monkeypatch):
 
 
 def test_mcp_tools_take_the_run_and_a_channel(reg):
-    assert list(inspect.signature(ms.post_board).parameters) == ["run", "channel", "ping", "ping_assigned", "guild"]
+    assert list(inspect.signature(ms.post_board).parameters) == ["run", "channel", "ping", "ping_assigned", "ask_confirm", "guild"]
     assert list(inspect.signature(ms.remove_board_post).parameters) == ["run", "guild"]
     for fn in (ms.post_board, ms.remove_board_post):
         assert fn.__doc__ and "DM" in fn.__doc__

@@ -860,7 +860,8 @@ def repost_sheet(run: str, channel: str | None = None, guild: Guild = None) -> s
 
 
 @mcp.tool()
-def post_board(run: str, channel: str | None = None, ping: bool = False, ping_assigned: bool = False, guild: Guild = None) -> str:
+def post_board(run: str, channel: str | None = None, ping: bool = False, ping_assigned: bool = False,
+               ask_confirm: bool | None = None, guild: Guild = None) -> str:
     """Post an event's board in Discord (the event page's Post board): one message per raid, in lineup order, each
     raid's groups and nothing else, and the bot keeps those messages current as the event changes until it ends.
     `run` = the event's key (any raid's key of it). `channel` (a name like #raid-boards, or an id): post there, and it
@@ -869,7 +870,9 @@ def post_board(run: str, channel: str | None = None, ping: bool = False, ping_as
     any that is gone; another channel moves the post. Nobody is DMed. `ping` = true (only when the person asked for it):
     one message under the post mentions everyone on the roster. `ping_assigned` = true (only when asked for too):
     everyone with an assignment is mentioned in the assignments' own post, now and when someone gets their first one
-    later. Otherwise nobody is mentioned. Refused once the event has ended or
+    later. Otherwise nobody is mentioned. `ask_confirm` (a Raid team
+    event only): true puts I'll be there / Can't make it under the roster post, false takes them off, omitted = as the
+    event is set. Refused once the event has ended or
     is cancelled. Look first (get_run)."""
     a = api(guild)
     url = f"/api/event/{run}/board"
@@ -885,7 +888,8 @@ def post_board(run: str, channel: str | None = None, ping: bool = False, ping_as
             if len(hits) != 1:
                 raise ToolError(f"no channel named {want}" if not hits else f"{want}: several channels match")
             pick = hits[0]
-    return msg(a.post(url, {"seen": box["fp"], "channel": pick, "ping": bool(ping), "ping_jobs": bool(ping_assigned)}))
+    return msg(a.post(url, {"seen": box["fp"], "channel": pick, "ping": bool(ping), "ping_jobs": bool(ping_assigned),
+                           **({} if ask_confirm is None else {"confirm": bool(ask_confirm)})}))
 
 
 @mcp.tool()
