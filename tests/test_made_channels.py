@@ -6,6 +6,7 @@ event; the guild's rule deletes channels in Archive (off unless turned on). Noth
 and nobody gets a DM from any of it."""
 from __future__ import annotations
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 
 import discord
@@ -413,3 +414,75 @@ def test_the_schedule_editor_gets_the_next_three_dates_per_day(reg):
     block = opts["channels"]["new_channel"]
     assert block["fields"] == ["sheet_channel", "board_channel", "loot_log_channel"]
     assert all(block["help"][k] for k in ("new_channel", "new_channel_then", "new_channel_posts", "new_channel_role", "delete_days"))
+
+
+# ---------------------------------------------------------------- Edit event: the made channel's own settings
+
+def edit_bot(reg, rs, **ask):
+    bot = MakeBot(reg, rs)
+    ev = open_made(bot, reg, rs, **ask)
+    first = rs.events[ev.key]
+    room = bot.rooms[first.made_channel_id]
+    room.topics = []
+
+    async def edit(**kw):
+        room.topics.append(kw["topic"])
+    room.edit = edit
+    return bot, first, room
+
+
+def test_edit_event_shows_and_changes_the_made_channels_settings(cats, rs):
+    from oibot_gm import consequences as cq
+    from oibot_gm import event_view
+
+    reg = cats
+    bot, first, room = edit_bot(reg, rs, new_channel_topic="Fire res", archive_days="2")
+    made = event_view.made_edit(reg, first, {str(room.id): room.name})
+    assert made["name"] == f"#{room.name}" and made["values"] == {"new_channel_topic": "Fire res", "archive_days": "2", "delete_days": None}
+    want = {"new_channel_topic": "Frost res", "archive_days": "7", "delete_days": "14"}
+    box = cq.reschedule_box(reg, rs, first, None, want, edit=True)
+    assert box["verb"] == "Save" and box["sentences"][0] == "Three settings of the event's channel change."
+    assert box["diff"] == ["Channel topic: Fire res → Frost res", "Move the event's channel to Archive: 2 days after the event → 7 days after the event",
+                           "Delete the event's channel from Archive: Off, the channel stays in Archive → 14 days after the move"]
+    said = run(bot.reschedule_event(reg, rs, first, timing=want, by="t"))
+    assert said == ["The settings of the channel made for Barrow Deeps are saved."]
+    assert room.topics == ["Frost res"] and (first.made_channel_archive_days, first.made_channel_delete_days) == (7, 14)
+    assert rc.made_settings(reg, first) == {"new_channel_topic": "Frost res", "archive_days": 7, "delete_days": 14}
+    assert rc.reschedule_refusal(reg, rs, first, None, want) == rc.MADE_SAME
+    run(bot.reschedule_event(reg, rs, first, timing={"archive_days": ""}, by="t"))
+    assert first.made_channel_archive_days is None and room.topics == ["Frost res"], "the topic is not sent again"
+    assert bot.dm_count() == 0
+
+
+def test_a_topic_discord_refuses_saves_nothing(cats, rs):
+    reg = cats
+    bot, first, room = edit_bot(reg, rs, archive_days="2")
+
+    async def refuse(**_kw):
+        raise RuntimeError("Missing Permissions")
+    room.edit = refuse
+    with pytest.raises(RegistryError, match="Discord refused the new topic"):
+        run(bot.reschedule_event(reg, rs, first, timing={"new_channel_topic": "x", "archive_days": "7"}, by="t"))
+
+    async def slow(**_kw):
+        await asyncio.sleep(5)
+    room.edit, bot.MADE_TOPIC_WAIT_S = slow, 0.01
+    with pytest.raises(RegistryError, match="two topic changes in ten minutes"):
+        run(bot.reschedule_event(reg, rs, first, timing={"new_channel_topic": "x"}, by="t"))
+    assert rc.made_settings(reg, first) == {"new_channel_topic": None, "archive_days": 2, "delete_days": None}
+
+
+def test_the_made_channels_settings_change_after_the_start_until_the_event_ends(cats, rs):
+    from oibot_gm import event_view
+
+    reg = cats
+    bot, first, _room = edit_bot(reg, rs, archive_days="2")
+    rc.place_run(reg, first, datetime.now(timezone.utc) - timedelta(hours=1), reg.config.team(first.team))
+    first.state = "locked"
+    run(bot.reschedule_event(reg, rs, first, timing={"archive_days": "7"}, by="t"))
+    assert first.made_channel_archive_days == 7
+    end(reg, rs, first, days_ago=0)
+    assert rc.reschedule_refusal(reg, rs, first, None, {"archive_days": "2"}) == rc.CHANNELS_CLOSED
+    first.state, first.made_channel_gone = "open", True
+    assert event_view.made_edit(reg, first, {}) is None
+    assert rc.reschedule_refusal(reg, rs, first, None, {"archive_days": "2"}) == rc.MADE_NONE

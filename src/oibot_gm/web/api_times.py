@@ -73,6 +73,7 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
         # people the plan puts on two events at once, then people placed on a time they did not pick
         v["warnings"] = (dt.clash(bot, reg, c)[0] + tc.not_picked(reg, c)[0]) if c.state == "open" else []
         v["card_posted"] = bool(c.message_id)
+        v["today"] = reg.now_local().strftime("%Y-%m-%d")  # Edit plan's Answers close: the calendar's first day
         # Edit plan: the card's channel, and the channels of every event the plan opens (Edit event's four)
         v["card_channel"] = str(c.channel_id) if c.message_id and c.channel_id else None
         v["card_channel_label"] = event_view.channel_label(names, c.channel_id) if v["card_channel"] else None
@@ -224,11 +225,13 @@ def install_times_api(app: FastAPI, bot, *, who, body, publish, resolve_member) 
     async def times_edit(request: Request, key: str):
         """Edit plan, any of: {name} (empty = the raid's name again), {channels: {sheet_channel, officers_channel,
         loot_log_channel, board_channel}} (every event the plan opens; an empty value = the guild's), {card_channel}
-        (the card is posted there and the old one deleted). A part left out stays."""
+        (the card is posted there and the old one deleted), {closes: 'YYYY-MM-DD HH:MM'} (empty = answers stay open until the
+        plan is confirmed). A part left out stays."""
         async def saved(v, c, d):
             await dt.edit_plan(bot, v.reg, c, v.name, name=str(d["name"] or "") if "name" in d else None,
                                channels=d["channels"] if isinstance(d.get("channels"), dict) else None,
-                               card=str(d["card_channel"]) if d.get("card_channel") else None)
+                               card=str(d["card_channel"]) if d.get("card_channel") else None,
+                               closes=(_when(v.reg, d["closes"]) if d["closes"] else "") if "closes" in d else None)
         return await plain(request, key, saved)
 
     @app.post("/api/times/{key}/post")

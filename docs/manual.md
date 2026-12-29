@@ -408,12 +408,14 @@ understands; it answers in the words below.
   channel, and taking the last one out means no channel is made. On an event's form, picking it shows **Name** (the raid
   and the day, *barrow-deeps-thu-17-dec*, until you type another, which is used as typed; the bot keeps letters, digits
   and hyphens), **In** (the Discord category; empty means the guild's, *Raid nights (the guild's)*), **Channel topic**
-  (the line Discord shows at the top of the channel, set once when it is made), **Who can see the channel** (whoever
+  (the line Discord shows at the top of the channel), **Who can see the channel** (whoever
   sees its category, or one role: then only that role, the officers' roles and the bot see it), the tick **Move the
   event's channel to Archive** with how many days **after the event** (1, 2, 3, 7, 14 or 30), and under it **Delete the
   event's channel from Archive** with how many days **after the move** (the guild's days, *14 days (the guild's)*, until
   you pick others; unticked, the channel stays in Archive even when the guild deletes). Every one of these has a (?)
-  saying exactly what it does.
+  saying exactly what it does. Once the event is open, **Edit event** shows the channel's name under *The channel made for this
+  event* and changes its topic, its move to Archive and its delete until the event ends (site and MCP). Discord allows two
+  topic changes in ten minutes; a change it refuses saves nothing. Rename the channel, move it or change who sees it in Discord.
 - **Each event's channel** (the schedule's own section, New schedule and Edit schedule, under Repeats; site only). The
   switch **A new channel for each event** turns it on; then the schedule holds the whole setup and every event it opens
   copies it: **Name** (the start of each channel's name; empty means the raid's), **Then** (what follows it from each
@@ -961,7 +963,8 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   prints the same sentences first. Members also get an **Absences** page in the rail, after Events: their own absences
   as the same month **Calendar** (bars named by the reason, the raid nights in teal) or a **List** whose **⋮** has
   **Change absence…** and **I'm back**; **Add an absence**, a day or a bar opens the same window as the Me page, and a
-  change shows its sentences first.
+  change shows its sentences first. A bar's window also has **I'm back**, or **Remove absence** for an officer, until the
+  absence is over.
 - **Away for a while**: press *I'll be away* on the card in the absences channel, or `/me absent add`, or the Me
   page. Nothing is typed: pick the **first day** (Today, Tomorrow, then the days after — *Later than this…* picks a
   week further out; on the site, a date picker) and **how long** (1 day up to 4 months — the same list everywhere),
@@ -2109,7 +2112,8 @@ Confirm by, Automated Fill Requests and An ask waits, each switch with its (?) �
 *Priority* (Seat order: First to join or By priority, the five weights from 0 to 6, and each raid's split) — all
 picked from lists, the same labels as the Schedules page's editor. **Save** shows the bot's box first: each change as
 *label: old → new* (*Locks: 24 hours before → 12 hours before*), then what changes, who is told and what can still be
-undone; if the event changed meanwhile the box comes back with the new facts and waits again. After the lock the
+undone; if the event changed meanwhile the box comes back with the new facts and waits again. **Cancel event** sits at the
+editor's foot too, with the same box as on the event's page. After the lock the
 editor shows only Automated Fill Requests and how long an ask waits; once the event has started it shows only its
 *Channels* (*"This event has started, so only its channels can change."*), which change until it ends — see §2 *A
 schedule's or an event's own channels* (the box says what moves, *"The signup sheet moves to #alt-signups with every
@@ -2408,7 +2412,9 @@ once. The plan is on the site under Events › Open and in `/raid times`:
   takes nobody else. **Come as** in a person's menu changes the character or spec they answered with.
 - **Reset Assignments** puts everyone back under Not placed; the held times stay held.
 - **Edit plan** gives the plan a name of its own (60 characters at most; empty is the raid's name again). The card,
-  the Events list and `/raid times` show it. It also sets where things post:
+  the Events list and `/raid times` show it. On the site, **Answers close** moves when members' answers close: at a time
+  you pick, or when the plan is confirmed. A later time opens answers that had already closed. MCP's `times_plan` does
+  the same with `closes`. Edit plan also sets where things post:
   - **Where members pick times** is the Discord channel with the post that lists the times and has the **Pick my times**
     button. If you pick another channel, the bot moves the post there. The answers stay, and nobody is pinged.
   - **Channels for the events this plan opens** are the four of Edit event (the signup sheet, the officers' cards, the loot log, the board
