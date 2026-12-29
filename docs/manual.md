@@ -199,6 +199,8 @@ understands; it answers in the words below.
   timing. Each schedule has an **id** of its own across the guild (*barrow-deeps*, *tuesday*), so one id always names one
   schedule. A raid has no event times of its own: its event times are an ordinary schedule (the one a guild had before is
   called *Raid nights*).
+- **Raid team** — a schedule or one-off event nobody signs up for: every raider is expected unless they are absent. The other
+  kind is **Signups**, where people join each event on its signup sheet. See *A raid team event* in §4.
 - **Regulars** — the people expected every week on a schedule that repeats, each on one character. Regulars belong to the
   schedule, not to the raid: removing the schedule takes them off it. Officers keep the list (each schedule's *Regulars* on the
   Schedules page, or `/roster add`); nothing is answered for them, they press Join like everyone else, and being one
@@ -2323,6 +2325,43 @@ An event is locked once, whoever asks first — the site, a card, chat, MCP or t
 roster is being built is told the groups are already being built. A move made while the lock (or *Place the rest*) is
 building them waits, then is refused as *"the board changed since you looked"* instead of being lost; check the board and
 move again.
+
+### A raid team event
+
+A schedule or a one-off event is one of two kinds, picked at the top of New schedule, Edit schedule and New event under
+**How people join**. **Signups** is the signup sheet described above. **Raid team** has no signup sheet: every raider is
+expected unless they are absent. A schedule can switch kind at any time. Events that are already open keep theirs.
+
+**Who is available.** A raider has a linked character at the in-game rank Config › Settings › **Raiders** names, or above
+it. A schedule with regulars expects its regulars instead. A raider with an absence that day is under **Away**. A raider
+rostered on another event at the same hours, or already rostered for that raid this lockout, is under **Can't make it**
+with the reason. The bot checks again every minute until the roster is posted, so an absence recorded late still counts.
+**Guests** are the people officers add with **Add a guest**. A member whose character isn't linked counts as a guest, and
+the form names them. A member can press **Can't make it** or **I'll be there** on the event's page or their Me page.
+
+**Officers.** The event opens a week before it starts, so there is time to build the board. Drag people into groups or
+press **Auto-fill groups**, as on any event. **Post roster** is where *Lock now* would be. It keeps the board exactly as
+it stands and posts it in Discord. Nothing posts on its own, and nobody gets a DM. After that the board still moves, and
+the post follows. These steps do not exist on a raid team event: a time the sheet opens, Auto Lock, the signup reminder,
+the lock confirmation DMs, Automated Fill Requests, and *Unlock*.
+
+Its **Roster post** settings, on the schedule or on the event:
+
+- **Confirmation buttons** (off by default) put **I'll be there** and **Can't make it** under the roster post. I'll be
+  there puts a ✅ beside the name, and the post counts how many said so. No answer keeps the seat. Can't make it opens
+  the seat and tells the officers in the event's updates thread. Someone can change from one to the other until the
+  event ends. They get their seat back if it is still open, else an officer places them.
+- **Confirmation reminder** (off by default) posts one message under the roster, that long before the raid. It pings only
+  the rostered people who haven't answered. No reminder goes out when the roster is posted after that hour.
+- **Ping the roster** (off by default) ticks *Ping everyone on the roster* in the Post roster box.
+
+**Send confirmation reminder** beside *Message the roster* sends the same reminder at once, at most once an hour.
+
+Attendance counts who was rostered. A raider left out of a posted roster never counts as a miss, because they didn't
+sign up. In plain text: *"make the Tuesday schedule a raid team"*, *"turn on confirmation buttons for Tuesday"*, *"remind
+the people who haven't confirmed tonight"*. Over MCP: `open_run` with `raid_team`, `schedule_set` with `raid_team`,
+`confirm_buttons`, `confirm_remind_hours` and `roster_ping`, and `remind_unconfirmed`. The schedule and event screens in Discord
+don't offer the kind yet. A choice of times always uses signups.
 
 ### A choice of times
 

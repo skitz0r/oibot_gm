@@ -276,13 +276,14 @@ class _Fields:
         self.rows.append((name, value, inline))
 
 
-def board_post_embeds(reg: Registry, ev: rc.RaidEvent, ico) -> list[discord.Embed]:
+def board_post_embeds(reg: Registry, ev: rc.RaidEvent, ico, *, ticks: set[int] | None = None) -> list[discord.Embed]:
     """One raid's board post (design 2026-11-27-post-board): the raid's name as the title, its start as a native
     timestamp, then its rosters and groups as the locked sheet draws them (roster_fields), one member per line with the
     spec icon of what they play in THIS raid — before the lock the officers' board (rc.board_rosters reads plays_in:
     the per-raid switch), after it the locked roster. Only the board: no Not placed, no Bench, no marks, no buttons, no
     mention. Nobody placed: one line. A raid that can't fit one embed continues in a second (a second message). Ended:
-    'Finished · …' over the roster; cancelled: 'Cancelled · …' alone."""
+    'Finished · …' over the roster; cancelled: 'Cancelled · …' alone. `ticks` (a Raid team event with confirmation buttons):
+    the members who pressed I'll be there, each with a ✅ after their name."""
     state = sheet_state(ev)
     unix = int(ev.start.timestamp())
     name = raid_name(reg, ev)
@@ -303,7 +304,8 @@ def board_post_embeds(reg: Registry, ev: rc.RaidEvent, ico) -> list[discord.Embe
         if len(rosters) == 1:  # one roster: its role counts under the time (several: each roster's head carries its own)
             desc += "\n" + _role_counts(ico, placed)
         icons = sum(len(ico("spec", f"{p.cls}:{p.spec}")) + len(p.character or p.signup_name) + 4 for p in placed) < EMBED_TOTAL_MAX - 600
-        roster_fields(rows, ico, rosters, lambda p: ((ico("spec", f"{p.cls}:{p.spec}") + " ") if icons else "") + (p.character or p.signup_name))
+        roster_fields(rows, ico, rosters, lambda p: ((ico("spec", f"{p.cls}:{p.spec}") + " ") if icons else "") + (p.character or p.signup_name)
+                      + (" ✅" if ticks and rc.player_uid(ev, p) in ticks else ""))
     e = discord.Embed(title=title, description=desc, colour=colour)
     thumb = raid_thumb_url(reg, ev.instance)
     if thumb:
@@ -643,7 +645,7 @@ def night_actions_row(reg: Registry, ev: rc.RaidEvent, rs=None):
     reads its first raid (ended, cancelled, started); without it `ev` answers for itself."""
     ui = discord.ui
     started = rc.end_refusal(ev) is None  # the event has started when its FIRST raid has (issue 14)
-    remind_no = rc.remind_refusal(reg, ev) if rc.run_confirms(reg, ev) else rc.NO_CONFIRMATIONS
+    remind_no = None if rc.confirm_buttons(reg, ev) else rc.remind_refusal(reg, ev) if rc.run_confirms(reg, ev) else rc.NO_CONFIRMATIONS
     prog = boss_progress(reg, ev)  # this raid's loot council(s), None without one
     down = bool((prog or {}).get("all_down"))  # the last boss is down: End is the next thing to press (L12)
     first_start = ev.start - timedelta(minutes=int(ev.starts or 0)) if rc.is_follow(ev) else ev.start  # the event starts with its first raid

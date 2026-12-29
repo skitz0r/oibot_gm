@@ -95,7 +95,7 @@ frontend/              React + Mantine app (Vite). components/board/* (SheetCard
                        the Events page's Lock now AND the SheetCard's Lock / Preview lock — SheetCard's own LockModal is gone: the server's box
                        (POST /lock preview `fill`) with box.choice as a checkbox, unticked, re-asked through replace on change; Preview lock =
                        /lock/preview for the current choice drawn under it (BoardPreview); Lock sends `seen` + `fill`; ConfirmBox AskBox `size`); shared.tsx EventHead (`sub`: the raids under the date, the members' page passes it); both Events pages print PAGE_WORDS events_failed / event_failed when a load failed, never "Loading…" for good;
-                       ComingUpView; HistoryView), components/schedules/* (ScheduleDetails, RegularsSection + RemovedRegulars, NameFields),
+                       ComingUpView; HistoryView), components/schedules/* (ScheduleDetails, RegularsSection + RemovedRegulars, NameFields, TeamFields = the Raid team half every form shares: KindCards (How people join), RaidersFacts, RosterPostFields, noSheet, teamOf),
                        components/raids/* (RulesView, PriorityView, ReadinessView), components/ReviewModal.tsx (THE edit-mode review: ReviewModal +
                        components/raids/AddRaid.tsx (the Raids page's Add a raid: name, size and length from /api/raids own_sizes / own_hours / own_name_max, one `raid_add` change; an own raid's
                        RulesView edits Name and Size, its Reset button reads Remove and is always shown — the box says why when it can't go — §5.70),

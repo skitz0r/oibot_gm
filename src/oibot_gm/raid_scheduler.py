@@ -208,7 +208,7 @@ class RaidSchedulerMixin:
         for sched, start in rc.occurrences(reg, now, lead=True):
             if rc.event_of_occurrence(rs, sched["id"], rc.occurrence_stamp(reg, start), reg=reg) is not None:
                 continue
-            if self.sheet_channel_of(reg, sched["raid"], sched["id"]) is None:
+            if not sched.get("raid_team") and self.sheet_channel_of(reg, sched["raid"], sched["id"]) is None:
                 await self._warn_unopened(reg, sched, start)
                 continue
             other = rc.one_off_at(rs, sched["raid"], start)  # every live run at that minute, not only the newest
@@ -258,6 +258,11 @@ class RaidSchedulerMixin:
                 except RegistryError:
                     pass
                 continue
+            if rc.raid_team(reg, ev):  # no reminder, no health card, no lock by the clock: raiders kept current, one reminder
+                await self.team_minute(reg, rs, ev, now)
+                state = sheet_state(ev)
+                if state == "open":
+                    continue
             if state == "open" and not ev.health_posted and now >= soft:
                 await self.post_health(reg, rs, ev, officer_ch, nudge=True)
                 await self.ops.emit(cfg, "info", f"{rc.run_words(reg, ev)}: health check posted, nudged {len(ev.nudged)}")

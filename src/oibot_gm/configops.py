@@ -142,6 +142,10 @@ Schedules (officer): WHEN a raid runs and its sheet timing. Each schedule has an
   | open_dm (true|false: DM every main when a sheet opens) | confirm (true|false: the lock asks the rostered to confirm)
   | auto_lock (true|false: "Auto Lock" — the bot locks each event at its lock time; false = an officer locks it)
   | auto_lock_fill (true|false: "Auto-fill on Auto Lock" — that lock fills the open seats; false = it rosters the board as it stands)
+  | raid_team (true = "Raid team": no signup sheet, every raider is expected unless absent, an officer posts the roster; false = "Signups")
+  | confirm_buttons (true|false, Raid team only: I'll be there / Can't make it on the roster post) | confirm_remind_hours (Raid team only:
+  that many hours before the raid the bot reminds the rostered who have not answered, in the roster's channel; none = no reminder)
+  | roster_ping (true|false, Raid team only: the first roster post pings everyone on it)
   | split_policy | sheet_channel (a #channel: where each event's signup sheet posts) | officers_channel (a #channel only officers
   see: the health and lock cards, the updates thread) | loot_log_channel (a #channel: the public loot log lines) |
   board_channel (a #channel: where Post board on the event page posts each raid's groups) — a channel
@@ -163,7 +167,9 @@ Runs (officer; target = the event key like bd-k7m2qx from the live-events list, 
     splits afterwards" = "barrow_deeps x2")>
     , path=<optional, a one-off only: its own channels "sheet_channel <#id>, officers_channel <#id>, loot_log_channel <#id>,
     board_channel <#id>" — where its sheet, its officers' cards, its loot log lines and its board post go instead of the guild's>
-    — opens the sheet now and posts it in the signup channel.
+    — opens the sheet now and posts it in the signup channel. A one-off with no signups, where every raider is expected unless
+    absent ("raid team event", "no signups"): path also has raid_team, and when asked confirm_buttons (I'll be there / Can't make it
+    on the roster post), confirm_remind_hours <N> (the bot reminds whoever has not answered N hours before the raid), roster_ping.
   run_reschedule: target, field=start with value=<"YYYY-MM-DD HH:MM" in guild time: the run's new start> — moves the whole run
     (every raid of it keeps its offset), answers stand, everyone who answered sees a notice, nobody is DMed; or field=<one of this
     run's own settings, before lock only: nudge_hours_before|lock_hours_before|confirm_hours_before (value = hours before the
@@ -174,7 +180,8 @@ Runs (officer; target = the event key like bd-k7m2qx from the live-events list, 
     priority) | weight_regular|weight_rank|weight_main|weight_sat_out|weight_signup_order (value 0-6) | split_policy
     (balanced|first|rotation: the target raid's split); and before or after the lock: fill_ask_hours (hours a fill ask waits) |
     autofill (on|off: the bot asks people for open seats); and until the event ends, after the lock and the start too:
-    sheet_channel | officers_channel | loot_log_channel | board_channel (value = a #channel, or none = its schedule's, else
+    confirm_buttons (on|off) | confirm_remind_hours (hours before the start, or none) | roster_ping (on|off) on a Raid team
+    event only; sheet_channel | officers_channel | loot_log_channel | board_channel (value = a #channel, or none = its schedule's, else
     the guild's) — the sheet, the officers' cards and a board post move there, nobody is DMed>, value. Its schedule keeps its own. Several run_reschedule ops on one
     run in a row are saved together ("move it to 9 PM and lock 12 h before").
   run_lineup: target, value=<the raids after the first one, in order: "<raid id> x<N>, <raid id>" ("barrow_deeps x2, onyxias_lair");
@@ -193,7 +200,7 @@ Runs (officer; target = the event key like bd-k7m2qx from the live-events list, 
   run_cancel: target, reason=<optional, for the officers only>, value=quiet when they ask for no line on the sheet's thread
     (default: one fixed line in the event's thread on its signup sheet; nobody is DMed either way — the sheet and every open ask card say Cancelled).
   run_remind: target — after lock: the Confirm / Can't DM again to everyone rostered who hasn't answered (their existing ask;
-    at most once an hour per run).
+    at most once an hour per run). On a Raid team event it is one message under the roster post, pinging them there.
   run_pause: target, value=pause|resume — stop / restart the fill engine for this run (an officer's own fill send still goes).
   run_withdraw: target, member — close the ask already sent to that member (fill or pre-lock suggestion); their card says never mind.
   run_reopen: target — undo an END by mistake, within the hour (never a cancelled run: open a new one). Only for an event
@@ -960,6 +967,18 @@ def _open_time(reg: Registry, rid: str, value: str | None, schedule: str | None 
 _OPEN_CHANNEL_RE = re.compile(r"(sheet_channel|officers_channel|loot_log_channel|board_channel)\s*[=:]?\s*(<#\d+>|\d+)")
 
 
+def _open_team(text: str | None) -> dict | None:
+    """run_open's `path`: a one-off run as a Raid team, 'raid_team, confirm_buttons, confirm_remind_hours 24, roster_ping'
+    → its registry.TEAM_FIELDS, None for a signup event."""
+    from .registry import TEAM_BOOLS, team_args
+
+    text = (text or "").lower()
+    if not re.search(r"\braid_team\b", text):
+        return None
+    hours = re.search(r"\bconfirm_remind_hours\s*[=:]?\s*(\S+)", text)
+    return team_args({**{f: True for f in TEAM_BOOLS if re.search(rf"\b{f}\b", text)}, "confirm_remind_hours": hours[1].strip(",") if hours else None})
+
+
 def _open_channels(text: str | None) -> dict[str, str]:
     """run_open's `path`: a one-off's own channels 'sheet_channel <#id>, loot_log_channel <#id>' → {field: id as text}."""
     return {f: v.strip("<#>") for f, v in _OPEN_CHANNEL_RE.findall(text or "")}
@@ -1218,7 +1237,8 @@ def _made_channel_words(reg: Registry, f: str, v) -> str:
 def _schedule_words(reg: Registry, rid: str, fields: dict, sid: str | None = None) -> str:
     """What a schedule setting becomes, in words (12-hour; 'the game's suggestion' for sheet timing set back to inherit,
     'the raid's' for a split set back to the raid's)."""
-    from .registry import RAID_BOOL_FIELDS, RAID_HOURS_FIELDS, SCHEDULE_TIMING, parse_days, parse_slots, parse_time, schedule_value
+    from .constants import hours_words
+    from .registry import RAID_BOOL_FIELDS, RAID_HOURS_FIELDS, SCHEDULE_TIMING, TEAM_FIELDS, parse_days, parse_slots, parse_time, schedule_value
 
     out = []
     for f, v in fields.items():
@@ -1230,6 +1250,10 @@ def _schedule_words(reg: Registry, rid: str, fields: dict, sid: str | None = Non
             out.append("day " + " and ".join(str(d) for d in parse_days(v)))
         elif f == "time":
             out.append(reg.time_label(parse_time(v)))
+        elif f in TEAM_FIELDS:
+            nv = schedule_value(f, v)
+            out.append(PAGE_WORDS["join_kinds"]["team" if nv else "signups"]["label"] if f == "raid_team" else
+                       f"{PAGE_WORDS['schedule_fields'][f]}: " + ((f"{hours_words(nv)} before" if nv else "off") if f == "confirm_remind_hours" else "on" if nv else "off"))
         elif f in RAID_HOURS_FIELDS or f in RAID_BOOL_FIELDS or f == "split_policy":
             nv = schedule_value(f, v)
             if nv is None and f in SCHEDULE_TIMING:
@@ -3213,7 +3237,7 @@ def _describe_schedule(reg: Registry, op: ConfigOp) -> str:
     """'Barrow Deeps · Alt run: Saturdays 8:00 PM → Saturdays 9:00 PM' — the schedule's current value → the new one,
     in words (every part of a merged op). Raises RegistryError when the op can't apply (an id with ':', no such
     schedule and no raid named for a new one, a value that won't parse)."""
-    from .registry import ID_TAKEN, NO_SCHEDULE, SCHEDULE_EXISTS
+    from .registry import ID_TAKEN, NO_SCHEDULE, SCHEDULE_EXISTS, TEAM_FIELDS
 
     if op.op == "schedule_remove":
         cur = reg.schedule_entry(_schedule_sid(op))
@@ -3239,7 +3263,7 @@ def _describe_schedule(reg: Registry, op: ConfigOp) -> str:
         return f"{name}: new schedule {sid} — {new}{after}"
     own = reg.schedule_def(rid, sid)["schedule"]["own"]
     now = {f: (own.get(f) if f in own else "inherit") if f not in ("kind", "slots", "days", "time", "rosters", "active", "name", "follow",
-                                                                   *SCHEDULE_CHANNELS, *NEW_CHANNEL_FIELDS) else cur.get(f) for f in fields}
+                                                                   *SCHEDULE_CHANNELS, *NEW_CHANNEL_FIELDS, *TEAM_FIELDS) else cur.get(f) for f in fields}
     if "lineup" in fields:  # an edit's whole lineup: the one it has now (its raid, its follow-on, the raids after it)
         from .registry import row_lineup
 
@@ -3292,6 +3316,9 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         if chans.get("sheet_channel"):
             where = f"<#{chans['sheet_channel']}>"
         own = "".join(f", its {f.replace('_channel', '').replace('_', ' ')} in <#{v}>" for f, v in chans.items() if f != "sheet_channel")
+        if (_open_team(op.path) if sid == rc.ADHOC_SCHEDULE else reg.schedule_def(rid, sid).get("raid_team")):
+            return (f"open {reg.raid_def(rid).get('name', rid)}{sname} {reg.local12(start)}{then} now as a Raid team event: every raider is expected unless absent, "
+                    "and nothing is posted until an officer posts the roster" + (f". {beside}" if beside else ""))
         return (f"open {reg.raid_def(rid).get('name', rid)}{sname} {reg.local12(start)}{then} now: sheet posted in {where}{own}, absences pre-filled"
                 + (f". {beside}" if beside else ""))
     if op.op == "test":
@@ -3419,6 +3446,13 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         if why:
             raise RegistryError(why)
         return f"{run_words(reg, first)}: " + " ".join(lineup_consequence(reg, rs, first, lineup))
+    if op.op == "run_remind" and rc.raid_team(reg, ev):  # one message under the roster post, nobody DMed
+        from .consequences import confirm_reminder_box
+
+        b = confirm_reminder_box(reg, rs, ev)
+        if b["verb"] is None:
+            raise RegistryError(b["sentences"][0])
+        return f"{label}: " + " ".join(b["sentences"])
     if op.op == "run_remind":
         why = rc.remind_refusal(reg, ev)
         if why:
@@ -4217,10 +4251,13 @@ async def _apply_with_bot(reg: Registry, op: ConfigOp, by: str, bot, by_id: int 
         rid = op.target or ""
         start, sid = _open_time(reg, rid, op.value, op.field)
         later = lineup_of_op(reg, rid, op.text) or []  # one later raid travels as `follow` (the verb's older keyword), more as `lineup`
-        chans = _open_channels(op.path) if rc.which_run(reg, rid, start, sid)["schedule"] == rc.ADHOC_SCHEDULE else {}  # a one-off's own
+        one_off = rc.which_run(reg, rid, start, sid)["schedule"] == rc.ADHOC_SCHEDULE
+        chans = _open_channels(op.path) if one_off else {}  # a one-off's own
+        team = _open_team(op.path) if one_off else None
         ev = await bot.open_run_and_post(reg, rs, rid, start, by, follow=later[0] if len(later) == 1 else None, schedule=sid,
-                                         **({"lineup": later} if len(later) > 1 else {}), **({"channels": chans} if chans else {}))
-        return f"opened {run_words(reg, ev)}" + ("" if ev.message_id else " (no signup channel set, so the sheet was not posted)")
+                                         **({"lineup": later} if len(later) > 1 else {}), **({"channels": chans} if chans else {}),
+                                         **({"raid_team": team} if team else {}))
+        return f"opened {run_words(reg, ev)}" + ("" if ev.message_id or rc.raid_team(reg, ev) else " (no signup channel set, so the sheet was not posted)")
     if op.op == "absence_clear":  # THE "I'm back" verb (discord_people.im_back): the absence goes, its sheets re-open
         from . import discord_people
 
@@ -5635,7 +5672,7 @@ def _amount(v, unit: str) -> str:
 
 
 _HOUR_FIELDS = ("signup_lead_hours", "nudge_hours_before", "lock_hours_before", "confirm_hours_before", "fill_ask_hours")
-_SWITCH_FIELDS = ("nudge", "autofill", "open_dm", "confirm", "auto_lock", "auto_lock_fill", "extra_rosters")
+_SWITCH_FIELDS = ("confirm_buttons", "roster_ping", "nudge", "autofill", "open_dm", "confirm", "auto_lock", "auto_lock_fill", "extra_rosters")
 
 
 def _schedule_value_words(reg: Registry, rid: str, setting: str, value, s: dict | None):
@@ -5655,6 +5692,12 @@ def _schedule_value_words(reg: Registry, rid: str, setting: str, value, s: dict 
         return got if got is not None else (True if setting == "active" else None)
 
     def one(v):
+        if setting == "raid_team":
+            return PAGE_WORDS["join_kinds"]["team" if v else "signups"]["label"]
+        if setting == "confirm_remind_hours":
+            return f"{hours_words(v)} before" if v else PAGE_WORDS["reminder_off"]
+        if setting in ("confirm_buttons", "roster_ping"):
+            return switch_words(setting, v)
         if setting in _HOUR_FIELDS:
             if v is None:
                 d = fallback()

@@ -1372,7 +1372,7 @@ def test_the_events_page_asks_with_the_servers_box_and_lives():
     sign = _code_only((SRC / "components" / "events" / "SignupsSection.tsx").read_text())
     tabs = _code_only((SRC / "components" / "events" / "SignupTabs.tsx").read_text())  # the tabs body, shared with the members' page
     assert "<MemberMenu" in sign and "<SomeoneElse" in sign and 'tabs={["in", "maybe", "sub", "out", "none"]}' in sign
-    assert "useState<SignupTab>(tabs[0])" in tabs and "<Tabs.Tab" in tabs and 'kind="spec"' in tabs and 'kind="class"' in tabs, "tabs, Joined first, grouped by class"
+    assert "useState<SignupTab | TeamTab>(tabs[0])" in tabs and "<Tabs.Tab" in tabs and 'kind="spec"' in tabs and 'kind="class"' in tabs, "tabs, Joined first, grouped by class"
     act = _code_only((SRC / "components" / "events" / "ActivitySection.tsx").read_text())
     assert "Activity · " in act and "aria-expanded" in act
 
@@ -1802,7 +1802,8 @@ def test_each_sheet_timing_switch_carries_the_servers_help():
                           "sheet_channel", "officers_channel", "loot_log_channel", "board_channel",  # the Channels section's (?)s
                           # the made channel's (?)s: the schedule's own section and an event's form (the owner, 2026-12-16)
                           "new_channel", "new_channel_name", "new_channel_base", "new_channel_then", "new_channel_category",
-                          "new_channel_posts", "new_channel_topic", "new_channel_role", "archive_days", "delete_days"}
+                          "new_channel_posts", "new_channel_topic", "new_channel_role", "archive_days", "delete_days",
+                          "confirm_buttons", "confirm_remind_hours", "roster_ping"}  # a Raid team's roster post (2026-12-28)
     assert f"With {F['auto_lock']} off" in help_["auto_lock"] and f"With {F['auto_lock_fill']} off" in help_["auto_lock_fill"]
     for k, text in help_.items():
         sentences = [x for x in text.split(". ") if x]

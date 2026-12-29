@@ -18,20 +18,20 @@ export function ScheduleDetails({ view, lineup }: { view: ScheduleView; lineup: 
     <>
       <ViewSection title="Details"><Facts items={view.details} /></ViewSection>
       <ViewSection title="Lineup">{lineup}</ViewSection>
-      <ViewSection title="Sheet timing"><Facts items={view.timing} /></ViewSection>
+      {view.timing.length > 0 && <ViewSection title="Sheet timing"><Facts items={view.timing} /></ViewSection>}
       {!view.gone && <ViewSection title="Next events">
         {view.next.length === 0 ? <Text size="sm" c="dimmed">{view.next_empty}</Text> : (
           <div className={css.scroll}>
             <Table verticalSpacing={8} horizontalSpacing={8}>
               <Table.Thead>
-                <Table.Tr><Table.Th>Starts</Table.Th><Table.Th>Sheet opens</Table.Th><Table.Th>Locks</Table.Th></Table.Tr>
+                <Table.Tr><Table.Th>Starts</Table.Th><Table.Th>{view.raid_team ? "Event opens" : "Sheet opens"}</Table.Th>{!view.raid_team && <Table.Th>Locks</Table.Th>}</Table.Tr>
               </Table.Thead>
               <Table.Tbody>
                 {view.next.map((n) => (
                   <Table.Tr key={n.occurrence}>
                     <Table.Td fw={700}><Anchor component={Link} to={night(n)} onClick={guardClick(night(n))} fw={700}>{n.starts}</Anchor></Table.Td>
                     <Table.Td>{n.opens}</Table.Td>
-                    <Table.Td>{n.locks}</Table.Td>
+                    {!view.raid_team && <Table.Td>{n.locks}</Table.Td>}
                   </Table.Tr>
                 ))}
               </Table.Tbody>

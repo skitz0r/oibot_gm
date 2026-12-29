@@ -124,6 +124,30 @@ Extra Rosters: Off → On
 ## schedule · clear · extra_rosters
 Extra Rosters: On → Off (default)
 
+## schedule · set · raid_team
+How people join: Signups → Raid team
+
+## schedule · clear · raid_team
+How people join: Raid team → Signups
+
+## schedule · set · confirm_buttons
+Confirmation buttons: Off → On
+
+## schedule · clear · confirm_buttons
+Confirmation buttons: On → Off
+
+## schedule · set · confirm_remind_hours
+Confirmation reminder: Off → 24 hours before
+
+## schedule · clear · confirm_remind_hours
+Confirmation reminder: 24 hours before → Off
+
+## schedule · set · roster_ping
+Ping the roster: Off → On
+
+## schedule · clear · roster_ping
+Ping the roster: On → Off
+
 ## schedule · set · weights
 Priority: Rank 3 (raid default) → Rank 5
 

@@ -47,6 +47,7 @@ export function BoardView({ e, meta, onBoard, onHide, onReload, variant, bankAct
   const readOnly = event && e.state !== "open" && e.state !== "locked";  // a finished event: the board as it was locked
   const drags = !readOnly;  // the lock closes the sheet to members, not to officers: a locked event's drag asks with the server's box
   const [askBox, boxDialog] = useConfirmBox(event ? ["run:"] : []);
+  const ticks = new Set(e.ticks || []);  // a Raid team event: who pressed I'll be there under the roster post
   const conf = Object.fromEntries((e.confirmations || []).map((c) => [c.display_name, c.answer]));
   const drag = useRef<Drag | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -231,7 +232,7 @@ export function BoardView({ e, meta, onBoard, onHide, onReload, variant, bankAct
   });
   const chip = (s: Seat, from: Drag["from"], mark?: string | null) => (
     <Box key={s.display_name} draggable={drags && !readOnly} onDragStart={drags && !readOnly ? onDragStart(s.display_name, from) : undefined} style={{ cursor: drags && !readOnly ? "grab" : undefined, opacity: moving === s.display_name ? 0.5 : undefined, padding: "2px 6px", borderRadius: 6, background: from ? "transparent" : "var(--mantine-color-slate-6)", border: from ? "1px solid transparent" : "1px solid var(--mantine-color-slate-5)" }}>
-      <SeatLine meta={meta} s={s} mark={locked && !readOnly && (!event || e.confirms !== false) ? (mark ?? null) : undefined} right={<>{event && !locked && !from && pins[s.display_name] === "out" && <Text span size="xs" c="red.4" style={{ whiteSpace: "nowrap" }}>{meta.page_words.kept_off}</Text>}<PinMark meta={meta} pin={pins[s.display_name]} /><TentativeMark meta={meta} on={!!from && answers[s.display_name] === "maybe"} />{!readOnly && <Box ml="auto" onClick={(ev) => ev.stopPropagation()}><MemberMenu run={e.key} uid={s.uid} name={s.display_name} onDone={onReload || (() => undefined)} moves={movesFor(s.display_name, from)} meta={event ? meta : undefined} /></Box>}</>} />
+      <SeatLine meta={meta} s={s} mark={locked && !readOnly && (!event || e.confirms !== false) ? (mark ?? null) : undefined} right={<>{ticks.has(s.display_name) && <Tooltip label={meta.page_words.said_yes}><Text span size="xs" aria-label={meta.page_words.said_yes}>{markOf(meta, "yes").mark}</Text></Tooltip>}{event && !locked && !from && pins[s.display_name] === "out" && <Text span size="xs" c="red.4" style={{ whiteSpace: "nowrap" }}>{meta.page_words.kept_off}</Text>}<PinMark meta={meta} pin={pins[s.display_name]} /><TentativeMark meta={meta} on={!!from && answers[s.display_name] === "maybe"} />{!readOnly && <Box ml="auto" onClick={(ev) => ev.stopPropagation()}><MemberMenu run={e.key} uid={s.uid} name={s.display_name} onDone={onReload || (() => undefined)} moves={movesFor(s.display_name, from)} meta={event ? meta : undefined} /></Box>}</>} />
     </Box>
   );
   const groupSummary = (sm: GroupSummary, gi: number) => sm.groups[gi];

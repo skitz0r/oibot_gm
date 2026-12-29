@@ -204,7 +204,7 @@ def test_an_open_event_reads_by_its_sections(officer_client, reg, rs):
     assert len(hy["sheet"]["board"]["bank"]) == 18 and hy["autofill"] == {"working": False, "words": None, "failed": False}
     assert hy["short"] == rc.needs(reg, ev)["roles"]
     assert j["lineup"] == rc.run_lineup(reg, rs, ev) and j["start_iso"] == ev.start.isoformat()
-    assert set(j["timing"]) == set(rc.EVENT_TIMING) - {"split_policy"} and rc.timing_changes(reg, ev, j["timing"]) == {}, "sent back as it is, it changes nothing"
+    assert set(j["timing"]) == set(rc.EVENT_TIMING) - {"split_policy", *rc.TEAM_EDIT} and rc.timing_changes(reg, ev, j["timing"]) == {}, "sent back as it is, it changes nothing"
     assert len(j["signups"]["rows"]["in"]) == 18 and {"uid", "display_name", "character", "cls", "spec"} <= set(j["signups"]["rows"]["in"][0])
     assert {p["uid"] for p in j["people"]} == {str(REAL + i) for i in range(18, 24)}, "Answer for someone: the members with no answer"
     assert j["activity"] and all(set(a) == {"when", "line"} for a in j["activity"])

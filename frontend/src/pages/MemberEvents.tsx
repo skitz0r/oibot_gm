@@ -100,8 +100,8 @@ function MemberEvent({ ev, meta, ask, onDone }: {
         </Stack>
       </ViewSection>
       <EventDetails details={ev.details} />
-      <ViewSection title="Signups">
-        <SignupTabs tabs={["in", "maybe", "sub", "out", "away"]} counts={ev.signups.counts} rows={ev.signups.rows} meta={meta} />
+      <ViewSection title={ev.raid_team ? meta.page_words.team_title : "Signups"}>
+        <SignupTabs tabs={ev.raid_team ? ["in", "out", "away"] : ["in", "maybe", "sub", "out", "away"]} words={ev.raid_team ? meta.page_words.team_tabs : undefined} counts={ev.signups.counts} rows={ev.signups.rows} meta={meta} />
       </ViewSection>
       {ev.rosters.length > 0 && (
         <ViewSection title="Roster">

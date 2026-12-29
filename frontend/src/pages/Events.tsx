@@ -15,7 +15,7 @@ import { EventLoot } from "../components/events/EventLoot";
 import { RoleSwitches } from "../components/events/RoleSwitches";
 import { EventBoard, pickedPart } from "../components/events/EventBoard";
 import { Assignments } from "../components/events/Assignments";
-import { BoardPostButton } from "../components/events/BoardPost";
+import { BoardPostButton, PostRosterButton } from "../components/events/BoardPost";
 import { useAfterDrag } from "../components/board/shared";
 import { useRescheduleBox } from "../components/events/RescheduleBox";
 import { useLockBox } from "../components/events/LockBox";
@@ -189,6 +189,7 @@ function LiveEvent({ ev, meta, onChanged, sentAt }: { ev: EventView; meta: Meta;
           {/* Edit event (the third action): every setting of this event alone (components/events/EditEvent); after the lock only what still applies */}
           {ev.actions.edit && <Button variant="default" onClick={() => guardNav(`/events/${encodeURIComponent(ev.key)}/edit`)}>Edit event</Button>}
           {ev.actions.lock && ev.boxes.lock && <Button onClick={lock}>Lock now</Button>}
+          {ev.raid_team && ev.state === "open" && ev.board_post && <PostRosterButton ev={ev} onChanged={onChanged} />}
           <EventMore ev={ev} meta={meta} onChanged={onChanged} />
         </Group>
       </EventHead>
