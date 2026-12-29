@@ -716,7 +716,8 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         sheets = [me_sheet_row(reg, rs, ev, m, v.uid) for ev in rs.live()]  # My raids and absences: one row per live raid (api_me.me_sheet_row)
         primary, flex = reg.roles_of(m) if m else (None, [])
         today = reg.now_local().date().isoformat()
-        standing, grank = discord_armory.guild_standing(reg, m) if m and not m.test else (None, None)  # Member / Guest + in-game rank, as Members shows it
+        standing = discord_armory.guild_standing(reg, m)[0] if m and not m.test else None  # Member / Guest + in-game rank, as Members shows it
+        grank = discord_armory.roster_standing(reg, m)[1] if standing else None
         return {
             "display_name": m.display_name if m else v.name, "registered": m is not None,
             "characters_rev": reg.characters_rev(m) if m else None, "rank": m.rank if m else None,  # the table's base (a stale save is refused, 409)
@@ -2847,9 +2848,10 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             away = None if nxt is None else (f"away until {reg.day_label(nxt.end)}" if nxt is away_now
                                              else f"away {reg.day_label(nxt.start)}" + (f" to {reg.day_label(nxt.end)}" if nxt.end != nxt.start else ""))
             counted = tracked and not m.test and reg.attendance(m, days, bench=True)[1] > 0
-            standing, grank = (None, None) if m.test else discord_armory.guild_standing(reg, m)  # Member / Guest + the in-game rank (display only)
+            standing = None if m.test else discord_armory.guild_standing(reg, m)[0]  # Member / Guest, Always a raider counted
+            grank = discord_armory.roster_standing(reg, m)[1] if standing else None  # the in-game rank as the roster gives it
             rows.append({"uid": str(m.discord_id), "display_name": m.display_name, "verification": reg.verification(m.discord_id), "privilege": "test" if m.test else p,
-                         "rank": m.rank, "standing": standing, "guild_rank": discord_armory.rank_words(grank, reg),
+                         "rank": m.rank, "standing": standing, "guild_rank": discord_armory.rank_words(grank, reg), "always_raider": m.always_raider,
                          "dm": not m.dm_opt_out, "characters_rev": reg.characters_rev(m), "test": bool(m.test),
                          "characters": [char_json(reg, c, seat_runs(reg, rs, m)) for c in chars], "absences": [absence_json(reg, a) for a in upcoming],
                          "away": away, "away_now": away_now is not None,
@@ -3114,6 +3116,29 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         def go(v, d):
             return v.reg.set_dm(m.discord_id, bool(d.get("on")), v.name)
         return await run(request, go, officer=True)
+
+    @app.post("/api/members/raiders")
+    async def members_raiders(request: Request):
+        """Always a raider on or off for one member or many (officers): {uids | members, on, preview} → Registry.set_raiders,
+        one commit, all or nothing. `preview` → {sentences} (consequences.raiders_consequence). From MCP it needs the actor
+        (D8: it is a rank decision)."""
+        v, d = await body(request, officer=True)
+        refs = d.get("members") or d.get("uids")
+        if not isinstance(refs, list) or not isinstance(d.get("on"), bool):
+            return JSONResponse({"error": "uids must be a list, and on must be true or false."}, status_code=400)
+        people_actor(v, [{"rank": True}], bool(d.get("preview")))
+        ids = []
+        for ref in refs:
+            m = resolve_member(v.reg, ref)
+            if not visible(v, m):  # another officer's rehearsal puppet
+                raise HTTPException(400, "unknown member")
+            ids.append(m.discord_id)
+        if d.get("preview"):
+            try:
+                return {"preview": True, "sentences": cq.raiders_consequence(v.reg, ids, d["on"], by_id=v.uid)}
+            except RegistryError as e:
+                return JSONResponse({"error": str(e)}, status_code=400)
+        return await run(request, lambda v, d: v.reg.set_raiders(ids, d["on"], v.name, by_id=v.uid), officer=True)
 
     @app.post("/api/members/absence")
     async def members_absence(request: Request):

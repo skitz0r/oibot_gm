@@ -163,7 +163,7 @@ standing.py            THE priority rank (Jon 2026-12-14, "order by in-game rank
                        'alt' unchanged, the officer's rank otherwise (and for puppets); guild_ranks_in_use; rank_label / shown_rank (words
                        beside a character). constants.rank_order orders them (g0 = 0 … g9 = 2 = trial's place); loot.scoring.rank_key
                        reads 'g<n>' as rank_factor.member. Every Player.rank built from the registry goes through it. is_raider(reg, m) =
-                       in the guild at GuildConfig.raider_rank or above (the No answer yet tab's two parts; None = nobody can tell);
+                       in the guild at GuildConfig.raider_rank or above, or marked Member.always_raider (Registry.set_raiders) (the No answer yet tab's two parts; None = nobody can tell);
                        parse_raider_rank / raider_rank_words = that setting's one reader and its words;
                        parse_rank_names / rank_names_words = the ranks' names the owner types (GuildConfig.rank_names; discord_armory.rank_words(i, reg) prints them).
 ```

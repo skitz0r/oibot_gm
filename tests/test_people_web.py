@@ -389,6 +389,26 @@ def test_members_set_rank_is_the_members_and_refuses_an_alt(w):
     assert r.status_code == 400
 
 
+def test_officers_mark_several_members_always_a_raider_in_one_press(w):
+    from oibot_gm import consequences as cq
+
+    a, b = member(w), member(w, 1)
+    ids, url = [str(a.discord_id), str(b.discord_id)], "/api/members/raiders"
+    assert w.c.post(url, json={"uids": ids, "on": True}, headers=as_user(w, a.discord_id)).status_code == 403, "officers only"
+    h = as_user(w, OFFICER)
+    p = w.c.post(url, json={"uids": ids, "on": True, "preview": True}, headers=h).json()
+    assert p["sentences"] == cq.raiders_consequence(w.reg, [int(i) for i in ids], True, by_id=OFFICER) and not w.reg.members[a.discord_id].always_raider
+    assert w.c.post(url, json={"uids": ids, "on": True}, headers=h).status_code == 200
+    rows = {r["uid"]: r for r in w.c.get("/api/members", headers=h).json()["rows"]}
+    assert all(rows[i]["always_raider"] for i in ids)
+    assert w.c.post(url, json={"uids": ids[:1], "on": False}, headers=h).status_code == 200
+    assert not w.reg.members[a.discord_id].always_raider and w.reg.members[b.discord_id].always_raider
+    for bad in ({"uids": ids[0], "on": True}, {"uids": ids, "on": "yes"}, {"uids": [], "on": True}, {"uids": ["1"], "on": True}):
+        assert w.c.post(url, json=bad, headers=h).status_code == 400, bad
+    bearer = {"Authorization": f"Bearer {TOKEN}"}
+    assert w.c.post(url, json={"members": [a.display_name], "on": True}, headers=bearer).status_code == 403, "MCP needs the actor (D8)"
+
+
 def test_members_dm_and_me_dm_use_the_one_verb(w):
     m = member(w)
     h = as_user(w, OFFICER)

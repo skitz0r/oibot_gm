@@ -101,7 +101,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        People (design §5.41): save_character_table(officer=, by_id=, rev=) validates the whole table on a copy (check_character_table)
                        then one commit; CharactersChanged on a stale rev; rank per MEMBER on the main (Member.rank, settle_ranks — alts always "alt"),
                        set_rank(uid, rank, by, by_id) / confirm(uid, label, by, by_id) refuse your own (owner aside) and another officer's live puppet
-                       (puppet_refusal); add_absence refuses overlaps + a reason past ABSENCE_REASON_MAX (check_absence = no write; ignore= the absence a change replaces); change_absence = new days + reason in ONE save (keeps by + created_at); set_dm;
+                       (puppet_refusal); add_absence refuses overlaps + a reason past ABSENCE_REASON_MAX (check_absence = no write; ignore= the absence a change replaces); change_absence = new days + reason in ONE save (keeps by + created_at); set_dm; set_raiders (Always a raider for many in one commit, all or nothing; raider_mark_targets = its refusals);
                        remove_schedule takes its regulars off (D30, no DM); owner_refusal / owner_consequence / set_owner (D50).
                        Auras (§5.43): set_buff_overrides / set_family_overrides = one validated write per buff / family, restored on refusal (the
                        single-field verbs call them); family_slug(name) (ids never typed; taken → -2); aura_override_counts / aura_reset_sentence.
@@ -110,7 +110,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        (None until ATTENDANCE_MIN_RUNS real runs: neutral), attendance_text = THE sentence; window = loot_cfg attendance.window_days
                        Phase 3 (§5.44): comp_slot / comp_slot_words (a minimum's slot; set_minimums replaced set_comp_targets); schedule_removal_effects →
                        Effects(regulars, open_runs, loses).lines()/sentence() (loses = the open runs' lock fate: the raid's weights, no regulars);
-                       schedule_runs_open; timezone_runs(zone, rs) = THE rows (old/new/moved, locked, movable) behind timezone_change_effects(zone, rs,
+                       schedule_runs_open; zone_words = the zone every time picker names ('PT'; meta `zone`), pick12(t) = a start as an
+                       option to pick ('Thu 10 Dec 6:30 PM PT'); timezone_runs(zone, rs) = THE rows (old/new/moved, locked, movable) behind timezone_change_effects(zone, rs,
                        mode) and timezone_refusal (a locked run + no mode → refused); set timezone carries field keep|move (ops_from_fields
                        timezone_runs), rc.move_runs_with_clock moves only starts_at (same key/sheet/signups), on the loop via _apply_async
                        Setup (§5.46): GuildConfig.error_dm_ids (None = the owner, [] = nobody; set_error_dms / error_dm_targets / error_dm_words) and

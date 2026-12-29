@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ActionIcon, Anchor, Badge, Box, Button, Card, Collapse, Group, Menu, Stack, Tabs, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Anchor, Badge, Box, Button, Card, Checkbox, Collapse, Group, Menu, Stack, Tabs, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconCalendarOff, IconChevronDown, IconChevronRight, IconCrown, IconDotsVertical, IconHourglass, IconMessageOff, IconSearch } from "@tabler/icons-react";
 import { useRefresh } from "../hooks/usePoll";
 import { useDirty } from "../hooks/useDirty";
@@ -42,7 +42,9 @@ function Item({ label, why, onClick, color }: { label: string; why?: string | nu
  *  Guests, once the guild's roster is read (search and filters keep them; an empty one is left out) — with a
  *  member ⋮ (Rank…, Record an absence…, DMs, Edit characters, Remove record…) and a character ⋮ (Spec…, Extra roles…,
  *  Make main, Set name… and the armory's, Retire…, Delete…). Every press previews through POST /api/members/set (or /dm, /save) and the
- *  confirm prints ONLY the server's sentences; the page writes none. Editing is one member in place. Not in the server,
+ *  confirm prints ONLY the server's sentences; the page writes none. Editing is one member in place.
+ *  A box on each row (and on a section's heading, for everyone in it) picks several members; the bar at the foot marks them
+ *  Always a raider or takes the mark off (POST /api/members/raiders, one save for all); the ⋮ does the same for one. Not in the server,
  *  no character yet and the test bench's puppets fold at the foot. Tabs: Members · Test bench (absences are their own page, pages/Absences.tsx). Below the sm
  *  breakpoint every member is a card (members.module.css) and every control is 44 px. */
 /** Member: a linked character is on the guild's armory roster; Guest: none is (the owner, 2026-12-14). Display only: the
@@ -72,6 +74,7 @@ export function MembersPage({ meta }: { meta: Meta }) {
   const [absFor, setAbsFor] = useState<MemberRow | null>(null);
   const [pick, setPick] = useState<Pick | null>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [picked, setPicked] = useState<Set<string>>(new Set());  // the rows ticked for the bar at the foot
   const [ask, confirmDialog] = useConfirm();
   const load = () => api.get<MembersData>("/api/members").then(setData).catch(fail);
   useEffect(() => { load(); }, []);
@@ -116,6 +119,18 @@ export function MembersPage({ meta }: { meta: Meta }) {
       ok(x.message);
     } catch (e) { fail(e); } finally { setBusy(null); load(); }
   }
+  /** Always a raider, on or off, for one member (their ⋮) or everyone ticked (the bar). */
+  async function setRaiders(rs: MemberRow[], on: boolean) {
+    const who = rs.length === 1 ? rs[0].display_name : `${rs.length} members`;
+    const body = { uids: rs.map((r) => r.uid), on };
+    setBusy(rs.length === 1 ? rs[0].uid : "bulk");
+    try {
+      const p = await api.post<PeoplePreview>("/api/members/raiders", { ...body, preview: true });
+      if (!(await ask({ title: `${on ? "Always count" : "Stop always counting"} ${who} as ${rs.length === 1 ? "a raider" : "raiders"}?`, message: p.sentences.join("\n"), confirmLabel: on ? "Always a raider" : "Take the mark off" }))) return;
+      const x = await api.post<{ message: string }>("/api/members/raiders", body);
+      ok(x.message); setPicked(new Set());
+    } catch (e) { fail(e); } finally { setBusy(null); load(); }
+  }
   async function removeRecord(r: MemberRow) {
     if (!r.remove_consequence) return;
     if (!(await ask({ title: `Remove ${r.display_name}'s record?`, message: r.remove_consequence, confirmLabel: "Remove record", color: "red" }))) return;
@@ -156,7 +171,16 @@ export function MembersPage({ meta }: { meta: Meta }) {
     : [{ key: "all", title: null, rows: shown }];
   const standing = (r: MemberRow) => !!(r.away || r.asks.length || r.test || r.dm === false);
   const withStanding = [...shown, ...folds.flatMap((f) => f.rows)].some(standing);
-  const cols = `minmax(150px, 1.1fr) minmax(0, 2.4fr) 96px ${withStanding ? "minmax(0, 1.6fr) " : ""}44px`;
+  // Always a raider matters once the guild's in-game ranks decide; a pug, a puppet, a row with no character and your own (the owner aside) have no box
+  const pickable = (r: MemberRow) => !!data.guild_ranks && !r.test && !!r.characters.length && r.rank !== "pug" && !(r.uid === me && own.rank);
+  const chosen = [...shown, ...folds.filter((f) => open[f.key]).flatMap((f) => f.rows)].filter((r) => picked.has(r.uid) && pickable(r));  // never a row off the screen
+  const tick = (rs: MemberRow[], on: boolean) => setPicked((was) => { const now = new Set(was); rs.forEach((r) => (on ? now.add(r.uid) : now.delete(r.uid))); return now; });
+  const tickAll = (rs: MemberRow[], label: string) => {
+    const can = rs.filter(pickable), n = can.filter((r) => picked.has(r.uid)).length;
+    return can.length ? <Checkbox size="xs" aria-label={label} checked={n === can.length} indeterminate={n > 0 && n < can.length} onChange={(e) => tick(can, e.currentTarget.checked)} /> : null;
+  };
+  const marked = [...shown, ...folds.flatMap((f) => f.rows)].some((r) => r.always_raider);
+  const cols = `minmax(150px, 1.1fr) minmax(0, 2.4fr) ${marked ? 124 : 96}px ${withStanding ? "minmax(0, 1.6fr) " : ""}44px`;
 
   const memberMenu = (r: MemberRow) => (
     <Menu shadow="md" width={260} position="bottom-end" classNames={{ item: css.menuItem }}>
@@ -164,6 +188,8 @@ export function MembersPage({ meta }: { meta: Meta }) {
       <Menu.Dropdown>
         <Menu.Label>{r.display_name}</Menu.Label>
         <Item label="Rank…" why={r.uid === me && own.rank ? own.rank : !r.characters.length ? "rank lives on the main: add a character first" : data.guild_ranks && !r.test && r.rank !== "pug" ? "their in-game rank decides" : null} onClick={() => setPick({ kind: "rank", r })} />
+        {data.guild_ranks && !r.test && <Item label={r.always_raider ? "Take off Always a raider…" : "Always a raider…"} onClick={() => setRaiders([r], !r.always_raider)}
+          why={r.uid === me && own.rank ? own.rank : r.always_raider ? null : !r.characters.length ? "add a character first" : r.rank === "pug" ? "they are a pug: change their rank first" : null} />}
         <Item label="Record an absence…" onClick={() => setAbsFor(r)} />
         <Item label={`Turn DMs ${r.dm === false ? "on" : "off"} for ${r.display_name}…`} why={r.test ? "a puppet answers through the test bench" : null} onClick={() => setDm(r, r.dm === false)} />
         <Item label="Edit characters" why={editing && editing !== r.uid ? "save or cancel the member you're editing first" : null} onClick={() => setEditing(r.uid)} />
@@ -219,23 +245,28 @@ export function MembersPage({ meta }: { meta: Meta }) {
     }
     return (
       <div key={r.uid} className={css.row}>
-        <Box className={css.name}>
+        <div className={css.name}>
+          {data.guild_ranks && <div className={css.tick}>{pickable(r) && <Checkbox size="xs" aria-label={`Pick ${r.display_name}`} checked={picked.has(r.uid)} onChange={(e) => tick([r], e.currentTarget.checked)} />}</div>}
+          <Box style={{ minWidth: 0 }}>
           <Group gap={6} wrap="wrap" style={{ minWidth: 0 }}>
             <Text fw={700} truncate title={r.display_name} style={{ minWidth: 0 }}>{r.display_name}</Text>
             {BADGE.has(r.privilege) && <Badge size="sm" variant="outline" color="teal" tt="none">{r.privilege}</Badge>}
             {r.test && <Badge size="sm" variant="outline" color="grape" tt="none">puppet</Badge>}
             {r.guild_rank && <Text size="sm" c="dimmed" className={css.rankInline}>· {r.guild_rank}</Text>}
+            {r.always_raider && <Text size="sm" c="teal.4" className={css.rankInline}>· Always a raider</Text>}
           </Group>
           {r.left_line && <Text size="xs" c="dimmed">{r.left_line}</Text>}
           {r.attendance && !r.left && <Text size="xs" c="dimmed">attended {r.attendance}</Text>}
           {r.left && r.remove_consequence && <Button size="compact-sm" variant="subtle" color="red" mt={4} px={0} onClick={() => removeRecord(r)}>Remove record…</Button>}
-        </Box>
+          </Box>
+        </div>
         <Stack gap={2} className={css.chars}>
           {r.characters.map((c) => charLine(r, c))}
           {!r.characters.length && <Text size="sm" c="dimmed">No character yet. Add one with Edit characters, or they register with /register.</Text>}
         </Stack>
         <Box className={css.rank}>
           {r.guild_rank && <Text size="sm">{r.guild_rank}</Text>}
+          {r.always_raider && <Text size="sm" c="teal.4">Always a raider</Text>}
         </Box>
         {withStanding && (
           <Stack gap={4} className={css.standing}>
@@ -287,12 +318,12 @@ export function MembersPage({ meta }: { meta: Meta }) {
           <Card p={0}>
             <div className={css.list} style={{ ["--cols" as string]: cols }}>
               <div className={css.head}>
-                <Text size="xs" c="dimmed">Member</Text><Text size="xs" c="dimmed">Characters</Text><Text size="xs" c="dimmed">Guild rank</Text>
+                <Group gap={10} wrap="nowrap">{tickAll(shown, "Pick everyone listed")}<Text size="xs" c="dimmed">Member</Text></Group><Text size="xs" c="dimmed">Characters</Text><Text size="xs" c="dimmed">Guild rank</Text>
                 {withStanding && <Text size="xs" c="dimmed">Standing</Text>}<span />
               </div>
               {sections.map((x) => (
                 <Box key={x.key}>
-                  {x.title && <Text fw={700} className={css.section}>{x.title}</Text>}
+                  {x.title && <Group gap={10} className={css.section}>{tickAll(x.rows, `Pick all ${x.title}`)}<Text fw={700}>{x.title}</Text></Group>}
                   {x.rows.map(row)}
                 </Box>
               ))}
@@ -312,6 +343,14 @@ export function MembersPage({ meta }: { meta: Meta }) {
               ))}
             </div>
           </Card>
+          {chosen.length > 0 && (
+            <Group className={css.pickBar} gap="sm" wrap="wrap">
+              <Text size="sm" fw={600}>{chosen.length === 1 ? "1 member picked" : `${chosen.length} members picked`}</Text>
+              {chosen.some((r) => !r.always_raider) && <Button size="xs" loading={busy === "bulk"} onClick={() => setRaiders(chosen.filter((r) => !r.always_raider), true)}>Always a raider…</Button>}
+              {chosen.some((r) => r.always_raider) && <Button size="xs" variant="default" loading={busy === "bulk"} onClick={() => setRaiders(chosen.filter((r) => r.always_raider), false)}>Take off Always a raider…</Button>}
+              <Button size="xs" variant="subtle" color="gray" onClick={() => setPicked(new Set())}>Clear</Button>
+            </Group>
+          )}
           {meta.armory && <Box mt="lg"><ArmoryMap meta={meta} rows={rows} openLink={armory.openLink} onChanged={load} /></Box>}
         </Tabs.Panel>
         <Tabs.Panel value="test" pt="md"><TestBench meta={meta} rows={rows} onChanged={load} /></Tabs.Panel>

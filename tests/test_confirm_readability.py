@@ -2087,6 +2087,22 @@ def people_cases(reg, rs, runs, ms, dump):
             dump.add("dm_consequence", f"turn {'on' if on else 'off'}, {who}", _said(cq.dm_consequence, reg, tank, on, by_id=by))
             tank.dm_opt_out = not on
     tank.dm_opt_out = False
+    # Always a raider (Jon, 2026-12-29), with the guild's roster read (nobody here is on it, so taking the mark off makes guests)
+    from oibot_gm import discord_armory
+    was, discord_armory._load_snapshot = discord_armory._load_snapshot, lambda r: discord_armory._Snapshot(rows=[SimpleNamespace(id=1, rank=2)], taken_at="2026-12-12T00:00:00", modified=None, guild_id=1)
+    try:
+        three = [m.discord_id for m in ms[1:4]]
+        for on in (True, False):
+            word = "on" if on else "off"
+            dump.add("raiders_consequence", f"{word}, an officer", _said(cq.raiders_consequence, reg, three[:1], on, by_id=OFFICER_ID))
+            dump.add("raiders_consequence", f"{word}, three members", _said(cq.raiders_consequence, reg, three, on, by_id=OFFICER_ID))
+            dump.add("raiders_consequence", f"{word}, own record", _said(cq.raiders_consequence, reg, three[:1], on, by_id=three[0]))
+            for m in ms[1:4]:
+                m.always_raider = on
+            dump.add("raiders_consequence", f"{word}, already so, three members", _said(cq.raiders_consequence, reg, three, on, by_id=OFFICER_ID))
+            dump.add("raiders_consequence", f"{word}, already so, an officer", _said(cq.raiders_consequence, reg, three[:1], on, by_id=OFFICER_ID))
+    finally:
+        discord_armory._load_snapshot = was
     nomain = SimpleNamespace(discord_id=REAL + 62, display_name="Nomain", main=None, rank=None, dm_opt_out=False)
     dump.add("rank_consequence", "no main yet, an officer", _said(cq.rank_consequence, reg, nomain, "core", by_id=OFFICER_ID), {"Nomain"})
     # professions: an officer's fix of a recipe typed before the game's list (armory link §4.3): pick it, or remove it
