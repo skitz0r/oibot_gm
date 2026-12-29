@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Box, Button, Card, Group, Stack, Switch, Text, Title } from "@mantine/core";
+import { Box, Card, Group, Stack, Switch, Text, Title } from "@mantine/core";
 import css from "./me.module.css";
 import { api, type Me, type Meta } from "../api";
 import { AskCard, EarlierNotices, NoticesCard } from "../components/AskCard";
-import { GameIcon } from "../components/Icons";
-import { classColour } from "../theme";
-import { CardHeader, fail, ok } from "../components/Page";
+import { fail, ok } from "../components/Page";
 import { useConfirm } from "../components/ConfirmModal";
 import { usePoll } from "../hooks/usePoll";
 import { useLive } from "../hooks/useLive";

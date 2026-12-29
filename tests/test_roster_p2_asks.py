@@ -5,14 +5,14 @@
 - D3: after lock on a RECURRING run the fill engine sends same-role asks on its own, a ROLE SWAP waits for an officer
   (fill_state "suggested", the lock card's Suggested block); an officer's Send includes swaps; ad hoc stays automatic;
 - the officer cards: the health card's Suggested block with Ask (the rev rides in its id) / Suggest…; the early
-  warning at sheet open; the lock card's "Locked short", solver spec switches and benched regulars; the Confirm DM
+  warning at sheet open; the lock card's "Locked short", solver spec switches and benched raiders; the Confirm DM
   names the spec they're rostered as."""
 from __future__ import annotations
 
 import asyncio
 
 import pytest
-from conftest import first_slot, join, lock_with_board, weekly
+from conftest import first_slot, join, lock_with_board, mark_raiders, weekly
 from test_analytics_cards import text_of
 from test_parity_verbs import Bot, Chan
 from test_roster_p2_planner import DPS8, KEY, RID, _joined_series, add, worked_example
@@ -174,10 +174,10 @@ def test_ad_hoc_after_lock_a_role_swap_waits_for_an_officer_too(reg, rs):
 def test_same_role_fill_stays_automatic_on_a_recurring_run(reg, rs):
     ev, people = _locked_short_healer(reg, rs)
     spare = add(reg, 399, "Spareheal", "Druid", "Restoration")
-    reg.regular_add(spare.discord_id, KEY, "officer")  # an unanswered regular healer: a same-role body
+    mark_raiders(reg, spare.discord_id)  # an unanswered raider healer: a same-role body
     bot = Bot(reg, rs)
     sent, _ = run(bot.run_fill(reg, rs, ev, rc.run_team(reg, ev)))
-    assert [(a.display_name, a.kind) for a in sent] == [("Spareheal", "regular")]
+    assert [(a.display_name, a.kind) for a in sent] == [("Spareheal", "raider")]
 
 
 # ---------------------------------------------------------------- the health card and the early warning
@@ -186,7 +186,7 @@ def test_health_card_has_the_suggested_block_with_ask_and_suggest(reg, rs):
     ev, p = worked_example(reg, rs)
     view = views.health_layout(reg, rs, ev, rc.run_team(reg, ev), ico)
     body = text_of(view)
-    assert "**Suggested** · expected <role:tank> 1/2   <role:healer> 1/2 (joined + 10 regulars yet to answer) · every seat taken: swaps first" in body
+    assert "**Suggested** · expected <role:tank> 1/2   <role:healer> 1/2 (joined + 10 raiders yet to answer) · every seat taken: swaps first" in body
     lines = body.split("\n")
     assert "<spec:Warrior:Protection> **Kael** · offspec" in lines and "alternates: Gorm" in body
     assert "<spec:Paladin:Holy> **Ana** · extra role" in lines and "alternates: Wren · Pip" in body
@@ -208,7 +208,7 @@ def test_ask_button_round_trips_its_rev(reg, rs):
     assert plain and plain["rev"] is None, "the old buttons still match"
 
 
-def test_early_warning_at_sheet_open_when_regulars_cant_cover(reg, rs):
+def test_early_warning_at_sheet_open_when_raiders_cant_cover(reg, rs):
     ev0, p = worked_example(reg, rs)
     rs.events.pop(ev0.key)  # reopen the same run through the bot's open path
     reg.config.roster_channel_id = 77
@@ -223,7 +223,7 @@ def test_early_warning_at_sheet_open_when_regulars_cant_cover(reg, rs):
     assert ev.health_posted and ev.cards["health"] != first
 
 
-def test_no_early_warning_when_the_regulars_cover_the_minimums(reg, rs):
+def test_no_early_warning_when_the_raiders_cover_the_minimums(reg, rs):
     ev0, p = worked_example(reg, rs, absent=())
     rs.events.pop(ev0.key)
     reg.config.roster_channel_id = 77
@@ -235,11 +235,11 @@ def test_no_early_warning_when_the_regulars_cover_the_minimums(reg, rs):
 
 # ---------------------------------------------------------------- the lock card and the Confirm DM
 
-def test_lock_card_lists_spec_switches_and_benched_regulars(reg, rs):
+def test_lock_card_lists_spec_switches_and_benched_raiders(reg, rs):
     rows = [("Tanka", "Warrior", "Protection"), ("Kael", "Warrior", "Fury", "Protection"), ("Heala", "Priest", "Holy"), ("Healb", "Shaman", "Restoration")] + DPS8[:6]
     ev, people = _joined_series(reg, rs, rows)
     extra = add(reg, 450, "Benched", "Rogue", "Combat")
-    reg.regular_add(extra.discord_id, KEY, "officer")
+    mark_raiders(reg, extra.discord_id)
     rc.set_signup(reg, rs, ev, extra, None, "in")
     lock_with_board(reg, rs, ev, list(people))
     k = ev.seat_of("Kael")[1]
@@ -247,7 +247,7 @@ def test_lock_card_lists_spec_switches_and_benched_regulars(reg, rs):
     ev.rosters[0].spec_switches = {"Kael": "Protection"}
     card = text_of(views.lock_layout(reg, ev, rc.run_team(reg, ev), ico, 0, rs))
     assert "**Playing an offspec**\n<spec:Warrior:Protection> Kael" in card
-    assert "**Regulars not rostered**\n<spec:Rogue:Combat> Benched" in card
+    assert "**Raiders not rostered**\n<spec:Rogue:Combat> Benched" in card
     sg = ev.signups[str(people["Kael"].discord_id)]
     confirm = text_of(views.confirm_layout(reg, ev, rc.run_team(reg, ev), ico, sg, 0, 0, sg.discord_id))
     assert "<spec:Warrior:Protection> **Kael**" in confirm and "You're rostered as **Protection**, your offspec. You signed up as Fury." in confirm

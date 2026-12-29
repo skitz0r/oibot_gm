@@ -7,8 +7,7 @@ said "everyone rostered gets a confirmation DM" on ad hoc runs, where nobody is 
 
 `consequence(verb, reg, ev)` → the lines for lock / cancel / clear / release, the board's moves (move / roster / swap /
 substitute — design §5.56 phase 3: the browser used to promise "{name} gets a confirmation DM" on ad hoc runs and "the
-bench is asked" where a substitute takes the seat), remind and end; `regular_remove(reg, m, key)` for a regular taken off
-a schedule. `consequences_json(reg, ev)` → the strings `ev_json` carries. Numbers come from the run as it stands now (who
+bench is asked" where a substitute takes the seat), remind and end. `consequences_json(reg, ev)` → the strings `ev_json` carries. Numbers come from the run as it stands now (who
 joined, who has DMs off, the layout), so a preview drawn after the sheet moved says so by its numbers, not by a stale
 cached line. The people verbs (design §5.58) live here too: `people_consequence(reg, rs, m, verb, by_id=…)` → one
 generator per verb (retire, delete, main, spec, flex, rank, confirm, dm, back, save), for the Members and Me pages and
@@ -1455,26 +1454,6 @@ def schedule_keeps_sentence(n: int) -> str | None:
     return f"The {n} open events keep their old times."
 
 
-def series_words(reg: Registry, key: str) -> str:
-    """A schedule id as a sentence names it: '<raid> <schedule name>' ('Barrow Deeps Raid nights'); one no schedule
-    answers to: 'a removed Barrow Deeps schedule' (Registry.series_label's words, never the key)."""
-    sid = reg.config.schedule_aliases.get(str(key), str(key))
-    try:
-        s = reg.schedule_entry(sid)
-    except RegistryError:
-        label = reg.series_label(key)
-        return label[:1].lower() + label[1:]
-    return f"{reg.raid_def(s['raid']).get('name', s['raid'])} {s.get('name') or sid}"
-
-
-def _schedule_name(reg: Registry, sid: str) -> str:
-    try:
-        e = reg.schedule_entry(sid)
-    except RegistryError:
-        return str(sid)
-    return e.get("name") or e["id"]
-
-
 def _store(reg: Registry, rs):
     """The run store a box reads: the caller's, else one read from disk ONCE for the whole box."""
     return rs if rs is not None else rc.RaidStore(reg.store, reg.key)
@@ -2907,7 +2886,7 @@ def armory_sync_sentence(label: str, result: str) -> str:
 __all__ = ["armory_new_consequence", "BOARD_VERBS", "CONFIRM_DM", "NAME_TOKEN", "NOBODY_DM", "NO_SHEET_CHANGES", "NO_SHEET_IN_DAYS", "OTHER_TOKEN", "OWN_RANK", "PEOPLE_VERBS", "RANK_CHOICES", "TO_TOKEN",
            "VERBS", "absence_consequence", "armory_created_words", "armory_give_consequence", "armory_seed_consequence", "armory_sync_sentence", "armory_link_consequence", "armory_unlink_consequence", "armory_guild_clear_consequence", "armory_guild_consequence", "back_consequence", "change_consequence", "consequence", "consequences_json", "delete_consequence", "dm_consequence", "ended_line",
            "flex_consequence", "forget_consequence", "main_consequence", "memory_off_consequence", "memory_shared_consequence", "move_consequence", "people_consequence", "profession_consequence", "profession_sync_consequence", "raiders_consequence", "rank_consequence", "reopen_sentence",
-           "retire_consequence", "save_consequence", "series_words", "spec_consequence", "board_post_box"]
+           "retire_consequence", "save_consequence", "spec_consequence", "board_post_box"]
 
 
 # ---------------------------------------------------------------- an event with a choice of times (timechoice.py, design §5.71)

@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
-from conftest import first_slot, join, lock_with_board, weekly
+from conftest import first_slot, join, lock_with_board, mark_raiders, weekly
 from test_raid_night import H, NightBot, web_bot  # noqa: F401 — the routes' fixture
 
 from oibot_gm import event_activity as ea
@@ -43,11 +43,11 @@ def real(reg, n: int):
 
 
 def scheduled(reg, rs, n: int = 8):
-    """A schedule's event a day or more out with `n` regulars (real members), open."""
+    """A schedule's event a day or more out with `n` raiders (real members), open."""
     weekly(reg, RID, ["Tue 19:30"])
     ms = [real(reg, i) for i in range(n)]
     for m in ms:
-        reg.regular_add(m.discord_id, KEY, "officer")
+        mark_raiders(reg, m.discord_id)
     ev = rc.open_run(reg, rs, RID, first_slot(reg, RID), by="t")
     return ev, ms
 

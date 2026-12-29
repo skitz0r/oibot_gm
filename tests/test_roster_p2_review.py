@@ -2,7 +2,7 @@
 - member help: a member snapshot (an officer's public-channel view included) shows only the asker's OWN open ask
   (what it asks, until when) — never other people's asks or their reasons — and leaves the officers' workflow lines
   (suggestions sent, fill sends, approvals, the planner's notes) out of "recent log"; officers keep everything;
-- /roster overview: the Regulars field (coverage, recruit candidates, the 4-week forecast with who is away) is
+- /roster overview: the Raiders field (coverage, recruit candidates, the 4-week forecast with who is away) is
   officer-only; members keep the rest of the overview;
 - every officer-triggered fill send after lock shows the exact batch first and sends only what was shown: /raid fill
   and the lock card's Fill seats (the suggestions screen: one ask per line, SWAP marked, the backfill named → Send;
@@ -21,7 +21,7 @@ from fastapi.testclient import TestClient
 from test_flows_raid import channel, officer  # noqa: F401 — the flows' fixtures
 from test_mcp import TOKEN, bearer
 from test_parity_verbs import Bot
-from test_roster_p1_fixes import _regulars
+from test_roster_p1_fixes import _raiders
 from test_roster_p2_asks import _locked_short_healer
 from test_roster_p2_fixes import CardBot, _locked_with_free_dps
 from test_roster_p2_planner import worked_example
@@ -94,10 +94,10 @@ def test_an_officer_asking_in_public_gets_the_member_view(reg, rs):
     assert "your open ask" in public, "their own ask stays"
 
 
-# ---------------------------------------------------------------- 2. /roster overview: Regulars for officers only
+# ---------------------------------------------------------------- 2. /roster overview: Raiders for officers only
 
 def _overview(reg, monkeypatch, officer_flag: bool) -> dict:
-    _regulars(reg)
+    _raiders(reg)
     client = discord.Client(intents=discord.Intents.none())
     tree = app_commands.CommandTree(client)
     dr.register_commands(tree, types.SimpleNamespace(for_interaction=lambda i: reg), None, lambda kind, key: f"<{kind}:{key}>")
@@ -113,17 +113,17 @@ def _overview(reg, monkeypatch, officer_flag: bool) -> dict:
     return said[0]
 
 
-def test_roster_overview_regulars_field_is_officer_only(reg, monkeypatch):
+def test_roster_overview_raiders_field_is_officer_only(reg, monkeypatch):
     member = _overview(reg, monkeypatch, False)
     names = [f.name for f in member["embed"].fields]
-    assert not any(n.startswith("Regulars") for n in names) and member["ephemeral"] is True
+    assert not any(n.startswith("Raiders") for n in names) and member["ephemeral"] is True
     assert any(n.startswith("Roles vs") for n in names), "members keep the rest of the overview"
 
 
-def test_roster_overview_regulars_field_for_an_officer(reg, monkeypatch):
+def test_roster_overview_raiders_field_for_an_officer(reg, monkeypatch):
     officer_said = _overview(reg, monkeypatch, True)
     # phase 2 C: always ephemeral (§2.8); an officer posts the officer version with the Post button
-    assert any(f.name.startswith("Regulars") for f in officer_said["embed"].fields) and officer_said["ephemeral"] is True
+    assert any(f.name.startswith("Raiders") for f in officer_said["embed"].fields) and officer_said["ephemeral"] is True
 
 
 # ---------------------------------------------------------------- 3. fill sends show the exact batch

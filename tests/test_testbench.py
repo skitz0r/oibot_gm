@@ -97,7 +97,7 @@ def test_the_schedule_id_test_is_kept_for_test_runs(reg):
 
 
 def test_the_guards_hold_in_the_new_key_space(reg, rs, monkeypatch):
-    """A test run's pool is puppets + its tester (rc._test_pool, the virtual regulars); its sheet refuses a real member
+    """A test run's pool is puppets + its tester (rc._test_pool, the virtual raiders); its sheet refuses a real member
     (the sheet's own buttons, set_answer); /raid set — its own wizard, end to end — refuses it and writes nothing."""
     monkeypatch.setattr(discord_registry, "is_officer", lambda i, r: True)
     bot = TBot(reg, rs)
@@ -107,7 +107,7 @@ def test_the_guards_hold_in_the_new_key_space(reg, rs, monkeypatch):
     tester = reg.add_character(TESTER, "Tester", "Testerchar", "Mage", next(iter(reg.profile.classes["Mage"])), None, True)[0]
     pool = {m.discord_id for m, _c in rc._test_pool(reg, ev)}
     assert pool == {m.discord_id for m in reg.test_members()} | {TESTER}, "puppets + the run's own tester, nobody else"
-    assert 4242 not in pool and {m.discord_id for m, _c in rc.run_regulars(reg, ev)} == pool
+    assert 4242 not in pool and {m.discord_id for m, _c in rc.run_raiders(reg, ev)} == pool
     assert real.discord_id == 4242 and tester.discord_id == TESTER
     with pytest.raises(RegistryError, match="test event"):
         run(bot.set_answer(reg, rs, ev, reg.members[4242], "in", None, by="Officer", by_id=OWNER))

@@ -4,7 +4,7 @@ default character of an answer."""
 from __future__ import annotations
 
 import pytest
-from conftest import first_slot, join, weekly
+from conftest import first_slot, join, mark_raiders, weekly
 
 from oibot_gm import configops, discord_armory, standing
 from oibot_gm import raidcycle as rc
@@ -63,7 +63,7 @@ def _series(reg, rs, specs):
     ms = []
     for i, row in enumerate(specs):
         m = _add(reg, 10 + i, *row)
-        reg.regular_add(m.discord_id, KEY, "officer")
+        mark_raiders(reg, m.discord_id)
         ms.append(m)
     ev = rc.open_run(reg, rs, RID, first_slot(reg, RID), by="t")
     join(reg, rs, ev, ms)
@@ -140,7 +140,7 @@ def test_no_answer_yet_leaves_out_who_has_no_character_at_the_raid_level(reg, rs
     ev, _p = _series(reg, rs, DPS)
     low, both, unread = _add(reg, 90, "Lowbie", "Priest", "Holy"), _add(reg, 91, "Both", "Mage", "Fire", alt=("Bothalt", "Druid", "Restoration")), _add(reg, 92, "Unread", "Rogue", "Combat")
     for m in (low, both, unread):
-        reg.regular_add(m.discord_id, KEY, "officer")
+        mark_raiders(reg, m.discord_id)
     _level(low.main, 53)
     _level(both.main, 48, aid=2)
     got = {m.display_name: c.label for m, c in rc.pool_unanswered(reg, ev)}

@@ -801,7 +801,7 @@ select per switch needs more rows than a message has). Plain text:
 `op=regular` (target raid, field schedule, member, character, value add|remove; group "members", a member's own
 remove is "self", their own add is refused — volunteering is a request to officers); the parser's context lists each
 series' regulars inside `<data>`. MCP: `set_regular`; `get_run`, `list_raids`/`get_raid`, `guild_overview` carry class
-and regulars; `open_run` documents ad hoc. Tests: `tests/test_roster_p1_classes.py`, `tests/test_roster_p1_regulars.py`,
+and regulars; `open_run` documents ad hoc. Tests: `tests/test_roster_p1_classes.py`, `tests/test_raiders_expected.py`,
 `tests/test_roster_p1_fixes.py` (review fixes: ad hoc pins, officer-only not-answered, every `/raid open` branch and
 configops `run_open` through `apply_async`, the confirmations switch, coverage, tier rename, dead config),
 `tests/test_flows_roster.py`, the open-wizard tests in `tests/test_flows_raid.py` / `tests/test_schedules.py`.

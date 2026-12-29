@@ -98,7 +98,7 @@ def test_fill_pool_after_lock_holds_the_unanswered(reg, rs):
     dps = next(p for p in ev.roster.selected if p.role in ("melee", "ranged"))
     rc.free_seat(reg, rs, ev, dps.signup_name, "declined")
     cands = rc.fill_candidates(reg, rs, ev, rc.run_team(reg, ev))
-    # no regulars on this series: the pool is every main, and the ask says only that they haven't answered (never "a regular")
+    # no guild roster read: the pool is every main, and the ask says only that they haven't answered (never "a raider")
     assert cands and cands[0].kind == "unanswered", [(a.display_name, a.kind) for a in cands]
     assert not [a for a in cands if a.kind == "other"]
     h = rc.health_data(reg, ev, rc.run_team(reg, ev))
@@ -106,8 +106,8 @@ def test_fill_pool_after_lock_holds_the_unanswered(reg, rs):
 
 
 def test_seated_membership_is_not_written_or_removed_on_the_member(reg, rs):
-    """Confirm, decline, expiry, fill yes and cleanup leave RegisteredCharacter.rosters alone (it is the regular-series
-    list from Phase 1); who holds a seat is read from the run file."""
+    """Confirm, decline, expiry, fill yes and cleanup leave RegisteredCharacter.rosters alone (it is an old list of
+    regular spots from Phase 1); who holds a seat is read from the run file."""
     ev = open_plain_run(reg, rs)
     seated = _ten(reg)
     join(reg, rs, ev, seated)

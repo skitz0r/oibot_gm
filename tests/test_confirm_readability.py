@@ -368,11 +368,7 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
     for kind, label in dm_ok.KIND_WORDS.items():
         for n in (1, 15):
             dump.add("dm_hold_consequence", f"{kind}, {n}", cq.dm_hold_consequence(label, n))
-    # ---- regular_remove
     m = ms[0]
-    reg.regular_add(m.discord_id, "barrow-deeps", "t")
-    dump.add("regular_remove", "a running schedule", cq.regular_remove(reg, reg.members[m.discord_id], "barrow-deeps"))
-    dump.add("regular_remove", "a removed schedule", cq.regular_remove(reg, reg.members[m.discord_id], "gone"))
 
     # ---- inbox.action_consequence: every key member_actions offers, every run, by an officer and on their own record
     for case, ev in runs.items():
@@ -532,7 +528,6 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
             dump.add("character_effects(spec)", "role flip on an ad hoc run", e["text"])
     opener = ms[11]
     reg.add_character(opener.discord_id, opener.display_name, "Spareling", "Mage", "Frost", None, False)
-    reg.regular_add(opener.discord_id, "barrow-deeps", "t", "Spareling")
     o = runs["open recurring"]
     rc.set_signup(reg, rs, o, opener, "Spareling", "in", source="member")
     for change in ({"kind": "retire", "label": "Spareling"}, {"kind": "spec", "label": "Spareling", "spec": "Arcane", "role": "ranged", "old_spec": "Frost", "old_role": "ranged"},
@@ -590,11 +585,9 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
     monkeypatch.setattr(reg, "timezone_runs", real_runs)
     dump.add("timezone_refusal", "a locked run, no mode", reg.timezone_refusal("America/New_York", rs, "") or "")
     reg.set_schedule("alt", {"slots": "Sat 20:00", "name": "Alt nights"}, "t", raid=RID)
-    reg.regular_add(ms[5].discord_id, "alt", "t")
-    reg.regular_add(ms[6].discord_id, "alt", "t")
     fx = reg.schedule_removal_effects("alt", rs)
-    dump.add("schedule_removal_effects.lines", "two regulars, nothing open", fx.lines())
-    dump.add("schedule_removal_effects.sentence", "two regulars, nothing open", fx.sentence())
+    dump.add("schedule_removal_effects.lines", "nothing open", fx.lines())
+    dump.add("schedule_removal_effects.sentence", "nothing open", fx.sentence())
     fx = reg.schedule_removal_effects("barrow-deeps", rs)
     dump.add("schedule_removal_effects.lines", "the raid's own run times, runs open", fx.lines())
     dump.add("schedule_removal_effects.sentence", "the raid's own run times, runs open", fx.sentence())
@@ -778,26 +771,24 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
     # ---- a character moved to another member (armory link §5.4): the confirm, then every refusal the verb says
     to = ms[1]
 
-    def mv_char(label, *, main=False, rosters=()):
-        return SimpleNamespace(label=label, name=label.split()[0], is_main=main, status="active", rosters=list(rosters))
+    def mv_char(label, *, main=False):
+        return SimpleNamespace(label=label, name=label.split()[0], is_main=main, status="active")
 
     def mv_member(name, chars):
         main = next((x for x in chars if x.is_main), None)
         return SimpleNamespace(display_name=name, characters=chars, main=main, active=lambda: list(chars))
 
-    spot, spot2 = "barrow-deeps", "alt"
-    bram = mv_char("Bram Kettle", main=True, rosters=[spot])
+    bram = mv_char("Bram Kettle", main=True)
     wren = mv_char("Wren Hollow")
     giver = mv_member("Bramble", [bram, wren])
     for case, c, frm, recv in (
-            ("the main, a regular, to a member with a main", bram, giver, mv_member("cbottoms", [mv_char("Ivo Marsh", main=True)])),
-            ("an alt, no regular spot", wren, giver, mv_member("cbottoms", [mv_char("Ivo Marsh", main=True)])),
+            ("the main, to a member with a main", bram, giver, mv_member("cbottoms", [mv_char("Ivo Marsh", main=True)])),
+            ("an alt", wren, giver, mv_member("cbottoms", [mv_char("Ivo Marsh", main=True)])),
             ("an alt to a member with no main", wren, giver, mv_member("cbottoms", [])),
-            ("the main, its spot given up", bram, giver, mv_member("cbottoms", [mv_char("Ivo Marsh", main=True, rosters=[spot])])),
             ("the main to a member with no main, its only character", mv_char("Bram Kettle", main=True), mv_member("Bramble", []), mv_member("cbottoms", [])),
-            ("the main, a spot given up, to a member with no main", bram, giver, mv_member("cbottoms", [mv_char("Ivo Marsh", rosters=[spot])])),
-            ("two spots given up", mv_char("Bram Kettle", rosters=[spot, spot2]), giver,
-             mv_member("cbottoms", [mv_char("Ivo Marsh", main=True, rosters=[spot, spot2])]))):
+            ("the main to a member with no main", bram, giver, mv_member("cbottoms", [mv_char("Ivo Marsh")])),
+            ("an alt with no name yet", mv_char("Bram Kettle"), giver,
+             mv_member("cbottoms", [mv_char("Ivo Marsh", main=True)]))):
         dump.add("move_consequence", case, cq.move_consequence(reg, frm, c, recv), link_names | {"Wren", "Ivo"})
     dump.add("move_consequence", "a real record", cq.move_consequence(reg, am, ac, to), link_names)
     a_run = SimpleNamespace(instance=RID, team=RID, start=reg.now_local() + timedelta(days=3))
@@ -1634,14 +1625,9 @@ def box_cases(reg, rs, runs, ms, dump):
     reg.set_schedule("lk", {"signup_lead_hours": 24 * 20}, "t")
     add("schedule_resume_box", "the next sheet now", cq.schedule_resume_box(reg, rs, "lk"))
     add("schedule_resume_box", "a pickup template", cq.schedule_resume_box(reg, rs, "pug"))
-    for x in ms[:6]:
-        reg.regular_add(x.discord_id, "tue", "t")
     reg.set_schedule("tue", {"weights": {"rank": 5}}, "t")
-    add("schedule_remove_box", "6 regulars, one open with its own weights", cq.schedule_remove_box(reg, rs, "tue"))
-    add("regular_remove_box", "an open event", cq.regular_remove_box(reg, reg.members[ms[0].discord_id], "tue"))
+    add("schedule_remove_box", "one open with its own weights", cq.schedule_remove_box(reg, rs, "tue"))
     rc.end_run(reg, rs, tue_ev, "t")
-    add("regular_remove_box", "no open event", cq.regular_remove_box(reg, reg.members[ms[0].discord_id], "tue"))
-    add("regular_remove_box", "a removed schedule", cq.regular_remove_box(reg, reg.members[ms[0].discord_id], "gone"))
     for case, rid in (("some open", ony), ("many open", RID)):
         for kind, changed in (("one minimum", {"minimum:healer"}), ("two minimums", {"minimum:healer", "minimum:tank"}),
                               ("priority", {"weight:rank"}), ("lockout", {"lockout_days"}), ("mixed", {"minimum:healer", "weight:rank"}),
@@ -1973,19 +1959,18 @@ def armory_long_names(reg, rs, dump):
     dump.add("move_consequence", "long names, an alt", cq.move_consequence(reg, am, reg.own_character(am.characters, "Wrenna Hollowmere"), bm), names)
     spot = "barrow-deeps"
 
-    def mv_char(label, *, main=False, rosters=()):
-        return SimpleNamespace(label=label, name=label.split()[0], is_main=main, status="active", rosters=list(rosters))
+    def mv_char(label, *, main=False):
+        return SimpleNamespace(label=label, name=label.split()[0], is_main=main, status="active")
 
     def mv_member(name, chars):
         main = next((x for x in chars if x.is_main), None)
         return SimpleNamespace(display_name=name, characters=chars, main=main, active=lambda: list(chars))
 
-    bram = mv_char("Bramwell Kettleworth", main=True, rosters=[spot])
+    bram = mv_char("Bramwell Kettleworth", main=True)
     giver = mv_member("Annabelle Rose Whitford", [bram, mv_char("Wrenna Hollowmere")])
     for case, c, frm, recv in (
-            ("the main, a regular kept", bram, giver, mv_member("Bartholomew James Kingsley", [mv_char("Ivoryn Marshwater", main=True)])),
-            ("the main, its spot given up", bram, giver, mv_member("Bartholomew James Kingsley", [mv_char("Ivoryn Marshwater", main=True, rosters=[spot])])),
-            ("the main to a member with no main, a spot given up", bram, giver, mv_member("Bartholomew James Kingsley", [mv_char("Ivoryn Marshwater", rosters=[spot])])),
+            ("the main, to a member with a main", bram, giver, mv_member("Bartholomew James Kingsley", [mv_char("Ivoryn Marshwater", main=True)])),
+            ("the main to a member with no main", bram, giver, mv_member("Bartholomew James Kingsley", [mv_char("Ivoryn Marshwater")])),
             ("the only character to a member with none", mv_char("Bramwell Kettleworth", main=True), mv_member("Annabelle Rose Whitford", []),
              mv_member("Bartholomew James Kingsley", []))):
         dump.add("move_consequence", f"long names, {case}", cq.move_consequence(reg, frm, c, recv), names)
@@ -2226,8 +2211,8 @@ def test_a_save_boxs_diff_lines_are_the_pages_words(reg):
         assert line.startswith(f"{label}: ") and line.count(label) == 1, (field, line)
         assert not code.search(line), (field, line)
     assert _box_line(reg, sid, "lock_hours_before", 12) == "Locks: 24 hours before → 12 hours before"
-    # backlog 9: Signup Reminder and DM the regulars when the sheet opens read On / Off too, as every other switch does (was "off → on")
-    assert _box_line(reg, sid, "open_dm", True) == "DM the regulars when the sheet opens: Off → On"
+    # backlog 9: Signup Reminder and DM your raiders when the sheet opens read On / Off too, as every other switch does (was "off → on")
+    assert _box_line(reg, sid, "open_dm", True) == "DM your raiders when the sheet opens: Off → On"
     assert _box_line(reg, sid, "nudge", False) == "Signup Reminder: On → Off"
     # the two switches the Details rows show as Yes / No and On / Off print the same values here (issue #13 follow-up)
     assert _box_line(reg, sid, "confirm", False) == "Ask everyone rostered to confirm: Yes → No"

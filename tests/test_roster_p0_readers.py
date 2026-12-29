@@ -224,7 +224,7 @@ def test_me_view_lists_my_jobs(reg, rs):
     assert [e.key for e, _c in held] == [ev.key] and ev2.key not in jobs
     assert [(e.key, j) for e, j in ahead] == [(ev2.key, ["Interrupts"])]
     src = Path(dreg.__file__).read_text()
-    view = src[src.index("async def me_view("):src.index("regular = reg.regular_series_of(m)", src.index("async def me_view("))]
+    view = src[src.index("async def me_view("):src.index("\n    @", src.index("async def me_view("))]
     assert 'name="Rosters", value=whole_lines(rostered_text(reg, held, with_char=True, jobs=jobs))' in view
     assert 'PAGE_WORDS["assignments"]["title"]' in view and "ahead" in view
     assert PAGE_WORDS["assignments"]["title"] == "Assignments"

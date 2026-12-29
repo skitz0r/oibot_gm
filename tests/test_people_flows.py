@@ -8,7 +8,7 @@ from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
-from conftest import OWNER, join, lock_with_board, weekly
+from conftest import OWNER, join, lock_with_board, mark_raiders, weekly
 from test_people import real, real_run
 from wizard_harness import Harness
 
@@ -318,7 +318,7 @@ def test_roster_overview_is_ephemeral_and_officers_can_post_it(reg, officer):
     reg.set_schedule("alt", {"slots": "Sat 20:00", "name": "Alt run"}, "t", raid="barrow_deeps")
     for i in range(3):
         m = real(reg, i)
-        reg.regular_add(m.discord_id, "barrow-deeps", "t")
+        mark_raiders(reg, m.discord_id)
     reg.config.roster_channel_id = 66
     ch = Chan(66, "roster")
     client = discord.Client(intents=discord.Intents.none())
@@ -339,13 +339,13 @@ def test_roster_overview_is_ephemeral_and_officers_can_post_it(reg, officer):
     run(overview.callback(itx))
     out = said[0]
     names = [f.name for f in out["embed"].fields]
-    assert out["ephemeral"] is True and "Regulars · Raid nights" in names and "Regulars · Alt run" in names
+    assert out["ephemeral"] is True and "Raiders · Raid nights" in names and "Raiders · Alt run" in names
     btn = out["view"].children[0]
     assert btn.label == "Post to the roster channel"
     press = SimpleNamespace(guild_id=reg.config.discord_guild_id, user=SimpleNamespace(id=1, roles=[]), client=SimpleNamespace(get_channel=lambda cid: ch if cid == 66 else None),
                             response=SimpleNamespace(send_message=send_message, edit_message=edit_message), followup=SimpleNamespace(send=followup))
     run(btn.callback(press))
-    assert ch.sent and any(f.name.startswith("Regulars") for f in ch.sent[0]["embed"].fields) and edits and follow
+    assert ch.sent and any(f.name.startswith("Raiders") for f in ch.sent[0]["embed"].fields) and edits and follow
 
 
 def test_every_backticked_me_hint_names_a_command_that_exists(reg):

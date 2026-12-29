@@ -8,7 +8,7 @@ import asyncio
 from datetime import timedelta
 
 import pytest
-from conftest import first_slot
+from conftest import first_slot, mark_raiders
 from test_board_post import (BOARD, BoardBot, _opened, recorded, scenario, shown, site,  # noqa: F401
                              thread_partials)
 from test_board_post_surfaces import _open, officer, one_raid  # noqa: F401
@@ -100,10 +100,10 @@ def test_an_absence_a_seat_elsewhere_and_their_own_answer(reg, rs):
     assert teamrun.sync(reg, rs, rs.events[ev.key]) is False and len(rs.events[ev.key].log) == n, "nothing changed: nothing written"
 
 
-def test_regulars_narrow_who_is_expected(reg, rs):
+def test_the_raiders_are_who_a_raid_team_expects(reg, rs):
     bot = BoardBot(reg, rs)
     ev, ms = team_event(reg, rs, bot)
-    reg.regular_add(ms[0].discord_id, ev.series, "t")
+    mark_raiders(reg, ms[0].discord_id)
     teamrun.sync(reg, rs, rs.events[ev.key])
     assert set(rs.events[ev.key].signups) == {str(ms[0].discord_id)}
 

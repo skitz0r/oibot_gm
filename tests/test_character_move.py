@@ -1,6 +1,6 @@
 """Moving a character to another member (armory link, spec §5.4 "Move to another member…", the owner's decision
 2026-11-12): when a claim was wrong an officer moves the character, and everything follows it — the record with its
-wishlist, regular spots, armory link and former names, its past loot awards and its raid attendance, its signups and
+wishlist, armory link and former names, its past loot awards and its raid attendance, its signups and
 seats on live runs. The ledger stays append-only and finished run files are never rewritten: the move is one row of
 <guild>/character_moves.jsonl, and every "whose award / whose attendance" lookup resolves through it
 (Registry.owner_of / owner_of_award). Both members get a notice, never a DM.
@@ -51,7 +51,7 @@ def ledger_file(reg) -> Path:
 
 
 def people(reg):
-    """Tessa: Bram Kettle (her main, a regular, linked, a wishlist, once called Bram Ashgrove) and Wren Hollow (an alt).
+    """Tessa: Bram Kettle (her main, linked, a wishlist, once called Bram Ashgrove) and Wren Hollow (an alt).
     Orla: Ivo Marsh (her main). Pell: a member with no character yet."""
     reg.set_raid_overrides(RID, {"first_open": "2026-01-01T00:00"}, "t")
     weekly(reg, RID, ["Tue 19:30", "Thu 19:30", "Sat 19:30"])
@@ -64,7 +64,6 @@ def people(reg):
     c.former_names = ["Bram Ashgrove"]
     c.armory = ArmoryLink(id=880011, slug="bram-kettle", linked_by="Tessa", linked_at="2026-11-01T10:00:00+00:00")
     reg.save(m, "t: a former name and a link")
-    reg.regular_add(TESSA, SERIES, "t", "Bram Kettle")
     reg.set_wishlist(TESSA, "Bram Kettle", [{"name": "Robe of Tests"}], "Tessa")
     pell = Member(discord_id=PELL, display_name="Pell")
     reg.save(pell, "t: Pell, nothing registered")
@@ -88,7 +87,7 @@ def done_run(reg, rs, joined, days_ago: float, *, label_of=None, n: int = 0):
     """A finished run `days_ago` back: `joined` signed up (each with `label_of[m]`, else their main), all seated, each
     confirmed yes."""
     start = (reg.now_local() + timedelta(days=20 + n, hours=3)).replace(second=0, microsecond=0)
-    ev = rc.open_run(reg, rs, RID, start, by="t", schedule=SERIES)  # a run of the regulars' schedule
+    ev = rc.open_run(reg, rs, RID, start, by="t", schedule=SERIES)  # a run of the schedule
     for m in joined:
         rc.set_signup(reg, rs, ev, m, (label_of or {}).get(m.discord_id), "in", source="test")
     lock_with_board(reg, rs, ev, [m.display_name for m in joined])
@@ -111,7 +110,7 @@ def char(reg, uid, label):
 
 # ---------------------------------------------------------------- the record
 
-def test_the_record_and_its_wishlist_regulars_and_link_arrive(reg, rs):
+def test_the_record_and_its_wishlist_and_link_arrive(reg, rs):
     people(reg)
     t_rev, o_rev = reg.characters_rev(reg.members[TESSA]), reg.characters_rev(reg.members[ORLA])
     n = commits(reg)
@@ -119,10 +118,9 @@ def test_the_record_and_its_wishlist_regulars_and_link_arrive(reg, rs):
     assert commits(reg) == n + 1, "both member files and the move's row in one commit"
     tessa, orla = reg.members[TESSA], reg.members[ORLA]
     assert char(reg, TESSA, "Bram Kettle") is None and char(reg, ORLA, "Bram Kettle") is c
-    assert [w.name for w in c.wishlist] == ["Robe of Tests"] and c.rosters == [SERIES]
+    assert [w.name for w in c.wishlist] == ["Robe of Tests"]
     assert c.armory.id == 880011 and c.former_names == ["Bram Ashgrove"]
     assert reg.armory_holder(880011)[0] is orla, "one claim per armory id still holds: it is the same record"
-    assert [m.display_name for m, _c in reg.regulars(SERIES)] == ["Orla"]
     assert not c.is_main and c.rank == "alt", "Orla has a main: it arrives as an alt"
     assert orla.main.label == "Ivo Marsh"
     assert tessa.main.label == "Wren Hollow" and tessa.main.rank == "core", "R3: Tessa's next character is her main, her rank with it"
@@ -136,15 +134,6 @@ def test_the_record_and_its_wishlist_regulars_and_link_arrive(reg, rs):
     # to a member with no main: it becomes their main
     c2 = move(reg, rs, "Wren Hollow", to=PELL)
     assert c2.is_main and reg.members[PELL].main is c2 and reg.members[TESSA].main is None
-
-
-def test_a_regular_spot_the_new_member_already_holds_stays_theirs(reg, rs):
-    people(reg)
-    reg.add_character(PELL, "Pell", "Tamsin", "Druid", "Restoration", None, True, surname="Reed")
-    reg.regular_add(PELL, SERIES, "t", "Tamsin Reed")
-    c = move(reg, rs, to=PELL)
-    assert not c.is_main and c.rosters == [], "one character per member per series: Pell's own spot stands"
-    assert [(m.display_name, x.label) for m, x in reg.regulars(SERIES)] == [("Pell", "Tamsin Reed")]
 
 
 # ---------------------------------------------------------------- the refusals
@@ -347,7 +336,7 @@ def test_a_live_seat_moves_with_it(reg, rs):
     join(reg, rs, locked, puppets)
     lock_with_board(reg, rs, locked, ["Tessa"] + [p.display_name for p in puppets])
     locked.lock_seats = [TESSA] + [p.discord_id for p in puppets]
-    locked.series, locked.regulars = SERIES, [TESSA]
+    locked.series = SERIES
     rs.save(locked, "t: lock seats")
     reg.add_placement_ask(TESSA, locked.team, "Bram Kettle", by="t")
     reg.members[TESSA].placement_asks[-1]["answer"] = "yes"
@@ -360,9 +349,8 @@ def test_a_live_seat_moves_with_it(reg, rs):
     keys: list[str] = []
     move(reg, rs, moved=keys)
     assert commits(reg) == n + 1, "the members, the move's row and the live runs in one commit"
-    assert {open_ev.key, locked.key} <= set(keys) <= {open_ev.key, locked.key, other.key}, "the other run only for its regulars"
+    assert {open_ev.key, locked.key} <= set(keys) <= {open_ev.key, locked.key, other.key}, "the other run only if it names her"
     fresh = rc.RaidStore(reg.store, reg.key)
-    assert TESSA not in fresh.events[other.key].regulars, "her regular spot in the series went with the character"
     for ev in (fresh.events[open_ev.key], fresh.events[locked.key], rs.events[locked.key]):
         sg = ev.signups[str(ORLA)]
         assert str(TESSA) not in ev.signups and sg.discord_id == ORLA and sg.display_name == "Orla" and sg.character == "Bram Kettle"
@@ -370,7 +358,7 @@ def test_a_live_seat_moves_with_it(reg, rs):
     assert o.pins == {str(ORLA): "in"} and o.layout == [["Orla"]]
     lk = fresh.events[locked.key]
     assert lk.seat_of(TESSA) is None and lk.seat_of(ORLA)[1].character == "Bram Kettle" and lk.seat_of(ORLA)[1].signup_name == "Orla"
-    assert ORLA in lk.lock_seats and TESSA not in lk.lock_seats and lk.regulars == [ORLA]
+    assert ORLA in lk.lock_seats and TESSA not in lk.lock_seats
     assert fresh.events[other.key].signups[str(TESSA)].character == "Wren Hollow"
     assert (reg.store.root / done.rel_path(reg.key)).read_text() == finished, "a finished run is never rewritten"
     asks = reg.members[ORLA].placement_asks
@@ -471,11 +459,10 @@ def test_import_dedupe_sees_through_a_move(reg, rs):
 
 # ---------------------------------------------------------------- fix round 1
 
-def test_a_regular_who_did_not_answer_gets_the_moved_characters_rostered_night(reg, rs):
+def test_an_old_events_regular_who_did_not_answer_gets_the_moved_characters_rostered_night(reg, rs):
     people(reg)
-    reg.regular_add(ORLA, SERIES, "t", "Ivo Marsh")
     ev = done_run(reg, rs, [reg.members[TESSA]], 6, label_of={TESSA: "Bram Kettle"})
-    ev.regulars = [TESSA, ORLA]  # both expected; Orla never answered
+    ev.regulars = [TESSA, ORLA]  # an older event's own list; Orla never answered
     rs.save(ev, "t: regulars")
     assert [r["outcome"] for r in reg.attendance_runs(ORLA)] == ["no_answer"] and reg.attendance(TESSA) == (1, 1)
     move(reg, rs)
@@ -532,16 +519,14 @@ def test_the_award_and_its_appeal_resolve_at_the_same_time(reg, rs):
     assert reg.owner_of_award(a) == appeals.appeal_owner(reg, ap) == ORLA, "both read the confirmation time, not the day"
 
 
-def test_the_confirm_names_a_regular_spot_given_up_and_a_main_change(reg, rs):
+def test_the_confirm_names_a_main_change(reg, rs):
     people(reg)
     reg.add_character(PELL, "Pell", "Tamsin", "Druid", "Restoration", None, True, surname="Reed")
-    reg.regular_add(PELL, SERIES, "t", "Tamsin Reed")
     said = cq.move_consequence(reg, reg.members[TESSA], char(reg, TESSA, "Bram Kettle"), reg.members[PELL])
     assert said[0] == "Tessa's main Bram Kettle moves to Pell with its loot history and attendance."
-    assert said[1].startswith("It gives up its regular spot on Barrow Deeps") and said[1].endswith("where the new member already has one.")
-    assert said[2] == "Wren Hollow becomes the old member's main."
+    assert said[1] == "Wren Hollow becomes the old member's main."
     move(reg, rs, to=PELL)
-    assert char(reg, PELL, "Bram Kettle").rosters == [] and reg.members[TESSA].main.label == "Wren Hollow"
+    assert reg.members[TESSA].main.label == "Wren Hollow"
 
 
 def test_a_name_another_character_of_the_old_member_holds_now_is_not_frozen(reg, rs):

@@ -1,8 +1,8 @@
 """Roster redesign Phase 2 — the ONE planner (rc.role_plan, the fill engine extended to run before lock), as amended by
 the owner (out/roster_decisions.md). The design's §4 worked example is the fixture: Barrow Deeps, Tuesdays, 10 seats,
-minimum 2 tanks and 2 healers, 12 regulars; Thorn and Ona record absences.
+minimum 2 tanks and 2 healers, 12 raiders; Thorn and Ona record absences.
 
-D1 (nothing is pre-filled) changes one thing about the example: before lock the planner counts the regulars who haven't
+D1 (nothing is pre-filled) changes one thing about the example: before lock the planner counts the raiders who haven't
 answered (and aren't away) as coming, so the suggestions go beyond them — the hole shows at sheet open, before anyone
 answered. The data model stores a declared flex role only when the offspec doesn't already give it, so Ana is
 Retribution with a declared flex healer (→ Holy, the Paladin's only healer spec)."""
@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
-from conftest import first_slot, join, weekly
+from conftest import first_slot, join, mark_raiders, weekly
 
 from oibot_gm import raidcycle as rc
 from oibot_gm.models import Player, RosterResult
@@ -22,7 +22,7 @@ KEY = "barrow-deeps"
 BASE = 600_000_000_000_000_000
 
 # name, class, spec, offspec, declared flex, alt (name, class, spec)
-REGULARS = [
+RAIDERS = [
     ("Brannoc", "Warrior", "Protection", None, [], None),
     ("Thorn", "Druid", "Guardian", None, [], None),
     ("Mira", "Priest", "Holy", None, [], None),
@@ -54,9 +54,9 @@ def worked_example(reg, rs, absent=("Thorn", "Ona")):
     reg.set_raid_overrides(RID, {"first_open": "2026-01-01T00:00"}, "t")
     weekly(reg, RID, ["Tue 19:30"])
     people = {}
-    for i, (name, cls, spec, off, flex, alt) in enumerate(REGULARS):
+    for i, (name, cls, spec, off, flex, alt) in enumerate(RAIDERS):
         people[name] = add(reg, i, name, cls, spec, off, flex, alt)
-        reg.regular_add(people[name].discord_id, KEY, "officer")
+        mark_raiders(reg, people[name].discord_id)
     for j, (name, cls, spec) in enumerate(OUTSIDERS):
         people[name] = add(reg, 50 + j, name, cls, spec)
     t = rc.upcoming(reg, RID, reg.now_local(), 24 * 21)[0][1]
@@ -77,13 +77,13 @@ def test_worked_example_at_sheet_open(reg, rs):
     ev, p = worked_example(reg, rs)
     assert ev.signups[str(p["Thorn"].discord_id)].source == "absence" and ev.signups[str(p["Ona"].discord_id)].source == "absence"
     plan = rc.role_plan(reg, rs, ev)
-    assert plan.phase == "prelock" and plan.expected == 10 and plan.full, "10 regulars expected for 10 seats: every seat taken"
+    assert plan.phase == "prelock" and plan.expected == 10 and plan.full, "10 raiders expected for 10 seats: every seat taken"
     assert plan.short["roles"] == {"tank": 1, "healer": 1}
     tank, healer = seat(plan, "tank"), seat(plan, "healer")
     k = tank.options[0]
     assert [(a.display_name, a.kind, a.spec, a.role) for a in k] == [("Kael", "offspec", "Protection", "tank")]
-    assert k[0].why == "short 1 tank · Kael's offspec Protection · a regular, hasn't answered yet · DPS stays 7"  # damage dealers have no minimum (D16)
-    assert [opt[0].display_name for opt in tank.options[1:]] == ["Gorm"], "the alternate: a non-regular main of the role"
+    assert k[0].why == "short 1 tank · Kael's offspec Protection · a raider, hasn't answered yet · DPS stays 7"  # damage dealers have no minimum (D16)
+    assert [opt[0].display_name for opt in tank.options[1:]] == ["Gorm"], "the alternate: a non-raider main of the role"
     a = healer.options[0]
     assert [(x.display_name, x.kind, x.spec) for x in a] == [("Ana", "flex", "Holy")], "a declared flex role before an alt or a new body"
     assert "Ana can also play Holy" in a[0].why and a[0].why.endswith("DPS stays 6")
@@ -142,7 +142,7 @@ def test_lock_seats_two_tanks_and_two_healers(reg, rs):
 # ---------------------------------------------------------------- the planner's properties
 
 def _joined_series(reg, rs, specs):
-    """A recurring run whose regulars are exactly `specs` and have all joined (nobody projected)."""
+    """A recurring run whose raiders are exactly `specs` and have all joined (nobody projected)."""
     reg.set_raid_overrides(RID, {"first_open": "2026-01-01T00:00"}, "t")
     weekly(reg, RID, ["Tue 19:30"])
     ms = []
@@ -150,7 +150,7 @@ def _joined_series(reg, rs, specs):
         name, cls, spec = row[:3]
         off, flex, alt = (row[3] if len(row) > 3 else None), (row[4] if len(row) > 4 else ()), (row[5] if len(row) > 5 else None)
         m = add(reg, 100 + i, name, cls, spec, off, flex, alt)
-        reg.regular_add(m.discord_id, KEY, "officer")
+        mark_raiders(reg, m.discord_id)
         ms.append(m)
     t = first_slot(reg, RID)
     ev = rc.open_run(reg, rs, RID, t, by="t")
@@ -228,7 +228,7 @@ def test_paired_backfill_when_the_vacated_role_would_go_short(reg, rs):
 def test_plan_rev_tracks_what_would_be_sent(reg, rs):
     ev, p = worked_example(reg, rs)
     rev = rc.role_plan(reg, rs, ev).rev
-    rc.set_signup(reg, rs, ev, p["Jex"], None, "in")  # a regular answers as expected: the suggestions stay the same
+    rc.set_signup(reg, rs, ev, p["Jex"], None, "in")  # a raider answers as expected: the suggestions stay the same
     assert rc.role_plan(reg, rs, ev).rev == rev
     rc.set_signup(reg, rs, ev, p["Gorm"], None, "in")  # the alternate joins: the tank seat's options change
     assert rc.role_plan(reg, rs, ev).rev != rev
@@ -251,13 +251,14 @@ def test_pick_asks_refuses_one_person_for_two_seats():
         rc.pick_asks(plan, {0: 2})
 
 
-def test_no_projection_without_regulars_and_no_suggestions_when_covered(reg, rs):
+def test_no_projection_without_raiders_and_no_suggestions_when_covered(reg, rs):
     reg.set_raid_overrides(RID, {"first_open": "2026-01-01T00:00"}, "t")
     weekly(reg, RID, ["Tue 19:30"])
     t = rc.upcoming(reg, RID, reg.now_local(), 24 * 21)[0][1]
     ev = rc.open_run(reg, rs, RID, t, by="t")
+    mark_raiders(reg)
     plan = rc.role_plan(reg, rs, ev)
-    assert plan.expected == 0, "a series nobody curated: the planner counts only who joined"
+    assert plan.expected == 0, "no raiders: the planner counts only who joined"
     assert plan.short["roles"] == {"tank": 2, "healer": 2}
     covered, _ = _joined_series(reg, rs, [("Tia", "Warrior", "Protection"), ("Tob", "Paladin", "Protection"), ("Hux", "Priest", "Holy"), ("Hob", "Shaman", "Restoration")] + DPS8)
     assert not rc.role_plan(reg, rs, covered).seats
