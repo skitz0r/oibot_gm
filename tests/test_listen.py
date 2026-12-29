@@ -261,14 +261,14 @@ def test_sure_in_a_watch_channel_is_only_recorded(gate):
     assert row["did"] == "would reply" and row["mode"] == "watch" and row["p"] == 0.95 and row["text"] == msg.content[:120]
 
 
-def test_unsure_adds_eyes_and_only_the_author_routes_it(gate):
+def test_unsure_adds_eyes_and_anyones_click_routes_it(gate):
     me, other = gate.g.me.discord_id, gate.g.other.discord_id
     msg = message(me)
     gate.run(0.6, msg)
     assert msg.reacts == ["👀"] and gate.bot.handled == [] and gate.bot.listen_recent(gate.g.reg)[0]["did"] == "asked"
+    react(gate.bot, msg, BOT_ID)
+    assert gate.bot.handled == [], "the bot's own 👀 is not a click"
     react(gate.bot, msg, other)
-    assert gate.bot.handled == []
-    react(gate.bot, msg, me)
     assert gate.bot.handled == [(msg.id, msg.content, SIGNUP_CH)]
     react(gate.bot, msg, me)  # once only
     assert len(gate.bot.handled) == 1
@@ -447,7 +447,7 @@ def test_listening_words_cover_professions(gate):
 def test_an_overheard_change_is_only_an_eyes_until_its_writer_clicks(gate, monkeypatch):
     """A member chatting ("can't rly play this weekend") got a public confirm card, then "Expired — say it again.".
     Now a sure message that turns out to ask for a CHANGE posts nothing: 👀 on their message, the parsed request kept;
-    the writer's click shows the proposed change, anyone else's does nothing, and no click takes the 👀 off again."""
+    anyone's click shows the proposed change (the bot's own 👀 is not one), and no click takes the 👀 off again."""
     me, other = gate.g.me.discord_id, gate.g.other.discord_id
     req = configops.ConfigRequest(kind="change", reply="", ops=[ConfigOp(op="dm", value="off")])
 
@@ -466,9 +466,9 @@ def test_an_overheard_change_is_only_an_eyes_until_its_writer_clicks(gate, monke
     msg = message(me, text="can't rly play this weekend")
     gate.run(0.92, msg)
     assert msg.reacts == ["👀"] and shown == [] and gate.bot.listen_recent(gate.g.reg)[0]["did"] == "asked"
-    react(gate.bot, msg, other)
+    react(gate.bot, msg, BOT_ID)
     assert shown == []
-    react(gate.bot, msg, me)
+    react(gate.bot, msg, other)
     assert shown == [(msg.id, msg.content, SIGNUP_CH, req, {})], "the request parsed then, no hold: the card shows now"
     react(gate.bot, msg, me)
     assert len(shown) == 1

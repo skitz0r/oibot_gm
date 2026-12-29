@@ -435,7 +435,7 @@ async def handle_change(interaction_or_message, reg: Registry, ps: policy_mod.Po
     the bot's plain-text messages continues that exchange, else the same person in the same place within the window
     (design §5.51). Every reply is remembered with the bot's message id; a /gm change shares the channel's ring.
     `hold`: an async fn(req) for a message the bot only OVERHEARD (listening, 2026-11-21): a request that would change
-    something is handed to it instead of being answered — nothing is posted; the writer's 👀 click brings it back here
+    something is handed to it instead of being answered — nothing is posted; a 👀 click brings it back here
     with `req`. Questions are answered as ever.
     `entry`: where the message came in, for the answers log (an act channel and /gm change name themselves). With the
     answer tools' switch on for the guild (answer_loop.enabled, design §8) the parser never answers a question: its
@@ -497,7 +497,7 @@ async def handle_change(interaction_or_message, reg: Registry, ps: policy_mod.Po
     loop_on = answers_on(reg.key) and getattr(bot, "help_answer", None) is not None
     if loop_on and hold is not None and req.kind == "change":
         # overheard (switch on): a change is never answered in the channel — with ops, or asking for a missing detail,
-        # or neither; 👀 only, and the writer's click brings it back here with `req`
+        # or neither; 👀 only, and a click brings it back here with `req`
         await hold(req)
         return
     if loop_on and not req.ops and (req.kind == "question" or (req.kind == "change" and not req.questions)):

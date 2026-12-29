@@ -2,6 +2,7 @@ import { ActionIcon, Button, Menu, Select, Text } from "@mantine/core";
 import { IconArrowDown, IconArrowUp, IconMinus, IconPlus, IconX } from "@tabler/icons-react";
 import type { PageWords } from "../../api";
 import { chain, MAX_ROSTERS, startOffsets, startWords, type LineupEntry, type PaletteRaid } from "./lineup";
+import { useZone } from "../zone";
 import css from "./rows.module.css";
 
 /** An event's raids as rows (Jon's pick, 2026-12-29: the timeline forms): each raid with its size, when it starts, its
@@ -15,6 +16,7 @@ export function RaidRows({ words, raids, value, onChange, startClock, fixedFirst
   times?: (string | undefined)[]; children?: React.ReactNode;
 }) {
   const W = words.form;
+  const zone = useZone();
   const nameOf = (rid: string) => raids.find((r) => r.id === rid)?.name || rid;
   const left = raids.filter((r) => !value.some((e) => e.raid === r.id));
   const full = value.length >= max;
@@ -30,7 +32,7 @@ export function RaidRows({ words, raids, value, onChange, startClock, fixedFirst
     const by = at - value[i].starts;  // the raids after it keep their gaps
     onChange(value.map((e, k) => (k >= i ? { ...e, starts: e.starts + by } : e)));
   };
-  const then = (m: number, i: number) => W.then.replace("{time}", (m === value[i].starts && times?.[i]) || startWords(m, startClock));
+  const at = (m: number, i: number) => { const t = (m === value[i].starts && times?.[i]) || startWords(m, startClock); return startClock ? zone.time(t) : t; };
   return (
     <div>
       {value.map((e, i) => {
@@ -40,9 +42,9 @@ export function RaidRows({ words, raids, value, onChange, startClock, fixedFirst
           <div key={e.raid} className={css.raid} role="group" aria-label={name}>
             <div className={css.name}><b>{name}</b>{size ? <Text span size="sm" c="dimmed">{W.player.replace("{n}", String(size))}</Text> : null}</div>
             <div className={css.start}>
-              {i === 0 ? startClock && <Text size="sm">{W.starts.replace("{time}", times?.[0] || startWords(0, startClock))}</Text> : (
+              {i === 0 ? startClock && <Text size="sm">{W.starts.replace("{time}", at(0, 0))}</Text> : (
                 <Select aria-label={`${name} starts`} allowDeselect={false} value={String(e.starts)} maxDropdownHeight={260} comboboxProps={{ withinPortal: true }}
-                  data={startOffsets(value, i).map((m) => ({ value: String(m), label: then(m, i) }))} onChange={(v) => v && start(i, Number(v))} />
+                  data={startOffsets(value, i).map((m) => ({ value: String(m), label: W.then.replace("{time}", at(m, i)) }))} onChange={(v) => v && start(i, Number(v))} />
               )}
             </div>
             <div className={css.rosters}>

@@ -181,10 +181,10 @@ LISTEN_GLOSSARY = ["sheet", "signup", "join", "bench", "no thanks", "roster", "r
                    "can't make it", "absence", "away", "main", "alt", "spec", "offspec", "loot council", "wishlist", "award",
                    "attendance", "raid schedule", "profession", "skill", "recipe", "craft", "who can make", "enchant"]
 LISTEN_SURE = 0.8  # at or above: a reply channel answers it as an @mention would
-LISTEN_MAYBE = 0.5  # from here to SURE: unsure — a reply channel adds 👀 and the writer may click it to ask
+LISTEN_MAYBE = 0.5  # from here to SURE: unsure — a reply channel adds 👀 and anyone may click it to ask
 LISTEN_PER_HOUR = 600  # decisions per guild per hour; over it the rest are skipped (the monthly budget cap applies too)
 LISTEN_RING = 50  # verdicts kept in memory per guild (listen_recent, the Ops page in phase 2)
-LISTEN_ASK_S = 3600  # how long a 👀 waits for its writer's click; then the bot takes its 👀 off (a 👀 you can see still works)
+LISTEN_ASK_S = 3600  # how long a 👀 waits for a click; then the bot takes its 👀 off (a 👀 you can see still works)
 LISTEN_RECENT = 3  # earlier messages kept per listened channel (context for the next decision; no REST call)
 LISTEN_EYES = "👀"
 # Jon, 2026-12-12: an overheard absence the writer gives for THEMSELVES, with its days, at or above this is recorded at
@@ -348,7 +348,7 @@ def answers_parser(reg, message, channel) -> bool:
 class ListenMixin:
     """Listening (design §5.59): in a channel the owner chose (PlainPolicy.listen), a message nobody tagged the bot in is
     judged by the decision service — "is this for the bot?" as a probability — and code decides: a sure one in a *reply*
-    channel goes to plain_text exactly as an @mention would, an unsure one gets 👀 for its writer to click, a *watch*
+    channel goes to plain_text exactly as an @mention would, an unsure one gets 👀 for anyone to click, a *watch*
     channel only records what would have happened. The service never acts or writes; never a DM from here."""
 
     def _listen(self) -> dict:
@@ -716,7 +716,7 @@ class ListenMixin:
 
     async def _listen_hold(self, message, reg, text: str, cid: int, req, p: float | None = None) -> bool | str:
         """An overheard message that would CHANGE something (an absence, an answer): the bot posts nothing — it adds 👀
-        and keeps the parsed request; the writer's click within the window shows the proposed change with Apply /
+        and keeps the parsed request; a click within the window shows the proposed change with Apply /
         Cancel, as an @mention would have (the owner, 2026-11-21: a member chatting about their weekend got a public
         confirm card, then "Expired"). No click: the 👀 comes off and nothing was said. False when the 👀 can't be added
         (then the bot stays quiet). The one exception (Jon, 2026-12-12): the writer's own absence with its days, scored
@@ -736,8 +736,9 @@ class ListenMixin:
     async def _listen_self_absence(self, message, reg, text: str, cid: int, req, p: float | None) -> bool:
         """An overheard absence the writer gives for themselves ("I am out Dec 29", "out Feb 16 and 18"): only absence ops
         naming the writer, each with its first day, nothing left to ask, scored at or above LISTEN_SELF_ABSENCE and allowed
-        for them here, are applied now — the same verb as /me absent add (configops.apply_async) — and answered with one
-        line and an Undo button per absence only they can press (AbsenceButton "undo"). Days already on file are said, not
+        for them here, are recorded now — the same verb as /me absent add (discord_people.record_absence) — and answered with one
+        line and an Undo button per absence only they can press (AbsenceButton "undo"). In the absences channel that line is
+        the channel's own "🛫 … is away" (Jon, 2026-12-29); anywhere else it is a "Got it, you're out …" reply. Days already on file are said, not
         written again ("Reminder I am out …"). Anything else, or a refusal, is False: the 👀 hold as before."""
         if p is None or p < LISTEN_SELF_ABSENCE or req is None or req.kind != "change" or req.questions or not req.ops:
             return False
@@ -764,7 +765,9 @@ class ListenMixin:
         def on_file(op):  # one absence already covering all of its days
             return next((a for a in reg.members[uid].absences if a.start <= op.start and (op.end or op.start) <= a.end), None)
 
-        said, new, lines = [], [], []  # the absences the reply names, the ones written now, their change lines
+        from .discord_people import record_absence
+
+        said, new, lines, sheets = [], [], [], []  # the absences the reply names, the ones written now, their change lines, the sheets touched
         try:
             for op in ops:
                 if on_file(op) is None:
@@ -772,10 +775,10 @@ class ListenMixin:
             for op in ops:
                 a = on_file(op)
                 if a is None:
-                    lines.append(await configops.apply_async(reg, op, m.display_name, True, self.policies.store(reg), bot=self, by_id=uid,
-                                                             channel_id=cid, self_id=uid, answered_in=cid))  # the reply below says it here
-                    a = on_file(op)
+                    _, a, touched = await record_absence(self, reg, uid, op.start, op.end, op.reason, m.display_name, by_id=uid, answered_in=cid)
                     new.append(a)
+                    sheets += [k for k in touched if k not in sheets]
+                    lines.append(f"{m.display_name} absent {reg.span_label(a.start, a.end)}" + configops.sheets_words(reg, self, touched))
                 if a not in said:
                     said.append(a)
         except Exception as e:  # noqa: BLE001
@@ -784,17 +787,12 @@ class ListenMixin:
                 return False
         spans = join_words([reg.span_label(a.start, a.end) for a in said])
         reply = f"Got it, you're out {spans}." if new else f"You're already marked out {spans}."
-        kw = {}
-        if new:
-            kw["view"] = undo_absences_view(reg, uid, new)
-        try:
-            sent = await message.reply(reply, allowed_mentions=discord.AllowedMentions.none(), **kw)
-        except Exception as e:  # noqa: BLE001 — recorded either way; the absences card and the Me page show it
-            log.warning("listen: own absence reply not posted in %s (%s)", cid, type(e).__name__)
-            sent = None
-            if cid == reg.config.absences_channel_id:  # the lines the reply stood in for
-                for a in new:
-                    await self.absence_line(reg, m, a)
+        sent = await self.absence_line(reg, m, new, sheets, undo=True) if new and cid == reg.config.absences_channel_id else None
+        if sent is None:
+            try:
+                sent = await message.reply(reply, allowed_mentions=discord.AllowedMentions.none(), **({"view": undo_absences_view(reg, uid, new)} if new else {}))
+            except Exception as e:  # noqa: BLE001 — recorded either way; the absences card and the Me page show it
+                log.warning("listen: own absence reply not posted in %s (%s)", cid, type(e).__name__)
         conversation.remember(reg, cid, uid, text, reply, [], message_id=getattr(message, "id", None),
                               reply_message_id=getattr(sent, "id", None))
         if lines:
@@ -802,9 +800,9 @@ class ListenMixin:
         return True
 
     async def _listen_expire(self, message_id: int, delay: float | None = None) -> None:
-        """The window closed with no click from the writer: forget the ask and take the bot's own 👀 off the message, so
+        """The window closed with no click: forget the ask and take the bot's own 👀 off the message, so
         a 👀 still on a message is one that still works. A click in time already popped the ask: nothing to do. A
-        restart forgets the asks it held; their 👀 stay (the writer's click then does nothing — the one gap)."""
+        restart forgets the asks it held; their 👀 stay (a click then does nothing — the one gap)."""
         await asyncio.sleep(LISTEN_ASK_S if delay is None else delay)
         ask = self._listen()["asks"].pop(message_id, None)
         me = getattr(self, "user", None)
@@ -815,17 +813,10 @@ class ListenMixin:
         except Exception as e:  # noqa: BLE001 — the message is gone, or Discord is unreachable: nothing to take off
             log.warning("listen: 👀 not removed in %s (%s)", ask["channel"], type(e).__name__)
 
-    async def _listen_officer(self, reg, payload) -> bool:
-        """Whether an officer of the guild made this reaction (never the bot's own 👀, nor another bot's)."""
-        who = getattr(payload, "member", None)
-        if reg is None or who is None or getattr(who, "bot", False):
-            return False
-        return (await self.plain_identity(reg, who))[0]
-
     async def on_raw_reaction_add(self, payload) -> None:
-        """The writer, or an officer (Jon, 2026-12-29), clicked the bot's 👀 within its window: the message goes to
-        plain_text as an @mention from its WRITER would (what it may read and change is theirs; an officer may press Apply
-        on the diff, as on any). Anyone else's reaction does nothing. The bot's 👀 stays on an answered message as the mark of what it answered."""
+        """Anyone (Jon, 2026-12-29) clicked the bot's 👀 within its window: the message goes to plain_text as an @mention
+        from its WRITER would (what it may read and change is theirs; Apply on the diff stays the writer's or an
+        officer's). A bot's reaction, this bot's own 👀 included, does nothing. The bot's 👀 stays on an answered message as the mark of what it answered."""
         if str(payload.emoji) != LISTEN_EYES:
             return
         self._listen_purge()
@@ -833,11 +824,10 @@ class ListenMixin:
         ask = asks.get(payload.message_id)
         if ask is None:
             return
+        if payload.user_id == getattr(getattr(self, "user", None), "id", None) or getattr(getattr(payload, "member", None), "bot", False):
+            return
+        asks.pop(payload.message_id, None)  # no await since the read above: the first click takes it
         reg = self.registries.by_key.get(ask["guild"])
-        if payload.user_id != ask["author"] and not await self._listen_officer(reg, payload):
-            return
-        if asks.pop(payload.message_id, None) is None:  # two clicks at once: the first one took it
-            return
         if reg is None or reg.listen_mode(ask["channel"]) != "reply":
             return  # listening was turned off (or to watch) since the 👀
         if ask.get("req") is not None:  # a held change (_listen_hold): the diff with Apply / Cancel, now that they asked
@@ -1628,7 +1618,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
                                   reply_message_id=getattr(sent, "id", None), asked_by=conversation.LOOP)
             replied = getattr(self, "listen_replied", None)  # the exchange the next message in the channel is judged with
             if replied is not None and message.guild is not None and public and reg.listen_mode(channel):
-                addressed = getattr(self, "_addressed", None)  # untagged: neither tagged nor asked by its writer's 👀 click
+                addressed = getattr(self, "_addressed", None)  # untagged: neither tagged nor asked by a 👀 click
                 untagged = (addressed is not None and not addressed(message)
                             and getattr(message, "id", None) not in self._listen()["clicked"])
                 # `asked`: the reply ends as a question — choices (Asked) or a question of its own (a mixed answer)

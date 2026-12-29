@@ -1,11 +1,12 @@
 import { ActionIcon, Box, Button, Group, Select, Stack, Text } from "@mantine/core";
 import { IconPlus, IconX } from "@tabler/icons-react";
-import { clock12, QUARTER_HOURS } from "./WhenPicker";
+import { clock12, FIRST_START, QUARTER_HOURS } from "./WhenPicker";
+import { useZone } from "./zone";
 
 const DAYS = [["Mon", "Monday"], ["Tue", "Tuesday"], ["Wed", "Wednesday"], ["Thu", "Thursday"], ["Fri", "Friday"], ["Sat", "Saturday"], ["Sun", "Sunday"]]
   .map(([value, label]) => ({ value, label }));
 /** what a new schedule's one row starts at */
-export const FIRST_SLOT = "Tue 19:30";
+export const FIRST_SLOT = `Tue ${FIRST_START}`;
 
 /** 'Tue 9:05' → its day, its clock as the API stores it ('09:05') and its minutes; null for a slot nobody can read. */
 function parts(slot: string): { day: string; hm: string; min: number } | null {
@@ -24,6 +25,7 @@ export const sortedSlots = (slots: string[]): string[] => [...new Set(slots)].so
  *  rule: QUARTER_HOURS, labelled with clock12). What a row shows is what counts; the last row has no ×, because a weekly
  *  schedule needs a time. The value is the machine form the API stores ('Tue 19:30'). */
 export function SlotEditor({ value, onChange, label }: { value: string[]; onChange: (v: string[]) => void; label: string }) {
+  const zone = useZone();
   const put = (i: number, day: string, hm: string) => onChange(value.map((s, k) => (k === i ? `${day} ${hm}` : s)));
   /** another time: the last row's clock on the next day no row has at that clock */
   const add = () => {
@@ -35,7 +37,7 @@ export function SlotEditor({ value, onChange, label }: { value: string[]; onChan
   };
   return (
     <Box>
-      <Text size="sm" fw={500} mb={6}>{label}</Text>
+      <Text size="sm" fw={500} mb={6}>{zone.label(label)}</Text>
       <Stack gap="xs">
         {value.map((s, i) => {
           const p = parts(s);
@@ -44,7 +46,7 @@ export function SlotEditor({ value, onChange, label }: { value: string[]; onChan
           return (
             <Group key={i} gap="xs" align="flex-start" wrap="nowrap">
               <Select aria-label={`Day ${i + 1}`} data={DAYS} value={p?.day ?? null} allowDeselect={false} w={150} size="sm" comboboxProps={{ withinPortal: true }}
-                error={twice && "Already added"} onChange={(v) => v && put(i, v, p?.hm ?? "19:30")} />
+                error={twice && "Already added"} onChange={(v) => v && put(i, v, p?.hm ?? FIRST_START)} />
               <Select aria-label={`Time ${i + 1}`} data={clocks} value={p?.hm ?? null} allowDeselect={false} w={130} size="sm" maxDropdownHeight={260}
                 comboboxProps={{ withinPortal: true }} onChange={(v) => v && put(i, p?.day ?? "Tue", v)} />
               {value.length > 1 && (

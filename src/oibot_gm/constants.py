@@ -39,6 +39,7 @@ TEAL = 0x2B7A78  # the bot's embed colour
 CLOCK12 = "%a %d %b %I:%M %p"
 
 
+FIRST_START = "18:30"  # where a new event's or schedule's start time opens (Jon, 2026-12-29); the site's WhenPicker.FIRST_START
 YOUR_TIME = "(your time)"  # right after an event's native <t:…> stamp: Discord drew it in the reader's own zone (Jon, 2026-12-15)
 LOCAL_NOTE = "Event time is shown in your local timezone."  # a card's footer, beside Discord's native <t:…> stamps (Jon, 2026-12-15)
 
@@ -176,7 +177,7 @@ PAGE_WORDS = {
     "raids_empty": "This game has no raids yet, so there is nothing to set up here.",
     "raid_missing": "That raid isn't one of the guild's raids. Pick one from the list.",
     "new_event_no_lineup": "Add a raid to the lineup to see what this event makes.",
-    "new_event_no_time": "Pick the day and the start time to see what this event makes.",
+    "new_event_no_time": "Pick the event's start to see what it makes.",
     "schedule_no_lineup": "Add a raid to make the schedule.",
     # the schedule form (Jon's pick, 2026-12-29, the timeline): its sections, the timeline's steps, the summary beside it
     "form": {"raids": "Raids", "when": "When", "timeline": "From signup to raid", "team_timeline": "From roster to raid",

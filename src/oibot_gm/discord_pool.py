@@ -292,9 +292,20 @@ class AbsenceButton(discord.ui.DynamicItem[discord.ui.Button], template=r"abs(?:
         ids = [str(getattr(b, "custom_id", "") or "") for row in getattr(getattr(interaction, "message", None), "components", None) or () for b in getattr(row, "children", None) or ()]
         starts = {i.rsplit(":", 1)[1] for i in ids if ":undo:" in i} - {self.start}
         left = [x for x in (m.absences if m else ()) if x.start in starts]
+        if str(getattr(getattr(interaction, "message", None), "content", "") or "").startswith(AWAY_MARK):  # the absences channel's line: everyone reads it
+            text = away_line(reg, m, left) if left else f"**{m.display_name}** is no longer away {span}."
+            await interaction.response.edit_message(content=text, view=undo_absences_view(reg, self.uid, left) if left else None)
+            return
         still = f" You're still out {join_words([reg.span_label(x.start, x.end) for x in left])}." if left else ""
         await interaction.response.edit_message(content=f"Okay, you're not marked out {span}.{still}",
                                                 view=undo_absences_view(reg, self.uid, left) if left else None)
+
+
+AWAY_MARK = "🛫"
+
+
+def away_line(reg: Registry, m, absences: list) -> str:
+    return f"{AWAY_MARK} **{m.display_name}** is away {join_words([reg.span_label(a.start, a.end) for a in absences])}"
 
 
 def undo_absences_view(reg: Registry, uid: int, absences: list) -> discord.ui.View:
@@ -379,15 +390,18 @@ class AbsencesMixin(PeopleMixin):
         except Exception:  # noqa: BLE001
             pass
 
-    async def absence_line(self, reg: Registry, m, a, touched=()) -> None:
-        """The absences channel's public line for one absence (no reason). A test puppet's stays in the rehearsal."""
+    async def absence_line(self, reg: Registry, m, absences: list, touched=(), *, undo: bool = False):
+        """The absences channel's public line for a member's absences (no reason): the message, None when nothing was
+        posted. A test puppet's stays in the rehearsal. `undo`: with the member's own Undo per absence (said in chat there)."""
         ch = self.get_channel(reg.config.absences_channel_id) if reg.config.absences_channel_id and not m.test else None
         if not ch:
-            return
+            return None
         try:
-            await ch.send(f"🛫 **{m.display_name}** is away {reg.span_label(a.start, a.end)}" + (f" · off {len(touched)} sheet(s)" if touched else ""), allowed_mentions=discord.AllowedMentions.none())
-        except Exception:  # noqa: BLE001
-            pass
+            return await ch.send(away_line(reg, m, absences) + (f" · off {len(touched)} sheet(s)" if touched else ""), allowed_mentions=discord.AllowedMentions.none(),
+                                 **({"view": undo_absences_view(reg, m.discord_id, absences)} if undo else {}))
+        except Exception as e:  # noqa: BLE001
+            log.warning("absence line not posted in %s (%s)", ch.id, type(e).__name__)
+            return None
 
     async def announce_absence(self, reg: Registry, m, a, by: str, *, by_id: int | None = None, line: bool = True) -> list[str]:
         """Public line (no reason), sheets updated, card refreshed, ops line with the reason. Returns the keys of the
@@ -397,7 +411,7 @@ class AbsencesMixin(PeopleMixin):
         span = reg.span_label(a.start, a.end)  # people read it: "Sat 1 Nov → Mon 3 Nov", never ISO
         touched = await self.after_absence(reg, m, a.start, a.end, by, by_id=by_id)
         if line:
-            await self.absence_line(reg, m, a, touched)
+            await self.absence_line(reg, m, [a], touched)
         if not m.test:  # a puppet's absence stays in the rehearsal: no public line, no card change (the ops line below remains)
             await self.refresh_absences_card(reg)
         await self.ops.emit(reg.config, "info", f"{m.display_name} absent {span}" + (f" — {a.reason}" if a.reason else "") + (f" (by {by})" if by != m.display_name else "") + (f" · sheets: {', '.join(touched)}" if touched else ""))

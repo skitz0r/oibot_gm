@@ -1,1 +1,0 @@
-import{T as e}from"./index-Bd5F9vvl.js";var t=e(`outline`,`minus`,`Minus`,[[`path`,{d:`M5 12l14 0`,key:`svg-0`}]]);export{t};
