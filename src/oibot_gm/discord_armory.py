@@ -203,9 +203,19 @@ def rank_words(rank: int | None, reg=None) -> str | None:
 
 
 def guild_standing(reg, m) -> tuple[str | None, int | None]:
-    """Member or Guest (the owner, 2026-12-14): ('member', best rank index) when at least one of their active characters is
-    on the linked guild's last roster read, ('guest', None) when none is, (None, None) when nobody can tell: no guild
-    linked, or its roster not read yet. Only a linked character counts as on the roster (in_guild). Display only."""
+    """Member or Guest and the rank that counts: roster_standing, except that someone an officer marked Always a raider
+    (Member.always_raider, Jon 2026-12-29) is a member at Config's Raiders rank at least, in the guild or not."""
+    standing, idx = roster_standing(reg, m)
+    if standing is not None and m.always_raider:
+        floor = reg.config.raider_rank - 1
+        return "member", floor if idx is None else min(idx, floor)
+    return standing, idx
+
+
+def roster_standing(reg, m) -> tuple[str | None, int | None]:
+    """What the guild's roster itself says (the owner, 2026-12-14): ('member', best rank index) when at least one of their
+    active characters is on the linked guild's last roster read, ('guest', None) when none is, (None, None) when nobody
+    can tell: no guild linked, or its roster not read yet. Only a linked character counts as on the roster (in_guild)."""
     snap = _load_snapshot(reg)
     if snap is None:
         return None, None
@@ -889,5 +899,5 @@ async def armory_tick(bot, reg):
 
 
 __all__ = ["claim_refusal", "planned_of", "Found", "MISSING_AFTER", "NOT_FOUND", "OFFICER_ONLY", "ROSTER_EVERY", "SYNC_EVERY", "SYNC_LIMITED", "SYNC_NOW_EVERY",
-           "armory_tick", "find_for_link", "flags", "guild_standing", "in_guild", "last_checked", "link_character", "reset_state", "roster_refresh",
+           "armory_tick", "find_for_link", "flags", "guild_standing", "roster_standing", "in_guild", "last_checked", "link_character", "reset_state", "roster_refresh",
            "rank_words", "roster_snapshot", "set_profession_sync", "sync_character", "sync_guild", "unclaimed", "unlink_character", "updated_words"]
