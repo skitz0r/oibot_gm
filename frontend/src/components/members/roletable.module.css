@@ -1,0 +1,7 @@
+/* The Members page's Roles tab: a column per role, a class-coloured cell per member; the columns wrap on a narrow screen. */
+.table { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 10px; align-items: start; }
+.col { min-width: 0; border: 1px solid var(--mantine-color-slate-4); border-radius: var(--skin-r, 6px); overflow: hidden; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; min-height: 48px; padding: 6px 8px; font-size: 14px; font-weight: 700; line-height: 1.25; }
+.cell { display: flex; align-items: center; gap: 6px; min-width: 0; height: 28px; padding: 0 8px; font-size: 14px; font-weight: 600; border-top: 1px solid rgb(0 0 0 / 0.18); }
+.who { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 48em) { .table { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

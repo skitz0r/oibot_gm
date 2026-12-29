@@ -118,7 +118,7 @@ frontend/              React + Mantine app (Vite). components/board/* (SheetCard
                        syncedSentence (ProfessionLine's `synced` note; Professions… greyed), useArmoryActions(meta, base, onChanged) = the ⋮ items Link to
                        the armory… · Sync now · Keep professions by hand / Follow the armory again · Unlink… (empty unless meta.armory; preview → the
                        server's sentences → write) + LinkDialog (first name + surname → Look it up → found + sentences → Link it with that armory_id;
-                       stale answers dropped, 409 → look again); components/members/ArmoryMap.tsx (Members tab, behind meta.armory: GET /api/armory/map —
+                       stale answers dropped, 409 → look again); components/members/RoleTable.tsx + roles.ts (Members' Roles tab, #roles: byRole = THE five role columns + alts, columnOf = which one a character stands in; roles.test.ts runs in node); components/members/ArmoryMap.tsx (Members tab, behind meta.armory: GET /api/armory/map —
                        roster words / counts, Link characters to the armory… → ArmorySeed in place, the fold In the guild, not claimed (N) with Give to a
                        member… = GiveDialog: member select → their same-class unlinked character or a new one + spec → give preview → Give it; a
                        registered-not-linked answer printed as it is), ArmorySeed.tsx (GET /api/armory/seed: Sure / Likely / No match with a sentence

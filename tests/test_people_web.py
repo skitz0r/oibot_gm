@@ -400,7 +400,7 @@ def test_officers_mark_several_members_always_a_raider_in_one_press(w):
     assert p["sentences"] == cq.raiders_consequence(w.reg, [int(i) for i in ids], True, by_id=OFFICER) and not w.reg.members[a.discord_id].always_raider
     assert w.c.post(url, json={"uids": ids, "on": True}, headers=h).status_code == 200
     rows = {r["uid"]: r for r in w.c.get("/api/members", headers=h).json()["rows"]}
-    assert all(rows[i]["always_raider"] for i in ids)
+    assert all(rows[i]["always_raider"] and rows[i]["raider"] for i in ids)
     assert w.c.post(url, json={"uids": ids[:1], "on": False}, headers=h).status_code == 200
     assert not w.reg.members[a.discord_id].always_raider and w.reg.members[b.discord_id].always_raider
     for bad in ({"uids": ids[0], "on": True}, {"uids": ids, "on": "yes"}, {"uids": [], "on": True}, {"uids": ["1"], "on": True}):
