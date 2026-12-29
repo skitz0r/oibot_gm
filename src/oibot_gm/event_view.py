@@ -830,14 +830,15 @@ def schedule_night(name: str) -> dict:
     return {"title": NIGHT_TITLE.format(name=name), "line": NIGHT_LINE, "open": NIGHT_OPEN, "other": NIGHT_OTHER}
 
 
-def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_rosters: int, team: dict | None = None) -> dict:
+def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_rosters: int, team: dict | None = None, timing: dict | None = None) -> dict:
     """The New event page's "What this makes" from rc.open_preview's answer `p` (nothing written): {facts [One signup
     sheet, Schedule (a schedule's night), Seats, Priority, Lock Confirmation], lineup [{raid, name, rosters, starts,
     time_words, seats}] (each step as the open would make it — a schedule's night: ITS lineup), notes (the DST line, the
     schedule's night, a raid that first opens later, no signup channel — sentences), warnings (rc.open_beside's: a second
     event of the raid at that minute — the open goes ahead), refusal_box (a closed run at that time, an event already
     open then that no one-off was asked beside, a past time — else None), night (schedule_night at a schedule's own time:
-    the page keeps what was picked and asks — else None)}."""
+    the page keeps what was picked and asks — else None), steps + summary (a one-off's: schedule_draft.event_view, by the
+    form's `timing` {lock_hours_before, auto_lock}; null and [] for a schedule's night or a refusal)}."""
     scheduled = p.get("kind") == "scheduled" or (p.get("schedule") not in (None, rc.ADHOC_SCHEDULE))
     sd = reg.schedule_def(rid, p.get("schedule") if scheduled else None)
     start = datetime.fromisoformat(p["start"])
@@ -870,7 +871,15 @@ def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_r
         refusal = cq.refusal_box_for(cq.already_open_sentence(reg, live))
     elif p.get("past"):
         refusal = cq.refusal_box_for(cq.new_event_past_sentence(reg, start))
-    return {"facts": facts, "lineup": lineup, "notes": [n for n in notes if n], "warnings": [p["beside"]] if p.get("beside") and not refusal else [],
+    form = {"steps": None, "summary": []}
+    if not scheduled and refusal is None:
+        from . import schedule_draft
+
+        t = timing or {}
+        where = f"#{p['channel_name']}" if p.get("channel_name") else None
+        form = schedule_draft.event_view(reg, rid, start, steps, sd, team=team, lock_hours=float(t.get("lock_hours_before") or sd["lock_hours_before"]),
+                                         auto_lock=t.get("auto_lock", True) is not False, where=p.get("posts_in") or where, priority=priority)
+    return {**form, "facts": facts, "lineup": lineup, "notes": [n for n in notes if n], "warnings": [p["beside"]] if p.get("beside") and not refusal else [],
             "links": cq.links_json([p["beside"]]) if p.get("beside") and not refusal else [],
             "night": schedule_night(p.get("schedule_name") or "A schedule") if scheduled and not refusal else None,
             "refusal_box": refusal}

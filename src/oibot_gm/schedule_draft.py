@@ -72,6 +72,29 @@ def _dms(reg: Registry, sid: str, sd: dict, pickup: bool) -> str:
     return "\n".join(said) or W["dm_none"]
 
 
+def event_view(reg: Registry, rid: str, start, steps: list[dict], sd: dict, *, team: dict | None, lock_hours: float, auto_lock: bool,
+               where: str | None, priority: str) -> dict:
+    """The New event form's timeline dates and summary for a one-off (event_view.new_event_view): {steps, summary}, the
+    shapes of draft_view. `where`: '#channel' the sheet or the roster posts in. The lock is squeezed into the hours left
+    as ensure_run does."""
+    from .event_view import seats_words
+
+    W, F = PAGE_WORDS["form"], PAGE_WORDS["schedule_fields"]
+    lock_h = rc.fit_cutoffs((start - reg.now_local()).total_seconds() / 3600, lock_hours, lock_hours, 0.0)[1]
+    at = lambda hours: reg.local12(start - timedelta(hours=float(hours)))  # noqa: E731
+    remind = team.get("confirm_remind_hours") if team and team.get("confirm_buttons") else None
+    note = W["in_channel"].format(channel=where) if where else None
+    facts = [(F["time"], reg.local12(start), None), (W["raids"], rc.lineup_words(reg, steps), W["seats"].format(seats=seats_words(reg, steps)))]
+    if team:
+        facts += [(PAGE_WORDS["expected"], teamrun.expected_words(reg, None), None), (PAGE_WORDS["roster_post"], W["officer_posts"], note)]
+    else:
+        facts += [(F["sheet_channel"], W["now"], note or W["no_channel"]),
+                  (F["lock_hours_before"], at(lock_h) if auto_lock else PAGE_WORDS["officer_locks"].rstrip("."), None)]
+    facts += [(F["weights"], priority, None), (W["dms"], W["dm_none"] if team else _dms(reg, "", sd, True), None)]
+    return {"steps": {"opens": W["now"], "reminder": at(remind) if remind else None, "locks": None if team else at(lock_h), "confirm": None, "starts": reg.local12(start)},
+            "summary": [{"label": a, "value": b, "note": c} for a, b, c in facts]}
+
+
 def draft_view(reg: Registry, rs: "rc.RaidStore", sid: str, fields: dict, *, edit: bool, names: dict | None = None) -> dict:
     """{refusal (why the draft can't be saved, a sentence) | null, steps {opens, reminder, locks, confirm, starts} (the next
     event's own dates in guild time, null for a step that is off or a schedule with no date), facts [{label, value, note}]

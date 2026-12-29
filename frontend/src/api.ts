@@ -193,7 +193,7 @@ export interface PageWords {
   signup_tabs: Record<SignupTab, { label: string; empty: string }>;
   /** a Raid team event (no signup sheet): its section title, tabs and button, the two kinds and the form's words */
   team_tabs: Record<TeamTab, { label: string; empty: string }>; team_title: string; team_add: string;
-  how_people_join: string; join_kinds: Record<"signups" | "team", { label: string; note: string }>;
+  how_people_join: string; join_kinds: Record<"signups" | "team" | "times", { label: string; note: string }>;
   /** the schedule and event forms (constants.PAGE_WORDS form): sections, the timeline's steps, the summary */
   form: Record<string, string>;
   who_is_expected: string; unlinked_link: string; roster_post: string; reminder_off: string; open_event: string; roster_channel: string; team_channels: string; channel_sheets: string; said_yes: string;

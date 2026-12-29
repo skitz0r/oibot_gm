@@ -503,7 +503,7 @@ def test_auto_lock_and_its_fill_reach_every_surface():
     for k in ("auto_lock", "auto_lock_fill"):
         assert k in SCHEDULE_TIMING and k in rc.EVENT_TIMING, k  # schedule_set's and run_reschedule's settings
         assert k in event_view.EDIT_FIELDS and k in flows_event.SWITCHES and k in flows_schedule.SWITCHES, k  # site + Discord editors
-        assert f'"{k}"' in (src / "pages" / "LineupPage.tsx").read_text() and f'"{k}"' in (src / "components" / "events" / "EditEvent.tsx").read_text(), k
+        assert f'"{k}"' in (src / "pages" / "EventForm.tsx").read_text() and f'"{k}"' in (src / "components" / "events" / "EditEvent.tsx").read_text(), k
         assert k in configops.SCHEMA_TEXT, k  # plain text: schedule_set and run_reschedule both name it
         assert k in ms.schedule_set.__doc__ and k in ms.reschedule_run.__doc__, k
     assert flows_raid.AUTO_LOCK_PICKS, "a one-off's open form offers both on Discord too"
