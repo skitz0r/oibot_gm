@@ -966,7 +966,7 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
             await self.dm_on_open(reg, rs, ev, team)
 
     async def dm_on_open(self, reg, rs, ev, team, only=None):
-        """Optional per-run: DM everyone the sheet is for (rc.run_pool: the series' regulars, or every main) when it
+        """Optional per-run: DM everyone the sheet is for (rc.run_pool: the raiders) when it
         opens, with the same buttons. While DM_OK is on (dm_ok_post) the batch waits for an officer: it is held and 0
         returned. `only` = the people an officer's Send kept: those of them still on the sheet's list are DMed, and the
         ids reached are returned."""
@@ -994,7 +994,7 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
 
     async def post_health(self, reg, rs, ev, channel, nudge: bool, early: bool = False) -> None:
         """The officer health card (with its Suggested block) and, at reminder time, the nudge DMs. `early`: the early
-        warning a recurring sheet posts when it opens and its regulars can't cover a minimum — the card only (no
+        warning a recurring sheet posts when it opens and the raiders can't cover a minimum — the card only (no
         nudge, the reminder time still comes). At reminder time an early card is replaced by a fresh one (rebuilt
         from the answers by then), so the current card sits at the bottom of the channel."""
         team = rc.run_team(reg, ev)
@@ -1010,7 +1010,7 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
                     await (await channel.fetch_message(old)).delete()
         if early:
             ev.health_early = True
-            ev.log.append("early warning: the regulars can't cover a minimum, health card posted at open")
+            ev.log.append("early warning: the raiders can't cover a minimum, health card posted at open")
             rs.save(ev, "early warning")
             return
         if nudge and rc.team_setting(team, "reminders") != "none":
@@ -1023,7 +1023,7 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
 
     @staticmethod
     def _reminder_targets(reg, ev) -> list:
-        """The expected who haven't answered: a recurring run's regulars (every main while the series has none); an ad
+        """The expected who haven't answered: a recurring run's raiders (every main while no guild roster is read); an ad
         hoc run expects nobody (and its reminder is off by default). Nobody reminded already, nobody with DMs off."""
         return [m for m, _c in rc.not_answered(reg, ev) if m.discord_id not in ev.nudged and not m.dm_opt_out and not m.left_at]
 
@@ -3300,7 +3300,7 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
                 await self.drop_seated(reg, rs, ev, team, m, "absence", None, notice=notice)
             else:
                 if not sg or sg.status != "out":
-                    c = rc.expected_character(reg, ev, m)  # a regular is marked away on their regular character
+                    c = rc.expected_character(reg, ev, m)  # marked away on the character they bring
                     if c:
                         rc.set_signup(reg, rs, ev, m, c.label, "out", source="absence")
                         await self.refresh_sheet(reg, ev)

@@ -9,7 +9,7 @@ import { useConfirmBox } from "../components/ConfirmBox";
 import { guardNav } from "../components/LeaveGuard";
 import { EventHead } from "../components/events/shared";
 import { ScheduleDetails } from "../components/schedules/ScheduleDetails";
-import { RegularsSection, RemovedRegulars } from "../components/schedules/RegularsSection";
+import { RaidersSection } from "../components/schedules/RaidersSection";
 import { LineupPicture } from "../components/lineup/LineupPicture";
 import { useRefresh } from "../hooks/usePoll";
 import { useLive } from "../hooks/useLive";
@@ -17,10 +17,10 @@ import css from "./listpage.module.css";
 
 /** The Schedules page (design §7a — Schedules.dc.html): the list (Active · Paused, each with when it repeats) beside
  *  one schedule in sections — its header (name, chip, Edit, Pause / Resume, Remove), Details, Lineup, Sheet timing,
- *  Next events and Regulars. `/schedules` = the first schedule on a desktop, the list on a phone; `/schedules/<id>` one
+ *  Next events and Raiders. `/schedules` = the first schedule on a desktop, the list on a phone; `/schedules/<id>` one
  *  schedule; New schedule and Edit open one form (pages/ScheduleForm). Every word is the server's
  *  (/api/schedules, /api/schedules/{id}); every officer edits. A schedule whose raid left the game is listed, says so,
- *  shows no next events and keeps its Remove. A removed schedule's leftover regulars are listed under the list. */
+ *  shows no next events and keeps its Remove. */
 export function SchedulesPage({ meta }: { meta: Meta }) {
   const { id } = useParams();
   const phone = useMediaQuery("(max-width: 48em)");
@@ -38,22 +38,17 @@ export function SchedulesPage({ meta }: { meta: Meta }) {
   const rows = [...list.active, ...list.paused];
   const selected = id ?? (phone ? null : rows[0]?.id ?? null);
   const item = (s: ScheduleList["active"][number]) => ({ id: s.id, title: s.name, subtitle: s.repeats, to: `/schedules/${encodeURIComponent(s.id)}` });
-  const removed = list.orphans.length > 0 ? <RemovedRegulars orphans={list.orphans} meta={meta} onReload={loadList} /> : null;
   return (
     <ListPage title="Schedules" selected={selected} back="/schedules"
       action={<Button onClick={() => guardNav("/schedules/new")}>New schedule</Button>}
       groups={[{ label: "Active", items: list.active.map(item) }, { label: "Paused", items: list.paused.map(item) }]}
-      more={removed}
-      empty={<>
-        <Text size="sm" c="dimmed" px={12}>{meta.page_words.schedules_empty}</Text>
-        {removed}
-      </>}>
+      empty={<Text size="sm" c="dimmed" px={12}>{meta.page_words.schedules_empty}</Text>}>
       {selected && <ScheduleDetail key={selected} sid={selected} meta={meta} onChanged={loadList} />}
     </ListPage>
   );
 }
 
-/** One schedule: the read model, reloaded on `config` (a schedule edited), `member` (a regular) and `run:` (an event
+/** One schedule: the read model, reloaded on `config` (a schedule edited), `member` (who is a raider) and `run:` (an event
  *  opened from it). Pause / Resume / Remove print the read model's box and press through the TOKEN path: a preview of
  *  the change whose box must be the one on screen (else the fresh box, said so, waits again), then its token. The rev
  *  sent is the one of the box on screen: a 409 brings the fresh box AND its rev, so the next press goes through. */
@@ -136,7 +131,7 @@ function ScheduleDetail({ sid, meta, onChanged }: { sid: string; meta: Meta; onC
       </EventHead>
       {view.gone && <div className={css.sect}><Text size="sm" fw={600} c="red">{view.gone}</Text></div>}
       <ScheduleDetails view={view} lineup={<LineupPicture lineup={view.lineup} />} />
-      {view.regulars && <RegularsSection view={view} meta={meta} onReload={load} />}
+      {view.raiders && <RaidersSection view={view} meta={meta} />}
       {dialog}
     </section>
   );

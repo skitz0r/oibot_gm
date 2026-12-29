@@ -231,7 +231,6 @@ export function MembersPage({ meta }: { meta: Meta }) {
         {!r.test && <ArmoryMark c={c} />}
         {charMenu(r, c)}
       </div>
-      {!!c.regular_on?.length && <Anchor component={Link} to="/schedules" size="xs" c="dimmed" ml={32}>regular of {c.regular_on.join(", ")}</Anchor>}
       {hasProfs && (prof && prof.r.uid === r.uid && prof.c.label === c.label
         ? <Box mt={4} mb={6}><ProfessionsEditor meta={meta} label={c.label} professions={c.professions} onCancel={() => setProf(null)}
             onSaved={() => { setProf(null); load(); }} onSave={professionsSave(r, c)} /></Box>

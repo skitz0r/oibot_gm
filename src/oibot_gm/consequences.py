@@ -1492,28 +1492,6 @@ def _open_events(reg: Registry, rs, sid: str) -> list[rc.RaidEvent]:
     return sorted(out, key=lambda e: e.start)
 
 
-def regular_remove(reg: Registry, m, key: str, *, rs=None) -> list[str]:
-    """Taking `m` off the regulars of schedule `key` (Registry.regular_remove — the Schedules page's remove and the
-    orphan clear, Discord's /roster remove, plain text, MCP): no DM and no notice; the lock stops weighting them as a
-    regular (rc.seat_bonus) and their answer on an open event stays. A removed schedule's leftovers change nothing else."""
-    name = m.display_name
-    rs = _store(reg, rs)
-    sid = reg.config.schedule_aliases.get(str(key), str(key))
-    if key not in dict(reg.series("recurring")):
-        return [f"{name} is no longer a regular of {series_words(reg, key)}.", "Nothing else changes."]
-    out = [f"{name} is no longer a regular of {_schedule_name(reg, sid)}."]
-    uid = str(m.discord_id)
-    if any(uid in ev.signups and ev.signups[uid].source != "absence" for ev in _open_events(reg, rs, sid)):
-        out.append("They keep their answer on the open event.")
-    out.append("You can add them again.")
-    return out
-
-
-def regular_remove_box(reg: Registry, m, key: str, *, rs=None) -> dict:
-    """Box 18: take a member off a schedule's regulars."""
-    return box(f"Take {m.display_name} off the regulars?", regular_remove(reg, m, key, rs=rs), "Remove")
-
-
 # Split strategy (the Events page's More › Split strategy…): what each strategy does to a raid's rosters, said of that
 # raid, and the box's other words. The names are the Discord wizards' (flows_config.SPLIT_WORDS).
 STRATEGY_DOES = {"balanced": "The rosters of {raid} are made equally strong.",
@@ -2274,8 +2252,7 @@ def schedule_pause_box(reg: Registry, rs, sid: str) -> dict:
     name = entry.get("name") or entry["id"]
     opened = _open_events(reg, rs, entry["id"])
     lines = [f"No new {'event' if entry.get('raid_team') else 'sheet'} opens from this schedule.",
-             _open_sentence(reg, opened, "The event already open stays open.", "The {n} events already open stay open."),
-             "Regulars keep their spots."]
+             _open_sentence(reg, opened, "The event already open stays open.", "The {n} events already open stay open.")]
     return box(f"Pause {name}?", [x for x in lines if x], "Pause", rev=_schedule_rev(reg, entry["id"]))
 
 
@@ -2300,9 +2277,7 @@ def schedule_remove_box(reg: Registry, rs, sid: str) -> dict:
     entry = reg.schedule_entry(sid)
     name = entry.get("name") or entry["id"]
     fx = reg.schedule_removal_effects(entry["id"], rs)
-    n = len(fx.regulars)
-    lines = [(f"The schedule and its {n} regular spots are removed, and each regular sees a notice." if n > 1 else
-              "The schedule and its one regular spot are removed, and that regular sees a notice." if n == 1 else "The schedule is removed.")]
+    lines = ["The schedule is removed."]
     k = len(_open_events(reg, rs, entry["id"])) or len(fx.open_runs)
     if k:
         keep = "The open event keeps its sheet and its answers" if k == 1 else f"The {k} open events keep their sheets and their answers"
@@ -2438,7 +2413,7 @@ def _main_tail(reg: Registry, m, c, v: _Voice) -> str:
 
 
 def retire_consequence(reg: Registry, rs, m, label: str, *, by_id: int | None = None) -> list[str]:
-    """Retire one character (a table row {retire: true}): it leaves sheets, seats and regulars and stays on the record
+    """Retire one character (a table row {retire: true}): it leaves sheets and seats and stays on the record
     as retired."""
     v = _Voice(reg, m, by_id)
     c = _char(reg, m, label, v)
@@ -2875,26 +2850,14 @@ def profession_sync_consequence(on: bool, label: str | None = None, *, current: 
 
 def move_consequence(reg: Registry, m_from, c, m_to) -> list[str]:
     """The confirm before an officer moves member `m_from`'s character `c` to member `m_to` (armory link §5.4,
-    Registry.move_character), at most three sentences: what moves with it (its past loot and attendance among it; its
-    regular spots only when it keeps one); then, only when they apply (Registry.move_effects), the regular spot it gives
-    up because the new member already holds one in that schedule, and whose main changes; then who is told — left out
-    when both special cases take the room (they are what the officer must hear). Each person is named once; there is
-    no "move it back" line, because a spot given up does not come back."""
+    Registry.move_character), at most three sentences: what moves with it (its past loot and attendance among it);
+    then, only when it applies (Registry.move_effects), whose main changes; then who is told. Each person is named once."""
     eff = reg.move_effects(m_from, c, m_to)
     whose = f"{m_from.display_name}'s main {c.label}" if c.is_main else f"{m_from.display_name}'s {c.label}"
-    carries = "loot history, attendance and regular spots" if eff["kept"] else "loot history and attendance"
-    first = f"{whose} moves to {m_to.display_name} with its {carries}."
+    first = f"{whose} moves to {m_to.display_name} with its loot history and attendance."
     if len(first.split()) > 20:  # long display names: the whole record, never a sentence too long to read aloud
         first = f"{whose} moves to {m_to.display_name} with everything on its record."
     out = [first]
-    if eff["dropped"]:
-        words = " and ".join(series_words(reg, k) for k in eff["dropped"])
-        said = (f"It gives up its regular spot on {words}, where the new member already has one." if len(eff["dropped"]) == 1
-                else f"It gives up its spots on {words}, which the new member holds.")
-        if len(said.split()) > 20:  # long schedule names: the count, never a sentence too long to read aloud
-            said = ("It gives up its regular spot, because the new member already holds one in that schedule." if len(eff["dropped"]) == 1
-                    else f"It gives up {len(eff['dropped'])} regular spots, because the new member already holds them.")
-        out.append(said)
     nxt = eff["next_main"]
     gone = f"{nxt.label} becomes the old member's main" if nxt is not None else "the old member has no main left"
     if c.is_main and eff["arrives_main"]:
@@ -2943,7 +2906,7 @@ def armory_sync_sentence(label: str, result: str) -> str:
 
 __all__ = ["armory_new_consequence", "BOARD_VERBS", "CONFIRM_DM", "NAME_TOKEN", "NOBODY_DM", "NO_SHEET_CHANGES", "NO_SHEET_IN_DAYS", "OTHER_TOKEN", "OWN_RANK", "PEOPLE_VERBS", "RANK_CHOICES", "TO_TOKEN",
            "VERBS", "absence_consequence", "armory_created_words", "armory_give_consequence", "armory_seed_consequence", "armory_sync_sentence", "armory_link_consequence", "armory_unlink_consequence", "armory_guild_clear_consequence", "armory_guild_consequence", "back_consequence", "change_consequence", "consequence", "consequences_json", "delete_consequence", "dm_consequence", "ended_line",
-           "flex_consequence", "forget_consequence", "main_consequence", "memory_off_consequence", "memory_shared_consequence", "move_consequence", "people_consequence", "profession_consequence", "profession_sync_consequence", "raiders_consequence", "rank_consequence", "regular_remove", "reopen_sentence",
+           "flex_consequence", "forget_consequence", "main_consequence", "memory_off_consequence", "memory_shared_consequence", "move_consequence", "people_consequence", "profession_consequence", "profession_sync_consequence", "raiders_consequence", "rank_consequence", "reopen_sentence",
            "retire_consequence", "save_consequence", "series_words", "spec_consequence", "board_post_box"]
 
 

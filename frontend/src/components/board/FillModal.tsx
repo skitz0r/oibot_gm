@@ -48,7 +48,7 @@ function Suggestions({ plan, meta, picks, setPick, short }: { plan: Plan; meta: 
           {expected.map(([role, n]) => (
             <Group key={role} gap={4} wrap="nowrap"><GameIcon meta={meta} kind="role" id={role} size={18} title={role} /><Text size="sm" c={(plan.have[role] || 0) < n ? "red" : undefined} style={{ fontVariantNumeric: "tabular-nums" }}>{plan.have[role] || 0}/{n}</Text></Group>
           ))}
-          {plan.expected > 0 && <Text size="xs" c="dimmed">joined + {plan.expected} regular{plan.expected === 1 ? "" : "s"} yet to answer</Text>}
+          {plan.expected > 0 && <Text size="xs" c="dimmed">joined + {plan.expected} raider{plan.expected === 1 ? "" : "s"} yet to answer</Text>}
           {plan.full && <Badge variant="light" color="gray" tt="none">every seat taken: swaps first</Badge>}
         </Group>
       ) : short && (

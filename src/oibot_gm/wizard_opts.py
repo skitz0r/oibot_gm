@@ -64,8 +64,8 @@ def ranks(*, current: str | None = None) -> list[Opt]:
 
 
 def series(reg: Registry, *, current: str | None = None) -> list[Opt]:
-    """The recurring series (schedules that have regulars) as schedule-id values, labelled 'Barrow Deeps · Raid nights'."""
-    return [Opt(k, label[:100], f"{len(reg.regulars(k))} regular(s)", default=k == current) for k, label in reg.series("recurring")][:MAX_OPTIONS]
+    """The recurring series as schedule-id values, labelled 'Barrow Deeps · Raid nights'."""
+    return [Opt(k, label[:100], "", default=k == current) for k, label in reg.series("recurring")][:MAX_OPTIONS]
 
 
 def schedules(reg: Registry, *, current: list[str] | None = None) -> list[Opt]:

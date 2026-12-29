@@ -112,7 +112,7 @@ class OwnerWizard(Wizard):
 
 WEIGHTS = tuple(RAID_WEIGHT_DEFAULTS)
 WEIGHT_HINT = {"rank": "core > raider > trial", "main": "a main is picked over an alt", "sat_out": "benched in the last lockout",
-               "signup_order": "an earlier signup", "regular": "being one of the schedule's regulars (on their regular character)"}  # the Raids page's WEIGHT_HINT, in words
+               "signup_order": "an earlier signup", "regular": "being a raider (on the character they bring)"}  # the Raids page's WEIGHT_HINT, in words
 WEIGHT_WORDS = {0: "doesn't count", 1: "a little", 2: "some", 3: "a lot", 4: "more", 5: "the most"}
 SPLIT_WORDS = {"balanced": ("Balanced", "both rosters equal in synergy, tanks, healers and seats"),
                "first": ("Raid one first", "roster 1 gets the best, roster 2 the rest"),

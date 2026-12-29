@@ -177,7 +177,7 @@ LISTEN_CRITERIA = {"true": "The message speaks to the bot by calling it 'bot', o
                             "someone else, or someone saying what they have, learned, got or can now make."}
 # the glossary's words (docs/manual.md §1a) the guild's people use about the bot's things; listen_state adds the game
 # version's profession names from the profile (game version is data)
-LISTEN_GLOSSARY = ["sheet", "signup", "join", "bench", "no thanks", "roster", "rostered", "regular", "lock", "confirm",
+LISTEN_GLOSSARY = ["sheet", "signup", "join", "bench", "no thanks", "roster", "rostered", "raider", "lock", "confirm",
                    "can't make it", "absence", "away", "main", "alt", "spec", "offspec", "loot council", "wishlist", "award",
                    "attendance", "raid schedule", "profession", "skill", "recipe", "craft", "who can make", "enchant"]
 LISTEN_SURE = 0.8  # at or above: a reply channel answers it as an @mention would
@@ -682,8 +682,7 @@ class ListenMixin:
                 await self.ops.emit(reg.config, "info", line)
             ids, reg.ids_saved = list(getattr(reg, "ids_saved", None) or []), []
             if ids:  # phase 3: schedule ids made unique, `default` named, regulars keyed by id (registry.lift_schedule_ids)
-                regulars = any(reg.regulars(s["id"]) for s in reg.all_schedules())
-                await self.ops.emit(reg.config, "info", schedule_ids_line(ids, regulars=regulars))
+                await self.ops.emit(reg.config, "info", schedule_ids_line(ids))
             refused, reg.schedules_refused = list(getattr(reg, "schedules_refused", None) or []), []
             for line in refused:  # one per raid left under its raid (it still reads as before)
                 await self.ops.emit(reg.config, "warn", line)

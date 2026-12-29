@@ -258,7 +258,7 @@ export function ScheduleForm({ meta, edit }: { meta: Meta; edit: boolean }) {
             </ViewSection>
           )}
           {d.raidTeam && (
-            <ViewSection title={W.who_is_expected}><RaidersFacts words={W} plain team={{ ...opts.team, expected: view?.regulars?.count ? view.regulars.words : opts.team.expected }} /></ViewSection>
+            <ViewSection title={W.who_is_expected}><RaidersFacts words={W} plain team={opts.team} /></ViewSection>
           )}
           <ViewSection title={P.raids} action={!sid && <CopyLineup words={W} lineups={opts.lineups} onPick={setLineup} />}>
             <RaidRows words={W} raids={opts.raids} value={d.lineup} max={opts.lineup_max} fullWords={opts.lineup_full} startClock={startClock} fixedFirst={!!sid} onChange={setLineup}>

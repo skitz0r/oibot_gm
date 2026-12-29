@@ -1,5 +1,5 @@
 """The Schedules page's read model (design §7a, phase 4): the list (Active · Paused) and one schedule in sections —
-pure builders over the existing readers (Registry.all_schedules / schedule_def / schedule_runs_open / regulars /
+pure builders over the existing readers (Registry.all_schedules / schedule_def / schedule_runs_open / standing.raiders /
 lineup_offsets, rc.next_runs_of, rc.occurrence_index, rc.series_outlook, rc.gone_raids, rc.priority_words /
 confirmation_words, the confirmation boxes). Nothing here writes or composes a fact of its own: it picks the readers'
 answers and the words of constants.PAGE_WORDS. A schedule id travels only as an id (`id`, an href), never inside a
@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 
 from . import consequences as cq
 from . import raidcycle as rc
-from . import teamrun
+from . import standing
 from .constants import PAGE_WORDS, field_help, hours_words, switch_words
 from .presets import CADENCE_FIELDS, PRESETS
 from .registry import (
@@ -42,7 +42,7 @@ SCHEDULE_RUNS = 3  # the next three runs per schedule (PUB-05)
 
 def schedule_sections(reg) -> list[dict]:
     """A guild's raid schedules in words, for anyone: per raid its name and size, per schedule its label and the next
-    three runs (Registry.local12 — the clock rule), paused or ad hoc said in words. Nothing about members: no regulars,
+    three runs (Registry.local12 — the clock rule), paused or ad hoc said in words. Nothing about members: no raiders,
     no counts, no names."""
     out = []
     for rid in reg.profile.raids:
@@ -139,16 +139,7 @@ def schedule_list(reg: Registry, names: dict | None = None) -> dict:
     rows = reg.all_schedules()
     return {"active": [_row(reg, s) for s in rows if s.get("active", True)],
             "paused": [_row(reg, s) for s in rows if not s.get("active", True)],
-            "reserved_ids": list(RESERVED_SCHEDULE_IDS), "orphans": orphans(reg), "editor": editor_options(reg, names)}
-
-
-def orphans(reg: Registry) -> list[dict]:
-    """A removed schedule's leftover regulars (Registry.orphan_regulars — an older file's; a removal today takes its
-    regulars off): {key (the series key the clear sends back), label (Registry.series_label: never the key), uid,
-    display_name, character, cls, spec, box (Remove's box, consequences.regular_remove_box), rev (the record's)}."""
-    return [{"key": k, "label": reg.series_label(k), "uid": str(m.discord_id), "display_name": m.display_name, "character": c.label,
-             "cls": c.cls, "spec": c.spec, "box": cq.regular_remove_box(reg, m, k), "rev": reg.characters_rev(m)}
-            for k, m, c in reg.orphan_regulars()]
+            "reserved_ids": list(RESERVED_SCHEDULE_IDS), "editor": editor_options(reg, names)}
 
 
 def _num(h):
@@ -309,28 +300,28 @@ def _lineup(reg: Registry, s: dict, first: datetime | None) -> list[dict]:
     return out
 
 
-def _regulars(reg: Registry, rs, s: dict, sd: dict) -> dict | None:
-    """The Regulars section of a recurring schedule (None for a pickup: first come): the count against the first raid's
-    seats, who they are with Remove's box (Task 1 #18) and the record's rev, the coverage short (Registry.series_coverage,
-    None with no regulars) and the next four weeks (rc.series_forecast — a paused schedule's as if resumed; absent while
-    it has none)."""
+def _raiders(reg: Registry, rs, s: dict, sd: dict) -> dict | None:
+    """The Raiders section of a recurring schedule (None for a pickup: first come), read-only: who it expects
+    (standing.raiders), the count against the first raid's seats, the coverage short (Registry.series_coverage) and the
+    next four weeks (rc.series_forecast — a paused schedule's as if resumed). While no guild roster is read nobody can
+    tell who is a raider: `expected` says so and no rows are listed."""
     if schedule_class(s.get("kind")) != "recurring":
         return None
     sid = s["id"]
-    regs = reg.regulars(sid)
+    if not standing.raiders_known(reg):
+        return {"count": 0, "words": PAGE_WORDS["every_main"], "short": None, "expected": PAGE_WORDS["raiders_unknown"], "rows": []}
+    who = standing.raiders(reg)
     row = next((r for r in (reg.series_coverage(s["raid"]) if s["raid"] in reg.profile.raids else []) if r["id"] == sid), None)
     # the seats the coverage counts against (series_coverage); a schedule whose first raid left the game has no row
     seats = row["seats"] if row is not None else int(sd.get("size") or 0) * int(s.get("rosters") or 1)
-    if seats:
-        words = PAGE_WORDS["for_seats"].format(n=len(regs), seats=seats)
-    else:  # its first raid left the game: no seats to count against, the regulars alone
-        words = PAGE_WORDS["regulars_one"] if len(regs) == 1 else PAGE_WORDS["regulars_n"].format(n=len(regs))
-    if s.get("raid_team"):  # a Raid team's regulars are who is expected, never seats kept for them
-        words = PAGE_WORDS["regulars_one"] if len(regs) == 1 else PAGE_WORDS["regulars_n"].format(n=len(regs))
-    out: dict = {"count": len(regs), "words": words, "short": None}
-    if not regs:
-        out["expected"] = teamrun.expected_words(reg, None) if s.get("raid_team") else PAGE_WORDS["every_main"]
-    if row is not None and regs:
+    if seats and not s.get("raid_team"):
+        words = PAGE_WORDS["for_seats"].format(n=len(who), seats=seats)
+    else:  # its first raid left the game, or a Raid team (who is expected, never seats kept for them): the raiders alone
+        words = PAGE_WORDS["raiders_one"] if len(who) == 1 else PAGE_WORDS["raiders_n"].format(n=len(who))
+    out: dict = {"count": len(who), "words": words, "short": None}
+    if not who:
+        out["expected"] = PAGE_WORDS["raiders_none"].format(rank=standing.raider_rank_words(reg.config.raider_rank, reg))
+    if row is not None and who:
         out["short"] = dict(row["short"]) or None
         # the forecast (rc.series_forecast, as series_outlook attaches it); a paused schedule's as if resumed, shown
         # beside "Next event if resumed"
@@ -340,13 +331,12 @@ def _regulars(reg: Registry, rs, s: dict, sd: dict) -> dict | None:
             n = sum(1 for f in forecast if f["short"])
             out["outlook"] = (PAGE_WORDS["ready_every_week"] if n == 0 else PAGE_WORDS["short_every_week"] if n == len(forecast)
                               else PAGE_WORDS["short_weeks"].format(n=n))
-    out["rows"] = [{"uid": str(m.discord_id), "display_name": m.display_name, "character": c.label, "cls": c.cls, "spec": c.spec,
-                    "box": cq.regular_remove_box(reg, m, sid, rs=rs), "rev": reg.characters_rev(m)} for m, c in regs]
+    out["rows"] = [{"uid": str(m.discord_id), "display_name": m.display_name, "character": c.label, "cls": c.cls, "spec": c.spec} for m, c in who]
     return out
 
 
 def _forecast_rows(reg: Registry, rs, s: dict, sd: dict, forecast: list[dict]) -> list[dict]:
-    """The regulars' next four weeks, a row per night (rc.series_forecast): {day, when, short {role: n}, away [names],
+    """The raiders' next four weeks, a row per night (rc.series_forecast): {day, when, short {role: n}, away [names],
     expected, occurrence, key (the event open at that night | null), can_open, why} — Open this run early opens a short
     night's sheet by hand (POST /api/raid/{first raid}/open with the occurrence) while `can_open`; `why` is
     rc.open_row_refusal's sentence otherwise (a closed night; there is no horizon). A paused schedule's rows (as if
@@ -371,24 +361,10 @@ def _forecast_rows(reg: Registry, rs, s: dict, sd: dict, forecast: list[dict]) -
     return out
 
 
-def _people(reg: Registry, sid: str) -> list[dict]:
-    """Add a member: every real member still in the server with an active character who isn't a regular of `sid`,
-    by name, with their characters (the main first)."""
-    taken = {m.discord_id for m, _c in reg.regulars(sid)}
-    out = []
-    for m in sorted(reg.members.values(), key=lambda x: x.display_name.lower()):
-        if m.test or m.left_at or m.discord_id in taken or not m.active():
-            continue
-        chars = sorted(m.active(), key=lambda c: c is not m.main)
-        out.append({"uid": str(m.discord_id), "display_name": m.display_name,
-                    "characters": [{"label": c.label, "cls": c.cls, "spec": c.spec, "main": c is m.main} for c in chars]})
-    return out
-
-
 def schedule_json(reg: Registry, rs: "rc.RaidStore", sid: str, now: datetime | None = None, names: dict | None = None) -> dict:
     """ScheduleView: {id, name, active, chip, gone (a sentence when a raid of its lineup left the game, else null),
     details [Fact], lineup [{raid, name, rosters, starts, time_words, seats}], timing [Fact], next [{starts, opens, locks,
-    key | null}] (empty while paused or gone; `next_empty` says why), regulars (see _regulars) | null, people, boxes
+    key | null}] (empty while paused or gone; `next_empty` says why), raiders (see _raiders) | null, boxes
     {pause | resume, remove}, stored (stored_entry), rev (config_rev('schedule:<id>'))}. RegistryError(NO_SCHEDULE) for
     an id no schedule has."""
     s = reg.schedule_entry(sid)
@@ -460,6 +436,6 @@ def schedule_json(reg: Registry, rs: "rc.RaidStore", sid: str, now: datetime | N
     return {"id": sid, "name": _name(s), "active": active, "chip": CHIPS[active], "kind": s.get("kind") or "weekly", "raid_team": squad,
             "gone": rc.gone_sentence(reg, gone, GONE_TAIL) if gone else None,
             "details": details, "lineup": lineup, "timing": timing, "next": nxt, "next_empty": next_empty,
-            "regulars": _regulars(reg, rs, s, sd), "people": _people(reg, sid) if schedule_class(s.get("kind")) == "recurring" else [],
+            "raiders": _raiders(reg, rs, s, sd),
             "boxes": boxes, "stored": stored_entry(s), "rev": reg.config_rev(f"schedule:{sid}")}
 

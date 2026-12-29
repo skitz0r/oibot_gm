@@ -9,7 +9,7 @@ export interface NightFields {
   fill_state_text?: string;
   early_warning?: boolean;
   spec_switches?: { roster: number; uid: string | null; display_name: string; character: string; cls: string; spec: string; signed_spec: string | null }[];
-  regulars_not_rostered?: { uid: string; display_name: string; character: string; cls: string; spec: string; status: string }[];
+  raiders_not_rostered?: { uid: string; display_name: string; character: string; cls: string; spec: string; status: string }[];
   confirm_by?: string | null;
   confirmations_sent_at?: string | null;
   /** locked with confirmations on, but the lock's Confirm / Can't fan-out hasn't finished (the scheduler resumes it) */

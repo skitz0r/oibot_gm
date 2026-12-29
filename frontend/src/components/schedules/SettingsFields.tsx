@@ -18,7 +18,7 @@ export function PriorityFields({ words, weights, maxWeight, same, onWeight, seve
   words: PageWords; weights: Record<string, string>; maxWeight: number; same?: (key: string) => string;
   onWeight: (key: string, value: string) => void; /** an event of several raids: its later ones are weighed under First to join too */ several?: boolean;
   firstCome?: { value: boolean; onChange: (v: boolean) => void };
-  /** the weights drawn (a Raid team has no signup order and no regulars to weigh) */
+  /** the weights drawn (a Raid team has no signup order and no raiders to weigh) */
   keys?: readonly (typeof PRIORITY_KEYS)[number][];
 }) {
   const F = words.schedule_fields;
