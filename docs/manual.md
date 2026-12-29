@@ -2325,7 +2325,7 @@ move again.
 
 When the officers don't know which night works, they offer several times for one raid and let people say which they
 can make. The card in the signup channel lists every time ("Thu 10 Dec 9:30 PM") with how many tanks, healers and
-damage dealers could play it on the line under it. Under the times the card lists everyone who answered and every guild member who hasn't, one per line, so you can find your own name. Guests who haven't answered are not listed. Press **Pick my times**, choose your character and its spec and tick every time you can make. Your answer saves as soon as the times list closes, and the top of the picker then shows the times you picked. Changing the character or spec afterwards saves again;
+damage dealers could play it on the line under it. Under the times the card lists everyone who answered and every raider who hasn't, one per line, so you can find your own name. A raider has a linked character at the in-game rank Config › Settings › **Raiders** names, or above it. Other members and guests are listed once they answer. Press **Pick my times**, choose your character and its spec and tick every time you can make. Your answer saves as soon as the times list closes, and the top of the picker then shows the times you picked. Changing the character or spec afterwards saves again;
 press **Pick my times** again to see and change your answer: it opens with the times you picked, in your own clock. **Can't make any** says so. The Me page on the site has the same picker under
 **Times to pick**. You are placed in at most one of the times, even with several characters.
 
