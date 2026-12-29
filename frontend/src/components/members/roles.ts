@@ -13,8 +13,8 @@ export function columnOf(c: Pick<Character, "role" | "off_role" | "flex">): stri
   return second ? `dps_${second}` : "dps";
 }
 
-/** Each member once, by their main, in the five columns; `alts` = their other characters. Sorted by class, then name. */
-export function byRole(rows: MemberRow[], classes: string[]): { columns: RoleColumn[]; alts: RoleSpot[]; total: number } {
+/** Each member once, by their main, in the five columns; `alts` = their other characters in the same five, `altTotal` = how many. Sorted by class, then name. */
+export function byRole(rows: MemberRow[], classes: string[]): { columns: RoleColumn[]; alts: RoleColumn[]; total: number; altTotal: number } {
   const order = (a: RoleSpot, b: RoleSpot) => classes.indexOf(a.c.cls) - classes.indexOf(b.c.cls) || a.r.display_name.localeCompare(b.r.display_name);
   const mains: RoleSpot[] = [], alts: RoleSpot[] = [];
   for (const r of rows) {
@@ -22,5 +22,6 @@ export function byRole(rows: MemberRow[], classes: string[]): { columns: RoleCol
     for (const c of r.characters) (c === main ? mains : alts).push({ r, c });
   }
   mains.sort(order); alts.sort(order);
-  return { columns: TITLES.map(([key, title]) => ({ key, title, spots: mains.filter((s) => columnOf(s.c) === key) })), alts, total: mains.length };
+  const split = (spots: RoleSpot[]) => TITLES.map(([key, title]) => ({ key, title, spots: spots.filter((s) => columnOf(s.c) === key) }));
+  return { columns: split(mains), alts: split(alts), total: mains.length, altTotal: alts.length };
 }
