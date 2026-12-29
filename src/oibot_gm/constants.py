@@ -24,7 +24,7 @@ MARK = {"yes": "✅", "no": "❌", "expired": "⌛", None: "⏳"}
 # /api/meta carries both maps ("waiting" = the None key), so the site draws the Discord card's marks, never its own
 MARK_WORDS = {"yes": "confirmed", "no": "can't make it", "expired": "no answer in time", None: "waiting"}
 
-# a raid's (or a schedule's regulars') coverage level as a word about the guild, never a colour alone: the Readiness and
+# a raid's (or a schedule's raiders') coverage level as a word about the guild, never a colour alone: the Readiness and
 # Rosters chips (meta.level_words)
 LEVEL_WORDS = {"green": "ready", "amber": "thin", "red": "short"}
 
@@ -75,8 +75,8 @@ CONFIRM_WORDS = {"back": "Back", "keep": "Keep editing", "discard": "Discard edi
                  # every box from the first press until the answer comes (F5): the verb greyed, these words under it
                  "working": "Working on it. The box closes by itself when it is done."}
 
-# a priority weight as a short phrase (rc.priority_words: "Regulars first, then rank")
-PRIORITY_SHORT = {"regular": "Regulars", "rank": "rank", "main": "main characters", "sat_out": "who sat out last time",
+# a priority weight as a short phrase (rc.priority_words: "Raiders first, then rank")
+PRIORITY_SHORT = {"regular": "Raiders", "rank": "rank", "main": "main characters", "sat_out": "who sat out last time",
                   "signup_order": "early signups"}  # never "who signed up first first"
 
 # the value words of the Events, New event, Schedules and Raids pages (phase 4, the approved mockups), ONCE here: the read
@@ -95,7 +95,7 @@ PAGE_WORDS = {
     "bot_asks": "The bot DMs players", "officer_asks": "An officer", "every_main": "Every main",
     "used_when": "More people join than there are seats", "one_off_rule": "First to join, whatever the priority",
     # the Priority bars, one per seat weight (the weights' keys)
-    "priority": {"regular": "Regular", "rank": "Rank", "main": "Main character", "sat_out": "Sat out last time",
+    "priority": {"regular": "Raider", "rank": "Rank", "main": "Main character", "sat_out": "Sat out last time",
                  "signup_order": "Signed up early"},
     "rosters_of": "{n} of {size}", "placed_of": "{n} of {m} joined",
     # Placed when the officers' board also holds Bench answers (b > 0): they are counted apart from the joiners
@@ -116,7 +116,7 @@ PAGE_WORDS = {
     "switch_item": "{button}: {to}",
     "short_cover": "The only switches here need someone to cover the role they leave, so {screen} shows them.",
     "short_asked": "The asks already out cover it until they are answered.",
-    "short_counted": "Regulars who haven't answered are counted as coming, so nothing is suggested until they answer.",
+    "short_counted": "Raiders who haven't answered are counted as coming, so nothing is suggested until they answer.",
     "short_nobody": "Nobody free to come can play this role. A member who adds a character that can will show here.",
     # the Signup sheet fact while the sheet is not in Discord: no signup channel to post to, or not posted yet
     "sheet_waits": "Posts once a signup channel is set on the Config page's Channels tab", "sheet_not_posted": "Not in Discord yet",
@@ -154,7 +154,7 @@ PAGE_WORDS = {
     "no_roster_to_remove": "Only a locked event with more than one roster can lose its last roster.",
     # Add roster N refused: only a locked event below four rosters can take one more
     "no_roster_to_add": "Only a locked event with fewer than four rosters can take another roster.",
-    # Schedules (schedule_view): a pickup's Repeats, a schedule with no run times, no reminder, the regulars' words and
+    # Schedules (schedule_view): a pickup's Repeats, a schedule with no run times, no reminder, the raiders' words and
     # the next four weeks, and the empty Next events of a paused schedule
     # what a schedule repeats (the schedule editor's Repeats choice on the site, flows_schedule's select in Discord)
     "kinds": {"weekly": "Weekly", "lockout": "By lockout", "pickup": "Opened by an officer"},
@@ -194,7 +194,7 @@ PAGE_WORDS = {
              "edit_posted": "The roster is posted, so its raids and priority can't change.",
              "edit_started": "This event has started, so only its raids and channels can change.", "raid": "Raid", "times": "Times", "post_times": "Post the times", "in_channel": "In {channel}", "no_channel": "No signup channel is set, so the sheet waits until one is.",
              "officer_opens": "When an officer opens the event",
-             "dm_regulars": "The regulars", "dm_everyone": "Every member", "dm_open_dm": "{who}, when the sheet opens",
+             "dm_raiders": "Your raiders", "dm_everyone": "Every member", "dm_open_dm": "{who}, when the sheet opens",
              "dm_nudge": "{who} with no answer, at the reminder", "dm_confirm": "Everyone rostered, at the lock",
              "dm_autofill": "Players asked to fill an open seat", "dm_none": "Nobody gets a DM"},
     "activity_empty": "Nothing has happened on this event yet. A line appears here each time someone answers or an officer acts.",
@@ -212,7 +212,7 @@ PAGE_WORDS = {
                         "nudge": "Signup Reminder", "nudge_hours_before": "Goes out", "lock_hours_before": "Locks",
                         "confirm": "Ask everyone rostered to confirm", "confirm_hours_before": "Confirm by",
                         "autofill": "Who fills open seats", "fill_ask_hours": "Ask the next person after",
-                        "open_dm": "DM the regulars when the sheet opens", "split_policy": "Split people between the rosters",
+                        "open_dm": "DM your raiders when the sheet opens", "split_policy": "Split people between the rosters",
                         # issue 14 (the owner's ruling): whether the clock locks the event, and whether that lock fills
                         "auto_lock": "Lock by itself", "auto_lock_fill": "Fill empty seats from people who joined",
                         # an event's own (the owner, 2026-12-14): the lock may add rosters from extra signups (off by default)
@@ -238,8 +238,8 @@ PAGE_WORDS = {
     # where — read from discord_raid.post_health / dm_on_open / lock_run / confirm_one / run_fill, raidcycle.fill_batch
     # (FILL_OVERASK one more than the shortfall, FILL_MAX_OPEN asks out at once) and expire_confirmation_asks
     "schedule_field_help": {
-        "nudge": "When the reminder goes out, each regular with no answer gets a DM with Join, Bench and No thanks. "
-                 "With no regulars yet, every member in the server without an answer gets it, except those with DMs off. "
+        "nudge": "When the reminder goes out, each raider with no answer gets a DM with Join, Bench and No thanks. "
+                 "Nobody with DMs off is sent one. "
                  "One-off events remind nobody, and the officers' health card goes out then either way.",
         "confirm": "At the lock, everyone rostered on the event's first raid gets a DM to Confirm or say Can't make it. "
                    "With DMs off the ask waits on their Me page, and a seat unanswered by Confirm by is freed. "
@@ -249,9 +249,9 @@ PAGE_WORDS = {
                     "It asks one more person than there are open seats, up to three at once, and the first Confirm wins. "
                     "Can't make it, or no answer in time, asks the next person, and a role switch waits for an officer. "
                     "Otherwise, officers fill open seats with More › Fill seats.",
-        "open_dm": "When the sheet opens, each regular gets a DM with their answer so far and the sheet's buttons. "
+        "open_dm": "When the sheet opens, each raider gets a DM with their answer so far and the sheet's buttons. "
                    "The DM also says when the roster locks. "
-                   "With no regulars yet, every member in the server gets it, and nobody with DMs off is sent one.",
+                   "Nobody with DMs off is sent one.",
         # read from raid_scheduler (the lock step skips an event with Auto Lock off) and the lock's fill choice (issue 14)
         "auto_lock": "At the lock time, the bot locks the roster by itself. "
                      "With Lock by itself off, the sheet stays open until an officer locks it. "
@@ -350,8 +350,10 @@ PAGE_WORDS = {
     "on": "on", "off": "off", "raids_own": "the raid's", "suggested": "the game's suggestion",
     # a Save line's value that is the default (docs/wording.md rule 2): the value, then where it comes from
     "default_mark": "(default)", "raid_default_mark": "(raid default)", "no_time": "No time set", "no_days": "No days set",
-    # a schedule's Regulars when its raid left the game (no seats to count against), and a night's absences
-    "regulars_one": "1 regular", "regulars_n": "{n} regulars", "away_n": "{n} away",
+    # a schedule's Raiders when its raid left the game (no seats to count against), and a night's absences
+    "raiders_one": "1 raider", "raiders_n": "{n} raiders",
+    "raiders_none": "Nobody is {rank}, and nobody is marked Always a raider on the Members page.",
+    "raiders_unknown": "Link the guild in the armory on the Config page's Settings tab, so the bot can tell who is a raider.", "away_n": "{n} away",
     # the Me page reached from a finished or cancelled event's sheet title (its run hash matches no row)
     "me_event_over": "That event has finished or was cancelled, so it isn't in My raids and absences.",
     "me_event_over_tail": "Your loot and attendance are on this page.",

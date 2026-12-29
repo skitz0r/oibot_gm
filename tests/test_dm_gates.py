@@ -1,11 +1,11 @@
 """Jon, 2026-12-14: no DM goes out about an event unless a switch on its schedule or the event itself allows it, every
 such switch starts off, and nobody marked as having left the server is DMed. (An imported signup list put people on a
-guild they had never joined; a schedule with no regulars then reminded every main, the ones who left included.)"""
+guild they had never joined; a schedule with no regulars (now raiders) then reminded every main, the ones who left included.)"""
 from __future__ import annotations
 
 import asyncio
 
-from conftest import first_slot
+from conftest import first_slot, mark_raiders
 from test_parity_verbs import Bot
 
 from oibot_gm import raidcycle as rc
@@ -66,13 +66,13 @@ def test_no_dm_reaches_someone_who_left(reg, rs):
     assert run(bot.send_member_dm(reg, reg.members[gone.discord_id], "hello")) is True
 
 
-def test_a_regular_who_left_is_not_expected(reg, rs):
+def test_a_raider_who_left_is_not_expected(reg, rs):
     ev = plain_event(reg, rs, nudge=True)
     stay, gone = real(reg, 1, "Stayer"), real(reg, 2, "Leaver")
     for m in (stay, gone):
-        reg.regular_add(m.discord_id, "plain", "officer")
+        mark_raiders(reg, m.discord_id)
     reg.member_left(gone.discord_id)
-    assert [m.discord_id for m, _c in rc.run_regulars(reg, ev)] == [stay.discord_id]
+    assert [m.discord_id for m, _c in rc.run_raiders(reg, ev)] == [stay.discord_id]
 
 
 def test_the_receipt_in_discord_carries_a_native_time(reg, rs):

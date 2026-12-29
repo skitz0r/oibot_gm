@@ -492,7 +492,7 @@ def suggested_block(reg: Registry, ico, plan) -> str:
     if plan.phase == "prelock":
         head += " · expected " + "   ".join(f"{ico('role', r)} {plan.have.get(r, 0)}/{plan.need[r]}" for r in ("tank", "healer") if plan.need.get(r))
         if plan.expected:
-            head += f" (joined + {plan.expected} regular{'s' if plan.expected != 1 else ''} yet to answer)"
+            head += f" (joined + {plan.expected} raider{'s' if plan.expected != 1 else ''} yet to answer)"
     if plan.full and any(a.swap for st in seats for a in st.options[0]):
         head += " · every seat taken: swaps first"
     if plan.waiting and plan.phase == "prelock":
@@ -544,20 +544,20 @@ LEVEL_DOT = {"green": "🟢", "amber": "🟠", "red": "🔴"}
 
 
 def coverage_line(ico, cov: dict) -> str:
-    """One recurring series' regulars coverage (Registry.series_coverage) for a Discord card: the level dot (green:
-    regular mains cover the minimums with a spare; amber: no spare, or only with offspecs or alts; red: can't), role icon + count over the
-    minimum where there is one, ⚠ when short (the iconography rule: never "2 tank"); then regulars / seats."""
-    if not cov["regulars"]:
-        return f"no regulars yet · every main is expected · {cov['seats']} seats"
+    """One recurring series' raiders coverage (Registry.series_coverage) for a Discord card: the level dot (green:
+    raiders cover the minimums with a spare; amber: no spare, or only with offspecs or alts; red: can't), role icon + count over the
+    minimum where there is one, ⚠ when short (the iconography rule: never "2 tank"); then raiders / seats."""
+    if not cov["raiders"]:
+        return f"every main is expected · {cov['seats']} seats"
     bits = [f"{ico('role', r)} {n}" + (f"/{cov['need'][r]}" if cov["need"].get(r) else "") + (" ⚠" if r in cov["short"] else "")
             for r, n in cov["counts"].items() if n or cov["need"].get(r)]
     dot = LEVEL_DOT.get(cov.get("level") or "", "")
-    return (dot + " " if dot else "") + "   ".join(bits) + f" · {len(cov['regulars'])}/{cov['seats']}" + (f" · recruit: {', '.join(cov['recruit'][:3])}" if cov.get("level") == "red" and cov.get("recruit") else "")
+    return (dot + " " if dot else "") + "   ".join(bits) + f" · {len(cov['raiders'])}/{cov['seats']}" + (f" · recruit: {', '.join(cov['recruit'][:3])}" if cov.get("level") == "red" and cov.get("recruit") else "")
 
 
 def forecast_lines(ico, cov: dict, limit: int = 4) -> list[str]:
     """The series' 4-week forecast (rc.series_forecast) for a Discord card: one line per upcoming start that the
-    regulars minus recorded absences leave short — day, role icon + number, who is away. Empty when all are covered."""
+    raiders minus recorded absences leave short — day, role icon + number, who is away. Empty when all are covered."""
     out = []
     for f in (cov.get("forecast") or [])[:limit]:
         if f["short"]:
@@ -717,7 +717,7 @@ def health_layout(reg: Registry, rs, ev: rc.RaidEvent, team: dict, ico, officer:
     """The health check as a card: joined vs size, role have/need with the short role marked, who could cover,
     nobody-brings icons, no-answer count, double-booked; officer buttons. `officer=False` is the card a member sees
     (/raid health is open to members): the counts, what is short and the missing buffs only — never the officer-facing
-    parts (owner decision D1 and Phase 2): who could cover, the regulars who haven't answered, who is double-booked,
+    parts (owner decision D1 and Phase 2): who could cover, the raiders who haven't answered, who is double-booked,
     the Suggested block and the officer buttons."""
     ui = discord.ui
     h = rc.health_data(reg, ev, team)  # role have/need = rc.gaps, the same numbers needs() and the fill engine read
@@ -744,9 +744,9 @@ def health_layout(reg: Registry, rs, ev: rc.RaidEvent, team: dict, ico, officer:
     missing = [b for b in h["buffs"] if not b["providers"]]
     if missing:
         body.append("⛔ " + " ".join(ico("buff", b["id"]) for b in missing if ico("buff", b["id"])))
-    waiting = rc.not_answered(reg, ev) if officer else []  # the regulars who haven't answered (every main while the series has none); ad hoc: nobody
+    waiting = rc.not_answered(reg, ev) if officer else []  # the raiders who haven't answered (every main while no guild roster is read); ad hoc: nobody
     if waiting:
-        whose = {"regulars": "regulars", "everyone": "no regulars set: everyone", "test": "test bench"}.get(h.get("expected_from"), "")
+        whose = {"raiders": "raiders", "everyone": "every main", "test": "test bench"}.get(h.get("expected_from"), "")
         lines = [f"**Haven't answered** {len(waiting)}" + (f" · {whose}" if whose else "") + (" · reminded" if ev.nudged else "")]
         lines += [f"{ico('spec', f'{c.cls}:{c.spec}')} {c.label}" for _m, c in waiting[:NO_ANSWER_LINES]]  # one member per line
         if len(waiting) > NO_ANSWER_LINES:
@@ -778,7 +778,7 @@ def health_layout(reg: Registry, rs, ev: rc.RaidEvent, team: dict, ico, officer:
     return view
 
 
-NO_ANSWER_LINES = 12  # the health card names this many regulars who haven't answered, then "+N"
+NO_ANSWER_LINES = 12  # the health card names this many raiders who haven't answered, then "+N"
 LEFTOVER_LINES = 15  # a card's text is capped (4000 chars across its displays); the board lists the rest
 
 
@@ -813,7 +813,7 @@ def leftover_block(reg: Registry, ev: rc.RaidEvent, ico) -> str:
 def lock_notes(reg: Registry, ev: rc.RaidEvent, ico, i: int) -> str:
     """What the lock decided that officers should see on the card: "Locked short" (the solver caps a minimum at what
     the sheet can supply — said out loud instead of locking quietly), the spec switches the solver made (one member
-    per line, the spec icon they now play), and on a recurring run the regulars who joined but weren't rostered (who
+    per line, the spec icon they now play), and on a recurring run the raiders who joined but weren't rostered (who
     gets priority next time). Roster `i`'s switches; the other two on roster 1's card."""
     r = ev.all_rosters[i]
     lines = []
@@ -828,9 +828,9 @@ def lock_notes(reg: Registry, ev: rc.RaidEvent, ico, i: int) -> str:
         lines += [f"{ico('spec', f'{p.cls}:{p.spec}')} {p.character or p.signup_name}" for n in r.spec_switches if (p := by.get(n))]
     if i == 0 and rc.run_kind(reg, ev) == "recurring" and not rc.is_test_run(reg, ev):
         seated = {rc.player_uid(ev, p) for p in ev.seated()}
-        benched = [(m, c) for m, c in rc.run_regulars(reg, ev) if (sg := ev.signups.get(str(m.discord_id))) and sg.status in ("in", "sub") and m.discord_id not in seated]
+        benched = [(m, c) for m, c in rc.run_raiders(reg, ev) if (sg := ev.signups.get(str(m.discord_id))) and sg.status in ("in", "sub") and m.discord_id not in seated]
         if benched:
-            lines.append("**Regulars not rostered**")
+            lines.append("**Raiders not rostered**")
             lines += [f"{ico('spec', f'{c.cls}:{c.spec}')} {c.label}" for _m, c in benched[:LEFTOVER_LINES]]
     return "\n".join(lines)
 
@@ -959,10 +959,10 @@ def fill_layout(reg: Registry, ev: rc.RaidEvent, team: dict, ico, ask) -> discor
     cls = c[1].cls if c else ""
     if ask.phase == "prelock" and ev.state == "open":
         return prelock_layout(reg, ev, team, ico, ask, cls)
-    # only what the bot knows: "other" = not one of the run's regulars and no answer on the sheet — never a claim that
+    # only what the bot knows: "other" = not a raider and no answer on the sheet — never a claim that
     # they're free that night (they never said so)
-    what = {"sub": "you're on the bench", "regular": "you haven't answered the sheet", "unanswered": "you haven't answered the sheet",
-            "other": "you haven't answered the sheet (you're not one of its regulars)", "offspec": f"you could play **{ask.spec}** instead of your main spec",
+    what = {"sub": "you're on the bench", "raider": "you haven't answered the sheet", "unanswered": "you haven't answered the sheet",
+            "other": "you haven't answered the sheet", "offspec": f"you could play **{ask.spec}** instead of your main spec",
             "flex": f"you said you can play {ask.role}", "alt": "you could bring your alt"}.get(ask.kind, "")
     lines = [f"{ask.reason} — {what}", f"{'Swap to' if ask.swap else 'Come as'} {ico('spec', f'{cls}:{ask.spec}') if cls else ''} **{ask.character}** ({ask.spec})"]
     partner = rc.partner_of(ev, ask)

@@ -38,7 +38,7 @@ def soon(reg, days: float = 3, hour: int = 21):
 
 def test_class_is_derived_from_the_kind():
     assert [schedule_class(k) for k in ("weekly", "lockout", "pickup", None)] == ["recurring", "recurring", "adhoc", "recurring"]
-    assert RAID_WEIGHT_DEFAULTS["regular"] > RAID_WEIGHT_DEFAULTS["rank"], "D9: being a regular is worth more than one rank step"
+    assert RAID_WEIGHT_DEFAULTS["regular"] > RAID_WEIGHT_DEFAULTS["rank"], "D9: being a raider is worth more than one rank step"
 
 
 def test_adhoc_takes_the_raids_identity_but_not_its_recurring_timing(reg):

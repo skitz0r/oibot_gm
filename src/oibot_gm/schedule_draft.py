@@ -8,7 +8,7 @@ from datetime import timedelta
 
 from . import consequences as cq
 from . import raidcycle as rc
-from . import teamrun
+from . import standing, teamrun
 from .constants import PAGE_WORDS
 from .registry import (
     GUILD_CHANNEL_OF,
@@ -64,10 +64,10 @@ def _channels_line(reg: Registry, entry: dict, squad: bool, names: dict | None) 
 
 def _dms(reg: Registry, sid: str, sd: dict, pickup: bool) -> str:
     """Who gets a DM about an event of this schedule, by the switches that are on (registry.TEAM_TIMING: a Raid team none).
-    With no regulars the sheet's DM and the reminder go to every member (dm_on_open, post_health); a pickup sends
+    While no guild roster is read the sheet's DM and the reminder go to every member (dm_on_open, post_health); a pickup sends
     neither. One audience per line."""
     W = PAGE_WORDS["form"]
-    who = W["dm_regulars"] if reg.regulars(sid) else W["dm_everyone"]
+    who = W["dm_raiders"] if standing.raiders_known(reg) else W["dm_everyone"]
     said = [W[f"dm_{k}"].format(who=who) for k in (("confirm", "autofill") if pickup else ("open_dm", "nudge", "confirm", "autofill")) if sd.get(k)]
     return "\n".join(said) or W["dm_none"]
 
@@ -87,7 +87,7 @@ def event_view(reg: Registry, rid: str, start, steps: list[dict], sd: dict, *, t
     facts = [(F["time"], reg.local12(start), None), (W["raids"], rc.lineup_words(reg, steps), W["seats"].format(seats=seats_words(reg, steps)))]
     opens, step = (W["now"], W["now"]) if team or where else (W["waits"], W["waits_step"])
     if team:
-        facts += [(PAGE_WORDS["expected"], teamrun.expected_words(reg, None), None), (PAGE_WORDS["roster_post"], W["officer_posts"], note)]
+        facts += [(PAGE_WORDS["expected"], teamrun.EXPECTED, None), (PAGE_WORDS["roster_post"], W["officer_posts"], note)]
     else:
         facts += [(F["sheet_channel"], opens, note),
                   (F["lock_hours_before"], at(lock_h) if auto_lock else PAGE_WORDS["officer_locks"].rstrip("."), None)]
@@ -138,7 +138,7 @@ def draft_view(reg: Registry, rs: "rc.RaidStore", sid: str, fields: dict, *, edi
     facts = [fact(F["time"], steps["starts"], repeats) if start else fact(F["time"], repeats),
              fact(W["raids"], rc.lineup_words(sh, lineup), W["seats"].format(seats=seats_words(sh, lineup)))]
     if squad:
-        facts += [fact(PAGE_WORDS["expected"], teamrun.expected_words(sh, sid)),
+        facts += [fact(PAGE_WORDS["expected"], teamrun.EXPECTED),
                   fact(PAGE_WORDS["roster_post"], W["officer_posts"], where and W["in_channel"].format(channel=where))]
     else:
         waits = opens == W["waits_step"]  # it would open now, and has nowhere to post

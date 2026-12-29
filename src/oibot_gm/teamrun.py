@@ -38,25 +38,11 @@ OVER = "This event is over."
 # ---------------------------------------------------------------- who is expected
 
 def expected_raiders(reg: Registry, ev: "rc.RaidEvent") -> list[tuple]:
-    """Who a Raid team event expects, with the character each brings: its schedule's regulars when it has any, else every
-    raider (standing.is_raider — with no guild roster read, every member with a main). The character is the regular's own
-    or the main, or, below the raid level, their first that may raid; someone with none is not expected."""
-    regs = rc.run_regulars(reg, ev)
-    who = regs if regs else [(m, m.main) for m in reg.members.values()
-                             if m.main and not m.test and not m.left_at and standing.is_raider(reg, m) is not False]
-    out = []
-    for m, c in who:
-        if c is None or not reg.can_raid(c):
-            c = min(reg.raid_characters(m), key=lambda x: (not x.is_main, x.label.lower()), default=None)
-        if c is not None:
-            out.append((m, c))
-    return out
+    """Who a Raid team event expects, with the character each brings: every raider (standing.raiders)."""
+    return standing.raiders(reg)
 
 
-def expected_words(reg: Registry, sid: str | None) -> str:
-    """Who a Raid team schedule (or a one-off: None) expects, for its Details: '14 regulars' or 'Every raider'."""
-    n = len(reg.regulars(sid)) if sid else 0
-    return "Every raider" if not n else "1 regular" if n == 1 else f"{n} regulars"
+EXPECTED = "Every raider"  # who a Raid team schedule or one-off expects, in its Details
 
 
 def busy(reg: Registry, rs: "rc.RaidStore | None", ev: "rc.RaidEvent") -> tuple[dict[int, str], set[str]]:

@@ -91,7 +91,7 @@ def test_the_word_helpers(reg, rs):
     assert rc.event_lineup(reg, rc.event_parts(rs, ev)[1]) == rc.event_lineup(reg, ev), "any part stands for its event"
     assert rc.priority_words(reg, ev) == "First to join"
     sid = tuesday(reg)
-    assert rc.priority_words(reg, reg.schedule_def(HYJAL, sid)) == "Regulars first, then rank"
+    assert rc.priority_words(reg, reg.schedule_def(HYJAL, sid)) == "Raiders first, then rank"
     assert (rc.confirmation_words(True), rc.confirmation_words(False)) == ("Yes", "No")
     assert cq.count_words(3) == "three" and cq.count_words(11) == "11"
 
@@ -300,22 +300,12 @@ def test_schedule_boxes_read_as_the_mockups(reg, rs):
                               f"The {reg.local12(ev.start, '%a %d %b')} event is already open and keeps its timing."]
     p = cq.schedule_pause_box(reg, rs, sid)
     assert (p["title"], p["verb"]) == ("Pause Tuesday raid night?", "Pause")
-    assert p["sentences"] == ["No new sheet opens from this schedule.", "The event already open stays open.", "Regulars keep their spots."]
-    # Remove with 6 regulars (17), one open event
-    for m in people(reg, 6):
-        reg.regular_add(m.discord_id, sid, "t")
+    assert p["sentences"] == ["No new sheet opens from this schedule.", "The event already open stays open."]
+    # Remove (17), one open event
     rm = cq.schedule_remove_box(reg, rs, sid)
     assert (rm["title"], rm["verb"], rm["danger"]) == ("Remove Tuesday raid night?", "Remove schedule", True)
-    assert rm["sentences"][0] == "The schedule and its 6 regular spots are removed, and each regular sees a notice."
+    assert rm["sentences"][0] == "The schedule is removed."
     assert rm["sentences"][1].startswith("The open event keeps its sheet") and rm["sentences"][2] == "A removed schedule cannot be brought back."
-    # a regular's removal (18): their answer is kept only when they have one
-    m = reg.members[REAL]
-    rr = cq.regular_remove_box(reg, m, sid, rs=rs)
-    assert (rr["title"], rr["verb"]) == (f"Take {m.display_name} off the regulars?", "Remove")
-    assert rr["sentences"] == [f"{m.display_name} is no longer a regular of Tuesday raid night.", "You can add them again."]
-    join(reg, rs, ev, [m])
-    assert cq.regular_remove_box(reg, m, sid, rs=rs)["sentences"] == [f"{m.display_name} is no longer a regular of Tuesday raid night.",
-                                                                      "They keep their answer on the open event.", "You can add them again."]
 
 
 def test_resume_says_when_the_next_sheet_opens(reg, rs):

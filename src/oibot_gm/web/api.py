@@ -30,7 +30,7 @@ from .api_prices import prices_meta
 from .api_armory import char_extras as armory_extras
 from .. import professions as professions_mod
 from .. import guild_routing
-from ..consequences import consequences_json, regular_remove as regular_remove_lines
+from ..consequences import consequences_json
 from ..presets import DURATIONS, PRESETS
 from ..registry import ABSENCE_REASON_MAX, DECISION_NOTE_MAX, MAX_ABSENCE_DAYS, RANKS, CharactersChanged, Member, is_superuser
 from ..registry import CLASS_WORDS, MAX_SCHEDULE_ROSTERS, PLAIN_GROUPS, schedule_class, QUESTIONS_MAX, PLAIN_MODES, PLAIN_WEB, PLAIN_WHO, RAID_BOOL_FIELDS, RAID_HOURS_FIELDS, OWN_RAID_HOURS, OWN_RAID_NAME_MAX, OWN_RAID_SIZES, RAID_WEIGHT_DEFAULTS, SCHEDULE_CADENCE, SCHEDULE_KINDS, SPLIT_POLICIES, RegistryError
@@ -690,20 +690,14 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         return out
 
     def char_json(reg, c, runs: dict[str, list[str]] | None = None) -> dict:
-        """`rosters` = the runs this character is rostered on (seat_runs), shown by the delete confirmations;
-        `regular_on` = the recurring schedules it is a regular of, in words ('Barrow Deeps · Raid nights')."""
+        """`rosters` = the runs this character is rostered on (seat_runs), shown by the delete confirmations."""
         role = reg.profile.spec(c.cls, c.spec).role
         off = reg.profile.spec(c.cls, c.offspec).role if c.offspec else None
         return {"label": c.label, "name": c.name, "surname": c.surname, "cls": c.cls, "spec": c.spec, "offspec": c.offspec, "is_main": c.is_main,
                 "status": c.status, "rank": c.rank, "rosters": list((runs or {}).get(c.label, [])), "role": role, "off_role": off,
-                "flex": list(c.flex), "regular_on": [reg.series_label(k) for k in c.rosters],
+                "flex": list(c.flex),
                 "professions": [{**e, "specialization": professions_mod.specialization_of(reg, p)} for e, p in zip(reg.professions_entries(c), c.professions)],
                 **armory_extras(reg, c)}  # armory link §5.4: `armory`, `profession_sync`, `flags`
-
-    def regulars_json(reg, m) -> list[dict]:
-        """A member's regular series: {series, label, character, cls, spec, role} (the Me page's My regular raids)."""
-        return [{"series": k, "label": reg.series_label(k), "character": c.label, "cls": c.cls, "spec": c.spec, "role": reg.profile.spec(c.cls, c.spec).role}
-                for k, c in (reg.regular_series_of(m) if m else [])]
 
     def absence_json(reg, a) -> dict:
         return {"start": a.start, "end": a.end, "reason": a.reason, "span": reg.span_label(a.start, a.end)}  # `span` = the days in words (the clock rule); ISO is for the clear call
@@ -729,7 +723,6 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             "dm": not (m.dm_opt_out if m else False),
             "dm_sentence": inbox.DM_OFF_SENTENCE if (m and m.dm_opt_out) else inbox.DM_ON_SENTENCE,
             "sheets": sheets,
-            "regulars": regulars_json(reg, m),  # the recurring raids they're a regular of (Step down on the Me page)
             # every open ask wherever it waits (`channel` dm | web): Confirm / Can't, fill, swap, pre-lock (inbox.asks_of), and
             # the notices (D26: outcomes that are never a DM) — the Me page's AskCards and its inbox
             "asks": inbox.asks_of(reg, rs, v.uid),
@@ -849,87 +842,6 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             return JSONResponse({"error": str(e) or "bad request"}, status_code=400)
         return {"message": rc.site_words(v.reg, line)}
 
-    @app.post("/api/me/regular/remove")
-    async def me_regular_remove(request: Request):
-        """Step down from a series' regulars (D7: a member may step down; volunteering is a request to officers).
-        The same registry verb as an officer's removal (Registry.regular_remove)."""
-        def go(v, d):
-            key = str(d.get("series") or "").strip()
-            v.reg.regular_remove(v.uid, key, v.name)
-            return f"stepped down from {v.reg.series_label(key)}"
-        return await run(request, go)
-
-    def regular_target(reg, d) -> str:
-        """The schedule a regulars write is on: `schedule` = its id (the Schedules page — no raid needed; an older
-        "<raid>:<schedule>" from a page not reloaded reads through the aliases), else `raid`'s only recurring schedule."""
-        sid = str(d.get("schedule") or "").strip().lower()
-        sid = reg.config.schedule_aliases.get(sid, sid)
-        if sid:
-            return sid
-        rid = str(d.get("raid") or "").strip()
-        if rid not in reg.profile.raids:
-            n = rid.lower()
-            hits = [r for r in reg.profile.raids if reg.raid_def(r).get("name", r).lower() == n]
-            if len(hits) != 1:
-                raise RegistryError(f"unknown raid {rid or '?'} (one of {', '.join(reg.profile.raids)})")
-            rid = hits[0]
-        mine = [s["id"] for s in reg.schedules(rid) if schedule_class(s["kind"]) == "recurring"]
-        if len(mine) != 1:
-            raise RegistryError(f"name the schedule: {', '.join(mine)}" if mine else f"{reg.raid_def(rid).get('name', rid)} has no recurring schedule")
-        return mine[0]
-
-    ADD_NO_PREVIEW = "Adding a regular asks nothing first, so there is nothing to preview."
-
-    def is_removal(d) -> bool:
-        return d.get("on", True) in (False, "false", "off", "remove", 0)
-
-    @app.post("/api/admin/raid/regulars")
-    async def admin_regulars(request: Request):
-        """Officers add or remove a regular of a recurring schedule: {schedule (its id; none = the raid's only recurring
-        one), raid (only without `schedule`), member | uid, character (default their main), on (true = add, false =
-        remove), rev?, preview?, seen?}. The one path for the Schedules page, Discord's /roster add|remove
-        wizards (same verbs), plain text's op=regular and MCP set_regular. `rev` = the member record's characters_rev the
-        page drew (the regulars' rows carry it): when their record changed since, nothing is written and the answer is
-        409 (the page reloads and asks again). A removal's box (consequences.regular_remove_box, Task 1 #18): `preview` →
-        {box}; `seen` = the box's fp → 409 with the fresh box when it changed, nothing written."""
-        v, d = await body(request, officer=True)
-        if d.get("preview") and not is_removal(d):  # a preview never writes: an add asks nothing first, so it has no box
-            return JSONResponse({"error": ADD_NO_PREVIEW, "box": cq.refusal_box_for(ADD_NO_PREVIEW)}, status_code=400)
-        if is_removal(d) and (d.get("preview") or d.get("seen")):
-            def fresh():
-                reg = v.reg
-                return cq.regular_remove_box(reg, resolve_member(reg, member_ref(d)), regular_target(reg, d), rs=bot.raids.store(reg))
-            try:
-                box = await asyncio.to_thread(fresh)
-            except RegistryError as e:
-                return JSONResponse({"error": str(e), "box": cq.refusal_box_for(str(e))}, status_code=400)
-            if d.get("preview"):
-                return {"box": box}
-            if str(d["seen"]) != box["fp"]:
-                return JSONResponse({"error": CONFIRM_WORDS["changed"], "box": box}, status_code=409)
-
-        def go(v, d):
-            reg = v.reg
-            key = regular_target(reg, d)
-            m = resolve_member(reg, member_ref(d))
-            if d.get("rev") and str(d["rev"]) != reg.characters_rev(m):
-                raise CharactersChanged(m)
-            if is_removal(d):
-                reg.regular_remove(m.discord_id, key, v.name)
-                return f"{m.display_name} is no longer a regular of {reg.series_label(key)}"
-            mm, c, warn = reg.regular_add(m.discord_id, key, v.name, str(d.get("character") or "").strip() or None)
-            return f"{mm.display_name} ({c.label}) is a regular of {reg.series_label(key)}" + "".join(f" — warning: {w}" for w in warn)
-        changed: list[str] = []
-
-        def checked(v, d):
-            try:
-                return go(v, d)
-            except CharactersChanged as e:
-                changed.append(str(e))
-                raise
-        r = await run(request, checked, officer=True)
-        return JSONResponse({"error": changed[0]}, status_code=409) if changed else r  # a stale rev: 409, as every stale write
-
     @app.post("/api/me/dm")
     async def me_dm(request: Request):
         """My DMs on / off — Registry.set_dm, the verb /me dms, the Members page, plain text and MCP share."""
@@ -962,7 +874,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         cls = schedule_class(s["kind"])
         key = s["id"]
         return {"id": s["id"], "name": s.get("name") or s["id"], "kind": s["kind"], "class": cls, "class_label": CLASS_WORDS[cls],
-                "series": key if cls == "recurring" else None, "regulars": len(reg.regulars(key)) if cls == "recurring" else 0,
+                "series": key if cls == "recurring" else None,
                 "source": dict(sd["schedule"]["source"]), "own_weights": dict(sd["schedule"].get("own_weights") or {}), "weights": dict(sd["weights"]),
                 "active": bool(s.get("active", True)), "rosters": int(s.get("rosters") or 1),
                 "seats": size * int(s.get("rosters") or 1), "slots": list(s.get("slots") or []), "slot_labels": [reg.slot_label(x) for x in s.get("slots") or []],
@@ -1125,12 +1037,12 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
                              "locked_at": clock12(reg, ev.locked_at) if ev.locked_at else None},
                 "week": week_json(reg, ev, t, soft, hard, confirm),
                 "signups": [signup_json(s, ev.pins) for s in sorted(ev.signups.values(), key=lambda s: (rc.STATUSES.index(s.status) if s.status in rc.STATUSES else 9, s.updated_at))],
-                # officer-facing: who the bot expects an answer from and hasn't heard from — a recurring run's regulars
-                # (every main while its series has none: `expected_from` says which); an ad hoc run expects nobody
+                # officer-facing: who the bot expects an answer from and hasn't heard from — a recurring run's raiders
+                # (every main while no guild roster is read: `expected_from` says which); an ad hoc run expects nobody
                 "not_answered": [{"uid": str(m.discord_id), "display_name": m.display_name, "character": c.label, "cls": c.cls, "spec": c.spec, "role": reg.profile.spec(c.cls, c.spec).role}
                                  for m, c in rc.not_answered(reg, ev)] if live else [],
                 "expected_from": rc.expected_from(reg, ev),
-                "regulars": rc.regular_answers(reg, ev),  # each regular and what they answered (status None = no answer)
+                "raiders": rc.raider_answers(reg, ev),  # each raider and what they answered (status None = no answer)
                 "absences": absences, "double_booked": [reg.members[u].display_name for u in busy if u in reg.members],
                 "needs": rc.needs(reg, ev, t) if live else None,
                 "board": board_json(reg, ev, board_rosters, conf_rows, open_seats), "has_layout": bool(ev.layout), "rev": rc.board_rev(reg, ev),
@@ -1190,7 +1102,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
                 "short_why": rc.short_why(reg, ev),  # the clause after the short line's role icons (asks out / who hasn't answered)
                 "early_warning": rc.early_warning(reg, rs, ev, plan) if ev.state == "open" else False,
                 "spec_switches": rc.spec_switches(reg, ev) if locked else [],
-                "regulars_not_rostered": rc.regulars_not_rostered(reg, ev) if locked else [],
+                "raiders_not_rostered": rc.raiders_not_rostered(reg, ev) if locked else [],
                 "confirm_by": t12(reg, ev.confirm_by) if ev.confirm_by else None,
                 "confirmations_sent_at": t12(reg, ev.confirmations_sent_at) if ev.confirmations_sent_at else None,
                 "confirmations_pending": locked and rc.run_confirms(reg, ev) and not ev.confirmations_sent_at,
@@ -1270,26 +1182,17 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             # (`start_iso`, what the row's Open carries back), `can_open` + `why` (the server's sentence when it can't),
             # `needs_channel` once its sheet is due and no signup channel can take it — the scheduler opens nothing then
             upcoming = rc.upcoming_rows(reg, rs, rid, now)
-            series = rc.series_outlook(reg, rid)  # one card per recurring series: its regulars (one member per line on the page) against the minimums, level, forecast
-            for se in series:  # each regular's remove: THE sentence from code (consequences.regular_remove) and their record's rev
-                for x in se.get("regulars") or []:
-                    m = reg.members.get(int(x["uid"]))
-                    if m is not None:
-                        x["remove"], x["rev"] = " ".join(regular_remove_lines(reg, m, se["key"])), reg.characters_rev(m)
+            series = rc.series_outlook(reg, rid)  # one card per recurring series: the raiders against the minimums, level, forecast
             out.append({"id": rid, "name": rd.get("name", rid), "size": int(rd.get("size") or 20), "slots": list(rd["slots"]), "slot_labels": [reg.slot_label(x) for x in rd["slots"]], "lockout_days": int(rd["lockout_days"]),
                         "schedules": [{"id": s["id"], "name": s["name"], "kind": s["kind"], "class": schedule_class(s["kind"]), "label": reg.schedule_label(rid, s), "active": bool(s.get("active", True))} for s in scheds],
                         "series": series,
-                        # a removed schedule's regulars: the clear's sentence from code and the member record's rev (a stale clear is a 409)
-                        "orphan_regulars": [{"key": k, "label": reg.series_label(k), "uid": str(m.discord_id), "display_name": m.display_name, "character": c.label, "cls": c.cls, "spec": c.spec,
-                                             "clear": " ".join(regular_remove_lines(reg, m, k)), "rev": reg.characters_rev(m)}
-                                            for k, m, c in reg.orphan_regulars() if (reg.first_raid(k) or next(iter(reg.profile.raids))) == rid],  # a removed schedule's: under the first raid
                         "opened": bool(fo and fo <= now), "first_open": reg.local12(fo) if fo else None, "first_open_words": reg.local12(fo) if fo else "",
                         # the Raids card's "When it runs" block, from the same fields (design §5.54 / §5.56)
                         "live_runs": live_runs_of(reg, rs, rid), "next_run": next_run_of(reg, rs, rid),
                         "open": [e for e in live if e["state"] == "open"], "locked": [e for e in live if e["state"] != "open"], "past": past, "past_total": len(closed),
                         "upcoming": upcoming, "signup_channel": bool(reg.config.signup_channel_id) or any(rc.schedule_sheet_channel(reg, rid, s["id"]) for s in scheds)})
         orphans = [ev_json(reg, rs, e, full=False) for e in events if e.instance not in reg.profile.raids and e.state not in ("done", "cancelled")][:6]
-        # who can be made a regular (the Schedules page's regulars pickers): real members with active characters
+        # who an officer can answer for (Answer for someone on a run's card): real members with active characters
         people = [{"uid": str(m.discord_id), "display_name": m.display_name,
                    "characters": [{"label": c.label, "cls": c.cls, "spec": c.spec, "role": reg.profile.spec(c.cls, c.spec).role, "is_main": c.is_main}
                                   for c in sorted(m.active(), key=lambda c: (not c.is_main, c.label.lower()))]}

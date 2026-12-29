@@ -49,7 +49,7 @@ def test_a_new_run_carries_its_schedules_priority_and_a_later_schedule_edit_leav
     assert reg.config.roster(ev.team)["weights"] == want, "stamped at open"
     reg.set_schedule(sid, {"weights": {"rank": 0, "regular": 1}}, "t")
     assert rc.run_weights(reg, ev) == want, "a schedule edit never silently changes an open event's priority"
-    assert rc.priority_words(reg, ev) == "Regulars first, then rank"
+    assert rc.priority_words(reg, ev) == "Raiders first, then rank"
 
 
 def test_a_later_raid_carries_the_weights_it_read_before(reg, rs):
@@ -237,7 +237,7 @@ def test_the_first_come_words_follow_the_events_own_seating(reg, rs):
     rc.reschedule(reg, rs, one, timing={"first_come": False}, by="o")
     assert first_words not in _footer(reg, one)[0] and rc.FIRST_COME not in rc.answer_receipt(reg, one, m)
     assert sheet_row_extras(reg, one, m, rs)["queue_note"] is None
-    assert "by priority, no regulars" in " ".join(run_lines(reg, rs, one, True, True))
+    assert "by priority" in " ".join(run_lines(reg, rs, one, True, True))
     sid, ev = scheduled(reg, rs)
     join(reg, rs, ev, [m])
     assert first_words not in _footer(reg, ev)[0]

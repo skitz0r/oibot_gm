@@ -1,6 +1,6 @@
 """Roster redesign Phase 2 review fixes, each a regression test that fails without its fix:
 - officer-only data stays with officers: /raid health is open to members, and their card leaves out the Suggested
-  block, the regulars who haven't answered, who could cover, who is double-booked and the officer buttons;
+  block, the raiders who haven't answered, who could cover, who is double-booked and the officer buttons;
 - D3: a run whose role swap waits for an officer ("suggested") still gets automatic same-role asks from the
   scheduler for a seat freed later (the worked example's "Bo never confirmed → fill asks Quill");
 - test puppets never reach a real run: not suggested, asked, nudged or listed on an ad hoc run or a series with no
@@ -75,7 +75,7 @@ def test_member_health_card_leaves_out_the_officer_parts(reg, rs):
     member = views.health_layout(reg, rs, ev, team, ico, officer=False)
     body = text_of(member)
     assert "**Short**" in body and "locks <t:" in body, "the counts and what is short stay"
-    for hidden in ("**Suggested**", "**Haven't answered**", "Kael", "Ana", "Brannoc", "a regular, hasn't answered", "extra role"):
+    for hidden in ("**Suggested**", "**Haven't answered**", "Kael", "Ana", "Brannoc", "a raider, hasn't answered", "extra role"):
         assert hidden not in body, hidden
     assert not ids(member), "no officer buttons on a member's card"
 
@@ -104,7 +104,7 @@ def test_scheduler_keeps_filling_same_role_seats_after_a_swap_waits_for_an_offic
     bot = SchedBot(reg, rs)
     run(bot.run_fill(reg, rs, ev, rc.run_team(reg, ev)))
     assert ev.fill_state == "suggested" and not bot.dms, "the role swap waits for an officer"
-    quill = add(reg, 398, "Quill", "Rogue", "Combat")  # not a regular, no answer: a same-role body for a DPS seat
+    quill = add(reg, 398, "Quill", "Rogue", "Combat")  # not a raider, no answer: a same-role body for a DPS seat
     rc.free_seat(reg, rs, ev, "Dax", "no-confirm")  # a DPS seat freed later (an expired confirmation)
     run(bot.scheduler_tick())
     asked = [(a.display_name, a.kind) for a in ev.fill_asks]
@@ -152,7 +152,7 @@ def test_puppets_are_never_suggested_or_asked_on_a_real_ad_hoc_run(reg, rs):
     assert not puppets & set(bot.dms) and not puppets & {a.discord_id for a in ev.fill_asks}
 
 
-def test_a_series_with_no_regulars_expects_real_mains_only(reg, rs):
+def test_a_series_with_no_raiders_expects_real_mains_only(reg, rs):
     reg.set_raid_overrides(RID, {"first_open": "2026-01-01T00:00"}, "t")
     weekly(reg, RID, ["Tue 19:30"])
     real = add(reg, 880, "Realone", "Priest", "Holy")

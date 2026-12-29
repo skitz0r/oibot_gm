@@ -801,7 +801,7 @@ select per switch needs more rows than a message has). Plain text:
 `op=regular` (target raid, field schedule, member, character, value add|remove; group "members", a member's own
 remove is "self", their own add is refused — volunteering is a request to officers); the parser's context lists each
 series' regulars inside `<data>`. MCP: `set_regular`; `get_run`, `list_raids`/`get_raid`, `guild_overview` carry class
-and regulars; `open_run` documents ad hoc. Tests: `tests/test_roster_p1_classes.py`, `tests/test_roster_p1_regulars.py`,
+and regulars; `open_run` documents ad hoc. Tests: `tests/test_roster_p1_classes.py`, `tests/test_raiders_expected.py`,
 `tests/test_roster_p1_fixes.py` (review fixes: ad hoc pins, officer-only not-answered, every `/raid open` branch and
 configops `run_open` through `apply_async`, the confirmations switch, coverage, tier rename, dead config),
 `tests/test_flows_roster.py`, the open-wizard tests in `tests/test_flows_raid.py` / `tests/test_schedules.py`.
@@ -6751,3 +6751,30 @@ The raids go first because a new lock time may already have passed. With a moved
 
 **The route.** POST /api/event/{key}/edit {start?, timing?, lineup?} with `draft`, `preview` or `seen`; no `seen` is a 409.
 `/api/run/{key}/reschedule` and `/api/run/{key}/lineup` stay for MCP and the Test bench. Discord keeps its three commands.
+
+### 5.77 Raiders replace regulars (built 2026-12-29)
+
+**Why.** Jon (2026-12-29): with *Always a raider* (a raider mark that survives leaving the guild) a schedule's own list of
+regulars says the same thing twice. He saw mockups of every affected screen and picked "Ship override, then retire regulars".
+Everywhere above that says a schedule's *regulars* (§5.30's D7, D8, D9 and D30, §5.32 to §5.67), read *raiders*.
+
+**Who.** `standing.raiders(reg)` is the one answer: a member with a main whom `is_raider` says is one (a linked character at
+Config's Raiders rank or above, or `Member.always_raider`), never a puppet or someone who left the server, on their main or,
+below the raid level, their first character that may raid. While no guild roster is read nobody can tell, so every main counts
+(`raiders_known`).
+
+**What they do.** Every job regulars had on a schedule that repeats: expected on the sheet, the reminder and sheet-opening
+DMs, the seat weight (on the character they bring), asked first after the bench, counted as coming before the lock, the
+coverage and four-week forecast, and the early warning. A Raid team expects the same people. One-offs are as before.
+
+**What is gone.** The routes `/api/admin/raid/regulars` and `/api/me/regular/remove`, the plain-text op `regular`, MCP
+`set_regular`, Discord's `/roster add | remove | members` and Step down, box 18, and the Me page's My regular raids. The op
+`raider` marks someone from plain text; MCP `list_regulars` is `list_raiders`.
+
+**What stays stored.** The weight's key is still `regular`, so no file changes; `raider` is accepted as a name for it. A
+character's old regular spots (`rosters`) stay in the file and nothing reads them. `RaidEvent.regulars` stays on events opened
+before this, because attendance counts their regulars who never answered. New events keep no such list: a raider who never
+answers a sheet does not lose attendance.
+
+**What a guild loses.** Different people expected on different schedules, and an alt expected on one schedule. A regular below
+the Raiders rank is expected only once an officer marks them.

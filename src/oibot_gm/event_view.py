@@ -240,7 +240,7 @@ def team_facts(reg: Registry, sid: str | None, d: dict) -> list[dict]:
     """The Details rows of a Raid team, a schedule's (`d` = its schedule_def) and an event's (its run_timing) alike: who
     is expected, and what its roster post does (the reminder only while the buttons are on)."""
     on = bool(d.get("confirm_buttons"))
-    return [_fact(PAGE_WORDS["expected"], teamrun.expected_words(reg, sid)), _fact(F["confirm_buttons"], switch_words("confirm_buttons", on), hint="confirm_buttons"),
+    return [_fact(PAGE_WORDS["expected"], teamrun.EXPECTED), _fact(F["confirm_buttons"], switch_words("confirm_buttons", on), hint="confirm_buttons"),
             *([_fact(F["confirm_remind_hours"], reminder_value(d.get("confirm_remind_hours")), hint="confirm_remind_hours")] if on else []),
             _fact(F["roster_ping"], switch_words("roster_ping", bool(d.get("roster_ping"))), hint="roster_ping")]
 
@@ -635,7 +635,7 @@ EDIT_FIELDS = ("lock_hours_before", "auto_lock", "auto_lock_fill", "extra_roster
                "fill_ask_hours", "first_come", "weights", "split_policy")
 # a Raid team event's (rc.TEAM_EDIT): its roster post, then who gets a seat; once posted, the roster post alone
 TEAM_EDIT_FIELDS = (*rc.TEAM_EDIT, "weights", "split_policy")
-TEAM_WEIGHTS = ("rank", "main", "sat_out")  # signup order and regulars mean nothing with no signups
+TEAM_WEIGHTS = ("rank", "main", "sat_out")  # signup order and being a raider mean nothing with no signups
 
 
 def edit_options(reg: Registry, rs, first: "rc.RaidEvent", timing: dict, *, names: dict | None = None, started: bool = False) -> dict:

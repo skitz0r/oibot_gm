@@ -7,7 +7,7 @@ import asyncio
 from datetime import timedelta
 
 import pytest
-from conftest import OWNER, lock_with_board, weekly
+from conftest import OWNER, lock_with_board, mark_raiders, weekly
 from test_raid_night import H, web_bot  # noqa: F401 — the routes' fixture
 
 from oibot_gm import event_view, inbox
@@ -267,16 +267,16 @@ def test_a_spec_switch_of_a_rostered_seat_after_the_lock_is_applied_on_every_sur
 
 
 def test_a_short_raid_without_rows_says_why(reg, rs):
-    """Regulars who haven't answered count as coming before the lock; a raid whose only move is a swap needing a cover
+    """Raiders who haven't answered count as coming before the lock; a raid whose only move is a swap needing a cover
     points at Suggest…; nobody free → its own sentence. Never 'Show 0 possible switches' with no words."""
     from oibot_gm.raid_buttons import RUN_WORDS
 
-    # regulars counted as coming: a recurring run whose two healer regulars haven't answered
+    # raiders counted as coming: a recurring run whose two healer raiders haven't answered
     sid = weekly(reg, RID, "Tue 19:30", sid="tue")
     healers = [add(reg, i, n, "Priest", "Holy") for i, n in enumerate(("Heala", "Healb"))]
     healers += [add(reg, 2 + i, n, "Warrior", "Protection") for i, n in enumerate(("Tanka", "Tankb"))]
     for h in healers:
-        reg.regular_add(h.discord_id, sid, "t")
+        mark_raiders(reg, h.discord_id)
     start = next(t for s_, t in rc.occurrences(reg, reg.now_local(), 24 * 21) if s_["id"] == sid)
     ev = rc.open_run(reg, rs, RID, start, by="t", schedule=sid)
     sw = rc.event_switches(reg, rs, ev)

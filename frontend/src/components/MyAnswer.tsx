@@ -67,7 +67,7 @@ export function MyAnswer({ s, characters, meta, ask, onDone, flash, link, dated 
   }
   const picked = (st: string) => s.status === st && (!pick || pick === s.character);
   const lit = flash ? { background: "var(--mantine-color-slate-7)", boxShadow: "0 0 0 2px var(--mantine-color-teal-5)" } : {};
-  const under = [dated ? "" : s.when, s.state_word || "", (!dated || !s.receipt || !s.status) && s.character || "", s.regular && !s.status ? "you're a regular: answer it" : ""].filter(Boolean).join(" · ");
+  const under = [dated ? "" : s.when, s.state_word || "", (!dated || !s.receipt || !s.status) && s.character || ""].filter(Boolean).join(" · ");
   const answers = (
     <Stack gap={4} style={{ minWidth: 0 }}>
       <Group justify="space-between" wrap="nowrap">

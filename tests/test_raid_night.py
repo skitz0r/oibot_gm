@@ -678,7 +678,7 @@ def test_run_json_carries_the_raid_night_fields(reg, rs, web_bot):
     r = web_bot.c.get(f"/api/run/{ev.key}", headers=H())
     assert r.status_code == 200, r.text
     j = r.json()
-    for k in ("lock_error", "fill_state_text", "early_warning", "spec_switches", "regulars_not_rostered", "confirm_by", "confirmations_sent_at",
+    for k in ("lock_error", "fill_state_text", "early_warning", "spec_switches", "raiders_not_rostered", "confirm_by", "confirmations_sent_at",
               "confirmations_pending", "asks_on_site", "autofill_paused", "may_remind", "remind_note", "may_end", "end_note", "may_reopen", "log_rows"):
         assert k in j, k
     assert j["links"]["card"].endswith("/77/42") and j["links"]["thread"].endswith("/88")

@@ -7,11 +7,11 @@
   changed) — never a different post-lock batch the officer never saw;
 - ad hoc first come is the order people JOINED (Signup.joined_at), not the last touch: pressing Join again, another
   character or a yes to an ask keeps the place;
-- a regular who agreed to bring an alt keeps the regular (and main) seat weight;
+- a raider who agreed to bring an alt keeps the raider (and main) seat weight;
 - the open sheet's health card closes at lock (no live Ask), and is refreshed when an absence is recorded or cleared;
 - MCP raid_set takes the raid-level `confirm` switch;
-- fill DM wording for a non-regular never claims "you're free that night"; ask kind "regular" only where the run has
-  regulars ("unanswered" elsewhere);
+- fill DM wording for a non-raider never claims "you're free that night"; ask kind "raider" only where the run has
+  raiders ("unanswered" elsewhere);
 - alternates after lock for plain seats survive the suggestions using up the free seats;
 - a board edit on a run with confirmations off doesn't claim "(asked to confirm)"."""
 from __future__ import annotations
@@ -22,7 +22,7 @@ from types import SimpleNamespace
 
 import httpx
 import pytest
-from conftest import join, lock_with_board, weekly
+from conftest import join, lock_with_board, mark_raiders, weekly
 from test_analytics_cards import text_of
 from test_parity_verbs import Bot, Chan
 from test_roster_p2_asks import _locked_short_healer
@@ -261,9 +261,9 @@ def test_old_files_without_joined_at_order_by_updated_at(reg, rs):
     assert s.joined_at is None and s.order_at == "2026-01-01T00:00:00"
 
 
-# ---------------------------------------------------------------- a regular bringing an alt at request keeps the weights
+# ---------------------------------------------------------------- a raider bringing an alt at request keeps the weights
 
-def test_a_regular_who_brings_an_alt_at_request_keeps_the_regular_weight(reg, rs):
+def test_a_raider_who_brings_an_alt_at_request_keeps_the_raider_weight(reg, rs):
     ev, p = worked_example(reg, rs)
     plan = rc.role_plan(reg, rs, ev)
     h = next(i for i, st in enumerate(plan.seats) if st.role == "healer")
@@ -275,7 +275,7 @@ def test_a_regular_who_brings_an_alt_at_request_keeps_the_regular_weight(reg, rs
     asked = rc.seat_bonus(reg, rs, ev, players)["Wren"]
     ev.signups[str(p["Wren"].discord_id)].source = "member"  # the same alt, signed by herself: no favour done
     plain = rc.seat_bonus(reg, rs, ev, players)["Wren"]
-    assert asked - plain == int(w["regular"]) + int(w["main"]), "Fern at the officers' request keeps the regular and main weights"
+    assert asked - plain == int(w["regular"]) + int(w["main"]), "Fern at the officers' request keeps the raider and main weights"
 
 
 # ---------------------------------------------------------------- the health card: closed at lock, refreshed on absences
@@ -381,7 +381,7 @@ def test_mcp_raid_set_takes_confirm():
 
 # ---------------------------------------------------------------- truthful words
 
-def test_fill_dm_for_a_non_regular_never_says_free_that_night(reg, rs):
+def test_fill_dm_for_a_non_raider_never_says_free_that_night(reg, rs):
     ev, people = _locked_short_healer(reg, rs)
     m = add(reg, 88, "Stranger", "Priest", "Holy")
     ask = rc.FillAsk(discord_id=m.discord_id, display_name=m.display_name, kind="other", role="healer", character="Stranger", spec="Holy", reason="short 1 healer")
@@ -389,22 +389,22 @@ def test_fill_dm_for_a_non_regular_never_says_free_that_night(reg, rs):
     assert "free that night" not in body and "haven't answered" in body
 
 
-def test_ask_kind_is_not_regular_on_an_ad_hoc_run(reg, rs):
+def test_ask_kind_is_not_raider_on_an_ad_hoc_run(reg, rs):
     ev, ms_ = _adhoc_short_healer(reg, rs)
     add(reg, 870, "Medic", "Priest", "Holy")  # a real healer main who hasn't answered
     plan = rc.role_plan(reg, rs, ev)
     kinds = {a.kind for st in plan.seats for opt in st.options for a in opt}
-    assert "regular" not in kinds and "unanswered" in kinds, kinds
+    assert "raider" not in kinds and "unanswered" in kinds, kinds
     block = views.suggested_block(reg, ico, plan)
-    assert "regular" not in block
+    assert "raider" not in block
 
 
-def test_ask_kind_is_regular_where_the_series_has_regulars(reg, rs):
+def test_ask_kind_is_raider_on_a_recurring_run(reg, rs):
     ev, people = _locked_short_healer(reg, rs)
     extra = add(reg, 871, "Cleric", "Priest", "Holy")
-    reg.regular_add(extra.discord_id, "barrow-deeps", "officer")
+    mark_raiders(reg, extra.discord_id)
     kinds = {a.kind for st in rc.role_plan(reg, rs, ev).seats for opt in st.options for a in opt}
-    assert "regular" in kinds and "unanswered" not in kinds
+    assert "raider" in kinds and "unanswered" not in kinds
 
 
 # ---------------------------------------------------------------- alternates after lock

@@ -26,7 +26,7 @@ import css from "./board.module.css";
  *  one short line (role icon + number + why, from the server); before the lock who joined by class, the other answers in
  *  one line and the board collapsed to one line until it's opened; after the lock the board alone — it is the roster.
  *  Raid-night state (dual interfaces phase 2) comes as words from the server: the lock failure, the fill state, asks
- *  waiting on the site, the D3 banner, the spec switches and regulars left out — nothing here composes a sentence the
+ *  waiting on the site, the D3 banner, the spec switches and raiders left out — nothing here composes a sentence the
  *  bot didn't. `badge`: an extra badge beside the state (a caller may pass a test badge). */
 export function SheetCard({ e: sheet, meta, busy, onAct, onBoard, onReload, badge, people }: { e: Sheet; meta: Meta; busy: string | null; onAct: Act; onBoard: OnBoard; onReload: () => Promise<void>; badge?: ReactNode; people?: Person[] }) {
   const e = sheet as unknown as NightSheet;
@@ -140,7 +140,7 @@ export function SheetCard({ e: sheet, meta, busy, onAct, onBoard, onReload, badg
   // one button in every state (design B7), named as on Discord: Suggest… before the lock (the planner's suggestions),
   // Fill seats… after it (the seats to fill)
   const fillTip = !locked
-    ? (seatsN ? `${seatsN} seat${seatsN === 1 ? "" : "s"} short of the tank/healer minimums — ${asksN} suggestion${asksN === 1 ? "" : "s"}; nothing is sent until you press Send` : "the tank/healer minimums are covered by who joined and the regulars yet to answer")
+    ? (seatsN ? `${seatsN} seat${seatsN === 1 ? "" : "s"} short of the tank/healer minimums — ${asksN} suggestion${asksN === 1 ? "" : "s"}; nothing is sent until you press Send` : "the tank/healer minimums are covered by who joined and the raiders yet to answer")
     : (isShort ? `${(n?.headcount || 0)} short — ${asksN} suggestion${asksN === 1 ? "" : "s"}` : "every seat is taken");
   // a follow-on run (design §5.62): the lead names what follows it, the follow-on its lead
   // (the owner's review, 2026-11-22) the lead says what follows in words ("then two Barrow Deeps rosters at 9:30 PM");
@@ -158,7 +158,7 @@ export function SheetCard({ e: sheet, meta, busy, onAct, onBoard, onReload, badg
           {badge}
           <Badge variant="light" color={locked ? "gray" : "teal"} tt="none" leftSection={locked ? <IconLock size={12} /> : undefined}>{meta.run_states[e.state] || e.state}</Badge>
           {e.kind === "adhoc" && <Badge variant="light" color="gray" tt="none">one-off</Badge>}
-          {e.early_warning && <Tooltip label="the regulars can't cover a tank or healer minimum, see the suggestions"><Badge variant="light" color="red" tt="none">early warning</Badge></Tooltip>}
+          {e.early_warning && <Tooltip label="the raiders can't cover a tank or healer minimum, see the suggestions"><Badge variant="light" color="red" tt="none">early warning</Badge></Tooltip>}
           {e.autofill_paused && <Tooltip label={`${W.auto_asks_paused}${e.autofill_paused_by ? ` by ${e.autofill_paused_by}` : ""} — your ${L.fill} still sends`}><Badge variant="light" color="gray" tt="none">{W.auto_asks_paused}</Badge></Tooltip>}
           {facts && <Text size="sm" c="dimmed">{facts}</Text>}
         </Group>
@@ -319,9 +319,9 @@ function RunMenu({ e, busy, onRepost, onReschedule }: { e: NightSheet; busy: str
 
 /** A locked run's raid-night state, from the server: the fill state in words, the D3 banner (a role swap waits for an
  *  officer — with the Fill button), asks waiting on the site, an unfinished confirmation fan-out, and what the lock
- *  decided — who plays an offspec and which regulars were left out (spec icon alone, one member per line). */
+ *  decided — who plays an offspec and which raiders were left out (spec icon alone, one member per line). */
 function NightBlock({ e, meta, onFill }: { e: NightSheet; meta: Meta; onFill: () => void }) {
-  const switches = e.spec_switches || [], left = e.regulars_not_rostered || [];
+  const switches = e.spec_switches || [], left = e.raiders_not_rostered || [];
   return (
     <Stack gap={6} mt="sm">
       {e.fill_state === "suggested" && (
@@ -349,7 +349,7 @@ function NightBlock({ e, meta, onFill }: { e: NightSheet; meta: Meta; onFill: ()
           )}
           {left.length > 0 && (
             <Box>
-              <Eyebrow plain>Regulars not rostered</Eyebrow>
+              <Eyebrow plain>Raiders not rostered</Eyebrow>
               {left.map((s) => (
                 <Group key={s.uid} gap={6} wrap="nowrap" style={{ lineHeight: 1.8 }}>
                   <GameIcon meta={meta} kind="spec" id={`${s.cls}:${s.spec}`} size={18} title={s.spec} />
@@ -403,22 +403,22 @@ function CancelFields({ words, tells, vals }: { words: Meta["page_words"]; tells
   );
 }
 
-/** Officer-facing: who the bot expects an answer from and hasn't heard from — the series' regulars (every main while it
- *  has none), one member per line (spec icon + character, the name in the tooltip), and how the rest of the regulars
+/** Officer-facing: who the bot expects an answer from and hasn't heard from — the raiders (every main while
+ *  no guild roster is read), one member per line (spec icon + character, the name in the tooltip), and how the rest of the raiders
  *  answered as icon + number. Ad hoc runs expect nobody, so nothing shows. */
 function NotAnswered({ e, meta, onDone }: { e: NightSheet; meta: Meta; onDone: () => Promise<void> }) {
   const waiting = e.not_answered || [];
   if (!e.expected_from || e.expected_from === "none" || waiting.length === 0) return null;  // nobody to wait on: no box
-  const regs = e.regulars || [];
+  const regs = e.raiders || [];
   const tally = (st: string) => regs.filter((r) => r.status === st).length;
   // the title is the server's words for who the bot waits on (meta.run_words.not_answered); the counts are numbers
-  const title = `${meta.run_words.not_answered[e.expected_from] || meta.run_words.not_answered.everyone} · ${waiting.length}${e.expected_from === "regulars" ? ` of ${regs.length}` : ""}`;
+  const title = `${meta.run_words.not_answered[e.expected_from] || meta.run_words.not_answered.everyone} · ${waiting.length}${e.expected_from === "raiders" ? ` of ${regs.length}` : ""}`;
   return (
     <Box mt="sm" p="sm" style={{ border: "1px solid var(--mantine-color-slate-5)", borderRadius: 8 }}>
       <Group justify="space-between" wrap="wrap" gap="xs">
         <Eyebrow plain>{title}</Eyebrow>
-        {e.expected_from === "regulars" && (
-          <Group gap="sm">{/* how the other regulars answered: the sheet's own answer words + a number, no glyphs */}
+        {e.expected_from === "raiders" && (
+          <Group gap="sm">{/* how the other raiders answered: the sheet's own answer words + a number, no glyphs */}
             {meta.statuses.map((st) => <Badge key={st} variant="light" color={st === "in" ? "teal" : st === "out" ? "red" : "gray"} tt="none">{meta.labels[st]} {tally(st)}</Badge>)}
           </Group>
         )}

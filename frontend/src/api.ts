@@ -177,7 +177,7 @@ export interface PageWords {
   /** Auto Lock's On / Off, and the Details Locks row when Auto Lock is off (issue 14) */
   switch_on: string; switch_off: string; officer_locks: string;
   raid_fields: Record<string, string>; split: Record<string, string>; on: string; off: string; raids_own: string; suggested: string;
-  regulars_one: string; regulars_n: string; away_n: string;
+  away_n: string;
   me_event_over: string; me_event_over_tail: string;
   /** the empty lists, hints and lines the pages wrote themselves until the final review */
   events_empty: string; schedules_empty: string; raids_empty: string; raid_missing: string; new_event_no_lineup: string;
@@ -265,9 +265,6 @@ export interface Fact { label: string; value: string; href?: string; links?: { n
   help?: { key: string; text: string; about: string } }
 /** A row of the Schedules list (GET /api/schedules): `repeats` = when its events start, in words. */
 export interface ScheduleRow { id: string; name: string; repeats: string }
-/** A removed schedule's leftover regular (schedule_view.orphans): `key` = the series key the Remove sends back, `label`
- *  its words (never the key), `box` Remove's box, `rev` the record's. */
-export interface OrphanRegular { key: string; label: string; uid: string; display_name: string; character: string; cls: string; spec: string; box: Box; rev: string }
 /** What the schedule editor picks from (schedule_view.editor_options): the palette (each raid's lockout, its own weights
  *  and the game's suggested timing), a pickup's, Copy a lineup, the lineup limit, the sheet-timing choices in words
  *  ("5 days before"), the presets, the split policies and the highest weight. */
@@ -289,9 +286,9 @@ export interface ScheduleEditorOptions {
   made_dates?: Record<string, { at: string; day_date: string; date: string }[]>;
   team: TeamBlock;
 }
-export interface ScheduleList { active: ScheduleRow[]; paused: ScheduleRow[]; reserved_ids: string[]; orphans: OrphanRegular[]; editor: ScheduleEditorOptions }
+export interface ScheduleList { active: ScheduleRow[]; paused: ScheduleRow[]; reserved_ids: string[]; editor: ScheduleEditorOptions }
 /** GET /api/schedules/{id} (schedule_view.schedule_json). `next` is empty while paused or gone (`next_empty` says why);
- *  `regulars` null for a pickup (first come); `stored` = the schedule in machine form — the editor sends it back whole as
+ *  `raiders` null for a pickup (first come); `stored` = the schedule in machine form — the editor sends it back whole as
  *  a `schedule` change (an unchanged one is no edit) with `rev` as revs["config:schedule:<id>"] (a stale one → 409). */
 export interface ScheduleView {
   id: string; name: string; active: boolean; chip: string; kind: string; gone: string | null; raid_team: boolean;
@@ -299,15 +296,14 @@ export interface ScheduleView {
   lineup: { raid: string; name: string; rosters: number; starts: number; time_words: string; seats: number | null }[];
   timing: Fact[];
   next: { starts: string; opens: string; locks: string | null; start_iso: string; occurrence: string; key: string | null }[]; next_empty: string | null;
-  regulars: {
+  /** who the schedule expects, read-only (schedule_view._raiders) */
+  raiders: {
     count: number; words: string; expected?: string; short: Record<string, number> | null; outlook?: string;
     /** the next four weeks, a row per night (`can_open`: Open this run early works now; `why` the server's sentence when not) */
     forecast?: { day: string; when: string; short: Record<string, number>; away: string[]; away_words: string | null; expected: number; start_iso: string; occurrence: string;
       key: string | null; can_open: boolean; why: string | null }[];
-    /** `box` = Remove's box (POST /api/admin/raid/regulars {schedule, uid, on: false, rev, seen: box.fp}) */
-    rows: { uid: string; display_name: string; character: string; cls: string; spec: string; box: Box; rev: string }[];
+    rows: { uid: string; display_name: string; character: string; cls: string; spec: string }[];
   } | null;
-  people: { uid: string; display_name: string; characters: { label: string; cls: string; spec: string; main: boolean }[] }[];
   boxes: { pause?: Box; resume?: Box; remove: Box };
   stored: Record<string, unknown> & { lineup: { raid: string; rosters: number; starts?: number }[] };
   rev: string;
@@ -703,8 +699,8 @@ export interface ProfessionsData {
   professions: { id: string; name: string; group: string; icon: string; crafters: Crafter[] }[]; recipes: CatalogRecipe[]; officer: boolean;
   unmatched?: UnlistedRecipe[];
 }
-/** `rosters` = the locked runs it holds a seat on (words); `regular_on` = the recurring schedules it is a regular of (words). */
-export interface Character { label: string; name: string | null; surname: string | null; cls: string; spec: string; offspec: string | null; is_main: boolean; status: string; rank: string; rosters: string[]; regular_on?: string[]; role: string; off_role: string | null; flex?: string[]; professions?: Profession[];
+/** `rosters` = the locked runs it holds a seat on (words). */
+export interface Character { label: string; name: string | null; surname: string | null; cls: string; spec: string; offspec: string | null; is_main: boolean; status: string; rank: string; rosters: string[]; role: string; off_role: string | null; flex?: string[]; professions?: Profession[];
   /** armory link §5.4 (web/api_armory.char_extras): null where the version has no armory; `profession_sync` = the armory keeps
    *  its professions (false = kept by hand); `flags` (officers read them) = "class" · "missing" · "outside" */
   armory?: CharArmory | null; profession_sync?: boolean; flags?: ArmoryFlag[] }
@@ -731,7 +727,7 @@ export interface Absence { start: string; end: string; reason: string | null; sp
 /** One live sheet on the Me page (web/api_me.py sheet_row_extras): `may_answer` = Join / Bench / No thanks apply now (open);
  *  `may_cant` = Can't make it… (with a note) applies (locked, rostered or joined), `cant_consequence` = its confirm's sentences; `queue_note` = ad hoc and joined — a change
  *  away from Join asks this once; `receipt` = the state in words (rc.answer_receipt). The row renders from these only. */
-export interface MySheet { key: string; raid: string; starts_at: string; when: string; state: string; status: string | null; label: string | null; character: string | null; note: string | null; rostered: boolean; roster: number | null; badge?: string; state_word?: string; kind?: "recurring" | "adhoc"; regular?: boolean; confirms?: boolean; may_answer?: boolean; may_cant?: boolean; cant_consequence?: string | null; queue_note?: string | null; receipt?: string | null;
+export interface MySheet { key: string; raid: string; starts_at: string; when: string; state: string; status: string | null; label: string | null; character: string | null; note: string | null; rostered: boolean; roster: number | null; badge?: string; state_word?: string; kind?: "recurring" | "adhoc"; confirms?: boolean; may_answer?: boolean; may_cant?: boolean; cant_consequence?: string | null; queue_note?: string | null; receipt?: string | null;
   /** follow-on runs (design §5.62): `then` = the follow-on in words on a lead, `lead_raid` = the lead's name on a follow-on;
    *  `may_leave` = Leaving after the lead applies, `leave_consequence` = its confirm's sentence; `may_stay` = I'm staying undoes it */
   then?: string | null; lead_raid?: string | null; may_leave?: boolean; may_stay?: boolean; leave_consequence?: string | null;
@@ -741,8 +737,6 @@ export interface MySheet { key: string; raid: string; starts_at: string; when: s
   jobs?: string[];
   /** a Raid team event's own answers (web/api_me.team_answer): each button's words, null when it does nothing now */
   team?: { yes: string | null; no: string | null; consequence: string | null } | null }
-/** One recurring schedule the viewer is a regular of (the Me page's My regular raids). */
-export interface MyRegular { series: string; label: string; character: string; cls: string; spec: string; role: string }
 /** One seat of the group an ask would put you in (spec icon alone on the card; `me` = you). */
 export interface AskSeat { character: string; cls: string; spec: string; role: string; me: boolean }
 /** One open ask wherever it waits (inbox.asks_of): `kind` confirm (answered with POST /api/me/ask/{id}) | fill | swap | prelock
@@ -781,15 +775,15 @@ export interface Board { n_groups: number; group_size: number; size: number; ban
 /** Why the joiners make fewer runs than the headcount allows: run `run` is short these tank/healer counts (roles_allow 0 = not even one). */
 export interface SplitReason { bodies_allow: number; roles_allow: number; run: number; short: Record<string, number> }
 export interface Confirmation { uid: string | null; display_name: string; character: string; cls: string; spec: string; role: string; roster: number; answer: string | null; asked_at: string | null }
-/** A regular of the run's series and what they answered (status null = no answer). */
-export interface RegularAnswer { uid: string; display_name: string; character: string; cls: string; spec: string; role: string; status: string | null; source: string | null; signed_as: string | null }
+/** A raider and what they answered (status null = no answer). */
+export interface RaiderAnswer { uid: string; display_name: string; character: string; cls: string; spec: string; role: string; status: string | null; source: string | null; signed_as: string | null }
 export interface Sheet {
   key: string; run: string; name: string; size: number; instance: string | null; raid: string; starts_at: string; when: string; rel: string; state: string; state_word?: string; run_title?: string; live: boolean; fill_state: string;
   counts: Record<string, number>; rostered: number; n_rosters: number; /** the rosters the run expects up front (its schedule's rosters per run): what the count and the board show before the lock */ rosters_expected?: number;
-  /** recurring (has a series and regulars) or ad hoc (first come); `confirms` false = Join is the commitment */
+  /** recurring (expects the raiders) or ad hoc (first come); `confirms` false = Join is the commitment */
   kind?: "recurring" | "adhoc"; series?: string | null; series_name?: string | null; confirms?: boolean; test?: boolean;
-  /** who `not_answered` lists: the series' regulars, everyone (no regulars set yet), the test bench, or nobody (ad hoc) */
-  expected_from?: "regulars" | "everyone" | "test" | "none"; regulars?: RegularAnswer[];
+  /** who `not_answered` lists: the raiders, everyone (no guild roster read), the test bench, or nobody (ad hoc) */
+  expected_from?: "raiders" | "everyone" | "test" | "none"; raiders?: RaiderAnswer[];
   timeline?: { nudge: string | null; lock: string; confirm: string | null; locked_at?: string | null };
   signups?: Signup[]; not_answered?: Seat[]; absences?: { display_name: string; start: string; end: string; reason: string | null; signed: boolean }[]; double_booked?: string[];
   needs?: { headcount: number; roles: Record<string, number>; size: number } | null; board?: Board; has_layout?: boolean; rev?: string;
@@ -835,21 +829,18 @@ export interface RaidRuns {
   open: Sheet[]; locked: Sheet[]; past: Sheet[]; past_total?: number; upcoming: UpcomingRun[];
   /** every schedule of the raid, in words (`label`), for the open-a-run control; pickup templates (ad hoc) open only on demand */
   schedules?: { id: string; name: string; kind: string; class?: "recurring" | "adhoc"; label: string; active: boolean; follow_words?: string }[];
-  /** one entry per recurring schedule: its regulars (one member per line on the page) against the role minimums */
+  /** one entry per recurring schedule: the raiders against the role minimums */
   series?: Series[];
-  /** regulars of a schedule that was removed (or became ad hoc): listed, never stripped silently */
-  /** a removed schedule's regulars; `clear` = the clear's sentence from code, `rev` = the member record's (a stale clear is a 409) */
-  orphan_regulars?: { key: string; label: string; uid: string; display_name: string; character: string; cls: string; spec: string; clear?: string; rev?: string }[];
 }
-/** `remove` = the remove confirm's sentence from code (consequences.regular_remove), `rev` = the member record's (a stale remove is a 409) */
-export interface Regular { uid: string; display_name: string; character: string; cls: string; spec: string; role: string; remove?: string; rev?: string }
-/** One upcoming start of a recurring series: its regulars minus recorded absences, against the minimums. */
+/** A raider on the character they bring. */
+export interface Raider { uid: string; display_name: string; character: string; cls: string; spec: string; role: string }
+/** One upcoming start of a recurring series: the raiders minus recorded absences, against the minimums. */
 /** `open_key`: the run already open (or locked) at that start — the Readiness page shows it instead of "Open this run early" (GET /api/readiness only). */
 export interface ForecastRow { start: string; day: string; when: string; expected: number; seats: number; short: Record<string, number>; away: string[]; open_key?: string | null }
-/** `level`: green = regular mains cover the tank/healer minimums with a spare, amber = no spare (`no_spare`) or only with offspecs / flex / alts (`cover`), red = not even then (`recruit`); null = no regulars yet. */
-export interface Series { key: string; id: string; name: string; label: string; active: boolean; seats: number; regulars: Regular[]; counts: Record<string, number>; need: Record<string, number>;
+/** `level`: green = the raiders cover the tank/healer minimums with a spare, amber = no spare (`no_spare`) or only with offspecs / flex / alts (`cover`), red = not even then (`recruit`); null = no raiders. */
+export interface Series { key: string; id: string; name: string; label: string; active: boolean; seats: number; raiders: Raider[]; counts: Record<string, number>; need: Record<string, number>;
   level?: "green" | "amber" | "red" | null; no_spare?: string[]; cover?: string[]; recruit?: string[]; forecast?: ForecastRow[] }
-/** Someone who can be made a regular (real members with active characters, main first). */
+/** A member and their active characters, main first. */
 /** `plays` (the Events page, event_view.character_rows): the specs a character may answer as (rc.spec_role's rule). */
 export interface Person { uid: string; display_name: string; characters: { label: string; cls: string; spec: string; role: string; is_main: boolean; plays?: string[] }[] }
 /** One schedule of a raid (mirrors web/api.py schedule_json). Machine forms (`slots`, `days`, `time`) are for the editors;
@@ -858,8 +849,8 @@ export interface Schedule {
   id: string; name: string; kind: "weekly" | "lockout" | "pickup"; active: boolean; rosters: number; seats: number;
   /** its lineup's raid ids (the first is the raid it is listed under) and its own rev (revs["config:schedule:<id>"]) */
   raids?: string[]; rev?: string;
-  /** derived from the kind: weekly / lockout = recurring (regulars), pickup = ad hoc (first come, the ad hoc defaults) */
-  class?: "recurring" | "adhoc"; class_label?: string; series?: string | null; regulars?: number;
+  /** derived from the kind: weekly / lockout = recurring (the raiders), pickup = ad hoc (first come, the ad hoc defaults) */
+  class?: "recurring" | "adhoc"; class_label?: string; series?: string | null;
   /** where each inherited value comes from: own | raid | adhoc (defaults); weights per key */
   source?: Record<string, string | Record<string, string>>; own_weights?: Record<string, number>; weights?: Record<string, number>;
   slots: string[]; slot_labels: string[]; days: number[]; time: string; time_label: string; label: string;
@@ -1008,7 +999,7 @@ export interface ManualCommand { path: string; description: string; who: "member
 export interface Manual { sections: ManualSection[]; commands: ManualCommand[]; tier: "member" | "officer" | "owner" }
 export interface Me {
   display_name: string; registered: boolean; must_apply?: boolean; characters: Character[]; roles: { primary: string | null; flex: string[] };
-  absences: Absence[]; dm: boolean; sheets: MySheet[]; asks: MyAsk[]; notices?: Notice[]; regulars?: MyRegular[];
+  absences: Absence[]; dm: boolean; sheets: MySheet[]; asks: MyAsk[]; notices?: Notice[];
   characters_rev?: string | null;
   /** Member / Guest and the in-game rank (discord_armory.guild_standing), as the Members page shows them; null = the guild's roster not read */
   standing?: "member" | "guest" | null; guild_rank?: string | null;

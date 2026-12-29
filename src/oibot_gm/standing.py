@@ -99,6 +99,26 @@ def is_raider(reg, m) -> bool | None:
     return standing == "member" and (idx is None or idx < reg.config.raider_rank)
 
 
+def raiders(reg) -> list[tuple]:
+    """(member, the character they bring) for every raider, by name (Jon, 2026-12-29: raiders replaced a schedule's regulars). ONE
+    answer to who a recurring event expects: is_raider members with a main, never a puppet or someone who left the
+    server. The character is their main, or, below the raid level, their first that may raid; someone with none is left
+    out. While nobody can tell who is a raider (no guild roster read), every member counts (`raiders_known`)."""
+    out = []
+    for m in reg.members.values():
+        if not m.main or m.test or m.left_at or is_raider(reg, m) is False:
+            continue
+        c = m.main if reg.can_raid(m.main) else min(reg.raid_characters(m), key=lambda x: (not x.is_main, x.label.lower()), default=None)
+        if c is not None:
+            out.append((m, c))
+    return sorted(out, key=lambda mc: mc[0].display_name.lower())
+
+
+def raiders_known(reg) -> bool:
+    """Can the bot tell raiders from everyone else (a guild roster read)?"""
+    return guild_ranks_in_use(reg)
+
+
 def character_rank(reg, m, c) -> str:
     """The rank a character plays at: an alt reads 'alt', the main its member's seat_rank."""
     if c is None:

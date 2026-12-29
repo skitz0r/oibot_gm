@@ -1,8 +1,7 @@
 """The Schedules page's routes (phase 4, design §7a) — thin callers of schedule_view's builders, officers only (as
-/api/raids is), each run in a thread. The page reloads on the existing `config` (a schedule edited) and `member` (a
-regular added or removed) topics. Writes are elsewhere: a schedule's Save / Pause / Resume / Remove go through POST
-/api/ops/change (kinds `schedule` / `schedule_remove`, always previewing the box first), a regular through POST
-/api/admin/raid/regulars by the schedule's id.
+/api/raids is), each run in a thread. The page reloads on the existing `config` (a schedule edited) and `member` (who is a
+raider) topics. Writes are elsewhere: a schedule's Save / Pause / Resume / Remove go through POST
+/api/ops/change (kinds `schedule` / `schedule_remove`, always previewing the box first).
 
 - GET /api/schedules → schedule_view.schedule_list ({active, paused, reserved_ids})
 - POST /api/schedules/draft {id, fields, edit} → schedule_draft.draft_view (what the form's draft makes; nothing written)

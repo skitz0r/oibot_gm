@@ -409,7 +409,7 @@ def test_a_coming_up_event_opens_by_hand_however_far_ahead(officer_client, reg, 
     assert {f["label"]: f.get("help") for f in j["details"]}["Ask everyone rostered to confirm"] == {
         "key": "confirm", "text": PAGE_WORDS["schedule_field_help"]["confirm"], "about": "About Ask everyone rostered to confirm"}
     facts = {f["label"]: f["value"] for f in j["details"]}
-    assert facts["Lineup"] == "Hyjal Summit, then Barrow Deeps × 2" and facts["Priority"] == "Regulars first, then rank"
+    assert facts["Lineup"] == "Hyjal Summit, then Barrow Deeps × 2" and facts["Priority"] == "Raiders first, then rank"
     sd = reg.schedule_def(HYJAL, sid)
     assert facts["Sheet opens"] == reg.local12(far - timedelta(hours=float(sd["signup_lead_hours"])))
     assert facts["Locks"] == reg.local12(far - timedelta(hours=float(sd["lock_hours_before"])))

@@ -270,7 +270,7 @@ def test_the_run_vocabulary_has_no_copy_in_the_frontend():
     for field in ("meta.run_states", "markOf(meta", "run_labels", "run_words", "ask_kinds", "ask_answers"):
         assert field in card or field in (SRC / "components" / "board" / "shared.tsx").read_text(), field
     assert "s.badge" in (SRC / "components" / "MyAnswer.tsx").read_text(), "Me's badge is the server's words (rc.answer_word)"
-    assert "r.words" in (SRC / "components" / "schedules" / "RegularsSection.tsx").read_text() and "<LevelChip" in (SRC / "components" / "raids" / "ReadinessView.tsx").read_text()
+    assert "r.words" in (SRC / "components" / "schedules" / "RaidersSection.tsx").read_text() and "<LevelChip" in (SRC / "components" / "raids" / "ReadinessView.tsx").read_text()
     more = (SRC / "components" / "events" / "EventMore.tsx").read_text()
     assert "meta.run_labels" in more, "the event's More menu names each verb as Discord's buttons do"
 
@@ -294,12 +294,12 @@ def test_the_board_draws_no_text_beside_icons():
 
 def test_the_event_confirms_print_only_the_servers_sentence():
     """Design §5.56 phase 3 (findings 32–34), carried from the Rosters page to the Events page that replaced it (phase 4,
-    Task 10): every confirm prints the server's sentence (ev_json.consequences, End's preview, a regular's `remove`, an
-    orphan's `clear`, a §7b box) — no template literal or string literal composes a consequence in BoardView / SheetCard
-    / the event's More menu / the regulars, and no literal stands in when the server's is missing. The board's sentences
+    Task 10): every confirm prints the server's sentence (ev_json.consequences, End's preview, a §7b
+    box) — no template literal or string literal composes a consequence in BoardView / SheetCard
+    / the event's More menu / the raiders, and no literal stands in when the server's is missing. The board's sentences
     only get the names put in (shared.fillNames)."""
     files = {n: _code_only((SRC / p).read_text()) for n, p in (("BoardView", "components/board/BoardView.tsx"), ("SheetCard", "components/board/SheetCard.tsx"),
-                                                                ("EventMore", "components/events/EventMore.tsx"), ("Regulars", "components/schedules/RegularsSection.tsx"),
+                                                                ("EventMore", "components/events/EventMore.tsx"), ("Raiders", "components/schedules/RaidersSection.tsx"),
                                                                 ("Schedules", "pages/Schedules.tsx"),
                                                                 ("Events", "pages/Events.tsx"), ("EventForm", "pages/EventForm.tsx"), ("ScheduleForm", "pages/ScheduleForm.tsx"))}
     for name, code in files.items():
@@ -312,8 +312,8 @@ def test_the_event_confirms_print_only_the_servers_sentence():
     assert "{ seen: fp }" in files["EventMore"] and "{ preview: true }" in files["EventMore"] and "title:" not in files["EventMore"]
     assert "useConfirm(" not in files["EventMore"], "the event page's box, never the older modal"
     assert "Reopen works for an hour" not in files["SheetCard"] + files["EventMore"] and "gets a confirmation DM" not in files["BoardView"]
-    # the regulars (phase 4, Task 11): each row's and each leftover's Remove prints its server box and sends the record's rev
-    assert "box: x.box" in files["Regulars"] and "box: o.box" in files["Regulars"] and "rev: shown.rev" in files["Regulars"] and "seen: fp" in files["Regulars"]
+    # the Raiders section is read-only: who is a raider is the Members page's
+    assert "/regulars" not in files["Raiders"] and "rev:" not in files["Raiders"]
     shared = _code_only((SRC / "components" / "board" / "shared.tsx").read_text())
     assert 'split("{name}").join(names.name)' in shared
 
@@ -1080,9 +1080,8 @@ def test_the_schedule_editor_names_a_schedule_by_its_id():
     src = _code_only((SRC / "pages" / "ScheduleForm.tsx").read_text())
     assert "target: `${" not in src and "target: id" in src and "config:schedule:${" in src and "is_default" not in src
     assert "slug(d.name, taken, list?.reserved_ids || [])" in src  # phase 4: the reserved ids are the server's
-    regs = _code_only((SRC / "components" / "schedules" / "RegularsSection.tsx").read_text())
+    regs = _code_only((SRC / "components" / "schedules" / "RaidersSection.tsx").read_text())
     assert 'split(":")' not in regs and '|| "default"' not in regs
-    assert "schedule: sid" in regs and "schedule: o.key" in regs
 
 
 def test_the_run_card_reschedules_and_the_schedule_editor_sends_a_lineup():
@@ -1203,7 +1202,7 @@ def test_the_schedules_page_replaces_the_interim_one():
 
 def test_schedules_page_reads_by_its_sections():
     page = _code_only((SRC / "pages" / "Schedules.tsx").read_text())
-    assert "<ListPage" in page and '"Active"' in page and '"Paused"' in page and "<LineupPicture" in page and "<RegularsSection" in page
+    assert "<ListPage" in page and '"Active"' in page and '"Paused"' in page and "<LineupPicture" in page and "<RaidersSection" in page
     assert not (SRC / "components" / "ScheduleCard.tsx").exists()
 
 
@@ -1217,29 +1216,27 @@ def test_the_schedules_page_keeps_every_old_lever():
     """Task 11's inventory: Pause / Resume / Remove print the read model's box and press through the TOKEN path (a
     preview whose box must be the one on screen, then the token) — never `confirmed`; a 409 brings the fresh box and its
     rev; a schedule whose raid left the game says so and still has Remove; Next events link each night (an event's
-    page, else its coming-up page); the regulars' next four weeks with Open this run early; a removed schedule's
-    leftover regulars with their Remove; members added from the server's `people` by a search."""
+    page, else its coming-up page); the raiders' next four weeks with Open this run early."""
     page = _code_only((SRC / "pages" / "Schedules.tsx").read_text())
     details = _code_only((SRC / "components" / "schedules" / "ScheduleDetails.tsx").read_text())
-    regs = _code_only((SRC / "components" / "schedules" / "RegularsSection.tsx").read_text())
+    regs = _code_only((SRC / "components" / "schedules" / "RaidersSection.tsx").read_text())
     for needle in ("boxes.pause", "boxes.resume", "boxes.remove", "opsApi.preview(", "opsApi.apply(", "b.fp !== fp", "shown.rev = v.rev",
-                   "view.gone", "useConfirmBox(", "list.orphans"):
+                   "view.gone", "useConfirmBox("):
         assert needle in page, needle
-    for f, code in (("Schedules", page), ("ScheduleDetails", details), ("RegularsSection", regs)):
+    for f, code in (("Schedules", page), ("ScheduleDetails", details), ("RaidersSection", regs)):
         assert "confirmed" not in code and "opsApi.confirm(" not in code, f"{f}: a press never writes unseen"
         assert "useConfirm(" not in code and "toISOString" not in code, f
         assert not re.search(r">\s*(Yes|No|OK|Cancel|Confirm)\s*<", code), f
     assert "view.next_empty" in details and "/events/coming/" in details and "/events/${" in details
-    for needle in ("Open this event early", "r.forecast", "f.can_open", "f.why", "/api/event/coming/", "searchable", "view.people",
-                   "Add a member", "search members", "/api/admin/raid/regulars", "r.outlook", "r.expected"):
+    for needle in ("Open this event early", "r.forecast", "f.can_open", "f.why", "/api/event/coming/", "r.outlook", "r.expected"):
         assert needle in regs, needle
-    assert "<LevelChip" not in regs, "the mockup's Regulars: facts, no chip (spec §7)"
+    assert "<LevelChip" not in regs, "the mockup's Raiders: facts, no chip (spec §7)"
     # fix round 1: never a code word in a toast; each night's why on its own row; a covered night with people away too;
-    # the regulars' buttons 44 px on a phone
-    for f, code in (("Schedules", page), ("RegularsSection", regs)):
+    # the raiders' buttons 44 px on a phone
+    for f, code in (("Schedules", page), ("RaidersSection", regs)):
         assert '"gone"' not in code, f
-    assert "goneWords.current" in page and "shown.changes = p.changes" in page and "preview: true" in regs
-    assert "css.night" in regs and "f.away_words" in regs and "f.away.length > 0" in regs and regs.count("className={css.touch}") == 2
+    assert "goneWords.current" in page and "shown.changes = p.changes" in page
+    assert "css.night" in regs and "f.away_words" in regs and "f.away.length > 0" in regs and regs.count("className={css.touch}") == 1
 
 
 def test_the_view_pages_show_the_editors_own_help():
@@ -1280,7 +1277,7 @@ def test_the_schedule_editor_keeps_every_setting():
     assert "confirmed" not in editor and "opsApi.confirm(" not in editor and "staleOnPage: true" in editor
     # fix round 1: the labels are the server's words (the Save box's diff lines say the same), none written here
     for literal in ('"Sheet opens"', '"Locks"', '"Reminder"', '"Confirm by"', '"Ask the next person after"', '"The bot asks people for open seats"',
-                    '"Signup Reminder"', '"Ask everyone rostered to confirm"', '"Who fills open seats"', '"DM the regulars when the sheet opens"', "SPLIT_LABEL"):
+                    '"Signup Reminder"', '"Ask everyone rostered to confirm"', '"Who fills open seats"', '"DM your raiders when the sheet opens"', "SPLIT_LABEL"):
         assert literal not in editor and literal not in shared and literal not in line, literal
     assert editor.count("<TextInput") == 1 and "TimePicker" not in editor and "<NumberInput" not in editor, "a time is picked, a number is a select"
     slots = _code_only((SRC / "components" / "SlotEditor.tsx").read_text())
@@ -1675,7 +1672,7 @@ def test_the_final_look_fixes():
     for rule in ("[data-combobox-option][data-combobox-option]) { min-height: 44px", ".touch :global(.mantine-Anchor-root) { display: inline-flex; align-items: center; min-height: 44px",
                  ".touch :global(.mantine-Switch-body) { min-height: 44px"):
         assert rule in css, rule
-    regs = _code_only((SRC / "components" / "schedules" / "RegularsSection.tsx").read_text())
+    regs = _code_only((SRC / "components" / "schedules" / "RaidersSection.tsx").read_text())
     early = regs[regs.index("openEarly(f)}>") - 200:regs.index("openEarly(f)}>")]
     assert 'color="red"' not in early
 
@@ -1686,7 +1683,7 @@ def test_the_final_review_pages_fixes():
     the run and a LOCKED event's board moves print the server's box (preview) and press with `seen`; a 409's box comes
     back; the Test bench's board keeps its own confirm. (3) New event and New schedule count differences from their
     seed, never presses. (4) A Save's spinner stops when the server answers (onShown), never behind the open box. (5)
-    Split strategy's picks: the newest answer wins. (6) A regular's Remove refreshes the rev with a 409's box. (7)
+    Split strategy's picks: the newest answer wins. (7)
     The pages' GETs: the latest answer wins; Coming up waits for an open box before it follows the night's event. (8)
     The pages' own sentences are the server's PAGE_WORDS; the box's verb is the server's. (10) No dead icon helpers;
     keys in URLs are encoded."""
@@ -1721,8 +1718,6 @@ def test_the_final_review_pages_fixes():
     assert "meta.page_words.raids_empty" in raids and "meta.page_words.raid_missing" in raids
     review = _code_only((SRC / "components" / "ReviewModal.tsx").read_text())
     assert "? said.verb : null" in review and "opts?.onShown?.()" in review
-    regs = _code_only((SRC / "components" / "schedules" / "RegularsSection.tsx").read_text())
-    assert "if (x) shown.rev = x.rev;\n            return b;" in regs
     sched = _code_only((SRC / "pages" / "Schedules.tsx").read_text())
     assert "n === listSeq.current" in sched and "n === seq.current" in sched and "meta.page_words.schedules_empty" in sched
     coming = _code_only((SRC / "components" / "events" / "ComingUpView.tsx").read_text())
@@ -1776,13 +1771,13 @@ def test_edit_event_is_one_editor_on_the_schedule_editors_own_pieces():
 
 def test_each_sheet_timing_switch_carries_the_servers_help():
     """The owner, 2026-11-24: the four Sheet timing switches read as what they do (Signup Reminder, Ask everyone rostered to confirm,
-    the bot's fill requests, DM the regulars when the sheet opens) and each has a (?) whose sentence is the SERVER's (PAGE_WORDS
+    the bot's fill requests, DM your raiders when the sheet opens) and each has a (?) whose sentence is the SERVER's (PAGE_WORDS
     schedule_field_help) — hover, keyboard focus and a tap open it, a 44 px target, a screen-reader name from the
     server's help_about. One component, so the schedule editor and Edit event both carry it."""
     from oibot_gm.constants import PAGE_WORDS, schedule_line_label
 
     F, help_ = PAGE_WORDS["schedule_fields"], PAGE_WORDS["schedule_field_help"]
-    assert (F["nudge"], F["confirm"], F["autofill"], F["open_dm"]) == ("Signup Reminder", "Ask everyone rostered to confirm", "Who fills open seats", "DM the regulars when the sheet opens")
+    assert (F["nudge"], F["confirm"], F["autofill"], F["open_dm"]) == ("Signup Reminder", "Ask everyone rostered to confirm", "Who fills open seats", "DM your raiders when the sheet opens")
     # "Ask everyone rostered to confirm" · "Confirm by" share a word on purpose: Confirm is the button they press (Jon's names, 2026-12-29)
     for sw, sel in (("nudge", "nudge_hours_before"), ("autofill", "fill_ask_hours")):
         assert not set(F[sw].lower().split()) & set(F[sel].lower().split()), (sw, sel, "a switch and its select never say one word twice")
@@ -1987,7 +1982,6 @@ def test_an_events_load_that_failed_says_so_instead_of_loading_forever():
     assert 'r.state === "open" ? r.answer : `${r.chip} · ${r.answer}`' in members
     assert "sub={ev.subtitle}" in members
     assert "page_words.roster_none" in (SRC / "components" / "events" / "MemberRoster.tsx").read_text()
-    assert 'style={{ flexShrink: 0 }} onClick={() => stepDown(r)}>Step down' in (SRC / "pages" / "Me.tsx").read_text()
 
 
 ASSIGN = SRC / "components" / "events" / "Assignments.tsx"

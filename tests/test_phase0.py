@@ -51,16 +51,6 @@ def test_single_field_path_still_checks_the_whole(reg):
         reg.set_raid_override("barrow_deeps", "confirm_hours_before", 999, "t")
 
 
-# ---- removing from a roster that doesn't exist, or that they're not on, is an error, not a green tick
-
-def test_roster_remove_refuses_unknown_roster_and_non_members(reg):
-    m = reg.test_members()[0]
-    with pytest.raises(RegistryError, match="isn't a regular"):
-        reg.roster_remove(m.discord_id, "no-such-roster", "t")
-    with pytest.raises(RegistryError, match="isn't a regular"):
-        reg.roster_remove(m.discord_id, "barrow-deeps", "t")
-
-
 # ---- an absence is the same day however it is written
 
 def test_clear_absence_matches_the_day_not_the_string(reg):

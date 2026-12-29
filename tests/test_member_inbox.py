@@ -239,17 +239,6 @@ def test_officer_on_behalf_writes_tell_the_member_and_their_own_do_not(reg, rs):
     assert texts(reg, m)[0].startswith("Jon recorded that you can't make it") and "sick" not in texts(reg, m)[0]
 
 
-def test_schedule_removed_tells_its_regulars_by_notice(reg):
-    reg.set_raid_overrides("barrow_deeps", {"first_open": "2026-01-01T00:00"}, "t")
-    weekly(reg, "barrow_deeps", ["Tue 19:30"])
-    reg.set_schedule("alt", {"slots": "Sat 20:00", "name": "Alt run"}, "t", raid="barrow_deeps")
-    m = real(reg, 0)
-    reg.regular_add(m.discord_id, "alt", "t")
-    reg.remove_schedule("alt", "Jon")
-    (t,) = texts(reg, m)
-    assert "removed by Jon" in t
-
-
 def test_application_decision_has_a_member_copy(reg):
     reg.set_recruitment("t", questions=[])
     reg.apply(5551, "Newbie", "Kessa", "Mage", "Frost", None, None, None, None, surname="Dawn", answers=[])

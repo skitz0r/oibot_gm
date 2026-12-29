@@ -5,7 +5,7 @@
 - MCP fill_seats: previews before lock, sends only with the rev (and picks);
 - Discord: /raid fill on an open run = the suggestions screen (alternates picked from a select) → Send; a stale screen
   is redrawn, not sent;
-- regulars coverage (green / amber / red, recruit candidates) and the 4-week forecast."""
+- raiders coverage (green / amber / red, recruit candidates) and the 4-week forecast."""
 from __future__ import annotations
 
 import asyncio
@@ -27,7 +27,7 @@ from oibot_gm.configops import ConfigOp
 from oibot_gm.registry import Absence, RegistryError
 from oibot_gm.web import app as web
 from oibot_gm.wizard import FLOWS
-from conftest import weekly
+from conftest import mark_raiders, unmark_raiders, weekly
 
 
 def run(coro):
@@ -147,14 +147,14 @@ def test_a_stale_suggestions_screen_is_redrawn_not_sent(reg, rs, officer, channe
     assert not [c for c in bot.calls if c[0] == "send_plan"] and "⚠️ The sheet changed" in h.text
 
 
-# ---------------------------------------------------------------- regulars coverage and the forecast
+# ---------------------------------------------------------------- raiders coverage and the forecast
 
 def _series(reg, rows):
     reg.set_raid_overrides(RID, {"first_open": "2026-01-01T00:00"}, "t")
     weekly(reg, RID, ["Tue 19:30"])
     ms_ = [add(reg, 700 + i, *row) for i, row in enumerate(rows)]
     for m in ms_:
-        reg.regular_add(m.discord_id, KEY, "officer")
+        mark_raiders(reg, m.discord_id)
     return ms_
 
 
@@ -164,23 +164,23 @@ def test_coverage_green_amber_red_with_recruits(reg):
     assert cov["level"] == "amber" and cov["no_spare"] == ["tank", "healer"], "exactly the minimums: one absence leaves it short"
     spares = [add(reg, 740, "Tor", "Druid", "Guardian"), add(reg, 741, "Hal", "Druid", "Restoration")]
     for m in spares:
-        reg.regular_add(m.discord_id, KEY, "t")
+        mark_raiders(reg, m.discord_id)
     cov = reg.series_coverage(RID)[0]
-    assert cov["level"] == "green" and cov["no_spare"] == [], "regular mains cover the minimums with a spare"
+    assert cov["level"] == "green" and cov["no_spare"] == [], "the raiders cover the minimums with a spare"
     for m in spares:
-        reg.regular_remove(m.discord_id, KEY, "t")
-    reg.regular_remove(ms_[1].discord_id, KEY, "t")
+        unmark_raiders(reg, m.discord_id)
+    unmark_raiders(reg, ms_[1].discord_id)
     offy = add(reg, 750, "Offy", "Warrior", "Fury", "Protection")
-    reg.regular_add(offy.discord_id, KEY, "t")
+    mark_raiders(reg, offy.discord_id)
     cov = reg.series_coverage(RID)[0]
     assert cov["level"] == "amber" and cov["cover"] == ["Offy (tank)"], "covered only with an offspec"
-    reg.regular_remove(offy.discord_id, KEY, "t")
-    add(reg, 760, "Gorm", "Paladin", "Protection")  # not a regular: a recruit candidate for the missing tank
+    unmark_raiders(reg, offy.discord_id)
+    add(reg, 760, "Gorm", "Paladin", "Protection")  # not a raider: a recruit candidate for the missing tank
     cov = reg.series_coverage(RID)[0]
     assert cov["level"] == "red" and "Gorm" in cov["recruit"] and "Tia" not in cov["recruit"]
 
 
-def test_forecast_counts_regulars_minus_absences(reg):
+def test_forecast_counts_raiders_minus_absences(reg):
     ms_ = _series(reg, [("Tia", "Warrior", "Protection"), ("Tob", "Paladin", "Protection"), ("Hux", "Priest", "Holy"), ("Hob", "Shaman", "Restoration")])
     rows = rc.series_forecast(reg, KEY)
     assert rows and all(r["short"] == {} for r in rows)
@@ -191,7 +191,7 @@ def test_forecast_counts_regulars_minus_absences(reg):
     rows = rc.series_forecast(reg, KEY)
     assert rows[1]["short"] == {"tank": 1} and rows[1]["away"] == [ms_[0].display_name] and rows[0]["short"] == {}
     assert all("AM" in r["when"] or "PM" in r["when"] for r in rows), "12-hour words for people"
-    reg.regular_remove(ms_[0].discord_id, KEY, "t")
+    unmark_raiders(reg, ms_[0].discord_id)
     reg.set_schedule("barrow-deeps", {"active": False}, "t")
     assert rc.series_forecast(reg, KEY) == [], "a paused series has no forecast"
 

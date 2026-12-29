@@ -1,13 +1,13 @@
 """Phase 1 review fixes: ad hoc first-come seating with officer pins / comp-policy bench rules, the officer-only
 "not answered" list in the help snapshot, the open paths' class/series, the confirmations toggle in the owner's raid
-wizard, and the Members page's regular/rank columns."""
+wizard, and the Members page's rank column."""
 from __future__ import annotations
 
 import time
 from datetime import timedelta
 
 import pytest
-from conftest import by_role, weekly
+from conftest import by_role, mark_raiders, weekly
 
 from oibot_gm import raidcycle as rc
 from oibot_gm.registry import ADHOC_SCHEDULE
@@ -80,19 +80,19 @@ def test_help_snapshot_hides_not_answered_names_from_members(reg, rs):
     from oibot_gm import help as help_mod
 
     opened(reg)
-    from test_roster_p1_regulars import real
+    from test_raiders_expected import real
 
     ms = [real(reg, i) for i in range(3)]
     for m in ms:
-        reg.regular_add(m.discord_id, "barrow-deeps", "officer")
+        mark_raiders(reg, m.discord_id)
     ev = rc.open_run(reg, rs, RID, rc.upcoming(reg, RID, reg.now_local(), 24 * 14)[0][1], by="t")
     rc.set_signup(reg, rs, ev, ms[0], None, "in")
     public = "\n".join(help_mod.run_lines(reg, rs, ev, is_officer=False))
     officer = "\n".join(help_mod.run_lines(reg, rs, ev, is_officer=True))
     for m in ms[1:]:
-        assert m.display_name not in public, "a member's /ask never learns which regulars haven't answered"
+        assert m.display_name not in public, "a member's /ask never learns which raiders haven't answered"
         assert m.display_name in officer
-    assert "2 not answered" in public and "not answered (regulars): " in officer
+    assert "2 not answered" in public and "not answered (raiders): " in officer
 
 
 # ---------------------------------------------------------------- the raid wizard sets confirmations per schedule (C7)
@@ -246,7 +246,7 @@ def test_plain_text_run_open_applies_with_the_right_class(reg, rs):
 
 def test_fill_ask_old_tier_names_load_as_the_new_ones():
     old = {"discord_id": 1, "display_name": "A", "role": "tank", "character": "A", "spec": "Protection", "reason": "short 1 tank"}
-    assert rc.FillAsk(**old, kind="pool").kind == "regular"
+    assert rc.FillAsk(**old, kind="pool").kind == "raider" and rc.FillAsk(**old, kind="regular").kind == "raider"
     assert rc.FillAsk(**old, kind="other_roster").kind == "other"
     a = rc.FillAsk(**old, kind="offspec")
     assert (a.kind, a.phase, a.approved_by) == ("offspec", "fill", None)
@@ -276,31 +276,31 @@ def test_a_run_without_its_run_dict_reads_the_raids_settings(reg, rs, monkeypatc
     assert rc.team_setting({}, "cutoff_hard_hours") == 24 and rc.team_setting({}, "autofill") is False  # RAID_DEFAULTS (Jon, 2026-12-14)
 
 
-# ---------------------------------------------------------------- regulars coverage per series: one computation, four readers
+# ---------------------------------------------------------------- raiders coverage per series: one computation, four readers
 
-def _regulars(reg, n=4):
-    from test_roster_p1_regulars import real
+def _raiders(reg, n=4):
+    from test_raiders_expected import real
 
     opened(reg)
     ms = [real(reg, i) for i in range(n)]  # Warrior Prot, Priest Holy, Shaman Resto, Rogue Combat
     for m in ms:
-        reg.regular_add(m.discord_id, "barrow-deeps", "officer")
+        mark_raiders(reg, m.discord_id)
     return ms
 
 
-def test_series_coverage_counts_regulars_against_the_minimums(reg):
+def test_series_coverage_counts_raiders_against_the_minimums(reg):
     reg.set_schedule("pug", {"kind": "pickup", "name": "Pickup"}, "t", raid=RID)
-    _regulars(reg)
+    _raiders(reg)
     cov = reg.series_coverage(RID)
-    assert [c["key"] for c in cov] == ["barrow-deeps"], "ad hoc templates have no regulars"
+    assert [c["key"] for c in cov] == ["barrow-deeps"], "ad hoc templates expect nobody"
     c = cov[0]
     need = {r: int(reg.role_bounds(RID, c["size"])[r]["min"]) for r in ("tank", "healer")}
     assert c["counts"]["tank"] == 1 and c["counts"]["healer"] == 2 and c["counts"]["melee"] == 1
     assert c["need"] == need and c["short"] == {r: n - c["counts"][r] for r, n in need.items() if c["counts"][r] < n}
-    assert len(c["regulars"]) == 4 and c["seats"] == c["size"]
+    assert len(c["raiders"]) == 4 and c["seats"] == c["size"]
 
 
-def test_analytics_card_and_readiness_show_regulars_coverage(reg):
+def test_analytics_card_and_readiness_show_raiders_coverage(reg):
     from test_analytics_cards import text_of
 
     from oibot_gm import comp as comp_mod
@@ -308,7 +308,7 @@ def test_analytics_card_and_readiness_show_regulars_coverage(reg):
     from oibot_gm import help as help_mod  # noqa: F401
 
     ico = lambda kind, key: f"<{kind}:{key}>"  # noqa: E731
-    _regulars(reg)
+    _raiders(reg)
     d = comp_mod.readiness(reg, RID)
     assert [{k: v for k, v in cv.items() if k != "forecast"} for cv in d["series"]] == reg.series_coverage(RID)  # + the Phase 2 forecast
     body = text_of(dp.pool_layout(reg, reg.raid_shell(RID), ico)[0])
@@ -317,7 +317,7 @@ def test_analytics_card_and_readiness_show_regulars_coverage(reg):
     assert "tank" not in line.replace("<role:tank>", ""), "icons stand alone"
 
 
-def test_roster_overview_has_a_regulars_field(reg, monkeypatch):
+def test_roster_overview_has_a_raiders_field(reg, monkeypatch):
     import asyncio
     import types
 
@@ -326,7 +326,7 @@ def test_roster_overview_has_a_regulars_field(reg, monkeypatch):
 
     from oibot_gm import discord_registry as dr
 
-    _regulars(reg)
+    _raiders(reg)
     client = discord.Client(intents=discord.Intents.none())
     tree = app_commands.CommandTree(client)
     dr.register_commands(tree, types.SimpleNamespace(for_interaction=lambda i: reg), None, lambda kind, key: f"<{kind}:{key}>")
@@ -339,14 +339,14 @@ def test_roster_overview_has_a_regulars_field(reg, monkeypatch):
                                 response=types.SimpleNamespace(send_message=send_message))
     monkeypatch.setattr(dr, "is_officer", lambda i, r: True)
     asyncio.run(overview.callback(itx))
-    field = next(f for f in said[0]["embed"].fields if f.name.startswith("Regulars"))  # phase 2 C: one field per schedule
-    assert field.name == "Regulars · Raid nights" and field.value.startswith("🔴 <role:tank> 1/") and "· 4/" in field.value  # the coverage level dot
+    field = next(f for f in said[0]["embed"].fields if f.name.startswith("Raiders"))  # phase 2 C: one field per schedule
+    assert field.name == "Raiders · Raid nights" and field.value.startswith("🔴 <role:tank> 1/") and "· 4/" in field.value  # the coverage level dot
 
 
-def test_help_readiness_names_regulars_coverage(reg, rs):
+def test_help_readiness_names_raiders_coverage(reg, rs):
     from oibot_gm import help as help_mod
 
-    _regulars(reg)
+    _raiders(reg)
     text = "\n".join(help_mod._readiness(help_mod.Ask(reg=reg, rs=rs, user_id=1, officer=True, question="readiness")))
-    line = next(ln for ln in text.splitlines() if "regulars of Raid nights" in ln)
+    line = next(ln for ln in text.splitlines() if "raiders for Raid nights" in ln)
     assert "4 for" in line and "tank 1/" in line and "healer 2/" in line

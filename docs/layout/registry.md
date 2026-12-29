@@ -65,7 +65,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        only; old_key_raid(key) = THE one reader of an old key's raid; series_label of a gone key = "A removed Barrow Deeps schedule";
                        unread_entry_name names an unreadable entry by raid + name. migrate_schedules saves it all in the one commit (guild.yaml +
                        every changed member / applicant file) → ids_saved → schedule_ids_line ("Each schedule now stands on its own instead of under one
-                       raid, and its regulars came with it: …" — no id); the commit message = migration_message(stamped) (what the save changes,
+                       raid: …" — no id); the commit message = migration_message(stamped) (what the save changes,
                        each clause once: lift, timing, make-up, ids + aliases, regulars / applications re-keyed, spots dropped, runs stamped).
                        Way back: lower_schedule_ids(cfg, members, applicants) via lowered_id (an alias counts only for its own first raid) =
                        scripts/lower_schedules.py --ids-only (refuses a lineup of 3–4 raids, two schedules lowering to one id, or a run phase 2's
@@ -102,14 +102,14 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        then one commit; CharactersChanged on a stale rev; rank per MEMBER on the main (Member.rank, settle_ranks — alts always "alt"),
                        set_rank(uid, rank, by, by_id) / confirm(uid, label, by, by_id) refuse your own (owner aside) and another officer's live puppet
                        (puppet_refusal); add_absence refuses overlaps + a reason past ABSENCE_REASON_MAX (check_absence = no write; ignore= the absence a change replaces); change_absence = new days + reason in ONE save (keeps by + created_at); set_dm; set_raiders (Always a raider for many in one commit, all or nothing; raider_mark_targets = its refusals);
-                       remove_schedule takes its regulars off (D30, no DM); owner_refusal / owner_consequence / set_owner (D50).
+                       remove_schedule; owner_refusal / owner_consequence / set_owner (D50).
                        Auras (§5.43): set_buff_overrides / set_family_overrides = one validated write per buff / family, restored on refusal (the
                        single-field verbs call them); family_slug(name) (ids never typed; taken → -2); aura_override_counts / aura_reset_sentence.
                        Attendance (§5.47, D49): done_runs (cached), attendance(member, window_days, bench=) → (attended, total) = rostered (+ confirmed on
-                       recurring) of the runs they were a regular of / joined and not away; attendance_runs (rows), attendance_tracked, attendance_known
+                       recurring) of the runs they joined, held a seat on or called out of (and, on a run opened before 2026-12-29, were a regular of: RaidEvent.regulars) and not away; attendance_runs (rows), attendance_tracked, attendance_known
                        (None until ATTENDANCE_MIN_RUNS real runs: neutral), attendance_text = THE sentence; window = loot_cfg attendance.window_days
                        Phase 3 (§5.44): comp_slot / comp_slot_words (a minimum's slot; set_minimums replaced set_comp_targets); schedule_removal_effects →
-                       Effects(regulars, open_runs, loses).lines()/sentence() (loses = the open runs' lock fate: the raid's weights, no regulars);
+                       Effects(open_runs, loses).lines()/sentence() (loses = the open runs' lock fate: the raid's weights);
                        schedule_runs_open; zone_words = the zone every time picker names ('PT'; meta `zone`), pick12(t) = a start as an
                        option to pick ('Thu 10 Dec 6:30 PM PT'); timezone_runs(zone, rs) = THE rows (old/new/moved, locked, movable) behind timezone_change_effects(zone, rs,
                        mode) and timezone_refusal (a locked run + no mode → refused); set timezone carries field keep|move (ops_from_fields
@@ -169,8 +169,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        every live run's labels (rc.relabel_runs: signup, seats, fill asks, callouts; `relabelled` gets the keys to redraw) + their
                        placement asks; the ledger, award ids, appeals and finished / cancelled runs keep the old name; the same name = no write
                        A move (§5.4, the owner's decision 2026-11-12): move_character(from_id, label, to_id, by, *, rs (REQUIRED), by_id, moved) = THE
-                       move of a record to another member (wishlist, regular spots — one per member per series: a spot the new member holds stays theirs —,
-                       armory link, former names travel; an alt, or the main when they have none; the old member's next character is their main, R3);
+                       move of a record to another member (wishlist, armory link, former names travel; an alt, or the main when they have none; the old member's next character is their main, R3);
                        ONE commit = both members + a row of <guild>/character_moves.jsonl {label, name, names, firsts, armory_id, from, to, by, by_id,
                        at} (append-only, character_moves() cached by stat; names / firsts = _move_names FROZEN at the move: its full names, and its first
                        names no other character of the old member answered to) + every live run (rc.move_on_runs) + the answered placement asks on them +
@@ -204,11 +203,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        absences|absent|back|comp|applicants|applicant (officers; `comp` = flows_config.CompTargetsWizard, a raid's minimums;
                        `poll` retired, PlanButton is a stub); /gm config show = config_show_embed (one field per configops.config_summary section);
                        Rosters (design §5.30, out of the roster redesign): a run's roster is ephemeral in config `rosters[]` (key/size/cutoffs per run) and WHO
-                       holds a seat lives only in the run file (rc.rostered_runs reads it); RegisteredCharacter.rosters holds only REGULARS, as schedule
-                       ids (§5.67 phase 3; an older "<raid>:<schedule>" key is translated at load through schedule_aliases, never split) (Registry.regulars /
-                       set_regular; officers edit, members may step down). Schedules are RECURRING (weekly, lockout)
+                       holds a seat lives only in the run file (rc.rostered_runs reads it); RegisteredCharacter.rosters holds only an older file's REGULAR spots, as schedule
+                       ids (§5.67 phase 3; an older "<raid>:<schedule>" key is translated at load through schedule_aliases, never split): kept as stored, read by nothing since raiders replaced regulars (2026-12-29, standing.raiders). Schedules are RECURRING (weekly, lockout)
                        or AD HOC (pickup templates, ADHOC_SCHEDULE one-offs) — rc.run_kind; ad hoc = first come (Signup.joined_at), no confirmations, lighter
-                       timing. Regulars are never pre-filled; officers see who hasn't answered. Officer posts go to `roster_channel_id`. Internal helpers still
+                       timing. Raiders are never pre-filled; officers see who hasn't answered. Officer posts go to `roster_channel_id`. Internal helpers still
                        say "team" (aliases) — don't rename them casually.
                        /gm status|config …(owner: owner (first claim / transfer), the eight <kind>-channel shortcuts = CHANNEL_SHORTCUTS → ONE helper (channel: | clear:)
                        → FLOWS["channel_set"] (the one-screen confirm), channels (the hub), officers (the role hub), officer-role (apply_async), errors-to, loot-channel,

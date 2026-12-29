@@ -100,7 +100,6 @@ def me_sheet_row(reg, rs, ev, m, uid: int) -> dict:
             "rostered": bool(seat), "roster": (seat[0] + 1) if seat else None, "kind": rc.run_kind(reg, ev),
             # the badge in words ("not rostered" for a joiner the lock left out — never "Join" on a locked run) and the run's state
             "badge": rc.answer_word(ev, s.status if s else None, (seat[0] + 1) if seat else None, rc.raid_team(reg, ev)), "state_word": rc.state_word(reg, ev),
-            "regular": bool(m) and any(mm.discord_id == m.discord_id for mm, _c in rc.run_regulars(reg, ev)) and not rc.is_test_run(reg, ev),
             "confirms": rc.run_confirms(reg, ev), "then": rc.follow_words_of(reg, ev) or None, "lead_raid": rc.lead_name_of(reg, ev) or None,
             "team": team_answer(reg, rs, ev, m, s, seat),
             # what they play in THIS raid when an officer switched them for it alone (issue 15; rc.plays_words): a sentence

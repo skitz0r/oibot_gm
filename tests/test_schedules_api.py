@@ -1,5 +1,5 @@
 """Phase 4, Task 5: the Schedules and Raids pages' read models (schedule_view.py, raid_page.py, web/api_schedules.py)
-— the list and one schedule in words, a raid's Rules / Priority / Readiness, regulars by schedule id, and every
+— the list and one schedule in words, a raid's Rules / Priority / Readiness, the raiders, and every
 schedule or raid Save previewing its box first. Every fact comes from the existing readers; a schedule id travels only
 as an id or an href, never in a word."""
 from __future__ import annotations
@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from conftest import lock_with_board, weekly  # noqa: F401
+from conftest import lock_with_board, mark_raiders, weekly  # noqa: F401
 from test_events_api import HYJAL, RID, officer_client, people, tuesday, words_of  # noqa: F401 — the fixtures
 from test_raid_night import H, web_bot  # noqa: F401 — the routes' fixture
 
@@ -75,8 +75,8 @@ def test_a_schedule_reads_by_its_sections(officer_client, reg, rs):
     assert j["details"][1]["value"] == reg.local12(starts[0])
     assert [f["label"] for f in j["timing"]] == ["Sheet opens", "Reminder", "Locks", "Confirm by", "Open events keeping their own timing"]
     assert j["timing"][0]["value"] == "5 days before" and j["timing"][2]["value"] == "24 hours before" and j["timing"][-1]["value"] == "0"
-    r = j["regulars"]
-    assert r["words"] == "0 for 20 seats" and r["expected"] == "Every main" and r["short"] is None and r["rows"] == []
+    r = j["raiders"]
+    assert r["words"] == PAGE_WORDS["every_main"] and r["expected"] == PAGE_WORDS["raiders_unknown"] and r["short"] is None and r["rows"] == []
     assert set(j["boxes"]) == {"pause", "remove"} and j["boxes"]["pause"]["verb"] == "Pause" and j["boxes"]["remove"]["danger"]
     assert j["rev"] == reg.config_rev("schedule:tue")
     no_ids_in_words(reg, j, "tue")
@@ -193,14 +193,15 @@ def test_a_schedule_whose_raid_left_the_game_is_listed_and_removed(web_bot, reg,
     monkeypatch.setattr(reg.base_profile, "raids", kept)
     j = web_bot.c.get("/api/schedules", headers=H()).json()
     assert [x["id"] for x in j["active"]] == [sid]
+    mark_raiders(reg)
     one = web_bot.c.get(f"/api/schedules/{sid}", headers=H()).json()
     name = "Barrow Deeps" if gone == RID else "Hyjal Summit Forever"  # a raid no profile names: its id in words
     assert one["gone"] == f"{name} is no longer a raid of this game, so this schedule opens no events."
     assert one["next"] == [] and one["next_empty"] == one["gone"]
     # fix round 1: a raid the game no longer has has no seat count (the picture leaves the line out), and without the
-    # first raid's seats the regulars are counted alone
+    # first raid's seats the raiders are counted alone
     assert [s["seats"] for s in one["lineup"] if s["raid"] == gone] == [None]
-    assert one["regulars"]["words"] == ("0 regulars" if gone == HYJAL else "0 for 20 seats")
+    assert one["raiders"]["words"] == ("0 raiders" if gone == HYJAL else "0 for 20 seats")
     box = one["boxes"]["remove"]
     assert box["verb"] == "Remove schedule"
     r = change(web_bot, [{"kind": "schedule_remove", "target": sid}], apply=True, confirmed=True, revs={f"config:schedule:{sid}": one["rev"]})
@@ -220,28 +221,21 @@ def test_reserved_ids_come_from_the_server(officer_client, reg):
             assert not ('"adhoc"' in lst and '"after"' in lst), f"{f.name} copies the reserved ids: {lst}"
 
 
-# ---------------------------------------------------------------- regulars by schedule id
+# ---------------------------------------------------------------- the raiders a schedule expects
 
-def test_regulars_are_by_schedule_id_and_removal_shows_its_box(web_bot, reg):
+def test_a_schedule_lists_the_raiders_read_only(web_bot, reg):
     sid = tuesday(reg)
     ms = people(reg, 3)
-    r = post(web_bot, "/api/admin/raid/regulars", {"schedule": sid, "uid": str(ms[0].discord_id), "on": True})
-    assert r.status_code == 200, r.text
+    mark_raiders(reg)
+    none = web_bot.c.get(f"/api/schedules/{sid}", headers=H()).json()["raiders"]
+    assert none["words"] == "0 for 20 seats" and none["rows"] == [] and "Always a raider" in none["expected"], "nobody: how to add one"
+    mark_raiders(reg, ms[0].discord_id)
     j = web_bot.c.get(f"/api/schedules/{sid}", headers=H()).json()
-    reg_ = j["regulars"]
-    assert reg_["words"] == "1 for 20 seats" and "expected" not in reg_ and reg_["short"] == {"tank": 1, "healer": 5}, "a Protection Warrior: one of two tanks"
-    assert reg_["outlook"] == PAGE_WORDS["short_every_week"]
-    row = reg_["rows"][0]
-    assert row["uid"] == str(ms[0].discord_id) and row["box"]["title"] == f"Take {ms[0].display_name} off the regulars?"
-    assert str(ms[0].discord_id) not in {p["uid"] for p in j["people"]}
-    body = {"schedule": sid, "uid": row["uid"], "on": False, "rev": row["rev"]}
-    pv = post(web_bot, "/api/admin/raid/regulars", {**body, "preview": True}).json()
-    assert pv["box"] == row["box"]
-    stale = post(web_bot, "/api/admin/raid/regulars", {**body, "seen": "0" * 12})
-    assert stale.status_code == 409 and stale.json()["error"] == CONFIRM_WORDS["changed"] and stale.json()["box"]["fp"] == row["box"]["fp"]
-    assert reg.regulars(sid), "nothing written on a stale box"
-    ok = post(web_bot, "/api/admin/raid/regulars", {**body, "seen": row["box"]["fp"]})
-    assert ok.status_code == 200 and not reg.regulars(sid), ok.text
+    r = j["raiders"]
+    assert r["words"] == "1 for 20 seats" and "expected" not in r and r["short"] == {"tank": 1, "healer": 5}, "a Protection Warrior: one of two tanks"
+    assert r["outlook"] == PAGE_WORDS["short_every_week"]
+    assert [x["uid"] for x in r["rows"]] == [str(ms[0].discord_id)] and set(r["rows"][0]) == {"uid", "display_name", "character", "cls", "spec"}
+    assert "people" not in j and "regulars" not in j, "who is a raider is the Members page's"
 
 
 # ---------------------------------------------------------------- the raid: Reset, minimums, Readiness
@@ -374,19 +368,11 @@ def test_the_discord_minimums_block_offers_0_as_what_applies(reg, monkeypatch):
     assert "healer" not in (reg.config.raids.get(ONY) or {}).get("minimums", {}), "saved as a clear, never a 0"
 
 
-def test_a_regulars_preview_never_writes(web_bot, reg):
-    sid = tuesday(reg)
-    ms = people(reg, 1)
-    r = post(web_bot, "/api/admin/raid/regulars", {"schedule": sid, "uid": str(ms[0].discord_id), "on": True, "preview": True})
-    assert r.status_code == 400 and r.json()["box"]["verb"] is None and len(r.json()["box"]["sentences"]) == 1
-    assert not reg.regulars(sid), "a preview of an add added nobody"
-
-
 def test_a_paused_schedule_shows_its_outlook_if_resumed(officer_client, reg):
     sid = onyxia(reg)
     for m in people(reg, 2):
-        reg.regular_add(m.discord_id, sid, "t")
-    r = officer_client.get(f"/api/schedules/{sid}").json()["regulars"]
+        mark_raiders(reg, m.discord_id)
+    r = officer_client.get(f"/api/schedules/{sid}").json()["raiders"]
     assert rc.series_forecast(reg, sid) == [], "every other surface: a paused series has no forecast"
     assert rc.series_forecast(reg, sid, if_resumed=True), "the same computation, the pause not counted"
     assert r["words"] == "2 for 40 seats" and r["outlook"] == PAGE_WORDS["short_every_week"]
@@ -467,17 +453,17 @@ def test_help_links_readiness_on_the_raids_page(reg, monkeypatch):
 
 # ---------------------------------------------------------------- Task 11: what the Schedules page needs beside the sections
 
-def test_the_regulars_four_weeks_carry_open_this_run_early(web_bot, reg):
-    """Carried from Task 6's review: the regulars' Next four weeks are a row per week (when, short by role, who is away)
+def test_the_raiders_four_weeks_carry_open_this_run_early(web_bot, reg):
+    """Carried from Task 6's review: the raiders' Next four weeks are a row per week (when, short by role, who is away)
     and a short week with no sheet yet can be opened early from the Schedules page — the row carries the night's
     occurrence and whether it can open now (the server's why when not); once open the row carries the event's key.
     Next events rows carry the occurrence too (a row without an event links its coming-up page)."""
     sid = tuesday(reg)
     m = people(reg, 1)[0]
-    reg.regular_add(m.discord_id, sid, "t")
+    mark_raiders(reg, m.discord_id)
     j = web_bot.c.get(f"/api/schedules/{sid}", headers=H()).json()
     assert all(n["occurrence"] for n in j["next"])
-    rows = j["regulars"]["forecast"]
+    rows = j["raiders"]["forecast"]
     assert len(rows) >= 4 and all(set(r) >= {"day", "when", "short", "away", "occurrence", "key", "can_open", "why"} for r in rows)
     assert rows[0]["short"] and rows[0]["key"] is None and rows[0]["can_open"] is True and rows[0]["why"] is None
     later = rows[-1]
@@ -485,15 +471,15 @@ def test_the_regulars_four_weeks_carry_open_this_run_early(web_bot, reg):
     t = rc.next_runs_of(reg, HYJAL, reg.schedule_entry(sid), 1)[0]
     res = post(web_bot, f"/api/raid/{HYJAL}/open", {"start": t.isoformat(), "schedule": sid, "occurrence": rows[0]["occurrence"]})
     assert res.status_code == 200, res.text
-    again = web_bot.c.get(f"/api/schedules/{sid}", headers=H()).json()["regulars"]["forecast"][0]
+    again = web_bot.c.get(f"/api/schedules/{sid}", headers=H()).json()["raiders"]["forecast"][0]
     assert again["key"] == res.json()["key"] and again["can_open"] is False
     no_ids_in_words(reg, j, sid)
 
 
-def test_the_list_carries_the_editor_and_a_removed_schedules_regulars(officer_client, reg):
+def test_the_list_carries_the_editor(officer_client, reg):
     """The editor's choices come from the server (the palette with each raid's lockout, weights and suggested timing;
-    the sheet-timing hours as "5 days before" words; the lineup limit; the reserved ids), and a removed schedule's
-    leftover regulars are listed with Clear's box and the record's rev (the Rosters page's orphans, kept)."""
+    the sheet-timing hours as "5 days before" words; the lineup limit; the reserved ids); an older file's regular
+    spot is not listed anywhere."""
     tuesday(reg)
     m = people(reg, 1)[0]
     m.main.rosters.append("oldnight")
@@ -508,9 +494,7 @@ def test_the_list_carries_the_editor_and_a_removed_schedules_regulars(officer_cl
     assert {c["value"]: c["words"] for c in ed["hours"]["fill_ask_hours"]}[2] == "2 hours"
     assert [x["id"] for x in ed["lineups"]] == ["tue"]
     assert ed["split_policies"] and ed["max_weight"] == 6
-    o = j["orphans"]
-    assert len(o) == 1 and o[0]["uid"] == str(m.discord_id) and o[0]["label"] == "A removed schedule" and o[0]["key"] == "oldnight"
-    assert o[0]["box"]["verb"] == "Remove" and o[0]["rev"] == reg.characters_rev(m)
+    assert "orphans" not in j
     for w in words_of({k: v for k, v in j.items() if k != "reserved_ids"}):
         assert "oldnight" not in w
 
@@ -570,7 +554,7 @@ def test_a_token_whose_box_changed_meanwhile_is_shown_again_not_applied(web_bot,
 
 
 def test_a_stale_raid_save_names_the_raid_and_a_night_says_who_is_away(web_bot, reg):
-    """Fix round 1: the Raids page's stale Save names the raid, never its id; the regulars' four weeks carry each
+    """Fix round 1: the Raids page's stale Save names the raid, never its id; the raiders' four weeks carry each
     night's absences in words ("1 away") for a covered night too."""
     rev = reg.config_rev(f"raids:{RID}")
     reg.set_raid_overrides(RID, {"lockout_days": 6}, "someone else")
@@ -578,12 +562,12 @@ def test_a_stale_raid_save_names_the_raid_and_a_night_says_who_is_away(web_bot, 
     assert r.status_code == 409 and r.json()["error"] == "The Barrow Deeps raid settings changed since you looked. Check them and try again."
     sid = tuesday(reg)
     m = people(reg, 1)[0]
-    reg.regular_add(m.discord_id, sid, "t")
-    rows = web_bot.c.get(f"/api/schedules/{sid}", headers=H()).json()["regulars"]["forecast"]
+    mark_raiders(reg, m.discord_id)
+    rows = web_bot.c.get(f"/api/schedules/{sid}", headers=H()).json()["raiders"]["forecast"]
     assert all(f["away_words"] is None for f in rows)
     day = rows[0]["start_iso"][:10]
     reg.add_absence(m.discord_id, day, day, "trip", "t")
-    rows = web_bot.c.get(f"/api/schedules/{sid}", headers=H()).json()["regulars"]["forecast"]
+    rows = web_bot.c.get(f"/api/schedules/{sid}", headers=H()).json()["raiders"]["forecast"]
     assert rows[0]["away_words"] == "1 away" and rows[0]["away"] == [m.display_name]
 
 

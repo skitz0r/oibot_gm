@@ -16,7 +16,7 @@ from pathlib import Path
 
 import discord
 import pytest
-from conftest import OFFICER_ROLE, OWNER
+from conftest import OFFICER_ROLE, OWNER, mark_raiders
 from fastapi.testclient import TestClient
 from test_mcp import TOKEN, FakeBot, bearer
 from test_people import real
@@ -108,18 +108,16 @@ def test_comp_targets_are_officers_by_privilege(reg):
 
 # ---------------------------------------------------------------- schedules: removal effects, pause, rosters copy (RD-10 / RD-11)
 
-def test_schedule_removal_effects_names_regulars_and_open_runs(reg, rs):
+def test_schedule_removal_effects_names_the_open_runs(reg, rs):
     alt_schedule(reg)
-    m = real(reg, 0)
-    reg.regular_add(m.discord_id, "alt", "t")
     ev = open_real(reg, rs)
     eff = reg.schedule_removal_effects("alt", rs)
-    assert eff.regulars == [m.display_name] and eff.open_runs == [reg.config.roster(ev.team)["name"]]
+    assert eff.open_runs == [reg.config.roster(ev.team)["name"]]
     s = eff.sentence()
-    assert s.startswith("The Alt run schedule is removed.") and f"{m.display_name} comes off its regulars and sees a notice" in s and "keeps its time and sheet" in s
+    assert s.startswith("The Alt run schedule is removed.") and "keeps its time and sheet" in s
     cons = configops.op_consequences(reg, ConfigOp(op="schedule_remove", target="alt"))
     assert cons == cq.schedule_remove_box(reg, rs, "alt")["sentences"], "the confirm is the Remove box (design §7b)"
-    assert cons[0] == "The schedule and its one regular spot are removed, and that regular sees a notice."
+    assert cons[0] == "The schedule is removed."
     with pytest.raises(RegistryError, match="no schedule called"):
         reg.schedule_removal_effects("nope", rs)
     reg.set_schedule("sun", {"kind": "weekly", "slots": "Sun 20:00", "name": "Sundays"}, "t", raid="barrow_deeps")
@@ -141,7 +139,7 @@ def test_pause_sentence_names_the_open_run(reg, rs):
     alt_schedule(reg)
     ev = open_real(reg, rs)
     s = configops.schedule_pause_sentence(reg, "barrow_deeps", "alt", True, rs)
-    assert s.startswith("Nothing new opens from Alt run. ") and reg.config.roster(ev.team)["name"] in s and s.endswith("Its regulars stay.")
+    assert s.startswith("Nothing new opens from Alt run. ") and reg.config.roster(ev.team)["name"] in s
     assert configops.schedule_pause_sentence(reg, "barrow_deeps", "alt", False).startswith("Alt run opens its sheets again on its usual week. The next event is ")
 
 
@@ -270,25 +268,24 @@ def test_timezone_wizard_with_only_a_locked_run_offers_keep_only(reg, rs, monkey
 
 
 def test_schedule_removal_names_the_open_runs_lock_fate(reg, rs):
-    """RD-11: a run already open from a removed schedule keeps its time and sheet, and no regulars (they came off with
-    it). Since the owner's tweaks (2026-11-24) an open run carries its OWN weights from its open, so it keeps them: the
-    sentence names only the regulars, and it is true. A run dict without its own weights (older code, before the start's
-    migration) still reads them live — the sentence names the raid's weights for it, and that is true too."""
+    """RD-11: a run already open from a removed schedule keeps its time and sheet. Since the owner's tweaks (2026-11-24) an open run carries its OWN weights from its open, so it keeps them: the
+    sentence has nothing it loses. A run dict without its own weights (older code, before the start's
+    migration) still reads them live — the sentence names the raid's weights for it."""
     reg.set_schedule("alt", {"kind": "weekly", "slots": "Sat 20:00", "name": "Alt run", "weights": {"regular": 9}}, "t", raid="barrow_deeps")
     m = real(reg, 0)
-    reg.regular_add(m.discord_id, "alt", "t")
+    mark_raiders(reg, m.discord_id)
     ev = open_real(reg, rs)
-    assert rc.run_weights(reg, ev)["regular"] == 9 and rc.run_regulars(reg, ev)
+    assert rc.run_weights(reg, ev)["regular"] == 9 and rc.run_raiders(reg, ev)
     eff = reg.schedule_removal_effects("alt", rs)
-    assert eff.loses == ["no regulars"]
-    assert eff.lines()[-1] == reg.config.roster(ev.team)["name"] + " is already open and keeps its time and sheet, but locks with no regulars."
+    assert eff.loses == []
+    assert eff.lines()[-1] == reg.config.roster(ev.team)["name"] + " is already open and keeps its time and sheet."
     team = reg.config.roster(ev.team)
     own = team.pop("weights")  # a run dict from older code: it reads the schedule's weights live
-    assert reg.schedule_removal_effects("alt", rs).loses == ["the raid's weights", "no regulars"]
+    assert reg.schedule_removal_effects("alt", rs).loses == ["the raid's weights"]
     team["weights"] = own
     reg.remove_schedule("alt", "t")
     assert rc.run_weights(reg, ev)["regular"] == 9, "its own weights: the removal never changes them"
-    assert rc.run_regulars(reg, ev) == []
+    assert rc.run_raiders(reg, ev), "the raiders stay expected"
     team.pop("weights")
     assert rc.run_weights(reg, ev)["regular"] != 9, "without its own weights it reads the raid's now"
 
@@ -430,8 +427,8 @@ def test_readiness_forecast_rows_open_early_and_then_say_open(reg, rs, monkeypat
             return rc.open_run(reg_, rs_, instance, start, by=by, schedule=schedule)
     c = TestClient(web.create_app(Bot(reg, rs)))
     alt_schedule(reg)
-    m = real(reg, 0)  # one Holy Priest regular: the series is short of tanks every week
-    reg.regular_add(m.discord_id, "alt", "t")
+    m = real(reg, 0)  # one Holy Priest raider: the series is short of tanks every week
+    mark_raiders(reg, m.discord_id)
 
     def rows():
         r = c.get("/api/readiness", params={"raid": "barrow_deeps"}, headers=bearer()).json()["raids"][0]
@@ -443,7 +440,7 @@ def test_readiness_forecast_rows_open_early_and_then_say_open(reg, rs, monkeypat
     key = res.json()["key"]
     assert rows()[1]["open_key"] == key and rows()[0]["open_key"] is None and rs.events[key].schedule == "alt"
     # phase 4 (Task 6): the Readiness page became the Raids page's Readiness view (who could play, the make-up); the
-    # regulars' four weeks and their rows move to the Schedules page (Task 11) — the route above is what it calls
+    # raiders' four weeks and their rows move to the Schedules page (Task 11) — the route above is what it calls
     assert not (FRONT / "pages" / "Readiness.tsx").exists()
 
 
@@ -683,9 +680,9 @@ def test_mcp_comp_and_summary_tools(owner_client, reg, monkeypatch):
     assert "max" not in inspect.signature(ms.set_minimum).parameters  # a minimum has no upper limit (D16)
     alt_schedule(reg)
     m = real(reg, 0)
-    reg.regular_add(m.discord_id, "alt", "t")
-    regs = ms.list_regulars("barrow_deeps", "alt")
-    assert regs["series"][0]["regulars"][0]["display_name"] == m.display_name
+    mark_raiders(reg, m.discord_id)
+    regs = ms.list_raiders("barrow_deeps", "alt")
+    assert regs["series"][0]["raiders"][0]["display_name"] == m.display_name
     summ = ms.config_summary()
     assert summ["audience"] == "owner" and [s["key"] for s in summ["sections"]][0] == "guild"
 
