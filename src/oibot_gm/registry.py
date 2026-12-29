@@ -6517,12 +6517,12 @@ class Registry:
                 except RegistryError as e:
                     raise RegistryError(f"{name}: {e}") from None
             if s["kind"] == "weekly" and not s.get("slots"):
-                raise RegistryError(f"{name}: a weekly schedule needs at least one event time")
+                raise RegistryError(f"{name}: add at least one event time.")
             if s["kind"] == "lockout":
                 if not eff.get("first_open"):
                     raise RegistryError(f"{name}: a lockout schedule counts from the raid's first opening; set that first")
                 if not s.get("days") or not s.get("time"):
-                    raise RegistryError(f"{name}: a lockout schedule needs its day(s) and a start time")
+                    raise RegistryError(f"{name}: pick at least one day of the lockout and a start time.")
                 if max(s["days"]) > lockout:
                     raise RegistryError(f"{name}: day {max(s['days'])} is past the end of a {lockout}-day lockout")
 

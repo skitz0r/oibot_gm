@@ -733,6 +733,10 @@ def coming_json(reg: Registry, rs: "rc.RaidStore", sid: str, occurrence: str, no
 
 NEW_EVENT_LOCKS = (2, 24)  # the New event page's Locks choice for a one-off: hours before the start
 LOCK_CHOICE_REFUSAL = "Pick when the sheet locks from the list."
+# the New event page at a schedule's own time: whose it is, and what the two buttons do (nothing picked is dropped)
+NIGHT_TITLE = "{name} already has its event at this time"
+NIGHT_LINE = "Opening that event early uses the schedule's lineup and settings, not what you picked here."
+NIGHT_OPEN, NIGHT_OTHER = "Open that event early", "Pick another time"
 SCHEDULED_NIGHT = "That time is an event of {name}, so it opens with that schedule's lineup and timing."
 
 
@@ -821,13 +825,19 @@ def seats_words(reg: Registry, lineup: list[dict]) -> str:
     return ", then ".join(one(e) for e in lineup)
 
 
+def schedule_night(name: str) -> dict:
+    """What the New event page says at a time that is a schedule's own: {title, line, open, other}."""
+    return {"title": NIGHT_TITLE.format(name=name), "line": NIGHT_LINE, "open": NIGHT_OPEN, "other": NIGHT_OTHER}
+
+
 def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_rosters: int, team: dict | None = None) -> dict:
     """The New event page's "What this makes" from rc.open_preview's answer `p` (nothing written): {facts [One signup
     sheet, Schedule (a schedule's night), Seats, Priority, Lock Confirmation], lineup [{raid, name, rosters, starts,
     time_words, seats}] (each step as the open would make it — a schedule's night: ITS lineup), notes (the DST line, the
     schedule's night, a raid that first opens later, no signup channel — sentences), warnings (rc.open_beside's: a second
     event of the raid at that minute — the open goes ahead), refusal_box (a closed run at that time, an event already
-    open then that no one-off was asked beside, a past time — else None)}."""
+    open then that no one-off was asked beside, a past time — else None), night (schedule_night at a schedule's own time:
+    the page keeps what was picked and asks — else None)}."""
     scheduled = p.get("kind") == "scheduled" or (p.get("schedule") not in (None, rc.ADHOC_SCHEDULE))
     sd = reg.schedule_def(rid, p.get("schedule") if scheduled else None)
     start = datetime.fromisoformat(p["start"])
@@ -862,4 +872,5 @@ def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_r
         refusal = cq.refusal_box_for(cq.new_event_past_sentence(reg, start))
     return {"facts": facts, "lineup": lineup, "notes": [n for n in notes if n], "warnings": [p["beside"]] if p.get("beside") and not refusal else [],
             "links": cq.links_json([p["beside"]]) if p.get("beside") and not refusal else [],
+            "night": schedule_night(p.get("schedule_name") or "A schedule") if scheduled and not refusal else None,
             "refusal_box": refusal}

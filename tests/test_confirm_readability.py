@@ -470,6 +470,8 @@ def test_every_confirm_reads_aloud(pinned_clock, reg, rs, monkeypatch):
     from oibot_gm import event_view
     dump.add("already_open_sentence", "a night already open", [cq.already_open_sentence(reg, runs["three raids, first"])])
     dump.add("new_event_past_sentence", "a time already past", [cq.new_event_past_sentence(reg, when - timedelta(days=30))])
+    night = event_view.schedule_night("Tuesday raid night")
+    dump.add("schedule_night", "the New event page at a schedule's time", [night["title"] + ".", night["line"]])
     dump.add("SCHEDULED_NIGHT", "a schedule's night", [event_view.SCHEDULED_NIGHT.format(name="Tuesday raid night")])
     dump.add("LOCK_CHOICE_REFUSAL", "a lock not on the list", [event_view.LOCK_CHOICE_REFUSAL])
     # a cancel on a later raid once the first raid has finished (fix round 1): only the raids still to play, no "whole"
@@ -1609,6 +1611,8 @@ def box_cases(reg, rs, runs, ms, dump):
     add("schedule_save_box", "one open", cq.schedule_save_box(reg, rs, "tue", {"lock_hours_before": 12}))
     add("schedule_save_box", "one open, rosters", cq.schedule_save_box(reg, rs, "tue", {"rosters": 2}))
     add("schedule_save_box", "many open, a time and the lineup", cq.schedule_save_box(reg, rs, sid, {"slots": ["Tue 20:00"], "lineup": []}))
+    add("schedule_save_box", "one open, to a Raid team", cq.schedule_save_box(reg, rs, "tue", {"raid_team": True}, ["How people join: Signups → Raid team"]))
+    add("schedule_save_box", "one open, to Signups", cq.schedule_save_box(reg, rs, "tue", {"raid_team": "false"}, ["How people join: Raid team → Signups"]))
     add("schedule_save_box", "a rename", cq.schedule_save_box(reg, rs, "tue", {"name": "Tues"}))
     for case, x in (("one open", "tue"), ("many open", sid), ("none open", "lk")):
         add("schedule_pause_box", case, cq.schedule_pause_box(reg, rs, x))

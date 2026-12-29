@@ -20,7 +20,14 @@
   --mantine-color-dark-0:var(--ink);--mantine-color-dark-1:var(--ink);--mantine-color-dark-2:var(--ink2);--mantine-color-dark-3:var(--mute);--mantine-color-dark-4:var(--hair);
   --mantine-color-dark-5:var(--hair);--mantine-color-dark-6:var(--sheet);--mantine-color-dark-7:var(--paper);--mantine-color-dark-8:var(--paper);--mantine-color-dark-9:var(--paper);
   --mantine-color-gray-5:var(--mute);--mantine-color-gray-6:var(--mute);
+  --mantine-color-gray-light-color:var(--ink2);--mantine-color-gray-text:var(--ink2);--mantine-color-gray-light:var(--paper);--mantine-color-gray-light-hover:var(--paper);
 }
+/* a small icon button that can't be pressed is the faint one, with no box; a pressable one is ink */
+[data-skin] .mantine-ActionIcon-root[data-variant=subtle]:is(:disabled,[data-disabled]){background:transparent;color:var(--hair)}
+/* the picked segment is ink with the sheet's colour on it, like the filled button; one given a colour of its own keeps it */
+[data-skin] .mantine-SegmentedControl-indicator{background:var(--sc-color,var(--ink))}
+[data-skin] .mantine-SegmentedControl-label[data-active]{color:var(--sheet)}
+[data-skin] .mantine-SegmentedControl-label[data-active]::before{background-color:var(--sc-color,var(--ink))}
 /* the guide's layering (the owner, 2026-12-13): what a person reads sits on the grey SHEET, the page behind it is the darker PAPER.
    The app's steps: slate-8 = the page (paper); slate-7 = its panels and the rail, slate-6 = its cards (both the sheet, ruled by hairlines) */
 [data-skin] body{background:var(--paper);color:var(--ink);font-family:var(--bodyf)}

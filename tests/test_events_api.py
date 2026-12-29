@@ -658,6 +658,8 @@ def test_a_scheduled_night_opens_as_its_schedule_whatever_the_builder_held(web_b
     assert list(facts) == ["One signup sheet", "Schedule", "Seats", "Priority", "Lock Confirmation"]
     assert facts["One signup sheet"]["value"] == "Hyjal Summit, then Barrow Deeps × 2" and facts["Schedule"]["href"] == f"/schedules/{sid}"
     assert facts["Seats"]["value"] == "20, then 10 + 10" and any("Tuesday raid night" in n for n in p["notes"])
+    # the page keeps what was picked and asks: whose time it is, what opening it early uses, the two buttons
+    assert p["night"] == event_view.schedule_night("Tuesday raid night") and p["night"]["title"] == "Tuesday raid night already has its event at this time"
     # what the page sends for a schedule's night: no lineup (the schedule's own); the rosters and the lock choice are never applied to it
     sent = {"start": p["start"], "schedule": p["schedule"], "occurrence": p["occurrence"], "seen": p["box"]["fp"], "rosters": 3, "timing": {"lock_hours_before": 2}}
     r = c.post(f"/api/raid/{HYJAL}/open", json=sent, headers=h)

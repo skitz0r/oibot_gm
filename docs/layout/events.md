@@ -459,7 +459,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        PAGE_WORDS officer_locks with Auto Lock off); coming_json (Details: Sheet
                        opens, Locks, Auto Lock — no horizon, so can_open unless the night closed —, why, open, box 11 (says the sheet stays up and the schedule won't open it again); ComingGone COMING_OPENED (with the key) |
                        COMING_GONE); new_event_options (raids, lineups to copy — no pickup templates —, NEW_EVENT_LOCKS (2, 24), lock_choices, the
-                       guild's date), new_event_view (What this makes; SCHEDULED_NIGHT), lineup_edit_json (refused through rc.lineup_fixed) /
+                       guild's date), new_event_view (What this makes; SCHEDULED_NIGHT; `night` = schedule_night, the notice at a schedule's own time), lineup_edit_json (refused through rc.lineup_fixed) /
                        lineup_draft_json (nothing written), seats_words, tz_words, character_rows. The routes run these in a thread
   dm_ok.py             THE officer's OK before any event DM (Jon, 2026-12-14): RaidEvent.dm_holds (rc.DmHold: id, kind open | reminder |
                        fill | confirm, uids, lapse_at, state waiting | sent | dropped | lapsed, by, sent, why, card) — hold(ev, kind, uids)
