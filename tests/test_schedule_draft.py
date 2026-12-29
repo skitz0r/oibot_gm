@@ -60,7 +60,7 @@ def test_a_raid_teams_draft_has_a_roster_and_no_sheet(web_bot):
     f = facts(j)
     assert F["sheet_channel"] not in f and PAGE_WORDS["expected"] in f and PAGE_WORDS["roster_post"] in f and f[W["dms"]] == W["dm_none"]
     assert j["steps"]["reminder"].endswith("12:30 PM") and j["steps"]["locks"] is None
-    assert "egular" not in j["priority"], "a Raid team weighs no regulars"
+    assert "aider" not in j["priority"], "a Raid team weighs no raiders"
 
 
 def test_a_draft_the_registry_refuses_says_why(web_bot, reg):

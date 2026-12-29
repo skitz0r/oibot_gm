@@ -362,7 +362,7 @@ ROSTER_CHAR_CHOICES = [app_commands.Choice(name=n, value=v) for v, n in (("spec"
 
 def overview_embed(reg: Registry, ico, *, officer: bool) -> discord.Embed | None:
     """/roster overview: who plans what. Role lines are icon + have/need (the iconography rule); buffs are icon rows
-    (Nobody / Only one, a provider's name after the icon); the regulars get ONE FIELD PER SCHEDULE (no 1000-character
+    (Nobody / Only one, a provider's name after the icon); the raiders get ONE FIELD PER SCHEDULE (no 1000-character
     truncation of the whole block) — officers only: recruit candidates and who is away are planning data. None = no
     mains yet."""
     from . import raidcycle as rc
@@ -407,9 +407,9 @@ def overview_embed(reg: Registry, ico, *, officer: bool) -> discord.Embed | None
         shown = cover[:room] if len(cover) <= room else cover[:max(0, room - 1)]
         for cv in shown:  # one field per schedule
             body = "\n".join([coverage_line(ico, cv)] + forecast_lines(ico, cv))
-            e.add_field(name=f"Regulars · {cv['raid_name'] + ' · ' if many else ''}{cv['name']}"[:256], value=body[:1000] or "—", inline=False)
+            e.add_field(name=f"Raiders · {cv['raid_name'] + ' · ' if many else ''}{cv['name']}"[:256], value=body[:1000] or "—", inline=False)
         if len(shown) < len(cover):
-            e.add_field(name="Regulars · more", value=f"{len(cover) - len(shown)} more schedule(s). The Schedules page has them all", inline=False)
+            e.add_field(name="Raiders · more", value=f"{len(cover) - len(shown)} more schedule(s). The Schedules page has them all", inline=False)
     if s["alts"]:
         e.add_field(name=f"Alts ({len(s['alts'])})", value=", ".join(f"{w} · {c}" for w, c in s["alts"])[:1000], inline=False)
     asks = [f"{max(0, bounds[r]['min'] - s['by_role'].get(r, 0))} {r}" for r in ("tank", "healer") if bounds.get(r) and s["by_role"].get(r, 0) < bounds[r]["min"]]
@@ -495,9 +495,6 @@ class RegisterButton(discord.ui.DynamicItem[discord.ui.Button], template=r"reg(?
             held = rostered_on(bot, reg, m)
             if held:
                 lines.append("Rosters: " + rostered_text(reg, held))
-            regular = reg.regular_series_of(m)
-            if regular:
-                lines.append("Regular on: " + "; ".join(f"{reg.series_label(k)} ({c.label})" for k, c in regular) + "")
             await interaction.response.send_message("\n".join(lines), ephemeral=True)
             return
         if self.action == "apply":
@@ -1133,9 +1130,6 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         if ahead:  # an open run's assignments: before the lock nobody is rostered, so never under Rosters
             e.add_field(name=PAGE_WORDS["assignments"]["title"], inline=True,
                         value=whole_lines(rostered_text(reg, [(ev, "") for ev, _j in ahead], jobs={ev.key: j for ev, j in ahead})))
-        regular = reg.regular_series_of(m)
-        if regular:  # the recurring schedules they're a regular of, as a person reads them (never a series key)
-            e.add_field(name="Regular on", value="\n".join(f"{reg.series_label(k)} ({c.label})" for k, c in regular)[:1000], inline=False)
         primary, flex = reg.roles_of(m)
         e.add_field(name="Roles", value=f"{primary or '?'}" + (f" (+{', '.join(flex)})" if flex else "") , inline=True)
         e.add_field(name="DMs", value=("off. " + inbox.DM_OFF_SENTENCE if m.dm_opt_out else "on"), inline=True)
@@ -1155,14 +1149,6 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         if link := help_mod.page_link(reg, "me", False):  # the full record: one link, no standing how-to (2026-11-18)
             e.add_field(name="\u200b", value=link, inline=False)
         view = None
-        if regular:  # D7: a member can step down from a series' regulars themselves (volunteering is a request to officers)
-            view = discord.ui.View(timeout=600)
-            btn = discord.ui.Button(label="Step down from a regular raid", style=discord.ButtonStyle.secondary)
-
-            async def step_down(i: discord.Interaction) -> None:
-                await FLOWS["regular_step_down"](i, reg)
-            btn.callback = step_down
-            view.add_item(btn)
         if reg.notices(m.discord_id, unread=True):  # the inbox's notices: read here, marked read with one press
             view = view or discord.ui.View(timeout=600)
             seen = discord.ui.Button(label="Mark notices read", style=discord.ButtonStyle.secondary)
@@ -1356,29 +1342,6 @@ def register_commands(tree: app_commands.CommandTree, guilds: Guilds, ops: ops_m
         reg, interaction = await officer(interaction)
         if reg:
             await FLOWS["absence_clear"](interaction, reg, member=member)
-
-    @roster.command(name="add", description="Make someone a regular of a recurring schedule: pick the schedule, member and character")
-    @app_commands.describe(member="who to add (optional: pick them in the wizard)")
-    async def roster_add(interaction: discord.Interaction, member: discord.User | None = None):
-        reg, interaction = await officer(interaction)
-        if not reg:
-            return
-        await FLOWS["roster_add"](interaction, reg, member=member)
-
-    @roster.command(name="remove", description="Take someone off a schedule's regulars (they can still Join its sheets)")
-    @app_commands.describe(member="who to remove (optional: pick them in the wizard)")
-    async def roster_remove(interaction: discord.Interaction, member: discord.User | None = None):
-        reg, interaction = await officer(interaction)
-        if not reg:
-            return
-        await FLOWS["roster_remove"](interaction, reg, member=member)
-
-    @roster.command(name="members", description="A recurring schedule's regulars by role: pick the schedule")
-    async def roster_members_cmd(interaction: discord.Interaction):
-        reg, interaction = await need(interaction)
-        if not reg:
-            return
-        await FLOWS["roster_members"](interaction, reg)
 
     @roster.command(name="absences", description="Upcoming absences across the guild (with reasons): pick how far ahead")
     async def roster_absences(interaction: discord.Interaction):

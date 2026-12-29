@@ -224,6 +224,34 @@ def rs(store: GitStore) -> rc.RaidStore:
 
 # ---- helpers (imported by the test modules)
 
+_ROSTER_READ: set[str] = set()  # the guild keys whose in-game roster a test calls read (mark_raiders)
+
+
+@pytest.fixture(autouse=True)
+def _guild_rosters_read(monkeypatch):
+    """mark_raiders' half of the armory: a marked guild's roster counts as read (and holds nobody)."""
+    from oibot_gm import discord_armory
+    real = discord_armory._load_snapshot
+    nobody = discord_armory._Snapshot(rows=[], taken_at="2026-12-12T00:00:00", modified=None, guild_id=1)
+    monkeypatch.setattr(discord_armory, "_load_snapshot", lambda r: nobody if r.key in _ROSTER_READ else real(r))
+    yield
+    _ROSTER_READ.clear()
+
+
+def mark_raiders(reg: Registry, *uids: int) -> None:
+    """The guild's roster is read and exactly these members are raiders, by an officer's mark (nobody is on the roster,
+    so everyone else is a guest). With no uids: the bot can tell, and nobody is a raider."""
+    _ROSTER_READ.add(reg.key)
+    new = [u for u in uids if not reg.members[u].always_raider]
+    if new:
+        reg.set_raiders(new, True, "t")
+
+
+def unmark_raiders(reg: Registry, *uids: int) -> None:
+    """These members' marks come off (mark_raiders' way back): guests again, not raiders."""
+    reg.set_raiders(list(uids), False, "t")
+
+
 def role_of(reg: Registry, m) -> str:
     return reg.profile.spec(m.main.cls, m.main.spec).role
 

@@ -10,7 +10,7 @@ import css from "./raidcard.module.css";
 /** The steps of a run's week, counted back from the raid — one name per step on every surface. */
 export const HOUR_WORDS: Record<string, string> = { signup_lead_hours: "sheet opens", nudge_hours_before: "reminder", lock_hours_before: "locks", confirm_hours_before: "confirm by", fill_ask_hours: "a fill ask waits" };
 export const HOUR_HINT: Record<string, string> = {
-  signup_lead_hours: "the sheet is posted and everyone can answer", nudge_hours_before: "one DM to the regulars who haven't answered (every main while the schedule has none)",
+  signup_lead_hours: "the sheet is posted and everyone can answer", nudge_hours_before: "one DM to the raiders who haven't answered",
   lock_hours_before: "the roster is decided", confirm_hours_before: "the rostered confirm or say they can't make it by then", fill_ask_hours: "how long someone asked to fill a seat has to answer; no answer counts as no",
 };
 

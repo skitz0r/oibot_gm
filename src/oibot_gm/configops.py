@@ -17,7 +17,7 @@ from .llm.provider import Provider
 from .constants import OLD_WORDS_PROMPT, PAGE_WORDS, ROLES, schedule_line_label, switch_words
 from .loot_ops import SCHEMA as LOOT_SCHEMA
 from .standing import parse_raider_rank, parse_rank_names, raider_rank_words, rank_names_words
-from .registry import NEW_CHANNEL_FIELDS, PLAIN_GROUPS, PLAIN_WEB, RANKS, SCHEDULE_CHANNELS, PlainPolicy, Registry, RegistryError, join_words, no_member, no_raid, no_setting, raid_key, readable_config, schedule_class
+from .registry import NEW_CHANNEL_FIELDS, PLAIN_GROUPS, PLAIN_WEB, RANKS, SCHEDULE_CHANNELS, PlainPolicy, Registry, RegistryError, join_words, no_member, no_raid, no_setting, raid_key, readable_config, weight_key
 
 log = logging.getLogger(__name__)
 
@@ -178,7 +178,7 @@ Runs (officer; target = the event key like bd-k7m2qx from the live-events list, 
     bot locks it at its lock time; off = an officer locks it) | auto_lock_fill (on|off: "Fill empty seats from people who joined", once "Auto-fill on Auto Lock", that lock
     fills the open seats; off = it rosters the board as it stands) | extra_rosters (on|off: "Add rosters when more people join than fit", once "Extra Rosters", the lock may
     add full rosters from extra signups; off = the event keeps its rosters) | first_come (on = first to join, off = by
-    priority) | weight_regular|weight_rank|weight_main|weight_sat_out|weight_signup_order (value 0-6) | split_policy
+    priority) | weight_raider|weight_rank|weight_main|weight_sat_out|weight_signup_order (value 0-6) | split_policy
     (balanced|first|rotation: the target raid's split); and before or after the lock: fill_ask_hours (hours a fill ask waits) |
     autofill (on|off: the bot asks people for open seats); and until the event ends, after the lock and the start too:
     confirm_buttons (on|off) | confirm_remind_hours (hours before the start, or none) | roster_ping (on|off) on a Raid team
@@ -264,12 +264,10 @@ Members (officers for anyone; a member for their OWN characters, member empty): 
     their character as main, rank trial; either way they get a DM and the review card updates).
   absence_clear: member, start=<YYYY-MM-DD the absence starts; blank = their only upcoming absence> — back early; sheets it had pre-filled re-open for them.
   dm: member, value=on|off — whether the bot DMs them (off: never asked to fill, confirmations wait on the site).
-  regular: target=<raid id>, field=<schedule id of a RECURRING schedule (weekly or lockout; blank = the raid's only recurring
-    schedule)>, member, character=<optional: which of their characters raids there; blank = their main>, value=add|remove — the
-    schedule's REGULARS: expected on every sheet of it (officers see who hasn't answered, the reminder goes to them, being one
-    counts at lock — Who gets a seat; nothing is answered for them). One character per member per schedule. "make Ana a Tuesday
-    BD regular with Anabelle" → regular add. Someone stepping down themselves ("take me off the Tuesday regulars") = remove with
-    member empty. Schedules an officer opens (kind=pickup) and one-off runs are ad hoc: no regulars (first come).
+  raider: member, value=on|off — Always a raider: an officer's mark for someone who counts as a raider whatever their in-game
+    rank, also while they are out of the guild. Officers only. "mark Kazor always a raider", "Kazor is a permanent raider" → on.
+    Every recurring schedule expects the raiders (Config's Raiders rank and above, or marked): there is no list of people per
+    schedule to add someone to or take them off.
 Test bench (officer): test: value="seed <N>" | "seed all" (puppet members; all = the whole built-in roster)
   | "add <N> <Class> <Spec>[/<Offspec>], …" (puppets of exactly that mix) | "remove <N> <Class> <Spec>, …"
   | "comp <raid id>" (every puppet joined to a sandbox run two weeks out, not posted, to build a comp on its board)
@@ -284,8 +282,7 @@ The requester's own record ("I'll be away", "my main", "I can't make tonight", "
 Not settable here (say so): a character's professions, skill or recipes — NEVER an op, whoever asks ("I have X", "I learned X",
   "I'm a 300 leatherworker", "add X to Rhoz" change nothing): reply that a character linked to the armory updates by itself and
   any other is edited with /me professions or on the site's Me page; handing the guild to a new owner (slash only, by design: over chat or MCP it would give the guild
-  away). A recurring schedule's regulars ARE settable (op regular); there is no standing availability (members answer each run's
-  sheet — regulars too: nobody is answered for them).
+  away). There is no standing availability (members answer each run's sheet — raiders too: nobody is answered for them).
 """
 SCHEMA_TEXT = SCHEMA_TEXT.replace("Resolving a run:", LOOT_SCHEMA + "Resolving a run:", 1)  # the loot council, wishlists, item tiers (loot_ops)
 SCHEMA_TEXT = SCHEMA_TEXT.replace("{old_words}", OLD_WORDS_PROMPT, 1)  # people still say run / ad hoc / follow-on (constants.OLD_WORDS_PROMPT)
@@ -303,13 +300,13 @@ class ConfigOp(BaseModel):
     # with no field at all (2026-10-30: "remove enchanting from Jonster" → a bare character op), every time.
     # Keep this schema small (≤13 fields): the structured-output compiler rejects it as "too complex" past ~14 fields, and every
     # new schema shape costs a slow first compile. New ops reuse the generic fields (target/field/value/reason) rather than adding their own.
-    op: str = Field(description="one of: set, role_add, role_remove, rank, confirm, set_main, absence, pin, policy_append, comp_target, comp_target_clear, comp_groups, raid_set, raid_reset, raid_add, aura_set, family_set, aura_reset, schedule_set, schedule_remove, run_open, run_answer, run_lock, run_cancel, run_fill, run_strategy, run_autofill, run_board, run_move, run_assign, run_propose, run_sheet, run_board_post, run_board_remove, confirm_for, run_remind, run_pause, run_withdraw, run_reopen, run_unlock, run_start, run_reschedule, run_lineup, character, absence_clear, dm, regular, test, recruit, application, proposal, job, policy, plain, loot, wishlist, tier, loot_weights")
+    op: str = Field(description="one of: set, role_add, role_remove, rank, confirm, set_main, absence, pin, policy_append, comp_target, comp_target_clear, comp_groups, raid_set, raid_reset, raid_add, aura_set, family_set, aura_reset, schedule_set, schedule_remove, run_open, run_answer, run_lock, run_cancel, run_fill, run_strategy, run_autofill, run_board, run_move, run_assign, run_propose, run_sheet, run_board_post, run_board_remove, confirm_for, run_remind, run_pause, run_withdraw, run_reopen, run_unlock, run_start, run_reschedule, run_lineup, character, absence_clear, dm, raider, test, recruit, application, proposal, job, policy, plain, loot, wishlist, tier, loot_weights")
     member: Optional[str] = Field(default=None, description="member display name, mention <@id>, or one of their character names; empty = the requester; application: the applicant")
     character: Optional[str] = Field(default=None, description="a character name: the one to act on (character, rank, confirm, set_main) or the one they'd play (run_answer); empty on character add = a planned character")
     path: Optional[str] = Field(default=None, description="run_open: the one-off's own channels 'sheet_channel <#id>, officers_channel <#id>, loot_log_channel <#id>, board_channel <#id>'; op=set: timezone|signup_channel|ops_channel|applications_channel|roster_channel|registration_channel|analytics_channel|absences_channel|news_channel|loot_channel|board_channel|changelog_channel|loot_log|public|news_keywords|ask_audience|about|raider_rank|rank_names|error_dms")
-    target: Optional[str] = Field(default=None, description="what the op acts on: raid id (raid_set, raid_reset, run_open, regular, comp_target*, comp_groups), schedule id alone (schedule_set, schedule_remove), event key (run_*, pin, comp_groups, loot), buff id (aura_set, aura_reset), family id (family_set, aura_reset), proposal id (proposal), question number or text (recruit question_edit/question_move), capability group | channel mention | dm | default | listen <#channel> | remember <#channel> (plain), item name or id (tier)")
-    field: Optional[str] = Field(default=None, description="set timezone: keep|move (the events already open); raid_set/aura_set/family_set/schedule_set: the setting name from the schema (schedule_set: raid = a new schedule's first raid); run_open / regular: a schedule id; run_reschedule: start or a timing setting; run_answer: the spec they play (optional); comp_target*: the slot (role, Class or Class:Spec); character: REQUIRED on every character op, one of add|spec|offspec|name|rank|main|retire|delete|flex (naming the character alone is not a change); recruit: open|note|question_add|question_edit|question_move|question_remove|member_role_add|member_role_remove|invite|invite_create; policy: replace|remove|compile; run_propose: another|use; run_assign: [<roster>/]row:<id>|kit:<id>|bless:*|bless:<Class>|label; loot: open|tick|distribute|award|confirm|discard|reason|correct|end|retire; wishlist: add|remove; tier: the spec key Class:Spec | Class:* | role:<role>; loot_weights: the weight's path (tier_weight.S, attendance.weight, wishlist.rank_bonus.1 …)")
-    value: Optional[str] = Field(default=None, description="new value as text (channel mentions like <#id>, role mentions like <@&id> for role_add/role_remove, numbers as digits, booleans as true/false; comp_target: the minimum as a whole number; pin: in|out|clear; run_answer: join|tentative|bench|no thanks; confirm_for: yes|no; run_fill: preview|send; run_board: 'A, B | C, D'; run_reschedule start: 'YYYY-MM-DD HH:MM'; run_lineup: 'barrow_deeps x2, onyxias_lair'|'none'; run_move: g<N>|<roster>.<group>|bench|a member to swap with; run_assign: row off, a choice id, or label add|drop|on|off; run_board_post: a channel mention or empty; run_propose: a strategy or empty; dm: on|off; test: `seed N`|`run <raid> [quick|standard|slow] [dm]`|`answer join N tentative N bench N out N`|`clear`; character add: 'Class Spec [Offspec]', flex: 'tank, healer'|'none'; application: accept|decline; proposal: approve|dismiss; job: review|apply; plain: who list or act|self|answer|ignore|clear, listen: watch|reply|off, remember: shared|channel|off; set <channel>: a mention or none; loot_weights: a number or default)")
+    target: Optional[str] = Field(default=None, description="what the op acts on: raid id (raid_set, raid_reset, run_open, comp_target*, comp_groups), schedule id alone (schedule_set, schedule_remove), event key (run_*, pin, comp_groups, loot), buff id (aura_set, aura_reset), family id (family_set, aura_reset), proposal id (proposal), question number or text (recruit question_edit/question_move), capability group | channel mention | dm | default | listen <#channel> | remember <#channel> (plain), item name or id (tier)")
+    field: Optional[str] = Field(default=None, description="set timezone: keep|move (the events already open); raid_set/aura_set/family_set/schedule_set: the setting name from the schema (schedule_set: raid = a new schedule's first raid); run_open: a schedule id; run_reschedule: start or a timing setting; run_answer: the spec they play (optional); comp_target*: the slot (role, Class or Class:Spec); character: REQUIRED on every character op, one of add|spec|offspec|name|rank|main|retire|delete|flex (naming the character alone is not a change); recruit: open|note|question_add|question_edit|question_move|question_remove|member_role_add|member_role_remove|invite|invite_create; policy: replace|remove|compile; run_propose: another|use; run_assign: [<roster>/]row:<id>|kit:<id>|bless:*|bless:<Class>|label; loot: open|tick|distribute|award|confirm|discard|reason|correct|end|retire; wishlist: add|remove; tier: the spec key Class:Spec | Class:* | role:<role>; loot_weights: the weight's path (tier_weight.S, attendance.weight, wishlist.rank_bonus.1 …)")
+    value: Optional[str] = Field(default=None, description="new value as text (channel mentions like <#id>, role mentions like <@&id> for role_add/role_remove, numbers as digits, booleans as true/false; comp_target: the minimum as a whole number; pin: in|out|clear; run_answer: join|tentative|bench|no thanks; confirm_for: yes|no; run_fill: preview|send; run_board: 'A, B | C, D'; run_reschedule start: 'YYYY-MM-DD HH:MM'; run_lineup: 'barrow_deeps x2, onyxias_lair'|'none'; run_move: g<N>|<roster>.<group>|bench|a member to swap with; run_assign: row off, a choice id, or label add|drop|on|off; run_board_post: a channel mention or empty; run_propose: a strategy or empty; dm / raider: on|off; test: `seed N`|`run <raid> [quick|standard|slow] [dm]`|`answer join N tentative N bench N out N`|`clear`; character add: 'Class Spec [Offspec]', flex: 'tank, healer'|'none'; application: accept|decline; proposal: approve|dismiss; job: review|apply; plain: who list or act|self|answer|ignore|clear, listen: watch|reply|off, remember: shared|channel|off; set <channel>: a mention or none; loot_weights: a number or default)")
     rank: Optional[str] = Field(default=None, description="for op=rank: trial|raider|core|alt|social; wishlist: the position 1-10")
     start: Optional[str] = Field(default=None, description="YYYY-MM-DD: absence start (absence, absence_clear)")
     end: Optional[str] = None
@@ -519,17 +516,8 @@ def current_config_text(reg: Registry, officer: bool = False, raids=None) -> str
             + (f"\n## Plain-text permissions (who may ask for what; where)\n{plain_text_policy(reg)}" if officer else "")
             + (data_block("Open applications (applicant<@id>: character, class spec)", applications_text(reg))
                + data_block("News proposals waiting (id: title, kind, state)", proposals_text(reg)) if officer else "")
-            + data_block("Regulars of each recurring schedule (schedule id = as a person reads it: name (character); op regular changes these)", regulars_text(reg))
+            + data_block("Always a raider marks (op raider changes these)", [f"- {m.display_name}" for m in reg.members.values() if m.always_raider])
             + data_block("Members (name<@id> [characters*=main:rank class spec (professions on record)] away dates = the same days in words)", members))
-
-
-def regulars_text(reg: Registry) -> list[str]:
-    """One row per recurring schedule with its regulars (member-written names: <data>); 'none yet' when it has none."""
-    rows = []
-    for key, label in reg.series("recurring"):
-        regs = reg.regulars(key)
-        rows.append(f"- {key} = {label}: " + (", ".join(f"{m.display_name} ({c.label})" for m, c in regs) if regs else "none yet (every main is expected)"))
-    return rows
 
 
 def _stored_value(v) -> str:
@@ -626,12 +614,12 @@ OP_GROUP = {
     "aura_set": "raids", "family_set": "raids", "aura_reset": "raids",  # the group id stays "raids" so stored policies keep working: Auras
     "set": "setup", "role_add": "setup", "role_remove": "setup", "recruit": "setup", "job": "setup", "plain": "setup",
     "loot_weights": "setup",  # the loot scoring weights (Config › Loot scoring, the owner's — phase 4, design §5.48)
-    "application": "members", "proposal": "comp", "policy": "comp", "regular": "members",
+    "application": "members", "proposal": "comp", "policy": "comp", "raider": "members",
     "test": "test",
     "loot": "loot", "tier": "loot", "wishlist": "members",  # the loot council and item tiers (officers); a wishlist: one's own is "self"
 }
 APPLY_FIRST = "Apply to join first. The officers take it from there."
-SELF_OPS = {"absence", "absence_clear", "dm", "character", "set_main", "run_answer", "confirm_for", "regular", "wishlist"}  # regular: only a remove (stepping down, D7)
+SELF_OPS = {"absence", "absence_clear", "dm", "character", "set_main", "run_answer", "confirm_for", "wishlist"}
 ANYONE_OPS = {"run_sheet"}  # touch nobody's record, open to anyone like their slash command (/raid sheet): always "self"
 SHEET_HERE = "A sheet is posted in the channel you ask in, so ask in a server channel."
 OP_NOUN = {  # op -> (own record, someone else's) for the refusal line; other ops use their group's label
@@ -640,7 +628,7 @@ OP_NOUN = {  # op -> (own record, someone else's) for the refusal line; other op
     "set_main": ("your main", "someone else's main"), "run_answer": ("your answer on a sheet", "someone else's answer on a sheet"),
     "confirm_for": ("your confirmation", "someone else's confirmation"), "rank": ("ranks", "ranks"), "confirm": ("character confirmations", "character confirmations"),
     "run_sheet": ("where a sheet is posted", "where a sheet is posted"),
-    "regular": ("whether you're a regular (ask an officer to add you)", "a schedule's regulars"),
+    "raider": ("Always a raider marks", "Always a raider marks"),
     "wishlist": ("your wishlist", "someone else's wishlist"), "loot": ("the loot council", "the loot council"), "tier": ("item tiers", "item tiers"),
 }
 
@@ -756,8 +744,6 @@ def bind_self(reg: Registry, op: ConfigOp, author_id: int) -> tuple[str | None, 
         return "self", None  # /raid sheet is open to anyone: self-service grade, acts in "self" channels (authorize refuses DMs)
     if op.op not in SELF_OPS or (op.op == "character" and (op.field or "").strip().lower() == "rank"):
         return group, None
-    if op.op == "regular" and (op.value or "").strip().lower() not in ("remove", "off", "no", "false"):
-        return group, None  # becoming a regular is an officer's call (D7: volunteering is a request to officers); stepping down is yours
     ref = (op.member or "").strip()
     if ref and _candidates(reg, ref) != {author_id}:
         return group, None  # someone else (or several people could be meant): their usual group decides
@@ -936,23 +922,13 @@ def _layout(value: str | None) -> list[list[str]]:
     return [[n.strip() for n in g.split(",") if n.strip()] for g in groups if g.strip()]
 
 
-def _regular_args(reg: Registry, op: ConfigOp):
-    """op=regular → (member, schedule id, add?): `target` = the raid, `field` = the schedule id (none = the raid's only
-    recurring schedule)."""
-    rid = raid_key(reg.profile, op.target)
-    if rid not in reg.profile.raids:
-        raise RegistryError(no_raid(reg.profile, rid))
+def _raider_args(reg: Registry, op: ConfigOp):
+    """op=raider → (member, on?)."""
     m = _need_member(reg, op.member)
-    v = (op.value or "add").strip().lower()
+    v = (op.value or "on").strip().lower()
     if v not in ("add", "remove", "on", "off", "yes", "no", "true", "false"):
-        raise RegistryError("regular is add | remove")
-    sid = (op.field or "").strip().lower()
-    if not sid:
-        mine = [s["id"] for s in reg.schedules(rid) if schedule_class(s["kind"]) == "recurring"]
-        if len(mine) != 1:
-            raise RegistryError(f"name the schedule: {', '.join(mine)}" if mine else f"{reg.raid_def(rid).get('name', rid)} has no recurring schedule")
-        sid = mine[0]
-    return m, sid, v in ("add", "on", "yes", "true")
+        raise RegistryError("Always a raider is on or off.")
+    return m, v in ("add", "on", "yes", "true")
 
 
 def _open_time(reg: Registry, rid: str, value: str | None, schedule: str | None = None):
@@ -998,7 +974,7 @@ def _reschedule_args(reg: Registry, op: ConfigOp) -> tuple:
         if f in ("start", "when", "time"):
             start = rc.move_start(reg, p.value)
         elif f.startswith("weight_"):
-            timing.setdefault("weights", {})[f.removeprefix("weight_")] = (p.value or "").strip()
+            timing.setdefault("weights", {})[weight_key(f)] = (p.value or "").strip()
         elif f in rc.EVENT_TIMING:
             timing[f] = (p.value or "").strip().lower()
         elif f in rc.SCHEDULE_CHANNELS:  # the event's own channels: a mention or an id, "none" = its schedule's, else the guild's
@@ -1946,7 +1922,7 @@ ACTION_WORDS = {"run_open": "Open", "run_answer": "An answer on", "run_lock": "L
                 "run_pause": "The bot's fill requests on", "run_withdraw": "Withdrawing an ask on", "run_reopen": "Reopen", "run_unlock": "Unlock", "run_start": "Start now",
                 "run_board_post": "Post board for", "run_board_remove": "Remove board post for",
                 "run_reschedule": "Move", "run_lineup": "The raids of", "pin": "A pin on",
-                "character": "Characters", "absence_clear": "An absence", "dm": "DMs", "regular": "Regulars", "test": "Test bench",
+                "character": "Characters", "absence_clear": "An absence", "dm": "DMs", "raider": "Always a raider", "test": "Test bench",
                 "loot": "Loot council", "wishlist": "Wishlist", "tier": "Item tiers", "loot_weights": "Loot scoring",
                 "policy_append": "Policy", "policy": "Policy", "application": "Application", "proposal": "News proposal", "job": "Local job",
                 "schedule_set": "Schedule", "schedule_remove": "Remove schedule"}
@@ -1969,7 +1945,7 @@ def refused_line(reg: Registry, op: ConfigOp, e: Exception) -> str:
                 subject = run_words(reg, _live_event(reg, op.target, cancel=op.op == "run_cancel")[1])
         except RegistryError:
             subject = ""
-    elif op.op in ("character", "absence_clear", "dm", "regular") and op.member:
+    elif op.op in ("character", "absence_clear", "dm", "raider") and op.member:
         m = _member(reg, op.member)
         subject = f"for {m.display_name}" if m else ""
     elif op.op in ("schedule_set", "schedule_remove") and op.target:
@@ -3185,7 +3161,7 @@ def describe(reg: Registry, op: ConfigOp, channel=_UNSET, *, strict: bool = Fals
                 return f"raid {op.target} {f}: {e}"
             return f"raid {op.target} {f}: {words(rd.get(f))} → {new}" + _runs_preview(reg, op.target or "", fields={f: op.value})
         if f.startswith("weight_"):
-            cur = (rd.get("weights") or {}).get(f[7:])
+            cur = (rd.get("weights") or {}).get(weight_key(f))
         else:
             cur = rd.get(f)
         return f"raid {op.target} {f}: {cur if cur is not None else '—'} → {op.value}" + (_runs_preview(reg, op.target or "", fields={f: op.value}) if f in PREVIEW_RAID_FIELDS else "")
@@ -3224,7 +3200,7 @@ def describe(reg: Registry, op: ConfigOp, channel=_UNSET, *, strict: bool = Fals
         except RegistryError as e:
             return f"{key} minimum {slot}: {e}"
         return f"{key} minimum {slot}: {_target_words(reg, key, slot, cur)} → {_target_words(reg, key, slot, new)}" + (f" ({new['note']})" if new and new.get("note") else "")
-    if op.op in RUN_OPS or op.op in ("character", "absence_clear", "dm", "regular", "test"):
+    if op.op in RUN_OPS or op.op in ("character", "absence_clear", "dm", "raider", "test"):
         try:
             return _describe_action(reg, op, channel, by_id=by_id)
         except RegistryError as e:
@@ -3244,10 +3220,8 @@ def _describe_schedule(reg: Registry, op: ConfigOp) -> str:
         cur = reg.schedule_entry(_schedule_sid(op))
         rid, sid = cur["raid"], cur["id"]
         name = reg.raid_def(rid).get("name", rid)
-        held = sorted({m.display_name for m, _c in reg.schedule_regulars(sid)})
         return (f"{name}: remove schedule {cur['name']} ({reg.schedule_label(rid, cur)})"
-                + "; events already open keep their times"
-                + (f"; its {len(held)} regular{'s' if len(held) != 1 else ''} come off it ({', '.join(held)}), nobody is DMed" if held else ""))
+                + "; events already open keep their times")
     sid, fields, raid = _schedule_write_fields(op)
     rid = _schedule_raid(reg, op)
     if rid is None:
@@ -3384,23 +3358,10 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         if v not in ("on", "off"):
             raise RegistryError("dm is on | off")
         return f"{m.display_name}: DMs {'off' if m.dm_opt_out else 'on'} → {v}" + (" (never asked to fill; confirmations wait on the site)" if v == "off" else "")
-    if op.op == "regular":
-        m, key, add = _regular_args(reg, op)
-        label = reg.series_label(key)
-        on = next((c for c in m.active() if key in c.rosters), None)
-        if not add:
-            if on is None:
-                raise RegistryError(f"{m.display_name} isn't a regular of {label}")
-            return f"{label}: {m.display_name} ({on.label}) off the regulars, they can still Join its sheets"
-        reg._recurring_series(key)
-        c = next((x for x in m.active() if x.matches(op.character)), None) if op.character else m.main
-        if c is None:
-            raise RegistryError(f"{m.display_name} has no {'character named ' + op.character if op.character else 'main'}")
-        first = reg.first_raid(key)
-        twin = [reg.series_label(k) for k in c.rosters if k != key and reg.first_raid(k) == first]
-        return (f"{label}: {m.display_name} ({c.label}) becomes a regular" + (f" (replaces {on.label})" if on is not None and on is not c else " (already is)" if on is c else "")
-                + ", expected on every sheet, and being a regular counts at lock (Priority); nothing is answered for them"
-                + (f" · warning: {c.label} is also a regular of {', '.join(twin)} (same lockout)" if twin else ""))
+    if op.op == "raider":
+        m, on = _raider_args(reg, op)
+        reg.raider_mark_targets([m.discord_id], on, by_id)  # its refusal first
+        return f"{m.display_name}: Always a raider {'off → on' if on else 'on → off'}"
     if op.op == "run_reopen":  # a run that ENDED: not a live one
         rs, ev = _ended_event(reg, op.target)
         label = run_words(reg, ev)
@@ -3570,7 +3531,7 @@ def _describe_action(reg: Registry, op: ConfigOp, channel=_UNSET, *, by_id: int 
         if ev.state == "open":  # before lock: the planner's suggestions (an officer's Ask sends them)
             plan = rc.role_plan(reg, rs, ev)
             if not plan.seats:
-                return f"{label}: nothing to suggest, the tank/healer minimums are covered by who joined" + (" and the regulars yet to answer" if plan.expected else "")
+                return f"{label}: nothing to suggest, the tank/healer minimums are covered by who joined" + (" and the raiders yet to answer" if plan.expected else "")
             head = f"{label}: {'suggestions before lock (nothing sent)' if v == 'preview' else 'ask these by DM (a yes changes their signup, seats nobody; unanswered asks close at lock)'}"
             return head + ", " + " | ".join(rc.plan_lines(reg, plan))
         if ev.state != "locked":
@@ -3778,13 +3739,9 @@ def apply(reg: Registry, op: ConfigOp, by: str, is_owner: bool, policy_store=Non
             raise RegistryError("dm is on | off")
         reg.set_dm(m.discord_id, v == "on", by)  # the one DM-setting verb (the Me and Members pages, MCP)
         return f"{m.display_name}: DMs {v}"
-    if op.op == "regular":  # the same registry verbs as the site's /api/admin/raid/regulars and Discord's /roster add|remove
-        m, key, add = _regular_args(reg, op)
-        if not add:
-            reg.regular_remove(m.discord_id, key, by)
-            return f"{m.display_name} is no longer a regular of {reg.series_label(key)}"
-        mm, c, warn = reg.regular_add(m.discord_id, key, by, op.character or None)
-        return f"{mm.display_name} ({c.label}) is a regular of {reg.series_label(key)}" + "".join(f", warning: {w}" for w in warn)
+    if op.op == "raider":  # the Members page's Always a raider, MCP set_raiders: the same verb
+        m, on = _raider_args(reg, op)
+        return reg.set_raiders([m.discord_id], on, by, by_id=by_id)
     if op.op == "test":
         kind, arg = _test_op(op.value)
         if kind == "seed":
@@ -5139,7 +5096,7 @@ def _raid_ops(reg: Registry, inst: str, d: dict) -> list[ConfigOp]:
         raise RegistryError(role_limit_refusal(f"{first[0]}_{first[1]}", first[2]) if first else role_limit_refusal("tank_min"))
     for f in list(d):  # flat names (MCP, plain words): weight_<key>
         if f.startswith("weight_"):
-            d.setdefault("weights", {})[f[7:]] = d.pop(f)
+            d.setdefault("weights", {})[weight_key(f)] = d.pop(f)
     for f in RAID_FORM_FIELDS + OWN_RAID_FORM_FIELDS:
         val = d.get(f)
         if val not in (None, "") and str(val).strip() != str(cur.get(f, "")):
@@ -5320,7 +5277,7 @@ def schedule_pause_sentence(reg: Registry, rid: str, sid: str, pause: bool, rs=N
         runs = []
     held = (f"{runs[0]} is already open and keeps its sheet." if len(runs) == 1 else
             f"The {len(runs)} events already open keep their sheets." if runs else "An event already open keeps its sheet.")
-    return f"Nothing new opens from {name}. {held} Its regulars stay."
+    return f"Nothing new opens from {name}. {held}"
 
 
 SCHEDULE_TIME_SETTINGS = {"kind", "slots", "days", "time", "lockout", "cadence", "signup_lead_hours", "nudge_hours_before",
@@ -5460,7 +5417,7 @@ def officer_roles_after(reg: Registry, ops) -> list[int]:
 
 
 def op_consequences(reg: Registry, op: ConfigOp, roles_after: list[int] | None = None, rs=None) -> list[str]:
-    """What a write does beyond the setting itself, in sentences from code (seats, regulars, members, where things post) —
+    """What a write does beyond the setting itself, in sentences from code (seats, members, where things post) —
     the same words on every surface. Empty for a routine reversible edit. `roles_after`: the officer role list once the
     whole batch has landed (officer_roles_after), so removing every role in one batch says so; None = this op alone."""
     b = op_box(reg, op, rs=rs)

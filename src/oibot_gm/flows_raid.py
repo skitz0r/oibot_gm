@@ -271,7 +271,7 @@ class OpenWizard(Wizard, LineupBlock):
         if not self.templates():
             await self.open_when(interaction)
             return
-        await self.show(interaction, f"**{self.name()}** · a one-off event: {rc.FIRST_COME}, no regulars, no reminder. From a schedule an officer opens, or its own settings?",
+        await self.show(interaction, f"**{self.name()}** · a one-off event: {rc.FIRST_COME}, nobody expected, no reminder. From a schedule an officer opens, or its own settings?",
                         *self.template_buttons(), self.button("Pick my own day and time", self.open_when),
                         self.button("Back", self.shortlist), self.button("Cancel", self.cancel))
 
@@ -345,7 +345,7 @@ class OpenWizard(Wizard, LineupBlock):
         self.draft["start"], self.draft["note"], self.draft["matched"] = start, note, None
         if self.draft.get("schedule") == ADHOC_SCHEDULE:
             # a one-off at exactly an upcoming recurring run's minute IS that run (rc.which_run — the site's preview says
-            # the same): opened as scheduled, with its regulars and confirmations; once that night is open, a one-off
+            # the same): opened as scheduled, with the raiders expected and its confirmations; once that night is open, a one-off
             # opens beside it instead (rc.open_beside's warning on its screen)
             w = rc.which_run(self.reg, self.rid, start, None)
             have = rc.find_run(self.reg, self.rs, self.rid, start, w["schedule"]) if w["kind"] == "scheduled" else None
@@ -959,7 +959,7 @@ async def show_suggestions(i: discord.Interaction, wiz: Wizard, rs, key: str, no
     lines = ([note] if note else []) + [f"{run_title(reg, ev)} · {when}"]
     withdraw = withdraw_select(wiz, rs, key, ev)  # an ask already out can be closed early from here (D15)
     if not plan.seats:
-        tail = (". The minimums are covered by who joined and the regulars yet to answer." if plan.phase == "prelock"
+        tail = (". The minimums are covered by who joined and the raiders yet to answer." if plan.phase == "prelock"
                 else f" beyond the asks still out (waiting on {', '.join(plan.waiting)})." if plan.waiting else ".")
         if withdraw is None or show_only:
             await wiz.finish(i, "\n".join(lines + ["Nothing is short" + tail]))
@@ -968,7 +968,7 @@ async def show_suggestions(i: discord.Interaction, wiz: Wizard, rs, key: str, no
         return
     if plan.phase == "prelock":
         lines.append("Expected: " + " · ".join(f"{r} {plan.have.get(r, 0)}/{plan.need[r]}" for r in ("tank", "healer") if plan.need.get(r))
-                     + (f" (joined + {plan.expected} regulars yet to answer)" if plan.expected else "") + (" · every seat taken, so swaps first" if plan.full else ""))
+                     + (f" (joined + {plan.expected} raiders yet to answer)" if plan.expected else "") + (" · every seat taken, so swaps first" if plan.full else ""))
     try:
         chosen = rc.pick_asks(plan, picks) if plan.asks else []
     except RegistryError as e:  # one person picked for two seats: say so, Send stays off until a pick changes

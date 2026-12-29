@@ -15,9 +15,9 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        event's own confirm_buttons through rc.set_confirm_buttons), verb Post; refusal BOARD_OVER. channel_move_sentence names a board post's move too.
                        Channels (2026-11-27): channel_words (THE '#alt-signups' / "the guild's #raid-signups"), channel_move_sentence, channel_change_consequence (what moves · Nobody gets a DM. · You can change it back until the event ends.); reschedule_consequence answers a channels-only edit with it; mixed with timing it folds the move into the first sentence when that stays ≤ 20 words, else the move is the second sentence in place of a filler third one (_MOVE_MAY_REPLACE: the undo line, the sheet-shows line), else the box's diff line carries it — a warning third sentence (locks within a minute, seating, a clash) always stands; event_edit_lines prints 'Signup sheet: #a → #b' (EDIT_LINE_ORDER ends with the three).
                        {to} tokens the board fills — shared.fillNames), remind and end (Reopen's window from rc.REOPEN_GRACE_HOURS; LootMixin.end_consequence
-                       puts the council's part in front), regular_remove(reg, m, key): the ONE confirm sentence from code (design §5.33, §5.56 phase 3);
+                       puts the council's part in front): the ONE confirm sentence from code (design §5.33, §5.56 phase 3);
                        ev_json.consequences carries it to the site (the board's verbs on the Events page and the Test bench card), wizard.decide shows it in Discord
-                       — under the Confirm rule (design §5.57): CONFIRM_DM, reopen_sentence, ended_line, series_words; rc.run_on / rc.refill_sentence /
+                       — under the Confirm rule (design §5.57): CONFIRM_DM, reopen_sentence, ended_line; rc.run_on / rc.refill_sentence /
                        rc.no_confirm_sentence / rc.open_rules are the shared words; tests/test_confirm_readability.py renders and lints every generator.
                        People (design §5.58): people_consequence(reg, rs, m, verb, by_id=) → retire / delete / main / spec / flex / rank / confirm / dm /
                        back / save _consequence ("your" on your own record, "<name>'s" then "they" for an officer; a refusal = RegistryError, one sentence);
@@ -35,9 +35,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        A character's link (§5.2): armory_link_consequence(reg, m, c, found, by_id) (what the armory or the roster shows, the name and the
                        professions it takes — from level 10 when found on the roster), armory_unlink_consequence(reg, m, c, by_id) (kept by hand from now
                        on), profession_sync_consequence(on, label, current=) (on: the hand edits are replaced and can't be brought back; already so → one sentence)
-                       A move (§5.4): move_consequence(reg, m_from, c, m_to) (≤ 3: it moves with its loot history, attendance [and regular
-                       spots it keeps] — "with everything on its record" when long names would pass twenty words; a regular spot it gives up / whose main changes, only when they apply (Registry.move_effects); both see a notice,
-                       left out when both special cases take the room; no "move it back" line)
+                       A move (§5.4): move_consequence(reg, m_from, c, m_to) (≤ 3: it moves with its loot history, attendance — "with everything on its record" when long names would pass twenty words; whose main changes, only when it applies (Registry.move_effects); both see a notice,
+                       left out when the special cases take the room; no "move it back" line)
                        Runs with their own identity (§5.67 phase 3): reschedule_consequence(reg, rs, ev, start, timing) (what moves or the run's own
                        timing — built from the keys that change —, who answered sees a `moved` notice, then the first of: locks now · a conflict ·
                        away answers · that night's schedule run is this one · undo); lineup_consequence(reg, rs, ev, lineup) (the losses of a removed
@@ -96,7 +95,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        coming_json's lineup; OPEN_UNREAD when the lead or lock can't be read; event_view.coming_json passes the same rev;
                        here = /raid open asked in a server channel → no_channel_sentence's "posts in this channel" — the site never passes it), move_past_sentence / PAST_TAIL (12),
                        schedule_create_box / schedule_save_box / schedule_pause_box / schedule_resume_box / schedule_remove_box (13–17; 14 says
-                       "keeps its timing" only for a time setting, "keeps its lineup" for lineup / rosters), regular_remove_box (18), raid_save_box
+                       "keeps its timing" only for a time setting, "keeps its lineup" for lineup / rosters), raid_save_box
                        (19, open_events_of_raid), leave_box / leave_unsaved_sentence / LEAVE_TEMPLATE (20, /api/meta.leave); + raid_reset_box,
                        the board after the lock (2026-11-27, the quiet path): _board / _release say what changes, QUIET_TOLD, QUIET_UNDO ("Undo
                        puts the roster back as it was."), _off_word = the list someone taken off waits in; UNDO_LOCKED + undo_box_for's locked

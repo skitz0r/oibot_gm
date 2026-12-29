@@ -427,7 +427,7 @@ def install_armory_api(app: FastAPI, bot, *, who, body, publish=None, visible=No
     @app.post("/api/members/move")
     async def members_move(request: Request):
         """Officers: {uid | member (from), label, to (a uid or name), preview?} — the character and everything that
-        follows it (past loot, attendance, signups, wishlist, regular spots, its armory link) become `to`'s. Both get a
+        follows it (past loot, attendance, signups, wishlist, its armory link) become `to`'s. Both get a
         notice, nobody a DM; the verb writes the one audit line."""
         v, d = await body(request, officer=True)
         reg = v.reg  # R11: a move needs no armory — it works on every game version

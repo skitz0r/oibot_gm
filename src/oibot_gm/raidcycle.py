@@ -46,7 +46,7 @@ FIRST_COME = "first come, first rostered"
 # bench / tentative: the event board's second and third bank sections (the Bench and Tentative answers no group holds)
 BANK_WORDS = {"open": "Not placed", "locked": "Not rostered", "bench": "Bench", "tentative": "Tentative"}
 # who the bot waits on before the lock (rc.expected_from) — the officers' box on the site and the health card
-NOT_ANSWERED_WORDS = {"regulars": "Regulars who haven't answered", "everyone": "Haven't answered, no regulars set, everyone counts",
+NOT_ANSWERED_WORDS = {"raiders": "Raiders who haven't answered", "everyone": "Haven't answered",
                       "test": "Test bench, not answered"}
 # an answer to a fill / pre-lock ask (FillAsk.answer; None = still out)
 ASK_ANSWER_WORDS = {"yes": "said yes", "no": "said no", "expired": "no answer in time", "released": "closed", None: "waiting"}
@@ -144,7 +144,7 @@ class FillAsk(BaseModel):
 
     discord_id: int
     display_name: str
-    kind: str  # sub | regular | unanswered | other (bodies: the bench, the series' regulars who haven't answered — "unanswered" = every main on an ad hoc run or a series with no regulars —, everyone else) | flex | offspec | alt (switches)
+    kind: str  # sub | raider | unanswered | other (bodies: the bench, the raiders who haven't answered — "unanswered" = every main on an ad hoc run, or while no guild roster is read —, everyone else) | flex | offspec | alt (switches)
     role: str  # the role this ask covers
     character: str  # what they'd play
     spec: str
@@ -179,7 +179,7 @@ class FillAsk(BaseModel):
     @field_validator("kind", mode="before")
     @classmethod
     def _old_tiers(cls, v):  # stored asks from before the tier rename read as the new names
-        return {"pool": "regular", "other_roster": "other"}.get(v, v)
+        return {"pool": "raider", "regular": "raider", "other_roster": "other"}.get(v, v)
 
     @property
     def open(self) -> bool:
@@ -234,10 +234,10 @@ class RaidEvent(BaseModel):
     part: int = 0
     starts: int = 0
     # stamped at open from the run dict (roster redesign Phase 1), so a later schedule edit never changes a run in flight:
-    series: Optional[str] = None  # recurring: "<raid>:<schedule>" (whose regulars are expected); ad hoc: None
+    series: Optional[str] = None  # recurring: "<raid>:<schedule>" (the raiders are expected); ad hoc: None
     kind: Optional[Literal["recurring", "adhoc"]] = None  # None = a file from before classes (read by run_kind as its schedule says)
     test: bool = False  # a test-bench run (puppets + the tester), identifiable after its run dict is cleaned up
-    regulars: list[int] = Field(default_factory=list)  # the series' regulars when the sheet opened (history; behaviour reads them live)
+    regulars: list[int] = Field(default_factory=list)  # an older event's regulars when its sheet opened (regulars were retired 2026-12-29; attendance still reads them)
     starts_at: str  # ISO with offset
     state: Literal["open", "locked", "done", "cancelled"] = "open"
     signups: dict[str, Signup] = Field(default_factory=dict)  # discord_id -> signup
@@ -327,7 +327,7 @@ class RaidEvent(BaseModel):
     jobs_ping: bool = False
     jobs_pinged: list[int] = Field(default_factory=list)
     health_posted: bool = False
-    health_early: bool = False  # the early-warning health card went up when the sheet opened (the regulars can't cover a minimum)
+    health_early: bool = False  # the early-warning health card went up when the sheet opened (the raiders can't cover a minimum)
     nudged: list[int] = Field(default_factory=list)
     fill_asks: list[FillAsk] = Field(default_factory=list)
     fill_state: str = "idle"  # idle | asking | filled | exhausted
@@ -499,7 +499,7 @@ def state_word(reg: "Registry", ev: "RaidEvent", state: str | None = None) -> st
 
 def team_weights(reg: Registry, instance: str) -> dict:
     """The seat weights a Raid team one-off (or a later raid of any Raid team event) runs on: the raid's own, signup
-    order and regulars counting for nothing."""
+    order and being a raider counting for nothing."""
     from .registry import as_raid_team
 
     return as_raid_team({}, reg.raid_def(instance).get("weights"), {})["weights"]
@@ -819,7 +819,7 @@ def event_lineup(reg: Registry, ev: "RaidEvent") -> list[dict]:
 
 def priority_words(reg: Registry, ev_or_schedule_def) -> str:
     """Who gets a seat first when more join than there are seats (D17), short: 'First to join' for a one-off, else the
-    two heaviest weights — 'Regulars first, then rank' (constants.PRIORITY_SHORT)."""
+    two heaviest weights — 'Raiders first, then rank' (constants.PRIORITY_SHORT)."""
     from .constants import PAGE_WORDS, PRIORITY_SHORT
     from .registry import schedule_class
 
@@ -1318,18 +1318,18 @@ def sheet_times(start: datetime, sd: dict) -> tuple[datetime, datetime]:
     return start - timedelta(hours=float(sd["signup_lead_hours"])), start - timedelta(hours=float(sd["lock_hours_before"]))
 
 
-FORECAST_DAYS = 28  # the regulars forecast looks this far ahead (from today, or from the raid's first opening before then)
+FORECAST_DAYS = 28  # the raiders forecast looks this far ahead (from today, or from the raid's first opening before then)
 FORECAST_MAX = 8  # and never lists more starts than this
 
 
 def series_forecast(reg: Registry, key: str, now: datetime | None = None, *, if_resumed: bool = False) -> list[dict]:
     """A recurring series' 4-week forecast: each upcoming start in the next FORECAST_DAYS (counted from the raid's
-    first opening while it hasn't opened) with what its regulars minus recorded absences leave short of the tank /
+    first opening while it hasn't opened) with what the raiders minus recorded absences leave short of the tank /
     healer minimums. [{start (ISO), day ('Tue 15 Dec'), when (12-hour), expected, seats, short {role: n}, away
-    [names]}]. Empty while the series has no regulars or is paused. Computed in code; officers see a hole a week
+    [names]}]. Empty while it is paused or no guild roster is read. Computed in code; officers see a hole a week
     ahead instead of at reminder time. `if_resumed`: a paused series' forecast as if it ran again (the Schedules page's
     paused schedule, beside "Next event if resumed") — the same computation, the pause alone not counted."""
-    regs = reg.regulars(key)
+    regs = standing.raiders(reg) if standing.raiders_known(reg) else []
     try:
         entry = reg.schedule_entry(key)
     except RegistryError:
@@ -1364,7 +1364,7 @@ def series_forecast(reg: Registry, key: str, now: datetime | None = None, *, if_
 
 
 def series_outlook(reg: Registry, rid: str | None = None) -> list[dict]:
-    """Registry.series_coverage (regulars against the minimums, green / amber / red) with each series' forecast
+    """Registry.series_coverage (the raiders against the minimums, green / amber / red) with each series' forecast
     attached — what the Schedules page, the analytics card, /roster overview, readiness (MCP, /ask) all show."""
     return [{**cv, "forecast": series_forecast(reg, cv["key"])} for cv in reg.series_coverage(rid)]
 
@@ -1464,7 +1464,7 @@ def ensure_run(reg: Registry, instance: str, start: datetime, by: str = "schedul
          "extra_rosters": bool(rd.get("extra_rosters", False) if extra_rosters is None or test else extra_rosters),
          "created_at": now()}  # cleanup_ephemeral drops a dict whose open was cut off before its run file (DICT_WITHOUT_RUN_HOURS)
     # every run carries its class and series (roster redesign Phase 1): a one-off (ADHOC_SCHEDULE) and a pickup template
-    # are ad hoc; anything else is a run of a recurring series whose regulars it expects
+    # are ad hoc; anything else is a run of a recurring series that expects the raiders
     kind = rd.get("class") or schedule_class(sched.get("kind"))
     t.update({"schedule_id": sched["id"], "kind": kind, "series": sched["id"] if kind == "recurring" and not test else None,
               "confirm": True if cutoffs else bool(rd.get("confirm", RAID_DEFAULTS["confirm"]))})  # a test run rehearses the confirmations
@@ -3049,12 +3049,10 @@ def on_run(ev: RaidEvent, uid: int) -> bool:
             or any(a.discord_id == uid and a.pending for a in ev.fill_asks))
 
 
-def move_on_runs(rs: RaidStore, uid: int, to, names: set[str], label: str, *, series_add=frozenset(), series_drop=frozenset(),
-                 by: str = "") -> list[str]:
+def move_on_runs(rs: RaidStore, uid: int, to, names: set[str], label: str, *, by: str = "") -> list[str]:
     """A character moved from member `uid` to member `to` (Registry.move_character, design §5.4): on every LIVE run
     (open or locked) its signup, seats and callouts change owner (the id and the display name), and with the signup
-    the member's pins, board place, lock seat, follow-on leave and nudge; a run of a series in `series_add` lists
-    `to` among its regulars, one in `series_drop` no longer lists `uid`. The caller refused a run where `to` is
+    the member's pins, board place, lock seat, follow-on leave and nudge. The caller refused a run where `to` is
     already on it (Registry.move_refusal) and any open ask. Each changed run saved once (the caller's store.batch makes
     it one commit); finished and cancelled runs keep who played. Returns the run keys changed."""
     out = []
@@ -3084,12 +3082,6 @@ def move_on_runs(rs: RaidStore, uid: int, to, names: set[str], label: str, *, se
             else:
                 x.display_name = to.display_name
             x.discord_id = to.discord_id
-        if ev.series and ev.series in series_add and to.discord_id not in ev.regulars:
-            ev.regulars = list(ev.regulars) + [to.discord_id]
-            changed = True
-        if ev.series and ev.series in series_drop and uid in ev.regulars:
-            ev.regulars = [i for i in ev.regulars if i != uid]
-            changed = True
         if not changed:
             continue
         ev.log.append(f"{label} moved to {to.display_name}" + (f" (by {by})" if by else ""))
@@ -3156,7 +3148,6 @@ def open_event(reg: Registry, rs: RaidStore, team: dict, starts_at: datetime) ->
         from . import teamrun
 
         teamrun.fill_in(reg, rs, ev)
-        ev.regulars = [m.discord_id for m, _ in reg.regulars(ev.series)] if ev.series else []
     elif not ev.follows:  # a follow-on's answers come from its lead (sync_follow), absences included
         prefill(reg, ev, team)
     ev.log.append(f"opened as a raid team event: {len(ev.by_status('in'))} raiders expected" if team.get("raid_team") and not ev.follows else f"opened ({run_kind(reg, ev)}); {len(ev.signups)} marked away from absences" if not ev.follows
@@ -3306,15 +3297,14 @@ def reset_lock_extras(reg: Registry, rs: "RaidStore", by: str = "migration") -> 
 
 
 def prefill(reg: Registry, ev: RaidEvent, team: dict) -> None:
-    """Absences seed the sheet: anyone the sheet could expect (every main, a regular with their regular character; a
+    """Absences seed the sheet: anyone the sheet could expect (every main, a raider with the character they bring; a
     test run: the puppets and the tester) with a recorded absence covering the run's day is No thanks (source
-    "absence", the sheet's Away row). Nobody is pre-filled Join (owner decision D1: a regular starts unanswered like
-    everyone else; officers see who hasn't answered). The series' regulars are snapshotted on the run for history."""
+    "absence", the sheet's Away row). Nobody is pre-filled Join (owner decision D1: a raider starts unanswered like
+    everyone else; officers see who hasn't answered)."""
     day = ev.start.astimezone(reg.tz).date().isoformat()
     for m, c in absence_pool(reg, ev, team):
         if m.absent_on(day):
             ev.signups[str(m.discord_id)] = _signup(reg, m, c, "out", "absence")
-    ev.regulars = [m.discord_id for m, _ in reg.regulars(ev.series)] if ev.series and not ev.test else []
 
 
 def sync_parts(rs: "RaidStore", first: RaidEvent) -> bool:
@@ -3406,46 +3396,42 @@ def _test_pool(reg: Registry, ev: RaidEvent) -> list[tuple[Member, RegisteredCha
     return [(m, m.main) for m in reg.members.values() if m.main and (m.test or m.discord_id == tester)]
 
 
-def run_regulars(reg: Registry, ev: RaidEvent) -> list[tuple[Member, RegisteredCharacter]]:
-    """The regulars a run expects, with their regular character: its series' regulars (recurring); a test run treats
-    every puppet (and the tester) as a virtual regular — no real membership is read or written; ad hoc: nobody."""
+def run_raiders(reg: Registry, ev: RaidEvent) -> list[tuple[Member, RegisteredCharacter]]:
+    """The raiders a run expects, with the character each brings (standing.raiders) on a recurring run; a test run treats
+    every puppet (and the tester) as one; ad hoc: nobody."""
     if is_test_run(reg, ev):
         return _test_pool(reg, ev)
-    series = run_series(reg, ev)
-    return [(m, c) for m, c in reg.regulars(series) if not m.test and not m.left_at] if series else []
+    return standing.raiders(reg) if run_kind(reg, ev) == "recurring" else []
 
 
 def run_pool(reg: Registry, ev: RaidEvent) -> list[tuple[Member, RegisteredCharacter]]:
     """Who a run is FOR, with the character each would bring: a test run → the puppets + the tester; a recurring run
-    whose series has regulars → those regulars; otherwise (ad hoc, or a series nobody curated yet) → every main —
+    or a Raid team → the raiders (every main while no guild roster is read); an ad hoc run → every main —
     never someone who left the server (left_at: an import can list people who were never in it, 2026-12-14) and
     never a test puppet on a real run (puppets belong to test runs only, so they are never suggested, asked, nudged
     or listed as "No answer" there). Keyed on the series, never the run key, so it doesn't change at lock. The fill
     engine's first tier after the bench, health's "not on sheet", another_run_hint and the open DMs read it."""
     if is_test_run(reg, ev):
         return _test_pool(reg, ev)
-    if raid_team(reg, ev):
-        from . import teamrun
-
-        return teamrun.expected_raiders(reg, ev)
-    regs = run_regulars(reg, ev)
-    return regs if regs else [(m, m.main) for m in reg.members.values() if m.main and not m.test and not m.left_at]
+    if raid_team(reg, ev) or run_kind(reg, ev) == "recurring":
+        return standing.raiders(reg)
+    return [(m, m.main) for m in reg.members.values() if m.main and not m.test and not m.left_at]
 
 
 def expected(reg: Registry, ev: RaidEvent) -> list[tuple[Member, RegisteredCharacter]]:
-    """Who the bot expects an answer from (officers' "No answer" list, the nudge): recurring → run_pool (the regulars,
-    or every main while the series has none); ad hoc → nobody (the sheet is posted and people come; no reminder)."""
+    """Who the bot expects an answer from (officers' "No answer" list, the nudge): recurring → run_pool (the
+    raiders); ad hoc → nobody (the sheet is posted and people come; no reminder)."""
     return run_pool(reg, ev) if run_kind(reg, ev) == "recurring" else []
 
 
 def expected_from(reg: Registry, ev: RaidEvent) -> str:
-    """Where `expected` comes from, for the officer surfaces: regulars | everyone (a recurring series with no regulars
-    yet) | test | none (ad hoc)."""
+    """Where `expected` comes from, for the officer surfaces: raiders | everyone (no guild roster read, so nobody
+    can tell who is a raider) | test | none (ad hoc)."""
     if is_test_run(reg, ev):
         return "test"
     if run_kind(reg, ev) != "recurring":
         return OFF
-    return "regulars" if run_regulars(reg, ev) else "everyone"
+    return "raiders" if standing.raiders_known(reg) else "everyone"
 
 
 def not_answered(reg: Registry, ev: RaidEvent) -> list[tuple[Member, RegisteredCharacter]]:
@@ -3454,15 +3440,14 @@ def not_answered(reg: Registry, ev: RaidEvent) -> list[tuple[Member, RegisteredC
 
 
 def pool_unanswered(reg: Registry, ev: RaidEvent) -> list[tuple[Member, RegisteredCharacter]]:
-    """Who the run is FOR (run_pool — never `expected`, the nudge's gate, which lists nobody on an ad hoc run) with no
-    row on its sheet, by name, each with the character run_pool gives them (a regular's series character, else their
-    main): the Events page's "No answer yet" and Answer-for-them rows, health's "no answer on the sheet" hint. A one-off
-    lists every member's main without an answer; on a recurring run `expected` IS run_pool, so it equals not_answered.
-    A member run_pool gives no character (no active main, and not a regular) is never listed — health's hint never names
-    them, even when an alt of theirs plays the role. A character below the raid level gives way to one of theirs that may
-    raid (raid_characters, by name), and a member with none is left out (Jon, 2026-12-23)."""
+    """Everyone with no row on the run's sheet, by name, each with the character they would bring: the Events page's "No
+    answer yet" and Answer-for-them rows, health's "no answer on the sheet" hint. On a Signups event that is every
+    member with a main, raiders or not (the tab lists the raiders first); a Raid team or a test run lists its own
+    (run_pool). `not_answered` is the narrower list the bot reminds. A character below the raid level gives way to one of
+    theirs that may raid (raid_characters, by name), and a member with none is left out (Jon, 2026-12-23)."""
     out = []
-    for m, c in run_pool(reg, ev):
+    who = run_pool(reg, ev) if is_test_run(reg, ev) or raid_team(reg, ev) else [(m, m.main) for m in reg.members.values() if m.main and not m.test and not m.left_at]
+    for m, c in who:
         if not c or str(m.discord_id) in ev.signups:
             continue
         if not reg.can_raid(c):
@@ -3472,11 +3457,11 @@ def pool_unanswered(reg: Registry, ev: RaidEvent) -> list[tuple[Member, Register
     return sorted(out, key=lambda mc: mc[0].display_name.lower())
 
 
-def regular_answers(reg: Registry, ev: RaidEvent) -> list[dict]:
-    """Every regular of the run with what they answered: {uid, display_name, character, cls, spec, role, status|None,
+def raider_answers(reg: Registry, ev: RaidEvent) -> list[dict]:
+    """Every raider the run expects with what they answered: {uid, display_name, character, cls, spec, role, status|None,
     source}. Officer-facing (the web sheet card, MCP get_run, help)."""
     out = []
-    for m, c in run_regulars(reg, ev) if not is_test_run(reg, ev) else []:
+    for m, c in run_raiders(reg, ev) if not is_test_run(reg, ev) else []:
         sg = ev.signups.get(str(m.discord_id))
         out.append({"uid": str(m.discord_id), "display_name": m.display_name, "character": c.label, "cls": c.cls, "spec": c.spec,
                     "role": reg.profile.spec(c.cls, c.spec).role, "status": sg.status if sg else None, "source": sg.source if sg else None,
@@ -3494,16 +3479,16 @@ def on_bench_side(reg: Registry, ev: RaidEvent, m: Member) -> bool:
 
 def absence_pool(reg: Registry, ev: RaidEvent, team: dict | None = None) -> list[tuple[Member, RegisteredCharacter]]:
     """Everyone a recorded absence marks away on this run: a test run's puppets + tester; otherwise every member with a
-    main (never a test puppet), a regular with their regular character."""
+    main (never a test puppet), a raider with the character they bring."""
     if is_test_run(reg, ev):
         return _test_pool(reg, ev)
-    regs = {m.discord_id: c for m, c in run_regulars(reg, ev)}
+    regs = {m.discord_id: c for m, c in run_raiders(reg, ev)}
     return [(m, regs.get(m.discord_id) or m.main) for m in reg.members.values() if not m.test and (m.main or m.discord_id in regs)]
 
 
 def expected_character(reg: Registry, ev: RaidEvent, m: Member) -> RegisteredCharacter | None:
-    """The character `m` would bring to this run: their regular character on its series, else their main."""
-    return next((c for mm, c in run_regulars(reg, ev) if mm.discord_id == m.discord_id), None) or m.main
+    """The character `m` would bring to this run: the one a raider brings, else their main."""
+    return next((c for mm, c in run_raiders(reg, ev) if mm.discord_id == m.discord_id), None) or m.main
 
 
 def run_confirms(reg: Registry, ev: RaidEvent) -> bool:
@@ -4147,7 +4132,7 @@ def would_short(reg: Registry, ev: RaidEvent, team: dict, role: str) -> bool:
 # ONE engine for "who could cover this": the fill engine after lock and the officers' suggestions before it. No second
 # solver: a greedy pass in cost order, a matching check so nobody is counted for two seats, paired backfills.
 
-MOVE_COST = {"sub": 1, "flex": 1, "offspec": 2, "regular": 2, "unanswered": 2, "alt": 3, "other": 4}  # design §4: cheapest first
+MOVE_COST = {"sub": 1, "flex": 1, "offspec": 2, "raider": 2, "unanswered": 2, "alt": 3, "other": 4}  # design §4: cheapest first
 PLAN_ALTERNATES = 2  # alternates listed per short seat, so an officer can pick someone else without typing a name
 
 
@@ -4165,10 +4150,10 @@ class Plan(BaseModel):
 
     phase: Literal["prelock", "fill"]
     short: dict  # {"headcount": n, "roles": {role: n}}: what the plan works on (before lock: the expected roster)
-    have: dict[str, int]  # role counts the plan starts from (before lock: joined + the regulars expected; "dps" summed)
+    have: dict[str, int]  # role counts the plan starts from (before lock: joined + the raiders expected; "dps" summed)
     need: dict[str, int]  # the minimums × rosters (tank, healer, dps)
     full: bool  # every seat taken (before lock: by the expected roster) — swaps are tried before new people
-    expected: int = 0  # before lock: regulars who haven't answered (and aren't away), counted as coming
+    expected: int = 0  # before lock: raiders who haven't answered (and aren't away), counted as coming
     waiting: list[str] = Field(default_factory=list)  # asks still out (before lock they count as covering their seat)
     seats: list[PlanSeat] = Field(default_factory=list)
     short_after: dict  # {"headcount": n, "roles": {role: n}}: still short if every suggestion is a yes
@@ -4261,15 +4246,15 @@ def role_plan(reg: Registry, rs: "RaidStore | None", ev: RaidEvent, team: dict |
     then free seats) and the officers' suggestions before it (tank/healer minimums only) read this one function.
 
     Who counts: after lock the seated (their seat's role — the solver may have switched an offspec); before lock the
-    Join answers plus, on a recurring run with regulars, the regulars who haven't answered and aren't away (nothing is
+    Join answers plus, on a recurring run with a guild roster read, the raiders who haven't answered and aren't away (nothing is
     pre-filled, D1: the plan treats them as coming, so it suggests what goes beyond them), and the officer's asks still
     out as if they said yes (a No frees the seat again and the next alternate shows). After lock the asks still out
     count the same way for the officers' view (the lock card, an officer's Send), so nobody is asked twice for one
     seat; the fill engine's own batches (fill_batch) pass count_waiting=False and keep their over-ask (shortfall + 1,
     at most FILL_MAX_OPEN outstanding).
     Moves per short seat, cheapest first (MOVE_COST): someone on Bench who plays the role · a declared flex role ·
-    an offspec · an unanswered regular · an alt (skipped when that alt is already saved to this raid this lockout) · a
-    non-regular main. When every seat is taken (before lock: by the expected roster), switches by people already coming
+    an offspec · an unanswered raider · an alt (skipped when that alt is already saved to this raid this lockout) · a
+    main who isn't a raider. When every seat is taken (before lock: by the expected roster), switches by people already coming
     go before new people — a new healer would only bench a DPS at lock. A switch that would drop the role it vacates
     under its minimum only goes with a tied backfill. A matching check keeps one person from covering two seats and
     from blocking a seat only they can cover. Each short seat gets up to PLAN_ALTERNATES alternates. `swaps=False`
@@ -4318,7 +4303,7 @@ def role_plan(reg: Registry, rs: "RaidStore | None", ev: RaidEvent, team: dict |
             cur.append({"uid": sg.discord_id, "m": reg.members.get(sg.discord_id), "name": sg.display_name, "character": sg.character,
                         "cls": sg.cls, "spec": sg.spec, "offspec": sg.offspec, "role": sg.role, "signed": True,
                         "fixed": sg.display_name in ev.switched})
-    projecting = not locked and exp_from == "regulars"
+    projecting = not locked and exp_from == "raiders"
     if projecting:
         for m, c in not_answered(reg, ev):
             if not m.absent_on(day):
@@ -4357,7 +4342,7 @@ def role_plan(reg: Registry, rs: "RaidStore | None", ev: RaidEvent, team: dict |
         plan.tentative = tentative_cover(reg, ev, plan.short["roles"])
         return plan
 
-    # ---- bodies: the bench, the regulars (every main while the series has none) who haven't answered, everyone else
+    # ---- bodies: the bench, the raiders (every main while no roster is read) who haven't answered, everyone else
     pool = run_pool(reg, ev)
     pool_ids = {m.discord_id for m, _ in pool}
     benched_joiners = [s for s in ev.by_status("in") if locked and s.display_name not in seated_names]
@@ -4368,16 +4353,16 @@ def role_plan(reg: Registry, rs: "RaidStore | None", ev: RaidEvent, team: dict |
             c = next((c for c in m.active() if c.label == s.character), m.main)
             if c and reg.can_raid(c):  # never a character below the raid level (Registry.can_raid)
                 bodies.append(("sub", m, c, "joined, not rostered" if s.status == "in" else "on the Bench"))
-    if not projecting:  # projecting: the unanswered regulars are already counted as coming
-        word = {"regulars": "a regular, hasn't answered", "test": "test bench, hasn't answered"}.get(exp_from, "hasn't answered")
-        # "regular" only where the run has regulars (a test run's puppets stand in for them); an ad hoc run or a series
-        # nobody curated yet has none — there the pool is every main, and the ask says only that they haven't answered
-        tier = "regular" if exp_from in ("regulars", "test") else "unanswered"
+    if not projecting:  # projecting: the unanswered raiders are already counted as coming
+        word = {"raiders": "a raider, hasn't answered", "test": "test bench, hasn't answered"}.get(exp_from, "hasn't answered")
+        # "raider" only where the bot can tell (a test run's puppets stand in for them); on an ad hoc run, or with no guild
+        # roster read, the pool is every main, and the ask says only that they haven't answered
+        tier = "raider" if exp_from in ("raiders", "test") else "unanswered"
         bodies += [(tier, m, c, word) for m, c in pool if c and reg.can_raid(c) and str(m.discord_id) not in ev.signups]
     if not is_test_run(reg, ev):
         # everyone else with a main — never a test puppet on a real run (a test run's pool is the puppets + the tester)
         others = sorted([(m, m.main) for m in reg.members.values() if m.main and reg.can_raid(m.main) and not m.test and m.discord_id not in pool_ids and str(m.discord_id) not in ev.signups], key=lambda mc: _rank_key(reg, mc[0]))
-        bodies += [("other", m, c, "not a regular, no answer") for m, c in others]
+        bodies += [("other", m, c, "not a raider, no answer") for m, c in others]
 
     def char_of(p: dict) -> RegisteredCharacter | None:
         m = p["m"]
@@ -4442,7 +4427,7 @@ def role_plan(reg: Registry, rs: "RaidStore | None", ev: RaidEvent, team: dict |
         _, kind, p, character, spec, words = mv
         vac = p["role"]
         left, floor = count(vac) - 1, need.get(_dps(vac), 0)
-        unsigned = "" if p["signed"] else " · a regular, hasn't answered yet"
+        unsigned = "" if p["signed"] else " · a raider, hasn't answered yet"
         a = FillAsk(discord_id=p["uid"], display_name=p["name"], kind=kind, role=role, character=character, spec=spec, reason=reason_for(role, k), vacates=vac)
         if left >= floor:
             a.why = f"{head}{words}{unsigned} · {_role_word(vac)} stays {left}" + (f" of {floor} minimum" if floor else "")
@@ -4591,11 +4576,11 @@ def tentative_cover_lines(plan: "Plan") -> list[str]:
 
 
 def early_warning(reg: Registry, rs: "RaidStore | None", ev: RaidEvent, plan: "Plan | None" = None) -> bool:
-    """Post the officer health card as soon as a recurring sheet opens? Yes when the series has regulars and, counting
+    """Post the officer health card as soon as a recurring sheet opens? Yes when the raiders are known and, counting
     the ones who haven't answered (minus anyone away) as coming, a tank or healer minimum is still short — officers
-    see the hole (and the Suggested block) days before the reminder. Never for ad hoc or test runs, or a series
-    nobody curated (nothing to base it on). `plan`: role_plan already computed for this run (ev_json passes its own)."""
-    if ev.state != "open" or run_kind(reg, ev) != "recurring" or is_test_run(reg, ev) or expected_from(reg, ev) != "regulars":
+    see the hole (and the Suggested block) days before the reminder. Never for ad hoc or test runs, or while
+    no guild roster is read (nothing to base it on). `plan`: role_plan already computed for this run (ev_json passes its own)."""
+    if ev.state != "open" or run_kind(reg, ev) != "recurring" or is_test_run(reg, ev) or expected_from(reg, ev) != "raiders":
         return False
     return bool((plan or role_plan(reg, rs, ev)).short["roles"])
 
@@ -4770,14 +4755,14 @@ def _plays_words(character: str, spec: str, base: str | None) -> str:
 
 def _short_why(plan: "Plan", short: dict, prelock: bool) -> str:
     """Why a short raid has no switch to show, and what to do (PAGE_WORDS): its only moves need a cover (the Suggest… /
-    Fill seats… screen has them), the asks already out cover it, the regulars who haven't answered are counted as
+    Fill seats… screen has them), the asks already out cover it, the raiders who haven't answered are counted as
     coming (before the lock), or nobody free can play the role."""
     from .constants import PAGE_WORDS
     from .raid_buttons import RUN_WORDS
 
     if any(st.role and st.options and all(len(o) != 1 for o in st.options) for st in plan.seats):
         return PAGE_WORDS["short_cover"].format(screen=RUN_WORDS["suggest" if prelock else "fill"])
-    covered = not plan.short["roles"]  # every short seat is covered by the asks out or the regulars counted as coming
+    covered = not plan.short["roles"]  # every short seat is covered by the asks out or the raiders counted as coming
     if covered and plan.waiting:
         return PAGE_WORDS["short_asked"]
     if covered and prelock and plan.expected:
@@ -4879,7 +4864,7 @@ def event_switches(reg: Registry, rs: "RaidStore", first: RaidEvent, *, viewer: 
 
 # THE words for how an ask (or a would-be cover) reaches someone (FillAsk.kind): the fill screens on both surfaces, the
 # thread lines, the health hints and the site's fill modal and Detail (meta.ask_kinds) — design §5.56 phase 2
-ASK_HOW = {"sub": "from the bench", "regular": "a regular, no answer yet", "unanswered": "no answer yet", "other": "not a regular",
+ASK_HOW = {"sub": "from the bench", "raider": "a raider, no answer yet", "unanswered": "no answer yet", "other": "not a raider",
            "flex": "extra role", "offspec": "offspec", "alt": "on an alt"}
 # what a role's cover DOES, for "Could tank: …" (the owner's review, 2026-11-22: "declared flex: Rhoz" never said what for)
 COULD = {"tank": "tank", "healer": "heal", "melee": "play melee", "ranged": "play ranged"}
@@ -5228,7 +5213,7 @@ def health_data(reg: Registry, ev: RaidEvent, team: dict) -> dict:
     for b in profile.party_buffs():
         providers = [s.display_name for s in ins if b.provided_by(profile.spec(s.cls, s.spec))]
         buffs.append({"id": b.id, "abbr": b.abbr, "colour": b.colour, "name": b.short, "providers": providers})
-    unresp = [m.display_name for m, _c in not_answered(reg, ev)]  # the expected (regulars) who haven't answered; ad hoc: nobody
+    unresp = [m.display_name for m, _c in not_answered(reg, ev)]  # the expected (raiders) who haven't answered; ad hoc: nobody
     hc_level = "green" if len(ins) >= size else ("amber" if len(ins) + len(subs) >= size else "red")
     # headcount is a 4-tuple (in, size, 0 [was tentative], sub): the cards and the pool data share the shape
     return {"headcount": (len(ins), size, 0, len(subs)), "headcount_level": hc_level, "roles": roles, "buffs": buffs, "unresponsive": unresp, "rosters": n_rosters,
@@ -5503,16 +5488,16 @@ def run_first_come(reg: Registry, ev: RaidEvent) -> bool:
 
 def seat_bonus(reg: Registry, rs: RaidStore, ev: RaidEvent, players: list[Player]) -> dict[str, int]:
     """Per-player selection bonus from the run's weights: rank, main over alt, sat out last window, signup order, and
-    being a REGULAR of the run's series signed with their regular character (D9: a weight above one rank step, so a
+    being a RAIDER signed with the character they bring (the stored weight's key stays `regular`) (D9: a weight above one rank step, so a
     strong outsider can still win a role seat). A signup an officer's ask changed (source "fill": "Wren brings Fern")
-    keeps the main and regular weights the member had — doing the officers a favour never costs the seat. Ad hoc runs are first come: signup order counts per position (each
+    keeps the main and raider weights the member had — doing the officers a favour never costs the seat. Ad hoc runs are first come: signup order counts per position (each
     earlier joiner `signup_order` points ahead of the next), rank and sat-out don't count by default.
-    Keyed by this run's signup names (the solver's handle); sat-out and regulars match discord ids, so a rename keeps them."""
+    Keyed by this run's signup names (the solver's handle); sat-out and raiders match discord ids, so a rename keeps them."""
     w = run_weights(reg, ev)
     adhoc = run_kind(reg, ev) == "adhoc"
     first_come = run_first_come(reg, ev) if not is_follow(ev) else adhoc  # a later raid keeps its kind's rule, as before
     sat = sat_out_last_window(reg, rs, ev) if int(w.get("sat_out", 0)) else set()
-    regs = {} if adhoc or is_test_run(reg, ev) else {m.discord_id: c.label for m, c in run_regulars(reg, ev)}
+    regs = {} if adhoc or is_test_run(reg, ev) else {m.discord_id: c.label for m, c in run_raiders(reg, ev)}
     n = max(1, len(players))
     out = {}
     for p in players:
@@ -7526,7 +7511,7 @@ def unlock(reg: Registry, rs: RaidStore, ev: RaidEvent, by: str, *, fills: bool 
 
 def rostered_runs(reg: Registry, rs: RaidStore, m: Member) -> list[tuple[RaidEvent, str]]:
     """The live locked runs (not past their close) where `m` holds a seat, with the character seated — read from the run files (the member
-    file keeps no per-run membership: RegisteredCharacter.rosters is for regular series, roster redesign Phase 0).
+    file keeps no per-run membership: RegisteredCharacter.rosters holds old regular spots nothing reads any more).
     Shown by /me view, the registration card's status, help and the site's member JSON."""
     out = []
     for ev in rs.live():
@@ -7968,7 +7953,7 @@ def short_why(reg: Registry, ev: RaidEvent) -> str | None:
         return ", ".join(head) or None
     names = [c.label for _m, c in waiting[:5]] + ([f"+{len(waiting) - 5} more"] if len(waiting) > 5 else [])
     k = len(waiting)
-    noun = (f"{k} regular{'' if k == 1 else 's'}" if expected_from(reg, ev) == "regulars" else str(k))
+    noun = (f"{k} raider{'' if k == 1 else 's'}" if expected_from(reg, ev) == "raiders" else str(k))
     return ", ".join(head + [f"{noun} {'hasn' if k == 1 else 'haven'}'t answered: {', '.join(names)}"])
 
 
@@ -8020,14 +8005,14 @@ def spec_switches(reg: Registry, ev: RaidEvent) -> list[dict]:
     return out
 
 
-def regulars_not_rostered(reg: Registry, ev: RaidEvent) -> list[dict]:
-    """A recurring run's regulars who answered Join / Bench but hold no seat (who gets priority next time) — the lock
-    card's 'Regulars not rostered' as data. Empty for ad hoc and test runs and before lock."""
+def raiders_not_rostered(reg: Registry, ev: RaidEvent) -> list[dict]:
+    """A recurring run's raiders who answered Join / Bench but hold no seat (who gets priority next time) — the lock
+    card's 'Raiders not rostered' as data. Empty for ad hoc and test runs and before lock."""
     if ev.state == "open" or not ev.all_rosters or run_kind(reg, ev) != "recurring" or is_test_run(reg, ev):
         return []
     seated = {player_uid(ev, p) for p in ev.seated()}
     out = []
-    for m, c in run_regulars(reg, ev):
+    for m, c in run_raiders(reg, ev):
         sg = ev.signups.get(str(m.discord_id))
         if sg and sg.status in ("in", "sub") and m.discord_id not in seated:
             out.append({"uid": str(m.discord_id), "display_name": m.display_name, "character": c.label, "cls": c.cls, "spec": c.spec, "status": sg.status})
@@ -8241,26 +8226,18 @@ def character_changes(reg: Registry, m: Member | None, rows) -> list[dict]:
 
 
 def character_effects(reg: Registry, rs: RaidStore, m: Member, change: dict) -> list[dict]:
-    """What one character change does to the live runs, without doing it: [{ev, kind: seat|answer|regular|ask|rank,
+    """What one character change does to the live runs, without doing it: [{ev, kind: seat|answer|ask|rank,
     action: free|keep|rewrite|clear|repoint|none, text}] in the words every surface prints (the Discord confirm screens,
     the web's {preview: true}, plain text's diff). Rules (D24): retire / delete → an open sheet's Join or Bench with it is
-    cleared (a No thanks moves to another character), a locked seat on it is handed back and the bench asked, its
-    regular series drop it; a respec → the sheet answer is rewritten (sheets snapshot the spec), a locked seat in the
+    cleared (a No thanks moves to another character), a locked seat on it is handed back and the bench asked; a respec → the sheet answer is rewritten (sheets snapshot the spec), a locked seat in the
     same role follows it, a role flip on a locked RECURRING run keeps the seat as it is and tells the officers (an ad hoc
     run hands it back: first come); a name → answers and seats take the new name; a new main → the rank moves with it."""
     kind, label = change["kind"], change["label"]
     out: list[dict] = []
-    char = next((c for c in m.characters if c.label == label), None)
     if kind == "main":
         if m.main is not None and m.main.label != label:
             out.append({"ev": None, "kind": "rank", "action": "none", "text": f"Rank {m.main.rank} moves to {label} with the main, and {m.main.label} becomes an alt."})
         return out
-    if kind in ("retire", "delete") and char is not None:
-        for k in list(char.rosters):
-            from .consequences import series_words
-
-            out.append({"ev": None, "kind": "regular", "action": "none",
-                        "text": f"{label} stops being a regular of {series_words(reg, k)}, because {'retired' if kind == 'retire' else 'deleted'} characters aren't regulars."})
     for ev in rs.live():
         if not on_bench_side(reg, ev, m):
             continue
@@ -8455,9 +8432,9 @@ def open_rules(reg: Registry, instance: str, sid: str | None, kind: str) -> list
     lock = hours_words(float(sd["lock_hours_before"]))
     if kind == "adhoc":
         return [f"This is a one-off event, so seats go {FIRST_COME}.",
-                "There are no regulars or reminders" + (", and the rostered are asked to confirm." if sd.get("confirm") else ", and Join is the commitment."),
+                "Nobody is expected or reminded" + (", and the rostered are asked to confirm." if sd.get("confirm") else ", and Join is the commitment."),
                 f"Signups lock {lock} before the start, and a role swap waits for an officer."]
-    return ["This is a scheduled event, so its regulars are expected." + (" The rostered are asked to confirm." if sd.get("confirm") else ""),
+    return ["This is a scheduled event, so your raiders are expected." + (" The rostered are asked to confirm." if sd.get("confirm") else ""),
             f"Signups lock {lock} before the start."]
 
 

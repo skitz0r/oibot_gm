@@ -382,7 +382,7 @@ def readiness(reg: Registry, rid: str, rs=None) -> dict:
      comp: [{key, want, min, have, level, why, note, source, flex, flex_who}],
      short: [{key, have, want, why}], notes: [str],
      plan: {mains, by_role: {role: n}, flex: {role: [names]}, single_provider: [{buff, who}], no_provider: [buff names]},
-     series: raidcycle.series_outlook(rid) — each recurring series' regulars against the tank/healer minimums (green / amber /
+     series: raidcycle.series_outlook(rid) — each recurring series: the raiders against the tank/healer minimums (green / amber /
      red, with who could cover or whom to recruit) and its 4-week forecast}"""
     if rid not in reg.profile.raids:
         raise KeyError(f"unknown raid {rid!r}")

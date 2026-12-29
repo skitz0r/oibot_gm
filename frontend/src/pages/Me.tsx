@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Box, Button, Card, Group, Stack, Switch, Text, Title } from "@mantine/core";
+import { Box, Card, Group, Stack, Switch, Text, Title } from "@mantine/core";
 import css from "./me.module.css";
-import { api, type Me, type Meta, type MyRegular } from "../api";
+import { api, type Me, type Meta } from "../api";
 import { AskCard, EarlierNotices, NoticesCard } from "../components/AskCard";
-import { GameIcon } from "../components/Icons";
-import { classColour } from "../theme";
-import { CardHeader, fail, ok } from "../components/Page";
+import { fail, ok } from "../components/Page";
 import { useConfirm } from "../components/ConfirmModal";
 import { usePoll } from "../hooks/usePoll";
 import { useLive } from "../hooks/useLive";
@@ -53,10 +51,6 @@ export function MePage({ meta }: { meta: Meta }) {
   usePoll(() => { if (!editing) load(); });
   useLive(() => { if (!editing) load(); }, ["run:", "member", "memory"]);
 
-  async function stepDown(r: MyRegular) {
-    if (!(await ask({ title: `Step down from ${r.label}?`, message: `You stop being one of its regulars (${r.character}): the bot no longer expects your answer or reminds you. You can still Join any of its sheets. To come back, ask an officer.`, confirmLabel: "Step down", color: "red" }))) return;
-    try { const x = await api.post<{ message: string }>("/api/me/regular/remove", { series: r.series }); ok(x.message); load(); } catch (e) { fail(e); }
-  }
   async function setDm(on: boolean) { try { await api.post("/api/me/dm", { on }); ok(on ? "DMs on" : "DMs off"); load(); } catch (e) { fail(e); } }
   // one line: where you stand on your next raid, else what the page is for (finding 33: no dot chain of counts)
   const summary = useMemo(() => {
@@ -103,20 +97,6 @@ export function MePage({ meta }: { meta: Meta }) {
         <Stack gap="lg" style={{ minWidth: 0 }}>
           {!me.must_apply && <MyLootCard meta={meta} />}
           {!me.must_apply && me.characters.length > 0 && <AttendanceCard meta={meta} />}
-          {(me.regulars || []).length > 0 && (
-            <Card>
-              <CardHeader title="My regular raids" />
-              {me.regulars!.map((r) => (
-                <CardLine key={r.series} title={r.label} value={
-                  <Group gap={6} wrap="nowrap">
-                    <GameIcon meta={meta} kind="spec" id={`${r.cls}:${r.spec}`} size={16} title={`${r.spec} · ${r.role}`} />
-                    <Text size="xs" c={classColour(meta, r.cls)}>{r.character}</Text>
-                  </Group>}>
-                  <Button size="compact-sm" variant="default" style={{ flexShrink: 0 }} onClick={() => stepDown(r)}>Step down</Button>
-                </CardLine>
-              ))}
-            </Card>
-          )}
           <Card>
             <CardLine title={<>Direct messages <FieldHelp label="Direct messages" text={dmHelp} inline /></>} value={me.dm ? "On" : "Off"}>
               <Switch aria-label="Direct messages" checked={me.dm} onChange={(e) => setDm(e.currentTarget.checked)} />

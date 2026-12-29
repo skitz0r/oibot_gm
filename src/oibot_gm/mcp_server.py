@@ -292,7 +292,7 @@ def guild_overview(guild: Guild = None) -> dict:
         "raids": [{"id": r["id"], "name": r["name"], "size": r["size"], "slots": r["slots"], "lockout_days": r["lockout_days"], "minimum": r.get("minimum"),
                    "split_policy": r["split_policy"], "opened": r["opened"], "live": r["live"],
                    # sheet timing is each schedule's own (C7): its `week` (when the sheet opens, the nudge, the lock, the confirm deadline)
-                   "schedules": [{"id": s["id"], "name": s["name"], "label": s["label"], "class": s.get("class"), "regulars": s.get("regulars", 0), "next": s.get("next", []),
+                   "schedules": [{"id": s["id"], "name": s["name"], "label": s["label"], "class": s.get("class"), "next": s.get("next", []),
                                   "week": s.get("effective")} for s in r.get("schedules", [])]} for r in raids.get("raids", [])],
         "live_runs": live,
         "test_bench": cfg.get("test_bench"),
@@ -314,8 +314,8 @@ def list_runs(guild: Guild = None) -> dict:
 @mcp.tool()
 def get_run(run: str, guild: Guild = None) -> dict:
     """One run in full: timeline (nudge / lock / confirm), counts, every signup with character/spec/role/status/pin,
-    `kind` (recurring | adhoc) and `series`, `not_answered` = who the bot expects and hasn't heard from (the series'
-    regulars; `expected_from` says regulars | everyone (no regulars set) | test | none (ad hoc)), `regulars` = each regular
+    `kind` (recurring | adhoc) and `series`, `not_answered` = who the bot expects and hasn't heard from (the
+    raiders; `expected_from` says raiders | everyone (no guild roster read) | test | none (ad hoc)), `raiders` = each raider
     with what they answered, absences that day, double-booked members, what the roster still needs, the board (bank and
     rosters with their groups; after lock the actual rosters), confirmations, fill asks, callouts (with the member's
     note), split settings, the run's log, `rev` (pass it to set_layout) and, for an open sheet, `health` (headcount
@@ -329,7 +329,7 @@ def list_raids(guild: Guild = None) -> dict:
     """Every raid of the game profile with the guild's settings: size, slots, lockout, length, seat weights, split policy,
     notes, `minimums` (the guild's own, with reasons) and `minimum` (what every run reads: the guild's over the game's),
     which fields the guild changed, live-run count, and its schedules (id, name, kind, class recurring|adhoc, series key,
-    regulars count, a plain-words label, the schedule's OWN sheet timing — when the sheet opens, the nudge, the lock, the
+    a plain-words label, the schedule's OWN sheet timing — when the sheet opens, the nudge, the lock, the
     confirm deadline, fill asks, the switches — seat weights, the next runs). Sheet timing is never on the raid."""
     return api(guild).get("/api/raids")
 
@@ -364,9 +364,9 @@ def config_summary(guild: Guild = None) -> dict:
 
 
 @mcp.tool()
-def list_regulars(raid: str, schedule: str | None = None, guild: Guild = None) -> dict:
-    """The REGULARS of a raid's recurring schedules: per series (its schedule id, `key`) its name, words label, whether it is
-    active, rosters per run, each regular (display name, character, class, spec, role), the role counts against the
+def list_raiders(raid: str, schedule: str | None = None, guild: Guild = None) -> dict:
+    """The RAIDERS a raid's recurring schedules expect: per series (its schedule id, `key`) its name, words label, whether it is
+    active, rosters per run, each raider (display name, character, class, spec, role), the role counts against the
     tank/healer minimums (level green / amber / red, who could cover, whom to recruit) and the 4-week forecast.
     `raid` = id or name; `schedule` = one schedule id (default: every recurring schedule of the raid). Read-only."""
     rid = get_raid(raid, guild)["id"]
@@ -375,7 +375,7 @@ def list_regulars(raid: str, schedule: str | None = None, guild: Guild = None) -
     if schedule:
         rows = [s for s in rows if s.get("key") == schedule.strip().lower()]
         if not rows:
-            raise ToolError(f"{raid} has no recurring schedule {schedule} (get_raid lists them; a schedule opened by an officer has no regulars)")
+            raise ToolError(f"{raid} has no recurring schedule {schedule} (get_raid lists them; a schedule opened by an officer expects nobody)")
     return {"raid": rid, "series": rows}
 
 
@@ -468,7 +468,7 @@ def open_run(raid: str, when: str | None = None, schedule: str | None = None, fo
              channels: dict[str, str] | None = None, raid_team: dict | None = None, guild: Guild = None) -> str:
     """Open a signup sheet now for `raid` (id or name): its next scheduled run, or a start `when` as 'YYYY-MM-DD
     HH:MM' in guild time — one of its upcoming runs at that exact time opens as that run, any other time is a one-off
-    AD HOC run (first come, no regulars, no reminder, no confirmations, locks 2 h before). `schedule` (an id from
+    AD HOC run (first come, nobody expected, no reminder, no confirmations, locks 2 h before). `schedule` (an id from
     get_raid's schedules) picks that schedule's next run, or with `when` its settings — a pickup template (ad hoc)
     always needs `when`. `follow` ('<raid id> x<N>', e.g. 'barrow_deeps x2'): a second raid the same night from the same
     signup, starting when the first ends. `lineup` ([{raid, rosters, starts?}], up to three): the raids after the first
@@ -501,7 +501,7 @@ def reschedule_run(run: str, when: str | None = None, timing: dict | None = None
     nudge | confirm (on/off) | auto_lock (on/off: Lock by itself, once Auto Lock — off = no lock by the clock, an officer locks it) |
     auto_lock_fill (on/off: Fill empty seats from people who joined — off = the clock's lock rosters the board as it stands) |
     extra_rosters (on/off: Add rosters when more people join than fit — on = the lock may add full rosters from extra signups) |
-    first_come (on = first to join, off = by priority) | weights ({regular, rank, main,
+    first_come (on = first to join, off = by priority) | weights ({raider, rank, main,
     sat_out, signup_order: 0-6}, the ones to change) | split_policy (balanced | first | rotation for the raid `run`
     names, or {run key: strategy}) — before the lock only — and fill_ask_hours (hours) | autofill (on/off), which still
     change after the lock; its schedule keeps its own. On a Raid team event also confirm_buttons | roster_ping (on/off) and
@@ -949,7 +949,7 @@ def schedule_set(schedule: str, field: str | None = None, value: Any = None, fie
     (Fill empty seats from people who joined: that lock fills the open seats) (bools) — the schedule's own sheet timing | sheet_channel |
     officers_channel | loot_log_channel | board_channel (a channel id, null = the guild's: where the events it opens post
     their signup sheet, officers' cards, loot log lines and board post — events already open keep theirs) | split_policy | weights (the schedule's own
-    seat weights {rank, main, sat_out, signup_order, regular}; a key set to null follows the raid) | follow ('<raid id>
+    seat weights {rank, main, sat_out, signup_order, raider}; a key set to null follows the raid) | follow ('<raid id>
     x<N>' or null: a second raid the same night from the same signup, starting when the first ends). A sheet-timing field
     set to null goes back to the game's suggestion; split_policy null goes back to the raid's. Runs already open keep
     their times. `preview=True`: what would change, nothing saved."""
@@ -965,8 +965,8 @@ def schedule_set(schedule: str, field: str | None = None, value: Any = None, fie
 
 @mcp.tool()
 def schedule_remove(schedule: str, preview: bool = False, guild: Guild = None) -> str | dict:
-    """Remove a schedule by its id alone (officers). Runs already open keep their times; its regulars come off it (they
-    see a notice, nobody is DMed). `preview=True` names them first."""
+    """Remove a schedule by its id alone (officers). Runs already open keep their times.
+    `preview=True` shows the box first."""
     return ops_change(guild, [{"kind": "schedule_remove", "target": schedule.strip()}], preview)
 
 
@@ -1136,19 +1136,6 @@ def set_raiders(members: list[str], on: bool, preview: bool = False, guild: Guil
     d = api(guild).post("/api/members/raiders", {"members": members, "on": bool(on), "preview": bool(preview)}, actor=not preview)  # D8
     return " ".join(d["sentences"]) if preview else msg(d)
 
-
-@mcp.tool()
-def set_regular(raid: str, member: str, on: bool = True, schedule: str | None = None, character: str | None = None, guild: Guild = None) -> str:
-    """Add (`on` true) or remove a REGULAR of a recurring schedule: `raid` id or name, `schedule` id from get_raid's
-    schedules (none = the raid's only recurring schedule; weekly or lockout only — pickup templates and one-offs are
-    ad hoc and have no regulars), `member` (name, character or id), `character` = which of theirs raids there (default
-    their main; one per member per schedule). Regulars are expected on every sheet of the schedule (get_run's
-    not_answered lists the ones who haven't answered; the reminder goes to them) and weigh more at lock; nothing is
-    answered for them. Same route as the Schedules page's Regulars."""
-    return msg(api(guild).post("/api/admin/raid/regulars", {"raid": raid, "schedule": schedule or "", "member": member, "character": character or "", "on": bool(on)}))
-
-
-# ---------------------------------------------------------------- writes: config (owner) and the test bench
 
 @mcp.tool()
 def set_channel(kind: str, channel: str | None = None, clear: bool = False, preview: bool = False, guild: Guild = None) -> str | dict:
@@ -1515,7 +1502,7 @@ def unlink_character(member: str, character: str, preview: bool = False, guild: 
 
 @mcp.tool()
 def move_character(member: str, character: str, to: str, preview: bool = False, guild: Guild = None) -> str:
-    """Move one character to another member (`to` = a name or id): the record with its wishlist, regular spots and armory
+    """Move one character to another member (`to` = a name or id): the record with its wishlist and armory
     link, its past loot and attendance, its signups and seats on live runs. Both get a notice, nobody a DM. Refused while
     it holds an open ask, or when `to` already has a character of that name. A decision: needs OIBOT_MCP_ACTOR;
     `preview=true` = the sentences only (no actor)."""

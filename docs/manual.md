@@ -47,7 +47,7 @@ understands; it answers in the words below.
   waiting for an answer, and each person the bot DMed about that event with how they answered. Officers only; the
   event's own **Activity** log is a different list (what changed on the event).
 - **One-off** — an event an officer opens for one night: with **New event**, or from a schedule an officer opens
-  (*Opened by an officer*). It has no regulars; by default it is first come and locks 2 hours before, and it asks
+  (*Opened by an officer*). By default it is first come and locks 2 hours before, and it asks
   nobody to confirm.
 - **Minimum** — the fewest of a role (tank, healer, melee, ranged), a class or a spec an event's raid takes: one number,
   with an optional reason, and no upper limit (*"at least 3 healers"*). A lock that fills meets every minimum first and never
@@ -69,22 +69,20 @@ understands; it answers in the words below.
   game's suggestion. A one-off locks 2 hours before and, by default, asks nobody to confirm.
 - **The four switches** of *From signup to raid* (New schedule, Edit schedule and Edit event; each has a **(?)** that says
   the same — hover it, tab to it or tap it). They had other names until 29 Dec 2026: *Lock Confirmation* is *Ask everyone
-  rostered to confirm*, *Automated Fill Requests* is *Who fills open seats*, *Sheet Opening DM* is *DM the regulars when the
-  sheet opens*, *Auto Lock* is *Lock by itself*, *Auto-fill on Auto Lock* is *Fill empty seats from people who joined*,
+  rostered to confirm*, *Automated Fill Requests* is *Who fills open seats*, *Sheet Opening DM* is *DM your raiders when the sheet opens*, *Auto Lock* is *Lock by itself*, *Auto-fill on Auto Lock* is *Fill empty seats from people who joined*,
   *Extra Rosters* is *Add rosters when more people join than fit*. **By default the lock only closes signups**: *Ask everyone rostered to confirm*,
   and *Fill empty seats from people who joined* start *Off* and *Who fills open seats* is *An officer* on a new schedule and a new one-off, so the lock
   rosters the board as it stands, asks nobody to confirm and DMs nobody for an open seat until an officer turns one on.
   When this version first starts, the bot turns all three off once on every schedule and live event (on a locked
   event only the bot's fill requests); one an officer turns back on after that stays on. **No DM goes out about an
-  event unless one of these switches allows it**: *Signup Reminder* and *DM the regulars when the sheet opens* start *Off* too, on a new
+  event unless one of these switches allows it**: *Signup Reminder* and *DM your raiders when the sheet opens* start *Off* too, on a new
   schedule and a new one-off. A schedule saved before keeps what it holds. Someone the bot has marked as not in the
   Discord server is never DMed and is never expected on a sheet; an ask for them waits on their Me page. Even with a
   switch on, the DM waits for an officer's OK on the event's **DMs** tab (§4). The *Details* of an event, a coming-up night and a schedule name them the
   same way, with the same **(?)**: *Ask everyone rostered to confirm* (*Yes* / *No*), *Who fills open seats* (*The bot DMs players* / *An officer*) and
   the *Reminder*'s time:
-  - **Signup Reminder** — when the reminder goes out (**Goes out**), each regular with no answer gets a DM with Join,
-    Bench and No thanks. With no regulars yet, every member in the server without an answer gets it, except those
-    with DMs off. It starts *Off*. One-off events remind nobody, and the officers' health card goes out at that time either way. A Save box
+  - **Signup Reminder** — when the reminder goes out (**Goes out**), each raider with no answer gets a DM with Join,
+    Bench and No thanks, except those with DMs off. Until the bot has read the guild's roster, every member in the server without an answer gets it. It starts *Off*. One-off events remind nobody, and the officers' health card goes out at that time either way. A Save box
     names its time *Signup Reminder goes out*.
   - **Ask everyone rostered to confirm** — at the lock, everyone rostered on the event's first raid gets a DM to Confirm or say Can't
     make it (later raids of the event never ask). With DMs off the ask waits on their Me page, and a seat unanswered
@@ -95,8 +93,8 @@ understands; it answers in the words below.
     Confirm wins. Can't make it, or no answer in the time set under **Ask the next person after**, asks the next person. With *An officer*, a
     No to an ask an officer sent asks nobody else. A role switch waits
     for an officer; officers fill the other seats with **More › Fill seats…**.
-  - **DM the regulars when the sheet opens** (the Schedules page only) — when the sheet opens, each regular gets a DM with their answer so
-    far and the sheet's buttons, and when the roster locks. With no regulars yet, every member in the server gets it,
+  - **DM your raiders when the sheet opens** (the Schedules page only) — when the sheet opens, each raider gets a DM with their answer so
+    far and the sheet's buttons, and when the roster locks. Until the bot has read the guild's roster, every member in the server gets it,
     and nobody with DMs off is sent one. It starts *Off*.
 - **Lock by itself** and, under it, **Fill empty seats from people who joined** (*On* / *Off*; Lock by itself starts *On* and Fill empty seats from people who joined
   starts *Off*, so by default the lock only closes signups). A schedule holds them for its events, and
@@ -138,7 +136,7 @@ understands; it answers in the words below.
   next nights an active schedule opens (its *Coming up*), and (before any sheet has opened) when the first one does.
   A raid with none says so and how to change it (add a schedule; make a New event on the Events page).
 - **Priority** — what decides between joiners at the lock on a schedule's event when more join than there are seats:
-  rank, main over alt, who sat out last time, who signed up early, and being a regular (each with a weight officers set
+  rank, main over alt, who sat out last time, who signed up early, and being a raider (each with a weight officers set
   per raid on the Raids page's Priority view, or per schedule on the Schedules page). A one-off is first come instead;
   **Edit event** can set an event to *First to join* or *By priority*.
 - **Rostered** — you have a place on a locked event's roster. On a schedule's event you are asked to Confirm or say Can't
@@ -204,10 +202,10 @@ understands; it answers in the words below.
   called *Raid nights*).
 - **Raid team** — a schedule or one-off event nobody signs up for: every raider is expected unless they are absent. The other
   kind is **Signups**, where people join each event on its signup sheet. See *A raid team event* in §4.
-- **Regulars** — the people expected every week on a schedule that repeats, each on one character. Regulars belong to the
-  schedule, not to the raid: removing the schedule takes them off it. Officers keep the list (each schedule's *Regulars* on the
-  Schedules page, or `/roster add`); nothing is answered for them, they press Join like everyone else, and being one
-  counts at lock.
+- **Raider** — someone every schedule that repeats expects: a linked character in the guild at the rank Config › Settings ›
+  **Raiders** names, or above it, or anyone marked **Always a raider** on the Members page (§8). Nothing is answered for them,
+  they press Join like everyone else, and being one counts at lock. Until 29 Dec 2026 each schedule had its own list of
+  *regulars*; raiders took its place.
 - **Listening** (owner) — a channel the bot reads without being tagged: it answers what is clearly for it there.
   *Watches* means it only notes what it would have answered; *Replies* means it answers. The owner chooses the channels
   (§8c *Listening*).
@@ -237,7 +235,7 @@ understands; it answers in the words below.
 - **Set name…** — where the game has an armory, a character gets its name from one armory lookup: the name you type is
   looked up and, when found, the character takes that name and is linked in the same press. A character counts as soon
   as it is registered; nobody confirms it (the owner, 2026-12-15).
-- **Retire / delete** — **retire** takes a character off sheets, rosters and the regulars and keeps it on the record as
+- **Retire / delete** — **retire** takes a character off sheets and rosters and keeps it on the record as
   retired, with its history; **delete** removes it from the record for good. Either way a seat it holds is released.
   Prefer retire.
 - **Not in the server** — the bot noticed this member is not in the guild's Discord server (they left, or were imported
@@ -525,8 +523,8 @@ inbox** (§4 *Your inbox*): every ask waiting for you — Confirm / Can't make i
 "could you come?" — as a card with its two buttons and its deadline, then your **Notices** (what happened that you
 should know: not rostered, a seat released, an officer answered for you, an event cancelled…; the ones you marked read wait under **Earlier notices**), and
 **My raids and absences**, one list by date: each absence, and each open or locked raid with
-Join · Tentative · Bench · No thanks (and *Can't make it…* once an event is locked) — the same answers as the sheet's buttons; each sheet's badge says where you stand (*rostered*, *not rostered* when the lock left you out, or your answer) and the event's state (*open for signup*, *locked*), and its raid links to the event on **Events**. **Events** shows what the signup sheet in Discord shows everyone: a list of live events (*Open*, each with your own answer, and *locked* beside it once it locks) and the next nights (*Coming up*, a line each until their sheet opens), beside one event — its date with the raids it plays under it, **Your answer** (an ask waiting for you, then the same buttons as the Me page; with no character yet it says to register one first), its *Details* (lineup, priority, when it locks, when to confirm by, the sheet in Discord), the *Signups* by class (*Joined*, *Tentative*, *Bench*, *No thanks*, *Away*) and, once it locks, the *Roster*: each roster's groups, one member per line, with the confirmation marks on the first raid and, under each name, what that person keeps up in the raid (a raid that locked with nobody on it says so). If the page can't load, it says so and tries again by itself. Nothing there changes anything but your own answer. Every Discord link to an event opens it, and a link to an event that has finished or was cancelled says so above the list. On a phone the list comes first, then the event under *Back to Events*. An officer's Events page is the one below, unchanged; officers get, in the left rail, **Events** (every event in a list — *Open*, *Coming up*, *History* — beside one event in sections, with **New event**, **Edit event** and the **More** menu for the raid-night levers: §4 *The Events page*; the old Rosters address opens it, and an old link to one night opens its event), **Schedules** (every schedule in a list — *Active* and *Paused*, each with when it repeats — beside one schedule in sections; on a phone the list first, then the schedule under *Back to Schedules*. A schedule's header has **Edit**, **Pause** / **Resume** and **Remove**, each showing the bot's box first — what changes, who is told, what can be undone — and writing on its second press; a box whose facts changed while it was open shows the new ones and waits again. *Details* (when it repeats, its first event — or the next one if resumed —, priority, *Ask everyone rostered to confirm* (*Yes* / *No*), *Lock by itself* and, while it is *On*, *Fill empty seats from people who joined* (*On* / *Off*), *Who fills open seats* (*The bot DMs players* / *An officer*), one answer for the whole evening when it plays several raids; those and *From signup to raid*'s *Reminder* carry the editor's **(?)**, the same sentence), *Lineup* (each raid with its start and seats), *From signup to raid* (when the sheet opens, the reminder, the lock — *An officer locks it.* when Lock by itself is off —, confirm by, and how many open events keep their own timing), *Next events* (the next three nights with when each sheet opens and locks — or *An officer locks it.*; a night links its event, or its coming-up page on the Events page) and *Regulars* (how many for how many seats, who is expected without regulars, what the regulars are short, the next four weeks — each short night with **Open this event early** while it can open, greyed with the reason when it can't —, **Add a member** by searching the members, and each regular with a **Remove** that asks first; their answer on an open event is untouched). A schedule whose raid left the game is listed, says so, shows no next events and keeps its Remove. Regulars of a removed schedule are listed under the list, each with Remove. **New schedule** and **Edit** open the lineup builder: *Start from* (a new one copies a lineup), *Details* (the name; a new one's id), *Lineup* (the same builder as New event; an edit keeps the first raid), *Repeats* (**Weekly** event times, a row each with **Add another time** — the day and time a row shows count as they are —, **By lockout** and its start — both picked, never typed — or **Opened by an officer**, chosen once when the schedule is made), *From signup to raid* (when the sheet opens and locks from a list such as *5 days before*, a preset, **Lock by itself** with **Fill empty seats from people who joined** under it (greyed while Lock by itself is off), **Signup Reminder** with when it **Goes out**, **Ask everyone rostered to confirm** with **Confirm by**, **Who fills open seats** with **Ask the next person after**, **DM the regulars when the sheet opens** — each switch with a **(?)** that says exactly who is sent what and when, §1a *The four switches*) and *Priority* (the five weights from 0 to 6 and the split; **Use the raid's** clears them). One **Save** shows the bot's box first — changing event times while an event is open says that event keeps its timing — and saves nothing when nothing changed. If another officer saved the schedule meanwhile, your edits stay, the bot says the schedule changed, and **Reload** drops them after *Leave without saving?*; an id another schedule already has is refused under the Save, and you change the id there. The Raids page's *Played in* links here), **Raids** (the game's raids as a list beside one raid — on a phone the list first, then the raid under *Back to Raids*; three views, switched at the top: **Rules** — *Details* (size, groups, lockout, length, when the first sheet opens, and the schedules it is played in, each a link) and *Group make-up* (each minimum a roster takes, *In each roster* · *Minimum*: the game's tank and healer minimums and the guild's own); **Priority** — when the priority is used (*More people join than there are seats*), that one-off events are first to join whatever the priority, and the five weights as bars, highest first; **Readiness** — *Who could play* (a *ready* / *thin* / *short* chip with the bot's sentence saying why when it isn't ready, mains for the raid's seats, alts, who could switch role) and *Against the make-up* (each minimum with how many mains the guild has, red when short — the same minimums as the Rules view, one answer). Any officer presses **Edit** on Rules or Priority: the lockout, the length (in half hours), the first opening (a day from a calendar and a time in 15-minute steps, never typed), a minimum per row (on a minimum the guild set, 0 takes it away so the game's applies again — a 0 is never kept; a minimum only the game sets starts at the game's number and can only be raised), **Add a role or class**, and each weight from 0 to 6; the size is the game's and is never edited. **Save** shows the bot's box first — what changes, old → new, and when it applies — and writes on its second press; **Discard edits** leaves the edit mode. **Reset to defaults** shows what goes back to the game's defaults (the minimums by name, and the schedules) before it does. Leaving a page with unsaved edits — the rail, a list pick, *Back to …* — asks *Leave without saving?* with **Keep editing** and **Discard edits**. The old Readiness address opens the Readiness view), **Auras** (what the guild knows about each buff; the owner edits),
-**Members** (find a person, fix one thing on their record: a line of counts that are also filters — *in the server*, *away now*, *not in the server*, *no character yet* — a search over member and character names and **Add a member** (§3); then the tabs **Members** · **Test bench** (absences have their own page, **Absences**, below). **Members** has one row per member: the name with an *owner* / *officer* / *puppet* badge only when they are one, their attendance sentence under it, each character as one line of icons — class, name in its class colour, a crown on the main, the spec, the offspec dimmed, extra roles dashed, *regular of …* under it (a link to the Schedules page) — the in-game rank (§8), and a standing line only when there is something to say: *away until Fri 6 Nov*, *⏳ Barrow Deeps on Tue 3 Nov waits for their Confirm* (a link to its event), *DMs off, so asks wait on their Me page*. The member's **⋮** holds **Rank…** (a pug or puppet's, §8), **Always a raider…** (§8), **Record an absence…**, **Turn DMs on / off for <name>…**, **Edit characters** and **Remove record…** (not in the server); each character's **⋮** holds **Spec…**, **Extra roles…**, **Make main**, **Retire…** and **Delete…**. An item that doesn't apply stays in the menu, greyed, with the reason under it (*already the main*; on your own record *Another officer sets your rank.*). Every press shows the bot's own sentences first — the same words Discord's `/roster char` prints — and changes nothing until you press again. **Edit characters** turns that one member's row into inputs with **Cancel** and **Save <name>'s characters** beside it; Save says first what the change does to their events (a seat handed back, a sheet answer that now reads the new spec) and, if someone changed the record meanwhile, keeps your edit and asks you to reload. Once the guild's roster is read the rows stand in two sections, **Members** (a character on the guild's roster) then **Guests**, in search results too. At the foot, folded: **Not in the Discord server** (each with *not in the server · noticed Sun 25 Oct* and **Remove record…**), **No character yet** and the test bench's puppets. **Test bench** seeds or composes puppet members, opens and answers test events, follows them in a live feed and opens a comp sandbox, see §8a. On a phone every member is a card with thumb-sized buttons), **Absences** (after Members in the *Guild* section: everyone's absences. **Calendar** | **List** beside the title, kept in the address. **Calendar** is the month: a week per row, each absence a bar across its days with the member's name, each raid night in teal on its day with its time and raids (an event's opens it); the arrows move a month. Pressing a bar opens **Change <name>'s absence**, pressing an empty part of a day opens **Add an absence** from that day. **List** has one row per absence — the member, when, the reason, who recorded it, *away now* in grey under the days — and a **⋮** with **Change absence…** and **Remove absence…**; **Past absences** shows the ones that ended too; on a phone each absence is a card. **Add an absence** (top right) picks the member, then **From** on a calendar, **For how long** and a reason; **Change** fills in the absence on file. Each shows the bot's sentences first: what is recorded and which sheets it answers, or for a change the new days and each sheet that opens again or is answered; a change of the reason alone touches no sheet. **Record an absence…** in a member's ⋮ on Members still works), **Config** (an **Overview**: the **Setup** checklist, then the whole configuration in words — the owner also sees the host's facts — then **Settings** (with *The guild in the armory* where the game has an armory, §8), **Channels**, **Recruitment and more** (with the **Loot scoring** weights, §9) and, for the owner, **Companions** — the loot companion tokens, §8; owner edits; officers read; it shows who owns the guild — handing it over is `/gm config owner` in the server, §8), **Loot** (Tonight — the live council; History; Precedents with Retire and Distil;
+Join · Tentative · Bench · No thanks (and *Can't make it…* once an event is locked) — the same answers as the sheet's buttons; each sheet's badge says where you stand (*rostered*, *not rostered* when the lock left you out, or your answer) and the event's state (*open for signup*, *locked*), and its raid links to the event on **Events**. **Events** shows what the signup sheet in Discord shows everyone: a list of live events (*Open*, each with your own answer, and *locked* beside it once it locks) and the next nights (*Coming up*, a line each until their sheet opens), beside one event — its date with the raids it plays under it, **Your answer** (an ask waiting for you, then the same buttons as the Me page; with no character yet it says to register one first), its *Details* (lineup, priority, when it locks, when to confirm by, the sheet in Discord), the *Signups* by class (*Joined*, *Tentative*, *Bench*, *No thanks*, *Away*) and, once it locks, the *Roster*: each roster's groups, one member per line, with the confirmation marks on the first raid and, under each name, what that person keeps up in the raid (a raid that locked with nobody on it says so). If the page can't load, it says so and tries again by itself. Nothing there changes anything but your own answer. Every Discord link to an event opens it, and a link to an event that has finished or was cancelled says so above the list. On a phone the list comes first, then the event under *Back to Events*. An officer's Events page is the one below, unchanged; officers get, in the left rail, **Events** (every event in a list — *Open*, *Coming up*, *History* — beside one event in sections, with **New event**, **Edit event** and the **More** menu for the raid-night levers: §4 *The Events page*; the old Rosters address opens it, and an old link to one night opens its event), **Schedules** (every schedule in a list — *Active* and *Paused*, each with when it repeats — beside one schedule in sections; on a phone the list first, then the schedule under *Back to Schedules*. A schedule's header has **Edit**, **Pause** / **Resume** and **Remove**, each showing the bot's box first — what changes, who is told, what can be undone — and writing on its second press; a box whose facts changed while it was open shows the new ones and waits again. *Details* (when it repeats, its first event — or the next one if resumed —, priority, *Ask everyone rostered to confirm* (*Yes* / *No*), *Lock by itself* and, while it is *On*, *Fill empty seats from people who joined* (*On* / *Off*), *Who fills open seats* (*The bot DMs players* / *An officer*), one answer for the whole evening when it plays several raids; those and *From signup to raid*'s *Reminder* carry the editor's **(?)**, the same sentence), *Lineup* (each raid with its start and seats), *From signup to raid* (when the sheet opens, the reminder, the lock — *An officer locks it.* when Lock by itself is off —, confirm by, and how many open events keep their own timing), *Next events* (the next three nights with when each sheet opens and locks — or *An officer locks it.*; a night links its event, or its coming-up page on the Events page) and *Raiders* (how many for how many seats, what they are short, the next four weeks — each short night with **Open this event early** while it can open, greyed with the reason when it can't —, and their names; who is a raider is decided on the Members page). A schedule whose raid left the game is listed, says so, shows no next events and keeps its Remove. **New schedule** and **Edit** open the lineup builder: *Start from* (a new one copies a lineup), *Details* (the name; a new one's id), *Lineup* (the same builder as New event; an edit keeps the first raid), *Repeats* (**Weekly** event times, a row each with **Add another time** — the day and time a row shows count as they are —, **By lockout** and its start — both picked, never typed — or **Opened by an officer**, chosen once when the schedule is made), *From signup to raid* (when the sheet opens and locks from a list such as *5 days before*, a preset, **Lock by itself** with **Fill empty seats from people who joined** under it (greyed while Lock by itself is off), **Signup Reminder** with when it **Goes out**, **Ask everyone rostered to confirm** with **Confirm by**, **Who fills open seats** with **Ask the next person after**, **DM your raiders when the sheet opens** — each switch with a **(?)** that says exactly who is sent what and when, §1a *The four switches*) and *Priority* (the five weights from 0 to 6 and the split; **Use the raid's** clears them). One **Save** shows the bot's box first — changing event times while an event is open says that event keeps its timing — and saves nothing when nothing changed. If another officer saved the schedule meanwhile, your edits stay, the bot says the schedule changed, and **Reload** drops them after *Leave without saving?*; an id another schedule already has is refused under the Save, and you change the id there. The Raids page's *Played in* links here), **Raids** (the game's raids as a list beside one raid — on a phone the list first, then the raid under *Back to Raids*; three views, switched at the top: **Rules** — *Details* (size, groups, lockout, length, when the first sheet opens, and the schedules it is played in, each a link) and *Group make-up* (each minimum a roster takes, *In each roster* · *Minimum*: the game's tank and healer minimums and the guild's own); **Priority** — when the priority is used (*More people join than there are seats*), that one-off events are first to join whatever the priority, and the five weights as bars, highest first; **Readiness** — *Who could play* (a *ready* / *thin* / *short* chip with the bot's sentence saying why when it isn't ready, mains for the raid's seats, alts, who could switch role) and *Against the make-up* (each minimum with how many mains the guild has, red when short — the same minimums as the Rules view, one answer). Any officer presses **Edit** on Rules or Priority: the lockout, the length (in half hours), the first opening (a day from a calendar and a time in 15-minute steps, never typed), a minimum per row (on a minimum the guild set, 0 takes it away so the game's applies again — a 0 is never kept; a minimum only the game sets starts at the game's number and can only be raised), **Add a role or class**, and each weight from 0 to 6; the size is the game's and is never edited. **Save** shows the bot's box first — what changes, old → new, and when it applies — and writes on its second press; **Discard edits** leaves the edit mode. **Reset to defaults** shows what goes back to the game's defaults (the minimums by name, and the schedules) before it does. Leaving a page with unsaved edits — the rail, a list pick, *Back to …* — asks *Leave without saving?* with **Keep editing** and **Discard edits**. The old Readiness address opens the Readiness view), **Auras** (what the guild knows about each buff; the owner edits),
+**Members** (find a person, fix one thing on their record: a line of counts that are also filters — *in the server*, *away now*, *not in the server*, *no character yet* — a search over member and character names and **Add a member** (§3); then the tabs **Members** · **Test bench** (absences have their own page, **Absences**, below). **Members** has one row per member: the name with an *owner* / *officer* / *puppet* badge only when they are one, their attendance sentence under it, each character as one line of icons — class, name in its class colour, a crown on the main, the spec, the offspec dimmed, extra roles dashed — the in-game rank (§8), and a standing line only when there is something to say: *away until Fri 6 Nov*, *⏳ Barrow Deeps on Tue 3 Nov waits for their Confirm* (a link to its event), *DMs off, so asks wait on their Me page*. The member's **⋮** holds **Rank…** (a pug or puppet's, §8), **Always a raider…** (§8), **Record an absence…**, **Turn DMs on / off for <name>…**, **Edit characters** and **Remove record…** (not in the server); each character's **⋮** holds **Spec…**, **Extra roles…**, **Make main**, **Retire…** and **Delete…**. An item that doesn't apply stays in the menu, greyed, with the reason under it (*already the main*; on your own record *Another officer sets your rank.*). Every press shows the bot's own sentences first — the same words Discord's `/roster char` prints — and changes nothing until you press again. **Edit characters** turns that one member's row into inputs with **Cancel** and **Save <name>'s characters** beside it; Save says first what the change does to their events (a seat handed back, a sheet answer that now reads the new spec) and, if someone changed the record meanwhile, keeps your edit and asks you to reload. Once the guild's roster is read the rows stand in two sections, **Members** (a character on the guild's roster) then **Guests**, in search results too. At the foot, folded: **Not in the Discord server** (each with *not in the server · noticed Sun 25 Oct* and **Remove record…**), **No character yet** and the test bench's puppets. **Test bench** seeds or composes puppet members, opens and answers test events, follows them in a live feed and opens a comp sandbox, see §8a. On a phone every member is a card with thumb-sized buttons), **Absences** (after Members in the *Guild* section: everyone's absences. **Calendar** | **List** beside the title, kept in the address. **Calendar** is the month: a week per row, each absence a bar across its days with the member's name, each raid night in teal on its day with its time and raids (an event's opens it); the arrows move a month. Pressing a bar opens **Change <name>'s absence**, pressing an empty part of a day opens **Add an absence** from that day. **List** has one row per absence — the member, when, the reason, who recorded it, *away now* in grey under the days — and a **⋮** with **Change absence…** and **Remove absence…**; **Past absences** shows the ones that ended too; on a phone each absence is a card. **Add an absence** (top right) picks the member, then **From** on a calendar, **For how long** and a reason; **Change** fills in the absence on file. Each shows the bot's sentences first: what is recorded and which sheets it answers, or for a change the new days and each sheet that opens again or is answered; a change of the reason alone touches no sheet. **Record an absence…** in a member's ⋮ on Members still works), **Config** (an **Overview**: the **Setup** checklist, then the whole configuration in words — the owner also sees the host's facts — then **Settings** (with *The guild in the armory* where the game has an armory, §8), **Channels**, **Recruitment and more** (with the **Loot scoring** weights, §9) and, for the owner, **Companions** — the loot companion tokens, §8; owner edits; officers read; it shows who owns the guild — handing it over is `/gm config owner` in the server, §8), **Loot** (Tonight — the live council; History; Precedents with Retire and Distil;
 Items — the untiered list, the tier grid and the loot history import; Wishlists — who wants what, and the ThatsMyBIS import; §9), **Ops** (the
 bot's recent actions and the plain-text permissions; a badge counts errors folded into an earlier alert), **Applications**
 (the open applications oldest first with every answer in full, the earlier verdicts, Accept / Decline with the same
@@ -614,7 +612,7 @@ character links whether or not the owner has linked the guild — §8; what a li
   its own class), *the armory no longer finds it* (for a day or more; the link stays) or *not in the guild* (information,
   not an error). The character's **⋮** has the same armory actions on that member's behalf, and **Move to another
   member…** (every game version): pick the member from the list, the bot's sentences say what goes with the character
-  (its loot history, attendance and regular spots) and who is told, then **Move it** — what a move does in
+  (its loot history and attendance) and who is told, then **Move it** — what a move does in
   full is in §7. Under the list, the
   card **The armory** names the guild's roster and when it was read and how many characters are linked; with no guild
   linked, or its roster not read yet, it says so and what happens next.
@@ -669,8 +667,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   pick the character from your own list (spec choices are always that character's class), then one confirm screen
   says what changes (*"Your character Larkspur retires, and Wrenna becomes your main with rank core."*) — and what it
   does beyond your record, worked out by the bot: *"Larkspur's healer seat for Barrow
-  Deeps on Tue 9 Dec is released. The bench is asked to fill it."*, *"The Join answer for … now reads Shadow."*,
-  *"Larkspur stops being a regular of Barrow Deeps Raid nights, because retired characters aren't regulars."*. The Me page's characters card and telling
+  Deeps on Tue 9 Dec is released. The bench is asked to fill it."*, *"The Join answer for … now reads Shadow."*. The Me page's characters card and telling
   the bot do exactly the same (one verb behind all three): on the Me page the row's ⋮ (**Make main** · **Spec…** ·
   **Extra roles…** · **Retire** · **Delete**) and **Add a character** print the very sentences `/me char` prints before
   anything changes (a seat handed back, a sheet answer that now reads the new spec); when it touches no event, the
@@ -685,7 +682,7 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
   - **Main**: your rank moves with it (below). **Retire** keeps history; **Delete** removes a character outright
     (prefer Retire if you may come back to it). Either way a seat the character holds on a locked event is handed back
     and the bench asked, an open sheet's Join or Bench with it is cleared (a No thanks moves to your other character),
-    and it comes off the regulars of any schedule; if it was your main, your next character becomes main. Your own
+    and if it was your main, your next character becomes main. Your own
     change writes you no "seat released" notice (you did it); when an officer retires or deletes it for you, your Me
     page says so.
   - **Name a planned character at launch**: `/me char action:Name a planned character` — pick it (skipped when
@@ -985,10 +982,10 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
 - **Attendance**: *"5 of 6 in the last 30 days"* in `/me view`, and the Me page's **Attendance** card lists each raid —
   day, raid, the character's spec icon and what happened (rostered, benched, away, can't make it, no thanks, no
   answer). It counts finished raids only, over the window your loot policy uses (30 days unless the guild changed it):
-  a raid counts when you were one of its regulars or joined it, and a day you marked away **before the raid started** is
+  a raid counts when you joined it, held a seat or called out, and a day you marked away **before the raid started** is
   shown but never counted (an absence added after a raid you missed doesn't take the miss away).
   Every character of yours counts toward the same number. Rostered and benched both count here; for **loot** only
-  raids you were rostered on — and on a regular raid confirmed — count, and attendance counts in loot scores only once
+  raids you were rostered on — and on a schedule's raid confirmed — count, and attendance counts in loot scores only once
   the guild has three finished raids in the window (until then it is neutral for everyone). A one-off event counts only
   for those who joined it. Before the first raid ends it reads *"not tracked yet — counts from the first raid that ends"*.
   Officers see each member's sentence under their name on the Members page (*attended 5 of 6 in the last 30 days*),
@@ -1125,8 +1122,7 @@ locks and must be confirmed by) belong to each of its schedules, below. At launc
 (10-player, 3-day lockout guess), **Hyjal Summit** (20-player, weekly), **Onyxia's Lair** (40-player,
 5-day like Classic). Each raid has a **first opens at** (seeded 9 Dec 2026, 3:00 PM PST for all three); no
 sheet opens before it. Officers set all of this — a raid's rules and its schedules — with `/gm config raid`, on the
-Raids and Schedules pages, in plain text (`raid_set`, `schedule_set`) or over MCP. Every event is built from its own sheet; a schedule that repeats also has **regulars** (below) — the
-people expected each week — but nobody's answer is ever filled in for them.
+Raids and Schedules pages, in plain text (`raid_set`, `schedule_set`) or over MCP. Every event is built from its own sheet; a schedule that repeats expects every **raider** (below), but nobody's answer is ever filled in for them.
 
 A **slot** is a weekly event time in the guild's timezone (US Pacific), e.g. Tue 7:30 PM (on the site and in Discord you pick the weekday and time; nothing is typed). A raid can have
 several. One **event** = one slot occurrence = one sheet. An event is **open**, then **locked**, then **done**
@@ -1143,9 +1139,9 @@ character whose level nobody has read counts as able to raid.
 **Schedules** say *when* a raid is played; the raid itself keeps what it is (size, minimums, lockout, weights, split
 policy) and has no event times of its own. Each schedule has a name and an **id** that no other schedule of the guild has
 — two raids can't both have a *tuesday*. A guild whose raid had event times of its own before keeps them as an ordinary
-schedule named *Raid nights* (its id from the raid's name, e.g. *barrow-deeps*), and its regulars stay on it; the ops
+schedule named *Raid nights* (its id from the raid's name, e.g. *barrow-deeps*); the ops
 channel gets one line at the next start naming each such schedule (*"Each schedule now stands on its own instead of under
-one raid, and its regulars came with it: Barrow Deeps · Raid nights."*). A raid can have several schedules. Each
+one raid: Barrow Deeps · Raid nights."*). A raid can have several schedules. Each
 schedule holds its own **sheet timing** in full: when its sheet opens, nudges, locks and asks to confirm, how long
 fill asks wait, autofill and the DM on open. A new schedule starts from the game's suggestion for its raid (a schedule
 opened by an officer from the one-off values below); setting one of them back to the default gives it the suggestion again. The
@@ -1182,7 +1178,7 @@ removed, the ops feed says so once an hour, naming the schedule and the raid; bo
 
 **A schedule's event or a one-off.** Every event is one or the other, and nobody sets it by hand — it follows the schedule's kind:
 - **A schedule's event** — weekly nights and days of each lockout. Opens by itself on its
-  week, has **regulars**, and its lock weighs being a regular (below). Confirmations off by default, like every one-off.
+  week, expects every **raider**, and its lock weighs being one (below). Confirmations off by default, like every one-off.
 - **One-off** — the event of a schedule opened by an officer, or an event with no schedule at a time an officer picks (*One-off event* › *Pick my own day and time* in `/raid open`, **New event** on the site, or plain text / MCP with a time that is none of the
   raid's upcoming events).
   It takes the raid's size, comp, lockout and length but none of its schedules' timing — its own lighter defaults: no
@@ -1198,7 +1194,7 @@ removed, the ops feed says so once an hour, naming the schedule and the raid; bo
   opened by an officer*. An officer opens its event with `/raid open` in Discord, in plain text or over MCP; the site's New event page opens one-offs and schedules' nights. Officers can change any of them per schedule, including **confirmations**
   (on/off) and the **Priority** weights — on the Schedules page, in plain text, over MCP, or in `/gm config raid`
   (*Schedules* › a schedule › *Change* › the four switches: Signup Reminder, Ask everyone rostered to confirm, Who fills open seats and
-  DM the regulars when the sheet opens, each picked there).
+  DM your raiders when the sheet opens, each picked there).
 
 **More raids the same night (later raids).** A schedule (Schedules page › the editor's *Lineup*; in Discord `/gm config raid` ›
 *Schedules* › a schedule › *Change* › *Lineup*, where each later raid's start reads *1 h 30 min after the first*; plain text `<schedule>.follow = barrow_deeps x2`) or a one-off (the lineup on the site's **New
@@ -1253,72 +1249,60 @@ after the raid before it (by default when it ends); saving the schedule sends th
 lists them in one line (*"open Hyjal Thursday 6:30 PM with barrow deeps x2, onyxia"*), and MCP's `open_run` takes
 `lineup`.
 
-**Regulars** (recurring schedules only). Officers keep, per recurring schedule, a list of **regulars**: one member and
-the one character they raid on there. Regulars are the people the bot *expects* on every sheet of that schedule:
-- **Nothing is answered for them.** A regular starts every sheet unanswered like everyone else and presses Join, Bench
-  or No thanks. Anyone with a recorded absence covering the day — regular or not — is marked away (No thanks, the
+**Raiders** (schedules that repeat). Raiders are the people the bot *expects* on every sheet of a schedule that repeats: a
+linked character in the guild at the rank Config › Settings › **Raiders** names, or above it (*Rank 3 and above* until the
+owner changes it), or anyone marked **Always a raider** (§8). Each counts on their main, or on a character of theirs that can
+raid when the main is below the raid level (60). Every schedule expects the same raiders.
+- **Nothing is answered for them.** A raider starts every sheet unanswered like everyone else and presses Join, Bench
+  or No thanks. Anyone with a recorded absence covering the day — raider or not — is marked away (No thanks, the
   *Away* row) automatically: when the sheet opens, and on a sheet already open when the absence is recorded; clearing
   the absence puts them back to unanswered.
 - **Officers see who hasn't answered**: an event's Signups on the Events page has a *No answer yet* tab with its count and the
-  names (grouped by class, one per line, spec icon + character). Anyone whose characters are all below the raid level
-  (60) is left out. A member whose main is below it is listed on a character of theirs that can raid. A character
-  whose level the bot hasn't read stays listed. Once the guild's in-game roster is read, the tab lists **Raiders** first, then
-  **Non-raiders and guests**. A raider has a linked character in the guild at the rank Config › Settings › **Raiders**
-  names, or above it (*Rank 3 and above* until the owner changes it), or is marked **Always a raider** (§8). The officer
-  health card's **No answer** names them; MCP `get_run` and an officer's `/ask` carry the same list. The list is
+  names (grouped by class, one per line, spec icon + character): **Raiders** first, then **Non-raiders and guests**. Anyone
+  whose characters are all below the raid level (60) is left out. A character whose level the bot hasn't read stays
+  listed. The officer health card's **No answer** names the raiders; MCP `get_run` and an officer's `/ask` carry the same list. The list is
   officer-only: a member's `/ask` gets the count of who hasn't answered, never the names (nor the names of who could
   cover a short role but hasn't signed).
-- **The reminder** (the nudge DM) goes to the regulars who haven't answered, only on a schedule or event whose
-  *Signup Reminder* is on (it starts off). While a schedule has no regulars yet, every main still in the Discord server
-  counts as expected.
-- **At lock** being a regular on your regular character is a seat weight (`regular`, 4 by default — more than one rank
-  step): between equals the regular sits, but a much better fit for the comp can still win a seat. A regular who agreed
+- **The reminder** (the nudge DM) goes to the raiders who haven't answered, only on a schedule or event whose
+  *Signup Reminder* is on (it starts off). Until the bot has read the guild's in-game roster it can't tell who is a raider,
+  so every main still in the Discord server counts as expected.
+- **At lock** being a raider on the character you bring is a seat weight (**Raider**, stored as `regular`, 4 by default — more than one rank
+  step): between equals the raider sits, but a much better fit for the comp can still win a seat. A raider who agreed
   to an officer's ask to bring an alt (or play an offspec) keeps that weight, and the main weight, on what they were
-  asked to bring. A non-regular's Join
-  stays a Join; they are rostered after regulars and are the first asked when a seat frees.
-- **Fill seats…** asks the bench first, then the regulars who haven't answered, then other members (each ask says how
-  it reaches them — *from the bench* / *a regular, no answer yet* / *not a regular* / *extra role* / *offspec* /
+  asked to bring. Anyone else's Join stays a Join; they are rostered after raiders and are the first asked when a seat frees.
+- **Fill seats…** asks the bench first, then the raiders who haven't answered, then other members (each ask says how
+  it reaches them — *from the bench* / *a raider, no answer yet* / *not a raider* / *extra role* / *offspec* /
   *on an alt*, the same words on the site, the Discord screens and the health card's "who could cover"; on a one-off
-  event or a schedule with no regulars yet, where everyone counts, it says *no answer yet* — nobody is called a regular there). The DM says only what the bot
+  event, or while the guild's roster isn't read, everyone counts and it says *no answer yet*). The DM says only what the bot
   knows: "you haven't answered the sheet" — never that you're free that night. See *Suggestions* below for short tanks and
   healers.
-- **Regulars coverage** (no event needed): per schedule that repeats, the regulars' role counts against the tank and healer
-  minimums (role icon and *count/minimum*, red when short), coloured **green** (the regulars' own characters cover the
+- **Raiders coverage** (no event needed): per schedule that repeats, the raiders' role counts against the tank and healer
+  minimums (role icon and *count/minimum*, red when short), coloured **green** (the characters they bring cover the
   minimums with a spare in each), **amber** (exactly the minimum with no spare — one absence leaves it short, e.g.
   tanks 2/2 — or covered only with offspecs, a declared flex role or alts; the card says which, and who could cover) or
   **red** (they can't field the minimum — the card names members who play the missing role, best rank first, to
   recruit). Beside it a **4-week forecast**: for each upcoming
-  event in the next four weeks (counted from the raid's first opening until then) the regulars minus recorded absences, e.g. "Tue 15 Dec: short
+  event in the next four weeks (counted from the raid's first opening until then) the raiders minus recorded absences, e.g. "Tue 15 Dec: short
   1 tank, 1 healer (Thorn, Ona away)" — the hole shows a week ahead instead of at reminder time. These numbers show
-  on the Schedules page's *Regulars* section (*Regulars are short*: role icon and number; *Next four weeks*: a line per
-  short night — role icon and a number per short role, who is away on hover, **Open this event early**), in an officer's `/roster overview` (*Regulars*), on each raid's analytics card (one
-  line per schedule: a 🟢/🟠/🔴 dot, role icons with counts, ⚠ when short, regulars / seats, then a line per short event)
+  on the Schedules page's *Raiders* section (*Raiders are short*: role icon and number; *Next four weeks*: a line per
+  short night — role icon and a number per short role, who is away on hover, **Open this event early**), in an officer's `/roster overview` (*Raiders*), on each raid's analytics card (one
+  line per schedule: a 🟢/🟠/🔴 dot, role icons with counts, ⚠ when short, raiders / seats, then a line per short event)
   and in an officer's `/ask` about readiness.
-- Officers edit regulars on the Schedules page (a schedule's *Regulars*: **Add a member** by search, then the character
-  when they have several; the regulars one per line, each with a **Remove** that shows the bot's box first), with `/roster add`,
-  `/roster remove` and `/roster members` (pick the schedule, then the member, then the character), in plain text ("make
-  Ana a Tuesday Barrow Deeps regular with Anabelle") or MCP `set_regular`. One character per member per schedule; the
-  same character on two schedules of one raid is allowed with a warning (one lockout). A test puppet is never a
-  regular — a test event treats every puppet as one. Removing a schedule never strips its regulars silently: the Schedules
-  page lists them to clear. Removing a regular (× on the site, `/roster remove`) and clearing a removed schedule's one
-  both ask first with the same sentences — *"Bramble is no longer a regular of Raid nights. They keep their answer on
-  the open event. You can add them again."* (the middle sentence only while the schedule has an event open) — and if
-  the member's record changed since the page loaded, nothing is written and the page asks you to reload.
+- **Who is a raider** follows the in-game rank by itself. Officers mark someone **Always a raider** on the Members page, one
+  person or many at once, in plain text ("mark Ana always a raider") or with MCP `set_raiders`: they stay a raider at any rank,
+  or while they are out of the guild. A test puppet is never a raider — a test event treats every puppet as one.
 - The **Members** page shows each member as **Member** or **Guest** with their in-game rank, which weighs on seating once
-  the guild's armory roster is read (§8; before that, the rank officers set with **Rank…** or `/roster rank` does); under
-  each character, *regular of …* (the schedules it is a regular of); officers change regulars on the Schedules page.
-- **Members** see *My regular raids* on the Me page and *Regular on* in `/me view`; **Step down** (either place)
-  takes you off a schedule's regulars. Becoming a regular is an officer's call — ask one.
+  the guild's armory roster is read (§8; before that, the rank officers set with **Rank…** or `/roster rank` does).
 
 **Suggestions: covering a short tank or healer seat.** When an event's tank or healer minimum is short, the bot works out
 who could cover it — and **sends nothing until an officer presses Ask**. It never changes anyone's spec on its own.
-- **Who counts.** Before lock: who joined, plus (on a schedule with regulars) the regulars who haven't
+- **Who counts.** Before lock: who joined, plus (on a schedule that repeats) the raiders who haven't
   answered and aren't away — they are expected anyway, so the suggestions go beyond them — plus anyone already asked and
   not yet answered. After lock: who is rostered.
 - **Cheapest first**, each with a reason written by the bot (e.g. "short 1 healer · Ana can also play Holy · DPS
   stays 6"): someone on **Bench** who plays the role or a joiner's **declared flex role** (`/me char` ›
-  *Extra roles*) · a joiner's **offspec** or a **regular who hasn't answered** · an **alt** of the role (never one already
-  rostered on this raid in the same lockout) · a **member who isn't a regular**. When every seat is already taken,
+  *Extra roles*) · a joiner's **offspec** or a **raider who hasn't answered** · an **alt** of the role (never one already
+  rostered on this raid in the same lockout) · a **member who isn't a raider**. When every seat is already taken,
   switches by people coming go first — a new healer would only push a DPS to the bench at lock. A switch that would
   drop the role someone leaves under its minimum is offered only tied to someone covering it, and both must say yes:
   the first yes changes nothing until the other answers; the second yes makes both changes; a no (or silence, or the
@@ -1331,9 +1315,9 @@ who could cover it — and **sends nothing until an officer presses Ask**. It ne
 - **Where.** The officer **health card** gets a *Suggested* block (up to three seats; one member per line, the spec
   icon they'd play and the character) with **Ask** (sends what the card shows — only those seats: when more are short
   the card says *+N more* and Ask leaves them alone) and **Suggest** (every seat with its alternates in a select, then
-  *Send*). The block, the regulars who haven't answered and the buttons are for
-  officers: a member who runs `/raid health` sees the counts, what is short and the missing buffs only. On a schedule with
-  regulars the health card is posted **as soon as the sheet opens** when the regulars (minus anyone away) can't cover a
+  *Send*). The block, the raiders who haven't answered and the buttons are for
+  officers: a member who runs `/raid health` sees the counts, what is short and the missing buffs only. On a schedule that
+  repeats the health card is posted **as soon as the sheet opens** when the raiders (minus anyone away) can't cover a
   minimum — an early warning — and posted again, rebuilt, at reminder time. On the site, the card's **Suggest…**
   button (the Discord card's word) opens the same list (pick the suggestion or an alternate per seat, then *Send*); its tooltip says how many
   seats are short and how many suggestions there are. `/raid fill` on an open
@@ -1369,10 +1353,10 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    is listed under **Away** instead (names only, the first 15 then "+N"; reasons stay with officers): they aren't
    nudged or asked to fill, and pressing Join or Bench anyway takes them out of Away. A Join on a day you're away
    answers that sheet only: the receipt says *"joined for this event; your absence … still stands for the other sheets"*
-   with an **I'm back** button for the whole absence. On a schedule with
-   regulars, if the regulars minus anyone away can't cover a tank or healer minimum, the officer channel gets the
+   with an **I'm back** button for the whole absence. On a schedule that
+   repeats, if the raiders minus anyone away can't cover a tank or healer minimum, the officer channel gets the
    health card with its *Suggested* block right away (an early warning; see *Suggestions* above). With `open_dm` on [off] everyone
-   the sheet is for (the schedule's regulars, or every main while it has none) is also DMed when it opens. Officers can
+   the sheet is for (the raiders, or every main until the bot has read the guild's roster) is also DMed when it opens. Officers can
    open a sheet early from the Events page, however far ahead the night is: each night under *Coming up* has **Open the
    sheet now** (greyed, with why, only when that night's event was cancelled or has ended), and **New event** (the page is `/events/new`) makes a one-off — see *New event*
    below. `/raid open` does the same in Discord: pick the raid,
@@ -1385,8 +1369,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    A schedule's night prints the same box as the Events page's **Open the sheet now**: how early the sheet opens,
    where it posts and when it still locks, with **Open the sheet** and Back. If the night changed while the box was
    open, the box is shown again for you to read before you press; a night already open, cancelled or ended says so
-   instead. A one-off picked at exactly the minute of a schedule's upcoming event **is** that event: it opens as scheduled,
-   with its regulars and confirmations, through that box. Any other one-off builds its lineup as on the New event page:
+   instead. A one-off picked at exactly the minute of a schedule's upcoming event **is** that event: it opens as scheduled, with its
+   raiders and confirmations, through that box. Any other one-off builds its lineup as on the New event page:
    add up to three later raids, each with its rosters and start, then **Review changes** shows *What this makes* (one
    signup sheet, seats, priority, confirmation, each raid's time) with **Locks** (2 or 24 hours before), the first
    raid's **Rosters** and **Lock by itself** (one list: *Lock by itself: On · Fill empty seats from people who joined: On*, *… Off*, or *Lock
@@ -1692,9 +1676,9 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    refused however the event is opened (the site, `/raid open`, plain text, MCP), with the time named in words.
 2. **Nudge** — at `nudge_hours_before` [halfway between open and lock: lock + (lead − lock) / 2, so 72 h for a
    sheet that opens 120 h out and locks at 24 h] the officer channel gets a health card (headcount, tank/healer
-   tiles with who could cover via offspec/alt, buff coverage, **No answer** — the regulars who haven't answered, one per
+   tiles with who could cover via offspec/alt, buff coverage, **No answer** — the raiders who haven't answered, one per
    line — double-booked members, and the *Suggested* block with **Ask** / **Suggest…** when a minimum is short; an early
-   card from the sheet's opening is replaced by this one) and those regulars (every main while the schedule has none) are nudged once by
+   card from the sheet's opening is replaced by this one) and those raiders (every main until the bot has read the guild's roster) are nudged once by
    DM. A one-off event reminds nobody; its health card comes an hour before its lock. The tiles count against the seats and tank/healer minimums of the
    rosters the event expects (1, or its schedule's *Rosters*) — the same numbers Fill works from; when the
    tanks and healers don't cover them all, the "Enough people for 2 rosters …" line says what the last roster is short. `nudge` [off] switches the DM on per schedule; the health card
@@ -1702,7 +1686,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
 3. **Officers shape the roster** (before lock; the Events page's Board — see *On the Events page* below — and, for a
    test event, its card on the Test bench, which this paragraph describes): the event's card shows its week as a strip (the steps
    done in teal, a *now* mark), the headcount (*7 / 10 joined*) with the role counts and one *short* line (role icon +
-   number, and why — *2 regulars haven't answered: …*), every Join by class, the other answers in one line (Bench, No
+   number, and why — *2 raiders haven't answered: …*), every Join by class, the other answers in one line (Bench, No
    thanks, Away that day — each only when someone is in it), and the **board**, one line (*Board 7 joined, 2 placed*) until you press **Open the board** — **Not placed** (everyone
    who joined and isn't in a group yet) and the groups of the event; its ⓘ says what the marks mean. Drag names from Not placed into groups, between groups, or back to Not placed; dropping on
    someone swaps them. On a phone, or without a mouse, each name's **⋮** menu has **Move to…**: the groups (*Group 2 ·
@@ -1861,7 +1845,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    make it* button); the officer channel gets the roster cards. A roster that came out under its tank/healer minimum
    (nobody else could fill it) says **Locked short** with the role icons and a number, instead of locking quietly; the
    card also lists who the lock moved to an offspec (*Playing an offspec*, one per line) and, on a recurring schedule,
-   the **regulars not rostered** (who joined but sat out — they get priority next time). Pre-lock asks nobody answered
+   the **raiders not rostered** (who joined but sat out — they get priority next time). Pre-lock asks nobody answered
    close now. Every rostered member gets a DM: **Confirm** / **Can't make it** — showing the spec they're rostered as
    ("You're rostered as **Protection**, your offspec"). The Me page shows the same ask; with DMs off, or when the DM
    can't be delivered, the ask waits there instead (same deadline — a failed DM never counts as an answer) and the lock
@@ -2004,8 +1988,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
 6. **Fill seats…** — the bot asks people on its own (*Who fills open seats*) only after lock (before lock an officer sends suggestions, see
    *Suggestions* above). Whenever a seat frees (decline, callout, absence, missed
    confirmation, officer removal) and `autofill` is on [on], the bot DMs the next best people, in the suggestions' cost
-   order: joiners the lock left off and *Bench* answers first → the schedule's regulars who haven't answered (every
-   main while it has none; on a one-off, every main) → other members → **swaps** (a rostered player's declared flex
+   order: joiners the lock left off and *Bench* answers first → the raiders who haven't answered (every
+   main until the bot has read the guild's roster; on a one-off, every main) → other members → **swaps** (a rostered player's declared flex
    role, offspec or alt in the needed role; never the spec the lock already moved them to). On every event (a schedule's or a one-off)
    a swap is not sent on its own: the lock card shows it under *Suggested* and an officer presses **Ask** (or Fill
    seats); the updates thread says so once. A swap goes out only when the role it vacates stays covered; otherwise the bot looks ahead
@@ -2057,7 +2041,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
 rostered against the seats, what is short (role icon + number), the confirmations tally and the fill state in words —
 officers also see who is waiting and the lock card's buttons; members see the counts only. On the site a sheet shows,
 under its role counts, who could cover a short role (officers) and the party buffs nobody in the event brings (icons only in one dashed frame, the names in its tooltip; shown once someone has joined); links to the sheet, the officer card and the updates thread in Discord; and, once locked, *Playing an
-offspec* and *Regulars not rostered* (one member per line, the spec icon alone) — that is a test event's card on the
+offspec* and *Raiders not rostered* (one member per line, the spec icon alone) — that is a test event's card on the
 Test bench; an event on the Events page reads in its sections, its fill asks and callouts under **More › Asks and
 callouts…**. An event's **What happened · N lines** lists its fill
 asks (who answered for whom, which wait on the site), callouts with their notes, and the **log** — every line with its
@@ -2076,7 +2060,7 @@ one the move would leave in the past is set to within the hour. A fill ask keeps
 lock time is then past locks it at the scheduler's next minute, and the confirm says so first. Before the lock an event
 can also take its own settings, kept on that event alone (its schedule is never changed): the **sheet timing** — the
 reminder (on or off, and when), the lock, Lock by itself and Fill empty seats from people who joined, confirm-by, who fills open seats and how long a fill ask waits —, whether the
-rostered are **asked to confirm**, the **priority** (first to join, or the five weights: Regular, Rank, Main character,
+rostered are **asked to confirm**, the **priority** (first to join, or the five weights: Raider, Rank, Main character,
 Sat out last time, Signed up early — a one-off can switch to priority and back) and each raid's **split**. An event
 carries its own priority from the moment it opens, so a later change to its schedule or its raid no longer changes it
 (an event already open when this came in keeps the priority it had). Once the roster locks only the start,
@@ -2162,7 +2146,7 @@ same box as the site with **Save lineup**; if the roster locked meanwhile, the b
 Seat selection at lock is deterministic: the raid's minimums (filled first, never a stop), buff synergy, the comp policy's
 standing instructions, officer pins, and the schedule's **weights** (the raid's unless the schedule sets its own) —
 rank (the in-game rank once the guild's roster is read, §8; else core > raider > trial), main over alt, sat out last window (matched by member, so a Discord rename keeps it),
-earlier signup, and being one of the schedule's **regulars** on their regular character. A one-off is first come
+earlier signup, and being a **raider** on the character they bring. A one-off is first come
 instead (see *A schedule's event or a one-off* above). A comp-policy line such
 as "at least 3 healers" raises that role's minimum and leaves the others (the raid's tank minimum stays). Officers tune the weights per raid (*Selection weights* in `/gm config
 raid`, the Raids page, or plain text: "weight rank 5 for Barrow Deeps").
@@ -2229,7 +2213,7 @@ event starts."*). A line for someone not rostered is **Ask** — an offer of an 
 with Yes and No, or a card on their Me page with DMs off, and they take a seat only when they say yes (your own line is
 left out then). A swap that needs someone else to cover the role it leaves is not on this list; it stays on **Suggest…** before
 the lock and **Fill seats…** after it. When a raid is short but no line can help, the section says why in one
-sentence: the regulars who haven't answered are counted as coming, the asks already out cover it, the only switches
+sentence: the raiders who haven't answered are counted as coming, the asks already out cover it, the only switches
 need a cover (**Suggest…** / **Fill seats…** shows them), or nobody free can play the role. If the list changed since
 you opened it, the press is refused and the fresh list shows. The same line is in that member's **⋮** under Signups
 (*Switch: Holy*), so you can switch them from their own name without opening the list. The spec may be any spec of the character's class, whether or not
@@ -2285,7 +2269,7 @@ the first was (*"Already answered (yes, by Kestrel at 5:12 PM)."*). A tied pair 
 Kestrel's answer*. Under the asks, your **Notices**: outcomes the bot used to DM, or never told you, now land here
 instead — *not rostered* at lock (how many seats, how many joined, and that a freed seat would reach you), a seat
 released (by the board, an absence, a missed confirmation), something an officer answered for you, an event cancelled,
-a schedule you were a regular of removed, your application's decision, a loot award (a
+your application's decision, a loot award (a
 correction reaches both — the one who gets the item and the one who held it). Notices
 are kept 30 days (the newest 20); *Mark read* clears the bold. **DMs off** changes where asks wait, never whether you
 are asked: before lock and for confirmations you are asked in the same order as everyone else, on the Me page, with
@@ -2319,7 +2303,7 @@ does** (the same rule on every surface): a routine, reversible edit (a note, a s
 and the toast says what happened — *"2 saved"*, or *"1 saved, 1 refused"*, never a bare "saved". A change that moves
 where things post or who counts — a channel, the timezone, an officer role, a schedule removed or paused, a buff's scope
 or stacking family, an aura reset, applications closed, plain text in DMs or the ops channel — or one with a
-consequence (regulars coming off a schedule, say) opens a **Review** first: one block per thing it writes, each setting
+consequence (a schedule removed, say) opens a **Review** first: one block per thing it writes, each setting
 *current → new*, any part the bot would refuse already marked ⛔, the consequences in a yellow box, then **Apply N
 changes** or **Back to edits** (your draft stays). After Apply the same window lists ✅ / ⛔ per write — a refused one
 names why, and nothing else was changed; the table stays in edit mode holding only what was refused. Each thing is one
@@ -2341,7 +2325,7 @@ A schedule or a one-off event is one of two kinds, picked at the top of New sche
 expected unless they are absent. A schedule can switch kind at any time. Events that are already open keep theirs.
 
 **Who is available.** A raider has a linked character at the in-game rank Config › Settings › **Raiders** names, or above
-it, or is marked **Always a raider** on the Members page. A schedule with regulars expects its regulars instead. A raider with an absence that day is under **Away**. A raider
+it, or is marked **Always a raider** on the Members page. A raider with an absence that day is under **Away**. A raider
 rostered on another event at the same hours, or already rostered for that raid this lockout, is under **Can't make it**
 with the reason. The bot checks again every minute until the roster is posted, so an absence recorded late still counts.
 **Guests** are the people officers add with **Add a guest**. A member whose character isn't linked counts as a guest, and
@@ -2538,8 +2522,8 @@ edits that new family and leaves the one it shared alone.
 - `/roster overview` (no arguments) shows the plan summary on demand, only to you (officers get **Post to the roster
   channel** under it for the officer version): every planned main by class, the role counts
   against each raid's size with who could flex in, buff coverage (nobody / only one), the alts, and the recruiting ask
-  against the biggest raid, and — for officers only — **Regulars**: one field per recurring schedule with its regulars
-  coverage and 4-week forecast (recruit candidates and who is away are planning data; a member's overview leaves them out). `/roster members` lists a recurring schedule's regulars by role (pick the schedule).
+  against the biggest raid, and — for officers only — **Raiders**: one field per recurring schedule with the raiders'
+  coverage and 4-week forecast (recruit candidates and who is away are planning data; a member's overview leaves them out).
 
 ## 7. Officers: day-to-day commands
 
@@ -2554,14 +2538,13 @@ edits that new family and leaves the one it shared alone.
   armory shows a Mage*, *the armory no longer finds it*), with the
   same ripple on the confirm screen. **Move to another member…** (officers, on every game version, with or without an
   armory) moves one character to another Discord user — for a character registered to the wrong person: pick them in
-  Discord's own member picker, the confirm says what goes with it (its loot history, attendance and regular spots) and
+  Discord's own member picker, the confirm says what goes with it (its loot history and attendance) and
   **Move it** moves it. Both members get a notice on their Me page, and nobody is DMed. Everything follows
   the character: its record (with its armory link and professions), its past loot awards and its raid attendance count
   for the new member as if they had held it all along (on a night both played, the better of the two counts, once), an
   open question to the council about one of its awards becomes the new member's, and its answers and seats on live events
   move with it. It arrives as an alt, or as the main when the new member has none; if it was the old member's main,
-  their next character becomes main. A regular spot is given up when the new member already has one in that raid's
-  schedule (a member holds one spot per schedule) — the confirm names it. The loot history itself is never rewritten:
+  their next character becomes main. The loot history itself is never rewritten:
   the move is recorded, and every lookup reads it. A move is refused in one sentence, with **Pick someone else**: an
   open ask on the character (withdraw it first), a new member with no record here or who left, one who already has a
   character of that name, one already on a live event the character is on (sort that out first), or a test character
@@ -2598,9 +2581,6 @@ edits that new family and leaves the one it shared alone.
   that character as their main at rank trial (rank them on the Members page as usual).
   Someone already registered is skipped and named, never changed; so is a character name someone else holds. Preview
   first: the same lists, nothing written.
-- Regulars: `/roster add` (pick the recurring schedule, then the member — or name them in the command — then the
-  character), `/roster remove`, `/roster members` (a schedule's regulars by role, one per line). Same list as the
-  Schedules page's *Regulars*, plain text and MCP `set_regular` (§4 *Regulars*).
 - Applications: `/roster applicants` (oldest first, ten cards; the rest are on the site's **Applications** page),
   `/roster applicant member: decision: [note:]` (the same one confirm screen as the card's buttons), the Accept /
   Decline buttons on the review card, the Applications page, or plain text ("accept Nyx", "decline nyxie: full on
@@ -2972,7 +2952,7 @@ played keep their record.
 Back returns to the raid's sections with your draft as it was). The list is grouped **Active** and **Paused**, each
 schedule by its name and when it repeats; an empty one says *"No schedule plays Barrow Deeps yet. Add one with New
 schedule."* Pick one to open its screen: Repeats, Lineup, From signup to raid (Sheet opens, Signup Reminder and when it goes
-out, Locks, Ask everyone rostered to confirm and Confirm by, Who fills open seats and Ask the next person after, DM the regulars when the sheet opens),
+out, Locks, Ask everyone rostered to confirm and Confirm by, Who fills open seats and Ask the next person after, DM your raiders when the sheet opens),
 Priority and Split people between the rosters, a channel of its own only when it has one, in the Schedules page's words, and its next event (a paused one says
 *"Paused, so no event opens. Resume it to open events again."*). **Change** edits one thing at a time: the name; the
 event times (a day, an hour and the minutes in quarter hours; ✕ a time to drop it) or a lockout schedule's days and
@@ -2998,10 +2978,10 @@ the hours at once. A Raid team has *From roster to raid* instead. *Channels* and
 **Change** opens them. **Next event** beside the form says what the schedule would make as it stands: when it starts, its
 raids and seats, where and when the sheet posts, when it locks, who gets a DM. It also names what stops the save. On a
 phone it is under the form, and the save button stays at the bottom of the screen. Officers remove a schedule on its page. **Pause / Resume** sits beside Edit with one confirm (*"Nothing new opens from Alt night.
-… is already open and keeps its sheet. Its regulars stay."*). The editor saves only the fields you changed, so a pause made in
+… is already open and keeps its sheet."*). The editor saves only the fields you changed, so a pause made in
 Discord a moment ago is never undone by a Save on the site. **Remove** confirms with what goes: *"The Alt night schedule is
-removed. Ana, Bo and Cy come off its regulars and see a notice on their Me page. Barrow Deeps Sat 12 Dec 8:00 PM is already
-open and keeps its time and sheet, but locks with no regulars."* (an open event keeps the priority it opened with) — the
+removed. Barrow Deeps Sat 12 Dec 8:00 PM is already
+open and keeps its time and sheet."* (an open event keeps the priority it opened with) — the
 same lines on the wizard, the review, plain text and MCP. Changing a schedule's event times or its week with events already
 open says *"The open event keeps its old times."* — those events keep the times they opened with. If someone changed the
 schedule meanwhile, Pause, Remove and the editor's Save say so and write nothing; the page reloads. A schedule is always
@@ -3411,7 +3391,7 @@ the start, at least 4: nudge, lock and the confirmation deadline each get a minu
 
 What is safe: who could play on a test event is only the puppets and you (the tester) — real members are never nudged,
 rostered or asked to fill it, and the test sheet refuses presses from real members. The other way round too: a real
-event (a one-off, or a schedule with no regulars yet, where every main is expected) never expects, suggests, asks or marks
+event (a one-off, or a schedule while the guild's roster isn't read, where every main is expected) never expects, suggests, asks or marks
 away a puppet; setting a real member's answer on a test event is refused on every path too (the site, plain text, MCP),
 and a test event refuses `/raid set`. What real members do see: the test sheet in the signup channel (marked as a
 test), the ops lines, and the analytics cards pausing until the bench is cleared.
@@ -3452,12 +3432,12 @@ news post says can make the review read or write another server.
 | `left_members` · `remove_record` | members who left the Discord server · remove one's record (officers; refused while they're in the server or hold a live seat) |
 | `armory_guild` · `set_armory_guild` | the guild in the game this server is linked to · link it (`preview=true` first: what the armory found and its id; then the same `name` with that `guild_id` and `rev` — **needs `OIBOT_MCP_ACTOR`**, the owner's id) or unlink it (`clear=true`) — §8 |
 | `armory_map` · `armory_seed` | each member's characters and their armory link (linked, level, when it was last updated, in the guild or not, how its professions are kept, what looks off: the armory's class differs, the armory no longer finds it, not in the guild), the guild's characters no record here is linked to, and when the roster was last read · the proposed matches between registered characters and the guild's roster (sure, likely with their candidates, no match) and its `rev` — nothing is linked by reading either |
-| `link_character` · `unlink_character` · `move_character` · `apply_armory_seed` | link a member's character to its armory character (`preview=true` first: what the armory found and its `armory_id`; then the same names with that `armory_id`) · unlink it (the record keeps what it last had; its professions are kept by hand) · move a character to another member, with its past loot, attendance, signups, wishlist and regular spots (both get a notice, nobody a DM) · link the seed's picks with `armory_seed`'s `rev`, each on its own — **decisions: need `OIBOT_MCP_ACTOR`** (`preview=true` = the sentences, no actor). A move works on every game version, with or without an armory. How professions are kept and Sync now are the site's and Discord's; Give to a member… is on the site only (the Members page's not-claimed fold) |
+| `link_character` · `unlink_character` · `move_character` · `apply_armory_seed` | link a member's character to its armory character (`preview=true` first: what the armory found and its `armory_id`; then the same names with that `armory_id`) · unlink it (the record keeps what it last had; its professions are kept by hand) · move a character to another member, with its past loot, attendance, signups and wishlist (both get a notice, nobody a DM) · link the seed's picks with `armory_seed`'s `rev`, each on its own — **decisions: need `OIBOT_MCP_ACTOR`** (`preview=true` = the sentences, no actor). A move works on every game version, with or without an armory. How professions are kept and Sync now are the site's and Discord's; Give to a member… is on the site only (the Members page's not-claimed fold) |
 | `list_companions` · `revoke_companion` | the loot-companion tokens (label, connected or not, last seen, who issued it — never a value) · revoke one by label or id (`preview=true` says what it does first). Issuing is not a tool: a token is issued on the site or with `/gm config companion` (§8) |
 | `guild_overview` | timezone, owner, officer and member roles, news keywords, channels (a channel the bot can no longer see is marked missing), the policy documents (summary and text), each raid's week, live events, test bench, and `summary`: the configuration in words by section (as `config_summary`) |
-| `list_runs` · `get_run` | live sheets per raid with upcoming slots · one event in full (a schedule's or a one-off, and its schedule; signups; `not_answered` = the regulars who haven't answered, and each regular's answer; board and its `rev`, confirmations, fill asks, callouts with their notes, absences that day, log; an open sheet's health: headcount, roles with who could cover, buffs nobody brings) |
-| `list_raids` · `get_raid` | each raid's settings (the game's defaults + the guild's changes); each schedule's `class` (`recurring` / `adhoc` — a one-off), regulars count, where each inherited value comes from, seat weights |
-| `set_regular` | add or remove a regular of a recurring schedule (member, character, schedule; the Schedules page's route) |
+| `list_runs` · `get_run` | live sheets per raid with upcoming slots · one event in full (a schedule's or a one-off, and its schedule; signups; `not_answered` = the raiders who haven't answered, and each raider's answer; board and its `rev`, confirmations, fill asks, callouts with their notes, absences that day, log; an open sheet's health: headcount, roles with who could cover, buffs nobody brings) |
+| `list_raids` · `get_raid` | each raid's settings (the game's defaults + the guild's changes); each schedule's `class` (`recurring` / `adhoc` — a one-off), where each inherited value comes from, seat weights |
+
 | `list_members` · `get_member` | everyone's characters, absences, asks (`filter` narrows) · one record, with its `attendance` (the sentence, the count the site shows, the loot factor's count — null while unknown — and a row per raid) |
 | `list_absences` · `list_auras` · `ops_log` | upcoming absences · the buffs table · status, the ops feed, the registry change lines since the bot started, and the loot precedents (up to 50) and award log (up to 100) from the Loot pages, `member` narrowing both to one person |
 | `get_loot` · `open_loot` · `loot_tick` · `loot_distribute` · `loot_discard` · `end_loot` | the councils (every locked event, or one council in full: drops by boss, picks with their candidate tables, pending overrides, awards, reasons owed, the roster, `batch_rev` / `drops_rev`, the End sentence) · open the council on a locked raid · tick drops by name or id (`remove` un-ticks) · judge the ticked drops · drop pending picks (`batch_rev`, or `only` some = decide later; `preview`) · end the raid and its council (`preview` = the sentence) |
@@ -3498,7 +3478,7 @@ news post says can make the review read or write another server.
 | `plain_change` | text → the config ops it means, with current → new, and a `token`; `apply=true` with that token (within ten minutes, once) applies exactly those ops — never a new reading of the text — and refuses a board someone changed since the preview; like Discord's Apply, an op that fails is listed in `refused` with why and the rest still apply (`applied` is what landed, `error` the first failure) (everything plain text does, §8 — except re-posting a sheet "here": use `repost_sheet`) |
 | `plain_permissions` · `set_plain_permissions` | who may act through plain text and where (groups with who, every channel's mode, DMs, the default, the server's roles; the channels the bot listens in and its recent decisions there, `listen` · `listen_recent`) · change it (owner: groups, per-channel modes, DMs, default; listening with `listen`, the whole map {channel: watch or reply}, or `set_listen` for some channels, null = off) |
 | `raid_readiness` | each raid's readiness (§6): who could play against its size, roles with who could cover, buffs nobody brings, the minimums with their reasons, what is short, mains by role — one raid or all |
-| `set_minimum` · `list_regulars` · `config_summary` | a raid's minimum (slot = role, class or Class:Spec; `min` = at least, no upper limit; `note` = why; `clear=true` drops the guild's so the game's applies; `preview=true` writes nothing) · a raid's recurring schedules with their regulars, coverage and forecast, each row keyed by its schedule id (`schedule` = one id) · the effective configuration in words by section, Host included (what `/gm config show` and the Config page's Overview print) |
+| `set_minimum` · `list_raiders` · `config_summary` | a raid's minimum (slot = role, class or Class:Spec; `min` = at least, no upper limit; `note` = why; `clear=true` drops the guild's so the game's applies; `preview=true` writes nothing) · a raid's recurring schedules with the raiders, their coverage and forecast, each row keyed by its schedule id (`schedule` = one id) · the effective configuration in words by section, Host included (what `/gm config show` and the Config page's Overview print) |
 | `list_news` · `get_profile` | the news kept since a time · the effective profile (buffs, families, raids, comp rules) with the guild's changes marked |
 | `post_proposal` · `list_proposals` · `get_proposal` · `resolve_proposal` | the news review's proposals (§7a): post one, list by state, one in full (with the consequence of each verdict), approve or dismiss it — a decision a person makes (D8): it needs `OIBOT_MCP_ACTOR` (sent as `X-Oibot-Actor`) naming an officer of the server, and a game-data approval needs that person to be the owner; the token alone is refused. The apply job's steps (applying · applied · failed · reverted, and its "waiting: …" notes) need the job's own `X-Oibot-Job` header, which only the job scripts send — the owner's token alone reports none, and a call with the job header never decides |
 | `job_status` · `get_job_run` · `run_job` | the review and apply jobs: state, last and next run, launchd, recent runs · one run's steps · start a job now (refused when it is running or not installed) |
@@ -3541,7 +3521,7 @@ card or the page redraws so you can look again.
 attendance, rank, wishlist, discounted by recent loot and by a second item in the same slot this week — and Claude
 judges the top candidates against the guild's written loot policy, explains, and flags close calls. Officers decide.
 Attendance nobody has tracked yet counts as **neutral** (it never lowers anyone's score). Attendance is the finished
-raids in the loot policy's window (30 days by default) the member was rostered on — and, on a regular raid, confirmed
+raids in the loot policy's window (30 days by default) the member was rostered on — and, on a schedule's raid, confirmed
 — out of the ones they were expected at or joined and weren't away for, every character of theirs together; it starts
 counting once the window holds three finished raids (§3 *Attendance*). The site's candidate table shows the factor; the
 Discord cards show only numbers.
@@ -4163,7 +4143,7 @@ doesn't exist yet; a companion bound to a council with **Bind companion…** is 
 again). Splits: the **Loot-quality** split philosophy is a greyed placeholder, not built yet (Balanced, Raid one first
 and Rotation work). Buff facts, minimums, a schedule's week and split policy *can* be changed (Auras page, Raids page,
 `/gm config raid|aura`, plain text); the buff list itself and the item tables are files in the code
-repository. Regulars are a list of who is expected, never a standing answer: there is no standing availability or
+repository. Raiders are who is expected, never a standing answer: there is no standing availability or
 standing signup to set: each event is answered on its own sheet (or by telling the bot, or an officer for you). A lineup
 (§4) is set on every surface: the site, plain text, MCP and Discord (`/raid open` for a one-off, `/raid lineup` for an open
 event, the schedule wizard for a schedule). A fifth raid in one event and a "first raid only" answer on the sheet (leave

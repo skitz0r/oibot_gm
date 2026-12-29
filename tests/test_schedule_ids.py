@@ -85,9 +85,7 @@ def test_the_oi_shape_keeps_its_confirm_by_and_its_start_line_names_the_schedule
     assert reg.schedule_def(RID, "barrow-deeps")["confirm_hours_before"] == 12
     said = _start(reg)
     assert ("info", "Each schedule now stands on its own instead of under one raid: Barrow Deeps · Raid nights.") in said, \
-        "no regulars here: the line doesn't say they came with it"
-    assert R.schedule_ids_line(["Barrow Deeps · Raid nights is now barrow-deeps"], regulars=True) == (
-        "Each schedule now stands on its own instead of under one raid, and its regulars came with it: Barrow Deeps · Raid nights.")
+        "the line names the schedules alone"
     assert R.schedule_ids_line(["Kestrel: dropped a regular spot on a removed Barrow Deeps schedule"]) == (
         "Kestrel: dropped a regular spot on a removed Barrow Deeps schedule."), "a spot that could not follow, said alone"
     assert not any("default" in text for _lvl, text in said)
@@ -131,11 +129,11 @@ def _start(reg) -> list[tuple[str, str]]:
 
 def test_regulars_follow_their_schedule_and_save_once(old_store_with, open_registry):
     """A member file holding rosters ['barrow_deeps:default'] beside the oi-shaped guild.yaml: after load,
-    reg.regulars('barrow-deeps') lists them before any save; migrate_schedules adds ONE commit holding guild.yaml and
+    the key reads as barrow-deeps before any save; migrate_schedules adds ONE commit holding guild.yaml and
     the member file; a second call adds none; reopening reads ['barrow-deeps'] from disk."""
     store = old_store_with(OI, members={NYX: ("Nyx", ["barrow_deeps:default"])})
     reg = open_registry(store)
-    assert [m.display_name for m, _c in reg.regulars("barrow-deeps")] == ["Nyx"]
+    assert reg.members[NYX].main.rosters == ["barrow-deeps"]
     assert _member_file(store, NYX)["characters"][0]["rosters"] == ["barrow_deeps:default"]  # nothing saved yet
     n0 = commit_count(store)
     reg.migrate_schedules()
@@ -179,7 +177,6 @@ def test_an_old_series_stamp_on_a_run_file_reads_through_the_aliases(old_store_w
     ev = rc.RaidEvent(key="bd-1215-0400-2026-12-15", team="bd-1215-0400", instance=RID, series="barrow_deeps:default", kind="recurring",
                       starts_at="2026-12-15T04:00:00-08:00")
     assert rc.run_series(reg, ev) == "barrow-deeps"
-    assert [m.display_name for m, _c in rc.run_regulars(reg, ev)] == ["Nyx"]
 
 
 def test_an_orphan_regular_key_is_dropped_and_named(old_store_with, open_registry):
@@ -227,19 +224,6 @@ def test_default_is_no_schedule_id_any_more(reg):
         reg.set_schedule("default", {"kind": "weekly", "slots": "Tue 19:30"}, "t", raid=RID)
 
 
-def test_removing_a_schedule_takes_its_regulars_off(reg):
-    """weekly(reg) → regular_add(uid, sid) → remove_schedule(sid): the member's rosters no longer hold sid; one commit."""
-    sid = weekly(reg)
-    m = reg.test_members()[0]
-    m.test = False  # a real member: puppets are never regulars
-    reg.save(m, "real")
-    reg.regular_add(m.discord_id, sid, "t")
-    n0 = commit_count(reg.store)
-    reg.remove_schedule(sid, "t")
-    assert commit_count(reg.store) == n0 + 1
-    assert sid not in reg.members[m.discord_id].main.rosters and reg.all_schedules() == []
-
-
 def test_a_stale_schedule_rev_refuses(reg):
     """rev = reg.config_rev('schedule:tue'); another set_schedule('tue', …); set_schedule('tue', …, rev=rev) → ConfigChanged."""
     weekly(reg, RID, "Tue 19:30", "tue")
@@ -251,16 +235,8 @@ def test_a_stale_schedule_rev_refuses(reg):
         reg.set_schedule("tue", {"name": "Late night"}, "t", rev=rev)
 
 
-def test_a_regular_is_keyed_by_the_schedule_id(reg):
+def test_a_series_label_never_shows_a_key(reg):
     sid = weekly(reg)
-    weekly(reg, RID, "Thu 19:30", "thu")
-    m = reg.test_members()[0]
-    m.test = False
-    reg.save(m, "real")
-    _m, _c, warn = reg.regular_add(m.discord_id, sid, "t")
-    assert reg.members[m.discord_id].main.rosters == [sid] and warn == []
-    _m, _c, warn = reg.regular_add(m.discord_id, "thu", "t")
-    assert len(warn) == 1 and "same raid's lockout" in warn[0]
     assert reg.series_label(sid) == "Barrow Deeps · Raid nights"
     assert reg.series_label("barrow_deeps:gone") == "A removed Barrow Deeps schedule" and reg.series_label("gone") == "A removed schedule"
 
@@ -347,23 +323,10 @@ def test_a_failed_ids_lift_drops_no_regular_spot(old_store_with, open_registry, 
 def test_a_stray_key_that_never_named_a_schedule_goes_at_the_first_lift(old_store_with, open_registry):
     store = old_store_with(OI, members={NYX: ("Nyx", ["main", "bd-0917-1937", "barrow_deeps:default"])})
     reg = open_registry(store)
-    assert reg.members[NYX].main.rosters == ["barrow-deeps"] and reg.orphan_regulars() == []
+    assert reg.members[NYX].main.rosters == ["barrow-deeps"]
     reg.migrate_schedules()
     again = open_registry(store)
     assert again.members[NYX].main.rosters == ["barrow-deeps"]
-
-
-def test_a_removed_schedules_orphan_stays_after_the_first_lift(reg):
-    """After phase 3 a bare key no schedule answers to is a removed schedule's (a raid reset): listed, never dropped."""
-    sid = weekly(reg)
-    m = reg.test_members()[0]
-    m.test = False
-    reg.save(m, "real")
-    reg.regular_add(m.discord_id, sid, "t")
-    reg.clear_raid_override(RID, "t")  # its schedules go; the regulars stay as orphans
-    reg.reload()
-    assert reg.members[m.discord_id].main.rosters == [sid]
-    assert [(k, label) for k, label in [(k, reg.series_label(k)) for k, _m, _c in reg.orphan_regulars()]] == [(sid, "A removed schedule")]
 
 
 def test_an_unread_schedule_is_named_by_its_name_or_its_raid(old_store_with, open_registry):

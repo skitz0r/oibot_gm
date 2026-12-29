@@ -89,7 +89,7 @@ SURFACES: dict[str, dict[str, str]] = {
     "application": {"discord": "button:oibot_gm.discord_registry.ApplicationButton", "web": "POST /api/admin/application/decide", "mcp": "decide_application"},
     "proposal": {"discord": "flow:proposal_decide", "web": "POST /api/proposals/{pid}/resolve", "mcp": "resolve_proposal"},  # the card opens the decide flow
     "policy": {"discord": "slash:gm policy edit", "web": "PUT /api/policy/{doc}", "mcp": "policy_edit"},
-    "regular": {"discord": "flow:roster_add", "web": "POST /api/admin/raid/regulars", "mcp": "set_regular"},
+    "raider": {"discord": "slash:gm change", "web": "POST /api/members/raiders", "mcp": "set_raiders"},
     "test": {"discord": "slash:gm test seed", "web": "POST /api/test/seed", "mcp": "test_bench"},  # every action: TEST_BENCH below
     # the loot council (dual interfaces phase 1): the thread is the Discord surface (/raid loot opens it), Loot › Tonight the
     # web's, the loot_* tools MCP's; a wishlist is the member's own list (Me › Wishlist, /me wishlist); tiers are the grid

@@ -9,7 +9,7 @@ import types
 from datetime import timedelta
 
 import pytest
-from conftest import GUILD2, OWNER, join, lock_with_board, open_test_run, weekly
+from conftest import GUILD2, OWNER, join, lock_with_board, mark_raiders, open_test_run, weekly
 from fastapi.testclient import TestClient
 from test_member_inbox_web import OFFICER, SECRET, TOKEN, WebNightBot, as_user, person
 from test_web_multiguild import DEMO_ONLY, bot, client_for, env  # noqa: F401 — the two-guild fixtures
@@ -410,7 +410,7 @@ def test_api_me_rows_are_unchanged_by_the_move(lf, reg, rs):
 
 
 
-# ---------------------------------------------------------------- the fix round: later raids, coming-up names, regulars
+# ---------------------------------------------------------------- the fix round: later raids, coming-up names, raiders
 
 def test_a_later_raid_shows_its_roster_without_confirmation_marks(lf, reg, rs):
     """Only the first raid has a public Discord sheet, so only its seats carry a confirmation mark. A later raid's roster
@@ -444,19 +444,19 @@ def test_a_later_raid_shows_its_roster_without_confirmation_marks(lf, reg, rs):
 
 
 def scheduled_fixture(reg, rs) -> types.SimpleNamespace:
-    """The leak fixture plus a schedule named by default (conftest.weekly: "Raid nights") with a regular who never answers,
+    """The leak fixture plus a schedule named by default (conftest.weekly: "Raid nights") with a raider who never answers,
     its event opened, and a two-raid schedule — built before the app so every member is admitted."""
     f = leak_fixture(reg, rs)
     start = start_in(reg, 5)
     sid = weekly(reg, RID, start.strftime("%a %H:%M"), sid="nights")
-    regular = add(reg, 30, "Regularxyz", "Paladin", "Protection")
-    reg.regular_add(regular.discord_id, sid, "t")
+    raider = add(reg, 30, "Raiderxyz", "Paladin", "Protection")
+    mark_raiders(reg, raider.discord_id)
     ev = rc.open_run(reg, rs, RID, start, by="t", schedule=sid)
     later_day = start_in(reg, 6).strftime("%a 18:30")
     reg.set_schedule("pair", {"kind": "weekly", "slots": later_day, "name": "Double night"}, "t", raid=HYJAL)
     reg.set_schedule("pair", {"lineup": [{"raid": HYJAL, "rosters": 1}, {"raid": RID, "rosters": 1, "starts": 180}]}, "t")
-    assert any(m.discord_id == regular.discord_id for m, _c in rc.pool_unanswered(reg, ev)), "the regular is unanswered"
-    f.sched, f.sid, f.regular = ev, sid, regular
+    assert any(m.discord_id == raider.discord_id for m, _c in rc.pool_unanswered(reg, ev)), "the raider is unanswered"
+    f.sched, f.sid, f.raider = ev, sid, raider
     return f
 
 
@@ -470,7 +470,7 @@ def test_a_coming_up_row_names_its_raids(reg, rs, monkeypatch):
     assert "Raid nights" not in subtitles
 
 
-def test_an_unanswered_regular_is_absent_by_name(reg, rs, monkeypatch):
+def test_an_unanswered_raider_is_absent_by_name(reg, rs, monkeypatch):
     f = scheduled_fixture(reg, rs)
     c = member_client(reg, rs, monkeypatch)
     for uid in (f.viewer.discord_id, f.plain.discord_id, OFFICER):
@@ -478,7 +478,7 @@ def test_an_unanswered_regular_is_absent_by_name(reg, rs, monkeypatch):
         for path in (f"/api/me/event/{f.sched.key}", "/api/me/events"):
             r = c.get(path, headers=h)
             assert r.status_code == 200, r.text
-            assert f.regular.display_name not in dump(r.json()), path
+            assert f.raider.display_name not in dump(r.json()), path
 
 
 def test_the_member_page_has_no_board_and_no_bench_section_before_the_lock(lf, reg, rs):

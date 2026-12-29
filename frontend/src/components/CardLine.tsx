@@ -1,7 +1,7 @@
 import { Box, Group, Text } from "@mantine/core";
 import css from "../pages/me.module.css";
 
-/** One line of a card of lines (the Me page's last card and My regular raids): what it is, its value under it, and at the
+/** One line of a card of lines (the Me page's last card): what it is, its value under it, and at the
  *  right the one control that acts on it, which never shrinks. */
 export function CardLine({ title, value, children }: { title: React.ReactNode; value?: React.ReactNode; children?: React.ReactNode }) {
   return (

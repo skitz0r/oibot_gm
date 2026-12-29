@@ -5,7 +5,7 @@ first-to-join one); Bench never adds a roster; kept-off pins and hand placements
 from datetime import timedelta
 
 import pytest
-from conftest import first_slot, join, weekly
+from conftest import first_slot, join, mark_raiders, weekly
 from test_follow_on import LEAD, unlock_hyjal
 
 from oibot_gm import raidcycle as rc
@@ -22,7 +22,7 @@ def _name(i: int) -> str:
 
 
 def people(reg: Registry, n: int, cls_spec: tuple[str, str], rank: str = "raider", off: str | None = None) -> list:
-    """`n` new members playing `cls_spec` as their main (`off` its offspec), of `rank` (not puppets: a regular spot needs
+    """`n` new members playing `cls_spec` as their main (`off` its offspec), of `rank` (not puppets: a raider's mark needs
     a real member)."""
     out = []
     for _ in range(n):
@@ -119,9 +119,9 @@ def test_a_benched_damage_dealer_never_displaces_a_joiner(reg, rs):
 
 
 def test_a_strong_bench_answer_never_displaces_a_weak_joiner(reg, rs, monkeypatch):
-    """The benched player has every bonus at its highest (rank core, main, regular, sat out last time, every weight at
+    """The benched player has every bonus at its highest (the Raiders rank, main, raider, sat out last time, every weight at
     the Priority page's top choice) AND alone fills a Paladin minimum; the joiner they could displace is an alt (rank
-    "alt": no rank points), no regular spot. Before Bench was last, the 45-point gap lost to that."""
+    "alt": no rank points), no raider. Before Bench was last, the 45-point gap lost to that."""
     sid = weekly(reg)
     reg.set_minimums(RID, {"Paladin": {"min": 1}}, "t")
     ev = rc.open_run(reg, rs, RID, first_slot(reg, RID), by="t", schedule=sid)
@@ -132,11 +132,11 @@ def test_a_strong_bench_answer_never_displaces_a_weak_joiner(reg, rs, monkeypatc
     join(reg, rs, ev, joiners)
     rc.set_signup(reg, rs, ev, reg.members[owner.discord_id], alt.label, "in", source="test")
     star = people(reg, 1, ("Paladin", "Retribution"), "core")[0]
-    reg.regular_add(star.discord_id, sid, "t")
+    mark_raiders(reg, star.discord_id)
     monkeypatch.setattr(rc, "sat_out_last_window", lambda reg, rs, ev, first_only=False: {star.discord_id})
     join(reg, rs, ev, [star], "sub")
     bonus = rc.seat_bonus(reg, rs, ev, rc.players_for(reg, ev))
-    assert bonus[star.display_name] >= 6 * 4 + 6 + 6 + 6, bonus  # every weight counted for the benched player
+    assert bonus[star.display_name] >= 6 * 3 + 6 + 6 + 6, bonus  # every weight counted for the benched player
     got = seated(reg, rs, ev)
     assert star.display_name not in got
     assert len(got) == 10 and got <= names(joiners) | {owner.display_name}

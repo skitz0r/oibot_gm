@@ -151,7 +151,7 @@ class RegisteredCharacter(BaseModel):
     is_main: bool = False
     rank: str = "trial"
     status: str = "active"  # planned | active | retired
-    rosters: list[str] = Field(default_factory=list)  # regular spots: schedule ids (seats on runs live in the run files); an older "<raid>:<schedule>" is translated at load
+    rosters: list[str] = Field(default_factory=list)  # old regular spots (schedule ids), kept as stored: regulars were retired for raiders (standing.raiders, 2026-12-29) and nothing reads them
     flex: list[str] = Field(default_factory=list)  # extra roles this character can play besides its spec/offspec
     professions: list[Profession] = Field(default_factory=list)  # design §5.60; saved through the table verb like flex
     confirmed_by: Optional[str] = None
@@ -818,9 +818,9 @@ def recent_changes(guild_key: str | None = None, limit: int = 50) -> list[dict]:
     In memory only (since the bot started); the data repo's git log is the full audit trail."""
     rows = [r for r in reversed(RECENT_CHANGES) if guild_key is None or r[0] == guild_key]
     return [{"time": t, "kind": k, "text": text} for _, t, k, text in rows[:max(0, int(limit))]]
-# seat weights at lock (raidcycle.seat_bonus). `regular`: a regular of the run's series signed with their regular character
+# seat weights at lock (raidcycle.seat_bonus). `regular` (the stored key; shown as Raider): a raider signed with the character they bring
 # (roster redesign D9: a weight worth more than one rank step — the rank term moves in steps of `rank` = 3 — so a strong
-# outsider can still win a role seat, but between equals the regular sits)
+# outsider can still win a role seat, but between equals the raider sits)
 RAID_WEIGHT_DEFAULTS = {"rank": 3, "main": 2, "sat_out": 2, "signup_order": 1, "regular": 4}
 RAID_HOURS_FIELDS = ("signup_lead_hours", "lock_hours_before", "confirm_hours_before", "nudge_hours_before", "fill_ask_hours")
 # a schedule's timing refused, in the editors' own labels (PAGE_WORDS schedule_fields / constants.schedule_line_label):
@@ -1042,7 +1042,7 @@ SCHEDULE_NAMES = {"weekly": "Weekly", "lockout": "Lockout days", "pickup": "On d
 DEFAULT_SCHEDULE_NAME = "Raid nights"  # the name an older file's `default` schedule (the raid's own run times) takes when lifted (D10)
 # ---- classes (roster redesign §2): derived from the kind, never set by hand. Recurring = weekly or lockout (opens on its
 # own, has REGULARS, counts toward fairness); ad hoc = a pickup template or a one-off run (opened by an officer at a
-# picked time, no regulars, first come, ADHOC_DEFAULTS).
+# picked time, nobody expected, first come, ADHOC_DEFAULTS).
 SCHEDULE_CLASS = {"weekly": "recurring", "lockout": "recurring", "pickup": "adhoc"}
 CLASSES = ("recurring", "adhoc")
 CLASS_WORDS = {"recurring": "Recurring", "adhoc": "One-off"}
@@ -1060,7 +1060,7 @@ def schedule_class(kind: str | None) -> str:
 
 def can_cover(people: list[set[str]], need: list[str]) -> bool:
     """Distinct people for every role seat in `need` (bipartite matching, people → the roles they can play). The one
-    matching the planner (raidcycle.role_plan), another_run_hint and the regulars coverage level use."""
+    matching the planner (raidcycle.role_plan), another_run_hint and the raiders' coverage level use."""
     match: dict[int, int] = {}  # seat → person
 
     def place(seat: int, seen: set[int]) -> bool:
@@ -1652,15 +1652,21 @@ def team_args(d) -> dict:
 
 def as_raid_team(eff: dict, raid_weights: dict, own_weights: dict) -> dict:
     """A schedule's (or a one-off's) settings as a Raid team runs them: TEAM_TIMING over whatever it holds, the raid's
-    own weights under its own, signup order and regulars counting for nothing."""
+    own weights under its own, signup order and being a raider counting for nothing."""
     w = {**RAID_WEIGHT_DEFAULTS, **(raid_weights or {}), **(own_weights or {}), **{k: 0 for k in TEAM_NO_WEIGHT}}
     return {**eff, **TEAM_TIMING, "raid_team": True, "weights": w}
+
+
+def weight_key(k: str) -> str:
+    """A seat weight's stored key from the word a person uses: 'weight_raider' or 'raider' is stored as `regular`."""
+    k = str(k).strip().lower().removeprefix("weight_")
+    return "regular" if k == "raider" else k
 
 
 def schedule_weights(value) -> dict | None:
     """A schedule's own seat weights: a partial {rank, main, sat_out, signup_order, regular} map of whole numbers ≥ 0
     (a key set to 'inherit' / None / '' drops out and follows the raid's — or, ad hoc, ADHOC_WEIGHTS). Text like
-    'regular 6, rank 0' works too. None = nothing of its own."""
+    'raider 6, rank 0' works too. None = nothing of its own."""
     if value is None or (isinstance(value, str) and value.strip().lower() in INHERIT_WORDS):
         return None
     if isinstance(value, str):
@@ -1670,16 +1676,16 @@ def schedule_weights(value) -> dict | None:
             if not bits:
                 continue
             if len(bits) != 2:
-                raise RegistryError(f"weights look like 'regular 6, rank 0' (got {part.strip()!r})")
+                raise RegistryError(f"weights look like 'raider 6, rank 0' (got {part.strip()!r})")
             pairs[bits[0]] = bits[1]
         value = pairs
     if not isinstance(value, dict):
-        raise RegistryError("weights is a map of seat weights, e.g. {regular: 6, rank: 0}")
+        raise RegistryError("weights is a map of seat weights, e.g. {raider: 6, rank: 0}")
     out = {}
     for k, v in value.items():
-        k = str(k).strip().lower().removeprefix("weight_")
+        k = weight_key(k)
         if k not in RAID_WEIGHT_DEFAULTS:
-            raise RegistryError(f"unknown seat weight {k} (one of {', '.join(RAID_WEIGHT_DEFAULTS)})")
+            raise RegistryError(f"unknown seat weight {k} (one of {', '.join('raider' if x == 'regular' else x for x in RAID_WEIGHT_DEFAULTS)})")
         if v is None or str(v).strip().lower() in INHERIT_WORDS:
             continue
         try:
@@ -2368,7 +2374,7 @@ def lift_schedule_ids(cfg: "GuildConfig", raids: dict) -> tuple[list[str], bool]
     return lines, owed
 
 
-def schedule_ids_line(lines: list[str], regulars: bool = False) -> str:
+def schedule_ids_line(lines: list[str]) -> str:
     """The start's one ops line for lift_schedule_ids' and Registry.remap_regulars' lines (migrate_schedules → ids_saved),
     in a raid leader's words (the Copy rule: no id): the schedules that now stand on their own, named, then any regular
     spot that could not follow. `regulars` = some schedule has regulars (only then "its regulars came with it"). The
@@ -2376,7 +2382,7 @@ def schedule_ids_line(lines: list[str], regulars: bool = False) -> str:
     moved = [ln.rsplit(" is now ", 1)[0] for ln in lines if " is now " in ln]
     rest = [ln for ln in lines if " is now " not in ln]
     head = ["Each schedule now stands on its own instead of under one raid"
-            + (", and its regulars came with it: " if regulars else ": ") + " · ".join(moved) + "."] if moved else []
+            + ": " + " · ".join(moved) + "."] if moved else []
     return " ".join(head + [f"{ln}." for ln in rest])
 
 
@@ -2453,25 +2459,18 @@ def lower_schedule_ids(cfg: "GuildConfig", members: list, applicants: list = ())
 
 class Effects(BaseModel):
     """What removing a schedule does beyond the schedule itself (dual interfaces §3.5 RD-11) — ONE computation for the
-    wizard's Review line, the web's confirm, describe_ops' consequences and MCP's preview. `regulars` = the display names
-    who come off it (D30: automatically, a notice and no DM — D47); `open_runs` = the names of the runs already open from
+    wizard's Review line, the web's confirm, describe_ops' consequences and MCP's preview. `open_runs` = the names of the runs already open from
     it (they keep their time and their sheet); `loses` = what those runs no longer get at their lock once the schedule is
-    gone, in words ("the raid's weights instead of the schedule's own", "no regulars" — rc.run_weights falls back by class
-    and the series' regulars come off with it), empty when nothing changes for them."""
+    gone, in words ("the raid's weights instead of the schedule's own" — rc.run_weights falls back by class), empty when nothing changes for them."""
     name: str
     label: str = ""
-    regulars: list[str] = Field(default_factory=list)
     open_runs: list[str] = Field(default_factory=list)
     loses: list[str] = Field(default_factory=list)
 
     def lines(self) -> list[str]:
-        """At most two sentences (the Confirm rule, design §5.57): who comes off it and how they hear, then what the runs
+        """At most one sentence (the Confirm rule, design §5.57): what the runs
         already open keep and lose. Nothing to say → [] (removing a schedule is reviewed anyway: WARN_OPS)."""
         out = []
-        n = len(self.regulars)
-        if n:
-            who = f"{join_words(self.regulars)} come{'s' if n == 1 else ''}" if n <= 3 else f"Its {n} regulars come"
-            out.append(f"{who} off its regulars and see{'s' if n == 1 else ''} a notice on their Me page.")
         k = len(self.open_runs)
         if k:
             head = f"{self.open_runs[0]} is already open and keeps" if k == 1 else f"The {k} events already open keep"
@@ -4113,36 +4112,29 @@ class Registry:
 
     def move_effects(self, m: "Member", c: RegisteredCharacter, to: "Member") -> dict:
         """What a move of `m`'s `c` to `to` does beyond the record itself (the confirm says each, the verb does each):
-        {kept: the regular spots it keeps, dropped: those it gives up because `to` already holds a spot in that series
-        (one character per member per series), next_main: the old member's character that becomes their main (None
+        {next_main: the old member's character that becomes their main (None
         unless `c` is their main and another is left), arrives_main: it becomes `to`'s main (they have none)}."""
-        held = {k for x in to.characters if x.status == "active" for k in x.rosters}
         nxt = next((x for x in m.active() if x is not c), None) if c.is_main else None
-        return {"kept": [k for k in c.rosters if k not in held], "dropped": [k for k in c.rosters if k in held],
-                "next_main": nxt, "arrives_main": to.main is None and c.status == "active"}
+        return {"next_main": nxt, "arrives_main": to.main is None and c.status == "active"}
 
     def move_runs(self, from_id: int, label: str, to_id: int, *, rs) -> list[str]:
         """The live runs a move of `label` from `from_id` to `to_id` may rewrite (the board locks its caller holds): those
-        where either member has an entry, and those of a series the character is a regular of."""
+        where either member has an entry."""
         from . import raidcycle as rc
 
-        m = self.members.get(int(from_id))
-        c = self.own_character([x for x in m.characters if x.name], label) if m is not None else None
-        series = set(c.rosters) if c is not None else set()
         ids = {int(from_id), int(to_id)}
-        return sorted(ev.key for ev in rs.live() if any(rc.on_run(ev, u) for u in ids) or (ev.series and ev.series in series))
+        return sorted(ev.key for ev in rs.live() if any(rc.on_run(ev, u) for u in ids))
 
     @_member_write
     def move_character(self, from_id: int, label: str, to_id: int, by: str, *, rs, by_id: int | None = None,
                        moved: list | None = None) -> RegisteredCharacter:
         """THE move (design §5.4): member `from_id`'s character `label` (any name it answers to) becomes member `to_id`'s,
-        with everything on the record — wishlist, regular spots, armory link, professions, former names. It arrives as an
+        with everything on the record — wishlist, armory link, professions, former names. It arrives as an
         alt, or as the main when they have none (their rank as it stands, trial for a first character); the old member's
-        next character becomes their main with their rank (R3, settle_ranks). A regular spot in a series the new member
-        already holds with another character stays theirs (one character per member per series): the record drops it.
+        next character becomes their main with their rank (R3, settle_ranks).
         In ONE commit: both member files, the move's row in <guild>/character_moves.jsonl (who, from, to, when — owner_of
         resolves past awards and attendance through it), every LIVE run in `rs` (a raidcycle.RaidStore — the running
-        bot's, REQUIRED, like rename_character) whose signup, seats, callouts, board, pins or regulars carry the
+        bot's, REQUIRED, like rename_character) whose signup, seats, callouts, board or pins carry the
         character (rc.move_on_runs), the answered placement asks on those runs, and a notice to each member (kind
         `character`, never a DM). Refused, nothing written: move_refusal's sentence (RegistryError). `moved` (a list)
         gets the run keys changed: the sheets a caller redraws. → the character."""
@@ -4156,9 +4148,6 @@ class Registry:
         names, firsts = self._move_names(m, c)
         low = {n.lower() for n in names}
         rank_m, rank_to = member_rank(m), member_rank(to)
-        eff = self.move_effects(m, c, to)
-        kept_series = eff["kept"]
-        left_series = {k for k in c.rosters if not any(k in x.rosters for x in m.characters if x is not c and x.status == "active")}
         line = f"{m.display_name}: {c.label} moved to {to.display_name} (by {by})"
         with self.store.batch(f"{self.key}: {line}"):
             m.characters = [x for x in m.characters if x is not c]
@@ -4167,7 +4156,6 @@ class Registry:
                 if nxt is not None:
                     nxt.is_main = True
             settle_ranks(m, rank_m)
-            c.rosters = kept_series
             c.is_main = to.main is None and c.status == "active"
             c.updated_at = now()
             to.characters.append(c)
@@ -4185,7 +4173,7 @@ class Registry:
             self.notify(to.discord_id, "character", f"{by} moved {c.label} from {m.display_name} to you. Its past loot and attendance came with it.", save=False)
             self.save(m, line)
             self.save(to, line)
-            keys = rc.move_on_runs(rs, m.discord_id, to, low, c.label, series_add=set(kept_series), series_drop=left_series, by=by)
+            keys = rc.move_on_runs(rs, m.discord_id, to, low, c.label, by=by)
             for who in (m, to):  # a per-raid switch to a character its owner no longer has is dropped, said in the log
                 keys += [e.key for e in rc.drop_stale_switches(self, rs, who) if e.key not in keys]
         if moved is not None:
@@ -5549,7 +5537,7 @@ class Registry:
 
     def _attendance_row(self, m: "Member", ev) -> dict | None:
         """One done run as `m`'s attendance sees it, or None when the run wasn't theirs to attend (D49):
-        - in the pool: a regular of the run when it opened (recurring), or they Joined / Benched, held a seat or called
+        - in the pool: a regular an older run was opened with (raiders who never answered a sheet miss nothing), or they Joined / Benched, held a seat or called
           out; an ad hoc run counts only for those who joined it (No thanks to a pickup costs nothing);
         - away = an absence on file for the day BEFORE the run started (the sheet's 'away' answer, or an absence record
           created before the start — `_away_with_notice`): shown, never counted; one recorded afterwards is no notice;
@@ -6246,7 +6234,7 @@ class Registry:
             if f == "weights" and isinstance(v, dict):  # per key: a key set to inherit / None drops back to the default
                 cur = dict(entry.get("weights") or {})
                 for k, val in v.items():
-                    k = str(k).strip().lower().removeprefix("weight_")
+                    k = weight_key(k)
                     if val is None or str(val).strip().lower() in INHERIT_WORDS:
                         cur.pop(k, None)
                     else:
@@ -6276,13 +6264,6 @@ class Registry:
         after = next((s for s in self.schedules(instance) if s["id"] == sid), None) or {"id": sid}
         return [f"{rd.get('name', instance)} · {schedule_name(after)}: " + ("new schedule, " if before is None else "") + self.schedule_label(instance, after)]
 
-    def schedule_regulars(self, sid: str) -> list[tuple[Member, RegisteredCharacter]]:
-        """Everyone holding a regular spot on schedule `sid` on any character (retired ones too) — what removing the
-        schedule takes off (D30), by display name."""
-        sid = str(sid or "").strip().lower()
-        out = [(m, c) for m in self.members.values() for c in m.characters if sid in c.rosters]
-        return sorted(out, key=lambda mc: mc[0].display_name.lower())
-
     def schedule_runs_open(self, sid: str, rs=None) -> list[dict]:
         """The run dicts (config.rosters) of the live runs schedule `sid` opened — test runs left out. `rs` = the run store
         that says which runs are still live (read from the store when not given)."""
@@ -6291,14 +6272,13 @@ class Registry:
         return [t for t in self.config.rosters if str(t.get("schedule_id") or "") == sid and not t.get("test") and t.get("key") in live]
 
     def schedule_removal_effects(self, sid: str, rs=None) -> Effects:
-        """Effects(regulars, open_runs) of removing schedule `sid` — what remove_schedule will do, computed before it
+        """Effects(open_runs, loses) of removing schedule `sid` — what remove_schedule will do, computed before it
         does it, in code (see Effects). Unknown schedule → RegistryError(NO_SCHEDULE)."""
         s = self.schedule_entry(sid)
         sid = s["id"]
-        regs = sorted({m.display_name for m, _c in self.schedule_regulars(sid)}, key=str.lower)
         open_dicts = self.schedule_runs_open(sid, rs)
         runs = [str(t.get("name") or t.get("key")) for t in open_dicts]
-        # what the open runs' lock reads once the schedule is gone: the series' regulars come off with it; the weights
+        # what the open runs' lock reads once the schedule is gone: the weights
         # only where a run reads them live — a run carries its own weights from its open (the owner's tweaks, 2026-11-24:
         # rc.run_weights), so only a run dict without them (older code, before the start's migration) falls back
         loses: list[str] = []
@@ -6307,15 +6287,11 @@ class Registry:
             live = any(not isinstance(t.get("weights"), dict) for t in open_dicts)
             if live and s.get("weights"):
                 loses.append("the one-off weights" if adhoc else "the raid's weights")
-            if regs and not adhoc:
-                loses.append("no regulars")
-        return Effects(name=s.get("name") or sid, label=self.schedule_label(s["raid"], s), regulars=regs, open_runs=runs, loses=loses)
+        return Effects(name=s.get("name") or sid, label=self.schedule_label(s["raid"], s), open_runs=runs, loses=loses)
 
     @_config_verb(_schedule_section)
     def remove_schedule(self, sid: str, by: str) -> str:
-        """Drop one schedule, by its id. Runs already opened from it keep their times. Its REGULARS come off with it
-        (owner decision D30 — no orphans, and no DM to them: the DM rule); the line names them. One commit for the
-        schedule and the members."""
+        """Drop one schedule, by its id. Runs already opened from it keep their times."""
         have = self.schedule_entry(sid)
         sid, instance = have["id"], have["raid"]
         rd = self.raid_def(instance)
@@ -6326,21 +6302,8 @@ class Registry:
             self._restore_raid(instance, snap)
             raise
         stored = [r for r in self.raid_rows(instance) if r["id"] != sid]
-        held = self.schedule_regulars(sid) if not getattr(self, "_shadow", False) else []
-        label = self.schedule_label(instance, have)  # read before the rows are written
-        with self.store.batch(f"{self.key}: schedule {sid} ({instance}) removed (by {by})"):
-            self._write_schedules(instance, stored, message=f"schedule {sid} ({instance}) removed (by {by})")
-            gone: list[str] = []
-            for m in {mm.discord_id: mm for mm, _c in held}.values():
-                for c in m.characters:
-                    if sid in c.rosters:
-                        c.rosters.remove(sid)
-                # a notice, never a DM (D47 = no): the Me page and /me view say it — in the same member save
-                self.notify(m.discord_id, "schedule_removed", f"{label} was removed by {by}: no more sheets come from it, so nobody expects you on them.", save=False)
-                self.save(m, f"{by}: {m.display_name} off the regulars of {sid} (schedule removed)")
-                gone.append(m.display_name)
-        return (f"{rd.get('name', instance)}: schedule {have.get('name') or sid} removed"
-                + (f", {len(gone)} regular{'s' if len(gone) != 1 else ''} off it ({join_words(gone)})" if gone else ""))
+        self._write_schedules(instance, stored, message=f"schedule {sid} ({instance}) removed (by {by})")
+        return f"{rd.get('name', instance)}: schedule {have.get('name') or sid} removed"
 
     def _write_schedules(self, instance: str, rows: list, message: str, save: bool = True) -> None:
         """THE write of a raid's whole list of schedules (set_schedule, remove_schedule, set_raid_overrides' `schedules`):
@@ -6568,14 +6531,14 @@ class Registry:
             if value not in SPLIT_POLICIES:
                 raise RegistryError(f"split_policy must be one of {', '.join(SPLIT_POLICIES)}")
             over["split_policy"] = value
-        elif field.startswith("weight_") and field[7:] in RAID_WEIGHT_DEFAULTS:
+        elif field.startswith("weight_") and weight_key(field) in RAID_WEIGHT_DEFAULTS:
             try:
                 n = int(value)
             except (TypeError, ValueError):
                 raise RegistryError(f"{field} must be a whole number")
             if n < 0:
                 raise RegistryError(f"{field} can't be negative")
-            over.setdefault("weights", {})[field[7:]] = n
+            over.setdefault("weights", {})[weight_key(field)] = n
         elif field in ("lockout_days", "duration_hours"):
             try:
                 num = float(value)
@@ -7621,13 +7584,10 @@ class Registry:
                     self.save(m, f"{by} set {m.display_name} always a raider {'on' if on else 'off'}")
             return line
 
-    # ---- regulars (roster redesign Phase 1): officer-curated, per recurring SERIES (the schedule's id), one character per
-    # member per series, stored on the character (RegisteredCharacter.rosters). Regulars are expected on every sheet of the
-    # series (officers see who hasn't answered; the nudge goes to them), weigh more at lock, and are asked first by the
-    # fill engine. Nothing is pre-filled (owner decision D1): a regular starts unanswered like everyone else.
+    # ---- a recurring schedule (its SERIES, the schedule's id) expects the raiders: standing.raiders
     def series(self, cls: str | None = "recurring") -> list[tuple[str, str]]:
         """(schedule id, label) for every schedule of class `cls` (None = all), raids in profile order: ('barrow-deeps',
-        'Barrow Deeps · Raid nights'). Paused schedules are included (they keep their regulars)."""
+        'Barrow Deeps · Raid nights'). Paused schedules are included."""
         out = []
         for rid in self.profile.raids:
             name = self.raid_def(rid).get("name", rid)
@@ -7649,25 +7609,6 @@ class Registry:
         name = (self.profile.raids.get(rid) or {}).get("name") if rid else None
         return f"A removed {name} schedule" if name else "A removed schedule"
 
-    def _recurring_series(self, key: str) -> str:
-        key = str(key or "").strip()
-        known = dict(self.series("recurring"))
-        if key not in known:
-            if key in dict(self.series("adhoc")):
-                raise RegistryError(f"{self.series_label(key)} is opened by an officer, so it has no regulars. First come, first rostered")
-            raise RegistryError(f"no recurring schedule {key or '?'}" + (f" (recurring: {', '.join(known.values())})" if known else ". Add a weekly or lockout schedule first"))
-        return key
-
-    def regulars(self, key: str) -> list[tuple[Member, RegisteredCharacter]]:
-        """The series' regulars with the character each raids on (active characters only: a retired one drops off),
-        real members only (test puppets are never regulars), by display name."""
-        out = [(m, c) for m in self.members.values() if not m.test for c in m.active() if key in c.rosters]
-        return sorted(out, key=lambda mc: mc[0].display_name.lower())
-
-    def regular_series_of(self, m: Member) -> list[tuple[str, RegisteredCharacter]]:
-        """(schedule id, character) for every schedule `m` is a regular on (orphans of a removed schedule included)."""
-        return [(k, c) for c in m.active() for k in c.rosters]
-
     def first_raid(self, sid: str) -> str | None:
         """The first raid of schedule `sid`, None when there is no such schedule."""
         try:
@@ -7675,63 +7616,15 @@ class Registry:
         except RegistryError:
             return None
 
-    @_member_write
-    def regular_add(self, discord_id: int, key: str, by: str, character: str | None = None) -> tuple[Member, RegisteredCharacter, list[str]]:
-        """Make a member a regular of a recurring series with one of their characters (default the main). One character
-        per member per series: picking another replaces it. Returns (member, character, warnings) — D15: the same
-        character as a regular on another series of the same raid is allowed with a warning (one lockout, one save)."""
-        key = self._recurring_series(key)
-        m = self.members.get(discord_id)
-        if m is None or not m.active():
-            raise RegistryError("They have no registered characters yet. They register first.")
-        if m.test:
-            raise RegistryError(f"{m.display_name} is a test puppet: a test event treats every puppet as a regular already")
-        c = self.own_character(m.active(), character) if character else m.main
-        if not c:
-            raise RegistryError(f"{m.display_name} has no {'character named ' + character if character else 'main'} yet")
-        before = next((x for x in m.active() if key in x.rosters), None)
-        if before is c:
-            raise RegistryError(f"{c.label} is already a regular on {self.series_label(key)}")
-        for other in m.active():
-            if key in other.rosters:
-                other.rosters.remove(key)
-        c.rosters.append(key)
-        rid = self.schedule_entry(key)["raid"]
-        warn = [f"{c.label} is also a regular on {self.series_label(k)}, the same raid's lockout: one save covers both nights"
-                for k in c.rosters if k != key and self.first_raid(k) == rid]
-        self.save(m, f"{by}: {m.display_name} ({c.label}) regular on {key}" + (f" (was {before.label})" if before else ""))
-        return m, c, warn
-
-    @_member_write
-    def regular_remove(self, discord_id: int, key: str, by: str) -> Member:
-        """Take a member off a series' regulars (an officer, or the member stepping down). Works on any series key they
-        hold — a removed schedule's leftovers too (the Schedules page lists those as orphaned)."""
-        m = self.members.get(discord_id)
-        key = str(key or "").strip()
-        hit = [c for c in (m.characters if m else []) if key in c.rosters]
-        if not hit:
-            raise RegistryError(f"{m.display_name if m else 'they'} isn't a regular on {self.series_label(key) if key else '?'}")
-        for c in hit:
-            c.rosters.remove(key)
-        self.save(m, f"{by}: {m.display_name} off the regulars of {key}")
-        return m
-
-    # older names (Discord wizards before Phase 1, tests): the same verbs on series keys
-    def roster_add(self, discord_id: int, roster: str, by: str, character: str | None = None, display_name: str | None = None) -> tuple[Member, RegisteredCharacter]:
-        m, c, _warn = self.regular_add(discord_id, roster, by, character)
-        return m, c
-
-    def roster_remove(self, discord_id: int, roster: str, by: str) -> Member:
-        return self.regular_remove(discord_id, roster, by)
-
     def series_coverage(self, rid: str | None = None) -> list[dict]:
-        """Regulars coverage (no run needed): per recurring series (of `rid`, or every raid) its regulars and their role
+        """Raiders coverage (no run needed): per recurring series (of `rid`, or every raid) the raiders and their role
         counts against the raid's tank/healer minimums times the schedule's rosters. ONE computation for the Schedules
         page, /roster overview, the analytics card, readiness (MCP / help) — computed in code, never by the model.
-        [{key, raid, raid_name, id, name, label, active, size, rosters, seats, regulars: [{uid, display_name, character,
+        [{key, raid, raid_name, id, name, label, active, size, rosters, seats, raiders: [{uid, display_name, character,
         cls, spec, role}], counts: {role: n}, need: {tank: n, healer: n}, short: {role: n}, level, no_spare: [role], cover,
         recruit}]"""
         out = []
+        who = standing.raiders(self) if standing.raiders_known(self) else []
         for r in ([rid] if rid else list(self.profile.raids)):
             if r not in self.profile.raids:
                 continue
@@ -7744,25 +7637,24 @@ class Registry:
                 n = int(s.get("rosters") or 1)
                 bounds = self.role_bounds(r, size)
                 regs = [{"uid": str(m.discord_id), "display_name": m.display_name, "character": c.label, "cls": c.cls, "spec": c.spec,
-                         "role": self.profile.spec(c.cls, c.spec).role} for m, c in self.regulars(key)]
+                         "role": self.profile.spec(c.cls, c.spec).role} for m, c in who]
                 counts = {role: sum(1 for x in regs if x["role"] == role) for role in ROLES}
                 need = {role: int(bounds[role]["min"] or 0) * n for role in ("tank", "healer")}
-                level, cover, recruit = self._coverage_level(key, need)
+                level, cover, recruit = self._coverage_level(who, need)
                 no_spare = [role for role, k in need.items() if k and counts[role] == k] if regs else []
                 out.append({"key": key, "raid": r, "raid_name": rname, "id": s["id"], "name": s.get("name") or s["id"],
                             "label": self.schedule_label(r, s), "active": bool(s.get("active", True)), "size": size, "rosters": n,
-                            "seats": size * n, "regulars": regs, "counts": counts, "need": need,
+                            "seats": size * n, "raiders": regs, "counts": counts, "need": need,
                             "short": {role: k - counts[role] for role, k in need.items() if counts[role] < k},
                             "level": level, "no_spare": no_spare, "cover": cover, "recruit": recruit})
         return out
 
-    def _coverage_level(self, key: str, need: dict[str, int]) -> tuple[str | None, list[str], list[str]]:
-        """(level, cover, recruit) for a series: green = the regulars' own characters cover the tank/healer minimums with
+    def _coverage_level(self, regs: list, need: dict[str, int]) -> tuple[str | None, list[str], list[str]]:
+        """(level, cover, recruit) for a series: green = the raiders' own characters cover the tank/healer minimums with
         a spare in each (one absence still leaves the minimum); amber = covered with no spare (the design's worked
         example: tanks 2/2 is amber), or only with offspecs, declared flex roles or alts (`cover` names them); red = not
-        even then (`recruit` = members who aren't regulars of it and play a short role, best rank first). None while it
-        has no regulars."""
-        regs = self.regulars(key)
+        even then (`recruit` = members who aren't raiders and play a short role, best rank first). None while no
+        guild roster is read (`regs` empty)."""
         if not regs:
             return None, [], []
         seats = [r for r, k in need.items() for _ in range(k)]
@@ -7795,12 +7687,6 @@ class Registry:
                        key=lambda m: (rank_order(standing.seat_rank(self, m), 9), m.display_name.lower()))
         return "red", cover, [m.display_name for m in cands[:5]]
 
-    def orphan_regulars(self) -> list[tuple[str, Member, RegisteredCharacter]]:
-        """(key, member, character) for every regular of a series whose schedule no longer exists (or is ad hoc now):
-        never stripped silently — the Schedules page lists them with a remove button."""
-        known = dict(self.series("recurring"))
-        return [(k, m, c) for m in self.members.values() for c in m.active() for k in c.rosters if k not in known]
-
     def migrate_rosters_to_series(self, by: str = "migrate", dry_run: bool = False) -> list[str]:
         """Roster redesign D11 (Phase 0): RegisteredCharacter.rosters keeps regular-series keys only (a schedule id of
         the guild, or an older "<raid>:<schedule>" key, which the load translates); every other entry is dropped — the phantom "main" left by the
@@ -7828,10 +7714,6 @@ class Registry:
                     if not dry_run:
                         self.save(m, f"migrate: {m.display_name} rosters = regular series only")
         return lines
-
-    def roster_members(self, roster: str) -> list[tuple[Member, RegisteredCharacter]]:
-        """The regulars of a series key (Registry.regulars, puppets included for old call sites)."""
-        return [(m, c) for m in self.members.values() for c in m.active() if roster in c.rosters]
 
     # ---- placement confirmations (after a roster build is approved)
     @_member_write

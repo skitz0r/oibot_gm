@@ -1,0 +1,1 @@
+import{E as e}from"./index-BCCF6p_0.js";var t=e(`outline`,`minus`,`Minus`,[[`path`,{d:`M5 12l14 0`,key:`svg-0`}]]);export{t};

@@ -7,7 +7,7 @@ What it does:
   below it): the public `fixtures/demo` copy plus a guild.yaml (owner, officer role, timezone), `git init`, one commit,
   `GitStore(push=False)` — NEVER the real data repo (../oibot_gm-data), never a remote;
 - registers the demo characters (fixtures/demo/characters.yaml, anonymized) as members through Registry.import_members;
-- with `--seed`: a class minimum on Hyjal Summit, a weekly schedule with regulars, a one-off Hyjal Summit → Barrow
+- with `--seed`: a class minimum on Hyjal Summit, a weekly schedule with raiders, a one-off Hyjal Summit → Barrow
   Deeps ×2 three days out with 18 mains joined (an open, two-raid event), a locked Barrow Deeps one-off and a finished
   one four days ago (History, its board as it was locked);
 - serves `web.create_app(tests/test_raid_night.NightBot)` — the suite's fullest bot double: the real RaidMixin verbs
@@ -223,9 +223,9 @@ def seed(reg, rs) -> None:
     mains = sorted((m for m in reg.members.values() if not m.test and m.main), key=lambda m: m.discord_id)
     for m in mains[:8]:
         try:
-            reg.regular_add(m.discord_id, sid, "scratch")
+            reg.set_raiders([m.discord_id], True, "scratch")
         except Exception as e:  # noqa: BLE001 — a seed row that doesn't fit is left out, said once
-            print(f"serve_scratch: regular {m.display_name}: {e}")
+            print(f"serve_scratch: raider {m.display_name}: {e}")
     now = reg.now_local()
     start = (now + timedelta(days=3)).replace(hour=18, minute=30, second=0, microsecond=0)
     ev = rc.open_run(reg, rs, hyjal, start, by="scratch", lineup=[{"raid": barrow, "rosters": 2}])

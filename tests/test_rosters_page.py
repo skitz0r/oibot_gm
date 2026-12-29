@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
-from conftest import join, open_test_run, weekly as _weekly
+from conftest import join, mark_raiders, open_test_run, weekly as _weekly
 from fastapi.testclient import TestClient
 from test_mcp import TOKEN, FakeBot, bearer
 from test_raid_night import locked_ten
@@ -103,19 +103,19 @@ def test_the_short_line_says_why_after_the_lock(reg, rs, c):
     assert "on the bench could fill it" in (j["short_why"] or "")
 
 
-def test_the_short_line_names_the_regulars_who_havent_answered(reg, rs, c):
+def test_the_short_line_names_the_raiders_who_havent_answered(reg, rs, c):
     weekly(reg)
     names = []
     for n, (cls, spec) in enumerate([("Priest", "Holy"), ("Shaman", "Restoration")]):
         uid = REAL + n
-        names.append(f"Regular{'ab'[n]}")
+        names.append(f"Raider{'ab'[n]}")
         reg.add_character(uid, f"P{n}", names[-1], cls, spec, None, True)
-        reg.regular_add(uid, "barrow-deeps", "t")
+        mark_raiders(reg, uid)
     first = [t for _s, t in rc.upcoming(reg, RID, reg.now_local(), 24 * 21)][0]
     ev = rc.open_run(reg, rs, RID, first, by="t")
-    assert rc.short_why(reg, ev) == f"2 regulars haven't answered: {names[0]}, {names[1]}"
+    assert rc.short_why(reg, ev) == f"2 raiders haven't answered: {names[0]}, {names[1]}"
     join(reg, rs, ev, [reg.members[REAL]])
-    assert rc.short_why(reg, ev) == f"1 regular hasn't answered: {names[1]}"
+    assert rc.short_why(reg, ev) == f"1 raider hasn't answered: {names[1]}"
     r = raid(c)
     card = next(e for e in r["open"] if e["key"] == ev.key)
     assert card["short_why"] == rc.short_why(reg, ev) and card["week"][0]["step"] == "signup_lead_hours"
@@ -295,27 +295,6 @@ def test_ev_json_carries_every_board_sentence_with_tokens_for_the_names(reg, rs,
         assert cq.NAME_TOKEN in j[verb] and j[verb] == " ".join(cq.consequence(verb, reg, ev, name=cq.NAME_TOKEN, other=cq.OTHER_TOKEN, to=cq.TO_TOKEN))
     assert cq.TO_TOKEN in j["move"] and cq.OTHER_TOKEN in j["substitute"]
     assert j["remind"] == " ".join(cq.consequence("remind", reg, ev)) and "Reopen works for an hour" in j["end"]
-
-
-def test_a_regulars_remove_and_an_orphan_clear_carry_the_servers_sentence_and_a_rev(reg, rs, c):
-    weekly(reg)
-    reg.add_character(REAL, "P0", "Bramble", "Priest", "Holy", None, True)
-    reg.regular_add(REAL, "barrow-deeps", "t")
-    m = reg.members[REAL]
-    row = next(x for s in raid(c)["series"] for x in s["regulars"] if x["uid"] == str(REAL))
-    assert row["remove"] == " ".join(cq.regular_remove(reg, m, "barrow-deeps"))
-    assert row["remove"] == "P0 is no longer a regular of Raid nights. You can add them again."
-    post = lambda body: c.post("/api/admin/raid/regulars", json=body, headers={**bearer(), "X-Requested-With": "oibot"})  # noqa: E731
-    stale = post({"raid": RID, "schedule": "barrow-deeps", "uid": str(REAL), "on": False, "rev": "0" * 12})
-    assert stale.status_code == 409 and "changed since you loaded them" in stale.json()["error"]
-    assert "barrow-deeps" in m.main.rosters, "a stale remove writes nothing"
-    # a removed schedule's leftover: listed with its own sentence and rev
-    m.main.rosters.append("gone")
-    reg.save(m, "t")
-    o = next(x for x in raid(c)["orphan_regulars"] if x["key"] == "gone")
-    assert "a removed schedule" in o["clear"] and o["rev"] == reg.characters_rev(m)
-    ok = post({"raid": RID, "schedule": "gone", "uid": str(REAL), "on": False, "rev": o["rev"]})
-    assert ok.status_code == 200 and "gone" not in m.main.rosters
 
 
 def test_place_the_rest_refuses_a_board_that_changed_since_it_was_drawn(reg, rs, c):

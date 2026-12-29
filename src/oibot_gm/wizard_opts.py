@@ -63,11 +63,6 @@ def ranks(*, current: str | None = None) -> list[Opt]:
     return [Opt(r, r, default=r == current) for r in RANKS]
 
 
-def series(reg: Registry, *, current: str | None = None) -> list[Opt]:
-    """The recurring series (schedules that have regulars) as schedule-id values, labelled 'Barrow Deeps · Raid nights'."""
-    return [Opt(k, label[:100], f"{len(reg.regulars(k))} regular(s)", default=k == current) for k, label in reg.series("recurring")][:MAX_OPTIONS]
-
-
 def schedules(reg: Registry, *, current: list[str] | None = None) -> list[Opt]:
     """The guild's active, non-pickup schedules across raids ('Barrow Deeps · Tuesdays and Thursdays 7:30 PM'), for an
     applicant to say which they can make. Value = the schedule id (what Applicant.schedules stores)."""

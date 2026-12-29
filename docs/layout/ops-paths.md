@@ -111,10 +111,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        list_guild_guides / withdraw_guild_guide / restore_guild_guide (§5.63: actor; no upload or get tool — no BattleTag in a transcript).
                        Setup tools (raid_set, schedule_*, raid_reset, aura_*, family_set, set_channel, set_config, set_recruitment, set_plain_permissions) send
                        TYPED changes through ops_change(guild, changes, preview) → POST /api/ops/change (`confirmed`; preview=True returns the Described lines);
-                       set_minimum (a `comp` change), list_regulars (GET /api/readiness series), config_summary (GET /api/config/summary) — §5.44
+                       set_minimum (a `comp` change), list_raiders (GET /api/readiness series), config_summary (GET /api/config/summary) — §5.44
                        §5.67 phase 3: schedule_set(schedule, field, value, fields, raid, preview) / schedule_remove(schedule) by the id alone (`raid`
                        only for a NEW schedule; a 3–4 raid lineup as fields.lineup); raid_reset(raid, preview, revs=) hands the preview's revs back
-                       (raid_all:<rid>; without them the reset is unchecked, like every setup tool); list_regulars rows keyed by schedule id;
+                       (raid_all:<rid>; without them the reset is unchecked, like every setup tool); list_raiders rows keyed by schedule id;
                        open_run(…, lineup=) (the later raids); reschedule_run(run, when, timing, preview, rev) and edit_lineup(run, lineup, preview,
                        rev) → POST /api/run/{key}/reschedule | /lineup (preview first and send its `rev` back; no actor — the bearer is the owner,
                        as lock_run / cancel_run). Phase 4: set_answer(spec=, raid=) (a role switch; `raid` = that raid of the event alone, issue 15,

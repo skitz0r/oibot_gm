@@ -91,7 +91,7 @@ def test_fit_suggestions_drops_reasons_then_seat_lines_never_the_batch():
 
 
 def test_fit_suggestions_turns_send_off_when_the_batch_cannot_show():
-    batch = ["", "**Send DMs exactly these:**"] + [f"{n + 1}. Person{n} as Char{n} (Spec) for dps — short 30; not a regular" + " pad" * 5 for n in range(60)]
+    batch = ["", "**Send DMs exactly these:**"] + [f"{n + 1}. Person{n} as Char{n} (Spec) for dps — short 30; not a raider" + " pad" * 5 for n in range(60)]
     text, whole = flows_raid.fit_suggestions(["Run"], [], batch)
     assert not whole and len(text) <= flows_raid.SUGGEST_TEXT_MAX and "Send stays off" in text
 

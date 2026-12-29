@@ -274,10 +274,6 @@ def test_the_raid_wizards_reset_goes_through_the_one_op_with_its_effects(reg, st
     monkeypatch.setattr(discord_registry, "is_officer", lambda i, r: True)
     monkeypatch.setattr(discord_registry, "is_owner", lambda i, r: False)
     reg.set_schedule("alt", {"slots": "Sat 20:00", "name": "Alt run"}, "t", raid=RID)
-    from test_member_inbox import real
-
-    m = real(reg, 0)
-    reg.regular_add(m.discord_id, "alt", "t")
     from oibot_gm.consequences import raid_reset_box
 
     box = raid_reset_box(reg, RID)  # the Raids page's Reset box, the same in Discord (§7b)
