@@ -32,6 +32,7 @@ const CratesPage = lazy(() => load(import("./pages/Crates"), "CratesPage"));
 const LevelingGuidePage = lazy(() => load(import("./pages/LevelingGuide"), "LevelingGuidePage"));
 const SchedulesPage = lazy(() => load(import("./pages/Schedules"), "SchedulesPage"));
 const LineupPage = lazy(() => load(import("./pages/LineupPage"), "LineupPage"));
+const ScheduleForm = lazy(() => load(import("./pages/ScheduleForm"), "ScheduleForm"));
 const EventsPage = lazy(() => load(import("./pages/Events"), "EventsPage"));
 const EditEvent = lazy(() => load(import("./components/events/EditEvent"), "EditEvent"));
 const NewTimes = lazy(() => load(import("./components/times/NewTimes"), "NewTimes"));
@@ -188,7 +189,7 @@ function EditEventRoute({ meta }: { meta: Meta }) {
  *  leave guard, so the draft is dropped only after "Leave without saving?"). */
 function ScheduleEditRoute({ meta }: { meta: Meta }) {
   const { key } = useLocation();
-  return <LineupPage key={key} meta={meta} mode="edit-schedule" />;
+  return <ScheduleForm key={key} meta={meta} edit />;
 }
 
 /** /readiness (and ?raid=x) → the Raids page's Readiness view of that raid. */
@@ -334,9 +335,9 @@ export default function App() {
             <Route path="/events" element={<EventRoute meta={meta} />} />
             <Route path="/events/:key" element={<EventRoute meta={meta} />} />
             <Route path="/events/coming/:sid/:occurrence" element={officer(<EventRoute meta={meta} />)} />
-            {/* Schedules: the list and one schedule (pages/Schedules); New schedule and Edit are the lineup builder's page */}
+            {/* Schedules: the list and one schedule (pages/Schedules); New schedule and Edit are one form (pages/ScheduleForm) */}
             <Route path="/schedules" element={officer(<SchedulesPage meta={meta} />)} />
-            <Route path="/schedules/new" element={officer(<LineupPage meta={meta} mode="new-schedule" />)} />
+            <Route path="/schedules/new" element={officer(<ScheduleForm key="new" meta={meta} edit={false} />)} />
             <Route path="/schedules/:id" element={officer(<SchedulesPage meta={meta} />)} />
             <Route path="/schedules/:id/edit" element={officer(<ScheduleEditRoute meta={meta} />)} />
             <Route path="/members" element={officer(<MembersPage meta={meta} />)} />

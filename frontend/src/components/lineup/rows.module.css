@@ -1,0 +1,14 @@
+/* An event's raids, one per row: name and size, when it starts, its rosters, move and remove. Two lines on a phone. */
+.raid { display: grid; grid-template-columns: minmax(130px, 1fr) 168px 160px 92px; gap: 12px; align-items: center; min-height: 54px; padding: 8px 0;
+  border-top: 1px solid var(--mantine-color-slate-5); }
+.raid:first-child { border-top: 0; padding-top: 0; }
+.name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
+.rosters { display: flex; align-items: center; justify-content: space-between; border: 1px solid var(--mantine-color-default-border); border-radius: var(--skin-r, 6px); white-space: nowrap; }
+.rosters span { font-size: 14px; }
+.acts { display: flex; justify-content: flex-end; gap: 0; }
+@media (max-width: 48em) {
+  .raid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 10px; padding: 12px 0; }
+  .acts { grid-column: 2; grid-row: 1; }
+  .name { grid-row: 1; }
+  .menuItem { min-height: 44px; }
+}

@@ -6042,7 +6042,7 @@ never an id.
 *The pages.* `pages/Events.tsx` (list · one event · a coming night; header Lock now, Edit lineup — hidden once locked —,
 Reschedule…, the `⋯` More menu `components/events/EventMore.tsx` with Suggest… / Fill seats…, Remind, Pause / Resume, Re-post
 the sheet, Split strategy…, Loot, the asks out, End, Reopen; Details, Signups with the row ⋮ through the answer box, Board,
-Role switches, Activity), `pages/LineupPage.tsx` (New event, Edit lineup, New schedule, Edit schedule on ONE
+Role switches, Activity), `pages/LineupPage.tsx` (New event, Edit lineup; New schedule and Edit schedule moved to `pages/ScheduleForm.tsx` on 2026-12-29) on ONE
 `components/lineup/LineupBuilder.tsx`: up to `lineup_max` raids, rosters 1–4, starts in 15-minute steps; What this makes
 in the server's words), `pages/Schedules.tsx`, `pages/Raids.tsx` (Rules · Priority · Readiness, one edit draft and one
 Save). Shared: `ListPage` (grouped list beside the detail; on a phone list-then-detail by URL), `Facts` / `ViewSection`,

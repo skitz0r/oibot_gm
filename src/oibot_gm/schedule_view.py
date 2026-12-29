@@ -26,6 +26,7 @@ from .registry import (
     SCHEDULE_TIMING,
     SPLIT_POLICIES,
     TEAM_FIELDS,
+    TEAM_TIMING,
     channel_slug,
     Registry,
     RegistryError,
@@ -85,7 +86,7 @@ def remind_choices(own=()) -> list[dict]:
 
 
 def team_block(reg: Registry) -> dict:
-    """What the Raid team half of the schedule and New event forms shows: {hours (the reminder's choices), expected ("Rank 3
+    """What the Raid team half of the schedule and New event forms shows: {hours (the reminder's choices), appears (how long before the raid its event shows), expected ("Rank 3
     and above, 33 raiders": Config's Raiders rank, else every member with a main), unlinked {words, names} (members the bot
     can't count as raiders, because none of their characters is linked) | null}."""
     from . import standing
@@ -99,6 +100,7 @@ def team_block(reg: Registry) -> dict:
     loose = sorted((m.display_name for m, r in known if r is False and not any(c.armory for c in m.active())), key=str.lower)
     unlinked = {"words": PAGE_WORDS["unlinked_one"] if len(loose) == 1 else PAGE_WORDS["unlinked_n"].format(n=len(loose)), "names": loose} if loose else None
     return {"hours": remind_choices(s.get("confirm_remind_hours") for s in reg.all_schedules()),
+            "appears": f"{hours_words(TEAM_TIMING['signup_lead_hours'])} before".capitalize(),
             "expected": words.replace(" 1 raiders", " 1 raider"), "unlinked": unlinked}
 
 

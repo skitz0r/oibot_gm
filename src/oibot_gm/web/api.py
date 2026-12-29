@@ -3374,7 +3374,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
 
     from .api_schedules import install_schedules_api  # the Schedules page's read model (phase 4: the list, one schedule)
 
-    install_schedules_api(app, bot, who=who)
+    install_schedules_api(app, bot, who=who, body=body)
 
     # ---- the built SPA (history-mode routes fall back to index.html)
     @app.get("/app")
