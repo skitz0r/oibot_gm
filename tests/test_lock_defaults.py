@@ -1,7 +1,7 @@
 """Jon, 2026-12-14: "The default behavior of the lock should be only to cease the ability to sign up. All other things
 need to be settings. Fill requests should never DM without specific config on the schedule and event."
 
-A schedule or a one-off that never chose them holds Auto-fill on Auto Lock, Lock Confirmation and Automated Fill
+A schedule or a one-off that never chose them holds Fill empty seats from people who joined, Ask everyone rostered to confirm and Automated Fill
 Requests OFF (registry.RAID_DEFAULTS / ADHOC_DEFAULTS). Its clock lock rosters exactly the board, even an empty one,
 asks nobody to confirm and sends no fill request. The suite's own schedules (conftest.SWITCHES_ON) choose them on."""
 from __future__ import annotations

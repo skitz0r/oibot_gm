@@ -5,7 +5,7 @@ Name: Raid nights → Tuesdays
 Name: Tuesdays → cleared
 
 ## schedule · set · kind
-Repeats: Weekly → Days of each lockout
+Repeats: Weekly → By lockout
 
 ## schedule · clear · kind
 (no line)
@@ -71,10 +71,10 @@ Locks: 24 hours before → 12 hours before
 Locks: 12 hours before → 24 hours before (default)
 
 ## schedule · set · confirm
-Lock Confirmation: Yes → No
+Ask everyone rostered to confirm: Yes → No
 
 ## schedule · clear · confirm
-Lock Confirmation: No → No (default)
+Ask everyone rostered to confirm: No → No (default)
 
 ## schedule · set · confirm_hours_before
 Confirm by: 6 hours before → 3 hours before
@@ -83,46 +83,46 @@ Confirm by: 6 hours before → 3 hours before
 Confirm by: 3 hours before → 6 hours before (default)
 
 ## schedule · set · autofill
-Automated Fill Requests: On → Off
+Who fills open seats: The bot DMs players → An officer
 
 ## schedule · clear · autofill
-Automated Fill Requests: Off → Off (default)
+Who fills open seats: An officer → An officer (default)
 
 ## schedule · set · fill_ask_hours
-An ask waits: 4 hours → 2 hours
+Ask the next person after: 4 hours → 2 hours
 
 ## schedule · clear · fill_ask_hours
-An ask waits: 2 hours → 4 hours (default)
+Ask the next person after: 2 hours → 4 hours (default)
 
 ## schedule · set · open_dm
-Sheet Opening DM: Off → On
+DM the regulars when the sheet opens: Off → On
 
 ## schedule · clear · open_dm
-Sheet Opening DM: On → Off (default)
+DM the regulars when the sheet opens: On → Off (default)
 
 ## schedule · set · split_policy
-When one night fills two rosters: Balanced (raid default) → Raid one first
+Split people between the rosters: Balanced (raid default) → Raid one first
 
 ## schedule · clear · split_policy
-When one night fills two rosters: Raid one first → Balanced (raid default)
+Split people between the rosters: Raid one first → Balanced (raid default)
 
 ## schedule · set · auto_lock
-Auto Lock: On → Off
+Lock by itself: On → Off
 
 ## schedule · clear · auto_lock
-Auto Lock: Off → On (default)
+Lock by itself: Off → On (default)
 
 ## schedule · set · auto_lock_fill
-Auto-fill on Auto Lock: On → Off
+Fill empty seats from people who joined: On → Off
 
 ## schedule · clear · auto_lock_fill
-Auto-fill on Auto Lock: Off → Off (default)
+Fill empty seats from people who joined: Off → Off (default)
 
 ## schedule · set · extra_rosters
-Extra Rosters: Off → On
+Add rosters when more people join than fit: Off → On
 
 ## schedule · clear · extra_rosters
-Extra Rosters: On → Off (default)
+Add rosters when more people join than fit: On → Off (default)
 
 ## schedule · set · raid_team
 How people join: Signups → Raid team

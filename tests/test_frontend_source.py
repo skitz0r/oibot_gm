@@ -1279,8 +1279,8 @@ def test_the_schedule_editor_keeps_every_setting():
     assert "label={words.priority[k]}" in shared and "W.split[p]" in editor
     assert "confirmed" not in editor and "opsApi.confirm(" not in editor and "staleOnPage: true" in editor
     # fix round 1: the labels are the server's words (the Save box's diff lines say the same), none written here
-    for literal in ('"Sheet opens"', '"Locks"', '"Reminder"', '"Confirm by"', '"An ask waits"', '"The bot asks people for open seats"',
-                    '"Signup Reminder"', '"Lock Confirmation"', '"Automated Fill Requests"', '"Sheet Opening DM"', "SPLIT_LABEL"):
+    for literal in ('"Sheet opens"', '"Locks"', '"Reminder"', '"Confirm by"', '"Ask the next person after"', '"The bot asks people for open seats"',
+                    '"Signup Reminder"', '"Ask everyone rostered to confirm"', '"Who fills open seats"', '"DM the regulars when the sheet opens"', "SPLIT_LABEL"):
         assert literal not in editor and literal not in shared and literal not in line, literal
     assert editor.count("<TextInput") == 1 and "TimePicker" not in editor and "<NumberInput" not in editor, "a time is picked, a number is a select"
     slots = _code_only((SRC / "components" / "SlotEditor.tsx").read_text())
@@ -1354,7 +1354,7 @@ def test_events_page_reads_by_its_sections():
     for f in (SRC / "components" / "events").glob("*.tsx"):
         code = _code_only(f.read_text())
         assert "useConfirm(" not in code and not re.search(r"message:\s*[`\"']", code), f.name
-        assert not re.search(r"[\"'`](First to join|Not asked|Asked at the lock|One-off, no schedule|N/A|Lock Confirmation|Automated Fill Requests)[\"'`]", code), f.name
+        assert not re.search(r"[\"'`](First to join|Not asked|Asked at the lock|One-off, no schedule|N/A|Ask everyone rostered to confirm|Who fills open seats)[\"'`]", code), f.name
 
 
 def test_the_events_page_asks_with_the_servers_box_and_lives():
@@ -1775,31 +1775,30 @@ def test_edit_event_is_one_editor_on_the_schedule_editors_own_pieces():
     assert not (SRC / "pages" / "EditLineup.tsx").exists() and not (SRC / "components" / "events" / "RescheduleBox.tsx").exists()
 
 def test_each_sheet_timing_switch_carries_the_servers_help():
-    """The owner, 2026-11-24: the four Sheet timing switches read as what they do (Signup Reminder, Lock Confirmation,
-    Automated Fill Requests, Sheet Opening DM) and each has a (?) whose sentence is the SERVER's (PAGE_WORDS
+    """The owner, 2026-11-24: the four Sheet timing switches read as what they do (Signup Reminder, Ask everyone rostered to confirm,
+    the bot's fill requests, DM the regulars when the sheet opens) and each has a (?) whose sentence is the SERVER's (PAGE_WORDS
     schedule_field_help) — hover, keyboard focus and a tap open it, a 44 px target, a screen-reader name from the
     server's help_about. One component, so the schedule editor and Edit event both carry it."""
     from oibot_gm.constants import PAGE_WORDS, schedule_line_label
 
     F, help_ = PAGE_WORDS["schedule_fields"], PAGE_WORDS["schedule_field_help"]
-    assert (F["nudge"], F["confirm"], F["autofill"], F["open_dm"]) == ("Signup Reminder", "Lock Confirmation", "Automated Fill Requests", "Sheet Opening DM")
-    for sw, sel in (("nudge", "nudge_hours_before"), ("confirm", "confirm_hours_before"), ("autofill", "fill_ask_hours")):
+    assert (F["nudge"], F["confirm"], F["autofill"], F["open_dm"]) == ("Signup Reminder", "Ask everyone rostered to confirm", "Who fills open seats", "DM the regulars when the sheet opens")
+    # "Ask everyone rostered to confirm" · "Confirm by" share a word on purpose: Confirm is the button they press (Jon's names, 2026-12-29)
+    for sw, sel in (("nudge", "nudge_hours_before"), ("autofill", "fill_ask_hours")):
         assert not set(F[sw].lower().split()) & set(F[sel].lower().split()), (sw, sel, "a switch and its select never say one word twice")
     assert schedule_line_label("nudge_hours_before") == "Signup Reminder goes out"
     from oibot_gm import raidcycle as rc
     assert (rc.FILL_OVERASK, rc.FILL_MAX_OPEN) == (1, 3) and "one more person than there are open seats, up to three at once" in help_["autofill"], \
         "the help says the fill engine's over-ask and cap as they are"
     assert "confirming a fill request isn't asked again" in help_["confirm"]
-    # the cleanup after issue #13: the switch names itself, and its select reads as a phrase ("as long as An ask waits")
-    assert f"with {F['autofill']} off" in help_["autofill"] and "with this off" not in help_["autofill"]
-    assert f"no answer for as long as {F['fill_ask_hours']}, asks the next person" in help_["autofill"]
+    assert "no answer in time, asks the next person" in help_["autofill"] and "Otherwise, officers fill open seats" in help_["autofill"]
     assert set(help_) == {"nudge", "confirm", "autofill", "open_dm", "auto_lock", "auto_lock_fill", "extra_rosters",
                           "sheet_channel", "officers_channel", "loot_log_channel", "board_channel",  # the Channels section's (?)s
                           # the made channel's (?)s: the schedule's own section and an event's form (the owner, 2026-12-16)
                           "new_channel", "new_channel_name", "new_channel_base", "new_channel_then", "new_channel_category",
                           "new_channel_posts", "new_channel_topic", "new_channel_role", "archive_days", "delete_days",
                           "confirm_buttons", "confirm_remind_hours", "roster_ping"}  # a Raid team's roster post (2026-12-28)
-    assert f"With {F['auto_lock']} off" in help_["auto_lock"] and f"With {F['auto_lock_fill']} off" in help_["auto_lock_fill"]
+    assert f"With {F['auto_lock']} off" in help_["auto_lock"] and "Otherwise, that lock rosters exactly the names on the board." in help_["auto_lock_fill"]
     for k, text in help_.items():
         sentences = [x for x in text.split(". ") if x]
         assert 1 <= len(sentences) <= 4 and text.endswith(".") and text[0].isupper(), (k, text)

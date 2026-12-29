@@ -184,7 +184,7 @@ def test_every_schedule_reads_the_same_before_and_after(old_store_with, open_reg
     assert reg.timing_moved == [
         "Hyjal Summit · Weekly: reminder 3 days before, a fill ask waits 2 hours, confirmations off",
         "Hyjal Summit · Weekly: a fill ask waits 2 hours, confirmations off",  # `early`: its reminder is halfway to its own opening
-        "Barrow Deeps · Raid nights: locks 12 hours before, automatic fill off, opening DM on",
+        "Barrow Deeps · Raid nights: locks 12 hours before, the bot's fill requests off, opening DM on",
     ]  # the pickup read the first-come values, never its raid's
     assert reg.timing_dropped == []
 

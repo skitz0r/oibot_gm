@@ -25,7 +25,7 @@ def test_officer_card_buttons_never_move(reg, rs):
     locked_row = row_of(card, -2)
     # the lock card's raid-night row under it (phase 2): Remind (greyed: nobody asked yet), Pause automatic asks, End (before the
     # start: greyed) — the labels are raid_buttons.RUN_WORDS, the site's own (design §5.56 phase 2)
-    assert row_of(card) == [("Remind the unanswered", True), ("Pause Automated Fill Requests", False), ("Start now", False), ("Unlock", False),
+    assert row_of(card) == [("Remind the unanswered", True), ("Pause the bot's fill requests", False), ("Start now", False), ("Unlock", False),
                             ("End the event", True)]  # issue 14: Start now before the start, the row's fifth button
     strip = lambda row: [(l, d) for l, d in row if l != "Open the board"]  # the link needs OIBOT_WEB_URL  # noqa: E731
     assert [l for l, _ in strip(open_row)] == ["Lock now", "Fill seats", "Loot", "Cancel event"]

@@ -18,7 +18,7 @@ export function ScheduleDetails({ view, lineup }: { view: ScheduleView; lineup: 
     <>
       <ViewSection title="Details"><Facts items={view.details} /></ViewSection>
       <ViewSection title="Lineup">{lineup}</ViewSection>
-      {view.timing.length > 0 && <ViewSection title="Sheet timing"><Facts items={view.timing} /></ViewSection>}
+      {view.timing.length > 0 && <ViewSection title="From signup to raid"><Facts items={view.timing} /></ViewSection>}
       {!view.gone && <ViewSection title="Next events">
         {view.next.length === 0 ? <Text size="sm" c="dimmed">{view.next_empty}</Text> : (
           <div className={css.scroll}>

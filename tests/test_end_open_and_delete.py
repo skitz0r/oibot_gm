@@ -1,4 +1,4 @@
-"""The owner, 2026-12-13. (1) An event still open for signup once it has started (Auto Lock off and nobody locked it)
+"""The owner, 2026-12-13. (1) An event still open for signup once it has started (Lock by itself off and nobody locked it)
 can be ended from the site's More menu, quietly: it is marked finished, its sheet is edited to its final state, any ask
 still out closes with its card edited, and nothing new is posted, pinged or DMed. The scheduler ends such an event
 itself once its raids' close has passed. (2) A cancelled event can be deleted for good from the site: its run file
@@ -31,7 +31,7 @@ def _opened(reg):
 
 
 def started_open(reg, rs, hours_ago: float = 1):
-    """An event with Auto Lock off whose start was `hours_ago` hours ago, still open for signup."""
+    """An event with Lock by itself off whose start was `hours_ago` hours ago, still open for signup."""
     ev = open_test_run(reg, rs, days=2)
     rc.reschedule(reg, rs, ev, timing={"auto_lock": False}, by="o")
     ev.starts_at = (reg.now_local() - timedelta(hours=hours_ago)).replace(second=0, microsecond=0).isoformat()

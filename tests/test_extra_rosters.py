@@ -1,4 +1,4 @@
-"""Extra Rosters (the owner, 2026-12-14): an event never grows past the rosters it expects by itself; its own Extra
+"""Add rosters when more people join than fit (the owner, 2026-12-14): an event never grows past the rosters it expects by itself; its own Extra
 Rosters setting (off by default, Edit event) lets the lock add FULL rosters from extra signups, counting only characters
 not already rostered on another run of the raid in the same lockout."""
 from conftest import by_role, join, lock_with_board, open_test_run

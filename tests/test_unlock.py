@@ -1,5 +1,5 @@
 """Issue 14, Task 4: Unlock in the engine. `rc.unlock` puts a locked event back into open signup WITH ITS ROSTERS ON THE
-BOARD — every locked raid of it, group for group, every name a hand placement — and switches Auto Lock off so the clock
+BOARD — every locked raid of it, group for group, every name a hand placement — and switches Lock by itself off so the clock
 leaves it alone. Confirmation asks are kept (answers stay, open asks stay open, nothing expires while open); fill asks
 are withdrawn; the lock's Not rostered notices are taken back. A seat lost after the lock to silence or an officer's
 board move comes back to Join; a Can't make it or a callout stays out. The next lock reconciles the asks: a yes is not
@@ -64,7 +64,7 @@ def test_the_board_after_an_unlock_is_the_locked_roster_every_name_by_hand(reg, 
     assert [g for g in rc.board_layout(reg, ev) if g] == [g for g in roster if g], "group for group"
     placed = {n for g in roster for n in g}
     assert set(ev.placed_by) == placed and set(ev.placed_by.values()) == {0} and ev.auto_placed == []
-    assert not rc.auto_lock(reg, ev), "Auto Lock goes off: the clock leaves it alone"
+    assert not rc.auto_lock(reg, ev), "Lock by itself goes off: the clock leaves it alone"
     assert done.raids == [ev.key] and done.asks_kept == len(placed) and done.fills_withdrawn == 0
     assert {s.display_name for s in ev.by_status("in")} == {m.display_name for m in ms}, "the unrostered are joiners in Not placed"
 
@@ -260,7 +260,7 @@ def test_unlock_refusals_one_sentence_each(reg, rs):
 
 def test_an_event_locked_before_this_change_unlocks_the_same_way(reg, rs):
     """What an old file really lacks: the lock line's id, the lock's fill choice, the seats at the flip, the played-as
-    specs (the keys are absent from the run file), and the stamped Auto Lock settings on its run dict."""
+    specs (the keys are absent from the run file), and the stamped Lock by itself settings on its run dict."""
     bot, ev, _ms = locked_event(reg, rs, fill=True)
     roster = groups_of(ev)
     raw = ev.model_dump(mode="json")
@@ -274,7 +274,7 @@ def test_an_event_locked_before_this_change_unlocks_the_same_way(reg, rs):
     run(bot.unlock_run(reg, rs, old, "Jon"))
     ev = rs.events[ev.key]
     assert ev.state == "open" and [g for g in rc.board_layout(reg, ev) if g] == [g for g in roster if g]
-    assert not rc.auto_lock(reg, ev), "Auto Lock off, though the run dict never had the key"
+    assert not rc.auto_lock(reg, ev), "Lock by itself off, though the run dict never had the key"
     lock(bot, reg, rs, ev, fill=False)
     assert groups_of(rs.events[ev.key]) == roster
 

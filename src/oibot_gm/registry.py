@@ -1872,8 +1872,8 @@ def write_out_timing(row: dict, rd: dict) -> dict:
 # the lift's words for one timing value (lift_timing's lines, the start's ops line), in SCHEDULE_TIMING's order
 _TIMING_HOURS_WORDS = {"signup_lead_hours": "sheet opens {} before", "nudge_hours_before": "reminder {} before",
                        "lock_hours_before": "locks {} before", "confirm_hours_before": "confirm-by {} before", "fill_ask_hours": "a fill ask waits {}"}
-_TIMING_BOOL_WORDS = {"nudge": "reminder", "autofill": "automatic fill", "open_dm": "opening DM", "confirm": "confirmations",
-                      "auto_lock": "Auto Lock", "auto_lock_fill": "auto-fill on Auto Lock"}
+_TIMING_BOOL_WORDS = {"nudge": "reminder", "autofill": "the bot's fill requests", "open_dm": "opening DM", "confirm": "confirmations",
+                      "auto_lock": "locking by itself", "auto_lock_fill": "filling empty seats at the lock"}
 
 
 def timing_words(values: dict) -> str:

@@ -31,8 +31,8 @@ log = logging.getLogger(__name__)
 # buttons alike — /api/meta.run_labels carries this map, the web keeps no copy. The keys past the RunButton actions are the
 # render-time variants (Locked, Resume…) and the verbs only the site's board and lock screen have (Place the rest, Preview lock).
 RUN_WORDS = {"fill": "Fill seats…", "lock": "Lock now", "locked": "Locked", "preview_lock": "Preview lock", "cancel": "Cancel event…",
-             "loot": "Loot", "ask": "Ask", "suggest": "Suggest…", "remind": "Remind the unanswered", "pause": "Pause Automated Fill Requests",
-             "resume": "Resume Automated Fill Requests", "end": "End the event", "reopen": "Reopen", "place_rest": "Place the rest",
+             "loot": "Loot", "ask": "Ask", "suggest": "Suggest…", "remind": "Remind the unanswered", "pause": "Pause the bot's fill requests",
+             "resume": "Resume the bot's fill requests", "end": "End the event", "reopen": "Reopen", "place_rest": "Place the rest",
              # the Discord lock screen's two verbs when the box offers the fill choice (issue 14; the site's checkbox)
              "lock_as_is": "Lock as it stands", "lock_fill": "Lock and auto-fill",
              # issue 14: a locked event back to open signup, its rosters on the board (consequences.unlock_box's verb too)

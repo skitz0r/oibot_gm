@@ -2,7 +2,7 @@
 choice." A PERSON's lock as it stands (the site's box, Discord's Lock as it stands, plain text, MCP) with people who
 answered and nobody on a raid's board is no longer refused: the box warns in one sentence within its three
 ("Nobody is on the Hyjal Summit board, so its roster locks empty.") and Lock stays pressable; the lock writes that
-raid's roster empty (every joiner Not rostered, with the existing notice; Automated Fill Requests paused as for any lock
+raid's roster empty (every joiner Not rostered, with the existing notice; the bot's fill requests paused as for any lock
 as it stands with open slots). A lineup with one raid empty and another placed locks whole. Since 2026-12-14 (Jon: the
 lock only closes signups) the CLOCK's lock with an empty board locks it empty too (tests/test_lock_as_it_stands.py).
 
@@ -26,7 +26,7 @@ from oibot_gm.configops import ConfigOp
 
 
 def empty_board(reg, rs, autofill: bool = True):
-    """A schedule's event: eight joined, nobody placed (Automated Fill Requests on unless `autofill` is False)."""
+    """A schedule's event: eight joined, nobody placed (the bot's fill requests on unless `autofill` is False)."""
     ev = schedule_event(reg, rs)
     ms = base_eight(reg)
     join(reg, rs, ev, ms)

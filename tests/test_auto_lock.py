@@ -1,7 +1,7 @@
-"""Issue 14, Task 1: Auto Lock and Auto-fill on Auto Lock. Two switches on a schedule (for its events) and on a one-off's
+"""Issue 14, Task 1: Lock by itself and Fill empty seats from people who joined. Two switches on a schedule (for its events) and on a one-off's
 open form, stamped on the event when it opens like the sheet timing, editable per event before the lock on every
 surface (site, Discord, plain text, MCP) and refused after it in one sentence. Both default On, so a schedule or event
-stored before them reads as it always did. With Auto Lock off the scheduler neither locks the event at its lock time
+stored before them reads as it always did. With Lock by itself off the scheduler neither locks the event at its lock time
 nor closes its pre-lock asks there (an ask past its own deadline still counts as no); the Details Locks row says an
 officer locks it."""
 from __future__ import annotations
@@ -92,7 +92,7 @@ def test_the_open_route_carries_the_one_offs_switches(reg, rs, web_bot):  # noqa
     assert bad.status_code == 400 and rc.SWITCH_EMPTY in bad.text
 
 
-# ---------------------------------------------------------------- the scheduler obeys Auto Lock
+# ---------------------------------------------------------------- the scheduler obeys Lock by itself
 
 def _past_its_lock(reg, rs):
     """A test event three hours out whose lock time was two hours ago, with a pre-lock ask out until its start."""
@@ -125,7 +125,7 @@ def _ask_all(bot, reg, rs, ev):
 
 
 def test_with_auto_lock_off_a_prelock_ask_runs_until_the_start(reg, rs):
-    """The owner's ruling: with Auto Lock off a pre-lock ask's deadline is the start, and nothing happens at the old lock
+    """The owner's ruling: with Lock by itself off a pre-lock ask's deadline is the start, and nothing happens at the old lock
     time — an ask sent before it and one sent after it are both still open a scheduler tick later."""
     from test_raid_night import _view_text
 
@@ -221,7 +221,7 @@ def test_turning_auto_lock_on_after_the_lock_time_says_it_locks_within_a_minute(
     said = cq.reschedule_consequence(reg, rs, ev, None, {"auto_lock": True})
     assert said[-1] == "The event locks within a minute, because its lock time has passed.", said
     off = cq.reschedule_consequence(reg, rs, ev, None, {"lock_hours_before": 4})
-    assert "within a minute" not in " ".join(off), "an Auto Lock off event never locks by the clock"
+    assert "within a minute" not in " ".join(off), "an Lock by itself off event never locks by the clock"
 
 
 # ---------------------------------------------------------------- Edit event: before the lock on every surface, refused after
@@ -238,7 +238,7 @@ def test_edit_event_before_the_lock_and_refused_after(reg, rs):
     lock_with_board(reg, rs, ev, [])
     assert rc.reschedule_refusal(reg, rs, ev, None, {"auto_lock": True}) == rc.AUTO_LOCK_LOCKED
     assert rc.reschedule_refusal(reg, rs, ev, None, {"auto_lock_fill": True}) == rc.AUTO_LOCK_LOCKED
-    assert rc.AUTO_LOCK_LOCKED == "Auto Lock and its auto-fill are fixed once the roster locks."
+    assert rc.AUTO_LOCK_LOCKED == "How an event locks is fixed once its roster locks."
 
 
 def test_the_site_edits_both_and_the_box_reads_the_editors_words(reg, rs, web_bot):  # noqa: F811
@@ -246,15 +246,15 @@ def test_the_site_edits_both_and_the_box_reads_the_editors_words(reg, rs, web_bo
     url = f"/api/run/{ev.key}/reschedule"
     body = {"edit": True, "timing": {"auto_lock": False, "auto_lock_fill": False}}
     b = web_bot.c.post(url, json={**body, "preview": True}, headers=H()).json()["box"]
-    assert "Auto Lock: On → Off" in b["diff"] and "Auto-fill on Auto Lock: On → Off" in b["diff"], b["diff"]
+    assert "Lock by itself: On → Off" in b["diff"] and "Fill empty seats from people who joined: On → Off" in b["diff"], b["diff"]
     assert b["sentences"][0] == "For this event, an officer locks it.", "the clock's fill is not described when no clock locks it"
     fill_only = cq.reschedule_consequence(reg, rs, ev, None, {"auto_lock_fill": False})
-    assert fill_only[0] == "For this event, Auto Lock rosters the board as it stands.", fill_only
+    assert fill_only[0] == "For this event, the bot's lock rosters exactly the names on the board.", fill_only
     ok = web_bot.c.post(url, json={**body, "seen": b["fp"]}, headers=H())
     assert ok.status_code == 200, ok.text
     assert rc.auto_lock(reg, ev) is False and rc.auto_lock_fill(reg, ev) is False
     waits = cq.reschedule_consequence(reg, rs, ev, None, {"auto_lock_fill": True})
-    assert waits[0] == "This event's Auto-fill on Auto Lock changes, and it applies once Auto Lock is on.", waits
+    assert waits[0] == "The new choice for empty seats applies once Lock by itself is on.", waits
     j = web_bot.c.get(f"/api/event/{ev.key}", headers=H()).json()
     assert j["edit"]["values"]["auto_lock"] is False and {"auto_lock", "auto_lock_fill"} <= set(j["edit"]["fields"])
 
@@ -271,7 +271,7 @@ def test_discord_edit_event_offers_auto_lock_and_hides_its_fill_while_off(reg, r
     assert {"auto_lock", "auto_lock_fill"} <= offered()
     run(h.pick("Change a setting", "auto_lock"))
     run(h.pick(F["auto_lock"], "off"))
-    assert "auto_lock_fill" not in offered(), "the auto-fill under an Auto Lock that is off is not offered"
+    assert "auto_lock_fill" not in offered(), "the auto-fill under an Lock by itself that is off is not offered"
     run(h.press("Review changes"))
     run(h.press("Save"))
     assert rc.auto_lock(reg, ev) is False and "✅" in h.text
@@ -313,7 +313,7 @@ def test_plain_text_sets_a_schedules_switches(reg):
     assert reg.schedule_entry(sid)["auto_lock"] is False
     ops = configops.ops_from_changes(reg, [{"kind": "schedule", "target": sid, "fields": {"auto_lock_fill": False}}],
                                      revs={f"config:schedule:{sid}": reg.config_rev(f"schedule:{sid}")})
-    assert configops.describe_ops(reg, ops).box["diff"] == ["Auto-fill on Auto Lock: On → Off"], "the site's Save box: the editor's words"
+    assert configops.describe_ops(reg, ops).box["diff"] == ["Fill empty seats from people who joined: On → Off"], "the site's Save box: the editor's words"
 
 
 # ---------------------------------------------------------------- the words
@@ -337,7 +337,7 @@ def test_details_name_both_with_their_hints_and_locks_says_an_officer_locks_it(r
 
 
 def test_the_values_and_hints_are_the_editors(reg):
-    assert (F["auto_lock"], F["auto_lock_fill"]) == ("Auto Lock", "Auto-fill on Auto Lock")
+    assert (F["auto_lock"], F["auto_lock_fill"]) == ("Lock by itself", "Fill empty seats from people who joined")
     assert [switch_words(k, v) for k in BOTH for v in (True, False)] == ["On", "Off", "On", "Off"]
     help_ = PAGE_WORDS["schedule_field_help"]
     assert all(help_[k] and len(help_[k]) < 300 for k in BOTH)
@@ -348,8 +348,8 @@ def test_the_one_offs_discord_screen_picks_auto_lock(reg, rs, officer):  # noqa:
     from oibot_gm.flows_raid import AUTO_LOCK_PICKS, auto_lock_pick
 
     opts = auto_lock_pick(True, True)
-    assert [o.label for o in opts] == ["Auto Lock: On · Auto-fill on Auto Lock: On", "Auto Lock: On · Auto-fill on Auto Lock: Off",
-                                       "Auto Lock: Off"]
+    assert [o.label for o in opts] == ["Lock by itself: On · Fill empty seats from people who joined: On", "Lock by itself: On · Fill empty seats from people who joined: Off",
+                                       "Lock by itself: Off"]
     assert [o.default for o in opts] == [True, False, False] and AUTO_LOCK_PICKS["off"][0] is False
     assert [o.default for o in auto_lock_pick(False, False)] == [False, False, True]
 
@@ -406,11 +406,11 @@ def test_a_move_takes_the_prelock_asks_deadline_and_card_with_it(reg, rs, monkey
 def test_switching_auto_lock_restamps_the_open_prelock_asks(reg, rs):
     bot = NightBot(reg, rs)
     ev = _short_night(reg, rs)
-    sent = _ask_all(bot, reg, rs, ev)  # Auto Lock on: the lock time
+    sent = _ask_all(bot, reg, rs, ev)  # Lock by itself on: the lock time
     hard = _hard(reg, ev)
     assert all(a.expires_at == min(hard, ev.start).isoformat() for a in sent)
     assert all(f"<t:{int(hard.timestamp())}:R>" in _card(bot, a) and "built at lock" in _card(bot, a) for a in sent), \
-        "with Auto Lock on the card names the lock, when the ask really closes"
+        "with Lock by itself on the card names the lock, when the ask really closes"
     run(bot.reschedule_event(reg, rs, ev, timing={"auto_lock": False}, by="o"))
     assert all(a.expires_at == ev.start.isoformat() for a in sent), "switched off: they run to the start"
     assert all("No answer by the start" in _card(bot, a) and f"<t:{int(ev.start.timestamp())}:R>" in _card(bot, a) for a in sent)

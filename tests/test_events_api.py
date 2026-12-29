@@ -178,14 +178,14 @@ def test_an_open_event_reads_by_its_sections(officer_client, reg, rs):
     ev = rc.open_run(reg, rs, HYJAL, start_in(reg, 3), by="t", lineup=EVENING)
     join(reg, rs, ev, people(reg)[:18])
     j = officer_client.get(f"/api/event/{rc.event_parts(rs, ev)[1].key}").json()
-    assert j["key"] == ev.key and [f["label"] for f in j["details"]] == ["Lineup", "Schedule", "Priority", "Lock Confirmation", "Sheet opened", "Locks",
-                                                                        "Auto Lock", "Auto-fill on Auto Lock", "Extra Rosters", "Automated Fill Requests", "Signup sheet"]
+    assert j["key"] == ev.key and [f["label"] for f in j["details"]] == ["Lineup", "Schedule", "Priority", "Ask everyone rostered to confirm", "Sheet opened", "Locks",
+                                                                        "Lock by itself", "Fill empty seats from people who joined", "Add rosters when more people join than fit", "Who fills open seats", "Signup sheet"]
     facts = {f["label"]: f["value"] for f in j["details"]}
     assert facts["Schedule"] == "N/A" and facts["Lineup"] == "Hyjal Summit, then Barrow Deeps × 2"
-    assert (facts["Priority"], facts["Lock Confirmation"], facts["Automated Fill Requests"]) == ("First to join", "No", "Off")
-    assert {f["label"]: f["help"]["key"] for f in j["details"] if "help" in f} == {"Lock Confirmation": "confirm", "Automated Fill Requests": "autofill",
-                                                                                   "Auto Lock": "auto_lock", "Auto-fill on Auto Lock": "auto_lock_fill",
-                                                                                   "Extra Rosters": "extra_rosters"}, \
+    assert (facts["Priority"], facts["Ask everyone rostered to confirm"], facts["Who fills open seats"]) == ("First to join", "No", "An officer")
+    assert {f["label"]: f["help"]["key"] for f in j["details"] if "help" in f} == {"Ask everyone rostered to confirm": "confirm", "Who fills open seats": "autofill",
+                                                                                   "Lock by itself": "auto_lock", "Fill empty seats from people who joined": "auto_lock_fill",
+                                                                                   "Add rosters when more people join than fit": "extra_rosters"}, \
         "the editor's (?) key on the rows the editor has one for, and on no other row"
     assert facts["Signup sheet"] == PAGE_WORDS["sheet_waits"], "no signup channel here: the fact says what it waits for"
     assert j["signups"]["joined"] == 18 and [p["label"] for p in j["parts"]][0].endswith("· Hyjal Summit")
@@ -220,7 +220,7 @@ def test_a_scheduled_event_comes_from_its_schedule(officer_client, reg, rs):
     came = next(f for f in j["details"] if f["label"] == "Schedule")
     assert came == {"label": "Schedule", "value": "Tuesday raid night", "href": f"/schedules/{sid}"}
     assert j["kind"] == "scheduled" and j["schedule"] == {"id": sid, "name": "Tuesday raid night"}
-    assert {f["label"]: f["value"] for f in j["details"]}["Lock Confirmation"] == "Yes"
+    assert {f["label"]: f["value"] for f in j["details"]}["Ask everyone rostered to confirm"] == "Yes"
 
 
 def test_a_locked_event_adds_its_confirmations_and_open_seats(officer_client, reg, rs):
@@ -264,8 +264,8 @@ def test_an_events_raid_night_facts_come_from_its_runs(officer_client, reg, rs, 
     soft, _hard, confirm = run_times(reg, ev, rc.run_team(reg, ev))
     assert facts["Reminder"] == reg.local12(soft) and facts["Confirm by"] == reg.local12(confirm)
     helps = {f["label"]: f["help"]["key"] for f in j["details"] if "help" in f}
-    assert helps == {"Lock Confirmation": "confirm", "Reminder": "nudge", "Automated Fill Requests": "autofill", "Auto Lock": "auto_lock",
-                     "Auto-fill on Auto Lock": "auto_lock_fill", "Extra Rosters": "extra_rosters"}, \
+    assert helps == {"Ask everyone rostered to confirm": "confirm", "Reminder": "nudge", "Who fills open seats": "autofill", "Lock by itself": "auto_lock",
+                     "Fill empty seats from people who joined": "auto_lock_fill", "Add rosters when more people join than fit": "extra_rosters"}, \
         "the editor's (?) on Reminder too; Confirm by and the raid-night rows have no editor hint"
     assert facts["Away that day"] == f"{ms[11].display_name} (work trip)"
     other = rc.open_run(reg, rs, RID, night, by="t")  # another event that same night, one of ours joined there too
@@ -276,7 +276,7 @@ def test_an_events_raid_night_facts_come_from_its_runs(officer_client, reg, rs, 
     ev.autofill_paused, ev.autofill_paused_by = True, "Jon"  # before the lock there is no Open seats sentence to say it
     rs.save(ev, "t")
     facts = {f["label"]: f["value"] for f in officer_client.get(f"/api/event/{ev.key}").json()["details"]}
-    assert facts["Automated Fill Requests · Hyjal Summit"] == PAGE_WORDS["paused_by"].format(who="Jon")
+    assert facts["Who fills open seats · Hyjal Summit"] == PAGE_WORDS["paused_by"].format(who="Jon")
     lock_with_board(reg, rs, ev, [m.display_name for m in ms[:10]])
     ev.autofill_paused, ev.autofill_paused_by = True, "Jon"
     ev.reminded_at, ev.reminded_by = reg.now_local().isoformat(), "Jon"
@@ -286,8 +286,8 @@ def test_an_events_raid_night_facts_come_from_its_runs(officer_client, reg, rs, 
     j = officer_client.get(f"/api/event/{ev.key}").json()
     facts = {f["label"]: f for f in j["details"]}
     # once locked, the Open seats sentence already says who paused the automatic asks: said once, not in a second fact
-    assert facts["Open seats · Hyjal Summit"]["value"].startswith("Automated Fill Requests are paused by Jon. ")
-    assert "Automated Fill Requests · Hyjal Summit" not in facts
+    assert facts["Open seats · Hyjal Summit"]["value"].startswith("The bot's fill requests are paused by Jon. ")
+    assert "Who fills open seats · Hyjal Summit" not in facts
     assert sum("paused by Jon" in str(f["value"]) for f in j["details"]) == 1
     assert facts["Reminded"]["value"].endswith(", by Jon") and not re.search(r"\d{4}-\d\d", facts["Reminded"]["value"]), "words, never ISO"
     assert facts["Confirmations"]["value"] == PAGE_WORDS["confirm_pending"]
@@ -404,10 +404,10 @@ def test_a_coming_up_event_opens_by_hand_however_far_ahead(officer_client, reg, 
     r = officer_client.get(f"/api/event/coming/{sid}/{rc.occurrence_stamp(reg, far)}")
     assert r.status_code == 200, r.text
     j = r.json()
-    assert [f["label"] for f in j["details"]] == ["Lineup", "Schedule", "Priority", "Lock Confirmation", "Sheet opens", "Locks",
-                                                  "Auto Lock", "Auto-fill on Auto Lock"]
-    assert {f["label"]: f.get("help") for f in j["details"]}["Lock Confirmation"] == {
-        "key": "confirm", "text": PAGE_WORDS["schedule_field_help"]["confirm"], "about": "What Lock Confirmation does"}
+    assert [f["label"] for f in j["details"]] == ["Lineup", "Schedule", "Priority", "Ask everyone rostered to confirm", "Sheet opens", "Locks",
+                                                  "Lock by itself", "Fill empty seats from people who joined"]
+    assert {f["label"]: f.get("help") for f in j["details"]}["Ask everyone rostered to confirm"] == {
+        "key": "confirm", "text": PAGE_WORDS["schedule_field_help"]["confirm"], "about": "About Ask everyone rostered to confirm"}
     facts = {f["label"]: f["value"] for f in j["details"]}
     assert facts["Lineup"] == "Hyjal Summit, then Barrow Deeps × 2" and facts["Priority"] == "Regulars first, then rank"
     sd = reg.schedule_def(HYJAL, sid)
@@ -594,10 +594,10 @@ def test_open_with_a_lineup_and_a_lock_choice(web_bot, reg, rs):
     r = c.post(f"/api/raid/{HYJAL}/open/preview", json=body, headers=h)
     assert r.status_code == 200, r.text
     p = r.json()
-    assert [f["label"] for f in p["facts"]] == ["One signup sheet", "Seats", "Priority", "Lock Confirmation"]
+    assert [f["label"] for f in p["facts"]] == ["One signup sheet", "Seats", "Priority", "Ask everyone rostered to confirm"]
     facts = {f["label"]: f["value"] for f in p["facts"]}
     assert facts["Seats"] == "20, then 10 + 10" and facts["One signup sheet"] == "Hyjal Summit, then Barrow Deeps × 2"
-    assert facts["Priority"] == PAGE_WORDS["first_to_join"] and facts["Lock Confirmation"] == "No"
+    assert facts["Priority"] == PAGE_WORDS["first_to_join"] and facts["Ask everyone rostered to confirm"] == "No"
     assert [(s["name"], s["rosters"], s["time_words"], s["seats"]) for s in p["lineup"]] == [("Hyjal Summit", 1, "6:30 PM", 20), ("Barrow Deeps", 2, "9:30 PM", 10)]
     assert p["refusal_box"] is None and p["kind"] == "adhoc"
     r = c.post(f"/api/raid/{HYJAL}/open", json={**body, "start": p["start"], "occurrence": p["occurrence"]}, headers=h)
@@ -655,7 +655,7 @@ def test_a_scheduled_night_opens_as_its_schedule_whatever_the_builder_held(web_b
     p = c.post(f"/api/raid/{HYJAL}/open/preview", json=body, headers=h).json()
     assert p["kind"] == "scheduled" and p["schedule"] == sid and p["box"]["verb"] == "Open the sheet"
     facts = {f["label"]: f for f in p["facts"]}
-    assert list(facts) == ["One signup sheet", "Schedule", "Seats", "Priority", "Lock Confirmation"]
+    assert list(facts) == ["One signup sheet", "Schedule", "Seats", "Priority", "Ask everyone rostered to confirm"]
     assert facts["One signup sheet"]["value"] == "Hyjal Summit, then Barrow Deeps × 2" and facts["Schedule"]["href"] == f"/schedules/{sid}"
     assert facts["Seats"]["value"] == "20, then 10 + 10" and any("Tuesday raid night" in n for n in p["notes"])
     # the page keeps what was picked and asks: whose time it is, what opening it early uses, the two buttons

@@ -256,7 +256,7 @@ def test_the_words_are_the_pages(reg, rs, officer):  # noqa: F811
     run(h.press("Back"))
     run(h.pick("Change", "timing"))
     seen.append(h.text + " ".join(o.label for s in h.screen["view"].children if isinstance(s, discord.ui.Select) for o in s.options))
-    assert "An ask waits" in seen[-1] and "Locks" in seen[-1] and "Confirm by" in seen[-1]
+    assert "Ask the next person after" in seen[-1] and "Locks" in seen[-1] and "Confirm by" in seen[-1]
     for text in seen:
         assert not any(w in text for w in OLD_WORDS), text
 

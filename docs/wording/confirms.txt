@@ -1883,16 +1883,16 @@ Bramble's seat for Barrow Deeps on Tue 8 Dec is confirmed. They see it on their 
 Bramble's seat for Barrow Deeps on Tue 8 Dec is confirmed.
 
 ## action_consequence(confirm_no) · locked recurring, autofill paused, rostered
-Bramble can't make Barrow Deeps on Tue 8 Dec and their seat is released. Automated Fill Requests are paused, so the seat waits for Fill seats. They see it on their Me page.
+Bramble can't make Barrow Deeps on Tue 8 Dec and their seat is released. The bot's fill requests are paused, so the seat waits for Fill seats. They see it on their Me page.
 
 ## action_consequence(confirm_no) · locked recurring, autofill paused, rostered, own record
-Bramble can't make Barrow Deeps on Tue 8 Dec and their seat is released. Automated Fill Requests are paused, so the seat waits for Fill seats.
+Bramble can't make Barrow Deeps on Tue 8 Dec and their seat is released. The bot's fill requests are paused, so the seat waits for Fill seats.
 
 ## action_consequence(callout) · locked recurring, autofill paused, rostered
-Bramble's seat for Barrow Deeps on Tue 8 Dec is released and the bot records a callout. Automated Fill Requests are paused, so the seat waits for Fill seats. They see it on their Me page.
+Bramble's seat for Barrow Deeps on Tue 8 Dec is released and the bot records a callout. The bot's fill requests are paused, so the seat waits for Fill seats. They see it on their Me page.
 
 ## action_consequence(callout) · locked recurring, autofill paused, rostered, own record
-Bramble's seat for Barrow Deeps on Tue 8 Dec is released and the bot records a callout. Automated Fill Requests are paused, so the seat waits for Fill seats.
+Bramble's seat for Barrow Deeps on Tue 8 Dec is released and the bot records a callout. The bot's fill requests are paused, so the seat waits for Fill seats.
 
 ## action_consequence(join) · locked recurring, autofill paused, rostered
 Bramble plays Ashgrove on Barrow Deeps on Tue 8 Dec and keeps their seat. Nobody gets a DM.
@@ -1925,16 +1925,16 @@ Dorran's seat for Barrow Deeps on Tue 8 Dec is confirmed. They see it on their M
 Dorran's seat for Barrow Deeps on Tue 8 Dec is confirmed.
 
 ## action_consequence(confirm_no) · locked recurring, autofill paused, rostered, DMs off
-Dorran can't make Barrow Deeps on Tue 8 Dec and their seat is released. Automated Fill Requests are paused, so the seat waits for Fill seats. They see it on their Me page.
+Dorran can't make Barrow Deeps on Tue 8 Dec and their seat is released. The bot's fill requests are paused, so the seat waits for Fill seats. They see it on their Me page.
 
 ## action_consequence(confirm_no) · locked recurring, autofill paused, rostered, DMs off, own record
-Dorran can't make Barrow Deeps on Tue 8 Dec and their seat is released. Automated Fill Requests are paused, so the seat waits for Fill seats.
+Dorran can't make Barrow Deeps on Tue 8 Dec and their seat is released. The bot's fill requests are paused, so the seat waits for Fill seats.
 
 ## action_consequence(callout) · locked recurring, autofill paused, rostered, DMs off
-Dorran's seat for Barrow Deeps on Tue 8 Dec is released and the bot records a callout. Automated Fill Requests are paused, so the seat waits for Fill seats. They see it on their Me page.
+Dorran's seat for Barrow Deeps on Tue 8 Dec is released and the bot records a callout. The bot's fill requests are paused, so the seat waits for Fill seats. They see it on their Me page.
 
 ## action_consequence(callout) · locked recurring, autofill paused, rostered, DMs off, own record
-Dorran's seat for Barrow Deeps on Tue 8 Dec is released and the bot records a callout. Automated Fill Requests are paused, so the seat waits for Fill seats.
+Dorran's seat for Barrow Deeps on Tue 8 Dec is released and the bot records a callout. The bot's fill requests are paused, so the seat waits for Fill seats.
 
 ## action_consequence(join) · locked recurring, autofill paused, rostered, DMs off
 Dorran plays Mossvale on Barrow Deeps on Tue 8 Dec and keeps their seat. Nobody gets a DM.
@@ -3121,7 +3121,7 @@ Thornwick's tank seat for Barrow Deeps on Thu 3 Dec is released. The bench is as
 Thornwick's tank seat for Barrow Deeps on Sat 5 Dec is released. The seat waits until an officer presses Fill seats.
 
 ## character_effects(retire) · seat on a run
-Thornwick's tank seat for Barrow Deeps on Tue 8 Dec is released. Automated Fill Requests are paused, so the seat waits for Fill seats.
+Thornwick's tank seat for Barrow Deeps on Tue 8 Dec is released. The bot's fill requests are paused, so the seat waits for Fill seats.
 
 ## character_effects(delete) · answer on a run
 The Join answer for Barrow Deeps on Sat 28 Nov with Thornwick is cleared. Answer again with another character.
@@ -3160,7 +3160,7 @@ Thornwick's tank seat for Barrow Deeps on Thu 3 Dec is released. The bench is as
 Thornwick's tank seat for Barrow Deeps on Sat 5 Dec is released. The seat waits until an officer presses Fill seats.
 
 ## character_effects(delete) · seat on a run
-Thornwick's tank seat for Barrow Deeps on Tue 8 Dec is released. Automated Fill Requests are paused, so the seat waits for Fill seats.
+Thornwick's tank seat for Barrow Deeps on Tue 8 Dec is released. The bot's fill requests are paused, so the seat waits for Fill seats.
 
 ## character_effects(spec) · answer on a run
 The Join answer for Barrow Deeps on Sat 28 Nov now reads Arms.
@@ -3313,7 +3313,7 @@ The Join answer for Barrow Deeps on Tue 1 Dec with Thornwick is cleared. Answer 
 The Join answer for Onyxia's Lair on Wed 2 Dec with Thornwick is cleared. Answer again with another character.
 Thornwick's tank seat for Barrow Deeps on Thu 3 Dec is released. The bench is asked to fill it.
 Thornwick's tank seat for Barrow Deeps on Sat 5 Dec is released. The seat waits until an officer presses Fill seats.
-Thornwick's tank seat for Barrow Deeps on Tue 8 Dec is released. Automated Fill Requests are paused, so the seat waits for Fill seats.
+Thornwick's tank seat for Barrow Deeps on Tue 8 Dec is released. The bot's fill requests are paused, so the seat waits for Fill seats.
 They see the released seat on their Me page.
 It stays on the record as retired, so its history is kept.
 
@@ -3340,7 +3340,7 @@ The Join answer for Barrow Deeps on Tue 1 Dec with Thornwick is cleared. Answer 
 The Join answer for Onyxia's Lair on Wed 2 Dec with Thornwick is cleared. Answer again with another character.
 Thornwick's tank seat for Barrow Deeps on Thu 3 Dec is released. The bench is asked to fill it.
 Thornwick's tank seat for Barrow Deeps on Sat 5 Dec is released. The seat waits until an officer presses Fill seats.
-Thornwick's tank seat for Barrow Deeps on Tue 8 Dec is released. Automated Fill Requests are paused, so the seat waits for Fill seats.
+Thornwick's tank seat for Barrow Deeps on Tue 8 Dec is released. The bot's fill requests are paused, so the seat waits for Fill seats.
 They see the released seat on their Me page.
 This can't be undone, so retire it to keep it on the record.
 
@@ -3456,7 +3456,7 @@ The Join answer for Barrow Deeps on Tue 1 Dec with Thornwick is cleared. Answer 
 The Join answer for Onyxia's Lair on Wed 2 Dec with Thornwick is cleared. Answer again with another character.
 Thornwick's tank seat for Barrow Deeps on Thu 3 Dec is released. The bench is asked to fill it.
 Thornwick's tank seat for Barrow Deeps on Sat 5 Dec is released. The seat waits until an officer presses Fill seats.
-Thornwick's tank seat for Barrow Deeps on Tue 8 Dec is released. Automated Fill Requests are paused, so the seat waits for Fill seats.
+Thornwick's tank seat for Barrow Deeps on Tue 8 Dec is released. The bot's fill requests are paused, so the seat waits for Fill seats.
 It stays on the record as retired, so its history is kept.
 
 ## retire_consequence · an alt, own record
@@ -3480,7 +3480,7 @@ The Join answer for Barrow Deeps on Tue 1 Dec with Thornwick is cleared. Answer 
 The Join answer for Onyxia's Lair on Wed 2 Dec with Thornwick is cleared. Answer again with another character.
 Thornwick's tank seat for Barrow Deeps on Thu 3 Dec is released. The bench is asked to fill it.
 Thornwick's tank seat for Barrow Deeps on Sat 5 Dec is released. The seat waits until an officer presses Fill seats.
-Thornwick's tank seat for Barrow Deeps on Tue 8 Dec is released. Automated Fill Requests are paused, so the seat waits for Fill seats.
+Thornwick's tank seat for Barrow Deeps on Tue 8 Dec is released. The bot's fill requests are paused, so the seat waits for Fill seats.
 This can't be undone, so retire it to keep it on the record.
 
 ## delete_consequence · an alt, own record
@@ -4906,7 +4906,7 @@ All 8 answers stand, and each person gets a notice.
 You can change it again until the roster locks.
 
 ## reschedule_consequence · timing only, automatic asks
-For this event, Automated Fill Requests are off.
+For this event, an officer fills open seats.
 Answers stand.
 You can change it again until the roster locks.
 
@@ -4940,23 +4940,23 @@ For this event, confirm-by is Sat 28 Nov 5:30 PM.
 Answers stand.
 You can change it again until the roster locks.
 
-## reschedule_consequence · timing only, Auto Lock off
+## reschedule_consequence · timing only, Lock by itself off
 For this event, an officer locks it.
 Answers stand.
 You can change it again until the roster locks.
 
-## reschedule_consequence · timing only, Auto Lock and its auto-fill off
+## reschedule_consequence · timing only, Lock by itself and its auto-fill off
 For this event, an officer locks it.
 Answers stand.
 You can change it again until the roster locks.
 
-## reschedule_consequence · timing only, the lock and Auto Lock off
+## reschedule_consequence · timing only, the lock and Lock by itself off
 For this event, the sheet locks Sat 28 Nov 1:30 PM and an officer locks it.
 All 8 answers stand, and each person gets a notice.
 You can change it again until the roster locks.
 
-## reschedule_consequence · timing only, the auto-fill of an Auto Lock that is off
-This event's Auto-fill on Auto Lock changes, and it applies once Auto Lock is on.
+## reschedule_consequence · timing only, the fill of a lock by itself that is off
+The new choice for empty seats applies once Lock by itself is on.
 Answers stand.
 You can change it again until the roster locks.
 
@@ -4966,12 +4966,12 @@ All 8 answers stand, and each person gets a notice.
 You can change it again until the roster locks.
 
 ## reschedule_consequence · timing only, everything
-Only this event gets the new lock time, confirm-by, reminder, Automated Fill Requests and fill ask wait.
+Only this event gets the new lock time, confirm-by, reminder, way to fill open seats and wait for an answer.
 All 8 answers stand, and each person gets a notice.
 You can change it again until the roster locks.
 
 ## reschedule_consequence · a move with its own lock time and automatic asks
-The event moves to Sat 28 Nov 8:30 PM, with a new lock time and Automated Fill Requests.
+The event moves to Sat 28 Nov 8:30 PM, with a new lock time and way to fill open seats.
 All 8 answers stand, and each person gets a notice.
 The sheet in Discord shows the new time.
 
@@ -5023,7 +5023,7 @@ The event already starts then.
 The Signup Reminder must go out before Locks, and Confirm by can't come before Locks.
 
 ## reschedule_refusal · unknown timing
-An event's own settings are its reminder, lock, Auto Lock, confirm-by, asks, confirmation, priority, split and channels.
+An event's own settings are its reminder, lock, confirm-by, asks, confirmation, priority, split and channels.
 
 ## reschedule_refusal · the same timing
 The event already has that timing.
@@ -5064,12 +5064,12 @@ Answers stand.
 You can change it again until the roster locks.
 
 ## reschedule_consequence · an event's every own setting
-Only this event gets the new lock time, Automated Fill Requests, confirmation, seating, priority and split.
+Only this event gets the new lock time, way to fill open seats, confirmation, seating, priority and split.
 All 8 answers stand, and each person gets a notice.
 The first to join now get the seats, whatever the priority.
 
 ## reschedule_consequence · locked: the automatic asks
-For this event, Automated Fill Requests are off.
+For this event, an officer fills open seats.
 The roster stands.
 You can change it again until the event starts.
 
@@ -5313,7 +5313,7 @@ Lock Sat 28 Nov 7:30 PM?
 ## lock_box · open recurring
 The roster has 9 open slots.
 Only the one person on the board is rostered and gets the Confirm or Can't make it DM.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · open recurring, auto-fill ticked
 Lock Sat 28 Nov 7:30 PM?
@@ -5343,7 +5343,7 @@ Lock Tue 1 Dec 7:30 PM?
 ## lock_box · open recurring, nobody joined
 The roster has 10 open slots.
 Nobody is on the board, so the roster locks empty.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · open recurring, nobody joined, auto-fill ticked
 Lock Tue 1 Dec 7:30 PM?
@@ -5351,7 +5351,7 @@ Lock Tue 1 Dec 7:30 PM?
 ## lock_box · open recurring, nobody joined, auto-fill ticked
 The roster has 10 open slots.
 Nobody has joined yet, so nobody is asked to confirm.
-Automated Fill Requests then ask others to take the open slots.
+The bot then asks others to take the open slots.
 
 ## cancel_box title · open recurring, nobody joined
 Cancel Tue 1 Dec 7:30 PM?
@@ -5919,7 +5919,7 @@ Lock Thu 10 Dec 7:30 PM?
 ## lock_box · open recurring, a benched healer the joiners lack, as it stands
 Nobody is on the board, so the roster locks empty.
 The 10 who joined each get a Not rostered notice.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · open recurring, a Bench answer placed by hand on a full event
 Lock Thu 10 Dec 7:30 PM?
@@ -5935,7 +5935,7 @@ Lock Thu 10 Dec 7:30 PM?
 ## lock_box · open recurring, a Bench answer placed by hand on a full event, as it stands
 The roster has 9 open slots.
 Only the one person on the board is rostered and gets the Confirm or Can't make it DM.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · open recurring, two Bench answers pinned on a full event
 Lock Thu 10 Dec 7:30 PM?
@@ -5951,7 +5951,7 @@ Lock Thu 10 Dec 7:30 PM?
 ## lock_box · open recurring, two Bench answers pinned on a full event, as it stands
 Nobody is on the board, so the roster locks empty.
 The 10 who joined each get a Not rostered notice.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · open recurring, a full board with a Bench answer ahead of a joiner
 Lock Thu 10 Dec 7:30 PM?
@@ -5983,7 +5983,7 @@ Lock Sat 12 Dec 7:30 PM?
 ## lock_box · open recurring, a benched tank and healer the joiners lack, as it stands
 Nobody is on the board, so the roster locks empty.
 The 8 who joined each get a Not rostered notice.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · two raids, both boards empty, Bench answers
 Lock Wed 16 Dec 6:30 PM?
@@ -6125,19 +6125,19 @@ For this event, the sheet locks Sat 28 Nov 1:30 PM.
 All 8 answers stand, and each person gets a notice.
 You can change it again until the roster locks.
 
-## reschedule_box edit title · Auto Lock off
+## reschedule_box edit title · Lock by itself off
 Change Sat 28 Nov 7:30 PM?
 
-## reschedule_box edit · Auto Lock off
+## reschedule_box edit · Lock by itself off
 For this event, an officer locks it.
 Answers stand.
 You can change it again until the roster locks.
 
-## reschedule_box edit title · Auto Lock on, the board as it stands
+## reschedule_box edit title · Lock by itself on, the board as it stands
 Change Sat 28 Nov 7:30 PM?
 
-## reschedule_box edit · Auto Lock on, the board as it stands
-For this event, Auto Lock rosters the board as it stands.
+## reschedule_box edit · Lock by itself on, the board as it stands
+For this event, the bot's lock rosters exactly the names on the board.
 Answers stand.
 You can change it again until the roster locks.
 
@@ -6153,7 +6153,7 @@ The first to join now get the seats, whatever the priority.
 Change Thu 3 Dec 7:30 PM?
 
 ## reschedule_box edit · locked: the automatic asks
-For this event, Automated Fill Requests are off.
+For this event, an officer fills open seats.
 The roster stands.
 You can change it again until the event starts.
 
@@ -6205,11 +6205,11 @@ Change Thu 3 Dec 7:30 PM?
 ## reschedule_box edit · locked: the lock
 The sheet timing is fixed once the roster locks. Move the start instead.
 
-## reschedule_box edit title · locked: Auto Lock
+## reschedule_box edit title · locked: Lock by itself
 Change Thu 3 Dec 7:30 PM?
 
-## reschedule_box edit · locked: Auto Lock
-Auto Lock and its auto-fill are fixed once the roster locks.
+## reschedule_box edit · locked: Lock by itself
+How an event locks is fixed once its roster locks.
 
 ## lineup_box title · a roster count
 Save this lineup?
@@ -7529,7 +7529,7 @@ Lock Fri 27 Nov 7:30 PM?
 ## lock_box · six of ten placed, asks on, as it stands
 The roster has 4 open slots.
 Only the 6 people on the board are rostered and get the Confirm or Can't make it DM.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · six of ten placed, asks on, auto-fill ticked
 Lock Fri 27 Nov 7:30 PM?
@@ -7609,7 +7609,7 @@ Lock Mon 30 Nov 7:30 PM?
 ## lock_box · everyone placed, spare slots, asks on, as it stands
 The roster has 4 open slots.
 Only the 6 people on the board are rostered and get the Confirm or Can't make it DM.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · everyone placed, spare slots, asks on, auto-fill ticked
 Lock Mon 30 Nov 7:30 PM?
@@ -7617,7 +7617,7 @@ Lock Mon 30 Nov 7:30 PM?
 ## lock_box · everyone placed, spare slots, asks on, auto-fill ticked
 The roster has 4 open slots.
 The 6 rostered get the Confirm or Can't make it DM.
-Automated Fill Requests then ask others to take the open slots.
+The bot then asks others to take the open slots.
 
 ## lock_box title · everyone placed, spare slots, asks off, as it stands
 Lock Mon 30 Nov 7:30 PM?
@@ -7641,7 +7641,7 @@ Lock Wed 2 Dec 7:30 PM?
 ## lock_box · one person, placed, as it stands
 The roster has 9 open slots.
 Only the one person on the board is rostered and gets the Confirm or Can't make it DM.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · one person, placed, auto-fill ticked
 Lock Wed 2 Dec 7:30 PM?
@@ -7649,7 +7649,7 @@ Lock Wed 2 Dec 7:30 PM?
 ## lock_box · one person, placed, auto-fill ticked
 The roster has 9 open slots.
 The one person rostered gets the Confirm or Can't make it DM.
-Automated Fill Requests then ask others to take the open slots.
+The bot then asks others to take the open slots.
 
 ## lock_box title · one pinned in off the board, as it stands
 Lock Fri 4 Dec 7:30 PM?
@@ -7657,7 +7657,7 @@ Lock Fri 4 Dec 7:30 PM?
 ## lock_box · one pinned in off the board, as it stands
 The roster has 4 open slots, and Linnea is not rostered.
 Only the 6 people on the board are rostered and get the Confirm or Can't make it DM.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · one pinned in off the board, auto-fill ticked
 Lock Fri 4 Dec 7:30 PM?
@@ -7673,7 +7673,7 @@ Lock Fri 4 Dec 7:30 PM?
 ## lock_box · four pinned in off the board, as it stands
 The roster has 4 open slots, and Linnea, Juniper and 2 others are not rostered.
 Only the 6 people on the board are rostered and get the Confirm or Can't make it DM.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · four pinned in off the board, auto-fill ticked
 Lock Fri 4 Dec 7:30 PM?
@@ -7705,7 +7705,7 @@ Lock Wed 9 Dec 7:30 PM?
 ## lock_box · nobody placed, as it stands
 Nobody is on the board, so the roster locks empty.
 The 10 who joined each get a Not rostered notice.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · nobody placed, auto-fill ticked
 Lock Wed 9 Dec 7:30 PM?
@@ -7721,7 +7721,7 @@ Lock Fri 11 Dec 7:30 PM?
 ## lock_box · nobody joined, as it stands
 The roster has 10 open slots.
 Nobody is on the board, so the roster locks empty.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · nobody joined, auto-fill ticked
 Lock Fri 11 Dec 7:30 PM?
@@ -7729,7 +7729,7 @@ Lock Fri 11 Dec 7:30 PM?
 ## lock_box · nobody joined, auto-fill ticked
 The roster has 10 open slots.
 Nobody has joined yet, so nobody is asked to confirm.
-Automated Fill Requests then ask others to take the open slots.
+The bot then asks others to take the open slots.
 
 ## lock_box title · two rosters, both part-filled, as it stands
 Lock Mon 14 Dec 7:30 PM?
@@ -7737,7 +7737,7 @@ Lock Mon 14 Dec 7:30 PM?
 ## lock_box · two rosters, both part-filled, as it stands
 Roster 1 has 6 open slots and roster 2 has 7.
 Only the 7 people on the board are rostered and get the Confirm or Can't make it DM.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · two rosters, both part-filled, auto-fill ticked
 Lock Mon 14 Dec 7:30 PM?
@@ -7753,7 +7753,7 @@ Lock Sat 5 Dec 8:15 PM?
 ## lock_box · one-off, five of eight placed, as it stands
 The roster has 5 open slots.
 Only the 5 people on the board are rostered, and nobody is asked to confirm.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · one-off, five of eight placed, auto-fill ticked
 Lock Sat 5 Dec 8:15 PM?
@@ -7769,7 +7769,7 @@ Lock Sat 5 Dec 8:15 PM?
 ## lock_box · one-off, five of eight placed, confirmation on, as it stands
 The roster has 5 open slots.
 Only the 5 people on the board are rostered and get the Confirm or Can't make it DM.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · one-off, five of eight placed, confirmation on, auto-fill ticked
 Lock Sat 5 Dec 8:15 PM?
@@ -7800,7 +7800,7 @@ Lock Mon 7 Dec 6:30 PM?
 ## lock_box · two raids, the later board empty, as it stands
 Nobody is on the Barrow Deeps board, so its roster locks empty.
 Only the people on each raid's board are rostered, and nobody is asked to confirm.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · two raids, the later board empty, auto-fill ticked
 Lock Mon 7 Dec 6:30 PM?
@@ -7816,7 +7816,7 @@ Lock Mon 7 Dec 6:30 PM?
 ## lock_box · two raids, both boards empty, as it stands
 Nobody is on the Hyjal Summit and Barrow Deeps boards, so those rosters lock empty.
 Only the people on each raid's board are rostered, and nobody is asked to confirm.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · two raids, both boards empty, auto-fill ticked
 Lock Mon 7 Dec 6:30 PM?
@@ -7832,7 +7832,7 @@ Lock Mon 7 Dec 6:30 PM?
 ## lock_box · two raids, the later board empty, one pinned in off it, as it stands
 Nobody is on the Barrow Deeps board, so its roster locks empty, and Orrin is not rostered.
 Only the people on each raid's board are rostered, and nobody is asked to confirm.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · two raids, the later board empty, one pinned in off it, auto-fill ticked
 Lock Mon 7 Dec 6:30 PM?
@@ -7848,7 +7848,7 @@ Lock Mon 7 Dec 6:30 PM?
 ## lock_box · two raids, open slots on the first, as it stands
 The Hyjal Summit roster has 15 open slots.
 Only the people on each raid's board are rostered, and nobody is asked to confirm.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · two raids, open slots on the first, auto-fill ticked
 Lock Mon 7 Dec 6:30 PM?
@@ -7864,7 +7864,7 @@ Lock Mon 7 Dec 6:30 PM?
 ## lock_box · two raids, open slots on both, as it stands
 The rosters have 22 open slots across 2 raids.
 Only the people on each raid's board are rostered, and nobody is asked to confirm.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · two raids, open slots on both, auto-fill ticked
 Lock Mon 7 Dec 6:30 PM?
@@ -7880,7 +7880,7 @@ Lock Mon 7 Dec 6:30 PM?
 ## lock_box · two raids, one pinned in off the later board, as it stands
 The rosters have 22 open slots across 2 raids, and Orrin is not rostered.
 Only the people on each raid's board are rostered, and nobody is asked to confirm.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · two raids, one pinned in off the later board, auto-fill ticked
 Lock Mon 7 Dec 6:30 PM?
@@ -7896,7 +7896,7 @@ Lock Mon 7 Dec 6:30 PM?
 ## lock_box · two raids, confirmation on, as it stands
 The rosters have 22 open slots across 2 raids, and Orrin is not rostered.
 Only those on each raid's board are rostered, and the 5 on the first raid's board are asked to confirm.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · two raids, confirmation on, auto-fill ticked
 Lock Mon 7 Dec 6:30 PM?
@@ -7912,7 +7912,7 @@ Lock Wed 9 Dec 3:00 PM?
 ## lock_box · a test event, three of six placed, as it stands
 The roster has 7 open slots.
 Only the 3 people on the board are rostered, and the puppets' DMs come to the tester.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · a test event, three of six placed, auto-fill ticked
 Lock Wed 9 Dec 3:00 PM?
@@ -7928,7 +7928,7 @@ Lock Sat 28 Nov 7:30 PM?
 ## lock_box · after an unlock, everyone confirmed, as it stands
 The roster has 2 open slots.
 Only the 8 on the board are rostered, and nobody new is asked to confirm.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · after an unlock, everyone confirmed, auto-fill ticked
 Lock Sat 28 Nov 7:30 PM?
@@ -7976,7 +7976,7 @@ Lock Sat 5 Dec 7:30 PM?
 ## lock_box · after an unlock, a newcomer with DMs off, as it stands
 The roster has 1 open slot.
 Only the 9 on the board are rostered, and 1 newly rostered is asked to confirm.
-Automated Fill Requests pause until an officer resumes them from the event.
+The bot's fill requests pause until an officer resumes them from the event.
 
 ## lock_box title · after an unlock, a newcomer with DMs off, auto-fill ticked
 Lock Sat 5 Dec 7:30 PM?
@@ -8008,7 +8008,7 @@ Unlock Wed 9 Dec 3:00 PM?
 ## unlock_box · nothing out
 The event goes back to open signup with its rosters on the board.
 Nobody gets a DM.
-Auto Lock is turned off, so an officer locks it again.
+The event no longer locks by itself, so an officer locks it.
 
 ## unlock_box title · one confirmation ask open
 Unlock Wed 9 Dec 3:00 PM?
@@ -8016,7 +8016,7 @@ Unlock Wed 9 Dec 3:00 PM?
 ## unlock_box · one confirmation ask open
 The event goes back to open signup with its rosters on the board.
 Nobody gets a DM, and 1 confirmation ask stays open.
-Auto Lock is turned off, so an officer locks it again.
+The event no longer locks by itself, so an officer locks it.
 
 ## unlock_box title · eight confirmation asks open
 Unlock Wed 9 Dec 3:00 PM?
@@ -8024,7 +8024,7 @@ Unlock Wed 9 Dec 3:00 PM?
 ## unlock_box · eight confirmation asks open
 The event goes back to open signup with its rosters on the board.
 Nobody gets a DM, and 8 confirmation asks stay open.
-Auto Lock is turned off, so an officer locks it again.
+The event no longer locks by itself, so an officer locks it.
 
 ## unlock_box title · one fill ask out
 Unlock Wed 9 Dec 3:00 PM?
@@ -8032,7 +8032,7 @@ Unlock Wed 9 Dec 3:00 PM?
 ## unlock_box · one fill ask out
 The event goes back to open signup with its rosters on the board.
 Nobody gets a DM, and the one person asked to fill a seat sees their ask withdrawn.
-Auto Lock is turned off, so an officer locks it again.
+The event no longer locks by itself, so an officer locks it.
 
 ## unlock_box title · two fill asks out
 Unlock Wed 9 Dec 3:00 PM?
@@ -8040,7 +8040,7 @@ Unlock Wed 9 Dec 3:00 PM?
 ## unlock_box · two fill asks out
 The event goes back to open signup with its rosters on the board.
 Nobody gets a DM, and the 2 people asked to fill a seat see their ask withdrawn.
-Auto Lock is turned off, so an officer locks it again.
+The event no longer locks by itself, so an officer locks it.
 
 ## unlock_box title · fill asks out and a confirmation ask open
 Unlock Wed 9 Dec 3:00 PM?
@@ -8048,7 +8048,7 @@ Unlock Wed 9 Dec 3:00 PM?
 ## unlock_box · fill asks out and a confirmation ask open
 The event goes back to open signup with its rosters on the board.
 Nobody gets a DM, and the 2 people asked to fill a seat see their ask withdrawn.
-Auto Lock is turned off, so an officer locks it again.
+The event no longer locks by itself, so an officer locks it.
 
 ## unlock_box title · an open event
 This can't go ahead.
@@ -8062,7 +8062,7 @@ Unlock Sun 13 Dec 10:30 PM?
 ## unlock_box · four raids
 The whole event goes back to open signup, with every raid's rosters on the board.
 Nobody gets a DM.
-Auto Lock is turned off, so an officer locks it again.
+The event no longer locks by itself, so an officer locks it.
 
 ## unlock_box title · a loot council open
 This can't go ahead.
