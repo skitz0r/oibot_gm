@@ -714,7 +714,9 @@ def test_new_event_answers_its_dates_and_summary(web_bot, reg):
 
     p = ask(timing={"lock_hours_before": 24, "auto_lock": True})
     said = {f["label"]: f for f in p["summary"]}
-    assert p["steps"] == {"opens": "Now", "reminder": None, "locks": reg.local12(start - timedelta(hours=24)), "confirm": None, "starts": reg.local12(start)}
+    assert p["steps"] == {"opens": "No channel set", "reminder": None, "locks": reg.local12(start - timedelta(hours=24)), "confirm": None,
+                          "starts": reg.local12(start), "lock_note": None}
+    assert said["Signup sheet"] == {"label": "Signup sheet", "value": "Once a signup channel is set", "note": None}, "no channel: it waits, and never says Now"
     assert said["Starts"]["value"] == reg.local12(start) and said["Raids"]["value"] == "Hyjal Summit, then Barrow Deeps × 2"
     assert said["Locks"]["value"] == p["steps"]["locks"] and said["DMs"]["value"] == "Nobody gets a DM"
     by_hand = {f["label"]: f["value"] for f in ask(timing={"lock_hours_before": 24, "auto_lock": False})["summary"]}
@@ -722,6 +724,9 @@ def test_new_event_answers_its_dates_and_summary(web_bot, reg):
     soon = reg.now_local() + timedelta(hours=1)
     late = ask(when=soon, timing={"lock_hours_before": 24, "auto_lock": True})
     assert late["steps"]["locks"] not in (reg.local12(soon - timedelta(hours=24)), None), "a late event never locks in the past"
+    assert late["steps"]["lock_note"] == "This event opens close to its start, so the lock comes later than picked."
+    reg.config.signup_channel_id = 555
+    assert ask(timing={"lock_hours_before": 2})["steps"]["opens"] == "Now"
     team = ask(team={"confirm_buttons": True, "confirm_remind_hours": 24, "roster_ping": False})
     assert team["steps"]["locks"] is None and team["steps"]["reminder"] == reg.local12(start - timedelta(hours=24))
     assert "Signup sheet" not in {f["label"] for f in team["summary"]} and {"Expected", "Roster post"} <= {f["label"] for f in team["summary"]}

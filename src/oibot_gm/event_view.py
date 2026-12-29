@@ -863,7 +863,7 @@ def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_r
     facts += [_fact("Seats", seats_words(reg, steps)), _fact("Priority", priority)]
     facts += team_facts(reg, p.get("schedule") if scheduled else None, sd if scheduled else team) if squad else [_confirm_fact(bool(sd.get("confirm")))]  # what ensure_run freezes on the run
     notes = [p.get("when_note") or "", SCHEDULED_NIGHT.format(name=p.get("schedule_name") or "its schedule") if scheduled else "",
-             p.get("before_open") or "", "" if p.get("channel") or squad else (p.get("posts") or "")]
+             p.get("before_open") or "", "" if p.get("channel") or squad or (timing is not None and not scheduled) else (p.get("posts") or "")]  # the form's summary says it
     refusal = None
     if p.get("refusal"):
         refusal = cq.refusal_box_for(p["refusal"])
@@ -876,7 +876,7 @@ def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_r
         from . import schedule_draft
 
         t = timing or {}
-        where = f"#{p['channel_name']}" if p.get("channel_name") else None
+        where = f"#{p['channel_name']}" if p.get("channel_name") else PAGE_WORDS["channel_gone"] if p.get("channel") and not squad else None
         form = schedule_draft.event_view(reg, rid, start, steps, sd, team=team, lock_hours=float(t.get("lock_hours_before") or sd["lock_hours_before"]),
                                          auto_lock=t.get("auto_lock", True) is not False, where=p.get("posts_in") or where, priority=priority)
     return {**form, "facts": facts, "lineup": lineup, "notes": [n for n in notes if n], "warnings": [p["beside"]] if p.get("beside") and not refusal else [],

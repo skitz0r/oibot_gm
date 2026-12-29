@@ -85,18 +85,20 @@ def event_view(reg: Registry, rid: str, start, steps: list[dict], sd: dict, *, t
     remind = team.get("confirm_remind_hours") if team and team.get("confirm_buttons") else None
     note = W["in_channel"].format(channel=where) if where else None
     facts = [(F["time"], reg.local12(start), None), (W["raids"], rc.lineup_words(reg, steps), W["seats"].format(seats=seats_words(reg, steps)))]
+    opens, step = (W["now"], W["now"]) if team or where else (W["waits"], W["waits_step"])
     if team:
         facts += [(PAGE_WORDS["expected"], teamrun.expected_words(reg, None), None), (PAGE_WORDS["roster_post"], W["officer_posts"], note)]
     else:
-        facts += [(F["sheet_channel"], W["now"], note or W["no_channel"]),
+        facts += [(F["sheet_channel"], opens, note),
                   (F["lock_hours_before"], at(lock_h) if auto_lock else PAGE_WORDS["officer_locks"].rstrip("."), None)]
     facts += [(F["weights"], priority, None), (W["dms"], W["dm_none"] if team else _dms(reg, "", sd, True), None)]
-    return {"steps": {"opens": W["now"], "reminder": at(remind) if remind else None, "locks": None if team else at(lock_h), "confirm": None, "starts": reg.local12(start)},
+    return {"steps": {"opens": step, "reminder": at(remind) if remind else None, "locks": None if team else at(lock_h), "confirm": None, "starts": reg.local12(start),
+                      "lock_note": W["lock_late"] if not team and float(lock_h) < float(lock_hours) else None},
             "summary": [{"label": a, "value": b, "note": c} for a, b, c in facts]}
 
 
 def draft_view(reg: Registry, rs: "rc.RaidStore", sid: str, fields: dict, *, edit: bool, names: dict | None = None) -> dict:
-    """{refusal (why the draft can't be saved, a sentence) | null, steps {opens, reminder, locks, confirm, starts} (the next
+    """{refusal (why the draft can't be saved, a sentence) | null, steps {opens, reminder, locks, confirm, starts, lock_note (why the lock is later than picked)} (the next
     event's own dates in guild time, null for a step that is off or a schedule with no date), facts [{label, value, note}]
     (the summary beside the form), priority, channels (the two folded lines)}. `edit`: the schedule `sid` as `fields`
     change it, its next event the first with no sheet yet (the one the Save box names); else a new schedule."""
@@ -119,12 +121,14 @@ def draft_view(reg: Registry, rs: "rc.RaidStore", sid: str, fields: dict, *, edi
         return sh.local12(start - timedelta(hours=float(hours))) if start is not None else None
 
     opens, nudge_h, lock_h, confirm_h = at(sd["signup_lead_hours"]), sd["nudge_hours_before"], sd["lock_hours_before"], sd["confirm_hours_before"]
+    where = _posts_in(sh, sd, entry, "board_channel" if squad else "sheet_channel", start, names)
     if start is not None and entry.get("active", True) and start - timedelta(hours=float(sd["signup_lead_hours"])) <= sh.now_local():
-        opens = W["at_once"]  # it opens late: its own cutoffs are squeezed into the hours left, as ensure_run does
+        opens = W["at_once"] if squad or where else W["waits_step"]  # it opens late: its own cutoffs are squeezed into the hours left, as ensure_run does
         nudge_h, lock_h, confirm_h = rc.fit_cutoffs((start - sh.now_local()).total_seconds() / 3600, float(nudge_h), float(lock_h), float(confirm_h))
     remind = (sd.get("confirm_remind_hours") if sd.get("confirm_buttons") else None) if squad else (nudge_h if sd.get("nudge") and not pickup else None)
     steps = {"opens": None if pickup else opens, "reminder": at(remind) if remind else None, "locks": None if squad else at(lock_h),
-             "confirm": at(confirm_h) if sd.get("confirm") and not squad else None, "starts": sh.local12(start) if start else None}
+             "confirm": at(confirm_h) if sd.get("confirm") and not squad else None, "starts": sh.local12(start) if start else None,
+             "lock_note": W["lock_late"] if not squad and float(lock_h) < float(sd["lock_hours_before"]) else None}
 
     def fact(label: str, value: str, note: str | None = None) -> dict:
         return {"label": label, "value": value, "note": note}
@@ -134,13 +138,12 @@ def draft_view(reg: Registry, rs: "rc.RaidStore", sid: str, fields: dict, *, edi
     facts = [fact(F["time"], steps["starts"], repeats) if start else fact(F["time"], repeats),
              fact(W["raids"], rc.lineup_words(sh, lineup), W["seats"].format(seats=seats_words(sh, lineup)))]
     if squad:
-        where = _posts_in(sh, sd, entry, "board_channel", start, names)
         facts += [fact(PAGE_WORDS["expected"], teamrun.expected_words(sh, sid)),
                   fact(PAGE_WORDS["roster_post"], W["officer_posts"], where and W["in_channel"].format(channel=where))]
     else:
-        where = _posts_in(sh, sd, entry, "sheet_channel", start, names)
-        note = W["in_channel"].format(channel=where) if where else W["no_channel"]
-        facts.append(fact(F["sheet_channel"], steps["opens"] or W["officer_opens"], note))
+        waits = opens == W["waits_step"]  # it would open now, and has nowhere to post
+        note = W["in_channel"].format(channel=where) if where else None if waits else W["no_channel"]
+        facts.append(fact(F["sheet_channel"], W["waits"] if waits else steps["opens"] or W["officer_opens"], note))
         by_clock = bool(sd.get("auto_lock", True))
         before = PAGE_WORDS["officer_locks"].rstrip(".") if not by_clock else steps["locks"] or configops._value_words("lock_hours_before", sd["lock_hours_before"])
         facts.append(fact(F["lock_hours_before"], before))

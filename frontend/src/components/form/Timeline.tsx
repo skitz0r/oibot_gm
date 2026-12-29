@@ -7,7 +7,9 @@ import css from "./form.module.css";
 
 /** The next event's date for each step, in guild time as the server words it (schedule_draft.draft_view); null = the
  *  step is off, or the schedule has no date. */
-export type StepDates = { opens: string | null; reminder: string | null; locks: string | null; confirm: string | null; starts: string | null };
+export type StepDates = { opens: string | null; reminder: string | null; locks: string | null; confirm: string | null; starts: string | null;
+  /** why the lock comes later than the hours picked (the event opens too late for them) */
+  lock_note?: string | null };
 
 /** One step: its date (or `off`, the words for a step with none), its dot on the line, its name and its settings. */
 function Step({ at, off, dot = "on", what, children }: { at?: string | null; off?: string; dot?: "on" | "off" | "raid"; what: string; children?: React.ReactNode }) {
@@ -67,7 +69,7 @@ export function SignupTimeline({ words, values, hours, dates, shown = () => true
     <ol className={css.tl}>
       {shown("signup_lead_hours") ? (
         <Step at={dates?.opens} what={W.sheet_opens}><div className={css.control}>{hour("signup_lead_hours")}</div>{box("open_dm")}</Step>
-      ) : now ? <Step at={W.now} what={W.sheet_opens} /> : <Step dot="off" what={W.sheet_opens}><div className={css.control}><Text size="sm">{W.officer_opens}</Text></div></Step>}
+      ) : now ? <Step at={dates?.opens ?? W.now} what={W.sheet_opens} /> : <Step dot="off" what={W.sheet_opens}><div className={css.control}><Text size="sm">{W.officer_opens}</Text></div></Step>}
       {shown("nudge") && (
         <Step at={remind ? dates?.reminder : null} off={remind ? "" : W.not_sent} dot={remind ? "on" : "off"} what={W.reminder}>
           <div className={css.control}>
@@ -79,6 +81,7 @@ export function SignupTimeline({ words, values, hours, dates, shown = () => true
       )}
       <Step at={dates?.locks} what={W.lock}>
         <div className={css.control}>{hour("lock_hours_before")}</div>
+        {dates?.lock_note && <Text size="sm" mt={4}>{dates.lock_note}</Text>}
         {box("auto_lock")}
         {box("auto_lock_fill", { nest: true, disabled: values.auto_lock === false })}
         {box("extra_rosters")}
