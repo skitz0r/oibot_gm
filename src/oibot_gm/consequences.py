@@ -2516,6 +2516,29 @@ def rank_consequence(reg: Registry, m, rank: str, *, by_id: int | None = None) -
     return [f"{v.Whose} rank goes from {m.rank} to {rank}.", f"It lives on {v.their} main and counts toward priority from the next lock."]
 
 
+def raiders_consequence(reg: Registry, ids: list[int], on: bool, *, by_id: int | None = None) -> list[str]:
+    """Always a raider on or off for one member or many (Registry.set_raiders): the Members page's boxes and ⋮."""
+    from . import discord_armory, standing
+
+    ms = reg.raider_mark_targets(ids, on, by_id)
+    own = len(ms) == 1 and by_id is not None and int(by_id) == ms[0].discord_id
+    one = len(ms) == 1
+    Who = "You" if own else ms[0].display_name if one else f"These {len(ms)} members"
+    count = "counts" if one and not own else "count"
+    their, they = ("your", "You") if own else ("their", "They")
+    if on:
+        out = [f"{Who} {count} as {'a raider' if one else 'raiders'} even when {their} characters leave the guild in game."]
+        if standing.guild_ranks_in_use(reg):
+            out.append(f"{they} keep at least {discord_armory.rank_words(reg.config.raider_rank - 1, reg)} priority for seats and loot.")
+        return [*out, "You can take the mark off at any time."]
+    out = [f"{Who} {count} as {'a raider' if one else 'raiders'} only while {their} in-game rank says so."]
+    gone = sum(1 for m in ms if discord_armory.roster_standing(reg, m)[0] == "guest")
+    if gone:
+        out.append(f"{they} become {'a guest' if one else 'guests'} now, because no character of {'yours' if own else 'theirs'} is in the guild." if gone == len(ms)
+                   else f"{gone} of them become{'s a guest' if gone == 1 else ' guests'} now, with no character in the guild.")
+    return [*out, "You can mark them again at any time." if not own else "You can mark yourself again at any time."]
+
+
 def dm_consequence(reg: Registry, m, on: bool, *, by_id: int | None = None) -> list[str]:
     """DMs on or off (Registry.set_dm) — the Members page's Turn DMs on / off for <name>…."""
     v = _Voice(reg, m, by_id)
@@ -2878,7 +2901,7 @@ def armory_sync_sentence(label: str, result: str) -> str:
 
 __all__ = ["armory_new_consequence", "BOARD_VERBS", "CONFIRM_DM", "NAME_TOKEN", "NOBODY_DM", "NO_SHEET_CHANGES", "NO_SHEET_IN_DAYS", "OTHER_TOKEN", "OWN_RANK", "PEOPLE_VERBS", "RANK_CHOICES", "TO_TOKEN",
            "VERBS", "absence_consequence", "armory_created_words", "armory_give_consequence", "armory_seed_consequence", "armory_sync_sentence", "armory_link_consequence", "armory_unlink_consequence", "armory_guild_clear_consequence", "armory_guild_consequence", "back_consequence", "change_consequence", "consequence", "consequences_json", "delete_consequence", "dm_consequence", "ended_line",
-           "flex_consequence", "forget_consequence", "main_consequence", "memory_off_consequence", "memory_shared_consequence", "move_consequence", "people_consequence", "profession_consequence", "profession_sync_consequence", "rank_consequence", "regular_remove", "reopen_sentence",
+           "flex_consequence", "forget_consequence", "main_consequence", "memory_off_consequence", "memory_shared_consequence", "move_consequence", "people_consequence", "profession_consequence", "profession_sync_consequence", "raiders_consequence", "rank_consequence", "regular_remove", "reopen_sentence",
            "retire_consequence", "save_consequence", "series_words", "spec_consequence", "board_post_box"]
 
 

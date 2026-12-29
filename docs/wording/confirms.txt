@@ -3578,6 +3578,44 @@ Your Confirm and fill asks arrive as a DM with two buttons.
 They also show on your Me page.
 DMs can be turned off again at any time.
 
+## raiders_consequence · on, an officer
+cbottoms counts as a raider even when their characters leave the guild in game.
+They keep at least Rank 3 priority for seats and loot.
+You can take the mark off at any time.
+
+## raiders_consequence · on, three members
+These 3 members count as raiders even when their characters leave the guild in game.
+They keep at least Rank 3 priority for seats and loot.
+You can take the mark off at any time.
+
+## raiders_consequence · on, own record
+Another officer sets your rank.
+
+## raiders_consequence · on, already so, three members
+Everyone you picked is already always a raider.
+
+## raiders_consequence · on, already so, an officer
+cbottoms is already always a raider.
+
+## raiders_consequence · off, an officer
+cbottoms counts as a raider only while their in-game rank says so.
+They become a guest now, because no character of theirs is in the guild.
+You can mark them again at any time.
+
+## raiders_consequence · off, three members
+These 3 members count as raiders only while their in-game rank says so.
+They become guests now, because no character of theirs is in the guild.
+You can mark them again at any time.
+
+## raiders_consequence · off, own record
+Another officer sets your rank.
+
+## raiders_consequence · off, already so, three members
+Nobody you picked is marked as always a raider.
+
+## raiders_consequence · off, already so, an officer
+cbottoms isn't marked as always a raider.
+
 ## rank_consequence · no main yet, an officer
 Nomain has no main yet, and rank lives on the main.
 

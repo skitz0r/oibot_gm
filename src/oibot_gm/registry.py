@@ -215,6 +215,9 @@ class Member(BaseModel):
     # set when they leave the Discord server (on_member_remove, needs the members intent); cleared when they're seen again.
     # Officers then see "left the server" and may Remove record (Registry.remove_record) — members never delete themselves (D29)
     left_at: Optional[str] = None
+    # Jon, 2026-12-29: "Always a raider" — a raider whatever the guild's roster says (they dropped the guild for a while, or
+    # hold a lower rank). discord_armory.guild_standing and standing.is_raider read it; Registry.set_raiders writes it
+    always_raider: bool = False
     test: bool = False  # seeded by /gm test: the bot puppets them (DMs go to the roster channel; officers answer for them)
     # the member's own watch list (price watch §4.2): item ids, newest first, at most WATCH_MAX; read by nobody else (C11) — but as a COUNT per item on the guild's list (prices.guild_watch, 2026-11-15), never who
     watching: list[int] = Field(default_factory=list)
@@ -2084,6 +2087,8 @@ def diff_member(old: dict | None, new: dict) -> list[str]:
             lines.append(f"{who}: placement on {last['roster']} " + ({"yes": "**confirmed**", "no": "**declined**"}.get(last.get("answer"), "asked to confirm")))
     if old.get("dm_opt_out") != new.get("dm_opt_out"):
         lines.append(f"{who}: DMs {'off' if new['dm_opt_out'] else 'on'}")
+    if bool(old.get("always_raider")) != bool(new.get("always_raider")):
+        lines.append(f"{who}: always a raider {'on' if new.get('always_raider') else 'off'}")
     return lines
 
 
@@ -7561,6 +7566,43 @@ class Registry:
             m.dm_opt_out = not on
             self.save(m, f"{m.display_name} DMs {'on' if on else 'off'}" + (f" (by {by})" if by != m.display_name else ""))
             return f"{m.display_name}: DMs {'on' if on else 'off'}"
+
+    def raider_mark_targets(self, ids: list[int], on: bool, by_id: int | None = None) -> list[Member]:
+        """Whose Always a raider mark a press changes: the named members it isn't already so for. Refused (nobody is
+        changed) for someone with no main, a pug, a test puppet, and your own record (the owner aside: it is a rank)."""
+        out = []
+        for uid in dict.fromkeys(int(i) for i in ids):
+            m = self.members.get(uid)
+            if m is None:
+                raise RegistryError("Someone in that list has no record any more. Reload the page.")
+            if by_id is not None and int(by_id) == uid and not self.is_owner_id(by_id):
+                raise RegistryError("Another officer sets your rank.")
+            if on and m.test:
+                raise RegistryError(f"{m.display_name} is a test puppet, so they can't be marked as a raider.")
+            if on and m.main is None:
+                raise RegistryError(f"{m.display_name} has no main yet. Add a character first.")
+            if on and m.main.rank == PUG:
+                raise RegistryError(f"{m.display_name} is a pug. Change their rank first.")
+            if m.always_raider != on:
+                out.append(m)
+        if not out:
+            who = self.members[int(ids[0])].display_name if len(ids) == 1 else "Everyone you picked" if ids else ""
+            raise RegistryError("Pick at least one member." if not ids else f"{who} is already marked as always a raider." if on
+                                else f"{who} isn't marked as always a raider." if len(ids) == 1 else "Nobody you picked is marked as always a raider.")
+        return out
+
+    def set_raiders(self, ids: list[int], on: bool, by: str, *, by_id: int | None = None) -> str:
+        """Always a raider on or off for several members in one commit (the Members page's boxes and ⋮, MCP set_raiders).
+        All or nothing. Returns the line."""
+        with self.config_lock:  # people writes run in web worker threads and on the loop (design §2.4)
+            ms = self.raider_mark_targets(ids, on, by_id)
+            names = ", ".join(m.display_name for m in ms)
+            line = f"{names}: {'always a raider' if on else 'no longer always a raider'}"
+            with self.store.batch(f"{self.key}: {by}: {line}"):
+                for m in ms:
+                    m.always_raider = on
+                    self.save(m, f"{by} set {m.display_name} always a raider {'on' if on else 'off'}")
+            return line
 
     # ---- regulars (roster redesign Phase 1): officer-curated, per recurring SERIES (the schedule's id), one character per
     # member per series, stored on the character (RegisteredCharacter.rosters). Regulars are expected on every sheet of the

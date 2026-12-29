@@ -163,6 +163,37 @@ def test_a_raider_is_a_linked_member_at_the_guilds_raider_rank_or_above(reg, mon
     assert standing.is_raider(reg, ms[0]) is None, "a puppet has no place in the guild"
 
 
+def test_always_a_raider_stands_whatever_the_guilds_roster_says(reg, monkeypatch):
+    """Jon, 2026-12-29: a raider who drops the guild for a while stays a raider; many are marked in one commit, all or nothing."""
+    ms = [_add(reg, 110 + i, n, "Mage", "Fire") for i, n in enumerate(("Gone", "Low", "High", "Unlinked"))]
+    for i, m in enumerate(ms[:3]):
+        _level(m.main, 60, aid=i + 1)
+    ids = [m.discord_id for m in ms]
+    rows = [RosterRow(id=2, name="Low", surname=None, slug="low", level=60, cls="Mage", rank=6),
+            RosterRow(id=3, name="High", surname=None, slug="high", level=60, cls="Mage", rank=1)]
+    snap = discord_armory._Snapshot(rows=rows, taken_at="2026-12-12T00:00:00", modified=None, guild_id=1)
+    monkeypatch.setattr(discord_armory, "_load_snapshot", lambda r: snap)
+    assert [standing.seat_rank(reg, m) for m in ms] == ["guest", "g6", "g1", "guest"]
+    line = reg.set_raiders(ids, True, "Officer")
+    assert line == "Gone, Low, High, Unlinked: always a raider"
+    reg.reload()
+    ms = [reg.members[i] for i in ids]
+    assert all(m.always_raider and standing.is_raider(reg, m) for m in ms)
+    assert [standing.seat_rank(reg, m) for m in ms] == ["g2", "g2", "g1", "g2"], "the Raiders rank at least, a better rank stands"
+    assert discord_armory.roster_standing(reg, ms[0]) == ("guest", None), "the page still knows they are out of the guild"
+    with pytest.raises(RegistryError, match="already marked as always a raider"):
+        reg.set_raiders(ids, True, "Officer")
+    ms[1].main.rank = "pug"
+    ms[2].always_raider = False
+    with pytest.raises(RegistryError, match="Low is a pug"):
+        reg.set_raiders([ids[2], ids[1]], True, "Officer")
+    assert not ms[2].always_raider, "one refusal changes nobody"
+    with pytest.raises(RegistryError, match="Another officer sets your rank"):
+        reg.set_raiders([ids[2]], True, "High", by_id=ids[2])
+    reg.set_raiders(ids[:1], False, "Officer")
+    assert standing.is_raider(reg, ms[0]) is False
+
+
 def test_the_raiders_setting_reads_in_the_ranks_words(reg):
     line = configops.describe_ops(reg, configops.ops_from_fields(reg, "settings", None, {"raider_rank": "4"})).lines[0]
     part = line.parts[0]
