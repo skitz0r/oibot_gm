@@ -1108,17 +1108,20 @@ def test_closing_the_times_dropdown_saves_the_answer(reg: Registry, cs, monkeypa
 
 
 def test_the_card_lists_who_answered_and_which_members_have_not(reg: Registry, cs, monkeypatch):
-    """Jon 2026-12-19: the card is shared, so it lists everyone who answered and every guild member who hasn't, one per
-    line with a spec icon, so a member finds their own name. Guests, test puppets and people who left are not chased."""
+    """Jon 2026-12-19: the card is shared, so it lists everyone who answered and every raider who hasn't, one per line
+    with a spec icon, so a member finds their own name. Guests, members below the raider rank (Jon 2026-12-28), test
+    puppets and people who left are not chased; with no guild roster read, everyone registered is."""
     from oibot_gm import discord_armory
     from oibot_gm import discord_times as dt
+    from oibot_gm import standing
 
     puppets = reg.test_members()
-    waiting, guest, gone, answered = puppets[:4]
-    for m in (waiting, guest, gone, answered):
+    waiting, guest, gone, answered, low = [*puppets[:4], puppets[6]]
+    for m in (waiting, guest, gone, answered, low):
         m.test = False
     gone.left_at = "2026-12-01T00:00:00+00:00"
-    monkeypatch.setattr(discord_armory, "guild_standing", lambda r, m: ("guest", None) if m is guest else ("member", 2))
+    monkeypatch.setattr(discord_armory, "guild_standing", lambda r, m: ("guest", None) if m is guest else ("member", 3 if m is low else 2))
+    monkeypatch.setattr(standing, "guild_ranks_in_use", lambda r: True)
     c = post(reg, cs, 2)
     tc.set_answer(reg, cs, c, answered, None, [c.times[0].id])
     tc.set_answer(reg, cs, c, puppets[5], None, [])
@@ -1127,7 +1130,13 @@ def test_the_card_lists_who_answered_and_which_members_have_not(reg: Registry, c
     a, p5 = c.answers[str(answered.discord_id)], c.answers[str(puppets[5].discord_id)]
     assert got["2 answered"] == sorted([f"[{x.cls}:{x.spec}] {x.character}" for x in (a, p5)], key=lambda l: l.split("] ")[1].lower())
     main = tc.characters(reg, waiting)[0]
-    assert got["1 not answered"] == [f"[{main['cls']}:{main['spec']}] {main['label']}"]
+    assert got["1 raider not answered"] == [f"[{main['cls']}:{main['spec']}] {main['label']}"]
+    names = lambda: {f.name for f in dt.card(reg, c, lambda kind, key: "")[0].fields}  # noqa: E731
+    reg.config.raider_rank = 4
+    assert "2 raiders not answered" in names(), "the cutoff is Config's"
+    monkeypatch.setattr(discord_armory, "guild_standing", lambda r, m: (None, None))
+    monkeypatch.setattr(standing, "guild_ranks_in_use", lambda r: False)
+    assert "3 not answered" in names(), "no roster read: everyone registered"
     assert all(f.inline for f in e.fields)
 
 

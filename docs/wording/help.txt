@@ -68,7 +68,7 @@ The Discord channel with the post that lists the times and has the Pick my times
 Shows this server's card under the homepage's Test servers tab.
 
 ## pages/Config.tsx · About Raiders
-Members at this in-game rank or above are listed as Raiders on an event's No answer yet tab. Everyone else is listed under Non-raiders and guests.
+Members at this in-game rank or above count as raiders. An event's No answer yet tab lists them first, and a choice of times names only them as not answered in Discord.
 
 ## pages/Config.tsx · About In-game rank names
 The site and Discord show these names in place of Rank 3 and the like. The game shares only each rank's number. When a rank is renamed in the game, change its name here.

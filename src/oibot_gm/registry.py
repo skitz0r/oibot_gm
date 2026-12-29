@@ -484,7 +484,7 @@ class GuildConfig(BaseModel):
     # beside the guild's own card, so a guild member never mistakes it for the guild (the not-a-member page and the
     # /schedule index do the same)
     test_server: bool = False
-    # Jon, 2026-12-23: who the event page's No answer yet tab lists as Raiders: this in-game rank and every rank above it,
+    # Jon, 2026-12-23: who counts as a raider (the event page's No answer yet tab, the choice-of-times card): this in-game rank and every rank above it,
     # as the Members page counts them (1 = Guild Master, 3 = "Rank 3"). Display only: seats and loot read standing.seat_rank
     raider_rank: int = 3
     # the names of the in-game ranks (1 = the top), typed by the owner: the armory gives only a rank's place. A rank with

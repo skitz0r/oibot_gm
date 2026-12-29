@@ -15,6 +15,7 @@ import discord
 
 from . import ops as ops_mod
 from . import raidcycle as rc
+from . import standing
 from . import timechoice as tc
 from .constants import LOCAL_NOTE, TEAL, YOUR_TIME
 from .guild_routing import resolve_button
@@ -105,7 +106,10 @@ def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.u
         lines += [time_row(reg, row["unix"]), role_icons(ico, roles, NBSP, EMSP), ""]
     e.description = "\n".join(lines).strip()
     answered, waiting = roll(reg, c)
-    for name, people in ((f"{len(answered)} answered", answered), (f"{len(waiting)} not answered", waiting)):
+    who = "raider not answered" if len(waiting) == 1 else "raiders not answered"
+    if not standing.guild_ranks_in_use(reg):  # nobody can tell who is a raider: everyone registered is listed
+        who = "not answered"
+    for name, people in ((f"{len(answered)} answered", answered), (f"{len(waiting)} {who}", waiting)):
         if people:
             e.add_field(name=name, value=_names(ico, people), inline=True)
     e.set_footer(text=v["state_words"] + ("\n" + zone_times(reg, [row["unix"] for row in v["times"]]) if v["times"] else ""))
@@ -118,18 +122,17 @@ def card(reg: Registry, c: tc.TimeChoice, ico) -> tuple[discord.Embed, discord.u
 
 
 def roll(reg: Registry, c: tc.TimeChoice) -> tuple[list[dict], list[dict]]:
-    """Who answered (everyone, by character) and which guild members haven't (Jon 2026-12-19: the card is shared, so a
-    member finds their own name there): each {character, cls, spec}, by name. Not answered = every registered member
-    with a raid character who is not a guest of the linked guild, not a test puppet and still in the server."""
-    from . import discord_armory
-
+    """Who answered (everyone, by character) and which raiders haven't (Jon 2026-12-19: the card is shared, so a member
+    finds their own name there): each {character, cls, spec}, by name. Not answered = every registered member with a raid
+    character who is a raider (standing.is_raider: the in-game rank Config's Raiders names or above, Jon 2026-12-28), not
+    a test puppet and still in the server; everyone of them while no guild roster is read (nobody can tell)."""
     answered = sorted(({"character": a.character, "cls": a.cls, "spec": a.spec} for a in c.answers.values()), key=lambda p: p["character"].lower())
     waiting = []
     for m in reg.members.values():
         if str(m.discord_id) in c.answers or m.test or m.left_at:
             continue
         chars = tc.characters(reg, m)
-        if not chars or discord_armory.guild_standing(reg, m)[0] == "guest":
+        if not chars or standing.is_raider(reg, m) is False:
             continue
         waiting.append({"character": chars[0]["label"], "cls": chars[0]["cls"], "spec": chars[0]["spec"]})
     waiting.sort(key=lambda p: p["character"].lower())
