@@ -194,6 +194,8 @@ export interface PageWords {
   /** a Raid team event (no signup sheet): its section title, tabs and button, the two kinds and the form's words */
   team_tabs: Record<TeamTab, { label: string; empty: string }>; team_title: string; team_add: string;
   how_people_join: string; join_kinds: Record<"signups" | "team", { label: string; note: string }>;
+  /** the schedule and event forms (constants.PAGE_WORDS form): sections, the timeline's steps, the summary */
+  form: Record<string, string>;
   who_is_expected: string; unlinked_link: string; roster_post: string; reminder_off: string; open_event: string; roster_channel: string; team_channels: string; channel_sheets: string; said_yes: string;
   /** the No answer yet tab's two headings */
   signup_parts: { raiders: string; others: string };
@@ -208,7 +210,12 @@ export type SignupTab = "in" | "maybe" | "sub" | "out" | "none" | "away";
 export type TeamTab = "in" | "out" | "away" | "guests";
 /** What a Raid team's half of a form shows (schedule_view.team_block): the reminder's choices, who is expected in words,
  *  and the members no linked character lets the bot count as raiders. */
-export interface TeamBlock { hours: { value: number; words: string }[]; expected: string; unlinked: { words: string; names: string[] } | null }
+/** POST /api/schedules/draft (schedule_draft.draft_view): what the schedule form's draft makes, nothing written. */
+export interface ScheduleDraftView {
+  refusal: string | null; steps: { opens: string | null; reminder: string | null; locks: string | null; confirm: string | null; starts: string | null } | null;
+  facts: { label: string; value: string; note: string | null }[]; priority: string | null; channels: string | null;
+}
+export interface TeamBlock { hours: { value: number; words: string }[]; appears: string; expected: string; unlinked: { words: string; names: string[] } | null }
 /** One member on the members' event page's signup tabs (member_event_view): who plays what, and the ⚑ on No thanks. */
 export interface MemberPerson { display_name: string; character: string; cls: string; spec: string; callout?: boolean }
 /** One seat on a locked roster as members see it; `answer` = the confirmation (only when the part shows marks). */

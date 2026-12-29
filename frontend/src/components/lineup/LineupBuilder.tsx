@@ -3,34 +3,16 @@ import { ActionIcon, Button, Select, Text, Tooltip } from "@mantine/core";
 import { useMediaQuery } from "@mantine/hooks";
 import { IconArrowDown, IconArrowLeft, IconArrowRight, IconArrowUp, IconMinus, IconPlus, IconX } from "@tabler/icons-react";
 import { clock12, minutesOf } from "../WhenPicker";
+import { chain, MAX_ROSTERS, startOffsets, startWords, type LineupEntry, type PaletteRaid } from "./lineup";
 import css from "./lineup.module.css";
 
-/** One step of a lineup: a raid, its rosters (1–4), its start in minutes after the first step's (step 1 = 0). */
-export type LineupEntry = { raid: string; rosters: number; starts: number };
-/** A raid the palette offers: its id, name, size (seats of one roster) and length in hours (the next step's default start). */
-export type PaletteRaid = { id: string; name: string; size: number; hours: number };
+export type { LineupEntry, PaletteRaid } from "./lineup";
 
 const ADD = "Add";
-const MAX_ROSTERS = 4;
 const HEAD_H = 176;  // a step's head (title, Starts, Rosters): every step's nodes start at the same height, so connectors meet them
 const NODE_H = 64;
 const NODE_GAP = 10;
 const LINK_W = 46;
-
-/** Each step from `from` on starts when the step before it ends (C12: the previous start + the previous raid's length);
- *  the first step starts at 0. */
-function chain(list: LineupEntry[], raids: PaletteRaid[], from: number): LineupEntry[] {
-  const len = (rid: string) => Math.round((raids.find((r) => r.id === rid)?.hours || 0) * 60) || 60;
-  const out = list.map((e) => ({ ...e }));
-  for (let i = Math.max(0, from); i < out.length; i++) out[i].starts = i === 0 ? 0 : out[i - 1].starts + len(out[i - 1].raid);
-  return out;
-}
-
-/** '3.5 hours after the start' — a step's start when the lineup has no clock of its own yet. */
-function afterWords(min: number): string {
-  const h = Math.round((min / 60) * 100) / 100;
-  return `${h} hour${h === 1 ? "" : "s"} after the start`;
-}
 
 /** The nodes of one step: one per roster — '{Raid}' + '{n} seats', or '{Raid} · roster {k}' when there are several. */
 export function StepNodes({ name, rosters, seats, pad }: { name: string; rosters: number; seats: number | null; pad: number }) {
@@ -125,14 +107,8 @@ export function LineupBuilder({ raids, value, onChange, startClock, fixedFirst, 
   };
   const dragOver = (spot: number | "slot") => (ev: React.DragEvent) => { ev.preventDefault(); if (over !== spot) setOver(spot); };
 
-  const label = (off: number) => (startClock ? clock12(minutesOf(startClock) + off) : afterWords(off));
-  const startOptions = (i: number) => {
-    const lo = value[i - 1].starts + 15, hi = value[i - 1].starts + 12 * 60;
-    const offs = new Set<number>();
-    for (let m = Math.ceil(lo / 15) * 15; m <= hi; m += 15) offs.add(m);
-    offs.add(value[i].starts);
-    return [...offs].sort((a, b) => a - b).map((m) => ({ value: String(m), label: m === value[i].starts && times?.[i] ? times[i]! : label(m) }));
-  };
+  const startOptions = (i: number) => startOffsets(value, i)
+    .map((m) => ({ value: String(m), label: m === value[i].starts && times?.[i] ? times[i]! : startWords(m, startClock) }));
   const height = nodesHeight(value.map((e) => e.rosters));
 
   return (
