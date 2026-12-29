@@ -5966,7 +5966,7 @@ raid: label "{time} · {Raid}", rosters_of, placed_of, `short`, `sheet` = ev_jso
 OPEN_HORIZON_DAYS>"), `can_open` / `why` (`rc.open_row_refusal`), `open`, `box` (box 11); `ComingGone` → 404 `{error,
 key}` (`COMING_OPENED` with the event's key, `COMING_GONE` without). `GET /api/event-new` → `new_event_options` (raids,
 lineups to copy — pickup templates left out —, `NEW_EVENT_LOCKS` (2, 24), the guild's date); `GET`/`POST
-/api/event/{key}/lineup` → `lineup_edit_json` (refused through `rc.lineup_fixed`, THE lineup lock rule `lineup_refusal`
+/api/event/{key}/lineup` → `lineup_edit_json` (both gone since 2026-12-29: §5.76) (refused through `rc.lineup_fixed`, THE lineup lock rule `lineup_refusal`
 reads too) / `lineup_draft_json` (What this makes, nothing written; the Save is `/api/run/{key}/lineup`); `POST
 /api/raid/{rid}/open/preview` adds `new_event_view` when the request carries a lineup, and Open takes the one-off's
 `timing.lock_hours_before` and `rosters` (`one_off_args` → `open_run(lock_hours=, first_rosters=)`; a schedule's night
@@ -6042,7 +6042,7 @@ never an id.
 *The pages.* `pages/Events.tsx` (list · one event · a coming night; header Lock now, Edit lineup — hidden once locked —,
 Reschedule…, the `⋯` More menu `components/events/EventMore.tsx` with Suggest… / Fill seats…, Remind, Pause / Resume, Re-post
 the sheet, Split strategy…, Loot, the asks out, End, Reopen; Details, Signups with the row ⋮ through the answer box, Board,
-Role switches, Activity), `pages/EditLineup.tsx` (since 2026-12-29 New event is `pages/EventForm.tsx`, and New schedule and Edit schedule are `pages/ScheduleForm.tsx`) on ONE
+Role switches, Activity), `pages/EditLineup.tsx` (since 2026-12-29 New event is `pages/EventForm.tsx`, New schedule and Edit schedule are `pages/ScheduleForm.tsx`, and Edit lineup and Reschedule are in Edit event: §5.76) on ONE
 `components/lineup/LineupBuilder.tsx`: up to `lineup_max` raids, rosters 1–4, starts in 15-minute steps; What this makes
 in the server's words), `pages/Schedules.tsx`, `pages/Raids.tsx` (Rules · Priority · Readiness, one edit draft and one
 Save). Shared: `ListPage` (grouped list beside the detail; on a phone list-then-detail by URL), `Facts` / `ViewSection`,
@@ -6730,3 +6730,20 @@ rows go together). No ledger listener fires: nothing is posted in Discord.
 
 **Surfaces.** A pencil at the end of each row on Loot › Awards and in the event's Loot section opens Edit (AwardEdit.tsx):
 the Add loot fields plus Disenchanted, Slot and Replaces; Save; Delete award (asks first).
+
+
+### 5.76 Edit event as one editor (built 2026-12-29)
+
+**Why.** Jon picked the timeline forms (2026-12-29). An event had three places to change it (Reschedule, Edit lineup, Edit
+event), so moving a raid night and dropping a raid took two boxes and sent two notices.
+
+**The read.** `event_edit.py`, pure. `read(reg, rs, ev, start, timing, lineup)` sorts a draft into the parts that change, or
+the refusal the verbs would give. `draft_view` is what the form shows beside itself (dates, changes old and new, who is
+told, warnings); `edit_box` is the Save box. A loss (board places on a removed roster or raid) is always one of its sentences.
+
+**The write.** `RaidMixin.edit_event`: both verbs asked first with `preview`, then `edit_lineup`, then `reschedule_event`.
+The raids go first because a new lock time may already have passed. With a moved start the raids' own notice is left out
+(`tell=False`), so each person gets one.
+
+**The route.** POST /api/event/{key}/edit {start?, timing?, lineup?} with `draft`, `preview` or `seen`; no `seen` is a 409.
+`/api/run/{key}/reschedule` and `/api/run/{key}/lineup` stay for MCP and the Test bench. Discord keeps its three commands.

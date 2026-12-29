@@ -6,6 +6,7 @@
 .facts { margin: 0; padding: 4px 16px 14px; }
 .facts dt { margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--mantine-color-dimmed); }
 .facts dd { margin: 1px 0 0; font-weight: 600; overflow-wrap: anywhere; white-space: pre-line; }
+.facts dd s { font-weight: 400; color: var(--mantine-color-dimmed); }
 .facts dd small { display: block; font-weight: 400; font-size: 14px; }
 .foot { padding: 14px 16px; border-top: 1px solid var(--mantine-color-slate-5); display: flex; flex-direction: column; gap: 12px; }
 .next { display: none; }

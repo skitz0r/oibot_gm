@@ -22,8 +22,8 @@ existing topics `run:` (any run saved), `member` and `config` (a schedule edited
   the title, one select, one tick, Back · Post — no sentences); `seen` + `channel` (+ `ping`: the tick) →
   BoardPostMixin.post_board (first post, update, or move; `ping` → one message mentioning everyone on the roster, `ping_jobs` → everyone with an assignment mentioned in the assignments' post); POST /api/event/{key}/board/remove → More › Remove board post (BoardPostMixin.remove_board_post); POST
   /api/event/{key}/board/message → Message the roster (consequences.roster_message_box, BoardPostMixin.message_roster)
-- GET /api/event/{key}/lineup → event_view.lineup_edit_json (Edit lineup's start); POST it {lineup} →
-  event_view.lineup_draft_json (its "What this makes" and Save box, nothing written — the Save is POST /api/run/{key}/lineup)
+- POST /api/event/{key}/edit → Edit event's one draft for the start, the raids and the settings (event_edit): `draft` → its
+  dates and changes, `preview` → the Save box, `seen` → the write (RaidMixin.edit_event)
 - GET /api/event/coming/{sid}/{occurrence} → event_view.coming_json; 404 {error, key} when the night has an event now
   (`key`: the page goes there) or is no longer on its schedule (`key` null).
 - POST /api/run/{key}/switch → one Role switches row (rc.event_switches): before the lock RaidMixin.set_answer (Join
@@ -41,7 +41,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from .. import consequences as cq
-from .. import event_activity, event_board, event_view
+from .. import event_activity, event_board, event_edit, event_view
 from .. import ops as ops_mod
 from .. import raid_views as rv
 from .. import raidcycle as rc
@@ -277,31 +277,39 @@ def install_events_api(app: FastAPI, bot, *, who, body, ev_json) -> None:
             return _refused(e)
         return {"message": line}
 
-    @app.get("/api/event/{key}/lineup")
-    async def event_lineup(request: Request, key: str):
-        """The Edit lineup page's start (event_view.lineup_edit_json): the event's own lineup and clock, the palette, and
-        on a locked or finished event the server's refusal box. Reads only — no board solve."""
-        v = await who(request, officer=True)
-        rs = bot.raids.store(v.reg)
-        ev = rs.events.get(key)
-        if ev is None or ev.dropped:
-            return JSONResponse({"error": NO_EVENT}, status_code=404)
-        return await asyncio.to_thread(event_view.lineup_edit_json, v.reg, rs, ev)
-
-    @app.post("/api/event/{key}/lineup")
-    async def event_lineup_draft(request: Request, key: str):
-        """{lineup: [{raid, rosters, starts}] — the WHOLE draft, its first raid first} → Edit lineup's "What this makes"
-        (event_view.lineup_draft_json: facts, each step's start in words, the Save box, `same`). Nothing written: the
-        Save is POST /api/run/{key}/lineup."""
+    @app.post("/api/event/{key}/edit")
+    async def event_edit_route(request: Request, key: str):
+        """Edit event's one draft: {start? (guild wall time), timing? (POST /api/run/{key}/reschedule's settings), lineup?
+        (the WHOLE lineup, its first raid first)}. `draft` → event_edit.draft_view (dates, changes, who is told);
+        `preview` → {box} (event_edit.edit_box), refused → 400 with the refusal box; nothing written by either. The Save
+        carries `seen` = the box's fp: changed since → 409 with the fresh box. It goes through RaidMixin.edit_event."""
         v, d = await body(request, officer=True)
-        rs = bot.raids.store(v.reg)
+        reg, rs = v.reg, bot.raids.store(v.reg)
         ev = rs.events.get(key)
         if ev is None or ev.dropped:
             return JSONResponse({"error": NO_EVENT}, status_code=404)
-        lineup = d.get("lineup")
-        if not isinstance(lineup, list) or not all(isinstance(e, dict) for e in lineup):
+        timing, lineup = d.get("timing") or None, d.get("lineup")
+        if timing is not None and not isinstance(timing, dict):
+            return _refused(rc.TIMING_UNKNOWN)
+        if lineup is not None and (not isinstance(lineup, list) or not all(isinstance(e, dict) for e in lineup)):
             return JSONResponse({"error": "Name the event's raids, its first raid first, each with its rosters."}, status_code=400)
-        return await asyncio.to_thread(event_view.lineup_draft_json, v.reg, rs, ev, lineup)
+        try:
+            start = rc.move_start(reg, d["start"]) if d.get("start") not in (None, "") else None
+            if d.get("draft"):
+                return await asyncio.to_thread(event_edit.draft_view, reg, rs, ev, start, timing, lineup)
+            fresh = event_edit.edit_box(reg, rs, ev, start, timing, lineup)
+            if fresh["verb"] is None:
+                return JSONResponse({"error": fresh["sentences"][0], "box": fresh}, status_code=400)
+            if d.get("preview"):
+                return {"box": fresh}
+            if str(d.get("seen") or "") != fresh["fp"]:
+                return JSONResponse({"error": CONFIRM_WORDS["changed"], "box": fresh}, status_code=409)
+            said = await bot.edit_event(reg, rs, ev, start=start, timing=timing, lineup=lineup, by=v.name, by_id=v.uid, via=v.via)
+        except RegistryError as e:
+            if d.get("draft"):  # a start the clocks skip or repeat: the form says so and keeps the draft
+                return {"refusal": str(e), "steps": None, "times": [], "changes": [], "told": None, "warnings": [], "links": [], "priority": None}
+            return _refused(e)
+        return {"message": " ".join(said)}
 
     @app.post("/api/run/{key}/switch")
     async def event_switch(request: Request, key: str):
