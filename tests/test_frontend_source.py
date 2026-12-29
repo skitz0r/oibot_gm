@@ -403,13 +403,13 @@ def _members_files() -> dict[str, str]:
 
 def test_members_page_reads_by_its_shape():
     """Design §5.58 phase 2: one row per member (no table with a row per character, no sticky member cell, no sideways
-    scroll container, no guild-wide edit grid, no live rank select), tabs Members · Test bench with the
+    scroll container, no guild-wide edit grid, no live rank select), tabs Members · Roles · Test bench with the
     #test-bench anchor kept, count chips that filter, a search box, Confirm characters… as a walk, the folds for who is
     not in the server / has no character yet, LeftServer gone (its content is the fold). Lower case badges, no amber."""
     f = _members_files()
     page = f["Members"]
     tabs = re.findall(r'<Tabs\.Tab value="(\w+)"', page)
-    assert tabs == ["members", "test"], tabs  # absences moved to their own page (Jon, 2026-12-17: pages/Absences.tsx)
+    assert tabs == ["members", "roles", "test"], tabs  # absences moved to their own page (Jon, 2026-12-17: pages/Absences.tsx)
     assert '"#test-bench"' in page and "<TestBench " in page and "<AbsencesTable " not in page
     assert "<Table" not in page and "STICKY" not in page and "position: \"sticky\"" not in page and "ScrollContainer" not in page and "minWidth={1" not in page
     assert "/api/members/save" not in page, "the page never posts the whole guild; one member is edited in place (MemberEdit)"
@@ -2107,3 +2107,14 @@ def test_new_event_has_three_kinds_on_one_page():
     assert 'path="/events/times/new" element={<NewTimesRedirect />}' in app and 'q.set("kind", "times")' in app
     assert "/events/times/new" not in _code_only((SRC / "pages" / "Events.tsx").read_text())
     assert '"/api/times"' in _code_only((SRC / "components" / "times" / "TimesForm.tsx").read_text())
+
+
+def test_the_roles_tabs_columns_node_tests_pass():
+    """components/members/roles.ts from pytest: who stands in which column of Members' Roles tab."""
+    import shutil
+    import subprocess
+
+    exe = shutil.which("node")
+    assert exe, "node is not on PATH: these tests need Node 22.18 or later"
+    r = subprocess.run([exe, "--test", str(SRC / "components" / "members" / "roles.test.ts")], capture_output=True, text=True, check=False)
+    assert r.returncode == 0, r.stdout + r.stderr
