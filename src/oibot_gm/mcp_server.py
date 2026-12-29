@@ -1128,6 +1128,16 @@ def set_dm(member: str, on: bool, guild: Guild = None) -> str:
 
 
 @mcp.tool()
+def set_raiders(members: list[str], on: bool, preview: bool = False, guild: Guild = None) -> str:
+    """Mark members as always a raider (`on` true) or take the mark off: `members` = names, character names or ids, all or
+    nothing. A marked member counts as a raider, and keeps at least the Raiders rank's priority for seats and loot, even
+    when their characters are out of the guild in game. `preview` says what changes and writes nothing. Needs
+    OIBOT_MCP_ACTOR (a rank decision, D8)."""
+    d = api(guild).post("/api/members/raiders", {"members": members, "on": bool(on), "preview": bool(preview)}, actor=not preview)  # D8
+    return " ".join(d["sentences"]) if preview else msg(d)
+
+
+@mcp.tool()
 def set_regular(raid: str, member: str, on: bool = True, schedule: str | None = None, character: str | None = None, guild: Guild = None) -> str:
     """Add (`on` true) or remove a REGULAR of a recurring schedule: `raid` id or name, `schedule` id from get_raid's
     schedules (none = the raid's only recurring schedule; weekly or lockout only — pickup templates and one-offs are
