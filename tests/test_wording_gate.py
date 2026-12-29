@@ -252,7 +252,7 @@ def test_a_timing_refusal_names_the_values_and_the_fix(reg, case, fields, values
 
 
 def test_no_refusal_over_a_hidden_control(reg):
-    """Confirm by shows only while Lock Confirmation is on (SettingsFields): with it off, Confirm by can't refuse."""
+    """Confirm by shows only while Ask everyone rostered to confirm is on (SettingsFields): with it off, Confirm by can't refuse."""
     assert _refusal(reg, {"confirm": False, "lock_hours_before": 2, "confirm_hours_before": 4}) is None
 
 

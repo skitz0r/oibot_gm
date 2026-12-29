@@ -291,7 +291,7 @@ def test_filters_list_the_kinds_and_people_present(reg, rs):
 def test_a_paused_event_says_so_above_the_list(reg, rs):
     ev, _ms = locked(reg, rs, 4)
     ev.autofill_paused, ev.autofill_paused_by = True, "Kara"
-    assert ea.activity_json(reg, rs, ev)["paused"] == ["Automated Fill Requests are paused by Kara."]
+    assert ea.activity_json(reg, rs, ev)["paused"] == ["The bot's fill requests are paused by Kara."]
 
 
 def test_a_finished_events_tab_is_read_only_history(reg, rs):

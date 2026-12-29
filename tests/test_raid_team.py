@@ -342,7 +342,7 @@ def test_the_event_page_reads_a_raid_team_event(reg, rs, site):
     facts = {f["label"]: f["value"] for f in j["details"]}
     assert j["raid_team"] and j["chip"] == "roster not posted" and j["boxes"]["lock"] is None and not j["actions"]["lock"]
     assert facts["Expected"] == "Every raider" and facts["Confirmation buttons"] == "On" and facts["Confirmation reminder"] == "24 hours before"
-    assert facts["Roster post"] == "Not posted" and not {"Locks", "Sheet opened", "Signup sheet", "Reminder", "Auto Lock"} & set(facts)
+    assert facts["Roster post"] == "Not posted" and not {"Locks", "Sheet opened", "Signup sheet", "Reminder", "Lock by itself"} & set(facts)
     assert j["signups"]["joined"] == 11 and j["signups"]["guests"] == 0 and [r["uid"] for r in j["signups"]["rows"]["away"]] == [str(ms[0].discord_id)] and not j["signups"]["rows"]["out"]
     assert j["parts"][0]["placed_words"] == "10 of 11 available placed"
     assert j["board_post"]["button"] == "Post roster" and j["board_post"]["remind"] is None

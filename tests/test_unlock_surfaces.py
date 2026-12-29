@@ -1,6 +1,6 @@
 """Issue 14, Task 5: Unlock on every surface. One box, `consequences.unlock_box`: what changes (the event goes back to open
 signup with its rosters on the board — the whole event when it has several raids), who is told (nobody gets a DM; the
-fill asks it withdraws, else the confirmation asks that stay open), what follows (Auto Lock is turned off, so an officer
+fill asks it withdraws, else the confirmation asks that stay open), what follows (Lock by itself is turned off, so an officer
 locks it again). The site's POST /api/run/{key}/unlock (preview → box, `seen` → 409 when it changed, a refusal with its
 box), Events › More and the sheet card, the Discord lock card's Unlock and /raid unlock (the same decide screen), plain
 text's run_unlock (always reviewed, never confused with run_reopen) and MCP's unlock_run."""

@@ -70,7 +70,7 @@ FORBIDDEN = re.compile(
     # "override(s)" as a config noun; the loot verb "Override…" stays
     r"an override of|override(?:s|\(s\)|…)? go|overrides on|"
     # a setting's key where a person reads (a schedule's timing refused as "lock_hours_before ≤ nudge_hours_before"):
-    # the editors' labels say it (Sheet opens, Locks, Signup Reminder goes out, Confirm by, An ask waits)
+    # the editors' labels say it (Sheet opens, Locks, Signup Reminder goes out, Confirm by, Ask the next person after)
     r"[a-z]+_hours(?:_before)?|signup_lead\w*|nudge_\w+)\b", re.I)
 # the whole text: "none yet" / "not set" / "none" / "nothing", or a bare dash (exactly — " — " with spaces is a separator,
 # not a cell)
@@ -806,7 +806,7 @@ def test_a_schedules_timing_refusal_reads_in_the_editors_labels(reg):
         assert (text[0].isupper() or text.startswith("{")) and text.endswith("."), text
     for key in ("lock_hours_before", "nudge_hours_before", "signup_lead_hours"):
         assert FORBIDDEN.search(f"the nudge must fall ({key})"), key
-    assert hours_label("nudge_hours_before") == "Signup Reminder goes out" and hours_label("fill_ask_hours") == "An ask waits"
+    assert hours_label("nudge_hours_before") == "Signup Reminder goes out" and hours_label("fill_ask_hours") == "Ask the next person after"
     sid = "tue"
     reg.set_schedule(sid, {"slots": "Tue 19:30", "name": "Tuesday raid"}, "t", raid="barrow_deeps")
     for fields, key in (({"nudge_hours_before": 2}, "reminder"), ({"signup_lead_hours": 20}, "opens"),

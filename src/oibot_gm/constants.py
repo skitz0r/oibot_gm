@@ -91,7 +91,7 @@ PAGE_WORDS = {
     "asked_at_lock": "Yes", "not_asked_at_lock": "No", "no_sheet_yet": "no sheet yet", "not_open_yet": "not open yet", "from": "From {when}",
     "open_in_discord": "Open in Discord", "no_answer_yet": "no answer yet", "answers_one": "One for the whole evening",
     # the Automated Fill Requests row's values: the bot asks people for an open seat after the lock, or an officer does
-    "bot_asks": "On", "officer_asks": "Off", "every_main": "Every main",
+    "bot_asks": "The bot DMs players", "officer_asks": "An officer", "every_main": "Every main",
     "used_when": "More people join than there are seats", "one_off_rule": "First to join, whatever the priority",
     # the Priority bars, one per seat weight (the weights' keys)
     "priority": {"regular": "Regular", "rank": "Rank", "main": "Main character", "sat_out": "Sat out last time",
@@ -156,7 +156,7 @@ PAGE_WORDS = {
     # Schedules (schedule_view): a pickup's Repeats, a schedule with no run times, no reminder, the regulars' words and
     # the next four weeks, and the empty Next events of a paused schedule
     # what a schedule repeats (the schedule editor's Repeats choice on the site, flows_schedule's select in Discord)
-    "kinds": {"weekly": "Weekly", "lockout": "Day N of each lockout", "pickup": "Opened by an officer"},
+    "kinds": {"weekly": "Weekly", "lockout": "By lockout", "pickup": "Opened by an officer"},
     # the one-off's confirmation heading in /raid open
     "what_this_makes": "What this makes",
     "by_an_officer": "An officer opens each event", "no_times": "No event times yet. Edit the schedule to add them.",
@@ -209,13 +209,13 @@ PAGE_WORDS = {
                         # the four switches read as what they do (the owner, 2026-11-24); each select beside one never
                         # repeats the switch's word ("Signup Reminder" · "Goes out")
                         "nudge": "Signup Reminder", "nudge_hours_before": "Goes out", "lock_hours_before": "Locks",
-                        "confirm": "Lock Confirmation", "confirm_hours_before": "Confirm by",
-                        "autofill": "Automated Fill Requests", "fill_ask_hours": "An ask waits",
-                        "open_dm": "Sheet Opening DM", "split_policy": "When one night fills two rosters",
+                        "confirm": "Ask everyone rostered to confirm", "confirm_hours_before": "Confirm by",
+                        "autofill": "Who fills open seats", "fill_ask_hours": "Ask the next person after",
+                        "open_dm": "DM the regulars when the sheet opens", "split_policy": "Split people between the rosters",
                         # issue 14 (the owner's ruling): whether the clock locks the event, and whether that lock fills
-                        "auto_lock": "Auto Lock", "auto_lock_fill": "Auto-fill on Auto Lock",
+                        "auto_lock": "Lock by itself", "auto_lock_fill": "Fill empty seats from people who joined",
                         # an event's own (the owner, 2026-12-14): the lock may add rosters from extra signups (off by default)
-                        "extra_rosters": "Extra Rosters",
+                        "extra_rosters": "Add rosters when more people join than fit",
                         "weights": "Priority",
                         # an event's own (Edit event, the owner's tweaks B): first to join or by priority
                         "first_come": "Seat order",
@@ -246,22 +246,22 @@ PAGE_WORDS = {
                    "With this off, the roster stands as locked and nobody is asked.",
         "autofill": "After the lock, the bot DMs players of each open seat's role, the bench first, then anyone with no answer. "
                     "It asks one more person than there are open seats, up to three at once, and the first Confirm wins. "
-                    "Can't make it, or no answer for as long as An ask waits, asks the next person. "
-                    "A role switch waits for an officer; with Automated Fill Requests off, officers use More › Fill seats.",
+                    "Can't make it, or no answer in time, asks the next person, and a role switch waits for an officer. "
+                    "Otherwise, officers fill open seats with More › Fill seats.",
         "open_dm": "When the sheet opens, each regular gets a DM with their answer so far and the sheet's buttons. "
                    "The DM also says when the roster locks. "
                    "With no regulars yet, every member in the server gets it, and nobody with DMs off is sent one.",
         # read from raid_scheduler (the lock step skips an event with Auto Lock off) and the lock's fill choice (issue 14)
         "auto_lock": "At the lock time, the bot locks the roster by itself. "
-                     "With Auto Lock off, nothing happens at the lock time and the sheet stays open until an officer locks it. "
+                     "With Lock by itself off, the sheet stays open until an officer locks it. "
                      "Asks an officer sends while the sheet is open then stay open until the event starts.",
-        "auto_lock_fill": "When Auto Lock locks the roster, the bot fills its open seats from those who joined. "
+        "auto_lock_fill": "When the bot locks the roster, it fills its open seats from those who joined. "
                           "Everyone on the board keeps their place. "
-                          "With Auto-fill on Auto Lock off, that lock rosters exactly the names on the board.",
+                          "Otherwise, that lock rosters exactly the names on the board.",
         # read from raidcycle.extra_roster_count / lock_rosters_want (the owner, 2026-12-14)
         "extra_rosters": "When more people join than the event's rosters seat, the lock builds another full roster from them. "
                          "A character already rostered for this raid on another event in the same lockout isn't counted. "
-                         "With Extra Rosters off, the extra people wait in Not rostered.",
+                         "Otherwise, the extra people wait in Not rostered.",
         # the Channels section (the schedule editor, New event, Edit event): where each place posts and what a change moves
         "sheet_channel": "The signup sheet posts here, with its thread for the lock and cancel lines. "
                          "Changing it on a live event moves the sheet with every answer.",
@@ -329,12 +329,12 @@ PAGE_WORDS = {
     "event_channels": "Event channels", "event_category": "New event channels go in", "archive_category": "Archive",
     "archive_delete": "Delete channels in Archive", "archive_delete_after": "after they move there",
     "archive_holds": "Archive holds {n} of Discord's 50.",
-    # the (?)'s name for a screen reader: "What Signup Reminder does"
-    "help_about": "What {name} does",
+    # the (?)'s name for a screen reader: "About Signup Reminder"
+    "help_about": "About {name}",
     # Edit event's seating choice beside PAGE_WORDS["first_to_join"], and its one-line states: after the lock, and once the
     # event has started or is over (the page shows nothing to edit)
     "by_priority": "By priority",
-    "edit_locked": "The roster is locked, so only Automated Fill Requests and how long an ask waits can change.",
+    "edit_locked": "The roster is locked, so only who fills open seats and how long the bot waits for each answer can change.",
     "edit_over": "This event is over, so its settings can't change.",
     "edit_started": "This event has started, so only its channels can change.",
     # Auto Lock's and its auto-fill's values (constants.switch_words), and the Details Locks row of an event (or a
@@ -414,8 +414,7 @@ def field_help(setting: str, label: str) -> dict | None:
 
 def switch_words(setting: str, on) -> str:
     """A switch's value as a person reads it, the same on a Details row and on a Save box's 'label: old → new' line:
-    Lock Confirmation Yes / No, Automated Fill Requests On / Off (the owner's words, issue #13), Auto Lock and Auto-fill
-    on Auto Lock On / Off (issue 14), any other switch (Signup Reminder, Sheet Opening DM) On / Off too (backlog 9).
+    `confirm` Yes / No, `autofill` The bot DMs players / An officer, any other switch On / Off.
     event_view, schedule_view, rc.confirmation_words, consequences.event_value_words, configops and flows_schedule read it."""
     if setting == "confirm":
         return PAGE_WORDS["asked_at_lock" if on else "not_asked_at_lock"]

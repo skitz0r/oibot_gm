@@ -115,7 +115,7 @@ def test_a_tentative_is_never_asked_before_or_after_the_lock(reg, rs):
     run(bot.lock_run(reg, rs, ev, by="Jon"))
     ev = rs.events[ev.key]
     assert ev.state == "locked"
-    assert healer.discord_id not in {a.discord_id for a in rc.fill_candidates(reg, rs, ev)}, "Automated Fill Requests skip them"
+    assert healer.discord_id not in {a.discord_id for a in rc.fill_candidates(reg, rs, ev)}, "the bot's fill requests skip them"
     assert healer.discord_id not in {a.discord_id for a in ev.fill_asks}
 
 

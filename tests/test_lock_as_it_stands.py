@@ -3,8 +3,8 @@ STANDS — exactly the placed names in their groups (a Bench answer Auto-fill pu
 in or never benched that is not on the board stays off) — and every later raid of the event locks with the same
 choice. `fill=True` is the auto-fill lock, roster for roster. A lock as it stands with nobody placed locks an empty
 roster, the clock's too (Jon, 2026-12-14: the lock closes signups); one that leaves seats open pauses
-Automated Fill Requests for the event, and the Not rostered notice then promises no DM. A confirm deadline already
-past at any lock becomes the earlier of the start and an hour from now. The scheduler passes Auto-fill on Auto Lock. With Auto Lock off the sheet, the officers' card
+the bot's fill requests for the event, and the Not rostered notice then promises no DM. A confirm deadline already
+past at any lock becomes the earlier of the start and an hour from now. The scheduler passes Fill empty seats from people who joined. With Lock by itself off the sheet, the officers' card
 and the sheet and its DMs show no lock time."""
 from __future__ import annotations
 
@@ -245,11 +245,11 @@ def test_late_confirm_by_is_the_reschedule_rule():
 def test_open_seats_after_a_lock_as_it_stands_pause_the_asks_and_the_notice_says_an_officer_decides(reg, rs):
     bot = NightBot(reg, rs)
     ev, ms = ten_with_board(reg, rs, placed=6)
-    assert rc.team_setting(rc.run_team(reg, ev), "autofill"), "Automated Fill Requests are on for a schedule's event"
+    assert rc.team_setting(rc.run_team(reg, ev), "autofill"), "The bot's fill requests are on for a schedule's event"
     lock(bot, reg, rs, ev, fill=False)
     ev = rs.events[ev.key]
     assert ev.autofill_paused and ev.autofill_paused_by == "Jon"
-    assert sum("Automated Fill Requests paused by Jon" in x for x in ev.log) == 1
+    assert sum("The bot's fill requests paused by Jon" in x for x in ev.log) == 1
     left = reg.members[ms[7].discord_id]
     said = [n["text"] for n in left.notices if n.get("kind") == "not_rostered"]
     assert said and said[-1].endswith(rc.LEFTOVER_PAUSED) and "DM" not in said[-1]
@@ -369,7 +369,7 @@ def test_the_clocks_lock_with_auto_fill_on_passes_fill(reg, rs, monkeypatch):
     assert seen == [True]
 
 
-# ---------------------------------------------------------------- Auto Lock off: no lock time on the sheet or its DMs
+# ---------------------------------------------------------------- Lock by itself off: no lock time on the sheet or its DMs
 
 def test_auto_lock_off_the_sheet_card_and_dms_show_no_lock_line(reg, rs):
     bot = NightBot(reg, rs)

@@ -55,7 +55,7 @@
   .what { grid-column: 2; line-height: 28px; }
   .step .at:empty + .dot + .what { line-height: 36px; }
   .set { grid-column: 2; }
-  .tick { min-height: 44px; margin-block: 0; }
+  .tick { min-height: 44px; margin-block: 0; padding-block: 5px; }
   /* the page's own "Back to …" link is at the top: the bar keeps the one button that saves */
   .btns > button:not(:last-child) { display: none; }
 }
