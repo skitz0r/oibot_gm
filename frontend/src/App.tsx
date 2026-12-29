@@ -31,11 +31,11 @@ const WritsPage = lazy(() => load(import("./pages/Writs"), "WritsPage"));
 const CratesPage = lazy(() => load(import("./pages/Crates"), "CratesPage"));
 const LevelingGuidePage = lazy(() => load(import("./pages/LevelingGuide"), "LevelingGuidePage"));
 const SchedulesPage = lazy(() => load(import("./pages/Schedules"), "SchedulesPage"));
-const LineupPage = lazy(() => load(import("./pages/LineupPage"), "LineupPage"));
+const EditLineup = lazy(() => load(import("./pages/EditLineup"), "EditLineup"));
+const EventForm = lazy(() => load(import("./pages/EventForm"), "EventForm"));
 const ScheduleForm = lazy(() => load(import("./pages/ScheduleForm"), "ScheduleForm"));
 const EventsPage = lazy(() => load(import("./pages/Events"), "EventsPage"));
 const EditEvent = lazy(() => load(import("./components/events/EditEvent"), "EditEvent"));
-const NewTimes = lazy(() => load(import("./components/times/NewTimes"), "NewTimes"));
 const MemberEventsPage = lazy(() => load(import("./pages/MemberEvents"), "MemberEventsPage"));
 const PolicyPage = lazy(() => load(import("./pages/Policy"), "PolicyPage"));
 const HelpPage = lazy(() => load(import("./pages/Help"), "HelpPage"));
@@ -176,13 +176,20 @@ function EventRoute({ meta }: { meta: Meta }) {
 /** /events/:key/lineup's page needs the key in its own route (Edit lineup). */
 function EditLineupRoute({ meta }: { meta: Meta }) {
   const { key } = useParams();
-  return <LineupPage key={key} meta={meta} mode="edit-lineup" />;
+  return <EditLineup key={key} meta={meta} />;
 }
 
 /** /events/:key/edit: Edit event (the event's own settings), a fresh editor per event. */
 function EditEventRoute({ meta }: { meta: Meta }) {
   const { key } = useParams();
   return <EditEvent key={key} evKey={key || ""} meta={meta} />;
+}
+
+/** /events/times/new → New event with Choice of times picked, the rest of the query (?g=) kept. */
+function NewTimesRedirect() {
+  const q = new URLSearchParams(useLocation().search);
+  q.set("kind", "times");
+  return <Navigate to={`/events/new?${q}`} replace />;
 }
 
 /** /schedules/:id/edit: the schedule editor, a fresh one per visit (its Reload after a 409 comes back here through the
@@ -324,11 +331,11 @@ export default function App() {
             <Route path="/raids/:id" element={officer(<RaidsPage meta={meta} />)} />
             {/* Readiness is the Raids page's third view now; an old link keeps its raid */}
             <Route path="/readiness" element={<ReadinessRedirect />} />
-            {/* New event and Edit lineup: the lineup builder (pages/LineupPage); the Events page lists and shows events */}
-            <Route path="/events/new" element={officer(<LineupPage meta={meta} mode="new-event" />)} />
-            {/* an event with a choice of times: New, then one choice inside the Events page. Every Events address renders
+            {/* New event (pages/EventForm: signups, a raid team or a choice of times) and Edit lineup; the Events page lists and shows events */}
+            <Route path="/events/new" element={officer(<EventForm meta={meta} />)} />
+            {/* an event with a choice of times: New event's third kind, then one choice inside the Events page. Every Events address renders
                 EventRoute, so moving between an event, a choice of times and a coming-up night keeps the page mounted */}
-            <Route path="/events/times/new" element={officer(<NewTimes />)} />
+            <Route path="/events/times/new" element={<NewTimesRedirect />} />
             <Route path="/events/times/:tkey" element={officer(<EventRoute meta={meta} />)} />
             <Route path="/events/:key/lineup" element={officer(<EditLineupRoute meta={meta} />)} />
             <Route path="/events/:key/edit" element={officer(<EditEventRoute meta={meta} />)} />

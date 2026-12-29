@@ -430,7 +430,7 @@ def test_the_channels_reach_every_surface():
         assert k in flows_raid.OpenWizard.one_off_channels.__code__.co_names or k in flows_event.CHANNELS, k  # /raid open's one-off step
         assert configops._open_channels(f"{k} <#1>") == {k: "1"}, k  # plain text's run_open
     tsx = (src / "components" / "ChannelFields.tsx").read_text()
-    assert "channels" in (src / "pages" / "LineupPage.tsx").read_text() and "ChannelFields" in (src / "components" / "events" / "EditEvent.tsx").read_text()
+    assert "channels" in (src / "pages" / "EventForm.tsx").read_text() and "ChannelFields" in (src / "components" / "events" / "EditEvent.tsx").read_text()
     assert "fields" in tsx and "empty" in tsx, "labels and empty options come from the server"
 
 

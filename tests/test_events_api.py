@@ -703,6 +703,41 @@ def test_a_preview_without_a_lineup_never_builds_the_new_event_view(web_bot, reg
     assert "facts" not in r.json()
 
 
+def test_new_event_answers_its_dates_and_summary(web_bot, reg):
+    """The form's timeline and summary (schedule_draft.event_view): a one-off's own dates and what opens, the lock squeezed
+    into the hours left, a Raid team's reminder and roster post; nothing for a schedule's night or a refusal."""
+    c, h = web_bot.c, H()
+    start = (reg.now_local() + timedelta(days=5)).replace(hour=19, minute=0, second=0, microsecond=0)
+
+    def ask(when=start, **extra):
+        return c.post(f"/api/raid/{HYJAL}/open/preview", json={"when": wall(reg, when), "schedule": "", "rosters": 1, "lineup": [{"raid": RID, "rosters": 2}], **extra}, headers=h).json()
+
+    p = ask(timing={"lock_hours_before": 24, "auto_lock": True})
+    said = {f["label"]: f for f in p["summary"]}
+    assert p["steps"] == {"opens": "No channel set", "reminder": None, "locks": reg.local12(start - timedelta(hours=24)), "confirm": None,
+                          "starts": reg.local12(start), "lock_note": None}
+    assert said["Signup sheet"] == {"label": "Signup sheet", "value": "Once a signup channel is set", "note": None}, "no channel: it waits, and never says Now"
+    assert said["Starts"]["value"] == reg.local12(start) and said["Raids"]["value"] == "Hyjal Summit, then Barrow Deeps × 2"
+    assert said["Locks"]["value"] == p["steps"]["locks"] and said["DMs"]["value"] == "Nobody gets a DM"
+    by_hand = {f["label"]: f["value"] for f in ask(timing={"lock_hours_before": 24, "auto_lock": False})["summary"]}
+    assert by_hand["Locks"] == "An officer locks it"
+    soon = reg.now_local() + timedelta(hours=1)
+    late = ask(when=soon, timing={"lock_hours_before": 24, "auto_lock": True})
+    assert late["steps"]["locks"] not in (reg.local12(soon - timedelta(hours=24)), None), "a late event never locks in the past"
+    assert late["steps"]["lock_note"] == "This event opens close to its start, so the lock comes later than picked."
+    reg.config.signup_channel_id = 555
+    assert ask(timing={"lock_hours_before": 2})["steps"]["opens"] == "Now"
+    team = ask(team={"confirm_buttons": True, "confirm_remind_hours": 24, "roster_ping": False})
+    assert team["steps"]["locks"] is None and team["steps"]["reminder"] == reg.local12(start - timedelta(hours=24))
+    assert "Signup sheet" not in {f["label"] for f in team["summary"]} and {"Expected", "Roster post"} <= {f["label"] for f in team["summary"]}
+    sid = tuesday(reg)
+    night = [t for s, t in rc.occurrences(reg, reg.now_local(), 24 * 7 * 8) if s["id"] == sid][-1]
+    taken = ask(when=night, timing={"lock_hours_before": 2})
+    assert taken["night"] and taken["steps"] is None and taken["summary"] == []
+    past = ask(when=reg.now_local() - timedelta(days=1), timing={"lock_hours_before": 2})
+    assert past["refusal_box"] and past["steps"] is None and past["summary"] == []
+
+
 def test_a_four_step_lineup_opens_on_a_four_raid_profile(store, profile, monkeypatch):
     """profiles/forever has three raids: the four-step lineup runs on a profile COPY with one more (tests/test_lineups.py's
     way) — the preview reads all four steps and Open makes four parts from one signup; a fifth is a refusal box."""
