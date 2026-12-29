@@ -77,3 +77,17 @@ def test_an_edits_draft_reads_the_schedule_as_the_fields_change_it(web_bot, reg)
     assert before["steps"]["starts"].endswith("6:30 PM") and after["steps"]["starts"].startswith(DAY)
     assert after["steps"]["locks"].endswith("8:00 AM")
     assert reg.schedule_entry("tue")["slots"] == ["Tue 18:30"], "the live schedule is untouched"
+
+
+def test_a_late_open_says_what_it_waits_for_and_why_the_lock_moved(web_bot, reg):
+    """The review of PR 179: with no signup channel the sheet never "opens within a minute", and a lock squeezed into the
+    hours left says so beside the hours picked."""
+    late = {**NEW, "signup_lead_hours": 168, "lock_hours_before": 120}
+    j = draft(web_bot, **late)
+    sheet = next(f for f in j["facts"] if f["label"] == F["sheet_channel"])
+    assert j["steps"]["opens"] == W["waits_step"] and (sheet["value"], sheet["note"]) == (W["waits"], None)
+    assert j["steps"]["lock_note"] == W["lock_late"]
+    reg.config.signup_channel_id = 555
+    j = draft(web_bot, **late)
+    assert j["steps"]["opens"] == W["at_once"] and next(f for f in j["facts"] if f["label"] == F["sheet_channel"])["value"] == W["at_once"]
+    assert draft(web_bot, **NEW)["steps"]["lock_note"] is None

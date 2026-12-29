@@ -102,7 +102,7 @@ export function EventsPage({ meta }: { meta: Meta }) {
   ) : null;
   return (
     <ListPage title="Events" selected={selected} back="/events" groups={groups} more={more} intro={list.tz_words}
-      action={<Group gap="xs"><Button component={Link} to="/events/new">New event</Button><Button component={Link} to="/events/times/new" variant="default">Choice of times</Button></Group>}
+      action={<Button component={Link} to="/events/new">New event</Button>}
       empty={<Text size="sm" c="dimmed">{meta.page_words.events_empty}</Text>}>
       {pick && "tkey" in pick && <TimesPane key={pick.tkey} tkey={pick.tkey!} meta={meta} tick={tick} onChanged={load} />}
       {pick && "key" in pick && <EventPane key={pick.key} evKey={pick.key!} meta={meta} tick={tick} onChanged={load} />}
@@ -165,7 +165,7 @@ function LiveEvent({ ev, meta, onChanged, sentAt }: { ev: EventView; meta: Meta;
       <EventHead title={ev.title} chip={ev.chip} open={ev.state === "open"} tag={ev.test_chip}>
         <Group gap="xs" wrap="wrap">
           {ev.actions.reschedule && ev.boxes.reschedule && <Button variant="default" onClick={reschedule}>Reschedule</Button>}
-          {/* Edit lineup: the builder with the first raid fixed (LineupPage mode="edit-lineup"); gone once the roster locks */}
+          {/* Edit lineup: the builder with the first raid fixed (pages/EditLineup); gone once the roster locks */}
           {ev.actions.edit_lineup && <Button variant="default" onClick={() => guardNav(`/events/${encodeURIComponent(ev.key)}/lineup`)}>Edit lineup</Button>}
           {/* Edit event (the third action): every setting of this event alone (components/events/EditEvent); after the lock only what still applies */}
           {ev.actions.edit && <Button variant="default" onClick={() => guardNav(`/events/${encodeURIComponent(ev.key)}/edit`)}>Edit event</Button>}

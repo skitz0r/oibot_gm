@@ -90,7 +90,7 @@ def test_every_edit_mode_registers_with_the_guild_switchers_guard():
         if EDIT_MODE.search(text) and "useDirty(" not in text:
             missing.append(rel)
     assert not missing, "edit modes that don't call useDirty (the server switch would drop their draft):\n" + "\n".join(missing)
-    for rel in ("pages/Config.tsx", "components/ChannelsCard.tsx", "pages/Raids.tsx", "pages/LineupPage.tsx", "pages/ScheduleForm.tsx", "pages/Auras.tsx",
+    for rel in ("pages/Config.tsx", "components/ChannelsCard.tsx", "pages/Raids.tsx", "pages/EventForm.tsx", "pages/ScheduleForm.tsx", "pages/Auras.tsx",
                 "components/Recruitment.tsx", "components/PlainPermissions.tsx", "pages/Members.tsx", "components/CharacterTable.tsx"):
         assert "useDirty(" in (SRC / rel).read_text(), rel
     me = (SRC / "pages" / "Me.tsx").read_text()
@@ -248,7 +248,7 @@ def test_the_run_vocabulary_has_no_copy_in_the_frontend():
     from oibot_gm.raid_buttons import RUN_WORDS
 
     # the Rosters page's place is the Events page's (phase 4, Task 10): the page, its sections, the lineup editor
-    files = [SRC / "pages" / "Events.tsx", SRC / "pages" / "LineupPage.tsx", SRC / "pages" / "Me.tsx", SRC / "components" / "MyAnswer.tsx", SRC / "components" / "RaidCard.tsx",
+    files = [SRC / "pages" / "Events.tsx", SRC / "pages" / "EventForm.tsx", SRC / "pages" / "Me.tsx", SRC / "components" / "MyAnswer.tsx", SRC / "components" / "RaidCard.tsx",
              *sorted((SRC / "components" / "schedules").glob("*.tsx")), SRC / "pages" / "Schedules.tsx", *sorted((SRC / "components" / "events").glob("*.tsx")), *sorted((SRC / "components" / "board").glob("*.tsx"))]
     words = ([w for k, w in RUN_WORDS.items() if k not in ("ask", "loot", "lock", "locked", "reopen")]  # short verbs other screens share
              + [w for w in rc.RUN_STATE_WORDS.values() if " " in w] + ["finished"]
@@ -301,7 +301,7 @@ def test_the_event_confirms_print_only_the_servers_sentence():
     files = {n: _code_only((SRC / p).read_text()) for n, p in (("BoardView", "components/board/BoardView.tsx"), ("SheetCard", "components/board/SheetCard.tsx"),
                                                                 ("EventMore", "components/events/EventMore.tsx"), ("Regulars", "components/schedules/RegularsSection.tsx"),
                                                                 ("Schedules", "pages/Schedules.tsx"),
-                                                                ("Events", "pages/Events.tsx"), ("LineupPage", "pages/LineupPage.tsx"), ("ScheduleForm", "pages/ScheduleForm.tsx"))}
+                                                                ("Events", "pages/Events.tsx"), ("EventForm", "pages/EventForm.tsx"), ("ScheduleForm", "pages/ScheduleForm.tsx"))}
     for name, code in files.items():
         assert not re.search(r"message:\s*[`\"']", code), f"{name}: a confirm message written in the browser"
         assert not re.search(r"consequences?\??\.\w+\s*\|\|\s*[`\"']", code), f"{name}: a browser sentence standing in for the server's"
@@ -389,7 +389,7 @@ def test_event_controls_are_44px_on_a_phone():
         rule = css[css.index("@media (max-width: 48em)"):]
         assert "min-height: 44px; min-width: 44px" in rule and ".mantine-ActionIcon-root" in rule and ".mantine-SegmentedControl-label" in rule and ".menuItem" in rule, path
     assert "className={css.touch}" in (SRC / "components" / "ListPage.tsx").read_text()
-    assert "className={css.touch}" in (SRC / "pages" / "LineupPage.tsx").read_text()
+    assert "className={css.touch}" in (SRC / "pages" / "EventForm.tsx").read_text()
     for f in ("components/board/MemberMenu.tsx", "components/board/SheetCard.tsx", "components/events/EventMore.tsx"):
         assert "classNames={{ item: css.menuItem }}" in (SRC / f).read_text(), f
     for f in ("BoardView.tsx", "BoardPreview.tsx", "SheetCard.tsx", "MemberMenu.tsx"):
@@ -745,8 +745,8 @@ def test_follow_on_surfaces_exist():
     editor = sched[sched.index("function ScheduleForm("):]
     assert "follow_raid" not in sched and "<RaidRows" in editor and "fields.lineup = " in editor and "max={opts.lineup_max}" in editor
     # phase 4, Task 7: the ad hoc Open's Then field became the New event page's lineup builder (later raids as `lineup`)
-    lineup = _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
-    assert "lineup: later" in lineup and "<LineupBuilder" in lineup
+    lineup = _code_only((SRC / "pages" / "EventForm.tsx").read_text())
+    assert "lineup: later" in lineup and "<RaidRows" in lineup
     me = (SRC / "components" / "MyAnswer.tsx").read_text()  # the Me page's answer row
     assert "s.may_leave" in me and "s.may_stay" in me and "/stay`" in me and "s.leave_consequence" in me
     card = (SRC / "components" / "board" / "SheetCard.tsx").read_text()
@@ -1315,7 +1315,7 @@ def test_the_builder_works_without_a_drag():
 
 
 def test_new_event_picks_a_time_never_types_one():
-    page = _code_only((SRC / "pages" / "LineupPage.tsx").read_text()); when = _code_only((SRC / "components" / "WhenPicker.tsx").read_text())
+    page = _code_only((SRC / "pages" / "EventForm.tsx").read_text()); when = _code_only((SRC / "components" / "WhenPicker.tsx").read_text())
     assert "<WhenPicker" in page and "<DatePickerInput" in when and "clock12" in when and "TextInput" not in when + page
     assert 'useDirty("lineup:new"' in page and "guardNav(" in page and not (SRC / "pages" / "Rosters.tsx").exists()
 
@@ -1324,11 +1324,11 @@ def test_a_taken_time_shows_no_borrowed_times():
     """The New event review (P1, P4): under a refusal the server answers the LIVE event's lineup, so the builder takes the
     preview's step times only when there is no refusal and the preview's raids are the builder's, and the facts hide
     behind the refusal box; at a full lineup the builder says so in the server's sentence (/api/event-new lineup_full)."""
-    page = _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
+    page = _code_only((SRC / "pages" / "EventForm.tsx").read_text())
     b = _code_only((SRC / "components" / "lineup" / "LineupBuilder.tsx").read_text())
     assert "times={p && !checking ? p.lineup.map" not in page
     assert "p.lineup.map((s) => s.raid).join() === lineup.map((e) => e.raid).join()" in page and "!refusal" in page
-    assert "{p && !refusal && !night && <Facts items={p.facts}" in page
+    assert "const said = p && !refusal && !night ? p.summary : []" in page
     assert "fullWords={opts.lineup_full}" in page and "{full && fullWords" in b
 
 
@@ -1337,14 +1337,16 @@ def test_new_event_prints_only_the_servers_words():
     facts, step times, notes and refusal box — never its own; the Day's lower bound is the GUILD's date (/api/event-new
     `today`), never the browser's; the four-step limit is the server's (lineup_max); a schedule's night opens through
     the server's box with `seen`; a one-off opens with no box and lands on the run."""
-    page = _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
+    page = _code_only((SRC / "pages" / "EventForm.tsx").read_text())
     when = _code_only((SRC / "components" / "WhenPicker.tsx").read_text())
     assert "/open/preview`" in page and "seq.current" in page, "the latest answer wins"
-    assert "<Facts items={p.facts}" in page and "p.notes" in page and "p.refusal_box" in page and "p.lineup" in page
+    assert "p.summary" in page and "facts={said}" in page and "p?.steps" in page and "p.notes" in page and "p.refusal_box" in page and "p.lineup" in page
     assert "minDate={minDate}" in when and "opts.today" in page and "toISOString" not in when + page
     assert "max={opts.lineup_max}" in page and '"/api/event-new"' in page
     assert "useConfirmBox(" in page and "seen: fp" in page and 'p.kind === "scheduled" ? p.schedule :' in page
     assert 'dayFormat = "ddd D MMM"' in when and "valueFormat={dayFormat}" in when and "Array.from({ length: 96 }, (_, i) => ({ value: hhmm(i * 15), label: clock12(i * 15) }))" in when
+    rows = _code_only((SRC / "components" / "lineup" / "RaidRows.tsx").read_text())
+    assert "fetch(" not in rows and "api." not in rows, "the rows are pure: they never fetch"
     b = _code_only((SRC / "components" / "lineup" / "LineupBuilder.tsx").read_text())
     assert "Drop a raid here for step" in b and "-player · about" in b and "aria-label={`Move ${" in b
     assert "fetch(" not in b and "api." not in b, "the builder is pure: it never fetches"
@@ -1402,7 +1404,7 @@ def test_the_events_page_asks_with_the_servers_box_and_lives():
     for r in ('path="/events"', 'path="/events/:key"', 'path="/events/coming/:sid/:occurrence"', 'path="/events/new"'):
         assert r in app, r
     assert '<Navigate to="/rosters"' not in app
-    assert "navigate(`/events/${encodeURIComponent(r.key)}`)" in _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
+    assert "navigate(`/events/${encodeURIComponent(r.key)}`)" in _code_only((SRC / "pages" / "EventForm.tsx").read_text())
     menu = _code_only((SRC / "components" / "board" / "MemberMenu.tsx").read_text())
     some = menu[menu.index("type AnswerPick"):menu.index("export function RepostSheetModal")]
     assert "useConfirmBox(" in some and "preview: true" in some and "seen: fp" in some and "useConfirm(" not in some
@@ -1570,8 +1572,8 @@ def test_rosters_is_gone_and_redirects_to_events():
 
 
 def test_edit_lineup_keeps_the_first_raid():
-    page = _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
-    assert 'mode === "edit-lineup"' in page and "fixedFirst" in page and "/lineup" in page and "preview: true" in page
+    page = _code_only((SRC / "pages" / "EditLineup.tsx").read_text())
+    assert "function EditLineup(" in page and "fixedFirst" in page and "/lineup" in page and "preview: true" in page
 
 
 def test_edit_lineup_prints_the_servers_box_and_guards_its_draft():
@@ -1580,7 +1582,7 @@ def test_edit_lineup_prints_the_servers_box_and_guards_its_draft():
     and starts ARE the builder's — never times borrowed from another lineup); Save asks with the server's lineup box
     and presses with the fp of the box on screen (a 409's fresh box goes through on the next press); a locked or finished
     event shows the server's refusal and only Back; the draft is registered with its count and the event's title."""
-    page = _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
+    page = _code_only((SRC / "pages" / "EditLineup.tsx").read_text())
     assert "/api/event/${" in page and "/lineup`" in page and "fixedFirst" in page and "startClock={edit.start_time}" in page
     assert "useDirty(dirtyKey, changes > 0 && !edit?.refusal_box, { n: changes, name: dirtyName })" in page and "`lineup:${evKey}`" in page
     assert "x.lineup.map((s) => `${s.raid}:${s.starts}`).join() === lineup.map((e) => `${e.raid}:${e.starts}`).join()" in page
@@ -1588,7 +1590,7 @@ def test_edit_lineup_prints_the_servers_box_and_guards_its_draft():
     assert "edit.refusal_box" in page and "guardNav(back)" in page
     assert "navigate(`/events/${encodeURIComponent(evKey)}`" in page
     app = _code_only((SRC / "App.tsx").read_text())
-    assert 'mode="edit-lineup"' in app
+    assert "<EditLineup " in app
     events = _code_only((SRC / "pages" / "Events.tsx").read_text())
     assert "ev.actions.edit_lineup" in events, "hidden once the roster locks"
 
@@ -1653,7 +1655,7 @@ def test_the_event_page_shows_its_raid_night_facts_and_split_strategy():
     tab = _code_only((SRC / "components" / "events" / "BotActivity.tsx").read_text())
     assert "setBusy(r.id)" in tab and "busy={busy === r.id}" in tab and "<Detail" not in more
     assert "${L.remind} for" not in more and "End ${s.run_title}?" not in more and " on ${name}?" not in more, "the run is named in the server's box"
-    lineup = _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
+    lineup = _code_only((SRC / "pages" / "EditLineup.tsx").read_text())
     edit = lineup[lineup.index("function EditLineup"):]
     assert "navigate(`/events/${encodeURIComponent(evKey)}`" in edit and "setChanges" not in edit
     assert "JSON.stringify(lineup[k] ?? null) !== JSON.stringify(seed[k] ?? null)" in edit
@@ -1742,7 +1744,7 @@ def test_the_final_review_pages_fixes():
     rules = _code_only((SRC / "components" / "raids" / "RulesView.tsx").read_text())
     assert "DateTimePicker" not in rules and "<WhenPicker" in rules and 'label="First opens"' in rules
     assert "`${day}T${time}`" in rules, "the Save sends the same machine form as before"
-    for f in ("pages/Raids.tsx", "pages/Events.tsx", "pages/Schedules.tsx", "pages/LineupPage.tsx", "components/raids/RulesView.tsx",
+    for f in ("pages/Raids.tsx", "pages/Events.tsx", "pages/Schedules.tsx", "pages/EventForm.tsx", "components/raids/RulesView.tsx",
               "components/events/RescheduleBox.tsx", "components/WhenPicker.tsx"):
         code = _code_only((SRC / f).read_text())
         assert not re.search(r"\b(DateTimePicker|TimeInput|TimePicker)\b", code), f"{f}: a time is picked from 15-minute steps"
@@ -1756,15 +1758,15 @@ def test_the_final_review_pages_fixes():
     assert "if (event && locked) {" in board and "await serverMove(name, target)" in board
     place = board[board.index("async function place("):]
     assert "confirmMove(" in place, "the Test bench's board keeps its own confirm"
-    page = _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
-    new = page[page.index("function NewEvent("):page.index("function EditLineup(")]
+    page = _code_only((SRC / "pages" / "EventForm.tsx").read_text())
+    new = page[page.index("function EventForm("):]
     assert "setChanges" not in new and "seed.lineup[k]" in new and "lock !== seed.lock" in new
-    assert "{!refusal && <Button disabled={!ready || scheduled}" in new, "a refusal box has Back alone"
+    assert "const ready = !!p && !refusal && !checking" in new and "<Button disabled={!ready || scheduled}" in new, "nothing opens under a refusal"
     editor = _code_only((SRC / "pages" / "ScheduleForm.tsx").read_text())
     assert "setMade" not in editor and "newEdits(d, seed.current)" in editor and "onShown: () => setBusy(false)" in editor
     assert "title:" not in editor[editor.index("async function saveSchedule"):editor.index("const days = Array")], "the box's title is the server's"
     assert "W.weight_same" in editor and "W.schedule_no_lineup" in editor
-    assert "meta.page_words.new_event_no_lineup" in new and "meta.page_words.new_event_no_time" in new
+    assert "const W = meta.page_words" in new and "{W.new_event_no_lineup}" in new and "{W.new_event_no_time}" in new
     raids = _code_only((SRC / "pages" / "Raids.tsx").read_text())
     assert "onShown: () => setBusy(false)" in raids and "n === seq.current" in raids
     assert "meta.page_words.raids_empty" in raids and "meta.page_words.raid_missing" in raids
@@ -1783,11 +1785,11 @@ def test_the_final_review_pages_fixes():
     assert "pageWords().nothing_applies" in menu and "pageWords().repost_sheet" in menu
     for f, words in (("pages/Events.tsx", "No event yet"), ("pages/Schedules.tsx", "No schedule yet"), ("pages/Raids.tsx", "isn't in this game"),
                      ("components/events/ActivitySection.tsx", "The log fills"), ("components/board/MemberMenu.tsx", "Nothing applies"),
-                     ("components/board/MemberMenu.tsx", "The live sheet moves"), ("pages/LineupPage.tsx", "Add a raid to the lineup")):
+                     ("components/board/MemberMenu.tsx", "The live sheet moves"), ("pages/EventForm.tsx", "Add a raid to the lineup")):
         assert words not in _code_only((SRC / f).read_text()), f"{f}: {words} is the server's word now"
     icons = _code_only((SRC / "components" / "Icons.tsx").read_text())
     assert "SlotIcon" not in icons and "RoleIcon" not in icons
-    for f in ("components/events/EventMore.tsx", "components/board/BoardView.tsx", "pages/LineupPage.tsx", "components/board/FillModal.tsx"):
+    for f in ("components/events/EventMore.tsx", "components/board/BoardView.tsx", "pages/EventForm.tsx", "components/board/FillModal.tsx"):
         code = _code_only((SRC / f).read_text())
         assert not re.search(r"`/(api/run|api/loot|events|api/raid)/\$\{(?!encodeURIComponent)", code), f"{f}: an unencoded key in a URL"
     board_head = _code_only((SRC / "components" / "events" / "EventBoard.tsx").read_text())
@@ -1856,8 +1858,10 @@ def test_each_sheet_timing_switch_carries_the_servers_help():
     for needle in ("size={44}", "onFocus=", "onMouseEnter=", "onClick=", "closeOnEscape", 'role="tooltip"', "aria-label={label}",
                    'maw="calc(100vw - 32px)"'):
         assert needle in fh, needle
-    for page in ("pages/LineupPage.tsx", "components/events/EditEvent.tsx"):
-        assert "<TimingFields" in _code_only((SRC / page).read_text()), page
+    assert "<TimingFields" in _code_only((SRC / "components/events/EditEvent.tsx").read_text())
+    # the forms on the timeline: every switch carries the same (?)
+    assert "<SignupTimeline" in _code_only((SRC / "pages/EventForm.tsx").read_text())
+    assert "schedule_field_help" in _code_only((SRC / "components/form/Timeline.tsx").read_text())
 
 
 def test_the_boards_older_confirms_are_the_test_benchs_alone():
@@ -2146,3 +2150,14 @@ def test_the_plan_page_keeps_a_history_and_past_plans_stay_on_the_events_list():
     assert pane.count("{historySect}") == 2 and "times.history.folded" in pane
     assert 'aria-label="Who"' in hist and 'aria-label="What"' in hist and "byClass(meta)" in hist and "Show older" in hist
     assert "/api/times" in events and "past" in events
+
+
+def test_new_event_has_three_kinds_on_one_page():
+    """Jon, 2026-12-29: Signups, Raid team and Choice of times are one choice at the top of New event. The old address of the
+    times form lands on it with that kind picked, and the Events page has one button."""
+    page = _code_only((SRC / "pages" / "EventForm.tsx").read_text())
+    assert 'kinds={["signups", "team", "times"]}' in page and 'params.get("kind") === "times"' in page and "<TimesForm" in page
+    app = _code_only((SRC / "App.tsx").read_text())
+    assert 'path="/events/times/new" element={<NewTimesRedirect />}' in app and 'q.set("kind", "times")' in app
+    assert "/events/times/new" not in _code_only((SRC / "pages" / "Events.tsx").read_text())
+    assert '"/api/times"' in _code_only((SRC / "components" / "times" / "TimesForm.tsx").read_text())

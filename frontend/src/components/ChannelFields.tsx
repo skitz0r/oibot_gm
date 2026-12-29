@@ -131,6 +131,13 @@ export function ChannelFields({ section, values, onChange, onPatch, about, gone,
   return top ? <Stack gap="sm">{field(top)}{fold}</Stack> : fold;
 }
 
+/** The folded Channels line of an event's form: a channel made for it, then each place that isn't the guild's. */
+export function channelsLine(section: ChannelSection, values: Values, guild: string, gone: string): string {
+  const said = section.new_channel && values.new_channel ? [section.new_channel.label] : [];
+  for (const f of section.fields) if (values[f.key]) said.push(`${f.label} ${section.options.find((o) => o.value === values[f.key])?.label ?? gone}`);
+  return said.join(", ") || guild;
+}
+
 /** The schedule's own section "Each event's channel" (the owner, 2026-12-16, option B): its switch, then every setting
  *  of the channel the bot makes for each event the schedule opens — MadeFields with Then, the posts it holds and the
  *  next three events' channel names (`preview`). Off: the switch alone. */

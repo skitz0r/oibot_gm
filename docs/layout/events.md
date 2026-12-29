@@ -459,7 +459,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        PAGE_WORDS officer_locks with Auto Lock off); coming_json (Details: Sheet
                        opens, Locks, Auto Lock — no horizon, so can_open unless the night closed —, why, open, box 11 (says the sheet stays up and the schedule won't open it again); ComingGone COMING_OPENED (with the key) |
                        COMING_GONE); new_event_options (raids, lineups to copy — no pickup templates —, NEW_EVENT_LOCKS (2, 24), lock_choices, the
-                       guild's date), new_event_view (What this makes; SCHEDULED_NIGHT; `night` = schedule_night, the notice at a schedule's own time), lineup_edit_json (refused through rc.lineup_fixed) /
+                       guild's date), new_event_view (facts, plus the form's `steps` / `summary` = schedule_draft.event_view; SCHEDULED_NIGHT; `night` = schedule_night, the notice at a schedule's own time), lineup_edit_json (refused through rc.lineup_fixed) /
                        lineup_draft_json (nothing written), seats_words, tz_words, character_rows. The routes run these in a thread
   dm_ok.py             THE officer's OK before any event DM (Jon, 2026-12-14): RaidEvent.dm_holds (rc.DmHold: id, kind open | reminder |
                        fill | confirm, uids, lapse_at, state waiting | sent | dropped | lapsed, by, sent, why, card) — hold(ev, kind, uids)
@@ -526,7 +526,7 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
   schedule_draft.py    the schedule form's summary and dates (Jon, 2026-12-29, the timeline), PURE: draft_view(reg, rs, sid, fields, edit=, names=)
                        applies the draft's ops to Registry.shadow() and reads it with the page's own readers → {refusal, steps (opens,
                        reminder, locks, confirm, starts — the next event with no sheet yet, squeezed by rc.fit_cutoffs when it opens late), facts
-                       (the summary), priority, channels (the folded lines)}. Words: PAGE_WORDS["form"]. Tests: tests/test_schedule_draft.py.
+                       (the summary), priority, channels (the folded lines)}. event_view = the same dates and summary for a one-off (New event). Words: PAGE_WORDS["form"]. Tests: tests/test_schedule_draft.py.
   schedule_view.py     the Schedules page's read model (§5.67 phase 4), PURE: schedule_list(reg) → {active, paused (each {id, name, repeats}),
                        STORED_FIELDS includes SCHEDULE_CHANNELS; editor_options(reg, names) carries the Channels section; schedule_json's details add channel_facts.
                        reserved_ids (RESERVED_SCHEDULE_IDS: the editor holds no copy), orphans (a removed schedule's leftover regulars with box 18),

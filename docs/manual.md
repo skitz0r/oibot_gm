@@ -1371,8 +1371,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    health card with its *Suggested* block right away (an early warning; see *Suggestions* above). With `open_dm` on [off] everyone
    the sheet is for (the schedule's regulars, or every main while it has none) is also DMed when it opens. Officers can
    open a sheet early from the Events page, however far ahead the night is: each night under *Coming up* has **Open the
-   sheet now** (greyed, with why, only when that night's event was cancelled or has ended), and **New event** (the page is `/events/new`) makes a one-off — see *New event and the lineup
-   builder* below. `/raid open` does the same in Discord: pick the raid,
+   sheet now** (greyed, with why, only when that night's event was cancelled or has ended), and **New event** (the page is `/events/new`) makes a one-off — see *New event*
+   below. `/raid open` does the same in Discord: pick the raid,
    then **Next event: <time>**, **Another upcoming event** (the next three weeks, and each schedule's next three nights
    however far ahead) (each labelled with its schedule's name when there are several)
    or **One-off event** (each schedule an officer opens as *Pick a time for <its name>*, or *Pick my own day and time*: day, hour and minutes in
@@ -1651,24 +1651,24 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    open that night again, and the event's page follows. A coming-up night has no Reschedule: it is the schedule's (edit the
    schedule). A **History** event shows its details (*Rostered*, *Ended*) and its activity. The page updates itself
    when anyone answers or a setting changes, and an open box keeps what you picked.
-   **New event and the lineup builder.** The page has four sections. *Start from* › *Copy a lineup* fills the builder
-   with an active schedule's lineup (the first schedule is picked to begin with; a schedule opened by an officer is not offered) or
-   *An empty lineup*. *Lineup* is the
-   builder: the raids on the left (each with its size and about how long it runs, and an **Add** button — a raid
-   already in the lineup is greyed), the steps on the track (up to four, one raid each, never the same raid twice).
-   Each step has **Starts** (step 1 starts when the event does; a later step starts when the raid before it ends, or
-   pick a later time from a list of quarter hours, up to 12 hours after the step before it — the steps after it keep
-   their gaps), **Rosters** − / + (1 to 4: a node per roster, *Barrow Deeps · roster 2*, 10 seats each), and **Move
-   earlier** / **Move later** / **Remove** (removing or moving a step puts every later step back at "when the raid
-   before it ends", and the times shown are the bot's at once). On a desktop you can also drag a raid onto the track
-   and drag a step onto another to reorder; on a phone the steps stack and the buttons do it all. *When* is the
-   **Day** (a calendar, from the guild's today), **Starts** (quarter hours, 12-hour clock) and **Locks** (*2 hours
-   before* or *24 hours before*), then **Auto Lock** and **Auto-fill on Auto Lock** under it (Auto Lock *On*, its auto-fill *Off* to begin with,
-   §1a). *What this makes* is the bot's answer, asked again on every change: **One signup
-   sheet** (the whole lineup), **Seats** (*20, then 10 + 10*), **Priority** (*First to join* for a one-off),
-   **Lock Confirmation** (*No*), and any note — the daylight-saving line, a raid that first opens after the event
-   starts, no signup channel. That section is the confirmation: **Open the sheet** opens the event at once and takes
-   you to the event on the Events page. A time that already has an open event of that first raid is not refused: the
+   **New event.** *How people join* at the top picks one of three kinds: **Signups**, **Raid team** or **Choice of
+   times** (see *A raid team event* and *A choice of times* below). What you filled in for one kind is still there when you
+   come back to it. For Signups and Raid team, *When* is the **Day** (a calendar, from the guild's today) and **Starts** (quarter
+   hours, 12-hour clock). *Raids* starts with the first schedule's raids. **Copy from a schedule** puts another
+   schedule's raids there (a schedule opened by an officer is not offered), and **Add a raid** adds one, up to four, never the same
+   raid twice. Each raid is a row with when it starts (the first starts when the event does; a later one starts when
+   the raid before it ends, or pick a later time, up to 12 hours after the raid before it), its rosters
+   − / + (1 to 4, 10 seats each for *Barrow Deeps*), and buttons that move it earlier, move it later or remove it. *From
+   signup to raid* shows each step with its own date: the sheet opens now, the roster locks (*2 hours before* or *24
+   hours before*), the raid starts. **Auto Lock**, **Auto-fill on Auto Lock** and **Extra Rosters** are under the
+   lock (Auto Lock *On*, the other two *Off* to begin with, §1a). A Raid team has *From roster to raid* instead, with its
+   Roster post settings. *Channels* is one line until you press **Change**. *This event*, beside the form, is
+   the bot's answer, asked again on every change: when it starts, its raids and seats (*20, then 10 + 10 seats*), where the
+   sheet posts, when it locks, its priority (*First to join* for a one-off with signups) and who gets a DM, and any
+   note — the daylight-saving line, a raid that first opens after the event starts. That summary is the confirmation:
+   **Open the sheet** (**Open the event** for a Raid team) opens the event at once and takes you to its page.
+   **Edit lineup** changes the raids of an open event on a track of steps instead: drag a raid onto the track, or use the
+   buttons. A time that already has an open event of that first raid is not refused: the
    page warns (*Another Barrow Deeps event already starts at this time, so this one opens beside it.*) and
    **Open the sheet** opens a second, one-off event beside it. A time in the past is refused. A time that **is** one of a schedule's nights stops
    the page there: *Tuesday raid night already has its event at this time*, with that event's lineup. Everything you
@@ -2381,7 +2381,7 @@ press **Pick my times** again to see and change your answer: it opens with the t
 **Times to pick**. You are placed in at most one of the times, even with several characters.
 
 **Officers.** `/raid times` › **Offer new times** (a raid, each time from the day, hour and minutes selects, and when
-answers close), or **Choice of times** on the Events page. Up to 10 times, at least 2, and up to 5 choices open at
+answers close), or **New event** › **Choice of times** on the site. Up to 10 times, at least 2, and up to 5 choices open at
 once. The plan is on the site under Events › Open and in `/raid times`:
 
 - **Answers** shows who picked which time before anything is held: a column per offered time with everyone who picked it,
