@@ -1,3 +1,4 @@
+import { ClosesFields, closesOf, closesWhen, type Closes } from "./ClosesFields";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ActionIcon, Anchor, Box as MBox, Button, Checkbox, Group, Modal, SegmentedControl, Select, Stack, Table, Text, TextInput, Title, Tooltip } from "@mantine/core";
@@ -460,23 +461,26 @@ function moved(v: TimesView, uid: string, to: string, group?: number, index?: nu
 }
 
 /** What Edit plan sends: only what changed ("" = the raid's name again, a channel back to the guild's). */
-type PlanChanges = { name?: string; card_channel?: string; channels?: Record<string, string> };
+type PlanChanges = { name?: string; closes?: string; card_channel?: string; channels?: Record<string, string> };
 
-/** Edit plan: the plan's own name (empty = the raid's name again), the channel its card is in (Save moves the card), and
+/** Edit plan: the plan's own name (empty = the raid's name again), when answers close, the channel its card is in (Save moves the card), and
  *  Edit event's four channels for every event the plan opens; Confirm plan sets a time's own over them. One Save. */
 function EditPlan({ opened, busy, v, meta, onClose, onSave }: { opened: boolean; busy: boolean; v: TimesView; meta: Meta; onClose: () => void;
   onSave: (changes: PlanChanges, said: (why: string | null) => void) => void }) {
   const W = meta.page_words;
   const section = v.channel_section;
   const [name, setName] = useState("");
+  const [closes, setCloses] = useState<Closes>(closesOf(null));
   const [card, setCard] = useState<string | null>(null);
   const [channels, setChannels] = useState<Record<string, string | null>>({});
   const [why, setWhy] = useState<string | null>(null);
   useEffect(() => {
-    if (opened) { setName(v.name ?? ""); setCard(v.card_channel); setChannels({ ...v.event_channels }); setWhy(null); }
+    if (opened) { setName(v.name ?? ""); setCloses(closesOf(v.closes_local)); setCard(v.card_channel); setChannels({ ...v.event_channels }); setWhy(null); }
   }, [opened]);  // eslint-disable-line react-hooks/exhaustive-deps
   const changes: PlanChanges = {};
   if (name.trim() !== (v.name ?? "")) changes.name = name.trim();
+  const closing = closesWhen(closes);  // null = At a time with no day or time picked yet
+  if (closing !== null && closing !== (v.closes_local ?? "")) changes.closes = closing;
   if (card && card !== v.card_channel) changes.card_channel = card;
   if ((section?.fields || []).some((f) => (channels[f.key] ?? null) !== (v.event_channels[f.key] ?? null)))
     changes.channels = Object.fromEntries((section?.fields || []).map((f) => [f.key, channels[f.key] ?? ""]));
@@ -487,6 +491,7 @@ function EditPlan({ opened, busy, v, meta, onClose, onSave }: { opened: boolean;
     <Modal opened={opened} onClose={() => { if (!busy) onClose(); }} title="Edit plan" centered size="lg" classNames={{ content: css.touch }}>
       <Stack gap="md">
         <TextInput label="Name" value={name} maxLength={v.max_name} placeholder={v.raid_name} onChange={(e) => { setName(e.currentTarget.value); setWhy(null); }} data-autofocus />
+        <ClosesFields value={closes} onChange={(x) => { setCloses(x); setWhy(null); }} today={v.today} />
         <Group gap={2} wrap="nowrap" align="flex-end">
           <Select label={W.times_card} w={320} maw="100%" searchable allowDeselect={false} comboboxProps={{ withinPortal: true }}
             placeholder="Not posted in Discord" value={card} onChange={(x) => { setCard(x); setWhy(null); }}
@@ -499,7 +504,7 @@ function EditPlan({ opened, busy, v, meta, onClose, onSave }: { opened: boolean;
         {why && <Text c="red" size="sm" role="alert">{why}</Text>}
         <Group justify="flex-end" gap="sm">
           <Button variant="default" size="sm" disabled={busy} onClick={onClose}>Back</Button>
-          <Button size="sm" loading={busy} disabled={!dirty} onClick={() => onSave(changes, setWhy)}>Save</Button>
+          <Button size="sm" loading={busy} disabled={!dirty || closing === null} onClick={() => onSave(changes, setWhy)}>Save</Button>
         </Group>
       </Stack>
     </Modal>

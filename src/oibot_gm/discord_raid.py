@@ -2721,6 +2721,7 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
         if why:
             raise RegistryError(why)
         chans = rc.channel_changes(reg, first, timing)
+        made = rc.made_changes(reg, first, timing)
         if chans and (refusal := await self.channel_setting_refusal(reg, chans)):  # the bot can post there (Setup's check)
             raise RegistryError(refusal)
         if preview:
@@ -2744,8 +2745,10 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
                 raise RegistryError(rc.CHANNELS_BUSY)
             if rev and rev != rc.event_rev(reg, rs, first):  # changed since the confirm was shown: never overwritten unseen
                 raise RegistryError(rc.RUN_CHANGED)
+            if "new_channel_topic" in made:  # Discord first: a refusal there saves nothing
+                await self.set_made_topic(first, made["new_channel_topic"])
             old = first.start
-            if not chans and rc._is_channel_only(start, first, timing) and rc.pending_moves(reg, first):
+            if not chans and not made and rc._is_channel_only(start, first, timing) and rc.pending_moves(reg, first):
                 mv = rc.Moved(parts=[p.key for p in parts], old=first.start.isoformat(), new=first.start.isoformat())  # a retry: nothing to write
             else:
                 rc.stamp_before_change(reg, rs, parts)  # a run the start's stamping missed: stamped from its night, written below
@@ -2756,6 +2759,11 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
         moving = rc.pending_before(reg, first)  # what this write (and an unfinished one before it) left to move
         wanted = rc.own_channels(reg, first)
         said = await self._move_words(reg, rs, first, name) if moving else []
+        if mv.made:
+            said.append(f"The settings of the channel made for {name} are saved.")
+            await ops_mod.audited(self.ops, reg, by, f"set the made channel's settings of {name} {when}", via=via, by_id=by_id)
+            if not moving and not moved and not mv.timing and not mv.splits:
+                return said
         if moving and not moved and not mv.timing and not mv.splits:  # the channels alone: nothing else to redraw or tell
             now_ = rc.own_channels(reg, first)
             landed = [f for f in moving if now_[f] == wanted[f]]  # a failed move put its place back: it was never set
@@ -2866,6 +2874,25 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
                                                     create_public_threads=True, send_messages_in_threads=True, manage_threads=True,
                                                     manage_messages=True, manage_channels=True)
         return out
+
+    MADE_UNSEEN = "The bot can't see the event's channel, so its topic can't change. Check the bot's access to it in Discord."
+    MADE_TOPIC_SLOW = "Discord allows two topic changes in ten minutes, so nothing was saved. Try again in ten minutes."
+    MADE_TOPIC_NO = "Discord refused the new topic, so nothing was saved. Give the bot Manage Channels in the event's channel."
+    MADE_TOPIC_WAIT_S = 8
+
+    async def set_made_topic(self, first, topic: str | None) -> None:
+        """Edit event's new topic on the channel the bot made for the event. RegistryError when the channel can't be seen,
+        Discord refuses, or its limit on topic changes would hold the save (discord.py sleeps through a 429)."""
+        ch = self.get_channel(int(first.made_channel_id))
+        if ch is None:
+            raise RegistryError(self.MADE_UNSEEN)
+        try:
+            await asyncio.wait_for(ch.edit(topic=topic or "", reason="oibot: Edit event"), self.MADE_TOPIC_WAIT_S)
+        except TimeoutError:
+            raise RegistryError(self.MADE_TOPIC_SLOW) from None
+        except Exception as e:  # noqa: BLE001 — Discord refused: nothing is written
+            log.warning("%s: topic not set: %s", first.key, e)
+            raise RegistryError(self.MADE_TOPIC_NO) from None
 
     async def make_event_channel(self, reg, rs, ev) -> None:
         """Make the channel `ev`'s event asked for (rc.made_channel_ask) in its category, once, before its sheet or board

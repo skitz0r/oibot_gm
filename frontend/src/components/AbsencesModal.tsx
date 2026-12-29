@@ -23,8 +23,9 @@ type Who = { uid: string; display_name: string };
  *  (Members' ⋮, the Absences page's rows); `officer` with no `who` = the officers' Add an absence, a Member select first.
  *  `edit` = an absence on file: Change absence… (POST …/absence/change with `old`), its days and reason filled in.
  *  `from` = the day pressed on the calendar. */
-export function AbsencesModal({ meta, opened, who, officer, edit, from, onClose, onSaved }: {
+export function AbsencesModal({ meta, opened, who, officer, edit, from, onClose, onSaved, onRemove }: {
   meta: Meta; opened: boolean; who: Who | null; officer?: boolean; edit?: Absence | null; from?: string | null; onClose: () => void; onSaved: () => void;
+  /** Change absence… only: Remove absence (an officer, for someone) or I'm back (your own), asked first (useImBack) */ onRemove?: () => void;
 }) {
   const [start, setStart] = useState<string | null>(null);  // "YYYY-MM-DD" from the calendar (picked, never typed)
   const [days, setDays] = useState("1");
@@ -96,6 +97,7 @@ export function AbsencesModal({ meta, opened, who, officer, edit, from, onClose,
         {preview && <Stack gap={4}>{(preview.sentences || []).map((l, i) => <Text key={i} size="sm">{l}</Text>)}</Stack>}
         {refusal && <Alert color="red" variant="light" p="xs"><Text size="sm">{refusal}</Text></Alert>}
         <Group justify="flex-end">
+          {edit && onRemove && <Button variant="subtle" color={forSomeone ? "red" : undefined} mr="auto" onClick={onRemove}>{forSomeone ? "Remove absence" : "I'm back"}</Button>}
           <Button variant="default" onClick={() => { reset(); onClose(); }}>Cancel</Button>
           <Button disabled={!start || same || !!refusal || (forSomeone && !target)} loading={busy} onClick={save}>{edit ? "Save the absence" : "Add the absence"}</Button>
         </Group>

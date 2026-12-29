@@ -1805,6 +1805,18 @@ def reschedule_cases(reg, rs, runs, ms, dump):
                               ("channels: not a channel", one, {"loot_log_channel": "raid chat"})):
         dump.add("reschedule_refusal", case, rc.reschedule_refusal(reg, rs, ev_, None, timing) or "")
     dump.add("reschedule_refusal", "channels: busy", rc.CHANNELS_BUSY)
+    one.made_channel_id = 62004  # the channel the bot made for the event: its own settings (rc.MADE_EDIT)
+    for case, timing in (("made channel: a new topic", {"new_channel_topic": "Fire res"}), ("made channel: Archive", {"archive_days": "2"}),
+                         ("made channel: the delete", {"delete_days": "1"}), ("made channel: every setting", {"new_channel_topic": "Fire res", "archive_days": "2", "delete_days": "14"}),
+                         ("made channel with the lock", {"lock_hours_before": 6, "archive_days": "2"})):
+        add(case, one, None, timing)
+    dump.add("reschedule_refusal", "made channel: the same", rc.reschedule_refusal(reg, rs, one, None, {"archive_days": ""}))
+    one.made_channel_id = None
+    dump.add("reschedule_refusal", "made channel: none", rc.reschedule_refusal(reg, rs, one, None, {"archive_days": "2"}))
+    from oibot_gm.discord_raid import RaidMixin
+
+    for k in ("MADE_UNSEEN", "MADE_TOPIC_SLOW", "MADE_TOPIC_NO"):
+        dump.add("set_made_topic refusal", k, getattr(RaidMixin, k))
     dump.add("lock_run refusal", "a channel move still posting", rc.LOCK_MOVING)
 
 

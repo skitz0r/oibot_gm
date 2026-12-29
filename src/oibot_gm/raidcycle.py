@@ -22,7 +22,7 @@ from .profiles import GameProfile
 from .registry import (no_raid, ADHOC_SCHEDULE, ADHOC_WEIGHTS, DEFAULT_RAID_SIZE, FOLLOW_SCHEDULE, LINEUP_MAX, RAID_DEFAULTS, RAID_WEIGHT_DEFAULTS, Member, Registry,
                        RegisteredCharacter, RegistryError, can_cover, join_words, now, schedule_class, schedule_def_of, slot_words,
                        GUILD_CHANNEL_OF, NEW_CHANNEL_FIELDS, SCHEDULE_CHANNELS, channel_clash, channel_slug, channel_value,
-                       made_posts, made_then, new_channel_args, new_channel_name_for)
+                       made_posts, made_then, new_channel_args, new_channel_name_for, new_channel_value)
 from .roster import explain, solver
 from .store import GitStore
 
@@ -1868,6 +1868,8 @@ TIMING_ORDER = "The Signup Reminder must go out before Locks, and Confirm by can
 TIMING_UNKNOWN = ("An event's own settings are its reminder, lock, Auto Lock, confirm-by, asks, confirmation, priority, split and channels.")
 CHANNELS_CLOSED = "This event is finished or cancelled, so its channels can't change."
 CHANNELS_SAME = "The event already posts in those channels."
+MADE_NONE = "The bot made no channel for this event, so it has no topic, Archive move or delete to change."
+MADE_SAME = "The event's channel already has those settings."
 CHANNELS_BUSY = "The event is still posting its lock or unlock cards, so its channels can't change for a few seconds."
 LOCK_MOVING = "The event's sheet and cards are still moving to their new channels, so it can't lock for a few seconds."
 MOVE_OFFICER_ONLY = "Only an officer moves an event or changes its timing."
@@ -1926,7 +1928,7 @@ def event_rev(reg: Registry, rs: "RaidStore", ev: "RaidEvent") -> str:
     team = run_team(reg, first)
     timing = {k: (team.get(k) if k in team else team_setting(team, k)) for k in sorted(set(EVENT_TIMING.values()) - _OWN_READ)}
     own = [run_weights(reg, first), run_first_come(reg, first), run_confirms(reg, first),
-           [(p.key, run_strategy(reg, p)) for p in event_parts(rs, first) if p.state not in ("done", "cancelled")], own_channels(reg, first)]
+           [(p.key, run_strategy(reg, p)) for p in event_parts(rs, first) if p.state not in ("done", "cancelled")], own_channels(reg, first), made_settings(reg, first)]
     raw = json.dumps([first.starts_at, first.state, run_lineup(reg, rs, first), timing, own], sort_keys=True, default=str)
     return hashlib.sha1(raw.encode()).hexdigest()[:16]
 
@@ -1989,6 +1991,7 @@ class Moved(BaseModel):
     # the event's own channels set now: SCHEDULE_CHANNELS field → [own before, own after] (ids as text, None = the guild's);
     # RaidMixin.reschedule_event moves what is posted after the write (move_channels)
     channels: dict[str, list[Optional[str]]] = Field(default_factory=dict)
+    made: dict = Field(default_factory=dict)  # the made channel's settings set now (MADE_EDIT field → new value)
 
 
 def run_timing(reg: Registry, first: "RaidEvent") -> dict:
@@ -2068,7 +2071,7 @@ def _timing_values(timing: dict | None) -> dict:
     (`split_policy` left to split_changes); RegistryError(TIMING_UNKNOWN) for any other setting or a value that isn't one."""
     out: dict = {}
     for k, v in (timing or {}).items():
-        if k == "split_policy" or k in SCHEDULE_CHANNELS:  # a split: split_changes; a channel: channel_changes
+        if k == "split_policy" or k in SCHEDULE_CHANNELS or k in MADE_EDIT:  # split_changes; channel_changes; made_changes
             continue
         if k.startswith("weight_"):
             out["weights"] = {**out.get("weights", {}), **_weights_value({k: v})}
@@ -2149,6 +2152,34 @@ def channel_changes(reg: Registry, first: "RaidEvent", timing: dict | None) -> d
             if v != now_[f]:
                 out[f] = v
     return out
+
+
+# what Edit event changes on the channel the bot MADE for an event (registry.NEW_CHANNEL_FIELDS' names): its topic, how
+# many days after the event it moves to Archive, how many days later it is deleted. Its name, category and who sees it
+# are Discord's to change once it exists.
+MADE_EDIT = ("new_channel_topic", "archive_days", "delete_days")
+
+
+def made_settings(reg: Registry, first: "RaidEvent") -> dict | None:
+    """The made channel's settings Edit event shows ({MADE_EDIT field: stored value | None}); None = the bot made no
+    channel for the event, or it is gone."""
+    if not first.made_channel_id or first.made_channel_gone:
+        return None
+    return {"new_channel_topic": (reg.config.team(first.team) or {}).get("new_channel_topic"),
+            "archive_days": first.made_channel_archive_days, "delete_days": first.made_channel_delete_days}
+
+
+def made_changes(reg: Registry, first: "RaidEvent", timing: dict | None) -> dict:
+    """The part of an edit's `timing` that changes the made channel's settings: {MADE_EDIT field: new value}, a value
+    equal to the one now dropped. RegistryError: MADE_NONE with no made channel, or new_channel_value's own refusal."""
+    want = {f: timing[f] for f in MADE_EDIT if timing and f in timing}
+    if not want:
+        return {}
+    now_ = made_settings(reg, first)
+    if now_ is None:
+        raise RegistryError(MADE_NONE)
+    new = {f: new_channel_value(f, v) for f, v in want.items()}
+    return {f: v for f, v in new.items() if v != now_[f]}
 
 
 def pending_moves(reg: Registry, ev: "RaidEvent") -> list[str]:
@@ -2293,13 +2324,16 @@ def channel_refusal(reg: Registry, rs: "RaidStore", ev: "RaidEvent", changes: di
     first = first_part(rs, ev)
     if all(p.state in ("done", "cancelled") for p in event_parts(rs, first)):
         return CHANNELS_CLOSED
+    if not changes:  # the made channel's settings alone (made_changes): nothing moves, so nothing can clash
+        return None
     after = {**own_channels(reg, first), **changes}
     return channel_clash(reg.config, after["sheet_channel"], after["officers_channel"])
 
 
 def _is_channel_only(start: datetime | None, first: "RaidEvent", timing: dict | None) -> bool:
-    """An edit that names only channels (no new start, no other setting): Reschedule's start and lock gates stay out."""
-    return (start is None or start == first.start) and bool(timing) and all(k in SCHEDULE_CHANNELS for k in timing)
+    """An edit that names only channels, or only the made channel's settings (no new start, no other setting):
+    Reschedule's start and lock gates stay out."""
+    return (start is None or start == first.start) and bool(timing) and all(k in SCHEDULE_CHANNELS or k in MADE_EDIT for k in timing)
 
 
 def reschedule_refusal(reg: Registry, rs: "RaidStore", ev: "RaidEvent", start: datetime | None, timing: dict | None,
@@ -2316,11 +2350,13 @@ def reschedule_refusal(reg: Registry, rs: "RaidStore", ev: "RaidEvent", start: d
     first = first_part(rs, ev)
     try:
         chans = channel_changes(reg, first, timing)
+        made = made_changes(reg, first, timing)
     except RegistryError as e:
         return str(e)
     if _is_channel_only(start, first, timing):
         # an unfinished move (a restart cut it off) is never "already": the same save finishes it
-        return channel_refusal(reg, rs, first, chans) or (None if chans or pending_moves(reg, first) else CHANNELS_SAME)
+        return channel_refusal(reg, rs, first, chans) or (
+            None if chans or made or pending_moves(reg, first) else MADE_SAME if all(k in MADE_EDIT for k in timing) else CHANNELS_SAME)
     if first.state in ("done", "cancelled"):
         return MOVE_CLOSED
     now = now or reg.now_local()
@@ -2337,7 +2373,7 @@ def reschedule_refusal(reg: Registry, rs: "RaidStore", ev: "RaidEvent", start: d
         from .consequences import move_past_sentence
 
         return move_past_sentence(reg, start, first.start)
-    if (start is None or start == first.start) and not values and not splits and not chans:
+    if (start is None or start == first.start) and not values and not splits and not chans and not made:
         return TIMING_SAME if timing else MOVE_SAME
     if first.state != "open" or any(p.state == "locked" for p in splits_parts(rs, splits)):
         from .consequences import STRATEGY_LOCKED
@@ -2475,6 +2511,7 @@ def reschedule(reg: Registry, rs: "RaidStore", ev: "RaidEvent", *, start: dateti
     splits = split_changes(reg, rs, ev, timing)
     chans = channel_changes(reg, first, timing)
     chan_moves = {f: [own_channels(reg, first)[f], v] for f, v in chans.items()}
+    made = made_changes(reg, first, timing)
     t0 = teams.get(first.key)
     old_w = {p.key: run_weights(reg, p) for p in parts}  # each raid's own weights before (a weight edit changes only those picked)
     w_delta = {k: v for k, v in values.get("weights", {}).items() if old_w[first.key].get(k) != v}
@@ -2498,6 +2535,10 @@ def reschedule(reg: Registry, rs: "RaidStore", ev: "RaidEvent", *, start: dateti
             else:
                 t.pop(f, None)
         t["channels_pending"] = pend
+    if "new_channel_topic" in made and t0 is not None:
+        t0["new_channel_topic"] = made["new_channel_topic"]
+    first.made_channel_archive_days = made.get("archive_days", first.made_channel_archive_days)
+    first.made_channel_delete_days = made.get("delete_days", first.made_channel_delete_days)
     for p in parts:
         at = new if p is first else after_minutes(new, p.starts)
         was = p.start
@@ -2530,7 +2571,7 @@ def reschedule(reg: Registry, rs: "RaidStore", ev: "RaidEvent", *, start: dateti
     moved = Moved(parts=[p.key for p in parts], old=old.isoformat(), new=new.isoformat(), timing=values, told=told,
                   absence_cleared=cleared, absence_written=written,
                   locks_now=first.state == "open" and hard <= now_ and bool(team_setting(team, "auto_lock")), conflicts=clash,
-                  splits=splits, lock_moved=lock_moved, seating=first_come_now, channels=chan_moves)
+                  splits=splits, lock_moved=lock_moved, seating=first_come_now, channels=chan_moves, made=made)
     if not save:
         return moved
     for p in parts:  # an open pre-lock ask's deadline follows the start, the lock time and Auto Lock just set
@@ -2543,6 +2584,8 @@ def reschedule(reg: Registry, rs: "RaidStore", ev: "RaidEvent", *, start: dateti
         what.append(f"{reg.raid_def(p.instance).get('name', p.instance)} split by {v}, set by {by}")
     if chans:
         what.append(f"own channels set by {by}: " + ", ".join(f"{f} {v or 'the guild'}" for f, v in chans.items()))
+    if made:
+        what.append(f"its made channel's settings set by {by}: " + ", ".join(f"{f} {v if v is not None else 'unset'}" for f, v in made.items()))
     first.log.extend(what)
     line = "; ".join(what) or f"saved by {by}"
     with reg.store.batch(f"{reg.key}: event {first.key} {line}"):

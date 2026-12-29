@@ -53,7 +53,7 @@ With Whoever sees the category, the channel copies the category's permissions. A
 What the bot adds after the name, from each event's own day. With nothing, every event's channel gets the same name.
 
 ## schedule_field_help · new_channel_topic
-The line Discord shows at the top of the channel. The bot sets it once, when it makes the channel.
+The line Discord shows at the top of the channel. The bot sets it when it makes the channel, and Edit event can change it.
 
 ## schedule_field_help · nudge
 When the reminder goes out, each regular with no answer gets a DM with Join, Bench and No thanks. With no regulars yet, every member in the server without an answer gets it, except those with DMs off. One-off events remind nobody, and the officers' health card goes out then either way.

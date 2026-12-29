@@ -1148,3 +1148,50 @@ def test_a_long_name_list_stays_inside_one_field(reg: Registry):
     assert len(text) <= dt.FIELD_MAX and text.splitlines()[-1].startswith("and ") and text.endswith(" more")
     shown = len(text.splitlines()) - 1
     assert text.splitlines()[-1] == f"and {60 - shown} more"
+
+
+def test_edit_plan_changes_when_answers_close(reg: Registry, cs):
+    from datetime import datetime, timedelta, timezone
+
+    c = post(reg, cs)
+    n, soon = len(c.history), datetime.now(timezone.utc).replace(microsecond=0) + timedelta(hours=3)
+    tc.edit(reg, cs, c, "t", closes=soon)
+    assert datetime.fromisoformat(c.closes_at) == soon and c.history[-1].text == f"Set answers to close {reg.local12(soon)}"
+    tc.edit(reg, cs, c, "t", closes=soon.astimezone(reg.tz))
+    assert len(c.history) == n + 1, "the same moment is no change"
+    with pytest.raises(RegistryError, match="can't close in the past"):
+        tc.edit(reg, cs, c, "t", name="Kept out", closes=soon - timedelta(hours=4))
+    assert c.name is None and datetime.fromisoformat(c.closes_at) == soon
+    c.closes_at = (soon - timedelta(hours=9)).isoformat()
+    assert tc.closed(c)
+    tc.edit(reg, cs, c, "t", closes=soon)
+    assert not tc.closed(c), "a later time opens the answers again"
+    tc.edit(reg, cs, c, "t", closes="")
+    assert c.closes_at is None and tc.state_words(reg, c) == "Answers are open"
+
+
+def test_edit_plans_answers_close_on_the_site_redraws_a_closed_card(reg: Registry, rs, monkeypatch):
+    import asyncio
+    from datetime import timedelta
+
+    from fastapi.testclient import TestClient
+
+    from oibot_gm import discord_times as dt
+    from oibot_gm.web import app as web
+    from test_mcp import TOKEN, bearer
+
+    monkeypatch.setenv(web.MCP_TOKEN_ENV, TOKEN)
+    bot, _r = _rooms(reg, rs)
+    h, cl = bearer(), TestClient(web.create_app(bot))
+    when = [s.strftime("%Y-%m-%d %H:%M") for s in starts(reg, 3)]
+    key = cl.post("/api/times", json={"raid": "barrow_deeps", "starts": when}, headers=h).json()["key"]
+    c = dt.store(bot, reg).choices[key]
+    c.closes_at = (reg.now_local() - timedelta(hours=1)).isoformat()
+    asyncio.run(dt.close_due(bot, reg))
+    assert (reg.key, key) in dt._CLOSED_DRAWN
+    r = cl.post(f"/api/times/{key}/edit", json={"closes": when[0]}, headers=h)
+    v = r.json()["view"]
+    assert v["closes_local"] == when[0] and not v["closed"] and v["today"] == reg.now_local().strftime("%Y-%m-%d")
+    assert (reg.key, key) not in dt._CLOSED_DRAWN, "drawn once more when they close again"
+    assert cl.post(f"/api/times/{key}/edit", json={"closes": "2020-01-01 10:00"}, headers=h).status_code == 400
+    assert cl.post(f"/api/times/{key}/edit", json={"closes": ""}, headers=h).json()["view"]["closes_local"] is None
