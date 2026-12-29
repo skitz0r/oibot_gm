@@ -18,14 +18,15 @@ export const teamOf = (v: Record<string, unknown>): TeamDraft =>
   ({ confirm_buttons: v.confirm_buttons === true, confirm_remind_hours: Number(v.confirm_remind_hours || 0), roster_ping: v.roster_ping === true });
 
 /** How people join (Jon, 2026-12-28): Signups or Raid team, two cards side by side with the server's words
- *  (PAGE_WORDS join_kinds). The pick decides which of the form's sections are drawn. */
-export function KindCards({ words, team, onPick }: { words: PageWords; team: boolean; onPick: (team: boolean) => void }) {
+ *  (PAGE_WORDS join_kinds); New event adds a Choice of times (`kinds`). The pick decides which of the form's sections are drawn. */
+export type JoinKind = "signups" | "team" | "times";
+export function KindCards({ words, kind, kinds = ["signups", "team"], onPick }: { words: PageWords; kind: JoinKind; kinds?: JoinKind[]; onPick: (kind: JoinKind) => void }) {
   return (
-    <div className={css.kinds} role="radiogroup" aria-label={words.how_people_join}>
-      {(["signups", "team"] as const).map((k) => {
-        const on = team === (k === "team");
+    <div className={css.kinds} data-n={kinds.length} role="radiogroup" aria-label={words.how_people_join}>
+      {kinds.map((k) => {
+        const on = k === kind;
         return (
-          <UnstyledButton key={k} role="radio" aria-checked={on} className={css.kind} data-on={on || undefined} onClick={() => onPick(k === "team")}>
+          <UnstyledButton key={k} role="radio" aria-checked={on} className={css.kind} data-on={on || undefined} onClick={() => onPick(k)}>
             <span className={css.dot} aria-hidden />
             <Box>
               <Text size="sm" fw={700}>{words.join_kinds[k].label}</Text>
