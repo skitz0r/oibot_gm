@@ -169,9 +169,13 @@ class Away:
 
     def __init__(self, cid):
         self.id, self.name, self.lines = cid, "absences", []
+        self.views, self.shut = [], False
 
     async def send(self, content=None, **kw):
+        if self.shut:
+            raise RuntimeError("no Send Messages here")
         self.lines.append(content)
+        self.views.append(kw.get("view"))
         return types.SimpleNamespace(id=1)
 
 
@@ -196,34 +200,32 @@ def away(chan, monkeypatch):
     return at
 
 
-def test_said_in_the_absences_channel_the_reply_is_the_only_post(chan, away):
+def test_said_in_the_absences_channel_the_away_line_is_the_only_post_and_has_the_undo(chan, away):
     ch = away(LISTEN_CH)
     said, _ = say(chan, OWNER, "I am out Mar 2")
-    assert len(said) == 1 and said[0][0].startswith("Got it, you're out ")
-    assert ch.lines == [], "one absence, one post"
+    assert said == [] and ch.lines == [f"🛫 **Owner** is away {chan.greg.day_label(DAY)}"], "one absence, one post"
+    (button,) = ch.views[0].children
+    assert button.item.custom_id == f"abs.{chan.greg.key}:undo:{OWNER}:{DAY}"
+
+
+def test_two_days_there_are_one_line_with_two_undos(chan, away):
+    ch = away(LISTEN_CH)
+    chan.verdicts[:] = [two_days()]
+    said, _ = say(chan, OWNER, "I am out Mar 2 and 4")
+    assert said == [] and ch.lines == [f"🛫 **Owner** is away {chan.greg.day_label(DAY)} and {chan.greg.day_label(DAY2)}"]
+    assert len(ch.views[0].children) == 2
 
 
 def test_said_elsewhere_the_absences_channel_still_gets_its_line(chan, away):
     ch = away(LISTEN_CH + 1)
     said, _ = say(chan, OWNER, "I am out Mar 2")
-    assert len(said) == 1 and len(ch.lines) == 1 and "is away" in ch.lines[0]
+    assert len(said) == 1 and len(ch.lines) == 1 and "is away" in ch.lines[0] and ch.views == [None]
 
 
-def test_a_reply_that_cant_be_posted_leaves_the_line(chan, away, monkeypatch):
-    ch = away(LISTEN_CH)
-
-    async def gone(self, *a, **kw):
-        raise RuntimeError("the message was deleted")
-
-    real = chan._listen_self_absence
-
-    async def with_no_reply(message, *a, **kw):
-        message.reply = types.MethodType(gone, message)
-        return await real(message, *a, **kw)
-
-    chan._listen_self_absence = with_no_reply
+def test_a_line_that_cant_be_posted_leaves_the_reply(chan, away):
+    away(LISTEN_CH).shut = True
     said, _ = say(chan, OWNER, "I am out Mar 2")
-    assert said == [] and len(ch.lines) == 1 and "is away" in ch.lines[0]
+    assert len(said) == 1 and said[0][0].startswith("Got it, you're out ") and said[0][1]["view"].children
 
 
 @pytest.mark.parametrize("ephemeral, posts", [(False, 0), (True, 1)])
@@ -310,8 +312,35 @@ def test_undo_of_one_day_keeps_the_other_and_its_button(chan, monkeypatch):
     assert [b.item.custom_id for b in out[0]["view"].children] == [f"abs.{reg.key}:undo:{OWNER}:{DAY2}"]
 
 
-def test_an_officers_click_on_the_eyes_counts_and_a_members_does_not(chan):
-    """A member's held absence: the officer's 👀 click shows its change under the member's message (Jon, 2026-12-29)."""
+def test_undo_on_the_away_line_reads_for_everyone(chan, monkeypatch):
+    reg, out = chan.greg, []
+    for d in (DAY, DAY2):
+        reg.add_absence(OWNER, d, None, None, "Owner", by_id=OWNER)
+
+    async def resolve(interaction, gk, legacy=None):
+        return reg, interaction
+
+    async def edit_message(**kw):
+        out.append(kw)
+
+    monkeypatch.setattr(guild_routing, "resolve_button", resolve)
+
+    def press(day, *days):
+        row = types.SimpleNamespace(children=[types.SimpleNamespace(custom_id=f"abs.{reg.key}:undo:{OWNER}:{d}") for d in days])
+        inter = types.SimpleNamespace(user=types.SimpleNamespace(id=OWNER), client=chan, message=types.SimpleNamespace(components=[row], content="🛫 **Owner** is away …"),
+                                      response=types.SimpleNamespace(edit_message=edit_message, is_done=lambda: False))
+        asyncio.run(AbsenceButton("undo", reg.key, OWNER, day).callback(inter))
+        return out[-1]
+
+    kw = press(DAY, DAY, DAY2)
+    assert kw["content"] == f"🛫 **Owner** is away {reg.day_label(DAY2)}" and len(kw["view"].children) == 1
+    kw = press(DAY2, DAY2)
+    assert kw["content"] == f"**Owner** is no longer away {reg.day_label(DAY2)}." and kw["view"] is None
+
+
+def test_anyones_click_on_the_eyes_shows_the_writers_change(chan):
+    """A member's held absence: anyone's 👀 click shows its change under the member's message, for the member or an
+    officer to apply (Jon, 2026-12-29). A bot's reaction is not a click."""
     said = hear(chan, two_days(), uid=BYSTANDER, p=0.9)
     assert said == [("react", "👀")]
     (mid,) = chan._listen()["asks"]
@@ -323,12 +352,12 @@ def test_an_officers_click_on_the_eyes_counts_and_a_members_does_not(chan):
 
     chan._listen()["asks"][mid]["message"].reply = reply
 
-    def click(uid, **member):
-        who = types.SimpleNamespace(id=uid, bot=False, **member)
+    def click(uid, bot=False):
+        who = types.SimpleNamespace(id=uid, bot=bot)
         asyncio.run(chan.on_raw_reaction_add(types.SimpleNamespace(emoji="👀", message_id=mid, user_id=uid, member=who, channel_id=LISTEN_CH, guild_id=1)))
 
+    click(4243, bot=True)
+    assert not shown and mid in chan._listen()["asks"]
     click(4242)
-    assert not shown and mid in chan._listen()["asks"], "another member's click does nothing"
-    click(OWNER)
     assert len(shown) == 1 and shown[0]["view"].requester_id == BYSTANDER and mid not in chan._listen()["asks"]
     assert chan.greg.members[BYSTANDER].absences == [], "nothing written before Apply"
