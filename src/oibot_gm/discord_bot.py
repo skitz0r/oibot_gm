@@ -31,7 +31,7 @@ from .discord_help import ACT as HELP_ACT, GuideSelect, HelpMixin, apply_view as
 from .discord_pool import PoolMixin
 from .appeals import AppealButton
 from .discord_times import TimesButton
-from .discord_pool import AbsenceButton, AbsencesMixin, LootLogMixin, LootWishButton, SetupMixin
+from .discord_pool import AbsenceButton, AbsencesMixin, LootLogMixin, LootWishButton, SetupMixin, undo_absences_view
 from .flows_test import TestAnswerButton
 from .changelog import ChangelogMixin
 from .discord_news import NewsMixin, ProposalButton
@@ -49,7 +49,7 @@ from .llm.provider import Provider, for_guild, get_provider
 from .loot import session as loot_session
 from .loot.session import LootSession
 from .profiles import GameProfile
-from .registry import RegistryError, superusers
+from .registry import RegistryError, join_words, superusers
 from .store import GitStore
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -734,50 +734,71 @@ class ListenMixin:
         return True
 
     async def _listen_self_absence(self, message, reg, text: str, cid: int, req, p: float | None) -> bool:
-        """An overheard absence the writer gives for themselves ("I am out Dec 29"): ONE absence op naming the writer,
-        with its first day, nothing left to ask, scored at or above LISTEN_SELF_ABSENCE and allowed for them here, is
-        applied now — the same verb as /me absent add (configops.apply_async) — and answered with one line and an Undo
-        button only they can press (AbsenceButton "undo"). Anything else, or a refusal, is False: the 👀 hold as before."""
-        if p is None or p < LISTEN_SELF_ABSENCE or req is None or req.kind != "change" or req.questions or len(req.ops) != 1:
+        """An overheard absence the writer gives for themselves ("I am out Dec 29", "out Feb 16 and 18"): only absence ops
+        naming the writer, each with its first day, nothing left to ask, scored at or above LISTEN_SELF_ABSENCE and allowed
+        for them here, are applied now — the same verb as /me absent add (configops.apply_async) — and answered with one
+        line and an Undo button per absence only they can press (AbsenceButton "undo"). Days already on file are said, not
+        written again ("Reminder I am out …"). Anything else, or a refusal, is False: the 👀 hold as before."""
+        if p is None or p < LISTEN_SELF_ABSENCE or req is None or req.kind != "change" or req.questions or not req.ops:
             return False
         uid = message.author.id
-        op = req.ops[0].model_copy()
-        if op.op != "absence" or not op.start:
-            log.info("listen: own absence held in %s (not one dated absence)", cid)
+        ops = [op.model_copy() for op in req.ops]
+        if len(ops) > 5 or any(op.op != "absence" or not op.start for op in ops):  # 5 = the Undo buttons one row holds
+            log.info("listen: own absence held in %s (not only dated absences)", cid)
             return False
-        # "I am out Dec 21" leaves the member empty: an empty member is the writer (bind_self pins it to their
-        # mention), so the record is looked up from that, never from the parser's guess at a name (2026-12-17)
-        group, bad = configops.bind_self(reg, op, uid)
-        m = configops._member(reg, op.member)
-        if group != "self" or bad is not None or m is None or m.discord_id != uid:
-            log.info("listen: own absence held in %s (not the writer's own record)", cid)
-            return False
+        for op in ops:
+            # "I am out Dec 21" leaves the member empty: an empty member is the writer (bind_self pins it to their
+            # mention), so the record is looked up from that, never from the parser's guess at a name (2026-12-17)
+            group, bad = configops.bind_self(reg, op, uid)
+            m = configops._member(reg, op.member)
+            if group != "self" or bad is not None or m is None or m.discord_id != uid:
+                log.info("listen: own absence held in %s (not the writer's own record)", cid)
+                return False
         officer, role_ids = await self.plain_identity(reg, message.author)
         raids = self.raids.store(reg) if getattr(self, "raids", None) is not None else None
-        allowed, refused = configops.authorize(reg, [op.model_copy()], uid, officer=officer, role_ids=role_ids, channel=cid, raids=raids)
-        if refused or not allowed:
+        allowed, refused = configops.authorize(reg, [op.model_copy() for op in ops], uid, officer=officer, role_ids=role_ids, channel=cid, raids=raids)
+        if refused or len(allowed) != len(ops):
             log.info("listen: own absence held in %s (not allowed here)", cid)
             return False
+
+        def on_file(op):  # one absence already covering all of its days
+            return next((a for a in reg.members[uid].absences if a.start <= op.start and (op.end or op.start) <= a.end), None)
+
+        said, new, lines = [], [], []  # the absences the reply names, the ones written now, their change lines
         try:
-            configops.describe(reg, op, cid, strict=True, by_id=uid)  # dates the registry refuses (an overlap, the past) stay held
-            line = await configops.apply_async(reg, op, m.display_name, True, self.policies.store(reg), bot=self, by_id=uid,
-                                               channel_id=cid, self_id=uid)
-        except Exception as e:  # noqa: BLE001 — nothing was written: the 👀 hold takes it from here
+            for op in ops:
+                if on_file(op) is None:
+                    reg.check_absence(m, op.start, op.end, op.reason)  # days the registry refuses (an overlap) stay held, before anything is written
+            for op in ops:
+                a = on_file(op)
+                if a is None:
+                    lines.append(await configops.apply_async(reg, op, m.display_name, True, self.policies.store(reg), bot=self, by_id=uid,
+                                                             channel_id=cid, self_id=uid, answered_in=cid))  # the reply below says it here
+                    a = on_file(op)
+                    new.append(a)
+                if a not in said:
+                    said.append(a)
+        except Exception as e:  # noqa: BLE001
             log.warning("listen: own absence not recorded in %s (%s)", cid, type(e).__name__)
-            return False
-        a = next((a for a in reg.members[uid].absences if a.start == op.start), None)
-        span = reg.span_label(a.start, a.end) if a is not None else reg.day_label(op.start)
-        reply = f"Got it, you're out {span}."
-        view = discord.ui.View(timeout=None)
-        view.add_item(AbsenceButton("undo", reg.key, uid, a.start if a is not None else op.start))
+            if not new:  # nothing was written: the 👀 hold takes it from here
+                return False
+        spans = join_words([reg.span_label(a.start, a.end) for a in said])
+        reply = f"Got it, you're out {spans}." if new else f"You're already marked out {spans}."
+        kw = {}
+        if new:
+            kw["view"] = undo_absences_view(reg, uid, new)
         try:
-            sent = await message.reply(reply, view=view, allowed_mentions=discord.AllowedMentions.none())
+            sent = await message.reply(reply, allowed_mentions=discord.AllowedMentions.none(), **kw)
         except Exception as e:  # noqa: BLE001 — recorded either way; the absences card and the Me page show it
             log.warning("listen: own absence reply not posted in %s (%s)", cid, type(e).__name__)
             sent = None
+            if cid == reg.config.absences_channel_id:  # the lines the reply stood in for
+                for a in new:
+                    await self.absence_line(reg, m, a)
         conversation.remember(reg, cid, uid, text, reply, [], message_id=getattr(message, "id", None),
                               reply_message_id=getattr(sent, "id", None))
-        await self.ops.emit(reg.config, "info", f"{m.display_name} plain-text change in <#{cid}>: {line}")
+        if lines:
+            await self.ops.emit(reg.config, "info", f"{m.display_name} plain-text change in <#{cid}>: {'; '.join(lines)}")
         return True
 
     async def _listen_expire(self, message_id: int, delay: float | None = None) -> None:
@@ -794,18 +815,29 @@ class ListenMixin:
         except Exception as e:  # noqa: BLE001 — the message is gone, or Discord is unreachable: nothing to take off
             log.warning("listen: 👀 not removed in %s (%s)", ask["channel"], type(e).__name__)
 
+    async def _listen_officer(self, reg, payload) -> bool:
+        """Whether an officer of the guild made this reaction (never the bot's own 👀, nor another bot's)."""
+        who = getattr(payload, "member", None)
+        if reg is None or who is None or getattr(who, "bot", False):
+            return False
+        return (await self.plain_identity(reg, who))[0]
+
     async def on_raw_reaction_add(self, payload) -> None:
-        """The writer clicked the bot's 👀 within its window: their message goes to plain_text as an @mention would.
-        Anyone else's reaction does nothing. The bot's 👀 stays on an answered message as the mark of what it answered."""
+        """The writer, or an officer (Jon, 2026-12-29), clicked the bot's 👀 within its window: the message goes to
+        plain_text as an @mention from its WRITER would (what it may read and change is theirs; an officer may press Apply
+        on the diff, as on any). Anyone else's reaction does nothing. The bot's 👀 stays on an answered message as the mark of what it answered."""
         if str(payload.emoji) != LISTEN_EYES:
             return
         self._listen_purge()
         asks = self._listen()["asks"]
         ask = asks.get(payload.message_id)
-        if ask is None or payload.user_id != ask["author"]:
+        if ask is None:
             return
-        asks.pop(payload.message_id, None)
         reg = self.registries.by_key.get(ask["guild"])
+        if payload.user_id != ask["author"] and not await self._listen_officer(reg, payload):
+            return
+        if asks.pop(payload.message_id, None) is None:  # two clicks at once: the first one took it
+            return
         if reg is None or reg.listen_mode(ask["channel"]) != "reply":
             return  # listening was turned off (or to watch) since the 👀
         if ask.get("req") is not None:  # a held change (_listen_hold): the diff with Apply / Cancel, now that they asked
