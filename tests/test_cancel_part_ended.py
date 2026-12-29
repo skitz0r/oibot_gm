@@ -93,7 +93,7 @@ def test_the_event_view_offers_cancel_and_nothing_built_on_the_ended_raid(reg, r
     _bot, first, later = part_ended(reg, rs)
     v = event_view.event_json(reg, rs, first, 0)
     assert v["state"] == "locked" and v["actions"]["cancel"] and v["boxes"]["cancel"] == cq.cancel_box(reg, later, rs)
-    assert not v["actions"]["reschedule"] and not v["actions"]["edit"] and v["boxes"]["reschedule"] is None and v["edit"] is None
+    assert not v["actions"]["edit"] and v["edit"] is None
     assert v["people"] == [] and v["signups"]["rows"]["none"] == [], "the answers closed with the first raid"
 
 

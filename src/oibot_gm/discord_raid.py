@@ -3072,7 +3072,7 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
         return f"{name} started now, at {when}. {told}Nobody was DMed."
 
     async def edit_lineup(self, reg, rs, ev, lineup: list[dict], *, by: str, by_id: int | None = None, via: str = "discord",
-                          preview: bool = False, rev: str | None = None) -> list[str]:
+                          preview: bool = False, rev: str | None = None, tell: bool = True) -> list[str]:
         """THE edit of a run's lineup before the lock (phase 3, Task 6): add, remove or reorder its later raids, or
         change a raid's roster count — any raid of it stands for its first. Officers, decided live (PRIV_LIVE; `by_id`
         None = code acting on the guild's own behalf). Refused → RegistryError with rc.lineup_refusal's sentence,
@@ -3083,7 +3083,8 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
         as with cancel_run) and their cards are edited to say so; its officer cards go to their final state. When a kept
         raid's start changes, everyone who answered gets reschedule's `moved` notice (Me page, /me view). The sheet is
         edited in place (same message), one line in the run's thread, one audit line. Nobody is DMed. → the done line.
-        `rev` (rc.event_rev, what the preview showed): a run changed since is refused (rc.RUN_CHANGED) under the locks."""
+        `rev` (rc.event_rev, what the preview showed): a run changed since is refused (rc.RUN_CHANGED) under the locks.
+        `tell=False` (edit_event, when the start moves in the same Save): the move's own notice says the new time."""
         from .consequences import lineup_consequence, lineup_words
 
         if by_id is not None and (await guild_routing.resolve_role(self, reg, int(by_id), max_age=guild_routing.PRIV_LIVE)).role not in ("owner", "officer"):
@@ -3123,15 +3124,39 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
         for key, at in change.moved.items():
             p = rs.events[key]
             moved.append((reg.raid_def(p.instance).get("name", p.instance), rc.after_minutes(first.start, at)))
-        for uid in change.told:  # an outcome, never a DM (the DM rule): reschedule's notice, one member save each
+        for uid in change.told if tell else ():  # an outcome, never a DM (the DM rule): reschedule's notice, one member save each
             reg.notify(uid, "moved", " ".join(f"{raid} now starts {reg.local12(t)}." for raid, t in moved), run=first.key)
         await self.refresh_sheet(reg, first)
         now_words = lineup_words(reg, rs, first, change)
         await self.post_run_update(reg, first, f"🗂 lineup changed by {by}: {now_words}"
-                                   + (f" · {len(change.told)} who answered see a notice" if change.told else ""), whole=True)
+                                   + (f" · {len(change.told)} who answered see a notice" if change.told and tell else ""), whole=True)
         await ops_mod.audited(self.ops, reg, by, f"changed {run_title(reg, first)}'s lineup to {now_words}"
                               + (f", removing {', '.join(run_title(reg, p) for p in removed)}" if removed else ""), via=via, by_id=by_id)
         return [f"The event is now {now_words}."]
+
+    async def edit_event(self, reg, rs, ev, *, start: datetime | None = None, timing: dict | None = None, lineup: list[dict] | None = None,
+                         by: str, by_id: int | None = None, via: str = "discord", rev: str | None = None) -> list[str]:
+        """Edit event's one Save (event_edit.read): the raids through edit_lineup, then the start and the settings through
+        reschedule_event — each verb with its own checks, notices and lines. Both are asked first with `preview`, so a
+        refusal of either writes nothing. The raids go first: a new lock time may already have passed, and the clock would
+        lock the event before its raids changed. RegistryError with the refusal's sentence. → the done lines."""
+        from . import event_edit
+
+        e = event_edit.read(reg, rs, ev, start, timing, lineup)
+        if e.why or e.nothing:
+            raise RegistryError(e.why or event_edit.EDIT_SAME)
+        who = {"by": by, "by_id": by_id, "via": via}
+        if e.moves:
+            await self.reschedule_event(reg, rs, e.first, start=e.start, timing=e.timing, preview=True, **who)
+        if e.lineup is None:
+            return await self.reschedule_event(reg, rs, e.first, start=e.start, timing=e.timing, rev=rev, **who)
+        said = await self.edit_lineup(reg, rs, e.first, e.lineup, rev=rev, tell=e.start is None, **who)
+        if e.moves:
+            try:
+                said += await self.reschedule_event(reg, rs, e.first, start=e.start, timing=e.timing, **who)
+            except RegistryError as x:  # something changed in between: say what is saved and what isn't
+                raise RegistryError(f"The raids are saved, but the rest isn't. {x}") from None
+        return said
 
     async def remind(self, reg, rs, ev, *, by: str, by_id: int | None = None, via: str = "discord") -> str:
         """Remind the unconfirmed (design B2 levers, D15): re-send the Confirm / Can't DM to everyone rostered whose ask is

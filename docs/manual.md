@@ -1169,7 +1169,7 @@ stop the lock: the rosters are built and the empty seats wait to be filled. That
 can switch between tanking and healing are needed as both at once too: they take one role each and the rest waits.
 With one roster's worth of joiners or fewer it builds a second
 roster only when the tanks and healers allow two. The lock never builds more rosters than the event expects: more
-joiners than its seats are leftovers, and an officer raises its rosters in **Edit lineup** to make another, or turns on
+joiners than its seats are leftovers, and an officer raises its rosters in **Edit event** to make another, or turns on
 the event's **Extra Rosters**. A
 schedule can be **paused** (nothing opens from it). The bot finds a schedule's event by the schedule and the start it
 was opened for, never by its key, so two schedules starting at the same minute are two events, and a start whose event is
@@ -1242,7 +1242,7 @@ any raid of the event, the finished one too (the Events page's **Cancel event**,
 the finished raid stays done, and no line goes to the thread on the sheet — the sheet and its thread belong to the
 first raid — so the cancel screen has no *Tell the members?* choice then (*"The Barrow Deeps raid of this event is
 cancelled."*). The event then moves from *Open* to *History* as finished. Such an event can't be unlocked (*"This
-event's first raid has ended, so its roster can't be unlocked, only cancelled."*), and Reschedule and Edit event are gone. A cancelled event is never reopened. If the bot restarts while an event is opening,
+event's first raid has ended, so its roster can't be unlocked, only cancelled."*), and Edit event is gone. A cancelled event is never reopened. If the bot restarts while an event is opening,
 the next minute adds the later raids that didn't open yet, once, with no second sheet. Discord's `/raid open` sets a
 one-off's later raids; its schedule wizards show a schedule's later raids but don't set them — the site, plain text and MCP do. On the site's schedule editor the
 *Lineup* is the lineup builder: up to three later raids, each with its rosters (1–4) and its start, in 15-minute steps
@@ -1405,8 +1405,8 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    its history). Each part's heading has its count and a line across the list; History's events are drawn dimmer, and a cancelled
    one's date is struck through. On a desktop the first open event is shown (else the first night coming up); on a phone the list comes first
    and an event opens under *Back to Events*. An event reads in sections. The header has its start, its state
-   (*open for signup*, *locked*), **Reschedule**, **Edit lineup**, **Edit event** (the event's own settings, see
-   *Moving an event, and its own sheet timing* below) and **Lock now** (open only) and **More** (below). **Details** has
+   (*open for signup*, *locked*), **Edit event** (its start, its raids and its
+   own settings, see *Moving an event, and its own sheet timing* below) and **Lock now** (open only) and **More** (below). **Details** has
    the lineup, its *Schedule* (the schedule's name, a link; *N/A* for a one-off), the event's own priority, *Lock
    Confirmation* (*Yes* or *No*), when the sheet opened, the *Reminder* (before the lock), when it locks (*An officer
    locks it.* when its Auto Lock is off), *Auto Lock* and, while it is *On*, *Auto-fill on Auto Lock*, then *Extra
@@ -1505,7 +1505,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    page updates by itself when someone answers or another officer moves a name, never under a drag in progress, and
    the Role switches list stays folded or unfolded as you left it. **Activity · N lines** is the event's log, folded
    until **View event history**, with the quiet **Cancel event** at its right. Lock now, Cancel event (red: it cannot be
-   undone) and Reschedule each show the bot's box first, and the press writes only what that box said: when what the
+   undone) and Edit event's Save each show the bot's box first, and the press writes only what that box said: when what the
    box says changed while it was open — another officer moved the event, or someone joined while a box that counts
    them is open (Cancel event's *The 18 who joined…*, a scheduled event's Lock naming who is asked to confirm) —
    nothing is written and the box comes back with the new sentences under *This changed while the box was open. Read
@@ -1630,25 +1630,25 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    the event is over. Nothing is DMed and nothing is stored; one line goes to the ops feed. A message once sent can only
    be deleted in Discord. In Discord, `/raid message` (officers; it asks which event when several are live) opens a
    form for the words, then the same box with **Send** · **Back**; MCP `message_roster`.
-   **Edit lineup** (until the roster locks) opens the lineup builder on the event, `/events/<event>/lineup`: its first
-   raid is fixed, every later raid has **Move earlier** / **Move later** / **Remove**, the palette adds a raid, and each
-   step's **Starts** and **Rosters** change as on New event — a raid that stays keeps its start unless the change moves
-   it (taking out the second raid brings the third forward, shown in its Starts before anything is saved). **What this
-   makes** says the sheet and the seats in the bot's words. **Save** shows the bot's box — *Save this lineup?*, each
-   change as *old → new*, then the new start times, what a raid taken out takes with it and *Moves made on the removed
-   roster are dropped.* — and **Save lineup** writes it; if the event changed while the box was open the box comes
-   back with the new sentences and the next press saves. Leaving with changes asks *Leave without saving?* with the
-   count. A locked event's Edit lineup shows *The lineup is fixed once the roster locks.* with only **Back**.
-   **Reschedule** opens on *Move Thu 26 Nov 6:30 PM?* and *Pick the new day and time with the picker.*: **New day**
-   is a calendar (from the guild's today), **Starts** a list of quarter hours, and **Locks** (*2 hours before*, *24
-   hours before* or the event's own) while it is open — a locked event's timing is fixed. Each pick asks the bot
-   again: *The event moves to Fri 27 Nov 7:00 PM. All 18 answers stand, and each person gets a notice.* with
-   **Move**, or a refusal with only **Back** (*That time has passed*). A time another event of the same raid already
-   starts at is not refused: the box's last sentence warns (*Another Barrow Deeps event already starts at Fri 27 Nov
-   7:00 PM, so the two events start side by side.*), with *Another Barrow Deeps event* a link to that event, and **Move** still moves it. A night **coming up** shows *no sheet yet*,
+   **Edit event** (`/events/<event>/edit`) is one form for everything the event holds, laid out as New event is. *When* is
+   its **Day** (from the guild's today) and **Starts** (quarter hours). *Raids* is a row per raid with when it starts and
+   its rosters; the first raid stays, each later one can move earlier, move later or go, and **Add a raid** adds one. A raid
+   that fills several rosters has its split there too. A raid that stays keeps its start unless the change moves it (taking
+   out the second raid brings the third forward). *From signup to raid* shows each step with its own date, and *Channels*
+   and *Priority* are one line until you press **Change**. *Your changes*, beside the form, lists each change with its old
+   value struck through and its new one, what happens to people's answers and who gets a notice, what a removed raid takes with it, and a refusal (*Fri 20 Nov 7:00 PM
+   is in the past, so the event stays at Thu 26 Nov 6:30 PM.*). **Save** then shows the bot's box, *Change Thu 26 Nov 6:30
+   PM?*, with every change in one list, and one press saves them all: a moved start, the raids and the settings together, or
+   none of them. Each person who answered gets one notice, however much changed. If the event changed while the box was open,
+   the box comes back with the new sentences and the next press saves. Leaving with changes asks *Leave without saving?*
+   with the count. On a locked event the raids, the lock and the priority are fixed (*The roster is locked, so its raids,
+   lock and priority can't change.*) and the start can still move. A time another event of the same raid already starts at is
+   not refused: *Your changes* warns (*Another Barrow Deeps event already starts at Fri 27 Nov 7:00 PM, so the two events
+   start side by side.*), with *Another Barrow Deeps event* a link to that event. An old link to an event's Edit lineup page
+   opens Edit event. A night **coming up** shows *no sheet yet*,
    its details (with *Sheet opens* and *Locks*) and **Open the sheet now**, however far ahead; its box says how early
    it opens and that the sheet stays up until the event, where it posts, when it locks and that the schedule won't
-   open that night again, and the event's page follows. A coming-up night has no Reschedule: it is the schedule's (edit the
+   open that night again, and the event's page follows. A coming-up night has no Edit event: it is the schedule's (edit the
    schedule). A **History** event shows its details (*Rostered*, *Ended*) and its activity. The page updates itself
    when anyone answers or a setting changes, and an open box keeps what you picked.
    **New event.** *How people join* at the top picks one of three kinds: **Signups**, **Raid team** or **Choice of
@@ -1667,8 +1667,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    sheet posts, when it locks, its priority (*First to join* for a one-off with signups) and who gets a DM, and any
    note — the daylight-saving line, a raid that first opens after the event starts. That summary is the confirmation:
    **Open the sheet** (**Open the event** for a Raid team) opens the event at once and takes you to its page.
-   **Edit lineup** changes the raids of an open event on a track of steps instead: drag a raid onto the track, or use the
-   buttons. A time that already has an open event of that first raid is not refused: the
+   A time that already has an open event of that first raid is not refused: the
    page warns (*Another Barrow Deeps event already starts at this time, so this one opens beside it.*) and
    **Open the sheet** opens a second, one-off event beside it. A time in the past is refused. A time that **is** one of a schedule's nights stops
    the page there: *Tuesday raid night already has its event at this time*, with that event's lineup. Everything you
@@ -1989,7 +1988,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
      card are edited in place to the new time. Nobody gets a DM. One line in the event's thread and one audit line say
      who started it.
    - **Afterwards** the event has started like any other: **End the event** works — on every raid of the event, since
-     an event has started when its first raid has —, **Reschedule**, **Edit event** and **Unlock** are closed, and a new
+     an event has started when its first raid has —, moving its start and **Unlock** are closed, and a new
      fill ask closes at once because its deadline is the start.
 5. **Confirmation deadline** — `confirm_hours_before` [6 h] before the slot, anyone who hasn't answered
    counts as out; their seat is released and their confirmation card is edited to say so (never a new DM). Only someone who
@@ -2104,10 +2103,9 @@ time that was only taken away stands for nothing new, an event already finished 
 cancelled event gives back the night it stood for (it opens after all), and a schedule with two event times keeps both:
 editing one never stops the other opening. An edit that gives the event's own time back — Tuesday moved to Wednesday, then
 both Tuesday and Wednesday set — makes the event answer for its Tuesday alone, and that Wednesday opens a sheet of its own. Lockouts, the alt filter and *also on another event* read the new
-start. **Where:** on the Events page, an open or locked event's **Reschedule** (§4 *The Events page*): pick the new day and
-time, the box prints the bot's own confirm, and **Move** saves it. **Edit event** beside it opens every one of the
-event's own settings in one editor — *Sheet timing* (Locks, Auto Lock with Auto-fill on Auto Lock under it, Signup Reminder and when it Goes out, Lock Confirmation and
-Confirm by, Automated Fill Requests and An ask waits, each switch with its (?) — §1a *The four switches*),
+start. **Where:** on the Events page, an open or locked event's **Edit event** (§4 *The Events page*): its day and time, its
+raids and every one of its own settings in one editor — *From signup to raid* (Lock, Auto Lock with Auto-fill on Auto Lock under it, Signup Reminder and when it Goes out, Lock Confirmation and
+Confirm by, Open seats and how long an ask waits, each switch with its (?) — §1a *The four switches*),
 *Priority* (Seat order: First to join or By priority, the five weights from 0 to 6 — hidden for one raid seated First to
 join, which goes by answer order whatever they say — and each raid's split) — all
 picked from lists, the same labels as the Schedules page's editor. **Save** shows the bot's box first: each change as
@@ -2115,7 +2113,7 @@ picked from lists, the same labels as the Schedules page's editor. **Save** show
 undone; if the event changed meanwhile the box comes back with the new facts and waits again. **Cancel event** sits at the
 editor's foot too, with the same box as on the event's page. After the lock the
 editor shows only Automated Fill Requests and how long an ask waits; once the event has started it shows only its
-*Channels* (*"This event has started, so only its channels can change."*), which change until it ends — see §2 *A
+*Raids* until the roster locks and its *Channels* (*"This event has started, so only its raids and channels can change."*), which change until it ends — see §2 *A
 schedule's or an event's own channels* (the box says what moves, *"The signup sheet moves to #alt-signups with every
 answer."*, then *"Nobody gets a DM."*). The split moved here from **More**. Plain text says it (*"move tonight's Barrow Deeps
 to Wednesday 8 PM"*, *"lock Thursday's event 12 hours before"*; the diff prints the same confirm, and a time the clocks
@@ -2148,7 +2146,7 @@ once the roster locks."*). **Where:** plain text (*"add onyxia after tonight's B
 Thursday's event"* — the later raids are named in order, *"barrow deeps x2, onyxia"*, or *"none"* for the first raid alone;
 a raid that stays after the same raid as before keeps its own start, so adding a raid at the end moves nobody's night)
 and MCP's `edit_lineup` (the whole lineup, previewed first, its `rev` sent back); an event changed meanwhile is refused as
-when it moves. On the site it is the event's **Edit lineup** (§4 *The Events page*). In Discord, `/raid lineup` (officers) asks which
+when it moves. On the site it is the event's **Edit event** (§4 *The Events page*). In Discord, `/raid lineup` (officers) asks which
 event when several are open and lists its raids, one line each with its rosters and start (*2. Onyxia's Lair · 1 roster ·
 9:30 PM*). **Add a raid** picks one the event doesn't hold yet, until it holds four (*"An event holds at most 4 raids."*).
 **Pick a step** opens one raid: its rosters, its start (*When Hyjal Summit ends · 9:30 PM* first, then quarter hours after
@@ -2294,7 +2292,7 @@ the next person a DM can reach, at the same time: the first yes takes the seat a
 seat first."*).
 
 **Where the buttons are (site and Discord).** One label per verb, the same on the site and on the Discord cards. On
-the Events page an event's header holds **Reschedule** · **Edit lineup** · **Edit event** · **Lock now** · **More** (the rest of the verbs
+the Events page an event's header holds **Edit event** · **Lock now** · **More** (the rest of the verbs
 below, §4 *The Events page*), with **Cancel event** at Activity's right. A test event's card on the Test bench keeps the
 older layout: its actions sit in one bar under its board and never move: *Cancel event…* far left (and, once locked, *End the event*),
 then on the right — before the lock **Suggest…** · **Preview lock** · **Lock now**; after it **Remind the unanswered** ·
@@ -2684,7 +2682,7 @@ edits that new family and leaves the one it shared alone.
   Summit with Barrow Deeps ×2 as its later raid (*"…, then Barrow Deeps ×2 at Thu 10 Dec 9:30 PM"*) and sets the weekly Tuesday
   schedule — one diff, one Apply. Its first event follows the raid's first opening (Hyjal Summit's is Wed 9 Dec, so the
   first Tuesday is the 15th); a later start for the whole raid is its *first opening* ("Hyjal opens first on Dec 15"),
-  as no single schedule has a start date of its own. An event already open takes or drops a later raid with **Edit lineup** on its page, `/raid lineup` or plain text ("add onyxia after tonight's Barrow Deeps"), until its roster locks (§4 *Changing the raids of an open event*).
+  as no single schedule has a start date of its own. An event already open takes or drops a later raid with **Edit event** on its page, `/raid lineup` or plain text ("add onyxia after tonight's Barrow Deeps"), until its roster locks (§4 *Changing the raids of an open event*).
 - Status: `/gm status` (uptime, data repo, registry counts, LLM spend vs budget, companions, the news review — last run,
   its result, the next run, proposals waiting — and the apply job: idle, running, busy with another server's proposal or
   failed with why, recent ops),
@@ -4161,7 +4159,7 @@ repository. Regulars are a list of who is expected, never a standing answer: the
 standing signup to set: each event is answered on its own sheet (or by telling the bot, or an officer for you). A lineup
 (§4) is set on every surface: the site, plain text, MCP and Discord (`/raid open` for a one-off, `/raid lineup` for an open
 event, the schedule wizard for a schedule). A fifth raid in one event and a "first raid only" answer on the sheet (leave
-after the first raid instead) don't exist; raids join an open event through Edit lineup or `/raid lineup`, never by
+after the first raid instead) don't exist; raids join an open event through Edit event or `/raid lineup`, never by
 opening it again. The board (dragging names, Auto-fill groups, Clear the board, the split strategy) is the site's Events
 page alone; Discord shows the roster the lock made. Guild guides (§3b): a version has no name or note of its own, a new version is not announced in any channel, two
 versions can't be compared, and the route explorer and companion addon of §2a are built from your own import string, not

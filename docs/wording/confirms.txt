@@ -6263,6 +6263,66 @@ Barrow Deeps goes from two rosters to one.
 Moves made on the removed roster are dropped.
 All 12 answers stand.
 
+## edit_box title · a move and a removed roster with places
+Change Tue 1 Dec 6:30 PM?
+
+## edit_box · a move and a removed roster with places
+The event moves to Tue 1 Dec 7:30 PM.
+Moves made on the removed roster are dropped.
+All 12 answers stand, and each person gets a notice.
+
+## edit_box title · a raid taken out and a roster with places goes
+Change Tue 1 Dec 6:30 PM?
+
+## edit_box · a raid taken out and a roster with places goes
+For this event, those rostered on Hyjal Summit are asked to confirm.
+Moves made on the removed roster are dropped.
+All 12 answers stand.
+
+## edit_box title · the raids alone
+Change Tue 1 Dec 6:30 PM?
+
+## edit_box · the raids alone
+Barrow Deeps is taken out with its board place.
+All 12 answers stand, and each person gets a notice.
+Onyxia's Lair now starts at 9:30 PM.
+
+## edit_box title · the start alone
+Change Tue 1 Dec 6:30 PM?
+
+## edit_box · the start alone
+The event moves to Tue 1 Dec 7:30 PM.
+All 12 answers stand, and each person gets a notice.
+The sheet in Discord shows the new time.
+
+## edit_box title · a setting and a reorder
+Change Tue 1 Dec 6:30 PM?
+
+## edit_box · a setting and a reorder
+For this event, the sheet locks Tue 1 Dec 12:30 PM.
+The lineup becomes Hyjal Summit, then Onyxia's Lair, then Barrow Deeps × 2.
+All 12 answers stand, and each person gets a notice.
+
+## edit_box title · everything
+Change Tue 1 Dec 6:30 PM?
+
+## edit_box · everything
+The event moves to Wed 2 Dec 6:30 PM, with a new lock time and confirmation.
+Moves made on the removed roster are dropped.
+All 12 answers stand, and each person gets a notice.
+
+## edit_box title · nothing changed
+Change Tue 1 Dec 6:30 PM?
+
+## edit_box · nothing changed
+Nothing is changed yet.
+
+## edit_box title · locked raids
+Change Thu 3 Dec 7:30 PM?
+
+## edit_box · locked raids
+The lineup is fixed once the roster locks.
+
 ## cancel_box title · locked, a fill ask out to someone not rostered
 Cancel Thu 3 Dec 7:30 PM?
 

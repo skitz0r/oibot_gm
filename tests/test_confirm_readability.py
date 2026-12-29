@@ -21,7 +21,7 @@ import pytest
 from conftest import OWNER, join, lock_with_board, open_test_run, weekly as _weekly
 
 from oibot_gm import consequences as cq
-from oibot_gm import discord_people, inbox
+from oibot_gm import discord_people, event_edit, inbox
 from oibot_gm import raidcycle as rc
 from oibot_gm.registry import Applicant
 
@@ -1418,6 +1418,18 @@ def box_cases(reg, rs, runs, ms, dump):
     assert "Moves made on the removed roster are dropped." in said[:-1] and said[-1].endswith("stand."), \
         ("what changes first, who is told after", said)
     add("lineup_box", "a roster with places goes and a raid is taken out", cut)
+    for case, start, timing, lineup in (("a move and a removed roster with places", three.start + timedelta(hours=1), None, L(hy, (RID, 1), ony)),
+                                        ("a raid taken out and a roster with places goes", None, {"confirm": True}, L(hy, (RID, 1))),
+                                        ("the raids alone", None, None, L(hy, ony)), ("the start alone", three.start + timedelta(hours=1), None, None),
+                                        ("a setting and a reorder", None, {"lock_hours_before": 6}, L(hy, ony, (RID, 2))),
+                                        ("everything", three.start + timedelta(days=1), {"lock_hours_before": 6, "confirm": True}, L(hy, (RID, 1)))):
+        b = event_edit.edit_box(reg, rs, three, start, timing, lineup)
+        assert b["verb"] == "Save" and b["diff"], (case, b)
+        if case.startswith("a move and") or case == "everything":
+            assert any("dropped" in x for x in b["sentences"]), ("what is lost is always said", case, b)
+        add("edit_box", case, b)
+    add("edit_box", "nothing changed", event_edit.edit_box(reg, rs, three, None, None, None))
+    add("edit_box", "locked raids", event_edit.edit_box(reg, rs, lk, None, None, L(RID, ony)))
     bd3.layout = was
     lk.fill_asks.append(rc.FillAsk(discord_id=ms[11].discord_id, display_name=ms[11].display_name, kind="other", role="healer",
                                    character="X", spec="Holy", reason="short 1 healer"))
