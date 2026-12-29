@@ -73,10 +73,12 @@ export type SplitPick = { key: string; label: string; value: string; same?: stri
 /** The Priority pieces the schedule editor and Edit event share: (an event's) Who gets a seat — First to join or By
  *  priority —, the five weights from 0 to the server's highest (the schedule's own "" = the raid's, shown as `same(k)`),
  *  and the split select(s). Labels and value words are the server's (PAGE_WORDS priority / split / schedule_fields). */
-export function PriorityFields({ words, weights, maxWeight, same, onWeight, splits, policies, firstCome }: {
+export function PriorityFields({ words, weights, maxWeight, same, onWeight, splits, policies, firstCome, keys = PRIORITY_KEYS }: {
   words: PageWords; weights: Record<string, string>; maxWeight: number; same?: (key: string) => string;
   onWeight: (key: string, value: string) => void; splits: SplitPick[]; policies: string[];
   firstCome?: { value: boolean; onChange: (v: boolean) => void };
+  /** the weights drawn (a Raid team has no signup order and no regulars to weigh) */
+  keys?: readonly (typeof PRIORITY_KEYS)[number][];
 }) {
   const F = words.schedule_fields;
   const data = (k: string) => [...(same ? [{ value: SAME, label: same(k) }] : []),
@@ -91,7 +93,7 @@ export function PriorityFields({ words, weights, maxWeight, same, onWeight, spli
         </Input.Wrapper>
       )}
       <Group gap="md" align="flex-end" wrap="wrap">
-        {PRIORITY_KEYS.map((k) => (
+        {keys.map((k) => (
           <Select key={k} label={words.priority[k]} w={190} maw="100%" allowDeselect={false} comboboxProps={{ withinPortal: true }}
             value={weights[k] || (same ? SAME : null)} data={data(k)} onChange={(v) => onWeight(k, !v || v === SAME ? "" : v)} />
         ))}

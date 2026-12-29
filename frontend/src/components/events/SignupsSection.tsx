@@ -1,4 +1,4 @@
-import type { EventPerson, EventView, Meta, Person } from "../../api";
+import type { EventPerson, EventView, MemberPerson, Meta, Person } from "../../api";
 import { ViewSection } from "../Facts";
 import { GameIcon } from "../Icons";
 import { fail } from "../Page";
@@ -35,11 +35,21 @@ export function SignupsSection({ ev, meta, onDone }: { ev: EventView; meta: Meta
       label: meta.page_words.switch_item.split("{button}").join(r.button).split("{to}").join(r.to),
       onPick: () => { switchPress(r, { scope: "event" }).catch(fail); } };  // a Signups row's switch is the whole event (issue 15)
   });
+  const right = live ? (x: EventPerson | MemberPerson) => { const p = x as EventPerson; return <MemberMenu run={ev.key} uid={p.uid} name={p.display_name} onDone={onDone} onAnswer={answerFor(p)} switches={switchesFor(p)} />; } : undefined;
+  // a Raid team event (Jon, 2026-12-28): nobody signs up, so the raiders by whether they can come, then the guests
+  if (ev.raid_team) return (
+    <ViewSection title={meta.page_words.team_title} action={live ? <SomeoneElse run={ev.key} people={ev.people} onDone={onDone} label={meta.page_words.team_add} /> : undefined}>
+      <SignupTabs tabs={["in", "out", "away", "guests"]} words={meta.page_words.team_tabs} meta={meta} rows={ev.signups.rows}
+        counts={{ in: ev.signups.joined, out: ev.signups.no_thanks, away: ev.signups.away, guests: ev.signups.guests }} right={right} />
+      {answerDialog}
+      {switchDialog}
+    </ViewSection>
+  );
   return (
     <ViewSection title="Signups" action={live ? <SomeoneElse run={ev.key} people={ev.people} onDone={onDone} /> : undefined}>
       <SignupTabs tabs={["in", "maybe", "sub", "out", "none"]} meta={meta} rows={ev.signups.rows}
         counts={{ in: ev.signups.joined, maybe: ev.signups.tentative, sub: ev.signups.bench, out: ev.signups.no_thanks, none: ev.signups.no_answer }}
-        right={live ? (x) => { const p = x as EventPerson; return <MemberMenu run={ev.key} uid={p.uid} name={p.display_name} onDone={onDone} onAnswer={answerFor(p)} switches={switchesFor(p)} />; } : undefined} />
+        right={right} />
       {answerDialog}
       {switchDialog}
     </ViewSection>

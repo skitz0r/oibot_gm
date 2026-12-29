@@ -20,10 +20,12 @@ from .. import assignments
 from .. import consequences as cq
 from .. import inbox
 from .. import raidcycle as rc
+from .. import teamrun
 from ..constants import CONFIRM_WORDS
 from ..consequences import later_places_sentence, leave_follow_consequence
 from ..registry import RegistryError
 
+NOT_TEAM = "This event takes answers on its signup sheet."
 QUEUE_NOTE = "You'll go to the back of the queue if you change. Change anyway?"
 
 
@@ -58,14 +60,31 @@ def sheet_row_extras(reg, ev, m, rs=None) -> dict:
     live = ev.state in ("open", "locked")
     leaving = bool(m and ev.follows and m.discord_id in ev.leaving)
     on_night = seated or bool(m and ev.follows and s is not None and s.status == "in")
-    return {"may_answer": (ev.state == "open" and rc.on_bench_side(reg, ev, m) and not ev.follows) if m else False,
-            "may_cant": (seated or (locked and s is not None and s.status == "in")) and not ev.follows,
+    squad = rc.raid_team(reg, ev)  # its own two answers instead (team_answer)
+    return {"may_answer": (ev.state == "open" and not squad and rc.on_bench_side(reg, ev, m) and not ev.follows) if m else False,
+            "may_cant": (seated or (locked and s is not None and s.status == "in")) and not ev.follows and not squad,
             "may_leave": bool(ev.follows and live and on_night and not leaving),
             "may_stay": leaving and live,
             "leave_consequence": " ".join(leave_follow_consequence(reg, ev, seated, lead_seated)) if ev.follows else None,
             "cant_consequence": cant_consequence(reg, ev, seated, lead_seated, held) if locked else None,
             "queue_note": QUEUE_NOTE if adhoc and ev.state == "open" and s is not None and s.status == "in" else None,
             "receipt": rc.answer_receipt(reg, ev, m).replace("**", "") if m else None}
+
+
+def team_answer(reg, rs, ev, m, s, seat) -> dict | None:
+    """A Raid team event's own answers on the site (Jon, 2026-12-28), None on any other: {yes, no (each button's words, null when it
+    does nothing now), consequence (Can't make it's confirm once they hold a seat, else null)}. Before the roster is posted
+    they say whether they can make it; after, the rostered confirm their seat or give it up, and someone who gave it up can
+    come back. The roster post's buttons are the same verb (RaidMixin.team_press)."""
+    if m is None or ev.follows or not rc.raid_team(reg, ev) or ev.state not in ("open", "locked"):
+        return None
+    status = s.status if s else None
+    if ev.state == "open":
+        return {"yes": teamrun.YES if status == "out" else None, "no": teamrun.NO if status == "in" else None, "consequence": None}
+    seated = m.discord_id in teamrun.seated_ids(rs, ev)
+    return {"yes": teamrun.YES if (seated and str(m.discord_id) not in ev.confirms) or (status == "out" and not seated) else None,
+            "no": teamrun.NO if seated or status == "in" else None,
+            "consequence": "Your seat opens, and the officers are told. You can come back while the seat is still open." if seated else None}
 
 
 def me_sheet_row(reg, rs, ev, m, uid: int) -> dict:
@@ -80,9 +99,10 @@ def me_sheet_row(reg, rs, ev, m, uid: int) -> dict:
             "status": s.status if s else None, "label": rc.LABELS.get(s.status, s.status) if s else None, "character": s.character if s else None, "note": s.note if s else None,
             "rostered": bool(seat), "roster": (seat[0] + 1) if seat else None, "kind": rc.run_kind(reg, ev),
             # the badge in words ("not rostered" for a joiner the lock left out — never "Join" on a locked run) and the run's state
-            "badge": rc.answer_word(ev, s.status if s else None, (seat[0] + 1) if seat else None), "state_word": rc.RUN_STATE_WORDS.get(ev.state, ev.state),
+            "badge": rc.answer_word(ev, s.status if s else None, (seat[0] + 1) if seat else None, rc.raid_team(reg, ev)), "state_word": rc.state_word(reg, ev),
             "regular": bool(m) and any(mm.discord_id == m.discord_id for mm, _c in rc.run_regulars(reg, ev)) and not rc.is_test_run(reg, ev),
             "confirms": rc.run_confirms(reg, ev), "then": rc.follow_words_of(reg, ev) or None, "lead_raid": rc.lead_name_of(reg, ev) or None,
+            "team": team_answer(reg, rs, ev, m, s, seat),
             # what they play in THIS raid when an officer switched them for it alone (issue 15; rc.plays_words): a sentence
             "plays": rc.plays_words(reg, ev, s),
             # what they keep up on this event, every roster they are on, in any state (assignments.mine): plain names
@@ -105,6 +125,21 @@ def install_me_api(app: FastAPI, bot, *, who, body, find_live, resolve_member, r
         r = rc.answer_receipt(v.reg, ev, m)
         # the site's words (rc.site_words): never a Discord time stamp
         return {"message": rc.site_words(v.reg, r), "receipt": r, "line": rc.site_words(v.reg, line or "")}
+
+    @app.post("/api/me/run/{key}/team")
+    async def me_team(request: Request, key: str):
+        """My own I'll be there / Can't make it on a Raid team event {yes: true | false}: RaidMixin.team_press, the roster
+        post's buttons' verb. A signup event refuses it (NOT_TEAM)."""
+        v, d = await body(request)
+        m = me_of(v)
+        rs, ev = run_of(v, key)
+        if not isinstance(d.get("yes"), bool) or not rc.raid_team(v.reg, ev):
+            return JSONResponse({"error": NOT_TEAM}, status_code=400)
+        try:
+            line = await bot.team_press(v.reg, rs, ev, m, d["yes"], source="me_page")
+        except (RegistryError, ValueError) as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+        return {"message": rc.site_words(v.reg, line)}
 
     @app.post("/api/me/run/{key}/answer")
     async def me_answer(request: Request, key: str):

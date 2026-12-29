@@ -1009,7 +1009,19 @@ ARCHIVE_DAYS = (1, 2, 3, 7, 14, 30)  # the presets for archive_days and the guil
 NEW_CHANNEL_NAME_MAX = 90  # Discord's 100, with room for its own de-duplication
 NEW_CHANNEL_DAYS = "Pick how many days after the event from the list."
 NEW_CHANNEL_NAME_BAD = "A channel name needs a letter or a number."
-SCHEDULE_FIELDS = ("name", "kind", "active", "slots", "days", "time", "rosters", "weights", "follow", "lineup") + SCHEDULE_CADENCE + SCHEDULE_CHANNELS + NEW_CHANNEL_FIELDS
+# RAID TEAM (Jon, 2026-12-28): a schedule or a one-off is one of two kinds. Signups (the default): people answer a sheet.
+# Raid team (`raid_team` True): no sheet; every raider with no recorded absence is expected (teamrun.py) and an officer
+# posts the roster. The other three belong to a Raid team's roster post: I'll be there / Can't make it under it, the
+# reminder posted that many hours before the raid for whoever has not answered (None = no reminder), and whether Post
+# roster opens with its ping ticked. Each unset = off. Never a raid's setting; stamped on the run dict at open.
+TEAM_FIELDS = ("raid_team", "confirm_buttons", "confirm_remind_hours", "roster_ping")
+TEAM_BOOLS = ("raid_team", "confirm_buttons", "roster_ping")
+# what a Raid team event runs on whatever its schedule holds: it appears a week ahead, nothing happens by the clock, no
+# DM goes out, and nobody is first come (a schedule switched back to Signups finds its own sheet timing again)
+TEAM_TIMING = {"signup_lead_hours": 168, "nudge_hours_before": 24, "lock_hours_before": 24, "confirm_hours_before": 6, "nudge": False,
+               "autofill": False, "open_dm": False, "confirm": False, "auto_lock": False, "auto_lock_fill": False, "extra_rosters": False}
+TEAM_NO_WEIGHT = ("signup_order", "regular")  # weights that mean nothing with no signups: always 0 on a Raid team
+SCHEDULE_FIELDS = ("name", "kind", "active", "slots", "days", "time", "rosters", "weights", "follow", "lineup") + SCHEDULE_CADENCE + SCHEDULE_CHANNELS + NEW_CHANNEL_FIELDS + TEAM_FIELDS
 # `lineup` (set_schedule): the whole lineup [{raid, rosters[, starts]}] at once, replacing rosters / follow / then — a
 # schedule row keeps its raids past the second under `then` (to_stored_schedule / from_stored_schedule)
 # the values a schedule OWNS (C7: nine, then issue 14's Auto Lock and its auto-fill): every stored schedule carries them written out in full (write_out_timing), seeded
@@ -1562,6 +1574,8 @@ def schedule_value(field: str, value):
         return channel_value(value)
     if field in NEW_CHANNEL_FIELDS:
         return new_channel_value(field, value)
+    if field in TEAM_FIELDS:
+        return team_value(field, value)
     if field == "weights":
         return schedule_weights(value)
     if field == "name":
@@ -1605,6 +1619,39 @@ def schedule_value(field: str, value):
     if field == "then":  # a row's raids past the second (set_schedule writes them through `lineup`)
         return parse_then(value)
     raise RegistryError(no_setting(field, "schedule setting"))
+
+
+TEAM_REMIND_BAD = "Pick how many hours before the raid the confirmation reminder is posted."
+
+
+def team_value(field: str, value):
+    """One TEAM_FIELDS setting in its stored form: a switch keeps only True, the reminder a number of hours above 0;
+    None = off."""
+    if field in TEAM_BOOLS:
+        return True if value is not None and parse_bool(value) else None
+    if value is None or isinstance(value, bool) or str(value).strip().lower() in ("", "0", "off", "none", "no"):
+        return None
+    try:
+        h = float(value)
+    except (TypeError, ValueError):
+        raise RegistryError(TEAM_REMIND_BAD) from None
+    if not 0 < h <= 168:
+        raise RegistryError(TEAM_REMIND_BAD)
+    return int(h) if h == int(h) else h
+
+
+def team_args(d) -> dict:
+    """The TEAM_FIELDS a one-off's form sent (its `team`), validated: {} unless it is a Raid team."""
+    if not isinstance(d, dict) or team_value("raid_team", d.get("raid_team")) is None:
+        return {}
+    return {f: v for f in TEAM_FIELDS if (v := team_value(f, d.get(f))) is not None}
+
+
+def as_raid_team(eff: dict, raid_weights: dict, own_weights: dict) -> dict:
+    """A schedule's (or a one-off's) settings as a Raid team runs them: TEAM_TIMING over whatever it holds, the raid's
+    own weights under its own, signup order and regulars counting for nothing."""
+    w = {**RAID_WEIGHT_DEFAULTS, **(raid_weights or {}), **(own_weights or {}), **{k: 0 for k in TEAM_NO_WEIGHT}}
+    return {**eff, **TEAM_TIMING, "raid_team": True, "weights": w}
 
 
 def schedule_weights(value) -> dict | None:
@@ -1718,7 +1765,10 @@ def schedule_def_of(rd: dict, sid: str | None) -> dict:
         eff[k] = parse_bool(eff[k])
     for k in SCHEDULE_CHANNELS + NEW_CHANNEL_FIELDS:  # the schedule's own channel (or made channel), else None: never a raid's
         eff[k] = s.get(k) if s.get(k) is not None else None
+    eff.update({k: s.get(k) for k in TEAM_FIELDS})
     eff["weights"] = {**RAID_WEIGHT_DEFAULTS, **base_w, **own_w}
+    if eff["raid_team"]:
+        eff = as_raid_team(eff, rd.get("weights"), own_w)
     eff["class"] = cls
     source = {k: ("own" if k in own else inherited) for k in SCHEDULE_CADENCE}
     source["weights"] = {k: ("own" if k in own_w else inherited) for k in RAID_WEIGHT_DEFAULTS}
@@ -1807,7 +1857,8 @@ def write_out_timing(row: dict, rd: dict) -> dict:
     resolves to today against the effective raid `rd` (schedule_def_of — own, then the raid's and RAID_DEFAULTS for a
     recurring row, own then ADHOC_DEFAULTS for a pickup row, the reminder halfway where the row moves the opening or the
     lock without its own). A value the row holds is never replaced. Pure."""
-    eff = schedule_def_of({**rd, "schedules": [row]}, row["id"])
+    # a Raid team row keeps its own Signups timing underneath (TEAM_TIMING is laid over it when it is read)
+    eff = schedule_def_of({**rd, "schedules": [{k: v for k, v in row.items() if k != "raid_team"}]}, row["id"])
     out = {**row}
     for k in SCHEDULE_TIMING:
         v = eff[k]
@@ -5490,6 +5541,10 @@ class Registry:
         seat = ev.seat_of(uid)
         called = any(c.discord_id == uid for c in ev.callouts)
         adhoc = rc.run_kind(self, ev) == "adhoc"
+        # a Raid team event expected them without asking: left off its roster, or rostered elsewhere, is nothing they missed
+        assumed = bool(sg and sg.source in rc.TEAM_AUTO and sg.source != "absence")
+        if assumed and seat is None and not called:
+            return None
         joined = bool(sg and sg.status in ("in", "sub"))
         regular = (not adhoc) and uid in (ev.regulars or [])
         if not (regular or joined or seat is not None or called):

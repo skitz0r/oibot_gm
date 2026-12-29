@@ -22,7 +22,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, ValidationError
 
-from .. import comp as comp_mod, inbox, ops as ops_mod, raid_views as dr, raidcycle as rc, render
+from .. import comp as comp_mod, inbox, ops as ops_mod, raid_views as dr, raidcycle as rc, render, teamrun
 from .. import consequences as cq
 from .. import event_view, raid_page
 from .. import armory as armory_mod, discord_armory, standing as standing_mod
@@ -1101,7 +1101,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
                 "lineup": rc.run_lineup(reg, rs, ev), "start_local": reg.local(ev.start, "%Y-%m-%dT%H:%M"),
                 "cancel_tells_channel": rc.cancel_tells_channel(rs, ev),
                 "run_title": dr.run_title(reg, ev),  # the run named once, as Discord names it (a confirm's title)
-                "state_word": rc.RUN_STATE_WORDS.get(ev.state, ev.state)}  # the state in words (meta.run_states), History and the drawer print it
+                "state_word": rc.state_word(reg, ev)}  # the state in words (meta.run_states), History and the drawer print it
         if not full:
             return base
         from ..raid_views import run_times
@@ -1111,11 +1111,14 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         # `rosters`: given by a caller that drew its own; else the roster (locked) or the officers' layout (open)
         board_rosters = (rosters if rosters is not None else ev.all_rosters if ev.state != "open" and ev.all_rosters
                          else rc.board_rosters(reg, ev, rc.board_layout(reg, ev), rc.run_size(reg, ev)))
+        # a Raid team event's ticks on the board: the rostered who said they'll be there (its first raid holds them)
+        said = rc.first_part(rs, ev).confirms if rc.confirm_buttons(reg, ev) else {}
+        ticks = [p.signup_name for p in ev.seated() if str(rc.player_uid(ev, p)) in said] if said else []
         absences = [{"display_name": m.display_name, "start": a.start, "end": a.end, "reason": a.reason, "signed": str(m.discord_id) in ev.signups}
                     for m in reg.members.values() for a in m.absences if a.start <= day <= a.end]
         busy = rc.conflicts(rs, ev) if live else {}
         plan = rc.role_plan(reg, rs, ev) if live else None  # the planner's suggestions (computed on view, never stored), once per run
-        return {**base,
+        return {**base, "ticks": ticks,
                 "timeline": {"nudge": t12(reg, soft) if rc.team_setting(t, "reminders") != "none" else None, "lock": t12(reg, hard),
                              "confirm": (clock12(reg, confirm) if confirm.date() == ev.start.astimezone(reg.tz).date() else t12(reg, confirm)) if rc.run_confirms(reg, ev) else None,
                              "locked_at": clock12(reg, ev.locked_at) if ev.locked_at else None},
@@ -1175,7 +1178,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         failed = None
         if ev.lock_error and ev.state == "open":
             failed = f"Lock failed {t12(reg, ev.lock_tried_at)} — the sheet stays open, retrying: {ev.lock_error}" if ev.lock_tried_at else f"Lock failed — {ev.lock_error}"
-        remind_no = rc.remind_refusal(reg, ev) if locked else None
+        remind_no = (teamrun.remind_refusal(reg, rs, ev) if rc.raid_team(reg, ev) else rc.remind_refusal(reg, ev)) if locked else None
         end_no = rc.end_refusal(ev)
         reopen_no = rc.reopen_refusal(reg, ev) if ev.state in ("done", "cancelled") else None
         first_locked = rc.first_part(rs, ev).state == "locked"  # Unlock is offered while the event's first raid is locked
@@ -2315,6 +2318,14 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         out.update(new_channel_args(t))  # a channel the bot makes for it (registry.NEW_CHANNEL_FIELDS)
         return out
 
+    def team_arg(d: dict) -> dict:
+        """The New event form's Raid team (registry.TEAM_FIELDS): `team` {confirm_buttons, confirm_remind_hours,
+        roster_ping} → its settings with raid_team on; {} for a signup event (no `team`)."""
+        from ..registry import team_args
+
+        t = d.get("team")
+        return team_args({**t, "raid_team": True}) if isinstance(t, dict) else {}
+
     OPEN_UNREAD = cq.OPEN_UNREAD
     open_box = cq.open_box_for  # the one box /raid open prints too
 
@@ -2345,6 +2356,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             return box_refused(e)
         try:
             own_args = channel_args(d)
+            squad = team_arg(d)
         except RegistryError as e:
             return box_refused(e)
         own = own_args.get("sheet_channel")  # the New event form's own sheet channel: a one-off posts there
@@ -2369,7 +2381,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         except (RegistryError, KeyError, ValueError, TypeError):
             p["box"] = None
         if "lineup" in d:  # only the New event page sends a lineup: every other caller's preview stays as it was
-            p.update(event_view.new_event_view(v.reg, rs, rid, p, first_n or 1))
+            p.update(event_view.new_event_view(v.reg, rs, rid, p, first_n or 1, squad or None))
         return p
 
     @app.post("/api/raid/{rid}/open")
@@ -2398,6 +2410,8 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
             chans = channel_args(d)
             if chans:
                 auto["channels"] = chans
+            if squad := team_arg(d):
+                auto["raid_team"] = squad
             start, sid, _note = rc.open_when(reg, rid, when, sid)
             rc.refuse_past_start(reg, start, reg.now_local())  # a mistyped year would open a run the scheduler may close at once
             if later:  # the whole lineup's rules (a raid twice, more than four, starts in order) before anything is written
@@ -2430,7 +2444,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
                                                          **({"beside": True} if beside else {})))
         except (RegistryError, ValueError) as e:
             return box_refused(e)
-        return {"message": f"Opened {dr.run_title(reg, ev)}" + ("" if ev.message_id else " (no signup channel set — sheet not posted)")
+        return {"message": f"Opened {dr.run_title(reg, ev)}" + ("" if ev.message_id or rc.raid_team(reg, ev) else " (no signup channel set — sheet not posted)")
                 + (f", then {words}" if (words := rc.follow_words_of(reg, ev)) else ""), "key": ev.key}  # the run's own follow-on, never the request's
 
     @app.post("/api/admin/placement")

@@ -124,6 +124,7 @@ export function ChannelFields({ section, values, onChange, onPatch, about, gone,
       </Accordion.Item>
     </Accordion>
   );
+  if (top && !rest.length) return field(top);  // the lead alone: nothing to fold away
   return top ? <Stack gap="sm">{field(top)}{fold}</Stack> : fold;
 }
 

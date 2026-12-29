@@ -40,6 +40,16 @@ export function MyAnswer({ s, characters, meta, ask, onDone, flash, link }: {
       ok(x.message);
     } catch (e) { fail(e); } finally { setBusy(null); onDone(); }
   }
+  // a Raid team event: the roster post's two buttons, here (the server says which one does something now)
+  async function team(yes: boolean) {
+    const words = (yes ? s.team?.yes : s.team?.no) || "";
+    if (!yes && s.team?.consequence && !(await ask({ title: `Can't make ${s.raid} · ${s.when}?`, message: s.team.consequence, confirmLabel: words, color: "red" }))) return;
+    setBusy(yes ? "yes" : "no");
+    try {
+      const r = await api.post<{ message: string }>(`/api/me/run/${encodeURIComponent(s.key)}/team`, { yes });
+      ok(r.message);
+    } catch (e) { fail(e); } finally { setBusy(null); onDone(); }
+  }
   // a follow-on (design §5.62): leave after the lead, or take it back
   async function leave() {
     const r = await ask({ title: `Leaving after ${s.lead_raid}?`, message: s.leave_consequence || "", confirmLabel: "Leaving early", color: "red",
@@ -72,6 +82,12 @@ export function MyAnswer({ s, characters, meta, ask, onDone, flash, link }: {
             <Button key={st} size="compact-sm" variant={s.status === st && (!pick || pick === s.character) ? "filled" : "default"} color={st === "out" ? "red" : st === "sub" ? "yellow" : st === "maybe" ? "gray" : "teal"}
               loading={busy === st} disabled={busy !== null || (s.status === st && (!pick || pick === s.character))} onClick={() => answer(st)}>{meta.labels[st] || st}</Button>
           ))}
+        </Group>
+      )}
+      {s.team && (s.team.yes || s.team.no) && (
+        <Group gap={6} wrap="wrap">
+          {s.team.yes && <Button size="compact-sm" loading={busy === "yes"} disabled={busy !== null} onClick={() => team(true)}>{s.team.yes}</Button>}
+          {s.team.no && <Button size="compact-sm" variant="default" loading={busy === "no"} disabled={busy !== null} onClick={() => team(false)}>{s.team.no}</Button>}
         </Group>
       )}
       {s.may_cant && <Group gap={6}><Button size="compact-sm" variant="subtle" color="red" loading={busy === "cant"} disabled={busy !== null} onClick={cant}>Can't make it…</Button></Group>}

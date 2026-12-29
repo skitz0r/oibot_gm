@@ -608,6 +608,17 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        roster, plain text) never ticks it; never for a test run. Nobody DMed; no log or ops line.
                        MESSAGE THE ROSTER (Jon, 2026-12-13) lives in board_post.py: BoardPostMixin.message_roster posts an officer's
                        words in roster_thread (the same thread), mentioning roster_ids only (AllowedMentions users = them).
+  teamrun.py           RAID TEAM events (Jon, 2026-12-28), the second kind of schedule and one-off (registry.TEAM_FIELDS: raid_team ·
+                       confirm_buttons · confirm_remind_hours · roster_ping; rc.raid_team(reg, ev) = THE test). THE rules, no Discord:
+                       expected_raiders (the schedule's regulars, else standing.is_raider is not False), fill_in / sync = the expected
+                       as signup rows of source rc.TEAM_AUTO (assumed = in; elsewhere, absence = out), worked out again at open and
+                       every scheduler minute before the post, never over a row somebody gave; seated_ids, tally / tally_words (who
+                       said they'll be there), confirm / note_given_up / come_back (RaidEvent.confirms and gave_up on the first raid),
+                       remind_refusal, reminder_due (once, start − N h, not when posted later). YES / NO / REMIND = the button words
+  discord_team.py      TeamMixin (under RaidMixin) + TeamButton (DynamicItem, id carries the guild key): team_lock (Post roster = the lock
+                       with fill=False, then board_post.post_board), team_press (THE verb of I'll be there / Can't make it, from the
+                       roster post and POST /api/me/run/{key}/team), remind_unconfirmed (one channel message, mentions only the
+                       rostered unanswered; RaidMixin.remind routes here), team_minute (the clock). Nobody is DMed
   board_post.py        BoardPostMixin (design 2026-11-27-post-board; RaidMixin's base, so every client and test bot has it) = THE event's board post:
                        MESSAGE THE ROSTER (Jon, 2026-12-13): message_roster(reg, rs, ev, text, by, by_id, via) = THE officer's
                        words in the roster thread (jobs_post.roster_thread) followed by the mentions of roster_ids and nobody

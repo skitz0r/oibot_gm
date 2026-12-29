@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 
 from . import consequences as cq
 from . import raidcycle as rc
+from . import teamrun
 from .constants import PAGE_WORDS, field_help, hours_words, switch_words
 from .presets import CADENCE_FIELDS, PRESETS
 from .registry import (
@@ -24,6 +25,7 @@ from .registry import (
     SCHEDULE_CHANNELS,
     SCHEDULE_TIMING,
     SPLIT_POLICIES,
+    TEAM_FIELDS,
     channel_slug,
     Registry,
     RegistryError,
@@ -64,13 +66,40 @@ NEXT_EVENTS = 3  # Next events: the schedule's next three nights
 CHIPS = {True: "active", False: "paused"}
 GONE_TAIL = ", so this schedule opens no events"  # after rc.gone_sentence's raids: the one sentence the page shows
 # what the editor sends back (`stored`): every setting set_schedule takes, the lineup in place of rosters / follow / then
-STORED_FIELDS = ("name", "kind", "active", "slots", "days", "time", "weights", "lineup") + SCHEDULE_CADENCE + SCHEDULE_CHANNELS + NEW_CHANNEL_FIELDS
+STORED_FIELDS = ("name", "kind", "active", "slots", "days", "time", "weights", "lineup") + SCHEDULE_CADENCE + SCHEDULE_CHANNELS + NEW_CHANNEL_FIELDS + TEAM_FIELDS
 # the editor's sheet-timing choices (hours before the start; a fill ask's wait in hours), each in the words the page
 # prints — a value a schedule, a raid's suggestion or a preset holds is added in its place, so a stored value is never
 # missing from its select
 HOUR_CHOICES = (1, 2, 3, 4, 6, 8, 12, 18, 24, 36, 48, 60, 72, 96, 120, 144, 168)
 ASK_CHOICES = (1, 2, 3, 4, 6, 8, 12, 24)
 MAX_WEIGHT = 6  # a priority weight's highest choice (the Raids page's Priority selects too)
+
+
+# how long before the raid a Raid team's confirmation reminder is posted
+REMIND_CHOICES = (2, 4, 6, 12, 24, 48)
+
+
+def remind_choices(own=()) -> list[dict]:
+    """[{value, words}]: the Confirmation reminder's choices ('24 hours before'), any other value in `own` in its place."""
+    return [{"value": _num(h), "words": f"{hours_words(h)} before"} for h in sorted({*map(float, REMIND_CHOICES), *(float(x) for x in own if x)})]
+
+
+def team_block(reg: Registry) -> dict:
+    """What the Raid team half of the schedule and New event forms shows: {hours (the reminder's choices), expected ("Rank 3
+    and above, 33 raiders": Config's Raiders rank, else every member with a main), unlinked {words, names} (members the bot
+    can't count as raiders, because none of their characters is linked) | null}."""
+    from . import standing
+
+    mains = [m for m in reg.members.values() if m.main and not m.test and not m.left_at]
+    known = [(m, standing.is_raider(reg, m)) for m in mains]
+    ranked = any(r is not None for _m, r in known)
+    n = sum(1 for _m, r in known if r is not False)
+    words = (PAGE_WORDS["expected_n"].format(rank=standing.raider_rank_words(reg.config.raider_rank, reg), n=n) if ranked
+             else PAGE_WORDS["expected_every"].format(n=n))
+    loose = sorted((m.display_name for m, r in known if r is False and not any(c.armory for c in m.active())), key=str.lower)
+    unlinked = {"words": PAGE_WORDS["unlinked_one"] if len(loose) == 1 else PAGE_WORDS["unlinked_n"].format(n=len(loose)), "names": loose} if loose else None
+    return {"hours": remind_choices(s.get("confirm_remind_hours") for s in reg.all_schedules()),
+            "expected": words.replace(" 1 raiders", " 1 raider"), "unlinked": unlinked}
 
 
 def _fact(label: str, value: str, href: str | None = None, *, hint: str | None = None) -> dict:
@@ -221,12 +250,13 @@ def editor_options(reg: Registry, names: dict | None = None) -> dict:
     hours = {f: [{"value": _num(h), "words": hours_words(h) if f == "fill_ask_hours" else f"{hours_words(h)} before"}
                  for h in sorted(set(map(float, ASK_CHOICES if f == "fill_ask_hours" else HOUR_CHOICES)) | v)]
              for f, v in seen.items()}
+    hours["confirm_remind_hours"] = base["team"]["hours"]
     return {"raids": raids, "adhoc": {"timing": {k: ADHOC_DEFAULTS[k] for k in SCHEDULE_TIMING if k in ADHOC_DEFAULTS},
                                       "weights": dict(ADHOC_WEIGHTS)},
             "lineups": base["lineups"], "lineup_max": base["lineup_max"], "lineup_full": base["lineup_full"], "hours": hours,
             "presets": [{"name": p[1], "values": dict(zip(CADENCE_FIELDS, p[2:]))} for p in PRESETS],
             "split_policies": list(SPLIT_POLICIES), "max_weight": MAX_WEIGHT, "channels": channel_section(reg, {}, names),
-            "made_dates": made_dates(reg)}
+            "made_dates": made_dates(reg), "team": base["team"]}
 
 
 def stored_entry(s: dict) -> dict:
@@ -293,9 +323,11 @@ def _regulars(reg: Registry, rs, s: dict, sd: dict) -> dict | None:
         words = PAGE_WORDS["for_seats"].format(n=len(regs), seats=seats)
     else:  # its first raid left the game: no seats to count against, the regulars alone
         words = PAGE_WORDS["regulars_one"] if len(regs) == 1 else PAGE_WORDS["regulars_n"].format(n=len(regs))
+    if s.get("raid_team"):  # a Raid team's regulars are who is expected, never seats kept for them
+        words = PAGE_WORDS["regulars_one"] if len(regs) == 1 else PAGE_WORDS["regulars_n"].format(n=len(regs))
     out: dict = {"count": len(regs), "words": words, "short": None}
     if not regs:
-        out["expected"] = PAGE_WORDS["every_main"]
+        out["expected"] = teamrun.expected_words(reg, None) if s.get("raid_team") else PAGE_WORDS["every_main"]
     if row is not None and regs:
         out["short"] = dict(row["short"]) or None
         # the forecast (rc.series_forecast, as series_outlook attaches it); a paused schedule's as if resumed, shown
@@ -374,28 +406,32 @@ def schedule_json(reg: Registry, rs: "rc.RaidStore", sid: str, now: datetime | N
         details.append(_fact("First event" if active else "Next event if resumed", first))
     details += [_fact("Priority", rc.priority_words(reg, {"kind": s.get("kind"), "weights": sd.get("weights")})),
                 _fact(F["confirm"], rc.confirmation_words(bool(sd.get("confirm"))), hint="confirm")]
-    from .event_view import auto_lock_facts
+    from .event_view import auto_lock_facts, team_facts
 
-    details += auto_lock_facts(bool(sd.get("auto_lock", True)), bool(sd.get("auto_lock_fill")))  # issue 14
-    details.append(_fact(F["extra_rosters"], switch_words("extra_rosters", bool(sd.get("extra_rosters"))), hint="extra_rosters"))
-    if not pickup:
+    squad = bool(sd.get("raid_team"))
+    if squad:  # a Raid team schedule: no sheet, no lock, no DM (registry.TEAM_TIMING)
+        details = [*details[:-1], *team_facts(reg, sid, sd)]
+    else:
+        details += auto_lock_facts(bool(sd.get("auto_lock", True)), bool(sd.get("auto_lock_fill")))  # issue 14
+        details.append(_fact(F["extra_rosters"], switch_words("extra_rosters", bool(sd.get("extra_rosters"))), hint="extra_rosters"))
+    if not pickup and not squad:
         details.append(_fact(F["autofill"], switch_words("autofill", sd.get("autofill")), hint="autofill"))
-    if len(lineup) > 1:
+    if len(lineup) > 1 and not squad:
         details.append(_fact("Answers", PAGE_WORDS["answers_one"]))
     from .event_view import channel_facts
 
-    details += channel_facts(reg, {f: s.get(f) for f in SCHEDULE_CHANNELS}, names)  # only those that differ from the guild's
+    details += channel_facts(reg, {f: s.get(f) for f in SCHEDULE_CHANNELS if not (squad and f == "sheet_channel")}, names)  # only those that differ from the guild's
     details += made_facts(reg, s, starts[0] if starts else None)
 
     def before(h) -> str:
         return f"{hours_words(h)} before"
 
     open_n = len(reg.schedule_runs_open(sid, rs))
-    timing = [_fact("Sheet opens", before(sd["signup_lead_hours"])),
+    timing = [] if squad else [_fact("Sheet opens", before(sd["signup_lead_hours"])),
               _fact("Reminder", before(sd["nudge_hours_before"]) if sd.get("nudge") else PAGE_WORDS["no_reminder"], hint="nudge"),
               _fact("Locks", before(sd["lock_hours_before"]) if sd.get("auto_lock", True) else PAGE_WORDS["officer_locks"]),
               _fact("Confirm by", before(sd["confirm_hours_before"]) if sd.get("confirm") else PAGE_WORDS["not_asked"])]
-    if active or open_n:
+    if not squad and (active or open_n):
         timing.append(_fact("Open events keeping their own timing", str(open_n)))
 
     nxt, next_empty = [], None
@@ -414,12 +450,12 @@ def schedule_json(reg: Registry, rs: "rc.RaidStore", sid: str, now: datetime | N
             occ = rc.occurrence_stamp(reg, t)
             hit = find(sid, occ)
             nxt.append({"starts": reg.local12(t), "opens": reg.local12(opens),
-                        "locks": reg.local12(locks) if sd.get("auto_lock", True) else PAGE_WORDS["officer_locks"],
+                        "locks": None if squad else reg.local12(locks) if sd.get("auto_lock", True) else PAGE_WORDS["officer_locks"],
                         "start_iso": t.isoformat(), "occurrence": occ, "key": hit.key if hit is not None and not hit.dropped else None})
 
     boxes = {("pause" if active else "resume"): (cq.schedule_pause_box if active else cq.schedule_resume_box)(reg, rs, sid),
              "remove": cq.schedule_remove_box(reg, rs, sid)}
-    return {"id": sid, "name": _name(s), "active": active, "chip": CHIPS[active], "kind": s.get("kind") or "weekly",
+    return {"id": sid, "name": _name(s), "active": active, "chip": CHIPS[active], "kind": s.get("kind") or "weekly", "raid_team": squad,
             "gone": rc.gone_sentence(reg, gone, GONE_TAIL) if gone else None,
             "details": details, "lineup": lineup, "timing": timing, "next": nxt, "next_empty": next_empty,
             "regulars": _regulars(reg, rs, s, sd), "people": _people(reg, sid) if schedule_class(s.get("kind")) == "recurring" else [],

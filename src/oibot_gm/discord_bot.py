@@ -38,6 +38,7 @@ from .discord_news import NewsMixin, ProposalButton
 from .discord_raid import RaidContext, RaidMixin
 from .dm_ok_post import DmOkButton
 from .raid_buttons import FillButton, LootButton, LootPick, LootStartButton, PlaceButton, RunButton, SignupButton
+from .discord_team import TeamButton
 from .raid_commands import register_raid_commands
 from .raid_scheduler import RaidSchedulerMixin
 from .discord_registry import ApplicationButton, Guilds, RegisterButton, register_commands
@@ -912,7 +913,7 @@ class OibotGM(ListenMixin, FeedMixin, LootSurfaceMixin, LootMixin, LootLogMixin,
             walk(c)
         if bad:
             raise SystemExit("command descriptions over 100 chars: " + ", ".join(bad))
-        self.add_dynamic_items(SignupButton, FillButton, PlaceButton, RunButton, RegisterButton, ApplicationButton, GuideSelect, AbsenceButton, ProposalButton, CfgApplyButton,
+        self.add_dynamic_items(SignupButton, TeamButton, FillButton, PlaceButton, RunButton, RegisterButton, ApplicationButton, GuideSelect, AbsenceButton, ProposalButton, CfgApplyButton,
                                LootButton, LootPick, LootStartButton, LootWishButton, TestAnswerButton, AppealButton, TimesButton, DmOkButton)
         self.tree.on_error = self._on_command_error
 

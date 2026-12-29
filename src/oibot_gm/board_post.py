@@ -34,7 +34,7 @@ import logging
 
 import discord
 
-from . import ops as ops_mod, raidcycle as rc
+from . import ops as ops_mod, raidcycle as rc, teamrun
 from .jobs_post import has_jobs
 from .raid_views import board_post_embeds, run_title
 from .registry import RegistryError
@@ -47,6 +47,10 @@ BOARD_DEBOUNCE_S = 3.0  # a burst of changes (a drag, Auto-fill groups, a lock's
 BOARD_POST = "Post board"
 BOARD_UPDATE = "Update board post"
 BOARD_REMOVE = "Remove board post"
+# a Raid team event's words for the same three: posting is what fixes its roster
+ROSTER_POST = "Post roster"
+ROSTER_UPDATE = "Update roster post"
+ROSTER_REMOVE = "Remove roster post"
 BOARD_MOVE = "Move board post"
 BOARD_MOVED_DOWN = "The board post is now the newest message in {channel}."  # plain text's review of a Post board that moves an existing post to another channel
 BOARD_OVER = "This event is over, so its board can't be posted."
@@ -84,6 +88,16 @@ ROSTER_MESSAGE_FAILED = "The bot couldn't post in the roster thread, so nobody w
 ROSTER_MESSAGE_OVER = "This event is over, so its roster can't be messaged."
 # the ops line when the post's own channel was deleted (or closed to the bot) and it went up again where Board posts go now
 BOARD_GONE = "{title}: the board post's channel is gone, so it is posted again in {channel}."
+
+
+def post_words(reg, first) -> tuple[str, str, str]:
+    """(post, update, remove) as `first`'s event calls them: a Raid team posts its roster, any other event its board."""
+    return (ROSTER_POST, ROSTER_UPDATE, ROSTER_REMOVE) if rc.raid_team(reg, first) else (BOARD_POST, BOARD_UPDATE, BOARD_REMOVE)
+
+
+def in_event_words(reg, first, text: str) -> str:
+    """One of the answers above as `first`'s event says it: a Raid team's post is its roster, never a board."""
+    return text.replace("The board is", "The roster is").replace("board post", "roster post") if rc.raid_team(reg, first) else text
 
 
 def _closed(p) -> bool:
@@ -156,8 +170,33 @@ def _mention_chunks(uids: list[int], limit: int = 1900) -> list[str]:
     return [*out, cur] if cur else out
 
 
+class RosterEmbed(discord.Embed):
+    """A message of a Raid team event's roster post: `buttons` = (guild key, event key) on the one message that carries
+    I'll be there / Can't make it (the post's last), None on every other — an edit then takes old buttons off."""
+
+    buttons: tuple[str, str] | None = None
+
+    @classmethod
+    def of(cls, embed: discord.Embed, buttons: tuple[str, str] | None) -> "RosterEmbed":
+        e = cls.from_dict(embed.to_dict())
+        e.buttons = buttons
+        return e
+
+
+def _view_kw(embed: discord.Embed, *, edit: bool = False) -> dict:
+    """The message's buttons, for a send or an edit: nothing at all on an event that is no Raid team."""
+    if not isinstance(embed, RosterEmbed):
+        return {}
+    if embed.buttons:
+        from .discord_team import confirm_view
+
+        return {"view": confirm_view(*embed.buttons)}
+    return {"view": None} if edit else {}
+
+
 def _fp(embed: discord.Embed) -> str:
-    return hashlib.sha1(json.dumps(embed.to_dict(), sort_keys=True, default=str).encode()).hexdigest()[:16]
+    shown = {**embed.to_dict(), **({"buttons": embed.buttons} if isinstance(embed, RosterEmbed) else {})}
+    return hashlib.sha1(json.dumps(shown, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
 class BoardPostMixin:
@@ -201,7 +240,20 @@ class BoardPostMixin:
         return [e for e in rs.events.values() if e.dropped and e.board_posts and (e.event or e.follows) == eid]
 
     def _render(self, reg, rs, first) -> dict[str, list[discord.Embed]]:
-        return {p.key: board_post_embeds(reg, p, self.ico) for p in rc.event_parts(rs, first)}
+        parts = rc.event_parts(rs, first)
+        if not rc.raid_team(reg, first):
+            return {p.key: board_post_embeds(reg, p, self.ico) for p in parts}
+        asks = rc.confirm_buttons(reg, first)
+        ticks = {int(u) for u in first.confirms} if asks else None
+        drawn = {p.key: board_post_embeds(reg, p, self.ico, ticks=ticks) for p in parts}
+        live = asks and first.state == "locked"
+        if live and (last := drawn[parts[-1].key][-1]) is not None:
+            foot = last.footer.text if last.footer else None
+            words = f"✅ {teamrun.tally_words(rs, first)}"
+            last.set_footer(text=f"{words}\n{foot}" if foot else words)
+        buttons = (reg.key, first.key) if live else None
+        end = (parts[-1].key, len(drawn[parts[-1].key]) - 1)
+        return {k: [RosterEmbed.of(e, buttons if (k, i) == end else None) for i, e in enumerate(es)] for k, es in drawn.items()}
 
     @staticmethod
     def _board_send_kw(reg, first, p, i: int) -> dict:
@@ -223,7 +275,7 @@ class BoardPostMixin:
         and Embed) → "ok", "gone" (ONLY discord.NotFound: deleted by hand, posted again by the caller) or "failed" (any
         other error — Forbidden, a 5xx, a timeout: the id is kept, nothing new is posted, the next change tries again)."""
         try:
-            await ch.get_partial_message(int(mid)).edit(embed=embed, **view)
+            await ch.get_partial_message(int(mid)).edit(embed=embed, **{**_view_kw(embed, edit=True), **view})
             return "ok"
         except discord.NotFound:
             return "gone"
@@ -250,8 +302,11 @@ class BoardPostMixin:
         default; Discord's Post and ping): then ONE message under the post mentions everyone on the roster (ping_roster),
         and the answer says how many. Only the press pings: a live update, a move or a repost never mentions anyone.
         `ping_jobs` (the box's other tick) → everyone with an assignment is mentioned in the assignments' own post now,
-        and whoever gets their first one later (jobs_post.ping_jobs); not ticked on a first post: nobody is, and on a
+        and whoever gets their first one later (jobs_post.ping_jobs). A Raid team event not posted yet: its board locks
+        first, exactly as it stands (discord_team.TeamMixin.team_lock). Not ticked on a first post: nobody is, and on a
         later press what the post was put up with stands."""
+        if rc.raid_team(reg, ev):  # Post roster: the roster stands from here on, then its post goes up
+            fp = await self.team_lock(reg, rs, ev, channel=channel, by=by, seen=seen, fp=fp)
         fresh_post = not (rs.events.get(rc.first_part(rs, ev).key) or ev).board_posts
         line = await self._post_board(reg, rs, ev, channel=channel, by=by, by_id=by_id, via=via, seen=seen, fp=fp)
         if ping:
@@ -360,12 +415,12 @@ class BoardPostMixin:
                 res = await self._refresh_locked(reg, rs, first.key, verify=True)
                 where = channel_name(self, rs.events[first.key].board_channel_id or first.board_channel_id)
                 if res["failed"]:
-                    return BOARD_FAILED.format(channel=where)
+                    return in_event_words(reg, first, BOARD_FAILED.format(channel=where))
                 if res["reposted"] == 1:
-                    return BOARD_REPOSTED_ONE.format(channel=where)
+                    return in_event_words(reg, first, BOARD_REPOSTED_ONE.format(channel=where))
                 if res["reposted"]:
-                    return BOARD_REPOSTED.format(n=res["reposted"], channel=where)
-                return BOARD_CURRENT.format(channel=where)
+                    return in_event_words(reg, first, BOARD_REPOSTED.format(n=res["reposted"], channel=where))
+                return in_event_words(reg, first, BOARD_CURRENT.format(channel=where))
             resolved = rc.channel_of(reg, first, "board_channel")
             own = None
             if channel and int(channel) != (resolved or 0):
@@ -389,7 +444,7 @@ class BoardPostMixin:
                         await m.delete()
             try:
                 for p in parts:
-                    posted[p.key] = [await ch.send(embed=e, **self._board_send_kw(reg, first, p, i)) for i, e in enumerate(drawn[p.key])]
+                    posted[p.key] = [await ch.send(embed=e, **self._board_send_kw(reg, first, p, i), **_view_kw(e)) for i, e in enumerate(drawn[p.key])]
             except Exception as e:  # noqa: BLE001 — nothing is kept: every message just posted comes down again
                 log.warning("board post failed (%s → %s): %s", first.key, getattr(ch, "id", None), e)
                 await take_back()
@@ -414,7 +469,7 @@ class BoardPostMixin:
                     self._sent()[(reg.key, m.id)] = _fp(e)
         await ops_mod.audited(self.ops, reg, by, f"posted the board of {run_title(reg, first)} in {where}"
                               + (f" and made {where} its Board posts channel" if own else ""), via=via, by_id=by_id)
-        return BOARD_POSTED.format(channel=where)
+        return in_event_words(reg, first, BOARD_POSTED.format(channel=where))
 
     async def remove_board_post(self, reg, rs, ev, *, by: str, by_id: int | None = None, via: str = "web",
                                 seen: str | None = None, fp=None) -> str:
@@ -448,7 +503,7 @@ class BoardPostMixin:
                 await self._board_delete(cid, mid, first.key)
                 self._sent().pop((reg.key, mid), None)
         await ops_mod.audited(self.ops, reg, by, f"removed the board post of {run_title(reg, first)} from {where}", via=via, by_id=by_id)
-        return BOARD_REMOVED.format(channel=where)
+        return in_event_words(reg, first, BOARD_REMOVED.format(channel=where))
 
     # ---- the move (move_channels, under every raid's board lock)
     async def move_board(self, reg, rs, first) -> str | None:
@@ -476,7 +531,7 @@ class BoardPostMixin:
         posted: dict[str, list] = {}
         try:
             for p in parts:
-                posted[p.key] = [await ch.send(embed=e, **self._board_send_kw(reg, first, p, i)) for i, e in enumerate(drawn[p.key])]
+                posted[p.key] = [await ch.send(embed=e, **self._board_send_kw(reg, first, p, i), **_view_kw(e)) for i, e in enumerate(drawn[p.key])]
         except Exception as e:  # noqa: BLE001 — every new message comes down again; the old post stands
             log.warning("board move failed (%s → %s): %s", first.key, ch.id, e)
             for m in [m for ms in posted.values() for m in ms]:
@@ -598,7 +653,7 @@ class BoardPostMixin:
                     return
                 sent.pop((reg.key, mid), None)  # gone: posted again
             try:
-                m = await ch.send(embed=e, **self._board_send_kw(reg, first, p, i))
+                m = await ch.send(embed=e, **self._board_send_kw(reg, first, p, i), **_view_kw(e))
             except Exception as ex:  # noqa: BLE001 — the next change tries again
                 log.warning("board post of %s not posted again (%s): %s", p.key, getattr(ch, "id", None), ex)
                 out["failed"] += 1
@@ -620,7 +675,7 @@ class BoardPostMixin:
             done: list = []
             try:
                 for k, e in batch:
-                    done.append((k, await ch.send(embed=e, allowed_mentions=discord.AllowedMentions.none()), e))
+                    done.append((k, await ch.send(embed=e, allowed_mentions=discord.AllowedMentions.none(), **_view_kw(e)), e))
             except Exception as ex:  # noqa: BLE001 — nothing new is kept: the next change tries again
                 log.warning("board post of %s not re-posted in lineup order (%s): %s", p.key, getattr(ch, "id", None), ex)
                 for _, m, _ in done:

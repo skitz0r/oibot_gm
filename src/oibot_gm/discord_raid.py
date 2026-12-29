@@ -13,8 +13,9 @@ from datetime import datetime, timedelta, timezone
 
 import discord
 
-from . import assignments, dm_ok, guild_routing, ops as ops_mod, raidcycle as rc
+from . import assignments, dm_ok, guild_routing, ops as ops_mod, raidcycle as rc, teamrun
 from .board_post import BoardPostMixin
+from .discord_team import TeamMixin
 from .dm_ok_post import DmOkMixin
 from .jobs_post import JobsPostMixin
 from .discord_registry import Guilds
@@ -76,7 +77,7 @@ def _cq():
     return consequences
 
 
-class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
+class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
     """Methods the bot needs; mixed into OibotGM."""
 
     async def may_answer_for(self, interaction: discord.Interaction, reg, uid: int) -> bool:
@@ -781,7 +782,8 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             await self.refresh_sheet(reg, ev)
             if "health" in ev.cards:  # the officer card's counts and Suggested block follow the answers
                 await self.refresh_cards(reg, ev)
-            line = f"✅ {who}{s.character} {rc.LABELS[s.status]} for {label}" + (f" — {s.note}" if s.note and s.status != status else "")
+            said = rc.TEAM_WORDS.get(s.status, rc.LABELS[s.status]) if rc.raid_team(reg, ev) else rc.LABELS[s.status]
+            line = f"✅ {who}{s.character} {said} for {label}" + (f" — {s.note}" if s.note and s.status != status else "")
         elif status == "out":
             if ev.seat_of(m) and edit:  # an officer's No thanks for someone rostered: the seat goes, nobody is told
                 await self.quiet_drop(reg, rs, ev, m, by)
@@ -954,6 +956,8 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         """Post `ev`'s sheet in `channel` and keep its ids; the opening DMs follow when the event asks for them and `dm`
         (a sheet first posted by a channel change sends none: nobody gets a DM from a move)."""
         team = rc.run_team(reg, ev)
+        if rc.raid_team(reg, ev):  # a Raid team event never has one, whatever its channels say
+            return
         embed, view = sheet_message(reg, ev, team, self.ico)
         msg = await channel.send(embed=embed, **({"view": view} if view else {}))
         ev.channel_id, ev.message_id = channel.id, msg.id
@@ -2225,6 +2229,8 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         message_id; it is kept in ev.mirror_messages and refreshed with the sheet. No open DMs either way. Refused: a
         channel of another server (one guild's sheet never lands in another's) and a channel whose plain-text mode is
         `ignore` (the bot keeps quiet there) unless it is the signup channel."""
+        if rc.raid_team(reg, ev):
+            raise RegistryError(rc.TEAM_NO_SHEET)
         g = getattr(channel, "guild", None)
         if g is not None and getattr(g, "id", None) != reg.config.discord_guild_id:
             raise RegistryError("That channel is in another server.")
@@ -2366,7 +2372,7 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
     async def open_run_and_post(self, reg, rs, instance: str, start: datetime, by: str, schedule: str | None = None, follow: dict | None = None,
                                 lineup: list[dict] | None = None, lock_hours: float | None = None, first_rosters: int | None = None,
                                 auto_lock: bool | None = None, auto_lock_fill: bool | None = None, channels: dict | None = None, extra_rosters: bool | None = None,
-                                beside: bool = False, sheet: bool = True) -> rc.RaidEvent:
+                                beside: bool = False, sheet: bool = True, raid_team: dict | None = None) -> rc.RaidEvent:
         """Open (or find) the run for `instance` at `start` (`beside`: rc.open_run's — always a new one-off) (from `schedule`, None = the schedule with a run at exactly
         that start, else a one-off — rc.open_run), post its
         sheet in the signup channel when one is set (else the event stays unposted: channel_id None, `/raid sheet` can
@@ -2377,19 +2383,22 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         `lock_hours` / `first_rosters` / `auto_lock` / `auto_lock_fill`: the one-off's open form (the New event page,
         /raid open): its Locks choice, first raid's rosters, Auto Lock and auto-fill (None = the schedule's); `channels`
         its own channels (rc.ensure_run). The sheet posts in the event's sheet channel (sheet_channel: its own, else the
-        guild's); `sheet` False (a choice of times' Roster, which locks at once and posts its board) leaves it unposted."""
+        guild's); `sheet` False (a choice of times' Roster, which locks at once and posts its board) leaves it unposted. `raid_team` (the one-off's form: its TEAM_FIELDS)
+        or a Raid team schedule: no sheet and no health card, now or later."""
         rc.refuse_past_start(reg, start)
         if (why := rc.open_refusal(reg, rs, instance, start, schedule)) is not None:  # a closed night of that schedule
             raise RegistryError(why)
         if channels and (why := await self.channel_setting_refusal(reg, channels)):  # the bot can post there (Setup's check)
             raise RegistryError(why)
         ev = rc.open_run(reg, rs, instance, start, by=by, schedule=schedule, follow=follow, lineup=lineup, lock_hours=lock_hours, first_rosters=first_rosters,
-                         auto_lock=auto_lock, auto_lock_fill=auto_lock_fill, channels=channels, beside=beside, extra_rosters=extra_rosters)
+                         auto_lock=auto_lock, auto_lock_fill=auto_lock_fill, channels=channels, beside=beside, extra_rosters=extra_rosters, raid_team=raid_team)
+        squad = rc.raid_team(reg, ev)
+        sheet = sheet and not squad
         await self.make_event_channel(reg, rs, ev)  # its own channel first (asked for on the form or its schedule)
         channel = self.sheet_channel(reg, ev) if sheet else None
         if channel and not ev.message_id:
             await self.post_sheet(reg, rs, ev, channel)
-        if not ev.health_early and not ev.health_posted and rc.early_warning(reg, rs, ev):
+        if not squad and not ev.health_early and not ev.health_posted and rc.early_warning(reg, rs, ev):
             officer_ch = self.officer_channel(reg, ev)
             if officer_ch is not None:
                 await self.post_health(reg, rs, ev, officer_ch, nudge=False, early=True)
@@ -3106,6 +3115,8 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
         them, so two officers pressing Remind at once send ONE round (the second is told who reminded). The run's
         state and each ask are re-checked before every DM, and a reminder card that went out while the ask closed (an
         answer elsewhere, the run cancelled) is edited at once — never a live Confirm on a closed ask."""
+        if rc.raid_team(reg, ev):  # nobody is DMed on a Raid team event: its reminder is one message under the roster post
+            return await self.remind_unconfirmed(reg, rs, ev, by=by, by_id=by_id, via=via)
         why = rc.remind_refusal(reg, ev)
         if why:
             raise RegistryError(why)
@@ -3199,6 +3210,11 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
             if not sg or sg.status != "out" or sg.source != "absence":
                 continue
             label = run_label(reg, ev)
+            if sheet_state(ev) == "open" and rc.raid_team(reg, ev):
+                teamrun.sync(reg, rs, ev)
+                now_in = ev.signups.get(str(m.discord_id))
+                lines.append(f"{label}: " + ("expected again" if now_in is not None and now_in.status == "in" else "no longer away"))
+                continue
             if sheet_state(ev) == "open":
                 del ev.signups[str(m.discord_id)]
                 ev.log.append(f"{m.display_name}'s absence cleared: answer reset")
@@ -3223,6 +3239,10 @@ class RaidMixin(BoardPostMixin, JobsPostMixin, DmOkMixin):
                 continue  # puppets belong to test runs only (and a real member to real runs, the tester aside)
             team = rc.run_team(reg, ev)
             sg = ev.signups.get(str(m.discord_id))
+            if ev.state == "open" and rc.raid_team(reg, ev) and (sg is None or sg.source in rc.TEAM_AUTO):
+                teamrun.sync(reg, rs, ev)
+                touched.append(ev.key)
+                continue
             released = await self.release_asks_of(reg, rs, ev, m, "away that day")  # before drop_seated, so its fill sees the seat free
             if ev.state != "open" and ev.seat_of(m):
                 await self.drop_seated(reg, rs, ev, team, m, "absence", None, notice=notice)

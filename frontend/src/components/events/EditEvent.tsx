@@ -7,6 +7,7 @@ import { ViewSection } from "../Facts";
 import { useConfirmBox } from "../ConfirmBox";
 import { guardNav } from "../LeaveGuard";
 import { PRIORITY_KEYS, PriorityFields, TimingFields, type TimingDraft } from "../schedules/SettingsFields";
+import { RosterPostFields, TEAM_KEYS, TEAM_WEIGHTS, teamOf, type TeamDraft } from "../schedules/TeamFields";
 import { clearDirty, useDirty } from "../../hooks/useDirty";
 import { boxOf } from "./shared";
 import { ChannelFields } from "../ChannelFields";
@@ -16,7 +17,9 @@ import css from "../../pages/listpage.module.css";
  *  the seating, each raid's split by its key. */
 type Draft = { timing: TimingDraft; weights: Record<string, string>; firstCome: boolean; splits: Record<string, string>;
   /** the event's own channels by place (null = the empty choice: its schedule's, else the guild's) */
-  channels: Record<string, string | null> };
+  channels: Record<string, string | null>;
+  /** a Raid team event's roster post settings */
+  team: TeamDraft };
 
 const TIMING = ["lock_hours_before", "auto_lock", "auto_lock_fill", "extra_rosters", "nudge", "nudge_hours_before", "confirm", "confirm_hours_before", "autofill", "fill_ask_hours"];
 
@@ -30,6 +33,7 @@ function seedOf(ev: EventView): Draft {
     firstCome: v.first_come === true,
     splits: Object.fromEntries(e.splits.map((s) => [s.key, s.value])),
     channels: Object.fromEntries(e.channels.fields.map((f) => [f.key, f.value])),
+    team: teamOf(v),
   };
 }
 
@@ -39,6 +43,7 @@ function changesOf(d: Draft, seed: Draft, fields: string[]): Record<string, unkn
   const may = new Set(fields);
   const out: Record<string, unknown> = {};
   for (const k of TIMING) if (may.has(k) && d.timing[k] !== seed.timing[k]) out[k] = d.timing[k];
+  for (const k of TEAM_KEYS) if (may.has(k) && d.team[k] !== seed.team[k]) out[k] = k === "confirm_remind_hours" ? d.team[k] || null : d.team[k];
   if (may.has("first_come") && d.firstCome !== seed.firstCome) out.first_come = d.firstCome;
   if (may.has("weights")) {
     const w = Object.fromEntries(PRIORITY_KEYS.filter((k) => d.weights[k] !== seed.weights[k]).map((k) => [k, Number(d.weights[k])]));
@@ -131,21 +136,27 @@ export function EditEvent({ evKey, meta }: { evKey: string; meta: Meta }) {
         ) : (
           <>
             {e.note ? <div className={css.sect}><Text size="sm">{e.note}</Text></div>
-              : ev.state !== "open" && <div className={css.sect}><Text size="sm">{W.edit_locked}</Text></div>}
-            {fields.length > 0 && (
+              : ev.state !== "open" && !e.raid_team && <div className={css.sect}><Text size="sm">{W.edit_locked}</Text></div>}
+            {e.raid_team && (
+              <ViewSection title={W.roster_post}>
+                <RosterPostFields words={W} values={d.team} hours={e.hours.confirm_remind_hours} shown={may} onChange={(x) => set({ team: { ...d.team, ...x } })}
+                  section={e.channels} channels={d.channels} onChannels={(x) => set({ channels: { ...d.channels, ...x } })} />
+              </ViewSection>
+            )}
+            {fields.length > 0 && !e.raid_team && (
               <ViewSection title="Sheet timing">
                 {/* the schedule editor's own component: the same labels, choices and order */}
                 <TimingFields words={W} values={d.timing} hours={e.hours} shown={may}
                   onChange={(k, v) => set({ timing: { ...d.timing, [k]: v } })} />
               </ViewSection>
             )}
-            <div className={css.sect}>
+            {!e.raid_team && <div className={css.sect}>
               <ChannelFields section={e.channels} values={d.channels} about={W.help_about} gone={W.channel_gone}
                 onChange={(k, v) => set({ channels: { ...d.channels, [k]: v } })} />
-            </div>
+            </div>}
             {may("weights") && (
               <ViewSection title={F.weights}>
-                <PriorityFields words={W} weights={d.weights} maxWeight={e.max_weight} policies={e.split_policies}
+                <PriorityFields words={W} keys={e.raid_team ? TEAM_WEIGHTS : undefined} weights={d.weights} maxWeight={e.max_weight} policies={e.split_policies}
                   firstCome={may("first_come") ? { value: d.firstCome, onChange: (v) => set({ firstCome: v }) } : undefined}
                   onWeight={(k, v) => set({ weights: { ...d.weights, [k]: v } })}
                   splits={may("split_policy") ? e.splits.map((s) => ({
