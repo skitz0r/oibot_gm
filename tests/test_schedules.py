@@ -175,7 +175,7 @@ def test_rosters_2_aims_the_lock_at_two_when_roles_allow(reg, rs):
     ("alt", {"slots": "Sat 20:00", "confirm": True, "lock_hours_before": 2, "confirm_hours_before": 6}, "Confirm by is earlier than Locks. Confirm by is 6 hours before and Locks is 2 hours before"),
     ("alt", {"slots": "Sat 20:00", "rosters": 5}, "1 to 4 rosters"),
     ("reset", {"kind": "lockout", "days": "4", "time": "20:00"}, "past the end of a 3-day lockout"),
-    ("reset", {"kind": "lockout", "days": "1"}, "day(s) and a start time"),
+    ("reset", {"kind": "lockout", "days": "1"}, "at least one day of the lockout"),
     ("alt", {"name": "Alt"}, "start it with how it repeats"),
     ("Bad Id!", {"slots": "Sat 20:00"}, "short key"),
     ("alt", {"slots": "Saturday at 8"}, "should look like"),

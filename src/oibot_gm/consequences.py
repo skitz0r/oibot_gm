@@ -2160,6 +2160,9 @@ PRIORITY_FIELDS = {"weights"}  # read live at the lock (rc.run_weights): a chang
 
 
 LINEUP_FIELDS = {"lineup", "rosters", "follow", "then"}  # copied onto an event when its sheet opens, like its timing
+# what switching how people join starts and stops, from the first event without a sheet on (True = to a Raid team)
+KIND_SWITCH = {True: "From then on there is no signup sheet, no signup reminder and no automatic lock.",
+               False: "From then on each event posts a signup sheet for people to answer."}
 WORDS_FIELDS = {"name", "notes"}  # read where they show: nothing waits for a sheet
 
 
@@ -2167,9 +2170,10 @@ def schedule_save_box(reg: Registry, rs, sid: str, fields, diff=()) -> dict:
     """Box 14: a schedule edit's Save. Its timing, lineup and rosters are copied onto an event when its sheet opens, so
     the change starts with the first event without a sheet, and an open one keeps its timing (configops.
     SCHEDULE_TIME_SETTINGS) or its lineup — said only when that is what changed; a priority change is read at each
-    lock, so it reaches the events open now; a new name or note shows at once."""
+    lock, so it reaches the events open now; a new name or note shows at once. A switch of how people join (`raid_team`)
+    says what starts or stops with it (KIND_SWITCH)."""
     from .configops import SCHEDULE_TIME_SETTINGS
-    from .registry import TEAM_FIELDS
+    from .registry import TEAM_FIELDS, parse_bool
 
     entry = reg.schedule_entry(sid)
     name = entry.get("name") or entry["id"]
@@ -2184,6 +2188,8 @@ def schedule_save_box(reg: Registry, rs, sid: str, fields, diff=()) -> dict:
     else:
         nxt = _next_unopened(reg, rs, entry, entry["id"])
         lines = [f"The change starts with the {_day(reg, nxt)} event." if nxt else "The change starts with the next event it opens."]
+        if "raid_team" in keys and isinstance(fields, dict):
+            lines.append(KIND_SWITCH[bool(parse_bool(fields["raid_team"]))])
         kept = [w for w, f in (("settings" if keys & set(TEAM_FIELDS) else "timing", SCHEDULE_TIME_SETTINGS | set(TEAM_FIELDS)), ("lineup", LINEUP_FIELDS)) if keys & f]
         what = " and ".join(kept)
         said = _open_sentence(reg, opened, "The {day} event is already open and keeps its " + what + ".",

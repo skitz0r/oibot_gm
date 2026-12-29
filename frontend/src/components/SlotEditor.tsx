@@ -1,57 +1,60 @@
-import { useState } from "react";
-import { Box, Button, Group, Pill, Select, Text } from "@mantine/core";
-import { QUARTER_HOURS } from "./WhenPicker";
-import { IconPlus } from "@tabler/icons-react";
+import { ActionIcon, Box, Button, Group, Select, Stack, Text } from "@mantine/core";
+import { IconPlus, IconX } from "@tabler/icons-react";
+import { clock12, QUARTER_HOURS } from "./WhenPicker";
 
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAYS = [["Mon", "Monday"], ["Tue", "Tuesday"], ["Wed", "Wednesday"], ["Thu", "Thursday"], ["Fri", "Friday"], ["Sat", "Saturday"], ["Sun", "Sunday"]]
+  .map(([value, label]) => ({ value, label }));
+/** what a new schedule's one row starts at */
+export const FIRST_SLOT = "Tue 19:30";
 
-/** 'Tue 19:30' (the stored weekly slot) → 'Tue 7:30 PM' (what a person reads). Mirrors Registry.slot_label. */
-export function slotLabel(slot: string): string {
-  const m = /^(\w+)\s+(\d{1,2}):(\d{2})$/.exec(slot.trim());
-  if (!m) return slot;
-  const h = Number(m[2]);
-  return `${m[1]} ${h % 12 || 12}:${m[3]} ${h < 12 ? "AM" : "PM"}`;
+/** 'Tue 9:05' → its day, its clock as the API stores it ('09:05') and its minutes; null for a slot nobody can read. */
+function parts(slot: string): { day: string; hm: string; min: number } | null {
+  const m = /^(\w{3})\w*\s+(\d{1,2}):(\d{2})/.exec(slot.trim());
+  return m && { day: m[1], hm: `${m[2].padStart(2, "0")}:${m[3]}`, min: Number(m[2]) * 60 + Number(m[3]) };
 }
-
 /** Sort key: weekday, then time of day. */
-function slotKey(slot: string): number {
-  const m = /^(\w+)\s+(\d{1,2}):(\d{2})$/.exec(slot.trim());
-  if (!m) return 1e9;
-  return DAYS.indexOf(m[1].slice(0, 3)) * 1440 + Number(m[2]) * 60 + Number(m[3]);
-}
+const slotKey = (slot: string): number => {
+  const p = parts(slot);
+  return p ? DAYS.findIndex((d) => d.value === p.day) * 1440 + p.min : 1e9;
+};
+/** The slots as they are saved: each once, in the week's order (the rows keep the order they were picked in). */
+export const sortedSlots = (slots: string[]): string[] => [...new Set(slots)].sort((a, b) => slotKey(a) - slotKey(b));
 
-/** Weekly run slots, picked — never typed. The value is the machine form the API stores ('Tue 19:30'); every label is
- *  12-hour ('Tue 7:30 PM'). Chips carry an × to remove; the add row is a weekday select and a select of 15-minute steps
- *  (the Clock rule: QUARTER_HOURS, labelled with clock12). `empty` = what the list says while it holds no slot. */
-export function SlotEditor({ value, onChange, label = "Event times", description, empty = "No event times yet. Pick a day and a time, then Add." }: { value: string[]; onChange: (v: string[]) => void; label?: string; description?: string; empty?: string }) {
-  const [day, setDay] = useState<string | null>("Tue");
-  const [time, setTime] = useState<string | null>("19:30");
-  const hm = /^(\d{1,2}):(\d{2})/.exec(time || "");
-  const candidate = day && hm ? `${day} ${hm[1].padStart(2, "0")}:${hm[2]}` : null;
-  const dup = candidate !== null && value.includes(candidate);
+/** A weekly schedule's event times, picked — never typed: a row per time, its weekday and a 15-minute start (the Clock
+ *  rule: QUARTER_HOURS, labelled with clock12). What a row shows is what counts; the last row has no ×, because a weekly
+ *  schedule needs a time. The value is the machine form the API stores ('Tue 19:30'). */
+export function SlotEditor({ value, onChange, label }: { value: string[]; onChange: (v: string[]) => void; label: string }) {
+  const put = (i: number, day: string, hm: string) => onChange(value.map((s, k) => (k === i ? `${day} ${hm}` : s)));
+  /** another time: the last row's clock on the next day no row has at that clock */
   const add = () => {
-    if (!candidate || dup) return;
-    onChange([...value, candidate].sort((a, b) => slotKey(a) - slotKey(b)));
+    const last = parts(value[value.length - 1] ?? "");
+    if (!last) return onChange([...value, FIRST_SLOT]);
+    const from = DAYS.findIndex((d) => d.value === last.day);
+    const free = DAYS.map((_, k) => `${DAYS[(from + k + 1) % 7].value} ${last.hm}`).find((s) => !value.includes(s));
+    if (free) onChange([...value, free]);
   };
   return (
     <Box>
-      <Text size="sm" fw={500}>{label}</Text>
-      {description && <Text size="xs" c="dimmed" mb={6}>{description}</Text>}
-      <Group gap={6} mb="xs" wrap="wrap">
-        {value.length === 0 && <Text size="sm" c="dimmed">{empty}</Text>}
-        {value.map((s) => (
-          <Pill key={s} size="md" withRemoveButton onRemove={() => onChange(value.filter((x) => x !== s))} removeButtonProps={{ "aria-label": `remove ${slotLabel(s)}` }}>
-            {slotLabel(s)}
-          </Pill>
-        ))}
-      </Group>
-      <Group gap="xs" align="flex-end" wrap="wrap">
-        <Select aria-label="weekday" data={DAYS} value={day} onChange={setDay} allowDeselect={false} w={100} size="sm" comboboxProps={{ withinPortal: true }} />
-        <Select aria-label="time" data={QUARTER_HOURS} value={time} onChange={setTime} allowDeselect={false} w={130} size="sm" maxDropdownHeight={260} comboboxProps={{ withinPortal: true }} />
-        <Button size="sm" variant="default" leftSection={<IconPlus size={15} />} onClick={add} disabled={!candidate || dup}>
-          {dup ? "Already added" : "Add"}
-        </Button>
-      </Group>
+      <Text size="sm" fw={500} mb={6}>{label}</Text>
+      <Stack gap="xs">
+        {value.map((s, i) => {
+          const p = parts(s);
+          const clocks = p && !QUARTER_HOURS.some((q) => q.value === p.hm) ? [{ value: p.hm, label: clock12(p.min) }, ...QUARTER_HOURS] : QUARTER_HOURS;
+          const twice = value.indexOf(s) < i;
+          return (
+            <Group key={i} gap="xs" align="flex-start" wrap="nowrap">
+              <Select aria-label={`Day ${i + 1}`} data={DAYS} value={p?.day ?? null} allowDeselect={false} w={150} size="sm" comboboxProps={{ withinPortal: true }}
+                error={twice && "Already added"} onChange={(v) => v && put(i, v, p?.hm ?? "19:30")} />
+              <Select aria-label={`Time ${i + 1}`} data={clocks} value={p?.hm ?? null} allowDeselect={false} w={130} size="sm" maxDropdownHeight={260}
+                comboboxProps={{ withinPortal: true }} onChange={(v) => v && put(i, p?.day ?? "Tue", v)} />
+              {value.length > 1 && (
+                <ActionIcon variant="subtle" color="gray" size={36} aria-label={`Remove time ${i + 1}`} onClick={() => onChange(value.filter((_, k) => k !== i))}><IconX size={16} /></ActionIcon>
+              )}
+            </Group>
+          );
+        })}
+      </Stack>
+      <Button mt="xs" size="sm" variant="default" leftSection={<IconPlus size={15} />} onClick={add}>Add another time</Button>
     </Box>
   );
 }

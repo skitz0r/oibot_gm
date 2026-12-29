@@ -1270,6 +1270,23 @@ def test_the_schedule_editor_keeps_every_setting():
     assert names.count("<TextInput") == 2 and 'label="Name"' in names and 'label="Id"' in names, "prose is typed: the name and a new id"
     slots = _code_only((SRC / "components" / "SlotEditor.tsx").read_text())
     assert "TimePicker" not in slots and "QUARTER_HOURS" in slots, "a run time is a 15-minute select (the Clock rule)"
+    # the time a new schedule shows counts: its first row is in the draft from the start, and the last row has no ×
+    assert "slots: [FIRST_SLOT]" in page and "value.length > 1 &&" in slots and "sortedSlots(d.slots)" in editor
+
+
+def test_first_to_join_draws_no_weights_that_mean_nothing():
+    """First to join seats people in answer order whatever the weights (rc.first_come_out), on an event's first raid only:
+    the weights leave the form, and stay while a later raid still reads them."""
+    shared = _code_only((SRC / "components" / "schedules" / "SettingsFields.tsx").read_text())
+    assert "firstCome?.value && splits.length < 2 ? [] : keys" in shared and "{weighed.map(" in shared
+
+
+def test_the_skin_leaves_no_control_the_colour_of_its_background():
+    """The site's look re-points Mantine's gray (a subtle icon button's colour) and the picked segment, light and dark."""
+    css = (SRC / "skin.css").read_text()
+    for needle in ("--mantine-color-gray-light-color:var(--ink2)", ".mantine-SegmentedControl-label[data-active]{color:var(--sheet)}",
+                   ".mantine-SegmentedControl-indicator{background:var(--sc-color,var(--ink))}"):
+        assert needle in css, needle
 
 
 
@@ -1295,7 +1312,7 @@ def test_a_taken_time_shows_no_borrowed_times():
     b = _code_only((SRC / "components" / "lineup" / "LineupBuilder.tsx").read_text())
     assert "times={p && !checking ? p.lineup.map" not in page
     assert "p.lineup.map((s) => s.raid).join() === lineup.map((e) => e.raid).join()" in page and "!refusal" in page
-    assert "{p && !refusal && <Facts items={p.facts}" in page
+    assert "{p && !refusal && !night && <Facts items={p.facts}" in page
     assert "fullWords={opts.lineup_full}" in page and "{full && fullWords" in b
 
 
@@ -1315,7 +1332,9 @@ def test_new_event_prints_only_the_servers_words():
     b = _code_only((SRC / "components" / "lineup" / "LineupBuilder.tsx").read_text())
     assert "Drop a raid here for step" in b and "-player · about" in b and "aria-label={`Move ${" in b
     assert "fetch(" not in b and "api." not in b, "the builder is pure: it never fetches"
-    assert "<LineupPicture lineup={p.lineup}" in page, "a schedule's night is drawn as its own lineup"
+    assert "{p.facts[0]?.value}" in page, "a schedule's night names its own lineup"
+    # a schedule's own time keeps every pick on the page and asks: no section is hidden for it
+    assert "{!scheduled &&" not in page and "{night.open}" in page and "{night.other}" in page and "disabled={!ready || scheduled}" in page
     events = _code_only((SRC / "pages" / "Events.tsx").read_text())
     assert 'to="/events/new"' in events and "New event" in events
     assert 'path="/events/new"' in _code_only((SRC / "App.tsx").read_text())
@@ -1721,7 +1740,7 @@ def test_the_final_review_pages_fixes():
     page = _code_only((SRC / "pages" / "LineupPage.tsx").read_text())
     new = page[page.index("function NewEvent("):page.index("function EditLineup(")]
     assert "setChanges" not in new and "seed.lineup[k]" in new and "lock !== seed.lock" in new
-    assert "{!refusal && <Button disabled={!ready}" in new, "a refusal box has Back alone"
+    assert "{!refusal && <Button disabled={!ready || scheduled}" in new, "a refusal box has Back alone"
     editor = page[page.index("function ScheduleEditor("):]
     assert "setMade" not in editor and "newEdits(d, seed.current)" in editor and "onShown: () => setBusy(false)" in editor
     assert "title:" not in editor[editor.index("async function saveSchedule"):editor.index("const fromData")], "the box's title is the server's"

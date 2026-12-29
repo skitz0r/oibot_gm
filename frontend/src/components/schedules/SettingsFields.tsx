@@ -83,6 +83,9 @@ export function PriorityFields({ words, weights, maxWeight, same, onWeight, spli
   const F = words.schedule_fields;
   const data = (k: string) => [...(same ? [{ value: SAME, label: same(k) }] : []),
     ...Array.from({ length: maxWeight + 1 }, (_, i) => ({ value: String(i), label: String(i) }))];
+  // first to join seats people in answer order whatever the weights say (raidcycle.first_come_out), on the event's first
+  // raid only: an event of several raids still weighs its later ones
+  const weighed = firstCome?.value && splits.length < 2 ? [] : keys;
   return (
     <Stack gap="md">
       {firstCome && (
@@ -93,7 +96,7 @@ export function PriorityFields({ words, weights, maxWeight, same, onWeight, spli
         </Input.Wrapper>
       )}
       <Group gap="md" align="flex-end" wrap="wrap">
-        {keys.map((k) => (
+        {weighed.map((k) => (
           <Select key={k} label={words.priority[k]} w={190} maw="100%" allowDeselect={false} comboboxProps={{ withinPortal: true }}
             value={weights[k] || (same ? SAME : null)} data={data(k)} onChange={(v) => onWeight(k, !v || v === SAME ? "" : v)} />
         ))}

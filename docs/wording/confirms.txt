@@ -3020,6 +3020,10 @@ Hyjal Summit Tue 1 Dec 6:30 PM is already open. Pick another time.
 ## new_event_past_sentence · a time already past
 Sun 1 Nov 6:30 PM is in the past. Pick a later time.
 
+## schedule_night · the New event page at a schedule's time
+Tuesday raid night already has its event at this time.
+Opening that event early uses the schedule's lineup and settings, not what you picked here.
+
 ## SCHEDULED_NIGHT · a schedule's night
 That time is an event of Tuesday raid night, so it opens with that schedule's lineup and timing.
 
@@ -7149,6 +7153,22 @@ Save Raid nights?
 ## schedule_save_box · many open, a time and the lineup
 The change starts with the Thu 26 Nov event.
 The 7 open events keep their timing and lineup.
+
+## schedule_save_box title · one open, to a Raid team
+Save Tuesday raid night?
+
+## schedule_save_box · one open, to a Raid team
+The change starts with the Tue 1 Dec event.
+From then on there is no signup sheet, no signup reminder and no automatic lock.
+The Tue 8 Dec event is already open and keeps its settings.
+
+## schedule_save_box title · one open, to Signups
+Save Tuesday raid night?
+
+## schedule_save_box · one open, to Signups
+The change starts with the Tue 1 Dec event.
+From then on each event posts a signup sheet for people to answer.
+The Tue 8 Dec event is already open and keeps its settings.
 
 ## schedule_save_box title · a rename
 Save Tuesday raid night?

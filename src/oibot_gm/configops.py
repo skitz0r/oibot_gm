@@ -6005,6 +6005,15 @@ def _diff_lines(ln: DescribedLine) -> list[str]:
     return out
 
 
+def _once_named(label: str | None, error: str | None) -> str | None:
+    """A refusal shown after its line's label ('Hyjal Summit · Friday Hyjal: …') without the schedule's name a second time."""
+    own = (label or "").rsplit(" · ", 1)[-1]
+    if error and own and error.startswith(f"{own}: "):
+        rest = error[len(own) + 2:]
+        return rest[:1].upper() + rest[1:]
+    return error
+
+
 def describe_ops(reg: Registry, ops: list[ConfigOp], refused: list[str] | None = None, channel=PLAIN_WEB, *, by_id: int | None = None) -> Described:
     """The structured preview of a batch: ops coalesced exactly as apply_ops will write them (one line per write), each
     with its parts (current → new, in words), the refusal its apply would give (dry-run on a shadow copy), its warn flag
@@ -6046,7 +6055,7 @@ def describe_ops(reg: Registry, ops: list[ConfigOp], refused: list[str] | None =
             if warning and warning not in notes:
                 notes.append(_cap(warning) + ".")
         cons = op_consequences(reg, op, roles_after, rs=rs)
-        line = DescribedLine(op=op.op, target=op.target, label=label or op.op, parts=parts, notes=notes, text=text, error=_op_error(sh, op),
+        line = DescribedLine(op=op.op, target=op.target, label=label or op.op, parts=parts, notes=notes, text=text, error=_once_named(label, _op_error(sh, op)),
                              warn=is_warn(reg, op), consequences=cons, ops=[p.model_dump(exclude_none=True) for p in parts_ops])
         d.lines.append(line)
         d.consequences += [c for c in cons if c not in d.consequences]
