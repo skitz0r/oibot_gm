@@ -1367,7 +1367,10 @@ def test_the_events_page_asks_with_the_servers_box_and_lives():
     assert "ev.boxes.lock" in page and "lockBox(ev.key, { box: ev.boxes.lock })" in page, "the lock box with its choice (LockBox)"
     lock = _code_only((SRC / "components" / "events" / "LockBox.tsx").read_text())
     assert "`/api/run/${encodeURIComponent(key)}/lock`" in lock and "{ seen: fp, fill: fillOf() }" in lock
-    assert "ev.boxes.cancel" in page and "{ seen: fp, notify: false }" in page and "{ preview: true }" in page
+    cancel = _code_only((SRC / "components" / "events" / "useCancelBox.tsx").read_text())
+    assert "ev.boxes.cancel" in cancel and "{ seen: fp, notify: false }" in cancel and "{ preview: true }" in cancel
+    edit = _code_only((SRC / "components" / "events" / "EditEvent.tsx").read_text())
+    assert "useCancelBox(ev, " in page and "useCancelBox(ev, " in edit, "one Cancel event press: the page's foot and Edit event"
     assert "ev.actions.edit_lineup" in page, "Edit lineup (Task 10) only while the event may change its raids"
     assert "Show older" in page and "history_offset=" in page and 'to="/events/new"' in page
     assert "<HistoryView" in page and "<ComingUpView" in page
@@ -1963,7 +1966,7 @@ def test_every_box_is_busy_from_the_first_press_and_closes_on_done():
     assert "if (o.box.done) { resolve(true); return; }" in ask[:400], "a box already done never opens"
     assert "{busy && <Text" in box and "confirm_words.working" in box, "the working words while the answer is awaited"
     for f in ("components/events/EventMore.tsx", "components/board/SheetCard.tsx", "components/events/LockBox.tsx",
-              "components/loot/Tonight.tsx", "components/events/EditEvent.tsx", "components/events/RescheduleBox.tsx", "pages/Events.tsx"):
+              "components/loot/Tonight.tsx", "components/events/EditEvent.tsx", "components/events/RescheduleBox.tsx", "components/events/useCancelBox.tsx"):
         assert "useConfirmBox(" in (SRC / f).read_text(), f"{f}: its boxes are useConfirmBox's"
     assert "if (said) ok(said)" in (SRC / "components" / "events" / "LockBox.tsx").read_text(), "no empty line after a done lock"
 

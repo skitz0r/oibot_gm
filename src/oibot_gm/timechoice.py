@@ -239,6 +239,9 @@ def _aware(reg: Registry, start: datetime) -> datetime:
     return start if start.tzinfo else start.replace(tzinfo=reg.tz)
 
 
+CLOSES_PAST = "Answers can't close in the past. Pick a later time."
+
+
 def create(reg: Registry, cs: ChoiceStore, instance: str, starts: list[datetime], closes: datetime | None, by: str) -> TimeChoice:
     """A new choice of times for raid `instance`: two or more future times, none twice. Nothing is posted here."""
     if instance not in reg.profile.raids:
@@ -255,7 +258,7 @@ def create(reg: Registry, cs: ChoiceStore, instance: str, starts: list[datetime]
     if closes is not None:
         closes = _aware(reg, closes)
         if closes <= datetime.now(timezone.utc):
-            raise RegistryError("Answers can't close in the past. Pick a later time.")
+            raise RegistryError(CLOSES_PAST)
     c = TimeChoice(key=f"{rc.abbr(instance)}-t{secrets.token_hex(3)}", instance=instance, closes_at=closes.isoformat() if closes else None, created_by=by)
     for s in starts:
         c.times.append(OfferedTime(id=_new_id(c), starts_at=s.isoformat()))
@@ -510,8 +513,10 @@ def clear(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str) -> None:
     cs.save(c, "cleared")
 
 
-def edit(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str, *, name: str | None = None, channels: dict | None = None) -> None:
-    """Edit plan: the plan's own name ("" = the raid's name again) and the channels of every event it opens ({field:
+def edit(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str, *, name: str | None = None, channels: dict | None = None,
+         closes: datetime | str | None = None) -> None:
+    """Edit plan: when members' answers close (`closes`: a time, or "" = when the plan is confirmed; a later time or ""
+    opens answers that had closed), the plan's own name ("" = the raid's name again) and the channels of every event it opens ({field:
     channel id}, registry.SCHEDULE_CHANNELS; an empty value = the guild's). None = that part stays. Everything is
     checked before anything is written; what did not change writes nothing."""
     from .registry import SCHEDULE_CHANNELS, channel_value
@@ -529,8 +534,20 @@ def edit(reg: Registry, cs: ChoiceStore, c: TimeChoice, by: str, *, name: str | 
         _need_apart(reg, c, channels)
         if channels != c.event_channels:
             said.append("Set the channels for the events this plan opens")
+    if closes is not None:
+        closes = _aware(reg, closes).isoformat() if isinstance(closes, datetime) else None
+        if (datetime.fromisoformat(closes) if closes else None) == (datetime.fromisoformat(c.closes_at) if c.closes_at else None):
+            closes = c.closes_at  # the same moment, however it is written
+        elif closes and datetime.fromisoformat(closes) <= datetime.now(timezone.utc):
+            raise RegistryError(CLOSES_PAST)
+        else:
+            said.append(f"Set answers to close {reg.local12(closes)}" if closes else "Set answers to close when the plan is confirmed")
+        new_closes = closes
+    else:
+        new_closes = c.closes_at
     if not said:
         return
+    c.closes_at = new_closes
     if name is not None:
         c.name = name or None
     if channels is not None:

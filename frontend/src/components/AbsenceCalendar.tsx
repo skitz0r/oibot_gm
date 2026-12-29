@@ -40,10 +40,10 @@ function lanesOf(week: string[], rows: AbsenceRow[]): AbsenceRow[][] {
 
 /** The Absences page's Calendar (Jon, 2026-12-17: option A, the month grid): a week per row, each absence a bar across its
  *  days with the member's name, each raid night in teal on its day (event_view.nights_between: its time and raids, an
- *  event's links to it). A bar opens Change absence… (`onPick`), an empty part of a day Add with that day (`onDay`).
+ *  event's links to it). A bar opens Change absence… (`onPick`, with whether it is over already), an empty part of a day Add with that day (`onDay`).
  *  `mine` = the member's own (GET /api/me/absences, no names on the bars). The month is kept in the address (?month=). */
 export function AbsenceCalendar({ mine, reloadKey, onPick, onDay, month, onMonth }: {
-  mine?: boolean; reloadKey?: number; onPick: (r: AbsenceRow) => void; onDay: (day: string) => void;
+  mine?: boolean; reloadKey?: number; onPick: (r: AbsenceRow, past: boolean) => void; onDay: (day: string) => void;
   month: string | null; onMonth: (m: string) => void;
 }) {
   const [data, setData] = useState<AbsencesAnswer | null>(null);
@@ -108,7 +108,7 @@ export function AbsenceCalendar({ mine, reloadKey, onPick, onDay, month, onMonth
               return (
                 <Tooltip key={`${r.uid}${r.start}${week[0]}`} label={mine ? r.span : `${r.display_name} · ${r.span}${r.reason ? ` · ${r.reason}` : ""}`} openDelay={300}>
                   <UnstyledButton className={css.bar} data-s={r.start >= week[0] || undefined} data-e={r.end <= week[6] || undefined}
-                    style={{ gridColumn: `${a + 1} / ${b + 2}`, gridRow: li + 3 }} onClick={() => onPick(r)}>
+                    style={{ gridColumn: `${a + 1} / ${b + 2}`, gridRow: li + 3 }} onClick={() => onPick(r, !!today && r.end < today)}>
                     {label}
                   </UnstyledButton>
                 </Tooltip>

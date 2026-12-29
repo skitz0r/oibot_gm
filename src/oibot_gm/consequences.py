@@ -835,6 +835,8 @@ def reschedule_consequence(reg: Registry, rs, ev: rc.RaidEvent, start, timing: d
     moves = start is not None and start != first.start
     if mv.channels and not moves and not mv.timing and not mv.splits:  # the channels alone (not timing: no gate, nobody told)
         return channel_change_consequence(reg, first, mv.channels)
+    if mv.made and not moves and not mv.timing and not mv.splits:
+        return made_change_consequence(reg, first, mv.made)
     changed = {**mv.timing, **({"split": [_raid(reg, rs.events[k].instance) for k in mv.splits]} if mv.splits else {})}
     out = [_what_changes(reg, name, first, start, moves, changed)]
     n = len(mv.told)
@@ -946,6 +948,23 @@ def channel_change_consequence(reg: Registry, first: rc.RaidEvent, moves: dict) 
     return [channel_move_sentence(reg, first, moves), "Nobody gets a DM.", "You can change it back until the event ends."]
 
 
+def made_change_consequence(reg: Registry, first: rc.RaidEvent, made: dict) -> list[str]:
+    """The confirm of an Edit event that changes only the settings of the channel the bot made for it (rc.MADE_EDIT): the
+    one change in words (several: the box's diff lines list them), that nobody gets a DM, and how long it can change."""
+    ch = "The event's channel"
+    (f, v), *more = made.items()
+    if more:
+        head = f"{count_words(len(made)).capitalize()} settings of the event's channel change."
+    elif f == "new_channel_topic":
+        head = f"{ch} gets a new topic." if v else f"{ch} loses its topic."
+    elif f == "archive_days":
+        head = f"{ch} moves to Archive {_n(v, 'day')} after the event." if v else f"{ch} stays where it is after the event."
+    else:
+        days = v if v is not None else reg.config.archive_delete_days
+        head = f"{ch} is deleted {_n(days, 'day')} after it moves to Archive." if days else f"{ch} stays in Archive for good."
+    return [head, "Nobody gets a DM.", "You can change it again until the event ends."]
+
+
 # the seating switched by an Edit event: what decides who gets a seat from now on
 SEATING_WORDS = {True: "The first to join now get the seats, whatever the priority.",
                  False: "Join order no longer decides the seats."}
@@ -974,7 +993,8 @@ def reschedule_box(reg: Registry, rs, ev: rc.RaidEvent, start, timing: dict | No
 
 # the order Edit event's diff lines follow (the editor's sections: when, sheet timing, confirmation, open seats, priority)
 EDIT_LINE_ORDER = ("start", "confirm_buttons", "confirm_remind_hours", "roster_ping", "lock_hours_before", "auto_lock", "auto_lock_fill", "extra_rosters", "nudge", "nudge_hours_before", "confirm", "confirm_hours_before",
-                   "autofill", "fill_ask_hours", "first_come", "weights", "split_policy", "sheet_channel", "officers_channel", "loot_log_channel", "board_channel")
+                   "autofill", "fill_ask_hours", "first_come", "weights", "split_policy", "sheet_channel", "officers_channel", "loot_log_channel", "board_channel",
+                   *rc.MADE_EDIT)
 
 
 def event_value_words(setting: str, v) -> str:
@@ -1036,6 +1056,12 @@ def event_edit_lines(reg: Registry, rs, ev: rc.RaidEvent, start, timing: dict | 
     own = rc.own_channels(reg, first)
     for f, v in rc.channel_changes(reg, first, timing).items():  # the Channels section: where each place posts, before → after
         out[f] = f"{F[f]}: {_cap(channel_words(reg, f, own[f]))} → {_cap(channel_words(reg, f, v))}"
+    if made := rc.made_changes(reg, first, timing):  # the made channel's own settings, in the schedule's Save box's words
+        from .configops import made_value_words
+
+        was = rc.made_settings(reg, first)
+        for f, v in made.items():
+            out[f] = f"{F[f]}: {made_value_words(reg, f, was[f])} → {made_value_words(reg, f, v)}"
     parts = [p for p in rc.event_parts(rs, first) if p.state not in ("done", "cancelled")]
     for k, v in rc.split_changes(reg, rs, ev, timing).items():
         p = rs.events[k]

@@ -267,7 +267,7 @@ PAGE_WORDS = {
                                 "Left on the guild's, it is the one set on the Config page. The bot needs Manage Channels there.",
         "new_channel_posts": "Which of the event's posts go in its channel. Board posts bring the roster's assignments thread with them. "
                              "Each post left unticked goes to its channel under Channels.",
-        "new_channel_topic": "The line Discord shows at the top of the channel. The bot sets it once, when it makes the channel.",
+        "new_channel_topic": "The line Discord shows at the top of the channel. The bot sets it when it makes the channel, and Edit event can change it.",
         "new_channel_role": "With Whoever sees the category, the channel copies the category's permissions. "
                             "A role limits the channel to that role, the officers and the bot. "
                             "The bot needs Manage Permissions in the category to limit it.",
@@ -303,7 +303,7 @@ PAGE_WORDS = {
     "made_channel": "A new channel for this event", "made_name": "Name", "made_category": "In",
     "made_category_guilds": "{category} (the guild's)", "made_category_unset": "Pick a category",
     "made_archive": "Move the event's channel to Archive", "made_after": "after the event",
-    "made_section": "Each event's channel", "made_then_label": "Then", "made_then": {"day_date": "the day and date", "date": "the date", "name_only": "nothing"},
+    "made_section": "Each event's channel", "made_event": "The channel made for this event", "made_then_label": "Then", "made_then": {"day_date": "the day and date", "date": "the date", "name_only": "nothing"},
     "made_role_category": "Whoever sees {category}", "made_role_unset": "Whoever sees the category",
     "made_delete": "Delete the event's channel from Archive", "made_delete_after": "after the move",
     "made_delete_guilds": "{days} (the guild's)",

@@ -665,10 +665,22 @@ def edit_options(reg: Registry, rs, first: "rc.RaidEvent", timing: dict, *, name
     fields = (rc.TEAM_EDIT if locked else TEAM_EDIT_FIELDS) if squad else EDIT_AFTER_LOCK if locked else EDIT_FIELDS
     return {"fields": [] if started else list(fields), "values": timing, "raid_team": squad,
             "channels": channel_section(reg, rc.own_channels(reg, first), names, back=rc.schedule_channels(reg, first), made=False),
+            "made": made_edit(reg, first, names),
             "note": PAGE_WORDS["edit_started"] if started else None,
             "splits": [{"key": p.key, "raid": reg.raid_def(p.instance).get("name", p.instance), "value": rc.run_strategy(reg, p)} for p in parts],
             "hours": {f: hours[f] for f in ("lock_hours_before", "nudge_hours_before", "confirm_hours_before", "fill_ask_hours", "confirm_remind_hours")},
             "max_weight": MAX_WEIGHT, "split_policies": list(SPLIT_POLICIES)}
+
+
+def made_edit(reg: Registry, first: "rc.RaidEvent", names: dict | None) -> dict | None:
+    """Edit event's own section for the channel the bot made for the event: {title, name ("#onyxia-tue-5-jan"), block
+    (made_channel_block: the labels, (?) and day choices), values (rc.made_settings as a form holds them: text | null)}.
+    None = no made channel."""
+    now_ = rc.made_settings(reg, first)
+    if now_ is None:
+        return None
+    return {"title": PAGE_WORDS["made_event"], "name": channel_label(names, first.made_channel_id), "block": made_channel_block(reg),
+            "values": {f: None if v is None else str(v) for f, v in now_.items()}}
 
 
 # ---------------------------------------------------------------- a coming-up event

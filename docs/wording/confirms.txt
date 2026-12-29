@@ -5129,6 +5129,46 @@ Pick the channel from the list.
 ## reschedule_refusal · channels: busy
 The event is still posting its lock or unlock cards, so its channels can't change for a few seconds.
 
+## reschedule_consequence · made channel: a new topic
+The event's channel gets a new topic.
+Nobody gets a DM.
+You can change it again until the event ends.
+
+## reschedule_consequence · made channel: Archive
+The event's channel moves to Archive 2 days after the event.
+Nobody gets a DM.
+You can change it again until the event ends.
+
+## reschedule_consequence · made channel: the delete
+The event's channel is deleted 1 day after it moves to Archive.
+Nobody gets a DM.
+You can change it again until the event ends.
+
+## reschedule_consequence · made channel: every setting
+Three settings of the event's channel change.
+Nobody gets a DM.
+You can change it again until the event ends.
+
+## reschedule_consequence · made channel with the lock
+For this event, the sheet locks Sat 28 Nov 1:30 PM.
+All 8 answers stand, and each person gets a notice.
+You can change it again until the roster locks.
+
+## reschedule_refusal · made channel: the same
+The event's channel already has those settings.
+
+## reschedule_refusal · made channel: none
+The bot made no channel for this event, so it has no topic, Archive move or delete to change.
+
+## set_made_topic refusal · MADE_UNSEEN
+The bot can't see the event's channel, so its topic can't change. Check the bot's access to it in Discord.
+
+## set_made_topic refusal · MADE_TOPIC_SLOW
+Discord allows two topic changes in ten minutes, so nothing was saved. Try again in ten minutes.
+
+## set_made_topic refusal · MADE_TOPIC_NO
+Discord refused the new topic, so nothing was saved. Give the bot Manage Channels in the event's channel.
+
 ## lock_run refusal · a channel move still posting
 The event's sheet and cards are still moving to their new channels, so it can't lock for a few seconds.
 
