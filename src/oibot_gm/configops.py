@@ -75,7 +75,7 @@ Guild (owner only, op=set): timezone (IANA name; field=keep when they say to cha
   path with value "none" clears it ("stop posting absences anywhere"); news_keywords
   (comma list of extra words that make a news item relevant; empty clears), officer_role add/remove (role_add/role_remove: value = the role mention <@&id>, id or name; stored by id),
   ask_audience (officers|registered|everyone: who may ask the bot free-form questions; others get the static guide), about (public blurb),
-  raider_rank (1-10, 1 = Guild Master: the lowest in-game rank the event page's No answer yet tab lists as Raiders),
+  raider_rank (1-10, 1 = Guild Master: the lowest in-game rank that counts as a raider, on the event page's No answer yet tab and in who hasn't answered a choice of times),
   rank_names (the in-game ranks' names by place, 1 = the top: "3: Big Guy, 4: Member"; only the ranks named change, "3:" takes a name away),
   error_dms (who gets the error alerts: user mentions <@id> comma-separated, "owner" = the owner (the default), "none" = nobody — errors stay in the ops channel).
 Recruitment (owner, op=recruit): the Discord application. field=open, value=true|false (closed: /apply and the Apply button say so); field=apply_first, value=true|false (false: new people register a character without applying);
@@ -4042,7 +4042,7 @@ def _apply_set(reg: Registry, op: ConfigOp, by: str, raids=None) -> str:
         from .registry import parse_bool
 
         cfg.test_server = parse_bool(op.value)
-    elif op.path == "raider_rank":  # who the No answer yet tab lists as Raiders (standing.is_raider)
+    elif op.path == "raider_rank":  # who counts as a raider (standing.is_raider)
         cfg.raider_rank = _raider_rank(op.value)
     elif op.path == "rank_names":  # only the ranks named change; an empty name takes one away
         cfg.rank_names = {n: name for n, name in sorted({**cfg.rank_names, **_rank_names(op.value)}.items()) if name}

@@ -32,7 +32,7 @@ interface ConfigData {
     public: boolean;
     /** a test server: its card sits under the homepage's Test servers tab, never beside the guild's */
     test_server: boolean;
-    /** who an event's No answer yet tab lists as Raiders: the lowest in-game rank ("1" = Guild Master), and the choices in words */
+    /** who counts as a raider (standing.is_raider: No answer yet's Raiders, the choice-of-times card's not answered): the lowest in-game rank ("1" = Guild Master), and the choices in words */
     raider_rank: string; raider_ranks: { value: string; label: string }[];
     /** the in-game ranks' names by place ("1" = the top), "" while a rank has none */
     rank_names: Record<string, string>; rank_name_max: number };
@@ -350,7 +350,7 @@ function SettingsCard({ meta, data, draft, setDraft, stale, onReload, onSaved }:
         {meta.armory && (
           <Group gap={0} align="flex-end" wrap="nowrap">
             <Select label="Raiders" data={st.raider_ranks} value={d.raider_rank} onChange={(v) => v && setDraft({ ...d, raider_rank: v })} allowDeselect={false} w={260} />
-            <FieldHelp label="About Raiders" text="Members at this in-game rank or above are listed as Raiders on an event's No answer yet tab. Everyone else is listed under Non-raiders and guests." />
+            <FieldHelp label="About Raiders" text="Members at this in-game rank or above count as raiders. An event's No answer yet tab lists them first, and a choice of times names only them as not answered in Discord." />
           </Group>
         )}
         {meta.armory && (

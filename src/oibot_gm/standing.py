@@ -84,7 +84,7 @@ def rank_names_words(names: dict[int, str]) -> str:
 
 
 def is_raider(reg, m) -> bool | None:
-    """Whether a member is a raider on the officers' No answer yet tab (Jon, 2026-12-23): a linked character of theirs is
+    """Whether a member is a raider on the officers' No answer yet tab and the choice-of-times card (Jon, 2026-12-23 and 12-28): a linked character of theirs is
     in the guild at GuildConfig.raider_rank or above. A guest is not; None = nobody can tell (no guild linked, its roster
     not read, or a puppet). A guild member whose rank the roster read doesn't give counts as a raider."""
     if m is None or m.test:
