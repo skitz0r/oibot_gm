@@ -4,7 +4,7 @@ import { IconDotsVertical } from "@tabler/icons-react";
 import { api, type AbsenceRow, type AbsencesAnswer } from "../api";
 import { fail } from "./Page";
 import { useLive } from "../hooks/useLive";
-import { useImBack } from "./AbsencesCard";
+import { useImBack } from "../hooks/useImBack";
 import css from "../pages/members.module.css";
 
 /** The Absences page's List (GET /api/absences, chronological; `mine` = GET /api/me/absences): who · the days in words ·
