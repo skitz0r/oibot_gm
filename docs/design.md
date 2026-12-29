@@ -4787,6 +4787,10 @@ section is the record as built; where it differs from the spec it says so.
   *Jon, 2026-12-15:* Member / Guest are the list's two sections, not a word on each row; the row keeps only the rank.
   *Revised again (Jon, 2026-12-14, "order by in-game rank"):* once the roster is read, that rank replaces the officer's
   core / raider / trial / social for seats and loot (standing.py); pug and alt keep their rules; no roster = the officer's rank.
+  *Jon, 2026-12-29:* an officer may mark a member **Always a raider** (`Member.always_raider`, `Registry.set_raiders`, POST
+  `/api/members/raiders` for one or many in one commit): a raider who drops the guild in game stays under Members, counts in
+  `standing.is_raider` and holds the Raiders rank's place at least. The page still prints the rank the roster gives. A
+  pug, a puppet, someone with no main and an officer's own record (the owner aside) are refused.
 - **D8 Sure matches link on one confirm.** A registered character whose first name and class match exactly one roster
   entry is proposed as sure and linked on the officer's one confirm; everything else is linked by a person.
 - **D9 Officers see the map and fix it.** The member → character → armory map is visible; an officer links / unlinks for
