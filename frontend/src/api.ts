@@ -703,7 +703,8 @@ export interface ProfessionsData {
 export interface Character { label: string; name: string | null; surname: string | null; cls: string; spec: string; offspec: string | null; is_main: boolean; status: string; rank: string; rosters: string[]; role: string; off_role: string | null; flex?: string[]; professions?: Profession[];
   /** armory link §5.4 (web/api_armory.char_extras): null where the version has no armory; `profession_sync` = the armory keeps
    *  its professions (false = kept by hand); `flags` (officers read them) = "class" · "missing" · "outside" */
-  armory?: CharArmory | null; profession_sync?: boolean; flags?: ArmoryFlag[] }
+  armory?: CharArmory | null; profession_sync?: boolean; flags?: ArmoryFlag[];
+  /** GET /api/members only: false = the armory reads it below the raid level (Registry.can_raid; an unread level is true) */ can_raid?: boolean }
 /** A character's link (web/api_armory.armory_json): `updated` = "Updated from the armory <when>" in words, `when` = that
  *  <when> alone (null before the first check); `cls` / `level` = the armory's; `in_guild` true / false / null = not known (R9). */
 export interface CharArmory { linked: boolean; id: number | null; name: string | null; surname: string | null; level: number | null; cls: string | null;
