@@ -612,3 +612,13 @@ def test_an_event_opening_between_the_check_and_the_write_is_a_fresh_box_too(web
     assert again.get("needs_review") and not again.get("applied"), again
     assert any("keeps its timing" in x for x in again["described"]["box"]["sentences"])
     assert float(reg.schedule_def(HYJAL, sid)["lock_hours_before"]) == 24, "nothing written on the changed box"
+
+
+def test_a_refused_new_schedule_is_named_once(web_bot, reg):
+    """The refusal after its line's label: 'Hyjal Summit · Friday Hyjal: Add at least one event time.', never the name twice."""
+    from oibot_gm import configops
+    from oibot_gm.configops import ConfigOp
+
+    d = configops.describe_ops(reg, [ConfigOp(op="schedule_set", target="fri", field=f, value=v)
+                                     for f, v in (("raid", HYJAL), ("kind", "weekly"), ("name", "Friday Hyjal"))])
+    assert [(ln.label.split(" · ")[-1], ln.error) for ln in d.lines] == [("Friday Hyjal", "Add at least one event time.")]

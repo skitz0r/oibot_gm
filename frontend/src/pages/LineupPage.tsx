@@ -9,13 +9,13 @@ import { LinkedText } from "../components/LinkedText";
 import { BoxBody, BoxButtons, useConfirmBox } from "../components/ConfirmBox";
 import { guardNav } from "../components/LeaveGuard";
 import { QUARTER_HOURS, WhenPicker, wallTime } from "../components/WhenPicker";
-import { SlotEditor } from "../components/SlotEditor";
+import { FIRST_SLOT, SlotEditor, sortedSlots } from "../components/SlotEditor";
 import { useOpsSave } from "../components/ReviewModal";
 import { NameFields } from "../components/schedules/NameFields";
 import { PRIORITY_KEYS, PriorityFields, TimingFields } from "../components/schedules/SettingsFields";
 import { KindCards, noSheet, RaidersFacts, RosterPostFields, TEAM_KEYS, TEAM_OFF, TEAM_WEIGHTS, teamOf, type TeamDraft } from "../components/schedules/TeamFields";
 import { LineupBuilder, type LineupEntry, type PaletteRaid } from "../components/lineup/LineupBuilder";
-import { LineupPicture, type PictureStep } from "../components/lineup/LineupPicture";
+import type { PictureStep } from "../components/lineup/LineupPicture";
 import { ChannelFields, MadeSection } from "../components/ChannelFields";
 import type { OpenPreview } from "../components/board/types";
 import { clearDirty, useDirty } from "../hooks/useDirty";
@@ -36,6 +36,8 @@ type Options = {
 type Preview = OpenPreview & {
   facts: Fact[]; lineup: (PictureStep & { raid: string; starts: number })[]; notes: string[]; refusal_box: Box | null; box: Box | null;
   /** another event of the raid at that minute (rc.open_beside): the open goes ahead beside it */
+  /** the picked time is a schedule's own (event_view.schedule_night): whose, what opening it early uses, the two buttons */
+  night?: { title: string; line: string; open: string; other: string } | null;
   beside?: string | null; warnings?: string[]; links?: TextLink[];
   /** the name a channel made for it takes until one is typed (registry.new_channel_name_for) */
   new_channel_name?: string | null;
@@ -58,7 +60,8 @@ export function LineupPage({ meta, mode }: { meta: Meta; mode: "new-event" | "ed
 /** The New event page: Start from (copy a schedule's lineup, or an empty one), the lineup builder, When (Day from a
  *  calendar, Starts from a select, Locks), and What this makes — the server's preview, asked again on every change
  *  (the latest answer wins). That section is the confirmation: Open the sheet opens a one-off at once; a time that is
- *  a schedule's night opens THAT schedule's event through the server's box (its lineup shown, the builder's not used).
+ *  a schedule's night stops there (`night`): the picks stay as they are, and the page says whose time it is with Open
+ *  that event early (THAT schedule's event through the server's box, its lineup named) and Pick another time.
  *  Nothing is written before Open the sheet; leaving with edits asks first (useDirty + the leave guard). */
 function NewEvent({ meta }: { meta: Meta }) {
   const navigate = useNavigate();
@@ -127,9 +130,10 @@ function NewEvent({ meta }: { meta: Meta }) {
   const scheduled = p?.kind === "scheduled";
   const refusal = refused || (p ? p.refusal_box : null);
   const ready = !!p && !refusal && !checking;
+  const night = scheduled && !refusal ? p?.night : null;
   // the server's step times are the builder's only when nothing is refused and the preview's raids ARE the builder's:
   // a taken time answers with the LIVE event's lineup (the refusal box names it), never times to borrow
-  const own = !!p && !refusal && !checking && p.lineup.map((s) => s.raid).join() === lineup.map((e) => e.raid).join();
+  const own = !!p && !refusal && !scheduled && !checking && p.lineup.map((s) => s.raid).join() === lineup.map((e) => e.raid).join();
 
   const opened = (r: Opened) => {
     clearDirty();
@@ -167,9 +171,7 @@ function NewEvent({ meta }: { meta: Meta }) {
         <Anchor component="button" type="button" onClick={() => guardNav(EVENTS)}>Back to Events</Anchor>
       </Group>
       <div className={css.view} style={{ marginTop: 18 }}>
-        {!scheduled && (  /* a schedule's night is its schedule's kind */
-          <ViewSection title={W.how_people_join}><KindCards words={W} team={!!team} onPick={(on) => setTeam((t) => (on ? t ?? TEAM_OFF : null))} /></ViewSection>
-        )}
+        <ViewSection title={W.how_people_join}><KindCards words={W} team={!!team} onPick={(on) => setTeam((t) => (on ? t ?? TEAM_OFF : null))} /></ViewSection>
         <ViewSection title="Start from">
           <Select label="Copy a lineup" w={260} maw="100%" allowDeselect={false} value={from} data={fromData} comboboxProps={{ withinPortal: true }}
             onChange={(v) => {
@@ -179,27 +181,38 @@ function NewEvent({ meta }: { meta: Meta }) {
             }} />
         </ViewSection>
         <ViewSection title="Lineup">
-          {scheduled && p ? <LineupPicture lineup={p.lineup} /> : (
-            <LineupBuilder raids={opts.raids} value={lineup} max={opts.lineup_max} fullWords={opts.lineup_full} startClock={time}
-              times={own ? p.lineup.map((s) => s.time_words) : undefined}
-              onChange={setLineup} />
-          )}
+          <LineupBuilder raids={opts.raids} value={lineup} max={opts.lineup_max} fullWords={opts.lineup_full} startClock={time}
+            times={own ? p.lineup.map((s) => s.time_words) : undefined}
+            onChange={setLineup} />
         </ViewSection>
         <ViewSection title="When">
           <WhenPicker label="When the event starts" day={day} time={time} minDate={opts.today}
             onDay={setDay} onTime={setTime}>
-            {!scheduled && !team && (
+            {!team && (
               <Select label="Locks" w={180} allowDeselect={false} value={lock} comboboxProps={{ withinPortal: true }}
                 data={opts.locks.map((l) => ({ value: String(l.hours), label: l.words }))} onChange={(v) => { if (v) setLock(v); }} />
             )}
           </WhenPicker>
-          {!scheduled && !team && (  /* the schedule editor's own Auto Lock pair: the same labels, (?) and greyed auto-fill */
+          {night && p && (  /* a schedule's own time: nothing picked here is dropped, and nothing opens until the officer says which */
+            <MBox role="alert" p="sm" mt="sm" style={{ border: "1px solid var(--mantine-color-yellow-7)", borderRadius: 8 }}>
+              <Stack gap="xs">
+                <Text size="sm" fw={700}>{night.title}</Text>
+                <Text size="sm">{p.facts[0]?.value}</Text>
+                <Text size="sm">{night.line}</Text>
+                <Group gap="sm">
+                  <Button onClick={() => setTime(null)}>{night.other}</Button>
+                  <Button variant="default" disabled={!ready} onClick={open}>{night.open}</Button>
+                </Group>
+              </Stack>
+            </MBox>
+          )}
+          {!team && (  /* the schedule editor's own Auto Lock pair: the same labels, (?) and greyed auto-fill */
             <div style={{ marginTop: 12 }}>
               <TimingFields words={meta.page_words} values={auto} hours={{}} shown={(k) => k === "auto_lock" || k === "auto_lock_fill" || k === "extra_rosters"}
                 onChange={(k, v) => setAuto((a) => ({ ...a, [k]: v === true }))} />
             </div>
           )}
-          {!scheduled && !team && (  /* where this one-off posts: collapsed, empty = the guild's channels */
+          {!team && (  /* where this one-off posts: collapsed, empty = the guild's channels */
             <div style={{ marginTop: 12 }}>
               <ChannelFields section={opts.channels} values={chans} about={meta.page_words.help_about} gone={meta.page_words.channel_gone}
                 nameDefault={p?.new_channel_name ?? null}
@@ -207,7 +220,7 @@ function NewEvent({ meta }: { meta: Meta }) {
             </div>
           )}
         </ViewSection>
-        {!scheduled && team && (
+        {team && (
           <>
             <ViewSection title={W.team_title}><RaidersFacts words={W} team={opts.team} /></ViewSection>
             <ViewSection title={W.roster_post}>
@@ -226,12 +239,13 @@ function NewEvent({ meta }: { meta: Meta }) {
                 {refusal.sentences.map((s) => <Text key={s} size="sm">{s}</Text>)}
               </MBox>
             )}
-            {p && !refusal && <Facts items={p.facts} />}
-            {p && !refusal && p.notes.map((s) => <Text key={s} size="sm" c="dimmed">{s}</Text>)}
+            {night && <Text size="sm" c="dimmed">{night.title}</Text>}
+            {p && !refusal && !night && <Facts items={p.facts} />}
+            {p && !refusal && !night && p.notes.map((s) => <Text key={s} size="sm" c="dimmed">{s}</Text>)}
             {p && !refusal && (p.warnings || []).map((s) => <Text key={s} size="sm" c="yellow.5" role="status"><LinkedText text={s} links={p.links} /></Text>)}
             <Group justify="flex-end" gap="sm" mt="xs">
               <Button variant="default" onClick={() => guardNav(EVENTS)}>Back</Button>
-              {!refusal && <Button disabled={!ready} loading={busy} onClick={open}>{(scheduled ? p?.box?.verb : null) || (team ? W.open_event : "Open the sheet")}</Button>}
+              {!refusal && <Button disabled={!ready || scheduled} loading={busy} onClick={open}>{team ? W.open_event : "Open the sheet"}</Button>}
             </Group>
           </Stack>
         </ViewSection>
@@ -442,7 +456,7 @@ function seedOf(opts: Opts, view: ScheduleView | null, from: string): SchedDraft
     };
   }
   const lineup = (opts.lineups.find((l) => l.id === from)?.lineup || []).map((e) => ({ ...e }));
-  return { name: "", id: "", idTyped: false, kind: "weekly", slots: [], days: [], time: "20:00", lineup, timing: suggested(opts, "weekly", lineup[0]?.raid),
+  return { name: "", id: "", idTyped: false, kind: "weekly", slots: [FIRST_SLOT], days: [], time: "20:00", lineup, timing: suggested(opts, "weekly", lineup[0]?.raid),
     split: "", weights: Object.fromEntries(PRIORITY_KEYS.map((k) => [k, ""])), channels: Object.fromEntries(channelKeys(opts).map((k) => [k, null])),
     raidTeam: false, team: { ...TEAM_OFF } };
 }
@@ -526,7 +540,7 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
     const teamField = (k: (typeof TEAM_KEYS)[number]) => (k === "confirm_remind_hours" ? d.team[k] || null : d.team[k]);
     if (!sid) {
       Object.assign(fields, { kind: d.kind, ...(d.name.trim() ? { name: d.name.trim() } : {}) });
-      if (d.kind === "weekly") fields.slots = d.slots;
+      if (d.kind === "weekly") fields.slots = sortedSlots(d.slots);
       if (d.kind === "lockout") Object.assign(fields, { days: d.days.map(Number), time: d.time });
       fields.lineup = lineupOut;
       if (timed) { for (const k of [...TIMING_HOURS, ...TIMING_SWITCHES]) if (shown(k) && d.timing[k] !== undefined) fields[k] = d.timing[k]; }
@@ -538,7 +552,7 @@ function ScheduleEditor({ meta, edit }: { meta: Meta; edit: boolean }) {
       return fields;
     }
     if (d.name.trim() !== base.name) fields.name = d.name.trim() || null;
-    if (d.kind === "weekly" && JSON.stringify(d.slots) !== JSON.stringify(base.slots)) fields.slots = d.slots;
+    if (d.kind === "weekly" && JSON.stringify(sortedSlots(d.slots)) !== JSON.stringify(sortedSlots(base.slots))) fields.slots = sortedSlots(d.slots);
     if (d.kind === "lockout" && JSON.stringify(d.days) !== JSON.stringify(base.days)) fields.days = d.days.map(Number);
     if (d.kind === "lockout" && d.time !== base.time) fields.time = d.time;
     if (JSON.stringify(d.lineup) !== JSON.stringify(base.lineup)) fields.lineup = lineupOut;
