@@ -14,7 +14,8 @@ function ink(hex: string): string {
 }
 
 /** The Members page's Roles tab (Jon, 2026-12-29, from the officers' spreadsheet): one coloured cell per member under what
- *  their main plays, with the offspecs that could tank or heal in columns of their own, and the alts at the end. Read only.
+ *  their main plays, with the offspecs that could tank or heal in columns of their own, and the alts at the end, stacked under the same
+ *  headings (Jon, 2026-12-29; a heading with no alt is left out). Read only.
  *  `rows` = the page's list after its search and chips; it starts on Raiders, and the choice is there only while someone listed is not one
  *  (null = nobody can tell, and counts, as in standing.raiders). */
 export function RoleTable({ meta, rows, empty }: { meta: Meta; rows: MemberRow[]; empty: React.ReactNode }) {
@@ -38,17 +39,28 @@ export function RoleTable({ meta, rows, empty }: { meta: Meta; rows: MemberRow[]
       <Group justify="space-between" mb="sm" gap="sm">
         {known ? <SegmentedControl size="sm" value={who} onChange={setWho} aria-label="Who is listed"
           data={[{ value: "raiders", label: "Raiders" }, { value: "all", label: "Everyone" }]} /> : <span />}
-        {t.total > 0 && <Text size="sm"><b>Total {t.total}</b> · {t.total + t.alts.length} with alts</Text>}
+        {t.total > 0 && <Text size="sm"><b>Total {t.total}</b> · {t.total + t.altTotal} with alts</Text>}
       </Group>
       {rows.length === 0 ? empty : t.total === 0
         ? <Text size="sm" c="dimmed">Nobody listed is a raider. Pick Everyone to see the rest.</Text>
         : <div className={css.table}>
-            {[...t.columns, ...(t.alts.length ? [{ key: "alts", title: "Alts", spots: t.alts }] : [])].map((x) => (
+            {t.columns.map((x) => (
               <section key={x.key} className={css.col} aria-label={x.title}>
                 <div className={css.head}><span>{x.title}</span><span>{x.spots.length}</span></div>
                 {x.spots.map(cell)}
               </section>
             ))}
+            {t.altTotal > 0 && (
+              <section className={css.col} aria-label="Alts">
+                <div className={css.head}><span>Alts</span><span>{t.altTotal}</span></div>
+                {t.alts.filter((x) => x.spots.length).map((x) => (
+                  <div key={x.key} role="group" aria-label={`Alts: ${x.title}`}>
+                    <div className={css.sub}><span>{x.title}</span><span>{x.spots.length}</span></div>
+                    {x.spots.map(cell)}
+                  </div>
+                ))}
+              </section>
+            )}
           </div>}
     </Box>
   );

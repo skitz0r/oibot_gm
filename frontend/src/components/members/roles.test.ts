@@ -24,5 +24,7 @@ test("each member counts once, alts apart, sorted by class then name", () => {
   assert.equal(t.total, 4);
   assert.deepEqual(t.columns.map((c) => [c.key, c.spots.map((s) => s.r.display_name)]),
     [["tank", ["Cy"]], ["dps_tank", []], ["healer", []], ["dps_healer", []], ["dps", ["Al", "Bo", "Zed"]]]);
-  assert.deepEqual(t.alts.map((s) => [s.r.display_name, s.c.cls]), [["Al", "Mage"]]);
+  assert.equal(t.altTotal, 1);
+  assert.deepEqual(t.alts.map((c) => [c.key, c.spots.map((s) => [s.r.display_name, s.c.cls])]),
+    [["tank", []], ["dps_tank", []], ["healer", []], ["dps_healer", []], ["dps", [["Al", "Mage"]]]], "alts stand in the same columns");
 });
