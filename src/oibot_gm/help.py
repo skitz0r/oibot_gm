@@ -1361,7 +1361,7 @@ def core_lines(ask: Ask) -> list[str]:
         return f"<#{i}>" + (" (not found: deleted, or the bot can't see it)" if known is not None and int(i) not in known else "")
 
     lines = [f"## Guild: {cfg.name} · game profile {cfg.game_profile} · timezone {cfg.timezone} · now {reg.local12(reg.now_local(), '%a %d %b %Y %I:%M %p')} (all times below are guild time)",
-             f"channels: registration: {ch(cfg.registration_channel_id)}, signup: {ch(cfg.signup_channel_id)}, roster: {ch(cfg.roster_channel_id)}, analytics: {ch(cfg.analytics_channel_id)}, ops: {ch(cfg.ops_channel_id)}, applications: {ch(cfg.applications_channel_id)}, absences: {ch(cfg.absences_channel_id)}, news: {ch(cfg.news_channel_id)}",
+             f"channels: registration: {ch(cfg.registration_channel_id)}, signup: {ch(cfg.signup_channel_id)}, roster: {ch(cfg.roster_channel_id)}, analytics: {ch(cfg.analytics_channel_id)}, ops: {ch(cfg.ops_channel_id)}, applications: {ch(cfg.applications_channel_id)}, absences: {ch(cfg.absences_channel_id)}, news: {ch(cfg.news_channel_id)}, changelog: {ch(cfg.changelog_channel_id)}",
              f"officer roles: {', '.join(reg.officer_role_names()) or 'none (Manage Server counts)'}" + (f" (pending by name: {', '.join(cfg.officer_roles_pending())})" if cfg.officer_roles_pending() else "")
              + f" · owner {'<@%d>' % cfg.owner_discord_id if cfg.owner_discord_id else 'not set'} · ask_audience {cfg.ask_audience} · members {len(reg.members)} · mains {sum(1 for m in reg.members.values() if m.main)}"]
     about = (cfg.about or "").strip()

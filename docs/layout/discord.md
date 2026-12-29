@@ -83,6 +83,10 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        another tester's at that minute (a rehearsal is its test_by's); one raid only, cards in the asking channel (roster test_channel),
                        puppet DMs → RaidMixin.puppet_dm: the feed + ONE digest per batch to the tester (TestAnswerButton); may_answer_for lets the tester
                        press their buttons, a test run's pool is puppets + tester only and its sheet refuses presses from real members
+  changelog.py         what's new after a restart: entries() = docs/changelog/<date>-<slug>.md (one line each, newest first), seen / mark =
+                       <guild>/changelog.json (kept without a channel too, so a channel picked later never posts the history), ChangelogMixin:
+                       changelog_start (once a process, last in on_ready) → changelog_post(reg) into GuildConfig.changelog_channel_id
+                       (kind "changelog"; unset = silent; a failed post leaves the lines for the next start + one ops warn)
   testfeed.py          the test feed (D20): TestFeed ring per (guild, run) of card | dm | step | answer events, in memory only (never the data repo);
                        observe() on RUN_LISTENERS saves of a test run, note() from post_run_update / puppet_dm; LISTENERS → publish("test:<run>");
                        plain() = Discord text as site words; tempo_of = a TEMPOS name or minutes → the four marks

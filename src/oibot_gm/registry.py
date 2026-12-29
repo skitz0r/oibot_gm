@@ -461,6 +461,7 @@ class GuildConfig(BaseModel):
     # the board posts (design 2026-11-27-post-board): where an officer's Post board on the event page posts each raid's
     # board and keeps it current; unset = each event's signup sheet channel
     board_channel_id: Optional[int] = None
+    changelog_channel_id: Optional[int] = None  # what's new, posted once after a restart that brings changes (changelog.py); unset = never
     # event channels (the owner, 2026-12-15): the Discord CATEGORY a made event channel goes in unless the event picks
     # another, the category "Move the event's channel to Archive" moves it to, and how many days after that move the
     # bot deletes a channel it made (None = never: deleting is off until an officer turns it on). Config › Channels.

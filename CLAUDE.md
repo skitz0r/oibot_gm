@@ -58,6 +58,9 @@ Claude-assisted Guild Master bot for WoW raiding guilds. Prototype. Read `docs/d
   "nobody is told", "no new DM", "no callout is recorded" appear only where the reader would otherwise expect the opposite, as
   one plain sentence ("Nobody gets a DM."). `tests/test_confirm_readability.py` renders every generator across its cases and lints
   each sentence; a sentence that fails is rewritten, never allow-listed.
+- **Changelog rule (the owner, 2026-12-29):** a PR that changes something members or officers would notice adds one file,
+  `docs/changelog/<date>-<slug>.md`: one plain sentence or two, 140 characters at most, saying what they can do now. The bot
+  posts the new ones after a restart (`changelog.py`). Tests, internals and fixes nobody saw get none. `tests/test_changelog.py` lints them.
 - **Native vs foreign data.** Native guild state (characters, events, ledger, precedents, policy) lives in the private sibling repo `../oibot_gm-data` via `store.py` (file per entity, commit per change, debounced push; git log = audit trail). Foreign reference data (profiles/) lives here. `fixtures/demo` is an anonymized copy for public use; never commit real guild data to this repo.
 
 ## Layout
@@ -81,7 +84,7 @@ a new module also gets its name in the list below.
 - **`docs/layout/armory-prices.md`** — The armory link, professions, auction prices and the price watch.
   `battlenet.py` · `armory.py` · `discord_armory.py` · `auctions.py` · `discord_auctions.py` · `price_history.py` · `price_table.py` · `price_reference.py` · `raid_mats.py` · `price_cycle.py` · `crates.py` · `holdings.py` · `armory_seed.py` · `professions.py` · `prices.py` · `web/api_armory.py` · `web/api_professions.py` · `web/api_prices.py` · `scripts/weekly_cycle.py`
 - **`docs/layout/discord.md`** — The Discord client, the wizard core and every flows_* file, the kept-current channels, the test bench, help, policy.
-  `discord_bot.py` · `policy.py` · `discord_pool.py` · `testfeed.py` · `help.py` · `discord_help.py` · `wizard.py` · `wizard_opts.py` · `wizard_flows.py` · `flows_event.py` · `flows_lineup.py` · `flows_schedule.py` · `flows_assign.py` · `flows_times.py` · `discord_policy.py` · `pending_views.py`
+  `discord_bot.py` · `policy.py` · `discord_pool.py` · `changelog.py` · `testfeed.py` · `help.py` · `discord_help.py` · `wizard.py` · `wizard_opts.py` · `wizard_flows.py` · `flows_event.py` · `flows_lineup.py` · `flows_schedule.py` · `flows_assign.py` · `flows_times.py` · `discord_policy.py` · `pending_views.py`
 - **`docs/layout/ops-paths.md`** — Plain-text changes and the structured ops path (configops), the MCP server and its tools.
   `configops.py` · `mcp_server.py`
 - **`docs/layout/agents-news.md`** — News review, proposals, the local jobs.
