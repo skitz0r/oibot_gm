@@ -73,6 +73,12 @@ The signup sheet posts here, with its thread for the lock and cancel lines. Chan
 ## PAGE_WORDS · times_card_help
 The Discord channel with the post that lists the times and has the Pick my times button. If you pick another channel, the bot moves the post there. Answers already given stay.
 
+## Me · Direct messages on
+With DMs on, Confirm and fill asks arrive as a DM with two buttons. They also show on your Me page.
+
+## Me · Direct messages off
+With DMs off, Confirm and fill asks wait on your Me page and the sheet.
+
 ## pages/Config.tsx · About Test server
 Shows this server's card under the homepage's Test servers tab.
 
