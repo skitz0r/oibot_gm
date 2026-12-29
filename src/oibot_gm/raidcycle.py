@@ -2204,6 +2204,16 @@ def set_own_channel(reg: Registry, rs: "RaidStore", ev: "RaidEvent", field: str,
         reg.save_config(f"event {first_part(rs, ev).key}: its own {field}", notify=False)
 
 
+def set_confirm_buttons(reg: Registry, rs: "RaidStore", ev: "RaidEvent", on: bool) -> None:
+    """The Post roster box's tick on a Raid team event (Jon, 2026-12-29): the event's own Confirmation buttons, on every
+    raid's dict alike, so the post keeps them through every redraw. Its schedule keeps its own. As set_own_channel."""
+    with reg.config_lock:
+        for p in event_parts(rs, first_part(rs, ev)):
+            if (t := reg.config.team(p.team)) is not None:
+                t["confirm_buttons"] = bool(on)
+        reg.save_config(f"event {first_part(rs, ev).key}: its confirmation buttons {'on' if on else 'off'}", notify=False)
+
+
 def made_channel_ask(reg: Registry, rs: "RaidStore", ev: "RaidEvent") -> dict:
     """The channel the bot is to make for `ev`'s event (registry.NEW_CHANNEL_FIELDS, stamped on its first raid's dict at
     open): {new_channel, new_channel_name?, new_channel_category?, archive_days?}; {} = none asked for, or one already

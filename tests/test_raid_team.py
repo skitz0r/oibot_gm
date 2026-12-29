@@ -11,6 +11,7 @@ import pytest
 from conftest import first_slot
 from test_board_post import (BOARD, BoardBot, _opened, recorded, scenario, shown, site,  # noqa: F401
                              thread_partials)
+from test_board_post_surfaces import _open, officer, one_raid  # noqa: F401
 from test_event_channels import sched
 from test_event_threads import SIGNUP
 from test_raid_night import H, run
@@ -19,6 +20,7 @@ from test_bench_last import DPS, base_eight, people
 from oibot_gm import consequences as cq
 from oibot_gm import event_view, schedule_view, teamrun
 from oibot_gm import raidcycle as rc
+from oibot_gm.board_post import CONFIRM_OFF, CONFIRM_ON
 from oibot_gm.registry import RegistryError, team_args
 from oibot_gm.web import api_me
 
@@ -181,6 +183,42 @@ def test_lock_and_unlock_are_not_verbs_of_a_raid_team(reg, rs):
 
 def press(bot, reg, rs, ev, m, yes):
     return scenario(bot, lambda: bot.team_press(reg, rs, rs.events[ev.key], m, yes, source="sheet"))
+
+
+def test_post_roster_asks_to_confirm_when_its_box_says_so(reg, rs, officer):
+    """Jon, 2026-12-29: the box's tick opens on the event's own setting; a press sets it on the event, never on its
+    schedule, and a later press takes the buttons off again."""
+    bot = BoardBot(reg, rs)
+    ev, ms = team_event(reg, rs, bot, confirm_buttons=False)
+    place(rs, ev, ms)
+    box = lambda: cq.board_post_box(reg, rs, rs.events[ev.key], [], BOARD)  # noqa: E731
+    assert box()["confirm"] == {"label": cq.BOARD_CONFIRM, "value": False}
+    line = scenario(bot, lambda: bot.post_board(reg, rs, rs.events[ev.key], by="Kara", confirm=True))
+    assert CONFIRM_ON in line and rc.confirm_buttons(reg, rs.events[ev.key]) and box()["confirm"]["value"]
+    assert last_post(bot, rs, ev).embed.footer.text.startswith("✅ 0 of 10")
+    assert not reg.schedule_def(BD, rs.events[ev.key].schedule).get("confirm_buttons"), "the schedule keeps its own"
+    line = scenario(bot, lambda: bot.post_board(reg, rs, rs.events[ev.key], by="Kara", confirm=True))
+    assert CONFIRM_ON not in line, "nothing changed, nothing said"
+    h = _open(reg, rs, bot)
+    run(h.press(f"{cq.BOARD_CONFIRM}: Yes"))
+    assert rc.confirm_buttons(reg, rs.events[ev.key]), "a flip writes nothing"
+    run(h.press("Post"))
+    assert CONFIRM_OFF in h.text and not rc.confirm_buttons(reg, rs.events[ev.key])
+    assert "✅" not in (last_post(bot, rs, ev).embed.footer.text or "")
+
+
+def test_a_refused_post_leaves_the_buttons_as_they_were(reg, rs):
+    bot = BoardBot(reg, rs)
+    ev, ms = posted(reg, rs, bot, confirm_buttons=False)
+    with pytest.raises(rc.BoardChanged):
+        run(bot.post_board(reg, rs, ev, by="Kara", seen="old", fp=lambda f: "new", confirm=True))
+    assert not rc.confirm_buttons(reg, rs.events[ev.key])
+
+
+def test_a_signup_events_box_asks_nobody_to_confirm(reg, rs):
+    bot = BoardBot(reg, rs)
+    ev, _ms = one_raid(reg, rs, bot)
+    assert "confirm" not in cq.board_post_box(reg, rs, rs.events[ev.key], [], BOARD)
 
 
 def test_ill_be_there_ticks_the_name(reg, rs):

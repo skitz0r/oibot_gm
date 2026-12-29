@@ -68,6 +68,9 @@ BOARD_PINGED = "{n} people on the roster are pinged in {channel}."
 BOARD_PINGED_ONE = "1 person on the roster is pinged in {channel}."
 BOARD_PING_NOBODY = "Nobody is on the roster, so nobody is pinged."
 BOARD_PING_FAILED = "The bot couldn't ping the roster in {channel}."
+# a Raid team event's `confirm` tick, when the press changed it
+CONFIRM_ON = "The post now asks everyone on the roster to confirm."
+CONFIRM_OFF = "The post no longer asks anyone to confirm."
 # the box's `ping_jobs` tick (Jon, 2026-12-21): the mentions in the assignments' own post (jobs_post.ping_jobs)
 BOARD_JOBS_PINGED = "{n} people with an assignment are pinged in the roster thread."
 BOARD_JOBS_PINGED_ONE = "1 person with an assignment is pinged in the roster thread."
@@ -297,18 +300,36 @@ class BoardPostMixin:
 
     # ---- the press
     async def post_board(self, reg, rs, ev, *, channel: int | None = None, by: str, by_id: int | None = None, via: str = "web",
-                         seen: str | None = None, fp=None, ping: bool = False, ping_jobs: bool | None = None) -> str:
+                         seen: str | None = None, fp=None, ping: bool = False, ping_jobs: bool | None = None,
+                         confirm: bool | None = None) -> str:
         """The box's Post (_post_board: the first post, an update in place, or a move). `ping` (the box's tick, unticked by
         default; Discord's Post and ping): then ONE message under the post mentions everyone on the roster (ping_roster),
         and the answer says how many. Only the press pings: a live update, a move or a repost never mentions anyone.
         `ping_jobs` (the box's other tick) → everyone with an assignment is mentioned in the assignments' own post now,
         and whoever gets their first one later (jobs_post.ping_jobs). A Raid team event not posted yet: its board locks
         first, exactly as it stands (discord_team.TeamMixin.team_lock). Not ticked on a first post: nobody is, and on a
-        later press what the post was put up with stands."""
+        later press what the post was put up with stands. `confirm` (a Raid team event's tick; None = as it is) sets the
+        event's own Confirmation buttons before the post is drawn, and puts them back when the post is refused."""
         if rc.raid_team(reg, ev):  # Post roster: the roster stands from here on, then its post goes up
             fp = await self.team_lock(reg, rs, ev, channel=channel, by=by, seen=seen, fp=fp)
         fresh_post = not (rs.events.get(rc.first_part(rs, ev).key) or ev).board_posts
-        line = await self._post_board(reg, rs, ev, channel=channel, by=by, by_id=by_id, via=via, seen=seen, fp=fp)
+        was = rc.confirm_buttons(reg, ev)
+        flip = confirm is not None and rc.raid_team(reg, ev) and bool(confirm) != was
+        if flip:
+            await asyncio.to_thread(rc.set_confirm_buttons, reg, rs, ev, not was)
+        try:
+            line = await self._post_board(reg, rs, ev, channel=channel, by=by, by_id=by_id, via=via, seen=seen, fp=fp)
+        except Exception:
+            if flip:
+                await asyncio.to_thread(rc.set_confirm_buttons, reg, rs, ev, was)
+            raise
+        if flip:
+            key, said = rc.first_part(rs, ev).key, f"confirmation buttons turned {'off' if was else 'on'} by {by}"
+            async with self.board_lock(reg, key):
+                rs.events[key].log.append(said)
+                await asyncio.to_thread(rs.save, rs.events[key], said)
+            await ops_mod.audited(self.ops, reg, by, f"turned confirmation buttons {'off' if was else 'on'} for {run_title(reg, rs.events[key])}", via=via, by_id=by_id)
+            line += f" {CONFIRM_OFF if was else CONFIRM_ON}"
         if ping:
             first = rc.first_part(rs, ev)
             cid = int(channel) if channel else (rs.events.get(first.key) or first).board_channel_id
