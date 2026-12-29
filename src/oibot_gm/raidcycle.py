@@ -57,6 +57,9 @@ LEFTOVERS = "Leftovers"
 # a machine code, never shown: a run that sends no reminders (`reminders`), an ad hoc run that expects nobody (`expected_from`)
 OFF = "none"
 # follow-on runs (design §5.62): a second raid the same night from the lead's signup
+# a Raid team event's rows the bot keeps by itself (teamrun.sync): expected with no absence · rostered on another event
+# then · away. An answer from anyone else (member, officer, callout …) is never touched
+TEAM_AUTO = ("assumed", "elsewhere", "absence")
 LEAVING_NOTE = "leaving after the first raid"  # the follow-on's out row for someone who stays for the lead only
 FOLLOW_ANSWER_REFUSAL = "Answer on the {lead} sheet. It covers the whole night."
 LEAD_SEAT_BONUS = 1000  # a follow-on's solve: the lead's rostered beat every seat weight combined, so the splits are the lead's roster split
@@ -283,6 +286,15 @@ class RaidEvent(BaseModel):
     board_posts: list[int] = Field(default_factory=list)
     board_channel_id: Optional[int] = None
     board_done: bool = False
+    # a Raid team event (registry.TEAM_FIELDS, teamrun.py), on the FIRST raid only: who pressed I'll be there on the roster
+    # post (member id → when; only someone rostered, prune_confirms), the last confirmation reminder and who sent it, and
+    # whether the one by the clock is done. `gave_up`, on each raid: member id → the roster they left with Can't make it,
+    # so I'll be there puts them back while the seat is still open. Older files have none
+    confirms: dict[str, str] = Field(default_factory=dict)
+    confirm_reminded_at: Optional[str] = None
+    confirm_reminded_by: Optional[str] = None
+    confirm_auto_done: bool = False
+    gave_up: dict[str, int] = Field(default_factory=dict)
     # the event's updates thread under its officer card (RaidMixin.updates_thread): kept on the FIRST raid, which every
     # raid of the event posts into (updates_thread_of); a later raid's own id is from before that and is still read
     updates_thread_id: Optional[int] = None
@@ -469,6 +481,33 @@ def run_settings(rd: dict) -> dict:
             "auto_lock": bool(rd.get("auto_lock", RAID_DEFAULTS["auto_lock"])),
             "auto_lock_fill": bool(rd.get("auto_lock_fill", RAID_DEFAULTS["auto_lock_fill"])),
             "extra_rosters": bool(rd.get("extra_rosters", False))}  # off unless a schedule (or the event itself) turns it on
+
+
+def raid_team(reg: Registry, ev: "RaidEvent | None") -> bool:
+    """Is `ev`'s event a Raid team (registry.TEAM_FIELDS) — no signup sheet, every raider expected unless absent?"""
+    return ev is not None and bool((reg.config.team(ev.team) or {}).get("raid_team"))
+
+
+def state_word(reg: "Registry", ev: "RaidEvent", state: str | None = None) -> str:
+    """An event's state as a chip says it (RUN_STATE_WORDS); a Raid team event has no signup, so it says whether its
+    roster is posted (PAGE_WORDS['team_states'])."""
+    from .constants import PAGE_WORDS
+
+    state = state or ev.state
+    return (raid_team(reg, ev) and PAGE_WORDS["team_states"].get(state)) or RUN_STATE_WORDS.get(state, state)
+
+
+def team_weights(reg: Registry, instance: str) -> dict:
+    """The seat weights a Raid team one-off (or a later raid of any Raid team event) runs on: the raid's own, signup
+    order and regulars counting for nothing."""
+    from .registry import as_raid_team
+
+    return as_raid_team({}, reg.raid_def(instance).get("weights"), {})["weights"]
+
+
+def confirm_buttons(reg: Registry, ev: "RaidEvent") -> bool:
+    """Does a Raid team event's roster post carry I'll be there / Can't make it?"""
+    return raid_team(reg, ev) and bool((reg.config.team(ev.team) or {}).get("confirm_buttons"))
 
 
 def team_setting(team: dict, key: str):
@@ -1347,7 +1386,7 @@ def ensure_run(reg: Registry, instance: str, start: datetime, by: str = "schedul
                follow: dict | None = None, *, occurrence: str | None = None, rs: "RaidStore | None" = None,
                lineup: list[dict] | None = None, lock_hours: float | None = None, first_rosters: int | None = None,
                auto_lock: bool | None = None, auto_lock_fill: bool | None = None, channels: dict | None = None,
-               extra_rosters: bool | None = None) -> dict:
+               extra_rosters: bool | None = None, raid_team: dict | None = None) -> dict:
     """CREATE the run dicts of one run — one per raid of its lineup — that carry its settings (size, cutoffs from its
     schedule's cadence, how many rosters it expects) under new keys (new_run_key; finding an existing run is the
     caller's: find_run). `schedule` = the schedule id it comes from (None: the schedule with a run at exactly `start`,
@@ -1368,8 +1407,9 @@ def ensure_run(reg: Registry, instance: str, start: datetime, by: str = "schedul
     `auto_lock_fill` (the one-off's open form): its Auto Lock and auto-fill instead of the schedule's (None = the
     schedule's, stamped like the rest of its sheet timing). `channels` (the one-off's open form) {sheet_channel,
     officers_channel, loot_log_channel}: its own channels instead of the schedule's; a channel neither names is not
-    stamped (the guild's, read live). Later raids copy part 0's through _part_dict. → part 0's dict."""
-    from .registry import parse_lineup
+    stamped (the guild's, read live). Later raids copy part 0's through _part_dict. `raid_team` (the one-off's form) =
+    its TEAM_FIELDS ({} or None: its schedule's, or Signups). → part 0's dict."""
+    from .registry import TEAM_FIELDS, as_raid_team, parse_lineup, team_args
 
     test = bool(cutoffs)
     if not schedule and not test:  # none named: the schedule that runs at that start, else a one-off (open_schedule)
@@ -1379,6 +1419,13 @@ def ensure_run(reg: Registry, instance: str, start: datetime, by: str = "schedul
     else:
         rd = reg.schedule_def(instance, schedule)
     sched = rd["schedule"]
+    squad = {} if test else team_args(raid_team) or {f: rd[f] for f in TEAM_FIELDS if rd.get("raid_team") and rd.get(f)}
+    if test and rd.get("raid_team"):  # a rehearsal rehearses the signup cycle: never a Raid team
+        rd = {**rd, "raid_team": None}
+    elif squad and not rd.get("raid_team"):
+        rd = as_raid_team(rd, reg.raid_def(instance).get("weights"), sched.get("own_weights"))
+    if squad:
+        lock_hours = auto_lock = auto_lock_fill = extra_rosters = None
     later = lineup if lineup is not None else ([follow] if follow else schedule_lineup(instance, sched)[1:])
     later = [] if test else [e for e in later if e]
     own = test or (first_rosters is None and lock_hours is None)  # the New event page's one-off choices, never a test run's
@@ -1427,6 +1474,8 @@ def ensure_run(reg: Registry, instance: str, start: datetime, by: str = "schedul
     t["rotation_sat_out"] = raid_sat_out(reg, instance)  # what the rotation split read live: the raid's sat_out weight
     occ = (occurrence or occurrence_stamp(reg, start)) if schedule_stamp(sched["id"]) else None
     t.update({"occurrence": occ, "event": key, "part": 0, "starts": 0})
+    if squad:  # a Raid team (registry.TEAM_FIELDS): nothing by the clock, seats by priority
+        t.update({**squad, "first_come": False})
     if not test:  # the event's own channels: the open form's, else its schedule's (unset = the guild's, never stamped)
         for f in SCHEDULE_CHANNELS:
             v = channel_value((channels or {}).get(f)) or channel_value(rd.get(f))
@@ -1477,7 +1526,8 @@ def _part_dict(reg: Registry, first: dict, entry: dict, k: int, offset: int, *, 
           "cutoff_soft_hours": first["cutoff_soft_hours"] + hours, "cutoff_hard_hours": first["cutoff_hard_hours"] + hours,
           "confirm_hours": first.get("confirm_hours", first["cutoff_hard_hours"]) + hours, "part": k, "starts": offset,
           # its own priority: what a later raid always read (no schedule of its own: by class), carried from now on
-          "weights": fallback_weights(reg, entry["raid"], str(first.get("kind") or "recurring")),
+          "weights": (team_weights(reg, entry["raid"]) if first.get("raid_team")
+                      else fallback_weights(reg, entry["raid"], str(first.get("kind") or "recurring"))),
           "rotation_sat_out": raid_sat_out(reg, entry["raid"])}
     for f in ("lineup", "follow", "followed_by", "message_id", "channel_id", "thread_id", "first_come"):  # never part 0's sheet nor its chain
         pt.pop(f, None)
@@ -1500,7 +1550,7 @@ def open_run(reg: Registry, rs: "RaidStore", instance: str, start: datetime, by:
              schedule: str | None = None, follow: dict | None = None, lineup: list[dict] | None = None,
              lock_hours: float | None = None, first_rosters: int | None = None, auto_lock: bool | None = None,
              auto_lock_fill: bool | None = None, channels: dict | None = None, beside: bool = False,
-             extra_rosters: bool | None = None) -> "RaidEvent":
+             extra_rosters: bool | None = None, raid_team: dict | None = None) -> "RaidEvent":
     """Open (or find the live) run for `instance` at `start` (`beside`: a one-off is always a NEW run, also at a minute
     a live one-off already holds — a choice of times' Confirm, the New event page's one-off beside one; a one-off asked
     on a schedule's night is always beside; never a schedule's run or a test run): a schedule's run is found by its occurrence (live: handed
@@ -1532,7 +1582,7 @@ def open_run(reg: Registry, rs: "RaidStore", instance: str, start: datetime, by:
         return have
     with reg.config_lock:  # one step for a box re-described under the lock (configops.apply_ops `expect`): never half an open
         t = ensure_run(reg, instance, start, by, cutoffs, schedule, follow=follow, rs=rs, lineup=lineup, lock_hours=lock_hours, first_rosters=first_rosters,
-                       auto_lock=auto_lock, auto_lock_fill=auto_lock_fill, channels=channels, extra_rosters=extra_rosters)
+                       auto_lock=auto_lock, auto_lock_fill=auto_lock_fill, channels=channels, extra_rosters=extra_rosters, raid_team=raid_team)
         ev = open_event(reg, rs, t, start)
         complete_parts(reg, rs, ev)
     return ev
@@ -1757,9 +1807,13 @@ EVENT_TIMING = {"nudge_hours_before": "cutoff_soft_hours", "lock_hours_before": 
                 "confirm": "confirm", "first_come": "first_come", "weights": "weights", "split_policy": "split_strategy",
                 # the owner, 2026-12-14: the lock may build more rosters than the event expects from extra signups (off by
                 # default: an event never grows by itself — how_many_rosters)
-                "extra_rosters": "extra_rosters"}
+                "extra_rosters": "extra_rosters",
+                # a Raid team event's roster post (registry.TEAM_FIELDS); they change until the event ends, posted or not
+                "confirm_buttons": "confirm_buttons", "confirm_remind_hours": "confirm_remind_hours", "roster_ping": "roster_ping"}
 # what still means something once the roster is locked: who asks for open seats and how long an ask waits (the start too)
 AFTER_LOCK = ("fill_ask_hours", "autofill")
+TEAM_EDIT = ("confirm_buttons", "confirm_remind_hours", "roster_ping")
+AFTER_LOCK += TEAM_EDIT
 class Refusal(str):
     """A refusal sentence that knows which kind it is (consequences.REFUSAL_TITLES: past · clash · …) — for the
     sentences built from parts (a past start, a clash), whose words can't be compared with a constant."""
@@ -1909,9 +1963,10 @@ def cancel_tells_channel(rs: "RaidStore", ev: "RaidEvent") -> bool:
 
 def answered_ids(first: "RaidEvent") -> list[int]:
     """Who a change to a run's start times tells (the `moved` notice: reschedule and a lineup edit alike): everyone with
-    a row on the first raid — Join, Bench or No thanks, a test puppet's included — but an away row, which nobody
-    answered."""
-    return [sg.discord_id for sg in first.signups.values() if sg.source != "absence"]
+    a row on the first raid — Join, Bench or No thanks, a test puppet's included — but the bot's own rows (an away one,
+    a Raid team's expected raiders: TEAM_AUTO), which nobody answered, unless they hold a seat."""
+    seated = {player_uid(first, p) for p in first.seated()}
+    return [sg.discord_id for sg in first.signups.values() if sg.source not in TEAM_AUTO or sg.discord_id in seated]
 
 
 class Moved(BaseModel):
@@ -1942,6 +1997,11 @@ def run_timing(reg: Registry, first: "RaidEvent") -> dict:
     team = run_team(reg, first)
     out = {k: team_setting(team, v) for k, v in EVENT_TIMING.items() if v not in _OWN_READ}
     out["nudge"] = out["nudge"] not in (None, OFF, False)
+    if raid_team(reg, first):
+        out.update({k: bool(out[k]) for k in ("confirm_buttons", "roster_ping")})
+    else:  # Signups: a roster post's own settings mean nothing here
+        for k in TEAM_EDIT:
+            out.pop(k)
     for k in ("autofill", "auto_lock", "auto_lock_fill", "extra_rosters"):
         out[k] = bool(out[k])
     out.update({"confirm": run_confirms(reg, first), "first_come": run_first_come(reg, first), "weights": run_weights(reg, first)})
@@ -2020,8 +2080,12 @@ def _timing_values(timing: dict | None) -> dict:
             raise RegistryError(SWITCH_EMPTY)  # never on by default: an empty value is no answer
         if k == "nudge":
             out[key] = OFF if not _switch(v) else "dm"
-        elif k in ("autofill", "confirm", "first_come", "auto_lock", "auto_lock_fill", "extra_rosters"):
+        elif k in ("autofill", "confirm", "first_come", "auto_lock", "auto_lock_fill", "extra_rosters", "confirm_buttons", "roster_ping"):
             out[key] = _switch(v)
+        elif k == "confirm_remind_hours":
+            from .registry import team_value
+
+            out[key] = team_value(k, v)
         elif k == "weights":
             out[key] = {**out.get(key, {}), **_weights_value(v)}
         else:
@@ -2040,7 +2104,10 @@ def timing_changes(reg: Registry, first: "RaidEvent", timing: dict | None) -> di
     dropped. RegistryError(TIMING_UNKNOWN) as _timing_values."""
     team = run_team(reg, first)
     values = _timing_values(timing)
-    out = {k: v for k, v in values.items() if k not in _OWN_READ and (team.get(k) if k in team else team_setting(team, k)) != v}
+    if set(values) & set(TEAM_EDIT) and not raid_team(reg, first):
+        raise RegistryError(TIMING_UNKNOWN)
+    out = {k: v for k, v in values.items() if k in TEAM_EDIT and (team.get(k) or None) != (v or None)}
+    out |= {k: v for k, v in values.items() if k not in _OWN_READ and k not in TEAM_EDIT and (team.get(k) if k in team else team_setting(team, k)) != v}
     if "confirm" in values and values["confirm"] != run_confirms(reg, first):
         out["confirm"] = values["confirm"]
     if "first_come" in values and values["first_come"] != run_first_come(reg, first):
@@ -2339,6 +2406,14 @@ def recompute_absences(reg: Registry, ev: "RaidEvent") -> tuple[list[int], list[
     """A run on a new day (C18): an away row (`source` "absence") comes off when the member's absences no longer cover
     the new day; everyone the sheet could expect (absence_pool) who is away that day and has no row gets one. Every
     other row stands — an answer someone gave is theirs, whatever the day. → (uids cleared, uids written)."""
+    if raid_team(reg, ev):  # a Raid team's own rows: worked out whole, the same as every minute
+        from . import teamrun
+
+        before = {k: s.status for k, s in ev.signups.items()}
+        teamrun.fill_in(reg, None, ev)
+        after = {k: s.status for k, s in ev.signups.items()}
+        return ([int(k) for k, v in before.items() if v == "out" and after.get(k) != "out"],
+                [int(k) for k, v in after.items() if v == "out" and before.get(k) != "out"])
     day = ev.start.astimezone(reg.tz).date().isoformat()
     cleared = []
     for k, sg in list(ev.signups.items()):
@@ -2838,6 +2913,7 @@ class RaidStore:
         prune_board(ev)  # before the lock: a placed name that left Join, was kept off or changed what it plays leaves the board
         prune_switches(ev)  # before the lock: a per-raid switch their own answer no longer agrees with is dropped
         assignments.prune(ev)  # every state: who left a roster's board, or plays another class or spec, loses their jobs there
+        prune_confirms(self, ev)  # a Raid team: an I'll be there only from someone who still holds a seat
         stamp_log(ev)
         self.store.write_text(ev.rel_path(self.key), ev.model_dump_json(indent=1))
         self.events[ev.key] = ev
@@ -2858,6 +2934,17 @@ class RaidStore:
 
     def by_message(self, message_id: int) -> Optional[RaidEvent]:
         return next((e for e in self.events.values() if e.message_id == message_id), None)
+
+
+def prune_confirms(rs: "RaidStore", ev: RaidEvent) -> None:
+    """Whoever holds no seat on any raid of the event has no I'll be there any more: a seat given back or taken by an
+    officer starts unanswered. Read on every save of a raid of a Raid team event (the ticks live on the first raid)."""
+    first = first_part(rs, ev)
+    if not first.confirms:
+        return
+    seated = {str(uid) for p in event_parts(rs, first) for x in p.seated() if (uid := player_uid(p, x)) is not None}
+    if first.state == "locked" and set(first.confirms) - seated:
+        first.confirms = {k: v for k, v in first.confirms.items() if k in seated}
 
 
 def relabel_runs(rs: RaidStore, uid: int, old: str, new: str, by: str = "") -> list[str]:
@@ -3012,9 +3099,14 @@ def open_event(reg: Registry, rs: RaidStore, team: dict, starts_at: datetime) ->
                    series=team.get("series"), kind=team.get("kind"), test=bool(team.get("test")), starts_at=starts_at.isoformat(),
                    follows=follows, occurrence=team.get("occurrence"), event=follows or team.get("event") or key,
                    part=int(team.get("part") or 0), starts=int(team.get("starts") or 0), dms_whole=True)
-    if not ev.follows:  # a follow-on's answers come from its lead (sync_follow), absences included
+    if not ev.follows and team.get("raid_team"):  # a Raid team: every raider expected, away or rostered elsewhere
+        from . import teamrun
+
+        teamrun.fill_in(reg, rs, ev)
+        ev.regulars = [m.discord_id for m, _ in reg.regulars(ev.series)] if ev.series else []
+    elif not ev.follows:  # a follow-on's answers come from its lead (sync_follow), absences included
         prefill(reg, ev, team)
-    ev.log.append(f"opened ({run_kind(reg, ev)}); {len(ev.signups)} marked away from absences" if not ev.follows
+    ev.log.append(f"opened as a raid team event: {len(ev.by_status('in'))} raiders expected" if team.get("raid_team") and not ev.follows else f"opened ({run_kind(reg, ev)}); {len(ev.signups)} marked away from absences" if not ev.follows
                   else "opened as a later raid: its answers are the first raid's")
     rs.save(ev, "opened")
     return ev
@@ -3279,6 +3371,10 @@ def run_pool(reg: Registry, ev: RaidEvent) -> list[tuple[Member, RegisteredChara
     engine's first tier after the bench, health's "not on sheet", another_run_hint and the open DMs read it."""
     if is_test_run(reg, ev):
         return _test_pool(reg, ev)
+    if raid_team(reg, ev):
+        from . import teamrun
+
+        return teamrun.expected_raiders(reg, ev)
     regs = run_regulars(reg, ev)
     return regs if regs else [(m, m.main) for m in reg.members.values() if m.main and not m.test and not m.left_at]
 
@@ -6841,15 +6937,17 @@ def free_seat(reg: Registry, rs: RaidStore, ev: RaidEvent, who, why: str, *, not
     return p
 
 
-def seat_player(reg: Registry, ev: RaidEvent, sg: Signup, *, held_ok: bool = False) -> int | None:
+def seat_player(reg: Registry, ev: RaidEvent, sg: Signup, *, held_ok: bool = False, only: int | None = None) -> int | None:
     """Put a signup into the first roster with a free seat that no officer holds (after a fill yes or an officer add;
     held_seats). `held_ok` (a yes to an ask an officer sent with Fill seats): a held seat may be taken when no other is
-    free — that hold ends. Returns the roster index, None when no seat may be taken."""
+    free — that hold ends. `only`: that roster or none (a Raid team member back in the seat they gave up). Returns the roster index, None when no seat may be taken."""
     size = run_size(reg, ev)
     held = held_in(reg, ev) if ev.held_seats else [0] * len(ev.all_rosters)
     order = [i for i, r in enumerate(ev.all_rosters) if size - len(r.selected) - held[i] > 0]
     if held_ok:
         order += [i for i, r in enumerate(ev.all_rosters) if i not in order and len(r.selected) < size]
+    if only is not None:
+        order = [i for i in order if i == only]
     if not order:
         return None
     found = reg.character_of(sg.discord_id, sg.character)
@@ -7138,11 +7236,17 @@ def loot_open_on(rs: RaidStore, ev: RaidEvent) -> bool:
     return (d / f"{ev.key}.json").exists() or any(d.glob(f"{ev.key}-r*.json")) if d.exists() else False
 
 
+TEAM_NO_SHEET = "This event has no signup sheet, because every raider is expected."
+UNLOCK_TEAM = "This event has no signups to open again. Change the roster on its board instead."
+
+
 def unlock_refusal(reg: Registry, rs: RaidStore, ev: RaidEvent, at: datetime | None = None, *, sending: bool = False) -> str | None:
     """Why the event `ev` belongs to can't be unlocked now, or None (issue 14): its first raid must be locked and not yet
     started, and no raid of it may hold a live loot council. `sending` (RaidMixin.unlock_run knows it): the lock is still
     posting its cards, asks and line in this process. One sentence each."""
     first = first_part(rs, ev)
+    if raid_team(reg, first):
+        return UNLOCK_TEAM
     if first.state == "open":
         return UNLOCK_OPEN
     if first.state == "done":  # a later raid still to play: Cancel takes it (cancel_target), Unlock never does
@@ -7815,14 +7919,19 @@ def short_why(reg: Registry, ev: RaidEvent) -> str | None:
     return ", ".join(head + [f"{noun} {'hasn' if k == 1 else 'haven'}'t answered: {', '.join(names)}"])
 
 
-def answer_word(ev: RaidEvent, status: str | None, roster: int | None) -> str:
+TEAM_WORDS = {"in": "available", "out": "can't make it"}  # answer_word on a Raid team event, where nobody signs up
+
+
+def answer_word(ev: RaidEvent, status: str | None, roster: int | None, team: bool = False) -> str:
     """A member's own standing on a run in one word or two — the Me page's badge (design §5.56 phase 2): 'rostered'
     ('rostered · roster 2' on a split), 'not rostered' for a joiner the lock left out (never 'Join' on a locked run),
-    else their answer's label, else 'not answered'. `roster` = their roster number (1-based) when they hold a seat."""
+    else their answer's label, else 'not answered' (`team`, a Raid team event: TEAM_WORDS, else 'not expected'). `roster` = their roster number (1-based) when they hold a seat."""
     if roster:
         return "rostered" + (f" · roster {roster}" if roster > 1 else "")
     if status == "in" and ev.state != "open" and ev.all_rosters:
         return "not rostered"
+    if team:
+        return TEAM_WORDS.get(status, "not expected")
     return LABELS.get(status, status) if status else "not answered"
 
 
@@ -7948,6 +8057,8 @@ def open_seats_words(reg: Registry, ev: RaidEvent, n: int) -> str:
     """A locked run with `n` open seats and no ask out yet, in the glossary's words: how many, and whether automatic
     asks will ask for them (on), wait while paused (fill_state_text says paused first), or an officer fills them (off)."""
     head = f"{n} seat is open." if n == 1 else f"{n} seats are open."
+    if raid_team(reg, ev):  # nobody is asked for a Raid team's seat: the board is where it is filled
+        return head + " An officer can place someone on the board."
     if ev.autofill_paused:
         return head
     if team_setting(run_team(reg, ev), "autofill"):
@@ -7959,10 +8070,13 @@ def fill_state_text(reg: Registry, ev: RaidEvent) -> str:
     """How open seats are being filled, in sentences (the lock card, the SheetCard, MCP get_run) — never the bare code
     and never "engine": 'Waiting for an officer: a role swap would cover a seat.', 'Asking for open seats — waiting for
     answers (2 on the site).', 'Automated Fill Requests are paused by Jon. …'. A closed run says its state (RUN_STATE_WORDS)."""
-    if ev.state == "open":
+    if ev.state == "open" and not raid_team(reg, ev):
         return "Open seats are asked for after the lock; before it, Suggest… shows who could cover a minimum."
     if ev.state in ("done", "cancelled"):
         return f"The event is {RUN_STATE_WORDS[ev.state]}."
+    if raid_team(reg, ev):
+        n = open_seat_count(reg, ev)
+        return open_seats_words(reg, ev, n) if n else FILL_STATE_WORDS["filled"]
     words = FILL_STATE_WORDS.get(ev.fill_state, ev.fill_state)
     held = len(held_seats(reg, ev))
     n = open_seat_count(reg, ev)
@@ -8385,7 +8499,7 @@ def leftover_notices(reg: Registry, ev: RaidEvent, also: list[int] | tuple = ())
     takes an open seat: no DM is promised. `also`: member ids a lock after an unlock left off who held an ask or a yes
     (relock_drops) and answered Bench — told too (a Join is told anyway). Nobody holding a Not rostered notice for this raid gets a second
     one. Returns how many were told."""
-    left = [s for s in ev.by_status("in") if not ev.seat_of(s.discord_id)]
+    left = [s for s in ev.by_status("in") if not ev.seat_of(s.discord_id) and s.source != "assumed"]  # nobody who never answered
     left += [s for uid in also if (s := ev.signups.get(str(uid))) is not None and s.status == "sub" and not ev.seat_of(uid)]
     left = [s for s in left if not reg.has_notice(s.discord_id, "not_rostered", ev.key)]
     if not left or not ev.all_rosters:
@@ -8475,6 +8589,10 @@ def _answer_state(reg: Registry, ev: RaidEvent, m: Member, *, stamp: bool = Fals
     dm = "You'd get a DM." if reachable(m) else "The offer would wait on your Me page."
     if ev.state in ("done", "cancelled"):
         return f"{run} is {ev.state}."
+    if raid_team(reg, ev):
+        from . import teamrun
+
+        return teamrun.state_words(reg, ev, m, run)
     if ev.follows and m.discord_id in ev.leaving:  # leaving early (design §5.62): not a No thanks
         name = reg.raid_def(ev.instance).get("name", ev.instance)
         return f"You're leaving after {lead_name_of(reg, ev) or 'the first raid'}, so you're out of {name}."
@@ -8535,6 +8653,9 @@ ACTION_LABELS = {"callout": "Record a callout…", "confirm_yes": "Confirm for t
                  "pin_in": "Pin to roster", "pin_out": "Keep off the roster", "unpin": "Unpin"}
 
 
+TEAM_ACTIONS = {"join": "Available", "no_thanks": "Can't make it"}  # ACTION_LABELS on a Raid team event
+
+
 def member_actions(reg: Registry, ev: RaidEvent, m: Member) -> list[dict]:
     """What an officer can record for `m` on `ev` right now — ONLY the verbs that apply (the SetWizard's buttons and the
     site's row ⋮ menu read this one list): Confirm / Can't make it for their open Confirm ask · Confirm / No to their
@@ -8590,6 +8711,9 @@ def member_actions(reg: Registry, ev: RaidEvent, m: Member) -> list[dict]:
             add("pin_out")
         if pin:
             add("unpin")
+    if raid_team(reg, ev):  # a Raid team event has no Bench or Tentative, and the two answers read as its tabs do
+        out = [{**a, "label": TEAM_ACTIONS.get(a["key"], a["label"]) if a["label"] == ACTION_LABELS[a["key"]] else a["label"]}
+               for a in out if a["key"] not in ("tentative", "bench")]
     return out
 
 

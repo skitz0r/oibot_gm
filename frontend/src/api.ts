@@ -191,6 +191,10 @@ export interface PageWords {
   tentative_mark: string;
   /** the Signups tabs (SignupTabs): each tab's label and the sentence its empty list says */
   signup_tabs: Record<SignupTab, { label: string; empty: string }>;
+  /** a Raid team event (no signup sheet): its section title, tabs and button, the two kinds and the form's words */
+  team_tabs: Record<TeamTab, { label: string; empty: string }>; team_title: string; team_add: string;
+  how_people_join: string; join_kinds: Record<"signups" | "team", { label: string; note: string }>;
+  who_is_expected: string; unlinked_link: string; roster_post: string; reminder_off: string; open_event: string; roster_channel: string; team_channels: string; channel_sheets: string; said_yes: string;
   /** the No answer yet tab's two headings */
   signup_parts: { raiders: string; others: string };
   /** the event card's Assignments section (components/events/Assignments.tsx): headings, button words and aria labels;
@@ -200,6 +204,11 @@ export interface PageWords {
 }
 /** A Signups tab: Joined, Tentative, Bench, No thanks, No answer yet (officers), Away (members). */
 export type SignupTab = "in" | "maybe" | "sub" | "out" | "none" | "away";
+/** A Raid team event's tabs: Available, Can't make it, Away, Guests. */
+export type TeamTab = "in" | "out" | "away" | "guests";
+/** What a Raid team's half of a form shows (schedule_view.team_block): the reminder's choices, who is expected in words,
+ *  and the members no linked character lets the bot count as raiders. */
+export interface TeamBlock { hours: { value: number; words: string }[]; expected: string; unlinked: { words: string; names: string[] } | null }
 /** One member on the members' event page's signup tabs (member_event_view): who plays what, and the ⚑ on No thanks. */
 export interface MemberPerson { display_name: string; character: string; cls: string; spec: string; callout?: boolean }
 /** One seat on a locked roster as members see it; `answer` = the confirmation (only when the part shows marks). */
@@ -216,7 +225,7 @@ export interface MemberEventList { open: MemberEventRow[]; coming: { title: stri
 export interface MemberEventView {
   key: string; title: string; subtitle: string; state: string; chip: string; test_chip: string | null; details: Fact[];
   signups: { counts: Record<"in" | "maybe" | "sub" | "out" | "away", number>; rows: Record<"in" | "maybe" | "sub" | "out" | "away", MemberPerson[]> };
-  rosters: MemberPart[]; part_keys: string[]; answers: MySheet[]; asks: MyAsk[]; characters: { label: string; is_main: boolean }[]; pug_ok?: boolean;
+  rosters: MemberPart[]; part_keys: string[]; answers: MySheet[]; raid_team?: boolean; asks: MyAsk[]; characters: { label: string; is_main: boolean }[]; pug_ok?: boolean;
 }
 /** The confirmation box (design §7b, consequences.box): printed as it comes, Back then the verb; `verb` null = a refusal
  *  (only Back); `fp` goes back as `seen` with the press. */
@@ -267,17 +276,18 @@ export interface ScheduleEditorOptions {
   channels: ChannelSection;
   /** Mon..Sun → what follows a made channel's name on the next three such days (schedule_view.made_dates) */
   made_dates?: Record<string, { at: string; day_date: string; date: string }[]>;
+  team: TeamBlock;
 }
 export interface ScheduleList { active: ScheduleRow[]; paused: ScheduleRow[]; reserved_ids: string[]; orphans: OrphanRegular[]; editor: ScheduleEditorOptions }
 /** GET /api/schedules/{id} (schedule_view.schedule_json). `next` is empty while paused or gone (`next_empty` says why);
  *  `regulars` null for a pickup (first come); `stored` = the schedule in machine form — the editor sends it back whole as
  *  a `schedule` change (an unchanged one is no edit) with `rev` as revs["config:schedule:<id>"] (a stale one → 409). */
 export interface ScheduleView {
-  id: string; name: string; active: boolean; chip: string; kind: string; gone: string | null;
+  id: string; name: string; active: boolean; chip: string; kind: string; gone: string | null; raid_team: boolean;
   details: Fact[];
   lineup: { raid: string; name: string; rosters: number; starts: number; time_words: string; seats: number | null }[];
   timing: Fact[];
-  next: { starts: string; opens: string; locks: string; start_iso: string; occurrence: string; key: string | null }[]; next_empty: string | null;
+  next: { starts: string; opens: string; locks: string | null; start_iso: string; occurrence: string; key: string | null }[]; next_empty: string | null;
   regulars: {
     count: number; words: string; expected?: string; short: Record<string, number> | null; outlook?: string;
     /** the next four weeks, a row per night (`can_open`: Open this run early works now; `why` the server's sentence when not) */
@@ -363,6 +373,7 @@ export interface AssignView {
 export const assign = (key: string, body: { roster: number; field: string; member?: string; value?: string; text?: string }) =>
   api.post<{ message: string; assignments: AssignView }>(`/api/run/${encodeURIComponent(key)}/assign`, body);
 export interface EventPerson { uid: string; display_name: string; character: string; cls: string; spec: string; icon_title?: string;
+  /** a Raid team's Can't make it only: why, when the bot knows (on another roster that night) */ why?: string | null;
   /** No answer yet only: in the guild at Config's Raiders rank or above (standing.is_raider); null = nobody can tell */ raider?: boolean | null }
 /** One row of the Bot activity tab (event_activity.activity_json): every word is the server's. */
 export interface BotActivityRow {
@@ -395,7 +406,10 @@ export const dmHold = (key: string, id: string, body: { action: "send" | "drop";
 export interface EventView {
   key: string; title: string; state: EventRow["state"]; chip: string; kind: "one_off" | "scheduled"; schedule: { id: string; name: string } | null;
   details: Fact[];
-  signups: { joined: number; tentative: number; bench: number; no_thanks: number; no_answer: number; rows: { in: EventPerson[]; maybe: EventPerson[]; sub: EventPerson[]; out: EventPerson[]; none: EventPerson[] } };
+  signups: { joined: number; tentative: number; bench: number; no_thanks: number; no_answer: number; away: number; guests: number;
+    rows: { in: EventPerson[]; maybe: EventPerson[]; sub: EventPerson[]; out: EventPerson[]; none: EventPerson[]; away?: EventPerson[]; guests?: EventPerson[] } };
+  /** every raider is expected and nobody signs up: its own tabs, and Post roster in place of Lock now */
+  raid_team: boolean;
   parts: PartView[]; activity: { when: string; line: string }[];
   /** `reschedule` = the box Reschedule opens on before anything is picked (consequences.reschedule_pick_box) */
   boxes: { lock: Box | null; cancel: Box | null; reschedule: Box | null };
@@ -429,9 +443,11 @@ export interface EventView {
   edit: EventEdit | null;
   /** Post board (design 2026-11-27-post-board): the button under the board (Post board | Update board post) and More's
    *  Remove board post while a post is up; null once the event is over */
-  board_post: { button: string; remove: string | null; message: string | null } | null;
+  board_post: { button: string; remove: string | null; message: string | null;
+    /** Send confirmation reminder, on a posted Raid team roster with its buttons on (POST /api/run/{key}/remind) */ remind: string | null } | null;
 }
 export interface EventEdit {
+  raid_team: boolean;
   fields: string[]; values: Record<string, number | boolean | Record<string, number>>;
   splits: { key: string; raid: string; value: string }[]; hours: Record<string, { value: number; words: string }[]>;
   max_weight: number; split_policies: string[];
@@ -445,6 +461,8 @@ export interface ChannelSection {
   fields: { key: string; label: string; help: { key: string; text: string; about: string } | null;
     value: string | null; empty: string }[];
   options: { value: string; label: string; group: string | null }[];
+  /** a Raid team's form: the place it has no use for (no signup sheet) and the one its roster post goes to */
+  team: { sheet: string; roster: string };
   /** "A new channel for this event" (event_view.made_channel_block): absent where none can be made (Edit event) */
   new_channel?: NewChannelBlock;
 }
@@ -477,7 +495,7 @@ export interface SwitchRow {
 export interface Switches { short: { raid: string; roles: Record<string, number>; why: string | null; tentative?: string[] }[]; rows: SwitchRow[]; revs: Record<string, string> }
 /** GET /api/event/coming/{sid}/{occurrence}: `open` is what Open the sheet now carries back; `box` null while it can't. */
 export interface ComingView {
-  title: string; chip: string; schedule: { id: string; name: string }; details: Fact[]; can_open: boolean; why: string | null;
+  title: string; chip: string; schedule: { id: string; name: string }; details: Fact[]; can_open: boolean; open_words: string; why: string | null;
   open: { start_iso: string; schedule: string; occurrence: string; raid: string }; box: Box | null;
 }
 /** The Me page's Leveling guide tab (GET /api/me/guide, design §5.55): what the member has built from their own RestedXP
@@ -705,7 +723,9 @@ export interface MySheet { key: string; raid: string; starts_at: string; when: s
   /** what you play in this raid when an officer switched you for it alone (issue 15): a sentence, else null */
   plays?: string | null;
   /** what you keep up on this event, every roster you are on (assignments.mine): plain names */
-  jobs?: string[] }
+  jobs?: string[];
+  /** a Raid team event's own answers (web/api_me.team_answer): each button's words, null when it does nothing now */
+  team?: { yes: string | null; no: string | null; consequence: string | null } | null }
 /** One recurring schedule the viewer is a regular of (the Me page's My regular raids). */
 export interface MyRegular { series: string; label: string; character: string; cls: string; spec: string; role: string }
 /** One seat of the group an ask would put you in (spec icon alone on the card; `me` = you). */
@@ -759,6 +779,7 @@ export interface Sheet {
   signups?: Signup[]; not_answered?: Seat[]; absences?: { display_name: string; start: string; end: string; reason: string | null; signed: boolean }[]; double_booked?: string[];
   needs?: { headcount: number; roles: Record<string, number>; size: number } | null; board?: Board; has_layout?: boolean; rev?: string;
   split?: { strategy: string; policy: string; runs: number; reason?: SplitReason | null; reason_text?: string | null };
+  /** a Raid team event: who said they will be there (the first raid holds them) */ ticks?: string[];
   confirmations?: Confirmation[];
   fill_asks?: { display_name: string; kind: string; character: string; spec: string; role: string; reason: string; why?: string | null; answer: string | null; phase?: "prelock" | "fill"; approved_by?: string | null }[];
   /** the planner's suggestions (computed on view, never stored): what an officer's Suggest / Ask would send */

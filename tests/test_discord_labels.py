@@ -8,6 +8,7 @@ from pathlib import Path
 
 import discord
 
+from oibot_gm.discord_team import TeamButton
 from oibot_gm.dm_ok_post import DmOkButton
 
 import oibot_gm
@@ -84,6 +85,7 @@ def test_every_persistent_button_renders_without_one():
     items += [discord_pool.AbsenceButton(a, "demo") for a in (*discord_pool.AbsenceButton.LABELS, "clear")]
     items += [discord_pool.LootWishButton("demo", "an-item")]
     items += [discord_times.TimesButton("demo", "bd-t123456", w) for w in ("pick", "none")]
+    items += [TeamButton("demo", "bd-abcdef", a) for a in ("yes", "no")]
     items += [DmOkButton("demo", "bd-abcdef", "0a1b2c3d", a, n=15) for a in DmOkButton.LABELS]
     assert seen <= {type(i) for i in items}, f"a persistent button this test doesn't render: {seen - {type(i) for i in items}}"
     assert not [i.item.label for i in items if (i.item.label or "").endswith(ELLIPSIS)]

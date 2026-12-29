@@ -465,7 +465,7 @@ def ops_log(limit: int = 40, precedents_limit: int = 10, ledger_limit: int = 10,
 
 @mcp.tool()
 def open_run(raid: str, when: str | None = None, schedule: str | None = None, follow: str | None = None, lineup: list[dict] | None = None,
-             channels: dict[str, str] | None = None, guild: Guild = None) -> str:
+             channels: dict[str, str] | None = None, raid_team: dict | None = None, guild: Guild = None) -> str:
     """Open a signup sheet now for `raid` (id or name): its next scheduled run, or a start `when` as 'YYYY-MM-DD
     HH:MM' in guild time — one of its upcoming runs at that exact time opens as that run, any other time is a one-off
     AD HOC run (first come, no regulars, no reminder, no confirmations, locks 2 h before). `schedule` (an id from
@@ -477,13 +477,17 @@ def open_run(raid: str, when: str | None = None, schedule: str | None = None, fo
     officers_channel, loot_log_channel, board_channel} → a channel id each — where this event's signup sheet, officers'
     cards, loot log lines and board post (Post board on the site) go instead of the guild's channels (the officers' cards
     never in the sheet's channel). Posts the sheet
-    in its signup channel (and DMs members if the schedule says so)."""
+    in its signup channel (and DMs members if the schedule says so). `raid_team` (a one-off only) = no signup sheet:
+    every raider is expected unless absent, and Post board (Post roster there) puts the roster up. {} or its settings
+    {confirm_buttons, roster_ping: true/false, confirm_remind_hours: hours before the raid}."""
     rid = get_raid(raid, guild)["id"]
     payload: dict[str, Any] = {"when": when or "", "schedule": schedule or "", "follow": follow or ""}
     if lineup:
         payload["lineup"] = lineup
     if channels:
         payload["channels"] = {k: str(v) for k, v in channels.items() if k in ("sheet_channel", "officers_channel", "loot_log_channel", "board_channel")}
+    if raid_team is not None:
+        payload["team"] = raid_team
     return msg(api(guild).post(f"/api/raid/{rid}/open", payload))
 
 
@@ -500,7 +504,8 @@ def reschedule_run(run: str, when: str | None = None, timing: dict | None = None
     first_come (on = first to join, off = by priority) | weights ({regular, rank, main,
     sat_out, signup_order: 0-6}, the ones to change) | split_policy (balanced | first | rotation for the raid `run`
     names, or {run key: strategy}) — before the lock only — and fill_ask_hours (hours) | autofill (on/off), which still
-    change after the lock; its schedule keeps its own. The event's own channels sheet_channel | officers_channel |
+    change after the lock; its schedule keeps its own. On a Raid team event also confirm_buttons | roster_ping (on/off) and
+    confirm_remind_hours (hours before the start, empty = none), until it starts. The event's own channels sheet_channel | officers_channel |
     loot_log_channel | board_channel (a channel id; empty = its schedule's, else the guild's) change until the event ends,
     after the lock and the start too: the sheet moves with every answer, the officers' cards of every raid move with a new
     updates thread, later loot log lines go there, a board post moves; nobody is DMed. ALWAYS preview first (preview=true: `sentences` = the confirm,
@@ -786,7 +791,8 @@ def cancel_run(run: str, reason: str | None = None, notify: bool = True, guild: 
 @mcp.tool()
 def remind_unconfirmed(run: str, guild: Guild = None) -> str:
     """After lock: send the Confirm / Can't make it DM again to everyone rostered who hasn't answered (against their
-    existing ask; members with DMs off wait on the site). At most once an hour per run — the refusal says when."""
+    existing ask; members with DMs off wait on the site). On a Raid team event nobody is DMed: one message under the
+    roster post pings the rostered who haven't answered it. At most once an hour per run — the refusal says when."""
     return msg(api(guild).post(f"/api/run/{run}/remind"))
 
 

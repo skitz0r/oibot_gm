@@ -13,6 +13,7 @@ from . import assignments
 from . import consequences as cq
 from . import raidcycle as rc
 from . import standing
+from . import teamrun
 from .constants import MARK_WORDS, PAGE_WORDS, field_help, switch_words
 from .registry import LINEUP_MAX, LINEUP_MAX_WORDS, Registry, RegistryError, schedule_name
 
@@ -138,7 +139,8 @@ def channel_section(reg: Registry, values: dict, names: dict | None, *, back: di
             empty = PAGE_WORDS["channel_guild_unset"]
         fields.append({"key": f, "label": F[f], "help": field_help(f, F[f]), "value": values.get(f) or None, "empty": empty})
     opts = [{"value": str(cid), "label": f"#{name}", "group": None} for cid, name in (names or {}).items()]
-    out = {"title": PAGE_WORDS["channels"], "fields": fields, "options": opts}
+    # which places a Raid team's form treats apart: it has no signup sheet, and its roster post goes where board posts go
+    out = {"title": PAGE_WORDS["channels"], "fields": fields, "options": opts, "team": {"sheet": "sheet_channel", "roster": "board_channel"}}
     if made:
         out["new_channel"] = made_channel_block(reg, name_default)
     return out
@@ -227,6 +229,29 @@ def auto_lock_facts(auto: bool, fill: bool) -> list[dict]:
     return out
 
 
+def reminder_value(hours) -> str:
+    """A Raid team's Confirmation reminder as a Details row says it: '24 hours before', or 'Off'."""
+    from .constants import hours_words
+
+    return f"{hours_words(hours)} before" if hours else PAGE_WORDS["reminder_off"]
+
+
+def team_facts(reg: Registry, sid: str | None, d: dict) -> list[dict]:
+    """The Details rows of a Raid team, a schedule's (`d` = its schedule_def) and an event's (its run_timing) alike: who
+    is expected, and what its roster post does (the reminder only while the buttons are on)."""
+    on = bool(d.get("confirm_buttons"))
+    return [_fact(PAGE_WORDS["expected"], teamrun.expected_words(reg, sid)), _fact(F["confirm_buttons"], switch_words("confirm_buttons", on), hint="confirm_buttons"),
+            *([_fact(F["confirm_remind_hours"], reminder_value(d.get("confirm_remind_hours")), hint="confirm_remind_hours")] if on else []),
+            _fact(F["roster_ping"], switch_words("roster_ping", bool(d.get("roster_ping"))), hint="roster_ping")]
+
+
+def _roster_url(reg: Registry, ev: "rc.RaidEvent") -> str | None:
+    """The first message of the event's roster post in Discord, None while none is up."""
+    if not (ev.board_channel_id and ev.board_posts):
+        return None
+    return f"https://discord.com/channels/{reg.config.discord_guild_id}/{ev.board_channel_id}/{ev.board_posts[0]}"
+
+
 def locks_value(reg: Registry, at, auto: bool) -> str:
     """The Details Locks row's value: its time, or with Auto Lock off the server's sentence that an officer locks it."""
     return reg.local12(at) if auto else PAGE_WORDS["officer_locks"]
@@ -246,10 +271,10 @@ def _row(reg: Registry, rs, first, *, history: bool) -> dict:
     sid, name, _ = _schedule_of(reg, first)
     raids = _raids_words(reg, _lineup(reg, rs, first, parts))
     if history:
-        subtitle = f"{raids} · {rc.RUN_STATE_WORDS[state]}"
+        subtitle = f"{raids} · {rc.state_word(reg, first, state)}"
     else:
         subtitle = name if sid else raids
-    return {"key": first.key, "title": reg.local12(first.start), "subtitle": subtitle, "state": state, "chip": rc.RUN_STATE_WORDS[state],
+    return {"key": first.key, "title": reg.local12(first.start), "subtitle": subtitle, "state": state, "chip": rc.state_word(reg, first, state),
             "at": first.start.isoformat()}  # ISO: Events › History sorts past choices of times among these
 
 
@@ -372,14 +397,15 @@ def _part_view(reg: Registry, rs, p: "rc.RaidEvent", sheet: Callable | None, vie
     per = rc.groups_per_roster(reg, rc.run_size(reg, p))
     n = len(p.all_rosters) if locked else max(1, -(-len(rc.board_layout(reg, p)) // per)) if never else rc.run_rosters(reg, p)
     live = p.state == "open"
+    squad = rc.raid_team(reg, p)  # a Raid team event: raiders are available, nobody joined, and no lock fills it
     editable = p.state in ("open", "locked")  # the lock closes the sheet to members, not to officers (2026-11-27)
     mine = rc.own_moves(p, viewer) if live else []
     undo = cq.undo_box_for(reg, p, viewer) if (mine or p.state == "locked") else None
     seated = state == "locked"  # the roster stands: count seats (the lock may seat someone from the Bench), not joiners
     return {"key": p.key, "raid": p.instance, "raid_name": name, "label": f"{reg.local12(p.start, '%I:%M %p')} · {name}",
             "rosters_words": PAGE_WORDS["rosters_of"].format(n=n, size=rc.run_size(reg, p)),
-            "placed_words": None if seated else (PAGE_WORDS["placed_of_bench"].format(n=placed, m=len(joined), b=from_bench) if from_bench
-                                                  else PAGE_WORDS["placed_of"].format(n=placed, m=len(joined))),
+            "placed_words": None if seated else (PAGE_WORDS["available_of_bench" if squad else "placed_of_bench"].format(n=placed, m=len(joined), b=from_bench) if from_bench
+                                                  else PAGE_WORDS["available_of" if squad else "placed_of"].format(n=placed, m=len(joined))),
             "rostered_words": PAGE_WORDS["seats_of"].format(n=len(p.seated()), size=n * rc.run_size(reg, p)) if seated else None,
             "short": dict(rc.needs(reg, p)["roles"]) if p.state not in CLOSED else {},
             # open seats only on a locked roster: an officers' half-made board's empty places are not seats the lock leaves open
@@ -391,7 +417,7 @@ def _part_view(reg: Registry, rs, p: "rc.RaidEvent", sheet: Callable | None, vie
             "add_roster_box": cq.add_roster_box(reg, p),  # Add roster N (the owner, 2026-12-14): an empty roster on a locked raid  # Remove roster N (the owner, 2026-12-14): a locked raid's last roster
             "undo_why": None if undo else PAGE_WORDS["no_moves"] if live else PAGE_WORDS["no_undo_locked"] if p.state == "locked" else None,
             # the sentence under the board: what Auto-fill groups does on this raid now
-            "footer": PAGE_WORDS["board_footer"] if live else PAGE_WORDS["board_footer_locked"] if p.state == "locked" else None,
+            "footer": (None if squad else PAGE_WORDS["board_footer"]) if live else PAGE_WORDS["board_footer_locked"] if p.state == "locked" else None,
             "layout": rc.board_layout(reg, p) if live else None,
             # More › Split strategy… (before the lock): the strategy this raid splits by now (rc.run_strategy)
             "strategy": rc.run_strategy(reg, p) if p.state == "open" else None,
@@ -474,7 +500,18 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
     url = _sheet_url(reg, first)
     part_views = [_part_view(reg, rs, p, sheet, viewer, autofill) for p in parts]
     sheets = [pv["sheet"] for pv in part_views if pv.get("sheet")]  # each raid's ev_json: the raid-night facts below read it
-    if live:
+    squad = rc.raid_team(reg, first)
+    if live and squad:
+        details = [_fact("Lineup", rc.lineup_words(reg, lineup)), came, _fact("Priority", rc.priority_words(reg, first)),
+                   *team_facts(reg, sid, rc.run_timing(reg, first))]
+        if state == "locked" and rc.confirm_buttons(reg, first):
+            details.append(_fact("Confirmed", teamrun.tally_words(rs, first)))
+        details += _night_facts(reg, parts, sheets, state)
+        post = _roster_url(reg, first)
+        details.append(_fact(PAGE_WORDS["roster_post"], PAGE_WORDS["open_in_discord"] if post else PAGE_WORDS["roster_not_posted"], post))
+        details += _discord_links(sheets[0] if sheets else None)
+        details += channel_facts(reg, {k: v for k, v in rc.own_channels(reg, first).items() if k != "sheet_channel"}, names, schedule=rc.schedule_channels(reg, first))
+    elif live:
         from .raid_views import run_times
 
         soft, hard, confirm = run_times(reg, first, team)
@@ -517,6 +554,15 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
     waiting = rc.pool_unanswered(reg, first) if answering else []
     rows["none"] = [{"uid": str(m.discord_id), "display_name": m.display_name, "character": c.label, "cls": c.cls, "spec": c.spec,
                      "raider": standing.is_raider(reg, m)} for m, c in waiting]
+    if squad:  # who isn't available, apart: away that day, and everyone else who can't make it (why, when the bot knows)
+        from .raid_views import split_away
+
+        away, declined = split_away(reg, first, first.by_status("out"))
+        rows["away"] = [_who(s) for s in away]
+        rows["out"] = [{**_who(s), "why": s.note if s.source == "elsewhere" else None} for s in declined]
+        guest = {str(s.discord_id) for s in first.by_status("in") if s.source not in rc.TEAM_AUTO and standing.is_raider(reg, reg.members.get(s.discord_id)) is False}
+        rows["guests"] = [r for r in rows["in"] if r["uid"] in guest]
+        rows["in"] = [r for r in rows["in"] if r["uid"] not in guest]
     activity = []
     for p in parts:
         activity += list(reversed(rc.log_rows(reg, p)))
@@ -527,19 +573,21 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
     started = first.start <= reg.now_local() or first.state in CLOSED  # an ended first raid: the event has started
     timing = rc.run_timing(reg, first)
     can_move = live and not started
-    return {"key": first.key, "title": reg.local12(first.start), "state": state, "chip": rc.RUN_STATE_WORDS[state],
+    return {"key": first.key, "title": reg.local12(first.start), "state": state, "chip": rc.state_word(reg, first, state),
             # a rehearsal (the Test bench's run) says so beside its state, in the server's word
+            # a Raid team event (Jon, 2026-12-28): no sheet, its own tabs, Post roster in place of Lock now
+            "raid_team": squad,
             "test_chip": PAGE_WORDS["test_run"] if rc.rehearsal_run(reg, first) else None,
             "strategies": cq.strategy_choices(),  # More › Split strategy…'s choices, in the Discord wizards' words
             "kind": "scheduled" if sid else "one_off", "schedule": {"id": sid, "name": sname} if sid else None,
             "details": details,
-            "signups": {"joined": len(rows["in"]), "tentative": len(rows["maybe"]), "bench": len(rows["sub"]), "no_thanks": len(rows["out"]), "no_answer": len(rows["none"]), "rows": rows},
+            "signups": {"joined": len(rows["in"]), "tentative": len(rows["maybe"]), "bench": len(rows["sub"]), "no_thanks": len(rows["out"]), "no_answer": len(rows["none"]), "away": len(rows.get("away") or []), "guests": len(rows.get("guests") or []), "rows": rows},
             "parts": part_views,
             "activity": [{"when": r["when"], "line": r["text"]} for r in activity],
-            "boxes": {"lock": cq.lock_box(reg, first, rs) if state == "open" else None, "cancel": cq.cancel_box(reg, first, rs) if live else None,
+            "boxes": {"lock": cq.lock_box(reg, first, rs) if state == "open" and not squad else None, "cancel": cq.cancel_box(reg, first, rs) if live else None,
                       "reschedule": cq.reschedule_pick_box(reg, rs, first) if can_move else None},
             "actions": {"reschedule": can_move, "edit": live and first.state not in CLOSED, "edit_lineup": state == "open" and first.state == "open",
-                        "lock": state == "open" and first.state == "open", "cancel": live, "open_now": False,
+                        "lock": state == "open" and first.state == "open" and not squad, "cancel": live, "open_now": False,
                         # More › Clear the board: while a raid of the event is still open (its box from POST /api/event/{key}/clear)
                         "clear": any(p.state == "open" for p in parts),
                         # More › End the event on an event still open for signup once it has started (nobody locked it):
@@ -552,7 +600,7 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
             # Post board (design 2026-11-27-post-board): the button under the board while the event is live — Post board,
             # or Update board post while a post is up (its box: POST /api/event/{key}/board) — and More › Remove board post
             # while a post is up
-            "board_post": _board_post_words(first, live),
+            "board_post": _board_post_words(reg, first, live),
             "switches": rc.event_switches(reg, rs, first, viewer=viewer) if live else {"short": [], "rows": [], "revs": {}},
             "lineup": lineup, "start_iso": first.start.isoformat(), "timing": timing, "people": people, "sheet_url": url,
             # Reschedule's picker: the Day's lower bound is the GUILD's date; Locks offers the event's own lock among the choices
@@ -567,24 +615,29 @@ def event_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent", viewer: in
             "edit": edit_options(reg, rs, first, timing, names=names, started=not can_move) if live and first.state not in CLOSED else None}
 
 
-def _board_post_words(first: "rc.RaidEvent", live: bool) -> dict | None:
+def _board_post_words(reg: Registry, first: "rc.RaidEvent", live: bool) -> dict | None:
     """event_json's `board_post`: {button (Post board | Update board post), remove (Remove board post while a post is
     up, else null), message (Message the roster while a post is up, else null — its box: POST
-    /api/event/{key}/board/message)} on a live event; null once it has ended or is cancelled (a post up keeps its last state: nothing
+    /api/event/{key}/board/message), remind (Send confirmation reminder on a Raid team event with its buttons on, else null —
+    POST /api/event/{key}/board/remind)} on a live event; null once it has ended or is cancelled (a post up keeps its last state: nothing
     could post it again, so it can't be removed either)."""
-    from .board_post import BOARD_POST, BOARD_REMOVE, BOARD_UPDATE, ROSTER_MESSAGE
+    from .board_post import ROSTER_MESSAGE, post_words
 
     if not live:
         return None
     up = bool(first.board_channel_id)
-    return {"button": BOARD_UPDATE if up else BOARD_POST, "remove": BOARD_REMOVE if up else None,
-            "message": ROSTER_MESSAGE if up else None}
+    post, update, remove = post_words(reg, first)
+    return {"button": update if up else post, "remove": remove if up else None, "message": ROSTER_MESSAGE if up else None,
+            "remind": teamrun.REMIND if up and first.state == "locked" and rc.confirm_buttons(reg, first) else None}
 
 
 # what Edit event offers once the roster is locked (rc.AFTER_LOCK, in the settings' names): automatic asks and an ask's wait
 EDIT_AFTER_LOCK = ("autofill", "fill_ask_hours")
 EDIT_FIELDS = ("lock_hours_before", "auto_lock", "auto_lock_fill", "extra_rosters", "nudge", "nudge_hours_before", "confirm", "confirm_hours_before", "autofill",
                "fill_ask_hours", "first_come", "weights", "split_policy")
+# a Raid team event's (rc.TEAM_EDIT): its roster post, then who gets a seat; once posted, the roster post alone
+TEAM_EDIT_FIELDS = (*rc.TEAM_EDIT, "weights", "split_policy")
+TEAM_WEIGHTS = ("rank", "main", "sat_out")  # signup order and regulars mean nothing with no signups
 
 
 def edit_options(reg: Registry, rs, first: "rc.RaidEvent", timing: dict, *, names: dict | None = None, started: bool = False) -> dict:
@@ -597,10 +650,10 @@ def edit_options(reg: Registry, rs, first: "rc.RaidEvent", timing: dict, *, name
     the channels change (`note` says so)."""
     from .constants import hours_words
     from .registry import SPLIT_POLICIES
-    from .schedule_view import MAX_WEIGHT, editor_options
+    from .schedule_view import MAX_WEIGHT, editor_options, remind_choices
 
-    hours = editor_options(reg)["hours"]
-    for f in ("lock_hours_before", "nudge_hours_before", "confirm_hours_before", "fill_ask_hours"):
+    hours = {**editor_options(reg)["hours"], "confirm_remind_hours": remind_choices()}
+    for f in ("lock_hours_before", "nudge_hours_before", "confirm_hours_before", "fill_ask_hours", "confirm_remind_hours"):
         own = timing.get(f)
         if own is not None and all(float(c["value"]) != float(own) for c in hours.get(f, [])):
             h = int(own) if float(own).is_integer() else float(own)
@@ -608,11 +661,13 @@ def edit_options(reg: Registry, rs, first: "rc.RaidEvent", timing: dict, *, name
                               key=lambda c: float(c["value"]))
     parts = [p for p in rc.event_parts(rs, first) if p.state not in CLOSED]
     locked = first.state != "open"
-    return {"fields": [] if started else list(EDIT_AFTER_LOCK if locked else EDIT_FIELDS), "values": timing,
+    squad = rc.raid_team(reg, first)
+    fields = (rc.TEAM_EDIT if locked else TEAM_EDIT_FIELDS) if squad else EDIT_AFTER_LOCK if locked else EDIT_FIELDS
+    return {"fields": [] if started else list(fields), "values": timing, "raid_team": squad,
             "channels": channel_section(reg, rc.own_channels(reg, first), names, back=rc.schedule_channels(reg, first), made=False),
             "note": PAGE_WORDS["edit_started"] if started else None,
             "splits": [{"key": p.key, "raid": reg.raid_def(p.instance).get("name", p.instance), "value": rc.run_strategy(reg, p)} for p in parts],
-            "hours": {f: hours[f] for f in ("lock_hours_before", "nudge_hours_before", "confirm_hours_before", "fill_ask_hours")},
+            "hours": {f: hours[f] for f in ("lock_hours_before", "nudge_hours_before", "confirm_hours_before", "fill_ask_hours", "confirm_remind_hours")},
             "max_weight": MAX_WEIGHT, "split_policies": list(SPLIT_POLICIES)}
 
 
@@ -650,10 +705,15 @@ def coming_json(reg: Registry, rs: "rc.RaidStore", sid: str, occurrence: str, no
                _fact("Sheet opens", reg.local12(opens)),
                _fact("Locks", locks_value(reg, lock_at, bool(sd.get("auto_lock", True)))),
                *auto_lock_facts(bool(sd.get("auto_lock", True)), bool(sd.get("auto_lock_fill")))]
+    if sd.get("raid_team"):
+        details = [*details[:3], *team_facts(reg, sid, sd)]
+        box = None if why else cq.open_team_box(reg, t, opens, rev=occurrence)
+        return {"title": reg.local12(t), "chip": PAGE_WORDS["not_open_yet"], "schedule": {"id": sid, "name": name}, "details": details,
+                "can_open": why is None, "open_words": PAGE_WORDS["open_team_now"], "why": why, "open": {"start_iso": t.isoformat(), "schedule": sid, "occurrence": occurrence, "raid": raid}, "box": box}
     box = None if why else cq.open_now_box(reg, t, opens, lock_at, lineup=lineup, channel=bool(rc.schedule_sheet_channel(reg, raid, sid)),
                                            rev=occurrence)  # consequences.open_box_for's rev: the open route's box is this one
     return {"title": reg.local12(t), "chip": PAGE_WORDS["no_sheet_yet"], "schedule": {"id": sid, "name": name}, "details": details,
-            "can_open": why is None, "why": why, "open": {"start_iso": t.isoformat(), "schedule": sid, "occurrence": occurrence, "raid": raid},
+            "can_open": why is None, "open_words": PAGE_WORDS["open_sheet_now"], "why": why, "open": {"start_iso": t.isoformat(), "schedule": sid, "occurrence": occurrence, "raid": raid},
             "box": box}
 
 
@@ -683,6 +743,8 @@ def new_event_options(reg: Registry, names: dict | None = None) -> dict:
     starts}]}] (Start from › Copy a lineup: each active schedule — never a pickup template — whose raids are all in the game, starts in minutes after
     the first — Registry.lineup_offsets), locks (lock_choices), lineup_max (registry.LINEUP_MAX: the builder holds no copy), lineup_full (LINEUP_MAX_WORDS: the builder's
     line at a full lineup), channels (channel_section: a one-off's own channels, empty = the guild's)}."""
+    from .schedule_view import team_block
+
     raids = [{"id": rid, "name": reg.raid_def(rid).get("name", rid), "size": int(reg.raid_def(rid).get("size") or 0),
               "hours": float(reg.raid_def(rid).get("duration_hours") or 0)} for rid in reg.profile.raids]
     lineups = []
@@ -700,7 +762,8 @@ def new_event_options(reg: Registry, names: dict | None = None) -> dict:
         lineups.append({"id": s["id"], "name": s.get("name") or s["id"],
                         "lineup": [{"raid": e["raid"], "rosters": e["rosters"], "starts": off} for e, off in zip(lineup, offsets)]})
     return {"today": reg.now_local().date().isoformat(), "raids": raids, "lineups": lineups, "locks": lock_choices(), "lineup_max": LINEUP_MAX,
-            "lineup_full": LINEUP_MAX_WORDS, "channels": channel_section(reg, {}, names)}
+            "lineup_full": LINEUP_MAX_WORDS, "channels": channel_section(reg, {}, names),
+            "team": team_block(reg)}
 
 
 def lineup_edit_json(reg: Registry, rs: "rc.RaidStore", ev: "rc.RaidEvent") -> dict:
@@ -746,7 +809,7 @@ def seats_words(reg: Registry, lineup: list[dict]) -> str:
     return ", then ".join(one(e) for e in lineup)
 
 
-def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_rosters: int) -> dict:
+def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_rosters: int, team: dict | None = None) -> dict:
     """The New event page's "What this makes" from rc.open_preview's answer `p` (nothing written): {facts [One signup
     sheet, Schedule (a schedule's night), Seats, Priority, Lock Confirmation], lineup [{raid, name, rosters, starts,
     time_words, seats}] (each step as the open would make it — a schedule's night: ITS lineup), notes (the DST line, the
@@ -766,15 +829,18 @@ def new_event_view(reg: Registry, rs: "rc.RaidStore", rid: str, p: dict, first_r
     times = [reg.local12(start, "%I:%M %p")] + [e.get("time") or "" for e in p.get("later") or []]
     lineup = [{**e, "name": reg.raid_def(e["raid"]).get("name", e["raid"]), "time_words": t,
                "seats": int(reg.raid_def(e["raid"]).get("size") or 0)} for e, t in zip(steps, times)]
-    facts = [_fact("One signup sheet", rc.lineup_words(reg, steps))]
+    squad = bool(sd.get("raid_team")) if scheduled else bool(team)  # a Raid team (`team` = the one-off form's TEAM_FIELDS)
+    facts = [_fact("Lineup" if squad else "One signup sheet", rc.lineup_words(reg, steps))]
     if scheduled:
         name = p.get("schedule_name") or p.get("schedule")
         facts.append(_fact(SCHEDULE, name, f"/schedules/{p['schedule']}"))
     priority = rc.priority_words(reg, {"kind": (sd.get("schedule") or {}).get("kind"), "weights": sd.get("weights")})  # a one-off: first to join
-    facts += [_fact("Seats", seats_words(reg, steps)), _fact("Priority", priority),
-              _confirm_fact(bool(sd.get("confirm")))]  # what ensure_run freezes on the run
+    if squad and not scheduled:
+        priority = rc.priority_words(reg, {"kind": "weekly", "weights": rc.team_weights(reg, rid)})
+    facts += [_fact("Seats", seats_words(reg, steps)), _fact("Priority", priority)]
+    facts += team_facts(reg, p.get("schedule") if scheduled else None, sd if scheduled else team) if squad else [_confirm_fact(bool(sd.get("confirm")))]  # what ensure_run freezes on the run
     notes = [p.get("when_note") or "", SCHEDULED_NIGHT.format(name=p.get("schedule_name") or "its schedule") if scheduled else "",
-             p.get("before_open") or "", "" if p.get("channel") else (p.get("posts") or "")]
+             p.get("before_open") or "", "" if p.get("channel") or squad else (p.get("posts") or "")]
     refusal = None
     if p.get("refusal"):
         refusal = cq.refusal_box_for(p["refusal"])

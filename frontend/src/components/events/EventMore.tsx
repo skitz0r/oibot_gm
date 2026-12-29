@@ -33,6 +33,7 @@ export function EventMore({ ev, meta, onChanged }: { ev: EventView; meta: Meta; 
   const live = ev.state === "open" || ev.state === "locked";
   const parts = ev.parts.filter((p) => p.sheet).map((p) => ({ p, s: p.sheet as unknown as NightSheet }));
   const several = parts.length > 1;
+  const team = ev.raid_team;  // no sheet to re-post, no asks to send or pause, no lock to undo; its reminder is under the board
 
   async function post(path: string, payload: unknown = {}, what = "more") {
     setBusy(what);
@@ -73,11 +74,11 @@ export function EventMore({ ev, meta, onChanged }: { ev: EventView; meta: Meta; 
     const why = (note?: string | null) => (note ? <Text size="xs" c="dimmed">{note}</Text> : null);
     // a raid that ended while a later raid still plays offers none of the live items (only Reopen, within the hour)
     if (live && s.state !== "done" && s.state !== "cancelled") {
-      out.push(<Menu.Item key={`${p.key}:fill`} leftSection={<IconUsersPlus size={14} />} onClick={() => setFill(s)}>{locked ? L.fill : L.suggest}</Menu.Item>);
-      if (locked) {
+      if (!team) out.push(<Menu.Item key={`${p.key}:fill`} leftSection={<IconUsersPlus size={14} />} onClick={() => setFill(s)}>{locked ? L.fill : L.suggest}</Menu.Item>);
+      if (locked && !team) {
         out.push(<Menu.Item key={`${p.key}:remind`} leftSection={<IconBell size={14} />} disabled={!s.may_remind} onClick={() => remind(s)}>{L.remind}{why(s.may_remind ? null : s.remind_note)}</Menu.Item>);
       }
-      if (i === 0) out.push(<Menu.Item key={`${p.key}:repost`} leftSection={<IconSend size={14} />} onClick={() => setRepost(s.key)}>Re-post the sheet…</Menu.Item>);
+      if (i === 0 && !team) out.push(<Menu.Item key={`${p.key}:repost`} leftSection={<IconSend size={14} />} onClick={() => setRepost(s.key)}>Re-post the sheet…</Menu.Item>);
       if (s.loot?.may_open) out.push(<Menu.Item key={`${p.key}:loot`} leftSection={<IconDiamond size={14} />} onClick={() => post(`/api/loot/${encodeURIComponent(s.key)}/open`)}>{L.loot}</Menu.Item>);
       else if (s.loot?.open) out.push(<Menu.Item key={`${p.key}:loot`} leftSection={<IconDiamond size={14} />} component={Link} to="/loot">{L.loot}</Menu.Item>);
       if (locked) out.push(<Menu.Item key={`${p.key}:end`} color="red" leftSection={<IconFlagCheck size={14} />} disabled={!s.may_end} onClick={() => end(s)}>{L.end}{why(s.may_end ? null : s.end_note)}</Menu.Item>);
@@ -93,7 +94,7 @@ export function EventMore({ ev, meta, onChanged }: { ev: EventView; meta: Meta; 
   };
   // Pause / Resume Automated Fill Requests acts on every raid of the event (RaidMixin.set_autofill_paused): once, above
   // the raids — Resume while any locked raid is paused, Pause otherwise
-  const lockedParts = live ? parts.filter(({ s }) => s.state === "locked") : [];
+  const lockedParts = live && !team ? parts.filter(({ s }) => s.state === "locked") : [];
   const anyPaused = lockedParts.some(({ s }) => s.autofill_paused);
   const all = [
     ...(lockedParts.length ? [anyPaused
@@ -105,7 +106,7 @@ export function EventMore({ ev, meta, onChanged }: { ev: EventView; meta: Meta; 
   // Unlock acts on the whole event (RaidMixin.unlock_run): once, at the foot, while its first raid is locked — greyed with
   // the server's refusal (started, a loot council open) under it; the box is the server's (consequences.unlock_box)
   const head = parts[0]?.s;
-  if (live && head && (head.may_unlock || head.unlock_note)) {
+  if (live && !team && head && (head.may_unlock || head.unlock_note)) {
     all.push(<Menu.Divider key="unlock:div" />, <Menu.Item key="unlock" leftSection={<IconLockOpen size={14} />} disabled={!head.may_unlock} onClick={() => unlock(head)}>{L.unlock}{head.may_unlock ? null : <Text size="xs" c="dimmed">{head.unlock_note}</Text>}</Menu.Item>);
   }
   if (ev.actions.end_open) {  // an event still open for signup once it has started: nobody locked it (consequences.close_open_box)
