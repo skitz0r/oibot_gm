@@ -3878,13 +3878,13 @@ def self_audited(reg: Registry, op: ConfigOp, bot) -> bool:
 
 async def apply_async(reg: Registry, op: ConfigOp, by: str, is_owner: bool, policy_store=None, bot=None, by_id: int | None = None,
                       rev: str | None = None, channel_id: int | None = None, self_id: int | None = None, via: str | None = None,
-                      audit: bool = True) -> str:
+                      audit: bool = True, answered_in: int | None = None) -> str:
     """`_apply_async` plus the audit line: with `via` ("web" | "mcp" | "chat" | "discord") the applied op is written to the
     ops feed through `ops.audited` (one format everywhere: prefix from via, ' (host)' for a superuser in a guild they
     don't own); without it the caller writes its own summary (Discord's Apply). A channel setting is audited by
     `set_channel` itself. `audit=False`: the surface tag still reaches the verbs that audit themselves, but no line is
     written here — the structured core (apply_ops) writes ONE line for its whole batch."""
-    line = await _apply_async(reg, op, by, is_owner, policy_store, bot, by_id, rev, channel_id, self_id, via)
+    line = await _apply_async(reg, op, by, is_owner, policy_store, bot, by_id, rev, channel_id, self_id, via, answered_in)
     ops = getattr(bot, "ops", None) if bot is not None else None
     if audit and via is not None and ops is not None and not self_audited(reg, op, bot):
         from . import ops as ops_mod
@@ -3894,7 +3894,7 @@ async def apply_async(reg: Registry, op: ConfigOp, by: str, is_owner: bool, poli
 
 
 async def _apply_async(reg: Registry, op: ConfigOp, by: str, is_owner: bool, policy_store, bot, by_id: int | None,
-                       rev: str | None, channel_id: int | None, self_id: int | None, via: str | None) -> str:
+                       rev: str | None, channel_id: int | None, self_id: int | None, via: str | None, answered_in: int | None = None) -> str:
     """`apply`, plus the Discord side effects the slash commands have: every channel setting goes through
     `bot.set_channel` (SetupMixin: visibility checked, cards posted or dropped), an absence is announced with
     `bot.announce_absence` like `/me absent add`, and the run / member / test-bench ops go through the same RaidMixin
@@ -3902,7 +3902,8 @@ async def _apply_async(reg: Registry, op: ConfigOp, by: str, is_owner: bool, pol
     puppets plus them). `rev`: the board fingerprint the requester saw (board ops refuse a board changed since).
     `channel_id`: the channel the request was made in (run_sheet posts there; None = DMs or the site). `self_id`: who
     ASKED, when someone else applies their diff (an officer pressing Apply on a member's request): an op on the asker's
-    own record is still theirs (their own No thanks is a callout)."""
+    own record is still theirs (their own No thanks is a callout). `answered_in`: the channel where the caller's own
+    reply, which everyone there can read, says the absence (record_absence posts no second line there)."""
     if op.op in OWNER_OPS and not is_owner:
         raise RegistryError(f"{op.op} needs the owner")
     if op.op in ("loot", "wishlist", "tier"):  # loot_ops: the loot council through LootMixin's verbs, wishlists, item tiers
@@ -3956,7 +3957,8 @@ async def _apply_async(reg: Registry, op: ConfigOp, by: str, is_owner: bool, pol
         m = _member(reg, op.member)
         if not m:
             raise RegistryError(no_member(op.member))
-        m, a, touched = await discord_people.record_absence(bot, reg, m.discord_id, op.start or "", op.end, op.reason, by, by_id=by_id, via=via or "discord")
+        m, a, touched = await discord_people.record_absence(bot, reg, m.discord_id, op.start or "", op.end, op.reason, by, by_id=by_id, via=via or "discord",
+                                                            answered_in=answered_in)
         return f"{m.display_name} absent {reg.span_label(a.start, a.end)}" + sheets_words(reg, bot, touched)
     if bot is not None and (op.op in ("role_add", "role_remove", "plain") or (op.op == "recruit" and (op.field or "").strip().lower().startswith("member_role"))):
         await _warm_roles(reg, bot)  # role names → ids against the live guild before the op

@@ -713,7 +713,7 @@ def install_api(app: FastAPI, bot, *, viewer, privilege, guild_choices, live_off
         v = await who(request)
         reg, m = v.reg, v.member
         rs = bot.raids.store(reg)
-        sheets = [me_sheet_row(reg, rs, ev, m, v.uid) for ev in rs.live()]  # My sheets: one row per live raid (api_me.me_sheet_row)
+        sheets = [me_sheet_row(reg, rs, ev, m, v.uid) for ev in rs.live()]  # My raids and absences: one row per live raid (api_me.me_sheet_row)
         primary, flex = reg.roles_of(m) if m else (None, [])
         today = reg.now_local().date().isoformat()
         standing, grank = discord_armory.guild_standing(reg, m) if m and not m.test else (None, None)  # Member / Guest + in-game rank, as Members shows it

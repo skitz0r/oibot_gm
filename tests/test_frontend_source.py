@@ -154,13 +154,27 @@ def test_me_characters_edit_from_the_row_menu_without_a_status_column():
     assert "Planned: no name yet." in src and "!meta.armory" in src
     assert "me.rank" not in src
 
-def test_absence_row_wraps_instead_of_overflowing_the_card():
-    """UI audit: on the Me page's side column the row 'Wed 4 Nov → Fri 6 Nov · vacati… · I'm back' ran past the card's
-    edge. The row wraps (the actions drop under the days), the reason chip shrinks with its full text on hover, I'm back
-    never shrinks."""
-    card = (SRC / "components" / "AbsencesCard.tsx").read_text()
-    row = card[card.index("absences.map((a) =>"):card.index("</Stack>", card.index("absences.map((a) =>"))]
-    assert 'justify="space-between" wrap="wrap"' in row and "title={a.reason}" in row and "flexShrink: 0" in row
+def test_raids_and_absences_share_one_list_by_date():
+    """Jon, 2026-12-29: absences sat under everything else on the Me page. One card holds the live raids and the absences
+    in date order, with Add an absence and the Calendar in its header; an absence's row has its days in words, Change
+    absence… and I'm back, and stacks on a phone instead of running past the card's edge."""
+    card = (SRC / "components" / "MyRaids.tsx").read_text()
+    assert 'title="My raids and absences"' in card and "Add an absence</Button>" in card and 'to="/absences"' in card
+    assert "localeCompare" in card and "at: s.starts_at" in card and "at: a.start" in card
+    assert "a.span" in card and "Change absence…" in card and "I'm back" in card
+    css = (SRC / "pages" / "me.module.css").read_text()
+    assert "@media (max-width: 48em) { .row, .raid { grid-template-columns: minmax(0, 1fr); } }" in css
+    me = _code_only((SRC / "pages" / "Me.tsx").read_text())
+    assert me.index("<TimesToPick") < me.index("<MyRaids") < me.index("<CharacterTable") < me.index("<MyMemories")
+
+
+def test_the_lines_nobody_needs_daily_fold_to_one_line_each():
+    """The bot's memories and the notices already read are one line each on the Me page; Show opens the list. Forget keeps
+    its size beside a long memory."""
+    my = (SRC / "components" / "MyMemories.tsx").read_text()
+    assert "<CardLine" in my and "<Modal" in my and "style={{ flexShrink: 0 }} onClick={() => forget(r)}>Forget" in my
+    ask = (SRC / "components" / "AskCard.tsx").read_text()
+    assert "export function EarlierNotices(" in ask and "notices.filter((n) => n.read)" in ask
 
 
 def test_settings_card_names_the_owner():
@@ -484,8 +498,8 @@ def test_absences_and_the_me_page_read_the_servers_words():
     for said in ("It leaves sheets and rosters", "Deleting removes it outright", "Nothing else changes", "your next character becomes main", "p.ripple"):
         assert said not in chars, said
     assert 'tt="uppercase"' not in chars and "yellow" not in chars
-    card = (SRC / "components" / "AbsencesCard.tsx").read_text()
-    assert "None upcoming" not in card and "No absences on file. Add one if you'll miss a raid." in card
+    card = (SRC / "components" / "MyRaids.tsx").read_text()
+    assert "None upcoming" not in card and "No event is open for signup." in card and "Add an absence if you'll miss a raid." in card
     me = _code_only((SRC / "pages" / "Me.tsx").read_text())
     assert '.join(" · ")' not in me[me.index("const summary"):me.index("if (!me) return <Text")]
 

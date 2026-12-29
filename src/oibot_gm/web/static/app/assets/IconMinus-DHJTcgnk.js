@@ -1,1 +1,0 @@
-import{T as e}from"./index-PW-K1g3o.js";var t=e(`outline`,`minus`,`Minus`,[[`path`,{d:`M5 12l14 0`,key:`svg-0`}]]);export{t};
