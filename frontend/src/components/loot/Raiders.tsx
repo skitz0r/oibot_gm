@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useEffect, useState } from "react";
-import { Anchor, Box, Card, Group, Select, Table, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Anchor, Box, Card, Group, SegmentedControl, Select, Table, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronRight, IconSearch } from "@tabler/icons-react";
 import { Link } from "react-router-dom";
 import { api, type DisenchantedRaid, type LogRow, type Meta, type RaiderRow } from "../../api";
@@ -9,6 +9,9 @@ import { ItemName } from "../ItemName";
 import { AwardTable } from "./Awards";
 import { SLOT_WORDS, WINDOWS, Who, windowStart } from "./shared";
 
+/** Which looted raids count (loot_report.BASES): every one they signed up for, or only those they were at. */
+type Basis = "signups" | "attended";
+const BASES = [{ value: "signups", label: "Raids signed up for" }, { value: "attended", label: "Raids attended" }];
 type SortKey = "name" | "raids" | "since_major" | "major" | "minor" | "offspec" | "last_major";
 const COLS: { key: SortKey; label: string; num?: boolean }[] = [
   { key: "raids", label: "Raids", num: true }, { key: "since_major", label: "Raids since major", num: true },
@@ -148,12 +151,14 @@ function DisenchantedRow({ meta, raids }: { meta: Meta; raids: DisenchantedRaid[
  *  loot counts for no raider: it has one row of its own under them, wherever the sort or the search leaves the rest. */
 export function Raiders({ meta }: { meta: Meta }) {
   const [win, setWin] = useState("8");
+  const [basis, setBasis] = useState<Basis>("signups");
   const [rows, setRows] = useState<RaiderRow[] | null>(null);
   const [scrap, setScrap] = useState<DisenchantedRaid[]>([]);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "since_major", desc: true });
   const [open, setOpen] = useState<string | null>(null);
-  const load = useCallback(() => { api.get<{ rows: RaiderRow[]; disenchanted: DisenchantedRaid[] }>(`/api/loot/raiders?window=${win}`).then((d) => { setRows(d.rows); setScrap(d.disenchanted); }).catch(fail); }, [win]);
+  const asked = useRef("");  // the newest question: a slower answer to an older one is dropped
+  const load = useCallback(() => { const key = `${win}:${basis}`; asked.current = key; api.get<{ rows: RaiderRow[]; disenchanted: DisenchantedRaid[] }>(`/api/loot/raiders?window=${win}&basis=${basis}`).then((d) => { if (asked.current === key) { setRows(d.rows); setScrap(d.disenchanted); } }).catch(fail); }, [win, basis]);
   useEffect(load, [load]);
   useLive(load, ["loot:"]);
   const needle = q.trim().toLowerCase();
@@ -175,6 +180,7 @@ export function Raiders({ meta }: { meta: Meta }) {
       <Group gap="xs" p="md" wrap="wrap">
         <TextInput size="xs" w={220} leftSection={<IconSearch size={14} />} placeholder="Raider" value={q} onChange={(e) => setQ(e.currentTarget.value)} />
         <Select size="xs" w={150} data={WINDOWS} value={win} allowDeselect={false} onChange={(v) => { setWin(v || "8"); }} aria-label="Window" />
+        <SegmentedControl size="xs" data={BASES} value={basis} onChange={(v) => setBasis(v as Basis)} aria-label="Which raids count" />
         <SquaresKey />
       </Group>
       <Table.ScrollContainer minWidth={860}>
