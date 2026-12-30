@@ -738,7 +738,7 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
 
     async def set_answer(self, reg, rs, ev, m, status: str, character: str | None, by: str, by_id: int | None = None, *,
                          spec: str | None = None, via: str = "discord", as_officer: bool = False, said_from: str | None = None,
-                         switch: bool = False) -> str:
+                         switch: bool = False, keep_place: bool = False) -> str:
         """The one path for setting someone's answer on a sheet — the member themself or an officer. `by` is a display
         name people read; `by_id` is the Discord id of whoever acts and DECIDES whose answer it is: the member's own when
         `by_id == m.discord_id` (never a name compare — nicks change, design §2.2). No `by_id` = an officer acting.
@@ -753,7 +753,7 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
         page's Switch) = the spec the character plays — any spec of its class (rc.spec_role: "Nyx doesn't
         play Holy." otherwise); the signup's spec and role follow. Answers live on the first raid: sync_parts carries
         them to the later raids. A switch is written to the run's log with who made it and to the ops feed through
-        ops.audited (`via`: web | mcp | chat | discord). Returns a line."""
+        ops.audited (`via`: web | mcp | chat | discord). `keep_place`: rc.set_signup's (play_as). Returns a line."""
         if status not in rc.STATUSES:
             raise ValueError(f"status must be one of {rc.STATUSES}")
         mine = by_id is not None and int(by_id) == int(m.discord_id)
@@ -778,7 +778,8 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
                     or (status == "maybe" and (was is None or was.status != "maybe")
                         and await self.release_asks_of(reg, rs, ev, m, "answered Tentative")))
         if sheet_state(ev) == "open":
-            s = rc.set_signup(reg, rs, ev, m, character, status, source=source, spec=spec if status != "out" else None, by=by if spec else None)
+            s = rc.set_signup(reg, rs, ev, m, character, status, source=source, spec=spec if status != "out" else None, by=by if spec else None,
+                              keep_place=keep_place)
             await self.refresh_sheet(reg, ev)
             if "health" in ev.cards:  # the officer card's counts and Suggested block follow the answers
                 await self.refresh_cards(reg, ev)
@@ -901,6 +902,25 @@ class RaidMixin(BoardPostMixin, TeamMixin, JobsPostMixin, DmOkMixin):
         ans = ("join" if mine else "joins") if status == "in" else ("go to Bench" if mine else "goes to Bench")
         note = rc.join_while_away(reg, first, m, mine=mine) if status == "in" else None  # as set_answer's Join: the absence stands
         return f"✅ {who} {ans} as {joined}" + (f" and {tail}" if done else "") + (f"\n{note}" if note else "")
+
+    async def play_as(self, reg, rs, part, m, character: str, spec: str, by: str, by_id: int | None = None, *, via: str = "web") -> str:
+        """The board ⋮ menu's Play as (rc.raid_switch_options). An event of several raids: set_raid_switch, for `part` alone.
+        An event of one raid: the switch is their answer's, as the Signups section's is — set_answer with the answer
+        they gave and the new spec, but they keep their place on the board. After the lock their seat switches at once
+        and nobody is told. RegistryError with the box's refusal. Returns a line."""
+        if rc.multi_raid(rs, part):
+            return await self.set_raid_switch(reg, rs, part, m, character, spec, by, by_id=by_id, via=via)
+        why = rc.raid_switch_refusal(reg, rs, part, m, character, spec, board=True)
+        if why:
+            raise RegistryError(why)
+        sg, raid = part.signups[str(m.discord_id)], rc._raid_name(reg, part.instance)
+        now_ = rc.plays_now(reg, part, sg)
+        if (now_.character, now_.spec) == (character, spec):
+            raise RegistryError(rc.RAID_SWITCH_SAME.format(name=m.display_name, plays=rc._plays_words(character, spec, sg.character), raid=raid))
+        await self.set_answer(reg, rs, part, m, sg.status, character, by, by_id=by_id, spec=spec, via=via, as_officer=True, switch=True,
+                              keep_place=True)
+        mine = by_id is not None and int(by_id) == int(m.discord_id)
+        return f"✅ {'You play' if mine else f'{m.display_name} plays'} {spec} for {raid}"
 
     async def refresh_sheet(self, reg, ev) -> None:
         team = rc.run_team(reg, ev)

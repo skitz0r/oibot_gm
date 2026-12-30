@@ -90,6 +90,44 @@ def test_raids_are_the_looted_events_they_signed_up_for(w, monkeypatch):
     assert [(x["day"], [i["kind"] for i in x["items"]]) for x in mine["per_raid"]] == [(day, ["major"])]
 
 
+def test_raids_attended_counts_only_who_was_on_the_roster_or_took_loot(w, monkeypatch):
+    """Jon, 2026-12-30: basis=attended keeps the looted events but drops who only signed up. An event that never had a
+    roster counts its Join answers; loot ties its winner to the event either way."""
+    import types
+
+    from oibot_gm import rc_loot
+
+    a, _b = names(w)
+    at = w.ev.start + timedelta(minutes=40)
+    text = export([(a, at, "Thunderwake Handguards", 278510, "Major Upgrade", "")])
+    officer = as_user(w.c, OFFICER)
+    pv = w.c.post("/api/loot/import", json={"csv": text}, headers=officer).json()["preview"]
+    assert w.c.post("/api/loot/import", json={"csv": text, "preview": False, "rev": pv["rev"], "event": w.ev.key}, headers=officer).status_code == 200
+    winner, seated, joined, tentative = w.ms[0], w.ms[2], w.ms[3], w.ms[4]
+    for m in w.ms:
+        monkeypatch.setattr(m, "test", False)
+
+    def sg(m, status):
+        return types.SimpleNamespace(discord_id=m.discord_id, status=status, source="member", character=m.display_name)
+
+    seats = [types.SimpleNamespace(discord_id=seated.discord_id, character=seated.display_name, signup_name=seated.display_name)]
+    signups = {str(m.discord_id): sg(m, st) for m, st in ((seated, "in"), (joined, "in"), (tentative, "maybe"))}
+    p0 = types.SimpleNamespace(key=w.ev.key, start=w.ev.start, seated=lambda: [], signups=signups)
+    p1 = types.SimpleNamespace(key="part-1", start=w.ev.start, seated=lambda: seats, signups={})
+    monkeypatch.setattr(rc_loot, "event_parts", lambda rs, key: [p0, p1] if key in (w.ev.key, "part-1") else [])
+
+    def raids(basis):
+        rep = w.c.get(f"/api/loot/raiders?window=8{basis}", headers=officer).json()
+        return rep["basis"], {r["member"]: (r["raids"], r["since_major"], len(r["per_raid"])) for r in rep["rows"]}
+
+    won, sat, came, maybe = (str(m.discord_id) for m in (winner, seated, joined, tentative))
+    everyone = {won: (1, 0, 1), sat: (1, 1, 1), came: (1, 1, 1), maybe: (1, 1, 1)}
+    assert raids("") == ("signups", everyone) and raids("&basis=nonsense") == ("signups", everyone)
+    assert raids("&basis=attended") == ("attended", {won: (1, 0, 1), sat: (1, 1, 1)}), "a seat on either raid, or loot there"
+    seats.clear()
+    assert raids("&basis=attended") == ("attended", {won: (1, 0, 1), sat: (1, 1, 1), came: (1, 1, 1)}), "no roster: the Join answers"
+
+
 def test_disenchanted_loot_has_its_own_groups_and_counts_for_no_raider(w):
     """Jon, 2026-12-30: loot recorded to nobody, or awarded to a raider to disenchant, is in no raider's row or stack; the
     raider keeps the raid; someone who only took disenchants has no row."""

@@ -32,7 +32,7 @@ existing topics `run:` (any run saved), `member` and `config` (a schedule edited
   Before the lock `scope` = a raid's key | "event" (the box's choice, issue 15: each raid the row helps, then the
   whole event): a raid's key is RaidMixin.set_raid_switch on that raid alone.
 - POST /api/run/{key}/play-as → the board ⋮ menu's switch for raid `key` alone (consequences.raid_switch_box;
-  RaidMixin.set_raid_switch)."""
+  RaidMixin.play_as: on an event of one raid it switches their answer)."""
 from __future__ import annotations
 
 import asyncio
@@ -425,9 +425,9 @@ def install_events_api(app: FastAPI, bot, *, who, body, ev_json) -> None:
         """The board ⋮ menu's "Play as Holy in this raid" / "Play as Shadow again in this raid" (issue 15): a role switch
         for raid `key` alone {uid, character, spec, preview?, seen?} — rc.raid_switch_options lists them on GET
         /api/admin/actions. `preview` → {box} (consequences.raid_switch_box); `seen` = its fp → 409 with the fresh box
-        when it changed; a refusal (one raid, locked, no answer, a spec the character doesn't play) → 400 with its box.
-        The write is RaidMixin.set_raid_switch: the run's log and the ops feed name who made it, the member gets one
-        notice. Answers {message}."""
+        when it changed; a refusal (ended, no answer, a spec the character doesn't play) → 400 with its box.
+        The write is RaidMixin.play_as (that raid alone on an event of several raids, their answer on an event of one):
+        the run's log and the ops feed name who made it, the member gets one notice before the lock. Answers {message}."""
         v, d = await body(request, officer=True)
         reg, rs = v.reg, bot.raids.store(v.reg)
         part = rs.events.get(key)
@@ -443,7 +443,7 @@ def install_events_api(app: FastAPI, bot, *, who, body, ev_json) -> None:
         first = rc.first_part(rs, part)
         rev = rc.event_rev(reg, rs, first) + rc.member_state_rev(part, m)
         try:
-            fresh = await asyncio.to_thread(lambda: cq.raid_switch_box(reg, rs, part, m, character, spec, own=m.discord_id == v.uid, rev=rev))
+            fresh = await asyncio.to_thread(lambda: cq.raid_switch_box(reg, rs, part, m, character, spec, own=m.discord_id == v.uid, rev=rev, board=True))
         except RegistryError as e:
             return _refused(e)
         if d.get("preview"):
@@ -451,7 +451,7 @@ def install_events_api(app: FastAPI, bot, *, who, body, ev_json) -> None:
         if d.get("seen") and str(d["seen"]) != fresh["fp"]:
             return JSONResponse({"error": CONFIRM_WORDS["changed"], "box": fresh}, status_code=409)
         try:
-            line = await bot.set_raid_switch(reg, rs, part, m, character, spec, v.name, by_id=v.uid, via=v.via)
+            line = await bot.play_as(reg, rs, part, m, character, spec, v.name, by_id=v.uid, via=v.via)
         except (RegistryError, ValueError) as e:
             return _refused(e)
         return {"message": rc.site_words(reg, line)}

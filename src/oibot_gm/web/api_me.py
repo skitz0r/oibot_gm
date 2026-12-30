@@ -282,7 +282,7 @@ def install_me_api(app: FastAPI, bot, *, who, body, find_live, resolve_member, r
                 for a in rc.member_actions(v.reg, ev, m)] if rc.on_bench_side(v.reg, ev, m) else []
         s = ev.signups.get(str(m.discord_id))
         # the board ⋮ menu's switches for THIS raid alone (issue 15): each other spec their answer's character plays and
-        # the way back, words from the server (rc.raid_switch_options); [] on a raid of one, a locked one or no answer
+        # the way back, words from the server (rc.raid_switch_options); [] on one that ended or with no answer
         plays = rc.raid_switch_options(v.reg, rs, ev, m) if rc.on_bench_side(v.reg, ev, m) else []
         return {"uid": str(m.discord_id), "display_name": m.display_name, "run": ev.key, "actions": acts, "rev": rc.member_state_rev(ev, m),
                 "now": f"{rc.LABELS.get(s.status, s.status)} as {s.character}" if s else "no answer yet", "raid_switches": plays}

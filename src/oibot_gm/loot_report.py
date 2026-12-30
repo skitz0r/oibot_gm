@@ -14,7 +14,9 @@ fill. THE place for an award's slot word (`slot_of`), its response kind (`respon
   (Join, Tentative or Bench on any of its raids, or a seat on it; No thanks and an away answer don't count), each once,
   and the events their own awards are tied to. An award tied to no event counts its day, unless one of those events
   that day holds it. An event nobody pasted loot for says nothing about who is due, so it never counts.
-  Overdue = those raids after the last major."""
+  Overdue = those raids after the last major.
+- `basis` "attended" (Jon, 2026-12-30) counts the same looted events only for who was on the roster (rc_loot.rostered: a
+  seat on any of its raids; an event that never had a roster: its Join answers) or took loot there."""
 from __future__ import annotations
 
 import re
@@ -42,6 +44,7 @@ _OFF = re.compile(r"off\s*-?\s*spec|\bos\b|pvp", re.I)
 _PASS = re.compile(r"pass|greed|transmog|sell", re.I)
 _DE = re.compile(r"disenchant|\bde\b", re.I)
 SIGNED = ("in", "maybe", "sub")  # Join, Tentative, Bench: signed up (No thanks and an away answer are not)
+BASES = ("signups", "attended")  # the Raiders tab's switch: raids signed up for, or only those they were at
 WINDOWS = {"4": 28, "8": 56, "12": 84, "all": None}  # the Raiders tab's menu: weeks → days (None: every award)
 
 
@@ -94,9 +97,9 @@ def since_of(reg: Registry, window: str | None) -> tuple[str, date | None, int |
     return w, (reg.now_local().date() - timedelta(days=days) if days else None), days
 
 
-def raiders(reg: Registry, ctx, *, window: str | None = "8", rs=None) -> dict:
+def raiders(reg: Registry, ctx, *, window: str | None = "8", basis: str | None = "signups", rs=None) -> dict:
     """The Raiders tab: one row per person (a member by Discord id, every character of theirs; anyone else by name) who
-    signed up for an event with imported loot or received an award in the window. Each row: {key, member (the Discord id as text, None for someone
+    signed up for an event with imported loot (`basis` "attended": were on its roster) or received an award in the window. Each row: {key, member (the Discord id as text, None for someone
     nobody registered), name, cls, spec, raids, awards, major, minor,
     offspec, pass, other, last_major (ISO day or None), last_major_label, since_major (raids after the last major; every
     raid when there is none), per_raid (each raid oldest first: {day, day_label, items: [{item, item_id, kind}]}, [] items =
@@ -109,6 +112,7 @@ def raiders(reg: Registry, ctx, *, window: str | None = "8", rs=None) -> dict:
     from .loot_ops import _log_owner, log_day
 
     w, since, _days = since_of(reg, window)
+    basis = basis if basis in BASES else "signups"
     memo: dict = {}
     people: dict[str, dict] = {}
     alias: dict[str, str] = {}  # an award's event key (any part's) → the event's own key (part 0's)
@@ -136,8 +140,11 @@ def raiders(reg: Registry, ctx, *, window: str | None = "8", rs=None) -> dict:
         if not parts or (since is not None and day < since.isoformat()):
             continue
         scrap_of(key, day)
-        uids = {int(pl.discord_id) for pt in parts for pl in pt.seated() if pl.discord_id is not None}
-        uids |= {int(sg.discord_id) for pt in parts for sg in pt.signups.values() if sg.status in SIGNED and sg.source != "absence"}
+        if basis == "attended":
+            uids = rc_loot.rostered(parts)[0]
+        else:
+            uids = {int(pl.discord_id) for pt in parts for pl in pt.seated() if pl.discord_id is not None}
+            uids |= {int(sg.discord_id) for pt in parts for sg in pt.signups.values() if sg.status in SIGNED and sg.source != "absence"}
         for uid in uids:
             m = reg.members.get(uid)
             if m is not None and not m.test:
@@ -168,7 +175,7 @@ def raiders(reg: Registry, ctx, *, window: str | None = "8", rs=None) -> dict:
         p[k] += 1
         got = {"item": name, "item_id": a.item_id, "kind": k}
         if a.event:
-            key = alias.get(a.event, a.event)  # their loot ties them to the event even when they never signed up for it
+            key = alias.get(a.event, a.event)  # their loot ties them to the event even when they never signed up for it or held a seat
             p["raids"].setdefault(key, looted.get(key, ([], None))[1] or a.received.isoformat())
             p["_loot"].setdefault(key, []).append(got)
         else:
@@ -199,5 +206,5 @@ def raiders(reg: Registry, ctx, *, window: str | None = "8", rs=None) -> dict:
         out.append({**p, "raids": n, "since_major": after, "per_raid": per_raid,
                     "last_major_label": log_day(reg, p["last_major"]) if p["last_major"] else ""})
     out.sort(key=lambda r: (-r["since_major"], r["last_major"] or "", r["name"].lower()))
-    return {"window": w, "since": since.isoformat() if since else None, "rows": out,
+    return {"window": w, "basis": basis, "since": since.isoformat() if since else None, "rows": out,
             "disenchanted": sorted(scrap.values(), key=lambda g: g["day"])}

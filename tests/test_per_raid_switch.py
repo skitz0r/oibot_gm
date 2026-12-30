@@ -194,9 +194,83 @@ def test_a_single_raid_event_offers_no_scope(reg, rs):
     ev = rc.open_run(reg, rs, BD, start_in(reg), by="t")
     nyx = add(reg, 0, "Nyx", "Priest", "Shadow", "Holy")
     rc.set_signup(reg, rs, ev, nyx, None, "in", source="test")
-    assert rc.raid_switch_options(reg, rs, ev, nyx) == []
+    assert [o["label"] for o in rc.raid_switch_options(reg, rs, ev, nyx)] == ["Play as Holy", "Play as Discipline"]
     with pytest.raises(RegistryError):
         rc.set_raid_switch(reg, rs, ev, nyx, "Nyx", "Holy", by="Jon")
+
+
+# ---------------------------------------------------------------- the board's ⋮ on an event of one raid (Jon, 2026-12-30)
+
+def one_raid(reg, rs, status="in"):
+    ev = rc.open_run(reg, rs, BD, start_in(reg), by="t")
+    nyx = add(reg, 0, "Nyx", "Priest", "Shadow", "Holy")
+    tank = add(reg, 1, "Tanka", "Warrior", "Protection")
+    for m, st in ((nyx, status), (tank, "in")):
+        rc.set_signup(reg, rs, ev, m, None, st, source="test")
+    ev = rs.events[ev.key]
+    place_all(rs, ev, ["Tanka", "Nyx"])
+    return rs.events[ev.key], nyx
+
+
+@pytest.mark.parametrize("status", ["in", "sub", "maybe"])
+def test_the_boards_play_as_on_one_raid_switches_the_answer_and_keeps_the_place(web_bot, reg, rs, status):
+    from test_raid_night import H
+
+    ev, nyx = one_raid(reg, rs, status)
+    uid = str(nyx.discord_id)
+    before = ev.signups[uid].order_at
+    c = web_bot.c
+    listed = lambda: [o["label"] for o in c.get(f"/api/admin/actions?run={ev.key}&member={uid}", headers=H()).json()["raid_switches"]]  # noqa: E731
+    assert listed() == ["Play as Holy", "Play as Discipline"]
+    r = c.post(f"/api/run/{ev.key}/play-as", json={"uid": uid, "character": "Nyx", "spec": "Holy"}, headers=H())
+    assert r.status_code == 200 and "Nyx plays Holy for Barrow Deeps" in r.json()["message"], r.text
+    now = rs.events[ev.key]
+    sg = now.signups[uid]
+    assert (sg.status, sg.spec, sg.role) == (status, "Holy", "healer") and not now.switched
+    if status != "maybe":
+        assert sg.order_at == before, "their place in the queue stands"
+    assert now.layout == [["Tanka", "Nyx"]], "they stay in their group"
+    rs.save(now, "again (test)")
+    assert rs.events[ev.key].layout == [["Tanka", "Nyx"]]
+    assert listed() == ["Play as Shadow", "Play as Discipline"]
+    r = c.post(f"/api/run/{ev.key}/play-as", json={"uid": uid, "character": "Nyx", "spec": "Shadow"}, headers=H())
+    assert r.status_code == 200 and rs.events[ev.key].signups[uid].spec == "Shadow" and rs.events[ev.key].layout == [["Tanka", "Nyx"]]
+    bad = c.post(f"/api/run/{ev.key}/play-as", json={"uid": uid, "character": "Nyx", "spec": "Fire"}, headers=H())
+    assert bad.status_code == 400 and bad.json()["box"]["sentences"] == ["Nyx doesn't play Fire."]
+
+
+def test_the_boards_play_as_on_one_locked_raid_switches_the_seat_and_tells_nobody(reg, rs):
+    ev, nyx = one_raid(reg, rs)
+    late = add(reg, 2, "Late", "Priest", "Shadow", "Holy")
+    bot = NightBot(reg, rs)
+    run(bot.lock_run(reg, rs, ev, by="Jon", fill=False))
+    ev = rs.events[ev.key]
+    bot.dms.clear()
+    notices = len(reg.notices(nyx.discord_id))
+    run(bot.play_as(reg, rs, ev, nyx, "Nyx", "Holy", "Jon", by_id=1))
+    ev = rs.events[ev.key]
+    assert (seat(ev, "Nyx").spec, seat(ev, "Nyx").role) == ("Holy", "healer") and ev.rosters[0].role_counts["healer"] == 1
+    assert bot.dms == {} and len(reg.notices(nyx.discord_id)) == notices
+    with pytest.raises(RegistryError, match="Nyx already plays Holy"):
+        run(bot.play_as(reg, rs, ev, nyx, "Nyx", "Holy", "Jon", by_id=1))
+    # someone not rostered: their line under Not rostered follows
+    run(bot.set_answer(reg, rs, ev, late, "in", None, "Jon", by_id=1, as_officer=True))
+    run(bot.play_as(reg, rs, rs.events[ev.key], late, "Late", "Holy", "Jon", by_id=1))
+    assert rs.events[ev.key].signups[str(late.discord_id)].spec == "Holy"
+    # no answer: nothing to switch
+    none = add(reg, 3, "Quiet", "Priest", "Shadow", "Holy")
+    assert rc.raid_switch_options(reg, rs, rs.events[ev.key], none) == []
+
+
+def test_the_boards_play_as_after_an_unlock_clears_the_offspec_mark(reg, rs):
+    ev, nyx = one_raid(reg, rs)
+    ev.played_as["Nyx"] = "Holy"
+    rs.save(ev, "t")
+    ev = rs.events[ev.key]
+    assert ev.played_as == {"Nyx": "Holy"} and [o["spec"] for o in rc.raid_switch_options(reg, rs, ev, nyx)] == ["Shadow", "Discipline"]
+    run(NightBot(reg, rs).play_as(reg, rs, ev, nyx, "Nyx", "Shadow", "Jon", by_id=1))
+    ev = rs.events[ev.key]
+    assert not ev.played_as and ev.layout == [["Tanka", "Nyx"]] and rc.plays_in(reg, ev, ev.signups[str(nyx.discord_id)]).spec == "Shadow"
 
 
 def test_an_old_event_without_the_field_loads_as_today(reg, rs):
