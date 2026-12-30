@@ -9,7 +9,8 @@ sold at the later day's, less the auction house's cut. `score` = the mean of tho
 weeks never outrank four. `tested` = how many weeks paid on the holding time the OTHER weeks would have picked. The feed has
 lowest price and quantity listed only: no sales, no depth. The agent judges; this file never says buy.
 A call: {id, item, limit (gold), units, buy_from, buy_by, sell_on (dates)}: filled at the first two hours in its buying days whose
-lowest price is at or under the limit, sold at sell_on's middle lowest price."""
+lowest price is at or under the limit, sold at sell_on's middle lowest price. A sell call: {id, item, side "sell", price (gold when
+made), check_on (date)}: right when check_on's middle lowest price is under it."""
 import argparse
 import importlib.util
 import json
@@ -156,10 +157,18 @@ say(kind="market", read=here.strftime("%a %d %b %I:%M %p"), today=str(today), bu
     prices_since=str(min(clock)), index=shape, raid_items_sat_to_wed=sat)
 
 for c in json.loads(o.calls):
-    i, f, z = int(c["item"]), date.fromisoformat(c["buy_from"]), date.fromisoformat(c["buy_by"])
+    i = int(c["item"])
     if i not in data:
         say(kind="call", id=c["id"], state="no prices")
         continue
+    if c.get("side") == "sell":
+        check = date.fromisoformat(c["check_on"])
+        px = days[i].get(check) if today > check else None
+        say(kind="call", id=c["id"], name=names.get(i, str(i)), now=g(now(i)[0]), made_at=c["price"], check_on=c["check_on"], then=g(px),
+            state="waiting" if today <= check else "no price that day" if px is None else "right" if px < c["price"] * 10000 else "wrong",
+            moved=f"{px / c['price'] / 10000 - 1:+.0%}" if px else None)
+        continue
+    f, z = date.fromisoformat(c["buy_from"]), date.fromisoformat(c["buy_by"])
     p, q = data[i]
     # a day's hours before the call was made don't count: `after` = "HH" on buy_from
     fill = next((k for k in range(n) if f <= clock[k] <= z and p[k] and p[k] <= c["limit"] * 10000 and (q[k] or 0) >= c["units"]
