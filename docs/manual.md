@@ -3861,8 +3861,11 @@ The officers' **Loot** page is for reading what the pastes recorded. **Raiders**
 after their last Major Upgrade, or every raid when they never had one), Major, Minor and Offspec awards, the day of the last major, and a small stack per raid with one
 block per item in its response's colour (hover a block for the item); a flat dash is a raid where they got nothing. Only events with pasted loot count. It opens
 with the most raids since a major on top, so who is overdue reads first; press a header to sort by it. Press a raider to
-see their awards: date, item, slot, response, what it replaced, the note and the event. **Awards** is every award, newest
-first, with a search (item, character or note) and filters for the window, response, slot and event. **Imports** lists
+see their awards: date, item, slot, response, what it replaced, the note and the event. **Disenchanted** loot, recorded to
+nobody or awarded to a raider with the response Disenchant, counts for no raider: it has one row under them with a number per
+raid, and opens to the items by raid and who each was awarded to. A raider's own disenchants are folded under their awards.
+**Awards** is every award, newest first, with a search (item, character or note) and filters for the window, response, slot
+and event. The response filter opens on *All but disenchanted*; pick *Disenchanted* for only those, or clear it for everything. **Imports** lists
 each paste with who added it, the event and **Undo**. An event counts once for each raider who signed up for it with
 Join, Tentative or Bench, or held a seat on it, even when they got nothing. No thanks and an away answer don't count. Loot
 tied to an event counts that event, and loot tied to no event counts its day. Tonight, History, Precedents, Items, Wishlists, Appeals and Companions are

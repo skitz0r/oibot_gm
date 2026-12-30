@@ -15,8 +15,8 @@ def test_the_slot_and_response_words():
     assert [loot_report.slot_of(x) for x in ("Hands", "INVTYPE_HAND", "One-Hand", "Two-Hand", "Held In Off-hand", "shoulders",
                                              "ranged_weapon_stat", "Finger", "", "Mount")] == [
         "hands", "hands", "weapon", "weapon", "off_hand", "shoulders", "ranged", "finger", None, None]
-    assert [loot_report.response_kind(x) for x in ("Major Upgrade", "BiS", "Minor Upgrade", "Offspec/PvP", "Pass", "Transmog", "Ask me")] == [
-        "major", "major", "minor", "offspec", "pass", "pass", "other"]
+    assert [loot_report.response_kind(x) for x in ("Major Upgrade", "BiS", "Minor Upgrade", "Offspec/PvP", "Pass", "Transmog", "Disenchant", "DE", "Ask me")] == [
+        "major", "major", "minor", "offspec", "pass", "pass", "disenchant", "disenchant", "other"]
     assert loot_report.response_kind(None, True) == "offspec" and loot_report.response_kind(None) == "other"
 
 
@@ -88,3 +88,32 @@ def test_raids_are_the_looted_events_they_signed_up_for(w, monkeypatch):
     mine = rows[str(winner.discord_id)]
     assert (mine["raids"], mine["major"], mine["since_major"]) == (1, 1, 0), "the seat and the award are one raid"
     assert [(x["day"], [i["kind"] for i in x["items"]]) for x in mine["per_raid"]] == [(day, ["major"])]
+
+
+def test_disenchanted_loot_has_its_own_groups_and_counts_for_no_raider(w):
+    """Jon, 2026-12-30: loot recorded to nobody, or awarded to a raider to disenchant, is in no raider's row or stack; the
+    raider keeps the raid; someone who only took disenchants has no row."""
+    from oibot_gm.loot.session import DISENCHANT
+
+    a, _b = names(w)
+    at = w.ev.start + timedelta(minutes=40)
+    text = export([(a, at, "Thunderwake Handguards", 278510, "Major Upgrade", ""), (a, at, "Frost Giant Belt", 279517, "Disenchant", ""),
+                   (a, at, "Moonwake Bands", 278210, "Disenchant", ""), ("Strangerdanger", at, "Sporebloom Bracers", 279000, "Disenchant", "")])
+    officer = as_user(w.c, OFFICER)
+    pv = w.c.post("/api/loot/import", json={"csv": text}, headers=officer).json()["preview"]
+    assert w.c.post("/api/loot/import", json={"csv": text, "preview": False, "rev": pv["rev"], "event": w.ev.key}, headers=officer).status_code == 200
+    log = w.c.get("/api/loot/log?scores=true", headers=officer).json()["rows"]
+    ref = next(x["ref"] for x in log if x["item"] == "Moonwake Bands")
+    edit = {"ref": ref, "disenchant": True, "response": "Minor Upgrade"}
+    assert w.c.post("/api/loot/award/edit", json=edit, headers=officer).status_code == 200
+    log = {x["item"]: x["response_kind"] for x in w.c.get("/api/loot/log?scores=true", headers=officer).json()["rows"]}
+    assert log["Moonwake Bands"] == "disenchant", "recorded to nobody, whatever its response"
+    rep = w.c.get("/api/loot/raiders?window=all", headers=officer).json()
+    rows = {r["name"].split(" ")[0]: r for r in rep["rows"]}
+    ra = rows[a.split(" ")[0]]
+    assert (ra["awards"], ra["major"], ra["minor"], ra["pass"], ra["raids"]) == (1, 1, 0, 0, 1)
+    assert [i["kind"] for x in ra["per_raid"] for i in x["items"]] == ["major"]
+    assert "Strangerdanger" not in rows and DISENCHANT not in rows
+    groups = [g for g in rep["disenchanted"] if g["items"]]
+    assert len(groups) == 1 and groups[0]["day"] == w.ev.start.date().isoformat() and groups[0]["label"]
+    assert {x["item"]: x["character"] for x in groups[0]["items"]} == {"Frost Giant Belt": a, "Moonwake Bands": None, "Sporebloom Bracers": "Strangerdanger"}

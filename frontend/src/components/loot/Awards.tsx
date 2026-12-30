@@ -10,7 +10,8 @@ import { usePoll } from "../../hooks/usePoll";
 import { EditButton, ResponseBadge, SLOT_WORDS, WINDOWS, Who, windowStart } from "./shared";
 import { AwardEdit } from "./AwardEdit";
 
-const KINDS = [{ value: "major", label: "Major" }, { value: "minor", label: "Minor" }, { value: "offspec", label: "Offspec" }, { value: "pass", label: "Pass" }, { value: "other", label: "Other" }];
+const KEPT = "kept";  // the response filter as the page opens: every award somebody kept
+const KINDS = [{ value: KEPT, label: "All but disenchanted" }, { value: "major", label: "Major" }, { value: "minor", label: "Minor" }, { value: "offspec", label: "Offspec" }, { value: "pass", label: "Pass" }, { value: "disenchant", label: "Disenchanted" }, { value: "other", label: "Other" }];
 
 /** The award rows as a table: date, item, (character), slot, then the officers' response, replaces and note, then the
  *  event. `officer`: the RC fields show (the server sends them only to officers). `who`: the character column.
@@ -55,13 +56,13 @@ export function AwardTable({ meta, rows, officer, who = true, event = true, empt
 
 /** Every award the guild recorded, newest first, with a search and filters: the officers' Loot › Awards and the members'
  *  Loot log. Officers see the RC response, replaces and note (the server sends them only to officers) and filter by
- *  response; members can keep their own. Filters run in the browser over the newest 1,000 awards. */
+ *  response (it opens without the disenchanted ones); members can keep their own. Filters run in the browser over the newest 1,000 awards. */
 export function Awards({ meta }: { meta: Meta }) {
   const officer = meta.viewer.officer;
   const [rows, setRows] = useState<LogRow[] | null>(null);
   const [q, setQ] = useState("");
   const [win, setWin] = useState("8");
-  const [kind, setKind] = useState<string | null>(null);
+  const [kind, setKind] = useState<string | null>(officer ? KEPT : null);
   const [slot, setSlot] = useState<string | null>(null);
   const [ev, setEv] = useState<string | null>(null);
   const [mine, setMine] = useState(false);
@@ -78,7 +79,7 @@ export function Awards({ meta }: { meta: Meta }) {
   const slots = useMemo(() => Object.entries(SLOT_WORDS).filter(([k]) => (rows || []).some((r) => r.slot === k)).map(([value, label]) => ({ value, label })), [rows]);
   const from = windowStart(win);
   const needle = q.trim().toLowerCase();
-  const shown = (rows || []).filter((r) => (!from || r.received >= from) && (!mine || r.mine) && (!kind || r.response_kind === kind)
+  const shown = (rows || []).filter((r) => (!from || r.received >= from) && (!mine || r.mine) && (!kind || (kind === KEPT ? r.response_kind !== "disenchant" : r.response_kind === kind))
     && (!slot || r.slot === slot) && (!ev || r.event === ev)
     && (!needle || `${r.item} ${r.character} ${r.note || ""} ${r.replaces || ""}`.toLowerCase().includes(needle)));
   return (
@@ -87,7 +88,7 @@ export function Awards({ meta }: { meta: Meta }) {
       <Group gap="xs" px="md" pb="sm" wrap="wrap">
         <TextInput size="xs" w={240} leftSection={<IconSearch size={14} />} placeholder="Item, character or note" value={q} onChange={(e) => setQ(e.currentTarget.value)} />
         <Select size="xs" w={150} data={WINDOWS} value={win} allowDeselect={false} onChange={(v) => setWin(v || "8")} aria-label="Window" />
-        {officer && <Select size="xs" w={150} data={KINDS} value={kind} onChange={setKind} placeholder="Any response" clearable aria-label="Response" />}
+        {officer && <Select size="xs" w={190} data={KINDS} value={kind} onChange={setKind} placeholder="Any response" clearable aria-label="Response" />}
         <Select size="xs" w={140} data={slots} value={slot} onChange={setSlot} placeholder="Any slot" clearable aria-label="Slot" />
         <Select size="xs" w={280} data={events} value={ev} onChange={setEv} placeholder="Any event" clearable searchable aria-label="Event" />
         <Switch size="xs" label="Mine" checked={mine} onChange={(e) => setMine(e.currentTarget.checked)} ml="xs" />

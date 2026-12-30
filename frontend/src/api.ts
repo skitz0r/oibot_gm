@@ -1065,7 +1065,7 @@ export interface LogRow {
   /** officers' fields of an RC paste: the raider's response, what they wore, the export's note */
   response?: string | null; replaces?: string | null; note?: string | null;
   /** the slot it fills (loot_report.slot_of: the RC export's, else the item's; "" unknown); officers: the response read as one kind */
-  slot?: string; response_kind?: "major" | "minor" | "offspec" | "pass" | "other";
+  slot?: string; response_kind?: "major" | "minor" | "offspec" | "pass" | "disenchant" | "other";
   /** officers: the award's name for an edit or a delete (lootctx.award_ref) */
   ref?: string;
 }
@@ -1076,6 +1076,11 @@ export interface RaiderRow {
   /** each raid that counts, oldest first, with what they got there ([] = nothing) */
   per_raid: { day: string; day_label: string; items: { item: string; item_id: number; kind: string }[] }[];
   last_major: string | null; last_major_label: string; since_major: number;
+}
+/** The disenchanted items of one raid with loot (loot_report.raiders' `disenchanted`); no `character`: recorded to nobody. */
+export interface DisenchantedRaid {
+  day: string; day_label: string; event: string | null; label: string;
+  items: { item: string; item_id: number; slot: string; character: string | null; cls: string | null; spec: string | null }[];
 }
 /** A member's own question about one of their awards (L32) — as THEY see it: never the officer's note or who resolved it. */
 export interface MyAppeal { id: string; item: string; character: string; award: string; text: string; state: "open" | "resolved"; outcome: string | null; outcome_label: string | null; state_text: string }

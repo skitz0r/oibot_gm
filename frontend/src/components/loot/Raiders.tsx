@@ -1,11 +1,13 @@
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { Box, Card, Group, Select, Table, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
+import { Anchor, Box, Card, Group, Select, Table, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconChevronDown, IconChevronRight, IconSearch } from "@tabler/icons-react";
-import { api, type LogRow, type Meta, type RaiderRow } from "../../api";
+import { Link } from "react-router-dom";
+import { api, type DisenchantedRaid, type LogRow, type Meta, type RaiderRow } from "../../api";
 import { fail } from "../Page";
 import { useLive } from "../../hooks/useLive";
+import { ItemName } from "../ItemName";
 import { AwardTable } from "./Awards";
-import { WINDOWS, Who, windowStart } from "./shared";
+import { SLOT_WORDS, WINDOWS, Who, windowStart } from "./shared";
 
 type SortKey = "name" | "raids" | "since_major" | "major" | "minor" | "offspec" | "last_major";
 const COLS: { key: SortKey; label: string; num?: boolean }[] = [
@@ -18,11 +20,14 @@ const KIND_COLOUR: Record<string, string> = { major: "var(--mantine-color-yellow
   pass: "var(--mantine-color-gray-6)", other: "var(--mantine-color-gray-6)", empty: "var(--mantine-color-dark-3)" };
 const KIND_WORD: Record<string, string> = { major: "Major", minor: "Minor", offspec: "Offspec", pass: "Pass", other: "Other" };
 
+const TILE = { minWidth: 16, height: 14, padding: "0 2px", flex: "none", border: "1px solid var(--mantine-color-dark-3)", borderRadius: 2, fontSize: 10,
+  lineHeight: "12px", fontWeight: 600, textAlign: "center", color: "var(--mantine-color-dimmed)" } as const;
+
 /** A short stack per raid that counts, oldest first: one block per item in its response's colour (bottom = the best),
  *  a flat dash for a raid where they got nothing. Hovering a block names the item, the response and the day. */
 function RaidStacks({ raids }: { raids: RaiderRow["per_raid"] }) {
   return (
-    <Group gap={4} wrap="nowrap" align="flex-end" h={28}>
+    <Group gap={4} wrap="nowrap" align="flex-end" mih={28}>
       {raids.map((r, i) => {
         const items = [...r.items].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind));
         if (!items.length) return (
@@ -57,7 +62,7 @@ function SquaresKey() {
 }
 
 /** One raider opened: their awards in the window (GET /api/loot/log by member, or by name for someone nobody
- *  registered), with the RC response, replaces and note. The character column shows only when they won on several. */
+ *  registered), with the RC response, replaces and note; what they were given to disenchant is folded under it. The character column shows only when they won on several. */
 function RaiderAwards({ meta, row, from }: { meta: Meta; row: RaiderRow; from: string }) {
   const [rows, setRows] = useState<LogRow[] | null>(null);
   const load = useCallback(() => {
@@ -66,22 +71,89 @@ function RaiderAwards({ meta, row, from }: { meta: Meta; row: RaiderRow; from: s
   }, [row.member, row.name]);
   useEffect(load, [load]);
   useLive(load, ["loot:"]);
+  const [scrapOpen, setScrapOpen] = useState(false);
   if (rows === null) return <Text size="sm" c="dimmed">Loading…</Text>;
-  const kept = rows.filter((r) => !from || r.received >= from);
-  const several = new Set(kept.map((r) => r.character)).size > 1;
-  return <AwardTable meta={meta} rows={kept} officer who={several} empty={`${row.name} received nothing in this window.`} />;
+  const got = rows.filter((r) => !from || r.received >= from);
+  const several = new Set(got.map((r) => r.character)).size > 1;
+  const kept = got.filter((r) => r.response_kind !== "disenchant"), scrap = got.filter((r) => r.response_kind === "disenchant");
+  return (
+    <>
+      {(kept.length > 0 || scrap.length === 0) && <AwardTable meta={meta} rows={kept} officer who={several} empty={`${row.name} received nothing in this window.`} />}
+      {scrap.length > 0 && (
+        <>
+          <UnstyledButton onClick={() => setScrapOpen((o) => !o)} aria-expanded={scrapOpen} px="sm" py={6}>
+            <Group gap={6} wrap="nowrap">{scrapOpen ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}<Text size="sm" fw={600}>{scrap.length} disenchanted</Text></Group>
+          </UnstyledButton>
+          {scrapOpen && <AwardTable meta={meta} rows={scrap} officer who={several} empty="" />}
+        </>
+      )}
+    </>
+  );
+}
+
+/** The disenchanted loot, one row under the raiders: how many, and a number per raid. It opens to the items by raid, newest
+ *  first, with the raider each was awarded to (a bare dash: recorded to nobody). */
+function DisenchantedRow({ meta, raids }: { meta: Meta; raids: DisenchantedRaid[] }) {
+  const [open, setOpen] = useState(false);
+  const n = raids.reduce((sum, r) => sum + r.items.length, 0);
+  if (!n) return null;
+  return (
+    <>
+      <Table.Tr onClick={() => setOpen((o) => !o)} style={{ cursor: "pointer", borderTop: "2px solid var(--mantine-color-dark-3)", background: open ? "var(--mantine-color-dark-6)" : undefined }}>
+        <Table.Td><Group gap={6} wrap="nowrap">{open ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}<Text size="sm" fw={600}>Disenchanted</Text></Group></Table.Td>
+        <Table.Td colSpan={6}><Text size="sm" c="dimmed">{n} item{n === 1 ? "" : "s"}</Text></Table.Td>
+        <Table.Td>
+          <Group gap={4} wrap="nowrap" align="center" mih={28}>
+            {raids.map((r, i) => (
+              <Tooltip key={i} label={`${r.day_label} · ${r.items.length ? `${r.items.length} disenchanted` : "Nothing disenchanted"}`} withArrow>
+                {r.items.length ? <Box style={TILE}>{r.items.length}</Box> : <Box w={16} h={2} style={{ background: KIND_COLOUR.empty, flex: "none" }} />}
+              </Tooltip>
+            ))}
+          </Group>
+        </Table.Td>
+      </Table.Tr>
+      {open && (
+        <Table.Tr style={{ background: "var(--mantine-color-dark-8)" }}>
+          <Table.Td colSpan={8} px="lg" py="sm">
+            <Table verticalSpacing={5}>
+              <Table.Thead><Table.Tr><Table.Th>Item</Table.Th><Table.Th>Slot</Table.Th><Table.Th>Awarded to</Table.Th></Table.Tr></Table.Thead>
+              <Table.Tbody>
+                {[...raids].reverse().filter((r) => r.items.length).map((r, i) => (
+                  <Fragment key={i}>
+                    <Table.Tr style={{ background: "var(--mantine-color-dark-6)" }}>
+                      <Table.Td colSpan={3}><Group gap="sm" wrap="nowrap"><Text size="sm" fw={700}>{r.items.length}</Text>
+                        {r.event ? <Anchor component={Link} to={`/events/${encodeURIComponent(r.event)}`} size="sm">{r.label}</Anchor> : <Text size="sm">{r.label}</Text>}</Group></Table.Td>
+                    </Table.Tr>
+                    {r.items.map((x, k) => (
+                      <Table.Tr key={k}>
+                        <Table.Td><Text size="sm"><ItemName id={x.item_id} name={x.item} /></Text></Table.Td>
+                        <Table.Td><Text size="xs" c="dimmed">{SLOT_WORDS[x.slot] || "-"}</Text></Table.Td>
+                        <Table.Td>{x.character ? <Who meta={meta} name={x.character} cls={x.cls} spec={x.spec} /> : <Text size="xs" c="dimmed">-</Text>}</Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Fragment>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.Td>
+        </Table.Tr>
+      )}
+    </>
+  );
 }
 
 /** Loot › Raiders (design §5.73): one row per raider over the window: raids, raids since their last major upgrade,
  *  major / minor / offspec awards, the day of the last major and a stack per raid (loot_report.raiders). Opens with the
- *  most raids since a major on top (who is overdue); a header sorts by that column. A row opens to that raider's awards. */
+ *  most raids since a major on top (who is overdue); a header sorts by that column. A row opens to that raider's awards. Disenchanted
+ *  loot counts for no raider: it has one row of its own under them, wherever the sort or the search leaves the rest. */
 export function Raiders({ meta }: { meta: Meta }) {
   const [win, setWin] = useState("8");
   const [rows, setRows] = useState<RaiderRow[] | null>(null);
+  const [scrap, setScrap] = useState<DisenchantedRaid[]>([]);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "since_major", desc: true });
   const [open, setOpen] = useState<string | null>(null);
-  const load = useCallback(() => { api.get<{ rows: RaiderRow[] }>(`/api/loot/raiders?window=${win}`).then((d) => setRows(d.rows)).catch(fail); }, [win]);
+  const load = useCallback(() => { api.get<{ rows: RaiderRow[]; disenchanted: DisenchantedRaid[] }>(`/api/loot/raiders?window=${win}`).then((d) => { setRows(d.rows); setScrap(d.disenchanted); }).catch(fail); }, [win]);
   useEffect(load, [load]);
   useLive(load, ["loot:"]);
   const needle = q.trim().toLowerCase();
@@ -134,6 +206,7 @@ export function Raiders({ meta }: { meta: Meta }) {
                 </Fragment>
               );
             })}
+            {rows !== null && <DisenchantedRow meta={meta} raids={scrap} />}
           </Table.Tbody>
         </Table>
       </Table.ScrollContainer>

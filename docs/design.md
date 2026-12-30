@@ -6701,6 +6701,11 @@ GET /api/loot/imports with each paste's event and Undo box. Hidden behind `LOOT_
 the Me page's wishlist card and Ask the council; the old tabs are no longer routed from the Loot page. Discord's loot
 commands are unchanged.
 
+**Disenchanted loot (2026-12-30).** Jon: disenchanted gear "grows too large too quickly" in the raid stacks; of three mockups he
+picked one row under the raiders. `award_kind` is "disenchant" for loot recorded to nobody (`session.DISENCHANT`) and for a
+raider's award with a Disenchant response. No raider's counts or stacks hold it. It keeps the raider's raid, but someone who only
+took disenchants and signed up for nothing has no row. Awards opens on *All but disenchanted*.
+
 ### 5.74 Add loot by hand (built 2026-12-15)
 
 **Why.** Jon (2026-12-15): "in loot, ability to add manual entries so we can record loot that isn't loot council'd".
