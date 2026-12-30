@@ -310,7 +310,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        and plays_words (the Me row) read it; solve_inputs covers it. The sheet keeps the answer. set_raid_switch(reg, rs, part,
                        m, character, spec, by) → "set" | "cleared" (the answer's own = the way back; pops a played_as mark: one truth) behind
                        raid_switch_refusal (RAID_SWITCH_ONE / LOCKED / NO_ANSWER, spec_role's) and RAID_SWITCH_SAME; raid_switch_options = the
-                       board ⋮ items (PLAY_AS / PLAY_AS_AGAIN); prune_switches (every open save: answer gone, another character than `base`,
+                       board ⋮ items (PLAY_AS / PLAY_AS_AGAIN; PLAY_AS_ONE on an event of one raid, where RaidMixin.play_as, THE ⋮ press,
+                       switches the answer through set_answer(keep_place=True): the name stays in its group); prune_switches (every open save: answer gone, another character than `base`,
                        or the answer IS the switch → dropped, one log line); drop_raid_switches (set_signup with an officer's spec: the
                        whole-event switch replaces them) / raid_switches_of (its box says so); multi_raid; event_raid(reg, rs, ev, ref) =
                        a raid of the event by key, id or name (RAID_NOT_IN_EVENT); specs_of(reg, c) = THE specs a character may play for an

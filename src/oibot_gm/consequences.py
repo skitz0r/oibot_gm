@@ -1912,12 +1912,13 @@ def switch_box(reg: Registry, ev: rc.RaidEvent, m, character: str | None, spec: 
 
 
 def raid_switch_box(reg: Registry, rs, part: rc.RaidEvent, m, character: str, spec: str, *, own: bool = False, rev: str = "",
-                    status: str | None = None) -> dict:
+                    status: str | None = None, board: bool = False) -> dict:
     """A role switch for ONE raid of an event (issue 15; rc.set_raid_switch): what they play there and what they stay
     for the other raids, who is told (a notice, never a DM), what can be undone. The character and spec of their answer
     is the way back ("plays Shadow again"). `own`: the officer's own line, said to them, nobody told. RegistryError with
-    the write's refusal (rc.raid_switch_refusal, rc.RAID_SWITCH_SAME) so every surface prints that refusal box."""
-    why = rc.raid_switch_refusal(reg, rs, part, m, character, spec, status=status)
+    the write's refusal (rc.raid_switch_refusal, rc.RAID_SWITCH_SAME) so every surface prints that refusal box.
+    `board`: the board ⋮ menu's Play as, on an event of one raid too (RaidMixin.play_as)."""
+    why = rc.raid_switch_refusal(reg, rs, part, m, character, spec, status=status, board=board)
     if why:
         raise RegistryError(why)
     raid = _raid(reg, part.instance)

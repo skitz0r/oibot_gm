@@ -1439,7 +1439,7 @@ Timeline for each event (per-raid settings; defaults in brackets, Barrow Deeps o
    Keep off the roster** (a placed person comes off the board at once; the word *kept off* then shows on their line;
    **Unpin** takes it back; dragging them into a group takes it back too, and **Undo my moves** puts it back). A placed
    person whose answer leaves Join and Bench (No thanks, Can't make it, an absence, leaving the server, a retired
-   character) or who changes the character or spec they come as comes off the board at once too — Auto-fill or the
+   character) or who changes the character or spec they come as comes off the board at once too (a *Play as …* picked on the board keeps the place) — Auto-fill or the
    a lock that fills places them again if they still play; a placed name moving between Join and Bench stays on the board, but a placed joiner who answers Bench is decided
    again at the lock, like a Bench place Auto-fill made; if they join again, a place an officer dragged them to is theirs again. **Auto-fill groups**, under the *Not placed* heading,
    places everyone still there the way the lock would right now (and the Bench answers the lock would roster: only where
@@ -2255,8 +2255,9 @@ answer becomes what the switch says, the switch is dropped with one line in the 
 thanks drops it. A later switch for the whole event replaces it, and its box says so (*"This replaces their switch
 for Barrow Deeps."*). A switch to another character puts that character on that raid's seat, and the loot records that character; if that character is later retired, moved to another member or no longer plays the spec, the switch is dropped with a line in the log. After that raid's lock the
 switch is written onto their seat there at once (the board's ⋮ still offers *Play as …*); after an **Unlock** the switch is back on the board with the event (if the
-locked seat was changed after the lock, the seat wins and the switch is dropped). A single-raid event has no such
-choice: a switch there is the whole event.
+locked seat was changed after the lock, the seat wins and the switch is dropped). On a single-raid event the board's
+**⋮** offers the same specs (*Play as Holy*), before and after the lock. The press switches their answer, a Tentative one
+too, and they keep their place on the board.
 
 **Your assignments.** What you keep up in a raid (a debuff, a curse or judgement, your totems, your blessings, a label you are on)
 shows under that event on the Me page, before and after the lock. In `/me view` it shows under the event in *Rosters*
