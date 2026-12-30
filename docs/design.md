@@ -6692,7 +6692,10 @@ window that some loot was pasted for and that they signed up for (Join, Tentativ
 on it; No thanks and an away answer don't count), each once, plus the events their own loot is tied to. It no longer reads
 Registry.attendance_runs: a never-locked event (the usual RC night) has no seats and no done-run attendance, so most
 raiders showed 1. Loot tied to no event counts its day unless one of those events that day holds it. Since major = those
-raids after the last major (all of them with none). Upgrades per raid was replaced by a stack per raid, one block
+raids after the last major (all of them with none). `basis=attended` (Jon, 2026-12-30; the switch Raids signed up for | Raids
+attended) keeps the same looted events but counts only who was at them: `rc_loot.rostered` (a seat on any of its raids; an event
+that never had a roster falls back to its Join answers, since nothing else says who came) or loot tied to it. Raids, since major and
+the stacks all follow it. Upgrades per raid was replaced by a stack per raid, one block
 per item in its response's colour, hover names the item (Jon picked C of three mockups: squares, trend line, stacks). Colours (Jon, 2026-12-18): major gold, minor green, offspec blue, pass grey, no loot a grey dash. Sorted most overdue first. A row opens to GET /api/loot/log?member= (or ?raider= by name).
 
 **Pages.** Loot (officers): Raiders (default) · Awards · Imports, Add from RC. Awards and the members' Loot log are one

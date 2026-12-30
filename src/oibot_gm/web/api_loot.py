@@ -553,12 +553,12 @@ def install_loot_api(app: FastAPI, bot, *, who, body, publish, find_live, resolv
         return {"rows": out, "scores": bool(v.officer and scores), "officer": v.officer}
 
     @app.get("/api/loot/raiders")
-    async def loot_raiders(request: Request, window: str = "8"):
+    async def loot_raiders(request: Request, window: str = "8", basis: str = "signups"):
         """Loot › Raiders (design §5.73): per raider over the window ('4' | '8' | '12' weeks | 'all') — raids, major / minor /
-        offspec awards, the last major, the raids since it and a row per raid (loot_report.raiders). Officers."""
+        offspec awards, the last major, the raids since it and a row per raid (loot_report.raiders). `basis`: signups | attended. Officers."""
         v = await who(request, officer=True)
         reg = v.reg
-        return await asyncio.to_thread(loot_report.raiders, reg, ctx_of(reg), window=window, rs=bot.raids.store(reg))
+        return await asyncio.to_thread(loot_report.raiders, reg, ctx_of(reg), window=window, basis=basis, rs=bot.raids.store(reg))
 
     @app.get("/api/loot/event/{key}")
     async def loot_event(request: Request, key: str):

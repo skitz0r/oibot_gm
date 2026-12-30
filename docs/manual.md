@@ -3868,7 +3868,9 @@ raid, and opens to the items by raid and who each was awarded to. A raider's own
 **Awards** is every award, newest first, with a search (item, character or note) and filters for the window, response, slot
 and event. The response filter opens on *All but disenchanted*; pick *Disenchanted* for only those, or clear it for everything. **Imports** lists
 each paste with who added it, the event and **Undo**. An event counts once for each raider who signed up for it with
-Join, Tentative or Bench, or held a seat on it, even when they got nothing. No thanks and an away answer don't count. Loot
+Join, Tentative or Bench, or held a seat on it, even when they got nothing. No thanks and an away answer don't count. Switch
+**Raids signed up for** to **Raids attended** to count only the events a raider was on the roster for (any of its raids) or got
+loot at. An event that never had a roster counts whoever answered Join. The switch changes raids, raids since major and the stacks. Loot
 tied to an event counts that event, and loot tied to no event counts its day. Tonight, History, Precedents, Items, Wishlists, Appeals and Companions are
 hidden for now; their data stays.
 
