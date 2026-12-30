@@ -4,6 +4,7 @@ import { api, type Meta } from "../../api";
 import { ItemName } from "../ItemName";
 import { fail, ok } from "../Page";
 import { EditButton, ResponseBadge, Who } from "./shared";
+import css from "./loot.module.css";
 
 /** One row of the paste's preview (Registry.import_awards' `groups.new`, with the RC fields). */
 export interface RcRow {
@@ -107,16 +108,16 @@ export function RcTable<R extends TableRow>({ meta, rows, withReplaces, onEdit }
   return (
     <Table.ScrollContainer minWidth={620}>
       <Table verticalSpacing={4}>
-        <Table.Thead><Table.Tr><Table.Th>Item</Table.Th><Table.Th>Character</Table.Th><Table.Th>Response</Table.Th>{withReplaces && <Table.Th>Replaces</Table.Th>}<Table.Th>Note</Table.Th>{onEdit && <Table.Th />}</Table.Tr></Table.Thead>
+        <Table.Thead><Table.Tr><Table.Th>Item</Table.Th><Table.Th>Character</Table.Th><Table.Th>Response</Table.Th>{withReplaces && <Table.Th>Replaces</Table.Th>}<Table.Th>Note</Table.Th>{onEdit && <Table.Th className={css.pencil} />}</Table.Tr></Table.Thead>
         <Table.Tbody>
           {rows.map((r, i) => (
             <Table.Tr key={i}>
               <Table.Td><Text size="sm"><ItemName id={r.item_id} name={r.item} /></Text></Table.Td>
               <Table.Td><Who meta={meta} name={r.character} cls={r.cls} spec={r.spec} /></Table.Td>
-              <Table.Td style={{ whiteSpace: "nowrap" }}>{r.response ? <ResponseBadge response={r.response} /> : <Text size="xs" c="dimmed">-</Text>}</Table.Td>
+              <Table.Td>{r.response ? <ResponseBadge response={r.response} /> : <Text size="xs" c="dimmed">-</Text>}</Table.Td>
               {withReplaces && <Table.Td><Text size="xs" c="dimmed">{r.replaces || "-"}</Text></Table.Td>}
-              <Table.Td><Text size="xs" style={{ overflowWrap: "anywhere" }}>{r.note || ""}</Text></Table.Td>
-              {onEdit && <Table.Td><EditButton onClick={() => onEdit(r)} /></Table.Td>}
+              <Table.Td className={r.note ? css.note : undefined}><Text size="xs" style={{ overflowWrap: "anywhere" }}>{r.note || ""}</Text></Table.Td>
+              {onEdit && <Table.Td className={css.pencil}><EditButton onClick={() => onEdit(r)} /></Table.Td>}
             </Table.Tr>
           ))}
         </Table.Tbody>

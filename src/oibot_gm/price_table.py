@@ -337,7 +337,7 @@ def _none_words(reg, which: str, show: str, window: str) -> str:
 def shows(reg) -> list[dict]:
     """The Show row's choices on this version: no reference economy, no vendor prices or no weekly reset, no such choice."""
     has = {"classic": bool(reference_name(reg)), "vendor": bool((reg.profile.auctions or {}).get("prep")),
-           "flips": bool(reg.profile.raid_mats.consumables) and price_cycle.reset_rule(reg) is not None}
+           "flips": price_cycle.reset_rule(reg) is not None}
     return [{"id": k, "label": label.format(ref=reference_name(reg))} for k, label in SHOWS if has.get(k, True)]
 
 

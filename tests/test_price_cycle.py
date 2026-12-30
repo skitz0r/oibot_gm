@@ -140,3 +140,28 @@ def test_reading_the_history_never_holds_the_lock_a_writer_needs(kept, monkeypat
     finally:
         con.close()
     assert [first, *rows] == whole
+
+
+def test_an_item_off_the_raid_lists_needs_a_dependable_price():
+    """The owner, 2026-12-30: every item is judged, but a Craftsman's Writ at 14 silver one week and 29 copper the next is no flip."""
+    def result(price, *buys):
+        at = datetime(2026, 12, 1, tzinfo=UTC)
+        return price_cycle.Result(OTHER, price, 100, [price_cycle.Trade(at, buy=b, sell=b * 2, swing=0.4) for b in buys], {}, [], None)
+
+    assert price_cycle.dependable(result(26900, 24450, 26900, 15020, 25011)), "Frostmaul E'ko's four weeks"
+    assert not price_cycle.dependable(result(1399, 8899, 7130, 130, 147)), "a writ whose price fell apart"
+    assert not price_cycle.dependable(result(200, 199, 296, 198, 94)), "worth a few copper"
+    assert not price_cycle.dependable(result(900)), "no reset it could be bought before"
+
+
+def test_only_a_raid_item_may_be_cheap(reg, clock):
+    price_cycle.reset()
+    clock.t = STOP
+    penny = lambda t: {GRAVE_MOSS: Price(low=round(300 * raid_week(t)), qty=300), OTHER: Price(low=round(300 * raid_week(t)), qty=300)}  # noqa: E731
+    priced(reg, penny(STOP), at=STOP)
+    t = START
+    while t <= STOP:
+        price_history.record(discord_auctions.history_key(reg), t, penny(t))
+        t += timedelta(hours=2)
+    assert set(price_cycle.view(reg)["flips"]) == {GRAVE_MOSS}
+    price_cycle.reset()

@@ -17,8 +17,9 @@ Two halves in one file:
      weekday (`shift`: the same trade moved by −3 … +3 days; a real reset pattern is best at 0); it is a FLIP when
      every scored trade also paid after the cut.
   The feed has lowest price and quantity listed only (no sales, no depth): a list of candidates, never advice.
-- THE PAGE (`view`, BLOCKING: callers run it in a thread): the last WEEKS resets of the guild's selected house, the raid
-  consumables and their materials (raid_mats.yaml) judged, and the week's shape for each. price_table reads it for Weekly
+- THE PAGE (`view`, BLOCKING: callers run it in a thread): the last WEEKS resets of the guild's selected house, every item
+  judged (the owner, 2026-12-30; one off the raid lists must also be `dependable`), and the week's shape of the raid
+  consumables and of their materials (raid_mats.yaml). price_table reads it for Weekly
   flips, an opened row's flip and the bars by day of the week. The bot's own modules are imported inside the functions
   that need them."""
 
@@ -42,6 +43,8 @@ MIN_COVER = 0.5  # of a window's buckets that must hold a price (the newest sell
 PARTIAL_COVER = 0.25
 MIN_QTY = 50  # middle quantity listed
 MIN_PRICE = 100  # copper
+MIN_FLIP_PRICE = 500  # copper, for an item outside the raid lists (`dependable`)
+MAX_BUY_SPREAD = 5  # … whose price before one reset may be this many times the price before another
 MIN_LISTED = 0.9  # of the scored span's buckets
 SHIFTS = (-3, -2, -1, 0, 1, 2, 3)  # days
 PHASE_H = 6  # the folded week's bin
@@ -283,6 +286,14 @@ def judge(done: list[Trade], shift: dict[int, float]) -> tuple[bool, bool]:
     return weekly, weekly and all(t.net is not None and t.net > 0 for t in done)
 
 
+def dependable(r: Result) -> bool:
+    """Whether an item outside the raid lists has a price worth judging (PURE): MIN_FLIP_PRICE or more, and what it cost
+    before the resets within MAX_BUY_SPREAD×. Else its gain is a few copper or one seller's listing (a Craftsman's Writ at
+    14 silver one week and 29 copper another)."""
+    buys = [t.buy for t in r.scored if t.buy]
+    return r.price >= MIN_FLIP_PRICE and bool(buys) and max(buys) <= MAX_BUY_SPREAD * min(buys)
+
+
 # ── reading ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def resets_between(start: datetime, stop: datetime, weekday: int, hour: int, tz: ZoneInfo) -> list[datetime]:
@@ -403,7 +414,7 @@ def _pct(v: float | None) -> float | None:
 
 @dataclass(frozen=True)
 class Flip:
-    """What buying before the reset and selling after it made of one raid item, reset by reset: `nets` = each judged
+    """What buying before the reset and selling after it made of one item, reset by reset: `nets` = each judged
     reset's profit after the cut, as a ratio, oldest first; `weekly` = it swings with the week (`judge`)."""
     nets: tuple[float, ...]
     weekly: bool
@@ -443,13 +454,14 @@ def _compute(reg, key, db: Path, cut: float) -> dict:
         r = score(item, ps, qs, start, resets, score_from, cut=cut)
         if r is not None:
             results.append(r)
-    seeded = [r for r in results if r.item in consumables or r.item in materials]
     shape = {"consumables": basket([r for r in results if r.item in consumables], 1),
              "materials": basket([r for r in results if r.item in materials], 1)}
     last = max(r for r in resets if r <= stop)  # the reset the week is read from
     out["week"] = {"from": int(last.timestamp()), "now": int(stop.timestamp()), "bin_hours": PHASE_H,
                    "series": [{"key": k, "values": [_pct(v) for v in shape[k]]} for k in ("consumables", "materials")]}
-    for r in seeded:
+    for r in results:
+        if r.item not in consumables and r.item not in materials and not dependable(r):
+            continue
         nets = tuple(t.net for t in r.trades if t.swing is not None and t.net is not None)
         if len(nets) >= 2:
             out["flips"][r.item] = Flip(nets, r.weekly)
@@ -459,8 +471,8 @@ def _compute(reg, key, db: Path, cut: float) -> dict:
 def view(reg, *, wait: bool = True) -> dict:
     """The raid week: {ready, none_words (why there is no week), week, flips}. week = {from (the reset it is read from),
     now (the newest kept read; both epoch s), bin_hours, series [{key consumables | materials, values [BINS % against the
-    trend, None = a gap]}]} or None; flips = {item: Flip} for every raid consumable and material judged over two resets or
-    more. Not ready while prices are hidden. Worked out at most once per price table: a newer table answers the last one
+    trend, None = a gap]}]} or None; flips = {item: Flip} for every item judged over two resets or more (one off the raid
+    lists only when `dependable`). Not ready while prices are hidden. Worked out at most once per price table: a newer table answers the last one
     at once and works the new one out in the background (`wait` False never waits for the first either)."""
     from . import discord_auctions, holdings, price_history, prices
 
