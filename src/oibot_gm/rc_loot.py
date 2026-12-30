@@ -35,22 +35,30 @@ def _window(reg: Registry, parts: list):
 
 
 def rostered(parts: list) -> tuple[set[int], set[str]]:
-    """Who the event rostered (every part's seats; an event never locked: its Join answers): Discord ids and character names (lower case)."""
+    """Who the event rostered: Discord ids and character names (lower case). Each part's seats, or for a part never locked
+    the people in the groups the officers built on its board (RaidEvent.layout, signup names); an event with neither: its
+    Join answers."""
     ids, names = set(), set()
-    seated = [pl for p in parts for pl in p.seated()]
-    if seated:
+
+    def signed(sg) -> None:
+        ids.add(int(sg.discord_id))
+        names.update(str(n).lower() for n in (sg.character, sg.display_name) if n)
+
+    for p in parts:
+        seated = p.seated()
         for pl in seated:
             if pl.discord_id is not None:
                 ids.add(int(pl.discord_id))
-            for n in (pl.character, pl.signup_name):
-                if n:
-                    names.add(str(n).lower())
-    else:
+            names.update(str(n).lower() for n in (pl.character, pl.signup_name) if n)
+        placed = set() if seated else {n for g in p.layout or [] for n in g}
+        for sg in p.signups.values():
+            if sg.display_name in placed and sg.status != "out":
+                signed(sg)
+    if not ids and not names:
         for p in parts:
             for sg in p.signups.values():
                 if sg.status == "in":
-                    ids.add(int(sg.discord_id))
-                    names.add(sg.character.lower())
+                    signed(sg)
     return ids, names
 
 

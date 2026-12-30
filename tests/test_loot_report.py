@@ -108,12 +108,12 @@ def test_raids_attended_counts_only_who_was_on_the_roster_or_took_loot(w, monkey
         monkeypatch.setattr(m, "test", False)
 
     def sg(m, status):
-        return types.SimpleNamespace(discord_id=m.discord_id, status=status, source="member", character=m.display_name)
+        return types.SimpleNamespace(discord_id=m.discord_id, status=status, source="member", character=m.display_name, display_name=m.display_name)
 
     seats = [types.SimpleNamespace(discord_id=seated.discord_id, character=seated.display_name, signup_name=seated.display_name)]
     signups = {str(m.discord_id): sg(m, st) for m, st in ((seated, "in"), (joined, "in"), (tentative, "maybe"))}
-    p0 = types.SimpleNamespace(key=w.ev.key, start=w.ev.start, seated=lambda: [], signups=signups)
-    p1 = types.SimpleNamespace(key="part-1", start=w.ev.start, seated=lambda: seats, signups={})
+    p0 = types.SimpleNamespace(key=w.ev.key, start=w.ev.start, seated=lambda: [], signups=signups, layout=None)
+    p1 = types.SimpleNamespace(key="part-1", start=w.ev.start, seated=lambda: seats, signups={}, layout=None)
     monkeypatch.setattr(rc_loot, "event_parts", lambda rs, key: [p0, p1] if key in (w.ev.key, "part-1") else [])
 
     def raids(basis):
@@ -126,6 +126,9 @@ def test_raids_attended_counts_only_who_was_on_the_roster_or_took_loot(w, monkey
     assert raids("&basis=attended") == ("attended", {won: (1, 0, 1), sat: (1, 1, 1)}), "a seat on either raid, or loot there"
     seats.clear()
     assert raids("&basis=attended") == ("attended", {won: (1, 0, 1), sat: (1, 1, 1), came: (1, 1, 1)}), "no roster: the Join answers"
+    p0.layout = [[seated.display_name], [tentative.display_name, "Gone Since"]]
+    assert raids("&basis=attended") == ("attended", {won: (1, 0, 1), sat: (1, 1, 1), maybe: (1, 1, 1)}), \
+        "never locked: the groups on the board, not a Join left out of them (Jon, 2026-12-30)"
 
 
 def test_disenchanted_loot_has_its_own_groups_and_counts_for_no_raider(w):
