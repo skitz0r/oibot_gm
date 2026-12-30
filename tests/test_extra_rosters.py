@@ -1,6 +1,8 @@
 """Add rosters when more people join than fit (the owner, 2026-12-14): an event never grows past the rosters it expects by itself; its own Extra
 Rosters setting (off by default, Edit event) lets the lock add FULL rosters from extra signups, counting only characters
 not already rostered on another run of the raid in the same lockout."""
+from datetime import datetime
+
 from conftest import by_role, join, lock_with_board, open_test_run
 
 from oibot_gm import consequences as cq
@@ -33,10 +35,15 @@ def test_on_the_lock_adds_a_full_roster(reg, rs):
     assert rc.lock_seat_count(reg, ev, players, rs=rs) == 20
 
 
-def test_a_character_saved_this_lockout_is_not_counted(reg, rs):
+def test_a_character_saved_this_lockout_is_not_counted(reg, rs, monkeypatch):
+    # The 10-man resets every third day at 3 PM. An hour after a reset, runs 3 and 3.5 days out share the next lockout;
+    # on the real clock a reset falls between them for 12 hours out of every 72.
+    clock = datetime(2026, 12, 18, 16, 0, tzinfo=reg.tz)
+    monkeypatch.setattr(reg, "now_local", lambda: clock)
     ev = _two_rosters_worth(reg, rs)
     rc.run_team(reg, ev)["extra_rosters"] = True
     other = open_test_run(reg, rs, days=3.5)
+    assert reg.lockout_window(ev.instance, ev.start) == reg.lockout_window(other.instance, other.start)
     br = by_role(reg)
     dps = (br["melee"] + br["ranged"])[:10]  # ten dps saved elsewhere: the tanks and healers stay free
     names = [m.display_name for m in dps]
