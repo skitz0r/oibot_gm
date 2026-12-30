@@ -31,6 +31,7 @@ a.add_argument("--db", default="out/auctions/history/dynamic-forever-us-2-114.db
 a.add_argument("--calls", default="[]")
 a.add_argument("--top", type=int, default=28)
 a.add_argument("--look", default="", help="item ids to print whatever they score, comma separated")
+a.add_argument("--hold", default="", help="item ids the owner holds: what waiting has done from this weekday, by days waited")
 o = a.parse_args()
 spec = importlib.util.spec_from_file_location("price_cycle", o.root / "src/oibot_gm/price_cycle.py")
 pc = importlib.util.module_from_spec(spec)
@@ -223,3 +224,17 @@ for m, i, over, nxt in dear[:20]:
 for i in [int(x) for x in o.look.split(",") if x]:
     if i in data and (b := best(i, wd)):
         say(kind="look", **row(i, wd, b))
+for i in [int(x) for x in o.hold.split(",") if x]:
+    if i not in data:
+        say(kind="hold", id=i, state="no prices")
+        continue
+    low, qty = now(i)
+    wait = {}
+    for h in range(1, 8):  # each past week: the price h days after buy_day's weekday, against that day's
+        v = [(d, days[i][d + timedelta(days=h)] / p - 1) for d, p in sorted(days[i].items()) if d.weekday() == wd and d < today
+             and days[i].get(d + timedelta(days=h)) and d + timedelta(days=h) < today]
+        wait[f"+{h} {pc.DAYS[(wd + h) % 7]}"] = " ".join(f"{x:+.0%}" for _, x in v[-6:])
+    qs = {d: st.median([data[i][1][k] for k in ks if data[i][1][k]] or [0]) for d, ks in at.items()}
+    say(kind="hold", id=i, name=names.get(i, str(i)), now=g(low), listed=qty, usually_listed=round(listed(i)), waited=wait,
+        days=" ".join(f"{d:%a}{d.day}:{g(p)}({qs[d]:.0f})" for d, p in sorted(days[i].items())[-35:]),
+        last_12h=[g(x) for x in data[i][0][-6:]])
