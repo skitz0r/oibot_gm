@@ -9,12 +9,13 @@ import { useLive } from "../../hooks/useLive";
 import { usePoll } from "../../hooks/usePoll";
 import { EditButton, ResponseBadge, SLOT_WORDS, WINDOWS, Who, windowStart } from "./shared";
 import { AwardEdit } from "./AwardEdit";
+import css from "./loot.module.css";
 
 const KINDS = [{ value: "major", label: "Major" }, { value: "minor", label: "Minor" }, { value: "offspec", label: "Offspec" }, { value: "pass", label: "Pass" }, { value: "other", label: "Other" }];
 
 /** The award rows as a table: date, item, (character), slot, then the officers' response, replaces and note, then the
  *  event. `officer`: the RC fields show (the server sends them only to officers). `who`: the character column.
- *  `onEdit`: a pencil per row (officers' Loot › Awards). */
+ *  `onEdit`: a pencil per row (officers' Loot › Awards), kept at the right edge however wide the table is. */
 export function AwardTable({ meta, rows, officer, who = true, event = true, empty, onEdit }: {
   meta: Meta; rows: LogRow[]; officer: boolean; who?: boolean; event?: boolean; empty: string; onEdit?: (r: LogRow) => void;
 }) {
@@ -26,7 +27,7 @@ export function AwardTable({ meta, rows, officer, who = true, event = true, empt
           <Table.Th>Date</Table.Th><Table.Th>Item</Table.Th>{who && <Table.Th>Character</Table.Th>}<Table.Th>Slot</Table.Th>
           {officer && <><Table.Th>Response</Table.Th><Table.Th>Replaces</Table.Th><Table.Th>Note</Table.Th></>}
           {event && <Table.Th>Event</Table.Th>}
-          {onEdit && <Table.Th />}
+          {onEdit && <Table.Th className={css.pencil} />}
         </Table.Tr></Table.Thead>
         <Table.Tbody>
           {rows.length === 0 && <Table.Tr><Table.Td colSpan={cols}><Text size="sm" c="dimmed">{empty}</Text></Table.Td></Table.Tr>}
@@ -37,14 +38,14 @@ export function AwardTable({ meta, rows, officer, who = true, event = true, empt
               {who && <Table.Td><Group gap={4} wrap="nowrap"><Who meta={meta} name={r.character} cls={r.cls} spec={r.spec} />{!officer && r.offspec && <Text size="xs" c="dimmed">OS</Text>}</Group></Table.Td>}
               <Table.Td><Text size="xs" c="dimmed">{SLOT_WORDS[r.slot || ""] || "-"}</Text></Table.Td>
               {officer && <>
-                <Table.Td style={{ whiteSpace: "nowrap" }}>{r.response ? <ResponseBadge response={r.response} /> : <Text size="xs" c="dimmed">-</Text>}</Table.Td>
-                <Table.Td><Text size="xs" c="dimmed">{r.replaces || "-"}</Text></Table.Td>
-                <Table.Td><Text size="xs" style={{ overflowWrap: "anywhere" }}>{r.note || ""}</Text></Table.Td>
+                <Table.Td>{r.response ? <ResponseBadge response={r.response} /> : <Text size="xs" c="dimmed">-</Text>}</Table.Td>
+                <Table.Td className={css.replaces}><Text size="xs" c="dimmed">{r.replaces || "-"}</Text></Table.Td>
+                <Table.Td className={r.note ? css.note : undefined}><Text size="xs" style={{ overflowWrap: "anywhere" }}>{r.note || ""}</Text></Table.Td>
               </>}
-              {event && <Table.Td>{r.event_label ? (officer && r.event
-                ? <Anchor component={Link} to={`/events/${encodeURIComponent(r.event)}`} size="xs" style={{ whiteSpace: "nowrap" }}>{r.event_label}</Anchor>
-                : <Text size="xs" style={{ whiteSpace: "nowrap" }}>{r.event_label}</Text>) : <Text size="xs" c="dimmed">-</Text>}</Table.Td>}
-              {onEdit && <Table.Td>{r.ref && <EditButton onClick={() => onEdit(r)} />}</Table.Td>}
+              {event && <Table.Td className={css.event}>{r.event_label ? (officer && r.event
+                ? <Anchor component={Link} to={`/events/${encodeURIComponent(r.event)}`} size="xs" display="block">{r.event_label}</Anchor>
+                : <Text size="xs">{r.event_label}</Text>) : <Text size="xs" c="dimmed">-</Text>}</Table.Td>}
+              {onEdit && <Table.Td className={css.pencil}>{r.ref && <EditButton onClick={() => onEdit(r)} />}</Table.Td>}
             </Table.Tr>
           ))}
         </Table.Tbody>
