@@ -3558,14 +3558,16 @@ def other_specs(reg: Registry, c: RegisteredCharacter) -> list[str]:
 
 
 def set_signup(reg: Registry, rs: RaidStore, ev: RaidEvent, m: Member, character: str | None, status: str, source: str = "member", note: str | None = None,
-               *, spec: str | None = None, by: str | None = None, respec: bool = False) -> Signup:
+               *, spec: str | None = None, by: str | None = None, respec: bool = False, keep_place: bool = False) -> Signup:
     """THE answer write on a first part. `spec` (an officer's role switch, or the member's own Play another spec): the
     spec the character plays tonight — any spec of its class (spec_role, refused otherwise); the signup's spec and role follow, its own spec
     becomes the offspec (as a yes to a switch ask leaves it). After the lock an officer's switch of someone rostered is
     applied to their seat by the caller (RaidMixin.set_answer → reseat_parts, 2026-11-27). No `spec` for the character
     already on a seat of a locked run keeps the signup's spec (a switch stays on Bench as on the seat). `by`: who
     switched them, for the run's log. `respec` (after_character_change's rewrite): the character's own spec changed,
-    so the signup always follows it — a swap of spec and offspec is never read as a switch."""
+    so the signup always follows it — a swap of spec and offspec is never read as a switch. `keep_place` (the board ⋮
+    menu's switch, RaidMixin.play_as): a name placed on the open board stays in its group in the new spec, where any other
+    change of spec takes it off (prune_board)."""
     if ev.follows:  # D1: one Join for the night — the follow-on is never answered on its own
         lead = rs.events.get(ev.follows)
         raise RegistryError(FOLLOW_ANSWER_REFUSAL.format(lead=reg.raid_def(lead.instance if lead else None).get("name", "first raid")))
@@ -3587,6 +3589,9 @@ def set_signup(reg: Registry, rs: RaidStore, ev: RaidEvent, m: Member, character
         # a respec of the character (its own spec changed) is not a switch: the signup follows the new spec
     ev.signups[str(m.discord_id)] = s
     bench_again(ev, old, s)
+    if keep_place and ev.state == "open" and s.display_name in ev.placed_as:
+        ev.placed_as[s.display_name] = f"{s.character}|{s.spec}"
+        ev.played_as.pop(s.display_name, None)
     later = drop_raid_switches(rs, ev, m, by) if spec and by and ev.state in ("open", "locked") else []  # a whole-event switch: one truth
     ev.log.append(f"{m.display_name} {status} as {c.label}" + (f", {s.spec}" if spec else "") + f" ({source}" + (f", switched by {by})" if by else ")"))
     rs.save(ev, f"{m.display_name} {status}")
@@ -3693,6 +3698,7 @@ RAID_SWITCH_SAME = "{name} already plays {plays} for {raid}."
 # the board ⋮ menu's words for one raid (raid_switch_options): a spec the character plays, and the way back to their answer
 PLAY_AS = "Play as {spec} in this raid"
 PLAY_AS_AGAIN = "Play as {spec} again in this raid"
+PLAY_AS_ONE = "Play as {spec}"  # an event of one raid: the switch is their answer's (RaidMixin.play_as)
 
 
 def multi_raid(rs: "RaidStore", ev: RaidEvent) -> bool:
@@ -3723,22 +3729,24 @@ def event_raid(reg: Registry, rs: "RaidStore", ev: RaidEvent, ref: str) -> RaidE
 
 
 def raid_switch_refusal(reg: Registry, rs: "RaidStore", part: RaidEvent, m: Member, character: str | None = None,
-                        spec: str | None = None, *, status: str | None = None) -> str | None:
-    """THE guard of a per-raid switch (set_raid_switch and every surface's box read it): an event of several raids,
+                        spec: str | None = None, *, status: str | None = None, board: bool = False) -> str | None:
+    """THE guard of a per-raid switch (set_raid_switch and every surface's box read it): an event of several raids
+    (`board` = the board's ⋮ menu, RaidMixin.play_as: an event of one raid too, where a Tentative answer may switch as well),
     this raid open or locked (not ended or cancelled), `m` with a Join or Bench answer there (not leaving before it) — or `status` ("in" | "sub"), the
     answer the same press records first —, and when given a character of theirs and a spec it plays (spec_role's "Nyx
     doesn't play Fire."). None when it may go ahead."""
     raid = _raid_name(reg, part.instance)
-    if not multi_raid(rs, part):
+    one = not multi_raid(rs, part)
+    if one and not (board and part.key == first_part(rs, part).key):
         return RAID_SWITCH_ONE.format(raid=raid)
     if part.state in ("done", "cancelled") or part.dropped:
         return RAID_SWITCH_CLOSED.format(raid=raid)
     if m.discord_id in part.leaving:
         return RAID_SWITCH_LEAVING.format(name=m.display_name, raid=raid)
     sg = part.signups.get(str(m.discord_id))
-    if status not in ("in", "sub") and sg is not None and sg.status == "maybe":
+    if status not in ("in", "sub") and sg is not None and sg.status == "maybe" and not one:
         return RAID_SWITCH_TENTATIVE.format(name=m.display_name, raid=raid)
-    if status not in ("in", "sub") and (sg is None or sg.status not in ("in", "sub")):
+    if status not in ("in", "sub") and (sg is None or sg.status not in ("in", "sub", "maybe")):
         return RAID_SWITCH_NO_ANSWER.format(name=m.display_name, raid=raid)
     if character is not None:
         c = next((c for c in m.active() if c.label == character), None)
@@ -3827,22 +3835,25 @@ def join_character(m: Member, sg: Signup | None, character: str) -> str:
 
 
 def raid_switch_options(reg: Registry, rs: "RaidStore", part: RaidEvent, m: Member) -> list[dict]:
-    """The board ⋮ menu's per-raid switches for `m` on raid `part`: each other spec their answer's character plays
+    """The board ⋮ menu's switches for `m` on raid `part`: each other spec their answer's character plays
     ("Play as Holy in this raid") and, once switched, the way back ("Play as Shadow again in this raid") —
-    {character, spec, cls, label}. [] where raid_switch_refusal refuses (one raid, locked, no answer)."""
-    if raid_switch_refusal(reg, rs, part, m):
+    {character, spec, cls, label}. On an event of one raid the label is "Play as Holy": the press switches their answer
+    (RaidMixin.play_as). [] where raid_switch_refusal(board=True) refuses (ended, cancelled, no answer)."""
+    if raid_switch_refusal(reg, rs, part, m, board=True):
         return []
     sg = part.signups[str(m.discord_id)]
     c = next((c for c in m.active() if c.label == sg.character), None)
     if c is None:
         return []
     now_ = plays_now(reg, part, sg)
+    one = not multi_raid(rs, part)
     out = []
     for spec in specs_of(reg, c):
         if (now_.character, now_.spec) == (c.label, spec):
             continue
         back = spec == sg.spec
-        out.append({"character": c.label, "spec": spec, "cls": c.cls, "label": (PLAY_AS_AGAIN if back else PLAY_AS).format(spec=spec)})
+        words = PLAY_AS_ONE if one else PLAY_AS_AGAIN if back else PLAY_AS
+        out.append({"character": c.label, "spec": spec, "cls": c.cls, "label": words.format(spec=spec)})
     return sorted(out, key=lambda o: o["spec"] != sg.spec)  # the way back first
 
 
