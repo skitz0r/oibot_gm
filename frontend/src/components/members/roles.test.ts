@@ -18,12 +18,13 @@ test("a main stands in one column: its own role first, then what a DPS could tan
   assert.equal(at("ranged", "healer", ["tank"]), "dps_healer", "the offspec comes before an extra role");
 });
 
-test("an alt below the raid level is left out, a main never is", () => {
+test("a character below the raid level is left out, main or alt", () => {
   const low = (c: never) => ({ ...(c as object), can_raid: false }) as never;
-  const t = byRole([row("Al", low(ch("Rogue", "melee")), low(ch("Mage", "ranged", null, [], false)), ch("Warrior", "tank", null, [], false))], ["Warrior", "Rogue", "Mage"]);
-  assert.equal(t.total, 1);
-  assert.equal(t.altTotal, 1);
-  assert.deepEqual(t.alts[0].spots.map((s) => s.c.cls), ["Warrior"]);
+  const t = byRole([row("Al", ch("Rogue", "melee"), low(ch("Mage", "ranged", null, [], false)), ch("Warrior", "tank", null, [], false)),
+    row("Bo", low(ch("Rogue", "melee"))), row("Cy", low(ch("Mage", "ranged")), ch("Warrior", "tank", null, [], false))], ["Warrior", "Rogue", "Mage"]);
+  assert.deepEqual(t.columns.flatMap((c) => c.spots.map((s) => [c.key, s.r.display_name])), [["tank", "Cy"], ["dps", "Al"]], "Bo has none; Cy stands by the one that can raid");
+  assert.equal(t.total, 2);
+  assert.deepEqual(t.alts.flatMap((c) => c.spots.map((s) => [c.key, s.r.display_name])), [["tank", "Al"]]);
 });
 
 test("each member counts once, alts apart, sorted by class then name", () => {

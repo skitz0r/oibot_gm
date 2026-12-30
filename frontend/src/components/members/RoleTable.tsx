@@ -21,7 +21,8 @@ function ink(hex: string): string {
 export function RoleTable({ meta, rows, empty }: { meta: Meta; rows: MemberRow[]; empty: React.ReactNode }) {
   const [who, setWho] = useState("raiders");
   const known = rows.some((r) => r.raider === false);
-  const t = byRole(known && who === "raiders" ? rows.filter((r) => r.raider !== false) : rows, Object.keys(meta.classes));
+  const listed = known && who === "raiders" ? rows.filter((r) => r.raider !== false) : rows;
+  const t = byRole(listed, Object.keys(meta.classes));
   const cell = ({ r, c }: RoleSpot) => {
     const bg = meta.class_colours?.[c.cls] ?? CLASS_COLOURS[c.cls] ?? "#888888";
     const off = (x: Character) => x.offspec && <GameIcon meta={meta} kind="spec" id={`${x.cls}:${x.offspec}`} size={18} title={`offspec ${x.offspec} · ${x.off_role || ""}`} />;
@@ -42,7 +43,7 @@ export function RoleTable({ meta, rows, empty }: { meta: Meta; rows: MemberRow[]
         {t.total > 0 && <Text size="sm"><b>Total {t.total}</b> · {t.total + t.altTotal} with alts</Text>}
       </Group>
       {rows.length === 0 ? empty : t.total === 0
-        ? <Text size="sm" c="dimmed">Nobody listed is a raider. Pick Everyone to see the rest.</Text>
+        ? <Text size="sm" c="dimmed">{listed.length === 0 ? "Nobody listed is a raider. Pick Everyone to see the rest." : "Nobody listed has a character at raid level."}</Text>
         : <div className={css.table}>
             {t.columns.map((x) => (
               <section key={x.key} className={css.col} aria-label={x.title}>
