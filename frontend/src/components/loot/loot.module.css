@@ -1,0 +1,11 @@
+/* An award table's last column: the pencil keeps to the right edge when the table is wider than its card, so it is
+   always on screen; the cell wears the card's own colour, so the text scrolling under it doesn't show through. */
+.pencil { position: sticky; right: 0; z-index: 1; width: 1%; background: var(--mantine-color-slate-6); }
+/* Room for the text columns: they wrap, but never to a few letters a line. */
+.note { min-width: 170px; }
+.replaces { min-width: 120px; }
+.event { min-width: 150px; }
+/* RC's own responses stay on one line; a guild's long one wraps inside its badge and doesn't widen the column. */
+.response { height: auto; min-height: 18px; max-width: 160px; padding-block: 2px; }
+.responseLabel { overflow: visible; }
+.responseLong { white-space: normal; overflow: visible; line-height: 1.25; }
