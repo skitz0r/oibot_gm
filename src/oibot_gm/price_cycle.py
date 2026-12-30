@@ -27,7 +27,7 @@ import math
 import sqlite3
 import statistics
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -286,6 +286,14 @@ def judge(done: list[Trade], shift: dict[int, float]) -> tuple[bool, bool]:
     return weekly, weekly and all(t.net is not None and t.net > 0 for t in done)
 
 
+def dependable(r: Result) -> bool:
+    """Whether an item outside the raid lists has a price worth judging (PURE): MIN_FLIP_PRICE or more, and what it cost
+    before the resets within MAX_BUY_SPREAD×. Else its gain is a few copper or one seller's listing (a Craftsman's Writ at
+    14 silver one week and 29 copper another)."""
+    buys = [t.buy for t in r.scored if t.buy]
+    return r.price >= MIN_FLIP_PRICE and bool(buys) and max(buys) <= MAX_BUY_SPREAD * min(buys)
+
+
 # ── reading ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def resets_between(start: datetime, stop: datetime, weekday: int, hour: int, tz: ZoneInfo) -> list[datetime]:
@@ -373,131 +381,6 @@ def first_at(db: Path) -> datetime:
 def floor_bucket(t: datetime) -> datetime:
     t = t.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
     return t - timedelta(hours=t.hour % BUCKET_H)
-
-
-# ── an item's own week ────────────────────────────────────────────────────────────────────────────────────────────────
-
-WEEKS = 4  # the weeks averaged: the newest whole days, 7 at a time
-NEED_WEEKS = 2  # fewer weeks of kept prices say nothing about a week
-NEED_DAYS = 6  # days of a week that must hold a price
-BINS = WEEK_H // PHASE_H  # the week's line: one value per 6 h from Monday midnight, the realm's clock
-
-
-@dataclass(frozen=True)
-class Run:
-    """One week's trade on the item's own days: bought and sold at the day's middle lowest price (copper)."""
-    bought_on: date
-    sold_on: date
-    bought: float
-    sold: float
-    net: float  # after the auction house's cut, a ratio
-
-
-@dataclass(frozen=True)
-class Week:
-    """An item's usual week (`own_week`). Every shape value is a log against the item's own trend, so a price that climbs
-    all month still shows its week. `buy` / `sell` = its cheapest and dearest weekday (0 = Monday)."""
-    days: tuple[float, ...]
-    line: tuple[float | None, ...]  # BINS values
-    level: float  # copper: the trend's newest value, what the line stands around now
-    buy: int
-    sell: int
-    runs: tuple[Run, ...]  # oldest first
-    weekly: bool  # the same days pay again: days picked from the other weeks paid in this one (`holds`)
-
-    @property
-    def usual(self) -> float:
-        return statistics.median(r.net for r in self.runs)
-
-    @property
-    def paid(self) -> int:
-        return sum(r.net > 0 for r in self.runs)
-
-
-def holds(weeks: list[list[float | None]], cut: float) -> bool:
-    """Whether a week's shape repeats (PURE; `weeks` = 7 weekday values each, Monday first). A cheapest and a dearest day
-    can be named in any noise, so each week is tested on the days the OTHER weeks name: its swing between them must be
-    MIN_SWING and cover the cut, one week in WEAK_EVERY excepted."""
-    weak = 0
-    for k, week in enumerate(weeks):
-        means = [_mean([w[d] for j, w in enumerate(weeks) if j != k])[0] for d in range(7)]
-        if any(m is None for m in means):
-            return False
-        lo, hi = means.index(min(means)), means.index(max(means))
-        if week[lo] is None or week[hi] is None:
-            weak += 1
-            continue
-        swing = math.exp(week[hi] - week[lo])
-        weak += swing - 1 < MIN_SWING or swing * (1 - cut) <= 1
-    return len(weeks) >= NEED_WEEKS and weak <= len(weeks) // WEAK_EVERY
-
-
-def own_week(prices, qtys, clock: list[tuple[date, int]], today: date, *, cut: float = CUT) -> Week | None:
-    """One item's usual week out of its bucketed prices; `clock` = each bucket's (day, hour) on the realm's clock. The last
-    WEEKS × 7 whole days before `today` count, less the weeks with under NEED_DAYS priced days (an item new to the auction
-    house is judged on the weeks it has). None = under NEED_WEEKS of them, or too few listed or too cheap to say."""
-    logs = [math.log(p) if p else None for p in prices]
-    base, _edge = trend(logs, WEEK_H // BUCKET_H)
-    raw: dict[date, list[float]] = {}
-    off: dict[date, list[float]] = {}
-    for (day, _hour), p, v, b in zip(clock, prices, logs, base):
-        if p and b is not None and day < today:
-            raw.setdefault(day, []).append(p)
-            off.setdefault(day, []).append(v - b)
-    full = 24 // BUCKET_H
-    price = {d: statistics.median(v) for d, v in raw.items() if len(v) >= full / 2}
-    swing = {d: sum(off[d]) / len(off[d]) for d in price}
-    weeks, used = [], set()
-    for k in range(WEEKS):
-        span = [today - timedelta(days=7 * k + j) for j in range(1, 8)]
-        if sum(d in swing for d in span) < NEED_DAYS:
-            break
-        weeks.append([swing.get(d) for d in sorted(span, key=date.weekday)])
-        used |= {d for d in span if d in swing}
-    if len(weeks) < NEED_WEEKS:
-        return None
-    held = [(p, q) for (day, _h), p, q in zip(clock, prices, qtys) if day in used and p]
-    if statistics.median(p for p, _ in held) < MIN_PRICE or statistics.median(q for _, q in held) < MIN_QTY:
-        return None
-    days = [_mean([w[d] for w in weeks])[0] for d in range(7)]
-    if any(d is None for d in days):
-        return None
-    buy, sell = days.index(min(days)), days.index(max(days))
-    wait = timedelta(days=(sell - buy) % 7)
-    runs = tuple(Run(d, d + wait, price[d], price[d + wait], price[d + wait] * (1 - cut) / price[d] - 1)
-                 for d in sorted(used) if d.weekday() == buy and d + wait in used)
-    if not wait or not runs:
-        return None
-    bins: list[list[float]] = [[] for _ in range(BINS)]
-    for (day, hour), v, b in zip(clock, logs, base):
-        if day in used and v is not None and b is not None:
-            bins[(day.weekday() * 24 + hour) // PHASE_H].append(v - b)
-    level = math.exp(next(b for b in reversed(base) if b is not None))
-    return Week(tuple(days), tuple(_mean(b)[0] for b in bins), level, buy, sell, runs, holds(weeks, cut))
-
-
-def dependable(w: Week) -> bool:
-    """Whether an item outside the raid lists has a price worth judging (PURE): MIN_FLIP_PRICE or more, and what it cost on
-    its cheapest day within MAX_BUY_SPREAD× week to week. Else its gain is a few copper or one seller's listing (a
-    Craftsman's Writ at 14 silver one week and 29 copper another)."""
-    buys = [r.bought for r in w.runs]
-    return w.level >= MIN_FLIP_PRICE and max(buys) <= MAX_BUY_SPREAD * min(buys)
-
-
-def own_weeks(db: Path, tz: ZoneInfo, *, cut: float = CUT) -> tuple[date, dict[int, Week]]:
-    """(today on the realm's clock at the newest kept read, {item: Week}) of every item that has one, BLOCKING."""
-    stop = floor_bucket(last_at(db))
-    today = stop.astimezone(tz).date()
-    start = max(floor_bucket(first_at(db)), stop - timedelta(days=7 * WEEKS + 8))
-    n = int((stop - start).total_seconds() // (BUCKET_H * 3600))
-    local = [(start + timedelta(hours=BUCKET_H * i)).astimezone(tz) for i in range(n)]
-    clock = [(t.date(), t.hour) for t in local]
-    out = {}
-    for item, ps, qs in read(db, start, stop):
-        w = own_week(ps, qs, clock, today, cut=cut)
-        if w is not None:
-            out[item] = w
-    return today, out
 
 
 # ── the page ──────────────────────────────────────────────────────────────────────────────────────────────────────────
