@@ -545,7 +545,7 @@ def log_row(reg: Registry, a, memo: dict, officer: bool, scores: bool, ctx, view
     character (class, spec), day, boss, MS/OS and whether it is the viewer's — for everyone. Only `officer` AND `scores`
     add tier, weight, source, the bot's pick, who recorded it, the candidates at the time and the precedent's reason."""
     from .loot.session import DISENCHANT
-    from .loot_report import award_slot, response_kind
+    from .loot_report import award_kind, award_slot
     from .registry import item_key
 
     it = reg.item(a.item_id or None, a.item_name)
@@ -563,7 +563,7 @@ def log_row(reg: Registry, a, memo: dict, officer: bool, scores: bool, ctx, view
 
         row.update({"ref": award_ref(a), "tier": a.tier, "weight": a.total_weight, "source": a.source, "bot": a.bot_pick, "by": a.by, "import_id": a.import_id,
                     "candidates": list(a.candidates_snapshot), "reason": (prec or {}).get("reason"), "response": a.response,
-                    "replaces": a.replaces, "note": a.note, "response_kind": response_kind(a.response, a.offspec)})
+                    "replaces": a.replaces, "note": a.note, "response_kind": award_kind(a)})
     return row
 
 
