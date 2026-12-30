@@ -252,7 +252,8 @@ Part of the agent guide (`CLAUDE.md` › Layout). Keep an entry true in the same
                        MIN_SWING bar one in WEAK_EVERY 4 (the owner, 2026-12-18) and no better slid to another weekday (SHIFTS), `flip` = each also paid after the cut; basket = the
                        middle folded week. Bottom half = view(reg) (BLOCKING): the last WEEKS 4 resets whose sell
                        window began (at least 2, else NEED_WORDS), the reset from integrations.yaml `auctions.weekly_reset` by the
-                       armory region (reset_rule; none = NO_RESET_WORDS), the raid_mats.yaml consumables and materials judged → {ready,
+                       armory region (reset_rule; none = NO_RESET_WORDS), every item judged (the owner, 2026-12-30; one outside raid_mats.yaml only when `dependable`:
+                       MIN_FLIP_PRICE 5 silver, buying prices within MAX_BUY_SPREAD 5× — drops the penny-listed writs) → {ready,
                        none_words, week {from, now, bin_hours, series consumables / materials}, flips {item: Flip(nets, weekly; usual,
                        paid_words)}}; worked out once per price table (first reads together wait on one run, _FIRST), a newer table answered with
                        the last and worked out in a background thread (_BUSY); every run holds the guild's _FIRST lock, so a read waits for a running one.
