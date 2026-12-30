@@ -831,9 +831,11 @@ standing signup: each event is answered on its sheet in Discord, or by telling t
       Classic, for a silver or more. The Classic prices are TradeSkillMaster's public figures, read once a day.
     - **Below vendor**: items listed for less than a vendor pays, with the gain on each. Only the cheapest listing is known
       to be that low.
-    - **Weekly flips**: raid consumables and materials that swing with the raid reset and usually made money, after the
-      auction house's cut, when bought Sunday to Monday and sold Tuesday to Thursday. **Weeks it paid** counts the last four
-      resets. It needs two resets of kept prices.
+    - **Weekly flips**: items that swing with the raid reset and usually made money, after the auction house's cut, when
+      bought Sunday to Monday and sold Tuesday to Thursday. Pick **Everything** to see every such item. An item must have
+      been listed for most of the last four weeks, usually with 50 or more for sale. Outside the raid lists it must also be
+      worth 5 silver, at a buying price that never differed more than 5 times between weeks. **Weeks it paid** counts the
+      last four resets. It needs two resets of kept prices.
   - **24 hours**, **7 days** and **30 days** set how far back the usual price looks. An item's usual price is the middle one
     of its lowest prices over that time, weighted by how long each stood, so one odd listing for an hour moves nothing. A
     blue figure is 10% or more under it, an orange one 10% or more over it. While the bot's record is younger than the

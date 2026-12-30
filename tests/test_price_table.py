@@ -174,13 +174,15 @@ def test_a_broken_history_file_still_lists_the_prices(reg, clock):
 
 
 def test_weekly_flips_and_the_weekday_bars(kept):  # noqa: F811
+    prices.remember(kept, {OTHER: "Odd Bauble"}, set())
     d = price_table.view(kept, "all", "flips")
-    assert set(ids(d)) == {CUNNING, GRAVE_MOSS}, "the flat one makes nothing, and only raid items are judged"
+    assert set(ids(d)) == {CUNNING, GRAVE_MOSS, OTHER}, "every item is judged; the flat one makes nothing"
+    assert set(ids(price_table.view(kept, "raid-consumables", "flips"))) == {CUNNING}
     assert d["columns"]["figure"] == "Buy Sun–Mon, sell Tue–Thu" and d["columns"]["second"] == "Weeks it paid"
     assert all(r["figure_words"].startswith("+") and r["second_words"] == "4 of 4 weeks" for r in d["rows"])
     f = price_table.facts(kept, CUNNING)["flip"]
     assert f["label"] == "Weekly flip, buy Sun–Mon and sell Tue–Thu" and f["words"].startswith("Paid 4 of 4 weeks, usually +")
-    assert price_table.facts(kept, OTHER)["flip"] is None
+    assert price_table.facts(kept, OTHER)["flip"]["words"].startswith("Paid 4 of 4 weeks, usually +")
     bars = price_table.weekdays(kept, "raid-consumables")
     assert bars["name"] == "Raid consumables" and [x["label"] for x in bars["days"]] == ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
     assert {x["mark"] for x in bars["days"]} == {"", "cheapest", "dearest"} and [x["label"] for x in bars["days"] if x["today"]] == ["Wed"]
