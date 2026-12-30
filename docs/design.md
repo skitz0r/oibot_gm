@@ -3678,7 +3678,8 @@ decide screens print the same words; the members rows carry a `left` field.
 
 *Jon, 2026-12-29:* a **Roles** tab, after the officers' own spreadsheet: a read-only table with one class-coloured cell per
 member under the role their main plays, DPS split by an offspec (or extra role) that tanks or heals, alts at the end, stacked under the same headings.
-An alt below the raid level is left out (`can_raid` on the character, `Registry.can_raid`: an unread level stays).
+A character below the raid level is left out, main or alt (`can_raid` on the character, `Registry.can_raid`: an unread level stays);
+a member whose main is below it stands by their first character that reaches it, as in `standing.raiders`.
 It lists raiders (`raider` on the row, `standing.is_raider`) or everyone, inside the page's search and chips.
 
 **Phase 1 — the words and the routes.**

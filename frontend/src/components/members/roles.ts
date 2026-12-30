@@ -13,16 +13,15 @@ export function columnOf(c: Pick<Character, "role" | "off_role" | "flex">): stri
   return second ? `dps_${second}` : "dps";
 }
 
-/** Each member once, by their main, in the five columns; `alts` = their other characters in the same five, never one below the raid level (Jon, 2026-12-29), `altTotal` = how many. Sorted by class, then name. */
+/** Each member once in the five columns, by their main or, when that is below the raid level, their first character that reaches it (as
+ *  standing.raiders picks); someone with none is left out (Jon, 2026-12-29). `alts` = their other characters at the level in the same five, `altTotal` = how many. Sorted by class, then name. */
 export function byRole(rows: MemberRow[], classes: string[]): { columns: RoleColumn[]; alts: RoleColumn[]; total: number; altTotal: number } {
   const order = (a: RoleSpot, b: RoleSpot) => classes.indexOf(a.c.cls) - classes.indexOf(b.c.cls) || a.r.display_name.localeCompare(b.r.display_name);
   const mains: RoleSpot[] = [], alts: RoleSpot[] = [];
   for (const r of rows) {
-    const main = r.characters.find((c) => c.is_main) ?? r.characters[0];
-    for (const c of r.characters) {
-      if (c === main) mains.push({ r, c });
-      else if (c.can_raid !== false) alts.push({ r, c });
-    }
+    const able = r.characters.filter((c) => c.can_raid !== false);
+    const main = able.find((c) => c.is_main) ?? able[0];
+    for (const c of able) (c === main ? mains : alts).push({ r, c });
   }
   mains.sort(order); alts.sort(order);
   const split = (spots: RoleSpot[]) => TITLES.map(([key, title]) => ({ key, title, spots: spots.filter((s) => columnOf(s.c) === key) }));
