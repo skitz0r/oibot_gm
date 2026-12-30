@@ -6694,7 +6694,8 @@ Registry.attendance_runs: a never-locked event (the usual RC night) has no seats
 raiders showed 1. Loot tied to no event counts its day unless one of those events that day holds it. Since major = those
 raids after the last major (all of them with none). `basis=attended` (Jon, 2026-12-30; the switch Raids signed up for | Raids
 attended) keeps the same looted events but counts only who was at them: `rc_loot.rostered` (a seat on any of its raids; an event
-that never had a roster falls back to its Join answers, since nothing else says who came) or loot tied to it. Raids, since major and
+never locked, the usual RC night: a place in the groups on its board, `RaidEvent.layout`; neither: its Join answers, since nothing
+else says who came. The import's not-rostered warning and the suggested event read the same) or loot tied to it. Raids, since major and
 the stacks all follow it. Upgrades per raid was replaced by a stack per raid, one block
 per item in its response's colour, hover names the item (Jon picked C of three mockups: squares, trend line, stacks). Colours (Jon, 2026-12-18): major gold, minor green, offspec blue, pass grey, no loot a grey dash. Sorted most overdue first. A row opens to GET /api/loot/log?member= (or ?raider= by name).
 

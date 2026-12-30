@@ -16,7 +16,7 @@ fill. THE place for an award's slot word (`slot_of`), its response kind (`respon
   that day holds it. An event nobody pasted loot for says nothing about who is due, so it never counts.
   Overdue = those raids after the last major.
 - `basis` "attended" (Jon, 2026-12-30) counts the same looted events only for who was on the roster (rc_loot.rostered: a
-  seat on any of its raids; an event that never had a roster: its Join answers) or took loot there."""
+  seat on any of its raids; never locked: a place in the groups on its board; neither: its Join answers) or took loot there."""
 from __future__ import annotations
 
 import re

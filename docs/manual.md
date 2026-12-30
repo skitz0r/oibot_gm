@@ -3870,7 +3870,7 @@ and event. The response filter opens on *All but disenchanted*; pick *Disenchant
 each paste with who added it, the event and **Undo**. An event counts once for each raider who signed up for it with
 Join, Tentative or Bench, or held a seat on it, even when they got nothing. No thanks and an away answer don't count. Switch
 **Raids signed up for** to **Raids attended** to count only the events a raider was on the roster for (any of its raids) or got
-loot at. An event that never had a roster counts whoever answered Join. The switch changes raids, raids since major and the stacks. Loot
+loot at. An event that was never locked counts who was in the groups on its board, and one with no groups counts whoever answered Join. The switch changes raids, raids since major and the stacks. Loot
 tied to an event counts that event, and loot tied to no event counts its day. Tonight, History, Precedents, Items, Wishlists, Appeals and Companions are
 hidden for now; their data stays.
 
