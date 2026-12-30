@@ -5,6 +5,7 @@ import { ApiError, type LootReply, type LootRun, type Meta } from "../../api";
 import { GameIcon } from "../Icons";
 import { classColour } from "../../theme";
 import { fail } from "../Page";
+import css from "./loot.module.css";
 
 /** A character on a loot row: the spec icon alone (role + spec; the names live in the tooltip) and the name in its
  *  class colour. Without a known class/spec: the name only. */
@@ -34,7 +35,7 @@ export function responseColour(r: string | null | undefined): string {
 
 /** The raider's RC response as the export wrote it, in its colour (the caller's cell prints a bare dash for none). */
 export function ResponseBadge({ response }: { response: string }) {
-  return <Badge size="sm" variant="light" color={responseColour(response)} tt="none" styles={{ root: { maxWidth: "none" }, label: { overflow: "visible" } }}>{response}</Badge>;
+  return <Badge size="sm" variant="light" color={responseColour(response)} tt="none" classNames={{ root: css.response, label: response.length > 16 ? css.responseLong : css.responseLabel }}>{response}</Badge>;
 }
 
 /** loot_report.SLOTS in order, as a person reads them. */

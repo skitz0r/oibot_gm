@@ -6745,6 +6745,7 @@ rows go together). No ledger listener fires: nothing is posted in Discord.
 
 **Surfaces.** A pencil at the end of each row on Loot › Awards and in the event's Loot section opens Edit (AwardEdit.tsx):
 the Add loot fields plus Disenchanted, Slot and Replaces; Save; Delete award (asks first).
+The pencil's column sticks to the table's right edge (loot.module.css), so a table wider than its card never hides it.
 
 
 ### 5.76 Edit event as one editor (built 2026-12-29)
