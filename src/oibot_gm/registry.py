@@ -5027,16 +5027,21 @@ class Registry:
         the day before or after (the export may have written another zone's day). Matching is BY OCCURRENCE: each
         ledger row answers for one file row only, so the N-th copy of (character, item, day) in the file matches the
         N-th in the ledger and two real copies both survive. Same-day matches are taken first (in file order), then
-        the ±1 ones; rows of the same file never cancel each other. `dedupe=False` (a hand entry the officer added
+        the ±1 ones; rows of the same file never cancel each other. A live award an officer edited (design §5.75: a trade, a
+        disenchant) also answers for the file row it came from: every form it had matches it. `dedupe=False` (a hand entry the officer added
         again after the warning, design §5.74): no row is a duplicate."""
         from .loot import scoring
-        from .lootctx import fold_ledger
+        from .lootctx import award_ref, fold_ledger
         from .models import LootAward
 
         untiered = float(cfg.get("untiered_weight", UNTIERED_WEIGHT))
         awards, _ = fold_ledger(ledger_rows)
-        index: dict[tuple[str, str], list[int]] = {}
-        held_day: dict[int, object] = {}
+        index: dict[tuple[str, str], list[tuple[bool, int, object]]] = {}  # → (a form since edited, the live award's place, the day)
+        held_day: dict[int, object] = {}  # file row position → the day its match was held on
+        chains = [r.get("edit_of") or award_ref(a) for r, a in zip((r for r in ledger_rows if not r.get("kind")), awards)]
+        edited = {r["edit_of"] for r in ledger_rows if not r.get("kind") and r.get("edit_of")}
+        now_at = {chains[i]: i for i, a in enumerate(awards) if not a.void and chains[i] in edited}
+
         def who(m, c, raw: str) -> str:
             """The character an award names, the same before and after a rename (design §5.2): a registered character by
             its member and name now, else the name as written."""
@@ -5050,11 +5055,11 @@ class Registry:
             return self.award_holder(a) if a.discord_id is not None else found(a.raider)
 
         for i, a in enumerate(awards):
-            if a.void:
+            at = now_at.get(chains[i], i) if a.void else i
+            if a.void and at == i:
                 continue  # a voided award (an undone import, a corrected one) no longer holds the row: the fixed file imports
-            held_day[i] = a.received
             for p in self._award_pairs([who(*(held_by(a) or (None, None)), a.raider)], a.item_id, a.item_name):
-                index.setdefault(p, []).append(i)
+                index.setdefault(p, []).append((a.void, at, a.received))
         prepared = []
         for r in rows:
             hit = found(r.raider)
@@ -5065,10 +5070,11 @@ class Registry:
         matched: dict[int, int] = {}  # file row position → ledger award position
 
         def take(n: int, pairs, days) -> None:
-            cands = sorted({i for p in pairs for i in index.get(p, ()) if i not in used and held_day[i] in days})
-            if cands:
-                used.add(cands[0])
-                matched[n] = cands[0]
+            cands = sorted({x for p in pairs for x in index.get(p, ()) if x[1] not in used and x[2] in days})
+            if cands:  # an award as it reads now before one that only read like this before its edit
+                _was, i, held_day[n] = cands[0]
+                used.add(i)
+                matched[n] = i
 
         for n, (_r, _h, _m, _c, pairs, d, _exact) in enumerate(prepared):  # the same day first, in file order
             if dedupe:
@@ -5090,7 +5096,7 @@ class Registry:
                      "spec": c.spec if c is not None else None, "response": getattr(r, "response", None),
                      "replaces": getattr(r, "replaces", None), "note": r.note}
             if n in matched:
-                on = held_day[matched[n]]
+                on = held_day[n]
                 why = "already in the ledger" if on == d else (f"already in the ledger on {self.day_label(on.isoformat(), with_year=True)} "
                                                                "(the file's day can be another time zone's)")
                 dups.append({**shown, "why": why})

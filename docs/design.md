@@ -6741,7 +6741,9 @@ it was (reason `edited`) and the award as it reads now appended, `edit_of` = the
 `import_batches` counts an award with its edits once. Only the fields sent change (character or `disenchant`, item,
 day, event, response with offspec following it, replaces, note, slot); a new character or item weighs again
 (scoring.weight_for, as an import); otherwise the edit carries the weight as it counts now, a Loot › Items re-weight included (that row names the old ref). A stale ref (voided, edited since) is refused. `Registry.delete_award(ref)`: one void
-row (reason `deleted`). `fold_ledger` voids by award_ref, so an id-less old row can be voided too (two identical id-less
+row (reason `deleted`). A later paste whose rows overlap an earlier one
+adds no second copy of an edited award: `_import_plan` matches a file row against every form a live award had (2026-12-31; a 23 Dec
+export had brought back five awards since traded or disenchanted). `fold_ledger` voids by award_ref, so an id-less old row can be voided too (two identical id-less
 rows go together). No ledger listener fires: nothing is posted in Discord.
 
 **Routes.** POST /api/loot/award/edit {ref, …}; POST /api/loot/award/delete {ref, preview (default true) → the box
