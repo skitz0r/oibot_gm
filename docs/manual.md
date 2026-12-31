@@ -3778,7 +3778,8 @@ its zone* (`2026-12-10T05:15:00Z`, `… UTC`, `…+01:00`) is moved to the serve
 award lands on the right evening; a day with no zone (a plain date, or a time without one — most exports) also matches
 a row on the day before or after, because the file may have used another zone's day. Rows are matched **one for one**:
 two awards of the same item to the same character on one day are two awards — the second copy in the file is new
-unless the ledger holds two as well — and lines of the same file never cancel each other. Each row shows the day it was received. After **Confirm** every unknown item — and any item on
+unless the ledger holds two as well — and lines of the same file never cancel each other. An award you edited since (a trade, a disenchant) still
+matches the row it came from, so importing the file again adds no second copy. Each row shows the day it was received. After **Confirm** every unknown item — and any item on
 the tables without tiers — is listed under **Untiered** on Loot › Items (marked *learned from an import*), where you tier
 it like a learned drop; saving its tiers asks whether to re-weight the awards it already has (default no). A line that can't be read (no character, no item, no date) is listed with its
 line number and skipped. **Confirm** adds exactly the new rows — an import only ever adds: it never changes or removes a

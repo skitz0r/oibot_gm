@@ -117,3 +117,46 @@ def test_a_note_edit_keeps_the_reweighted_weight(w):
     assert w.c.post("/api/loot/award/edit", json={"ref": ref, "note": "traded"}, headers=officer).status_code == 200
     after = next(a for a in live(w) if a.edit_of == ref)
     assert (after.tier, after.total_weight, after.tiered, after.note) == ("S", 2.5, True, "traded")
+
+
+def test_a_later_export_never_brings_back_an_award_edited_since(w):
+    """Jon's guild, 2026-12-31: RC exports overlap; the 23 Dec one re-added awards that had been traded or disenchanted."""
+    from datetime import timedelta
+
+    from test_rc_loot import export
+
+    a, b = names(w)
+    at = w.ev.start + timedelta(minutes=40)
+    rows = [(a, at, "Thunderwake Handguards", 278510, "Major Upgrade", ""), (a, at, "Moonwake Bands", 278210, "Minor Upgrade", "")]
+    officer = as_user(w.c, OFFICER)
+
+    def paste(rows):
+        pv = w.c.post("/api/loot/import", json={"csv": export(rows)}, headers=officer).json()["preview"]
+        if pv["new"]:
+            assert w.c.post("/api/loot/import", json={"csv": export(rows), "preview": False, "rev": pv["rev"], "event": w.ev.key}, headers=officer).status_code == 200
+        return pv["new"]
+
+    assert paste(rows) == 2
+    for item, change in (("Thunderwake Handguards", {"character": b}), ("Moonwake Bands", {"disenchant": True})):
+        assert w.c.post("/api/loot/award/edit", json={"ref": row_of(w, item)["ref"], **change}, headers=officer).status_code == 200
+    w.c.post("/api/loot/award/edit", json={"ref": row_of(w, "Moonwake Bands")["ref"], "note": "to the bank"}, headers=officer)
+    n = len(live(w))
+    assert paste(rows) == 0 and len(live(w)) == n, "both rows are the edited awards"
+    assert paste([*rows, rows[0]]) == 1, "a real second copy still imports"
+    assert row_of(w, "Moonwake Bands")["disenchant"] is True
+
+
+def test_a_deleted_award_still_imports_again(w):
+    from datetime import timedelta
+
+    from test_rc_loot import export
+
+    a, _b = names(w)
+    text = export([(a, w.ev.start + timedelta(minutes=40), "Thunderwake Handguards", 278510, "Major Upgrade", "")])
+    officer = as_user(w.c, OFFICER)
+    pv = w.c.post("/api/loot/import", json={"csv": text}, headers=officer).json()["preview"]
+    w.c.post("/api/loot/import", json={"csv": text, "preview": False, "rev": pv["rev"], "event": w.ev.key}, headers=officer)
+    ref = row_of(w, "Thunderwake Handguards")["ref"]
+    w.c.post("/api/loot/award/edit", json={"ref": ref, "note": "x"}, headers=officer)
+    w.c.post("/api/loot/award/delete", json={"ref": row_of(w, "Thunderwake Handguards")["ref"], "preview": False}, headers=officer)
+    assert w.c.post("/api/loot/import", json={"csv": text}, headers=officer).json()["preview"]["new"] == 1
